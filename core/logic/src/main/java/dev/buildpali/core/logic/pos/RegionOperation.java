@@ -2,9 +2,9 @@ package dev.buildpali.core.logic.pos;
 
 
 /**
- * Operations for modifying regions (expand, contract, shift, inset, outset).
- * All methods return new Region instances (immutable pattern).
- * Delegates to specialized operation engines (CuboidRegionOperations, RegionSetOperations).
+ * The {@link Direction} region operations take. The operations themselves are in
+ * {@link CuboidRegionOperations} (expand, contract, shift, inset, outset) and
+ * {@link RegionSetOperations} (union, intersection, clamp); this class used to forward to them.
  */
 public final class RegionOperation {
 
@@ -93,67 +93,5 @@ public final class RegionOperation {
                     return null;
             }
         }
-    }
-
-    // ── Cuboid Transformations ───────────────────────────
-    public static Region expand(Region region, Direction direction, int amount) {
-        return CuboidRegionOperations.expand(region, direction, amount);
-    }
-
-    public static Region expandBoth(Region region, Direction direction, int amount) {
-        return CuboidRegionOperations.expandBoth(region, direction, amount);
-    }
-
-    public static Region expandHorizontal(Region region, int amount) {
-        return CuboidRegionOperations.expandHorizontal(region, amount);
-    }
-
-    public static Region expandVertical(Region region, int amount) {
-        return CuboidRegionOperations.expandVertical(region, amount);
-    }
-
-    public static Region contract(Region region, Direction direction, int amount) {
-        return CuboidRegionOperations.contract(region, direction, amount);
-    }
-
-    public static Region contractBoth(Region region, Direction direction, int amount) {
-        return CuboidRegionOperations.contractBoth(region, direction, amount);
-    }
-
-    public static Region shift(Region region, Direction direction, int amount) {
-        return CuboidRegionOperations.shift(region, direction, amount);
-    }
-
-    public static Region shift(Region region, int dx, int dy, int dz) {
-        return CuboidRegionOperations.shift(region, dx, dy, dz);
-    }
-
-    public static Region inset(Region region, int amount) {
-        return CuboidRegionOperations.inset(region, amount);
-    }
-
-    public static Region inset(Region region, int horizontal, int vertical) {
-        return CuboidRegionOperations.inset(region, horizontal, vertical);
-    }
-
-    public static Region outset(Region region, int amount) {
-        return CuboidRegionOperations.outset(region, amount);
-    }
-
-    public static Region outset(Region region, int horizontal, int vertical) {
-        return CuboidRegionOperations.outset(region, horizontal, vertical);
-    }
-
-    // ── Region Set Operations ────────────────────────────
-    public static Region union(Region a, Region b) {
-        return RegionSetOperations.union(a, b);
-    }
-
-    public static Region intersection(Region a, Region b) {
-        return RegionSetOperations.intersection(a, b);
-    }
-
-    public static Region clampToWorld(Region region, int minY, int maxY) {
-        return RegionSetOperations.clampToWorld(region, minY, maxY);
     }
 }

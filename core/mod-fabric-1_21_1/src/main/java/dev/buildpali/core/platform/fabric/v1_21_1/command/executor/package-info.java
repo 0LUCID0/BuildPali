@@ -14,7 +14,6 @@
  *
  * <h2>📋 Components, Key State & Methods</h2>
  * <ul>
- *   <li><strong>{@link AliasCommandExecutor}</strong> - Executor for alias commands. Contains all alias command logic without depending on BuildPaliCommandRegistry.
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>executeAliasAdd()</code>, <code>executeAliasList()</code>, <code>executeAliasListAll()</code>, <code>executeAliasRemove()</code></li>
  *     </ul>

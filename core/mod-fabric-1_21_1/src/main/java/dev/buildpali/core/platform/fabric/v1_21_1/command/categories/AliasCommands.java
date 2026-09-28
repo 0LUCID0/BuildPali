@@ -10,7 +10,9 @@ import net.minecraft.server.command.ServerCommandSource;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandRecursionGuard;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.AliasCommandExecutor;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.alias.AliasMutationCommandHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.alias.AliasQueryCommandHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.alias.AliasSharingCommandHandler;
 import dev.buildpali.core.logic.command.alias.CommandAliasRegistry;
 
 import java.util.Map;
@@ -39,27 +41,27 @@ public final class AliasCommands {
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .executes(ctx -> sendUsage(ctx, "usage.alias.add"))
                 .then(CommandManager.argument("command", StringArgumentType.greedyString())
-                    .executes(AliasCommandExecutor::executeAliasAdd)
+                    .executes(AliasMutationCommandHandler::executeAliasAdd)
                 )
             )
         );
 
         // /bp alias list
         alias.then(CommandManager.literal("list")
-            .executes(AliasCommandExecutor::executeAliasList)
+            .executes(AliasQueryCommandHandler::executeAliasList)
         );
 
         // /bp alias listall (admin only -> permission-node)
         alias.then(CommandManager.literal("listall")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.listall", 2))
-            .executes(AliasCommandExecutor::executeAliasListAll)
+            .executes(AliasQueryCommandHandler::executeAliasListAll)
         );
 
         // /bp alias remove <name>
         alias.then(literalWithUsage("remove", "usage.alias.remove")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(suggestOwned(aliasRegistry))
-                .executes(AliasCommandExecutor::executeAliasRemove)));
+                .executes(AliasMutationCommandHandler::executeAliasRemove)));
 
         // /bp alias share <name> <player>
         alias.then(literalWithUsage("share", "usage.alias.share")
@@ -68,7 +70,7 @@ public final class AliasCommands {
                 .executes(ctx -> sendUsage(ctx, "usage.alias.share"))
                 .then(CommandManager.argument("player", StringArgumentType.word())
                     .suggests(suggestOnlinePlayers())
-                    .executes(AliasCommandExecutor::executeAliasShareWithPlayer))));
+                    .executes(AliasSharingCommandHandler::executeAliasShareWithPlayer))));
 
         // /bp alias unshare <name> <player>
         alias.then(literalWithUsage("unshare", "usage.alias.unshare")
@@ -76,21 +78,21 @@ public final class AliasCommands {
                 .suggests(suggestOwned(aliasRegistry))
                 .executes(ctx -> sendUsage(ctx, "usage.alias.unshare"))
                 .then(CommandManager.argument("player", StringArgumentType.word())
-                    .executes(AliasCommandExecutor::executeAliasUnshareFromPlayer))));
+                    .executes(AliasSharingCommandHandler::executeAliasUnshareFromPlayer))));
 
         // /bp alias global <name> (permission-node: buildpali.alias.global)
         alias.then(literalWithUsage("global", "usage.alias.global")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.global", 2))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(suggestOwned(aliasRegistry))
-                .executes(AliasCommandExecutor::executeAliasGlobal)));
+                .executes(AliasSharingCommandHandler::executeAliasGlobal)));
 
         // /bp alias unglobal <name> (permission-node: buildpali.alias.unglobal)
         alias.then(literalWithUsage("unglobal", "usage.alias.unglobal")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.unglobal", 2))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(suggestGlobal(aliasRegistry))
-                .executes(AliasCommandExecutor::executeAliasUnglobal)));
+                .executes(AliasSharingCommandHandler::executeAliasUnglobal)));
 
         // /bp alias rename <old> <new> - rename an alias
         alias.then(literalWithUsage("rename", "usage.alias.rename")
@@ -98,13 +100,13 @@ public final class AliasCommands {
                 .suggests(suggestOwned(aliasRegistry))
                 .executes(ctx -> sendUsage(ctx, "usage.alias.rename"))
                 .then(CommandManager.argument("newname", StringArgumentType.word())
-                    .executes(AliasCommandExecutor::executeAliasRename))));
+                    .executes(AliasMutationCommandHandler::executeAliasRename))));
 
         // /bp alias info <name> - show alias details
         alias.then(literalWithUsage("info", "usage.alias.info")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(suggestOwnedAndGlobal(aliasRegistry))
-                .executes(AliasCommandExecutor::executeAliasInfo)));
+                .executes(AliasQueryCommandHandler::executeAliasInfo)));
 
         // /bp alias clear - remove all your aliases
         alias.then(CommandManager.literal("clear")
@@ -113,13 +115,13 @@ public final class AliasCommands {
                 return 1;
             })
             .then(CommandManager.literal("confirm")
-                .executes(AliasCommandExecutor::executeAliasClear)
+                .executes(AliasMutationCommandHandler::executeAliasClear)
             )
         );
 
         // /bp alias listglobal - list all global aliases
         alias.then(CommandManager.literal("listglobal")
-            .executes(AliasCommandExecutor::executeAliasListGlobal)
+            .executes(AliasQueryCommandHandler::executeAliasListGlobal)
         );
 
         // /bp alias root <name> - mounts alias as root slash command (/name and //name)

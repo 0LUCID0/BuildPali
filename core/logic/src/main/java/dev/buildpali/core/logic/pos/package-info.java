@@ -24,7 +24,7 @@
  *       <li><strong>Key Methods:</strong> <code>of()</code>, <code>getMin()</code>, <code>getMax()</code>, <code>getMinX()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link RegionOperation}</strong> - Operations for modifying regions (expand, contract, shift, inset, outset). All methods return new Region instances (immutable pattern).  Commands Supported  ...
+ *   <li><strong>{@link RegionOperation}</strong> - the Direction the operations take; the operations are {@link CuboidRegionOperations} and {@link RegionSetOperations}.  Commands Supported  ...
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>getDx()</code>, <code>getDy()</code>, <code>getDz()</code>, <code>opposite()</code></li>
  *     </ul>

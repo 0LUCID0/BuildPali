@@ -75,7 +75,7 @@ class RegionOperationTest {
     @DisplayName("Expand UP increases maxY")
     void testExpandUp() {
         Region region = Region.of(0, 64, 0, 10, 74, 10);
-        Region expanded = RegionOperation.expand(region, Direction.UP, 5);
+        Region expanded = CuboidRegionOperations.expand(region, Direction.UP, 5);
 
         assertEquals(64, expanded.getMinY());
         assertEquals(79, expanded.getMaxY());  // 74 + 5
@@ -86,7 +86,7 @@ class RegionOperationTest {
     @DisplayName("Expand DOWN decreases minY")
     void testExpandDown() {
         Region region = Region.of(0, 64, 0, 10, 74, 10);
-        Region expanded = RegionOperation.expand(region, Direction.DOWN, 5);
+        Region expanded = CuboidRegionOperations.expand(region, Direction.DOWN, 5);
 
         assertEquals(59, expanded.getMinY());  // 64 - 5
         assertEquals(74, expanded.getMaxY());
@@ -97,7 +97,7 @@ class RegionOperationTest {
     @DisplayName("Expand NORTH decreases minZ")
     void testExpandNorth() {
         Region region = Region.of(0, 64, 0, 10, 74, 10);
-        Region expanded = RegionOperation.expand(region, Direction.NORTH, 5);
+        Region expanded = CuboidRegionOperations.expand(region, Direction.NORTH, 5);
 
         assertEquals(-5, expanded.getMinZ());
         assertEquals(10, expanded.getMaxZ());
@@ -107,7 +107,7 @@ class RegionOperationTest {
     @DisplayName("Expand SOUTH increases maxZ")
     void testExpandSouth() {
         Region region = Region.of(0, 64, 0, 10, 74, 10);
-        Region expanded = RegionOperation.expand(region, Direction.SOUTH, 5);
+        Region expanded = CuboidRegionOperations.expand(region, Direction.SOUTH, 5);
 
         assertEquals(0, expanded.getMinZ());
         assertEquals(15, expanded.getMaxZ());
@@ -117,7 +117,7 @@ class RegionOperationTest {
     @DisplayName("Expand EAST increases maxX")
     void testExpandEast() {
         Region region = Region.of(0, 64, 0, 10, 74, 10);
-        Region expanded = RegionOperation.expand(region, Direction.EAST, 5);
+        Region expanded = CuboidRegionOperations.expand(region, Direction.EAST, 5);
 
         assertEquals(0, expanded.getMinX());
         assertEquals(15, expanded.getMaxX());
@@ -127,7 +127,7 @@ class RegionOperationTest {
     @DisplayName("Expand WEST decreases minX")
     void testExpandWest() {
         Region region = Region.of(0, 64, 0, 10, 74, 10);
-        Region expanded = RegionOperation.expand(region, Direction.WEST, 5);
+        Region expanded = CuboidRegionOperations.expand(region, Direction.WEST, 5);
 
         assertEquals(-5, expanded.getMinX());
         assertEquals(10, expanded.getMaxX());
@@ -137,7 +137,7 @@ class RegionOperationTest {
     @DisplayName("Expand both directions")
     void testExpandBoth() {
         Region region = Region.of(0, 64, 0, 10, 74, 10);
-        Region expanded = RegionOperation.expandBoth(region, Direction.UP, 5);
+        Region expanded = CuboidRegionOperations.expandBoth(region, Direction.UP, 5);
 
         assertEquals(59, expanded.getMinY());  // DOWN by 5
         assertEquals(79, expanded.getMaxY());  // UP by 5
@@ -148,7 +148,7 @@ class RegionOperationTest {
     @DisplayName("Expand horizontal only")
     void testExpandHorizontal() {
         Region region = Region.of(0, 64, 0, 10, 74, 10);
-        Region expanded = RegionOperation.expandHorizontal(region, 5);
+        Region expanded = CuboidRegionOperations.expandHorizontal(region, 5);
 
         // Y unchanged
         assertEquals(64, expanded.getMinY());
@@ -165,7 +165,7 @@ class RegionOperationTest {
     @DisplayName("Expand vertical only")
     void testExpandVertical() {
         Region region = Region.of(0, 64, 0, 10, 74, 10);
-        Region expanded = RegionOperation.expandVertical(region, 5);
+        Region expanded = CuboidRegionOperations.expandVertical(region, 5);
 
         // Y expanded
         assertEquals(59, expanded.getMinY());
@@ -182,8 +182,8 @@ class RegionOperationTest {
     @DisplayName("Negative expand equals contract opposite")
     void testNegativeExpand() {
         Region region = Region.of(0, 64, 0, 10, 74, 10);
-        Region expanded = RegionOperation.expand(region, Direction.UP, -5);
-        Region contracted = RegionOperation.contract(region, Direction.DOWN, 5);
+        Region expanded = CuboidRegionOperations.expand(region, Direction.UP, -5);
+        Region contracted = CuboidRegionOperations.contract(region, Direction.DOWN, 5);
 
         assertEquals(contracted, expanded);
     }
@@ -196,7 +196,7 @@ class RegionOperationTest {
     @DisplayName("Contract UP decreases maxY")
     void testContractUp() {
         Region region = Region.of(0, 64, 0, 10, 74, 10);
-        Region contracted = RegionOperation.contract(region, Direction.UP, 5);
+        Region contracted = CuboidRegionOperations.contract(region, Direction.UP, 5);
 
         assertEquals(64, contracted.getMinY());
         assertEquals(69, contracted.getMaxY());  // 74 - 5
@@ -206,7 +206,7 @@ class RegionOperationTest {
     @DisplayName("Contract DOWN increases minY")
     void testContractDown() {
         Region region = Region.of(0, 64, 0, 10, 74, 10);
-        Region contracted = RegionOperation.contract(region, Direction.DOWN, 5);
+        Region contracted = CuboidRegionOperations.contract(region, Direction.DOWN, 5);
 
         assertEquals(69, contracted.getMinY());  // 64 + 5
         assertEquals(74, contracted.getMaxY());
@@ -218,7 +218,7 @@ class RegionOperationTest {
         Region region = Region.of(0, 64, 0, 10, 74, 10);
 
         // Contract UP by more than height
-        Region contracted = RegionOperation.contract(region, Direction.UP, 100);
+        Region contracted = CuboidRegionOperations.contract(region, Direction.UP, 100);
 
         // Should clamp to minY, not invert
         assertEquals(64, contracted.getMinY());
@@ -229,7 +229,7 @@ class RegionOperationTest {
     @DisplayName("Contract both directions")
     void testContractBoth() {
         Region region = Region.of(0, 64, 0, 20, 84, 20);
-        Region contracted = RegionOperation.contractBoth(region, Direction.EAST, 5);
+        Region contracted = CuboidRegionOperations.contractBoth(region, Direction.EAST, 5);
 
         assertEquals(5, contracted.getMinX());   // WEST contracted
         assertEquals(15, contracted.getMaxX());  // EAST contracted
@@ -243,7 +243,7 @@ class RegionOperationTest {
     @DisplayName("Shift moves entire region")
     void testShift() {
         Region region = Region.of(0, 64, 0, 10, 74, 10);
-        Region shifted = RegionOperation.shift(region, Direction.EAST, 5);
+        Region shifted = CuboidRegionOperations.shift(region, Direction.EAST, 5);
 
         // Size unchanged
         assertEquals(11, shifted.getWidth());
@@ -261,7 +261,7 @@ class RegionOperationTest {
     @DisplayName("Shift by offset vector")
     void testShiftByOffset() {
         Region region = Region.of(0, 64, 0, 10, 74, 10);
-        Region shifted = RegionOperation.shift(region, 5, -10, 15);
+        Region shifted = CuboidRegionOperations.shift(region, 5, -10, 15);
 
         assertEquals(5, shifted.getMinX());
         assertEquals(15, shifted.getMaxX());
@@ -279,7 +279,7 @@ class RegionOperationTest {
     @DisplayName("Inset contracts all faces")
     void testInset() {
         Region region = Region.of(0, 0, 0, 20, 20, 20);
-        Region inset = RegionOperation.inset(region, 5);
+        Region inset = CuboidRegionOperations.inset(region, 5);
 
         assertEquals(5, inset.getMinX());
         assertEquals(15, inset.getMaxX());
@@ -293,7 +293,7 @@ class RegionOperationTest {
     @DisplayName("Inset with separate h/v amounts")
     void testInsetHV() {
         Region region = Region.of(0, 0, 0, 20, 20, 20);
-        Region inset = RegionOperation.inset(region, 3, 5);
+        Region inset = CuboidRegionOperations.inset(region, 3, 5);
 
         // Horizontal (X, Z) inset by 3
         assertEquals(3, inset.getMinX());
@@ -310,7 +310,7 @@ class RegionOperationTest {
     @DisplayName("Outset expands all faces")
     void testOutset() {
         Region region = Region.of(5, 5, 5, 15, 15, 15);
-        Region outset = RegionOperation.outset(region, 5);
+        Region outset = CuboidRegionOperations.outset(region, 5);
 
         assertEquals(0, outset.getMinX());
         assertEquals(20, outset.getMaxX());
@@ -324,7 +324,7 @@ class RegionOperationTest {
     @DisplayName("Outset with separate h/v amounts")
     void testOutsetHV() {
         Region region = Region.of(10, 10, 10, 20, 20, 20);
-        Region outset = RegionOperation.outset(region, 5, 10);
+        Region outset = CuboidRegionOperations.outset(region, 5, 10);
 
         // Horizontal outset by 5
         assertEquals(5, outset.getMinX());
@@ -347,7 +347,7 @@ class RegionOperationTest {
         Region a = Region.of(0, 0, 0, 10, 10, 10);
         Region b = Region.of(5, 5, 5, 20, 20, 20);
 
-        Region union = RegionOperation.union(a, b);
+        Region union = RegionSetOperations.union(a, b);
 
         assertEquals(0, union.getMinX());
         assertEquals(20, union.getMaxX());
@@ -363,7 +363,7 @@ class RegionOperationTest {
         Region a = Region.of(0, 0, 0, 10, 10, 10);
         Region b = Region.of(5, 5, 5, 20, 20, 20);
 
-        Region intersection = RegionOperation.intersection(a, b);
+        Region intersection = RegionSetOperations.intersection(a, b);
 
         assertNotNull(intersection);
         assertEquals(5, intersection.getMinX());
@@ -380,7 +380,7 @@ class RegionOperationTest {
         Region a = Region.of(0, 0, 0, 10, 10, 10);
         Region b = Region.of(20, 20, 20, 30, 30, 30);
 
-        Region intersection = RegionOperation.intersection(a, b);
+        Region intersection = RegionSetOperations.intersection(a, b);
 
         assertNull(intersection);
     }
@@ -457,7 +457,7 @@ class RegionOperationTest {
     @DisplayName("Clamp to world bounds")
     void testClampToWorld() {
         Region region = Region.of(0, -100, 0, 10, 400, 10);
-        Region clamped = RegionOperation.clampToWorld(region, -64, 320);
+        Region clamped = RegionSetOperations.clampToWorld(region, -64, 320);
 
         assertEquals(-64, clamped.getMinY());
         assertEquals(320, clamped.getMaxY());
