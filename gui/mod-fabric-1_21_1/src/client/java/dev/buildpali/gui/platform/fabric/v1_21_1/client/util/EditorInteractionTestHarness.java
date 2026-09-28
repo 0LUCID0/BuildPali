@@ -472,6 +472,12 @@ public final class EditorInteractionTestHarness {
             if (c.options != null) c.options.pauseOnLostFocus = false;
         });
         ClientTickEvents.END_CLIENT_TICK.register(EditorInteractionTestHarness::tick);
+        // the matrices the world was really drawn with, for viewport.cursor_ray_on_cursor
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.END.register(ctx -> {
+            worldProj.set(ctx.projectionMatrix());
+            worldView.set(ctx.positionMatrix());
+            worldFrames++;
+        });
         // a refused command only tells the player, in chat: keep the game messages for the cases to read
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (overlay) {
@@ -1477,6 +1483,32 @@ public final class EditorInteractionTestHarness {
     }
 
     private static Object modalOverlayBefore;
+
+    /** Projection and view matrices of the last world frame, and how many frames have been drawn. */
+    private static final org.joml.Matrix4f worldProj = new org.joml.Matrix4f(), worldView = new org.joml.Matrix4f();
+    private static int worldFrames = 0, rayFramesAt = 0;
+    private static float rayZoomWas = 1f;
+
+    /** Where a camera-relative direction lands on screen in the last world frame, in GUI units ({x, y}). */
+    private static double[] onScreen(Vec3d dir) {
+        org.joml.Vector4f v = new org.joml.Vector4f((float) dir.x, (float) dir.y, (float) dir.z, 1f);
+        worldView.transform(v);
+        worldProj.transform(v);
+        double ndcX = v.x / v.w, ndcY = v.y / v.w;
+        int sw = MC.getWindow().getScaledWidth(), sh = MC.getWindow().getScaledHeight();
+        return new double[]{(ndcX + 1) / 2 * sw, (1 - ndcY) / 2 * sh};
+    }
+
+    /** The cursor ray the way it was made before 09-28: the FOV setting and the int GUI coordinates. */
+    private static Vec3d oldCursorRay(double guiX, double guiY) {
+        int sw = MC.getWindow().getScaledWidth(), sh = MC.getWindow().getScaledHeight();
+        double ndcX = 2.0 * Math.floor(guiX) / sw - 1.0, ndcY = 1.0 - 2.0 * Math.floor(guiY) / sh;
+        double tan = Math.tan(Math.toRadians(MC.options.getFov().getValue() * 0.5));
+        org.joml.Vector3f d = new org.joml.Vector3f((float) (ndcX * tan * sw / sh), (float) (ndcY * tan), -1f);
+        MC.gameRenderer.getCamera().getRotation().transform(d);
+        d.normalize();
+        return new Vec3d(d.x, d.y, d.z);
+    }
     private static int modalScaleWas;
 
     /** The export modal's backdrop on the editor screen, or null. */
@@ -9226,6 +9258,55 @@ public final class EditorInteractionTestHarness {
         //     선택 영역의 청크를 청크 작업 스레드에 미리 맡기고, 청크가 생기는 즉시 티켓을 놓는다(월드를 붙잡지 않으니
         //     곧 언로드된다 — 그래서 "지금 로드되어 있나"로는 확인할 수 없다). 매 실행마다 다른 먼 자리(아무도 가 본 적
         //     없는 리전)를 골라 돌리면, 명령 전에는 없던 리전 파일이 디스크에 생겨야 한다.
+        // 커서 광선 — 고스트 미리보기가 커서보다 조금 왼쪽 위에 그려졌다(사용자 보고 09-28). 광선이 (1) GUI 좌표를
+        //     int 로 잘라 늘 왼쪽 위로 최대 한 칸(배율 3~4 에서 3~4 픽셀) 밀렸고, (2) 설정 FOV 를 써서 줌·동적 FOV 로
+        //     실제 그려진 FOV 와 달랐다. 진짜 마우스 이벤트로 커서를 소수 GUI 좌표에 두고(줌 1.4 배) 한 프레임 뒤,
+        //     광선을 그 프레임이 실제로 쓴 투영 행렬로 화면에 되돌리면 커서 위에 떨어져야 한다. 같은 자리에서 예전
+        //     방식 광선은 눈에 띄게 어긋나야 한다(이 검사가 그 버그를 잡는다는 대조군).
+        CASES.add(new Case("viewport.cursor_ray_on_cursor", 209,
+            () -> {
+                ViewportRaycastManager.setTestRay(null, null);
+                rayZoomWas = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.getFovMultiplier();
+                // -PeditorTestFlag=rayNoZoom: at zoom 1, what the report was about (the flying FOV and the truncation only)
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.setFovMultiplier(
+                    Boolean.getBoolean("buildpali.editorTest.rayNoZoom") ? 1f : 1.4f);
+            },
+            () -> {
+                if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return;
+                var vb = scr.getViewportBounds();
+                double s = (double) MC.getWindow().getWidth() / scr.width;
+                // lower right of the viewport, 0.7 of a GUI unit past a whole unit: both old errors pull up-left here
+                double px = Math.floor(vb.x + vb.width * 0.8) * s + 0.7 * s, py = Math.floor(vb.y + vb.height * 0.8) * s + 0.7 * s;
+                try {
+                    var m = net.minecraft.client.Mouse.class.getDeclaredMethod("onCursorPos", long.class, double.class, double.class);
+                    m.setAccessible(true);
+                    m.invoke(MC.mouse, MC.getWindow().getHandle(), px, py);
+                } catch (ReflectiveOperationException e) {
+                    throw new RuntimeException(e);
+                }
+                rayFramesAt = worldFrames;
+            },
+            () -> {},
+            () -> worldFrames >= rayFramesAt + 3,
+            () -> {
+                double gx = MC.mouse.getX() * MC.getWindow().getScaledWidth() / MC.getWindow().getWidth();
+                double gy = MC.mouse.getY() * MC.getWindow().getScaledHeight() / MC.getWindow().getHeight();
+                Vec3d ray = ViewportRaycastManager.getCurrentRayDirection();
+                String out;
+                if (ray == null || !ViewportRaycastManager.isCursorInViewport()) {
+                    out = "FAIL no cursor ray (inViewport=" + ViewportRaycastManager.isCursorInViewport() + ")";
+                } else {
+                    double[] now = onScreen(ray), old = onScreen(oldCursorRay(gx, gy));
+                    double err = Math.hypot(now[0] - gx, now[1] - gy), oldErr = Math.hypot(old[0] - gx, old[1] - gy);
+                    boolean ok = err < 0.3 && (oldErr > 1.0 || Boolean.getBoolean("buildpali.editorTest.rayNoZoom"));
+                    out = (ok ? "PASS " : "FAIL ") + String.format(java.util.Locale.ROOT,
+                        "cursor at (%.2f, %.2f) GUI, zoom %.1f: the ray lands %.2f units off (old way %.2f off, at %.1f, %.1f)",
+                        gx, gy, dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.getFovMultiplier(), err, oldErr, old[0], old[1]);
+                }
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.setFovMultiplier(rayZoomWas);
+                return out;
+            }, 0));
+
         CASES.add(new Case("util.pregen", 208,
             () -> {
                 int strip = (int) ((System.currentTimeMillis() / 1000) % 512);

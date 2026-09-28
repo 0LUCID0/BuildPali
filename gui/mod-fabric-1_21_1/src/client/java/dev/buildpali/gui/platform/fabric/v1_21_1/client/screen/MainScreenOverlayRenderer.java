@@ -26,8 +26,15 @@ public class MainScreenOverlayRenderer {
 
         boolean modalDimActive = modalCoordinator.isModalDimActive();
         if (!modalDimActive) {
-            ViewportRaycastManager.update(
-                screen.getClientInstance(), mouseX, mouseY, screen.width, screen.height, screen.getViewportBounds());
+            // the cursor in GUI units without the int truncation of mouseX/mouseY: at GUI scale 3-4 that dropped up
+            // to a unit (3-4 pixels) and always toward the top left, and the ghost preview sat there
+            var mc = screen.getClientInstance();
+            double mx = mouseX, my = mouseY;
+            if (mc != null && mc.getWindow().getWidth() > 0 && mc.getWindow().getHeight() > 0) {
+                mx = mc.mouse.getX() * screen.width / mc.getWindow().getWidth();
+                my = mc.mouse.getY() * screen.height / mc.getWindow().getHeight();
+            }
+            ViewportRaycastManager.update(mc, mx, my, screen.width, screen.height, screen.getViewportBounds());
 
             EditorCameraFlightHandler.handleFlight(screen.getClientInstance(), screen, modalCoordinator, screen.getInputDispatcher(), delta);
         }

@@ -74,7 +74,9 @@ public final class ViewportRaycastManager {
         double ndcY = 1.0 - (2.0 * mouseY / screenHeight);
 
         // 2. Camera Field of View (FOV) & Aspect Ratio
-        double fovDegrees = client.options.getFov().getValue();
+        // the FOV the frame was drawn with, not the setting: zoom and dynamic FOV change it
+        double fovDegrees = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.worldFov(
+                client.options.getFov().getValue());
         double tanHalfFov = Math.tan(Math.toRadians(fovDegrees * 0.5));
         double aspect = (double) screenWidth / (double) screenHeight;
 
