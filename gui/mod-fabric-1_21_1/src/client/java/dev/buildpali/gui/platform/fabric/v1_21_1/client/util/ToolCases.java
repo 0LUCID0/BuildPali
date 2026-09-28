@@ -486,6 +486,15 @@ final class ToolCases {
                 GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
                 GuiEditorPackets.selectPos(2, r.add(10, 1, 10));
                 GuiEditorPackets.op("set", "grass_block");
+                // Stone under the plate. It floated (the grid is in the air), so the sprayed sand had nothing under
+                // it: when a random tick dried the crop spray's farmland (a shape update to its neighbours), the sand
+                // next to it fell, the air it left told the next sand, and the fall ran through the patch to the
+                // cells this case checks. -PeditorTestFlag=clentTicksFloating keeps the old floating plate.
+                if (!Boolean.getBoolean("buildpali.editorTest.clentTicksFloating")) {
+                    GuiEditorPackets.selectPos(1, r.add(1, 0, 1));
+                    GuiEditorPackets.selectPos(2, r.add(10, 0, 10));
+                    GuiEditorPackets.op("set", "stone");
+                }
                 String[][] singles = {
                     {"4,1,3", "stone_bricks"}, {"8,2,8", "short_grass"}, {"7,2,8", "tall_grass[half=lower]"},
                     {"7,3,8", "tall_grass[half=upper]"}, {"9,2,8", "poppy"}, {"8,2,9", "stone_bricks"}};
@@ -517,14 +526,20 @@ final class ToolCases {
                 st.deactivateActiveTool();
                 st.clentGround = "grass_block";
                 st.clentTall = true;
+                // -PeditorTestFlag=clentTicks / clentTicksFloating: random ticks 1000x, so the farmland dries within
+                // the case (what happened now and then at the normal speed)
+                if (Boolean.getBoolean("buildpali.editorTest.clentTicks") || Boolean.getBoolean("buildpali.editorTest.clentTicksFloating")) {
+                    runRaw("gamerule randomTickSpeed 3000");
+                }
             },
             () -> {
+                if (Boolean.getBoolean("buildpali.editorTest.clentTicks") || Boolean.getBoolean("buildpali.editorTest.clentTicksFloating")) {
+                    runRaw("gamerule randomTickSpeed 3");
+                }
                 BlockPos r = regionMin(114);
-                // not (3,1,5): it touches the crop spray's farmland at (3,1,6), whose random tick (drying,
-                // flags 2) shape-updates its neighbours, and floating sand told of a neighbour falls — vanilla,
-                // after the edit, now and then inside this window (suite #5)
+                // (3,1,5) touches the crop spray's farmland at (3,1,6); with the plate on stone it holds too
                 boolean sand = serverHas(r.add(3, 1, 3), "minecraft:sand") && serverHas(r.add(1, 1, 3), "minecraft:sand")
-                    && serverHas(r.add(3, 1, 1), "minecraft:sand");
+                    && serverHas(r.add(3, 1, 1), "minecraft:sand") && serverHas(r.add(3, 1, 5), "minecraft:sand");
                 boolean edgeKept = serverHas(r.add(5, 1, 4), "minecraft:grass_block");
                 boolean buildKept = serverHas(r.add(4, 1, 3), "minecraft:stone_bricks") && serverHas(r.add(8, 2, 9), "minecraft:stone_bricks");
                 int plants = onServer(sv -> {
@@ -552,7 +567,7 @@ final class ToolCases {
                         + " farmland, and cleared plants (both halves of tall grass), leaving the stone bricks"
                     : "FAIL armed=" + clentArmed + " sand=" + sand + " edgeKept=" + edgeKept + " buildKept=" + buildKept
                         + " plants=" + plants + "/6 noTall=" + noTall + " grownWheat=" + crop + " cleared=" + cleared;
-            }, 11));
+            }, Boolean.getBoolean("buildpali.editorTest.clentTicksFloating") ? 11 : 12));   // the edits (+1: the stone)
 
         // WorldEdit 의 stacker 도구 — 돌 위 3칸에 금이 막고 있을 때 돌 윗면을 우클릭하면 그 사이 2칸만 돌로
         //     쌓이고(마스크 !#existing: 공기까지만), 범위 5 로 옆면을 우클릭하면 옆으로 딱 5칸.
