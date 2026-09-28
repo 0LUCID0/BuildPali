@@ -26,6 +26,8 @@ final class LightFillCases {
 
     static int lightBuiltDiff = -1, lightBuiltChanged = -1, lightUndoneDiffA = -1, lightUndoneDiffB = -1;
     static int[] lightBeforeA = new int[0], lightBeforeB = new int[0];
+    /** Edits light.fast_matches_vanilla has issued (3 per build), for its undo if it stops early. */
+    static int lightEdits = 0;
     /** The light field: the region and 3 blocks around it, 3 below and 2 above. */
     static final int LIGHT_FIELD = (REGION + 6) * (REGION + 5) * (REGION + 6);
 
@@ -79,6 +81,67 @@ final class LightFillCases {
                         .append(" block ").append(before[i] % 16).append("->").append(now[i] % 16);
                 }
         return sb.toString();
+    }
+
+    /** Where two light fields differ: sky/block counts, the y range, and the first cells (offset, block, before -> now). */
+    static String lightFieldDiff(int[] now, int[] before, BlockPos r) {
+        if (now.length != before.length) return " (readings of different sizes)";
+        int sky = 0, block = 0, minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE, i = 0;
+        StringBuilder cells = new StringBuilder();
+        int shown = 0;
+        for (int dx = -3; dx < REGION + 3; dx++)
+            for (int dy = -3; dy < REGION + 2; dy++)
+                for (int dz = -3; dz < REGION + 3; dz++, i++) {
+                    if (now[i] == before[i]) continue;
+                    if (now[i] / 16 != before[i] / 16) sky++;
+                    if (now[i] % 16 != before[i] % 16) block++;
+                    minY = Math.min(minY, dy); maxY = Math.max(maxY, dy);
+                    if (shown++ < 8) {
+                        BlockPos p = r.add(dx, dy, dz);
+                        String id = onServer(sv -> net.minecraft.registry.Registries.BLOCK.getId(sv.getOverworld().getBlockState(p).getBlock()).getPath(), "?");
+                        cells.append(String.format(java.util.Locale.ROOT, " (%d,%d,%d %s sky %d->%d blk %d->%d)", dx, dy, dz, id,
+                            before[i] / 16, now[i] / 16, before[i] % 16, now[i] % 16));
+                    }
+                }
+        return " sky " + sky + ", block " + block + ", dy " + minY + ".." + maxY + ";" + cells;
+    }
+
+    /** Light-emitting blocks within 16 of a region (offset from its corner, block, luminance, block light there). */
+    static String lightSourcesNear(BlockPos r) {
+        return onServer(sv -> {
+            var w = sv.getOverworld();
+            StringBuilder sb = new StringBuilder();
+            int n = 0;
+            BlockPos.Mutable p = new BlockPos.Mutable();
+            for (int dx = -16; dx < REGION + 16; dx++)
+                for (int dy = -16; dy < REGION + 16; dy++)
+                    for (int dz = -16; dz < REGION + 16; dz++) {
+                        p.set(r.getX() + dx, r.getY() + dy, r.getZ() + dz);
+                        var st = w.getBlockState(p);
+                        if (st.getLuminance() <= 0) continue;
+                        if (n++ < 12) sb.append(String.format(java.util.Locale.ROOT, " (%d,%d,%d %s lum %d light %d)", dx, dy, dz,
+                            net.minecraft.registry.Registries.BLOCK.getId(st.getBlock()).getPath(), st.getLuminance(),
+                            w.getLightLevel(LightType.BLOCK, p)));
+                    }
+            return " " + n + sb;
+        }, " ?");
+    }
+
+    /** The non-air blocks in the 16x16x16 section holding {@code at} (count, then the first few with their positions). */
+    static String sectionContents(BlockPos at) {
+        return onServer(sv -> {
+            var w = sv.getOverworld();
+            int bx = at.getX() & ~15, by = at.getY() & ~15, bz = at.getZ() & ~15, n = 0;
+            StringBuilder sb = new StringBuilder();
+            BlockPos.Mutable p = new BlockPos.Mutable();
+            for (int x = 0; x < 16; x++) for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) {
+                var st = w.getBlockState(p.set(bx + x, by + y, bz + z));
+                if (st.isAir()) continue;
+                if (n++ < 6) sb.append(" (").append(bx + x).append(',').append(by + y).append(',').append(bz + z).append(' ')
+                    .append(net.minecraft.registry.Registries.BLOCK.getId(st.getBlock()).getPath()).append(')');
+            }
+            return " section " + (bx >> 4) + "," + (by >> 4) + "," + (bz >> 4) + " non-air " + n + sb;
+        }, " ?");
     }
 
     static int diffCount(int[] a, int[] b) {
@@ -236,10 +299,14 @@ final class LightFillCases {
                 BlockPos a = regionMin(189), b = regionMin(201);
                 lightBeforeA = lightField(a);
                 lightBeforeB = lightField(b);
+                LOGGER.info("[EditorTest]   light sources near A:{}", lightSourcesNear(a));
+                LOGGER.info("[EditorTest]   light sources near B:{}", lightSourcesNear(b));
+                LOGGER.info("[EditorTest]   section of B's glowstone:{}", sectionContents(b.add(8, 2, 8)));
                 lightStep = 0;
                 lightWait = 0;
                 runCommand("util fast on");
                 lightShapes(a);
+                lightEdits = 3;
             },
             () -> { },
             () -> {
@@ -248,6 +315,7 @@ final class LightFillCases {
                     if ((!isServerBlock(a.add(8, 2, 8), "minecraft:glowstone") || bpJobs() > 0) && ++lightWait < 200) return false;
                     runCommand("util fast off");
                     lightShapes(b);
+                    lightEdits = 6;
                     lightStep = 1;
                     lightWait = 0;
                     return false;
@@ -258,7 +326,8 @@ final class LightFillCases {
                     int[] fa = lightField(a), fb = lightField(b);
                     lightBuiltDiff = diffCount(fa, fb);
                     lightBuiltChanged = diffCount(fa, lightBeforeA);
-                    runCommand("util fast on");
+                    // -PeditorTestFlag=lightUndoVanilla: the undo with fast edits off (is a leftover glow the fast undo's?)
+                    runCommand(Boolean.getBoolean("buildpali.editorTest.lightUndoVanilla") ? "util fast off" : "util fast on");
                     runCommand("history undo block 6");
                     lightStep = 2;
                     lightWait = 0;
@@ -267,11 +336,21 @@ final class LightFillCases {
                 if ((isServerBlock(a.add(8, 2, 8), "minecraft:glowstone") || isServerBlock(b.add(8, 2, 8), "minecraft:glowstone") || bpJobs() > 0)
                         && ++lightWait < 200) return false;
                 if (!lightSettled()) return false;
-                lightUndoneDiffA = diffCount(lightField(a), lightBeforeA);
-                lightUndoneDiffB = diffCount(lightField(b), lightBeforeB);
+                int[] na = lightField(a), nb = lightField(b);
+                lightUndoneDiffA = diffCount(na, lightBeforeA);
+                lightUndoneDiffB = diffCount(nb, lightBeforeB);
+                if (lightUndoneDiffA > 0) LOGGER.info("[EditorTest]   light A after undo vs before:{}", lightFieldDiff(na, lightBeforeA, a));
+                if (lightUndoneDiffB > 0) LOGGER.info("[EditorTest]   light B after undo vs before:{}", lightFieldDiff(nb, lightBeforeB, b));
                 return true;
             },
             () -> {
+                // The case undoes its own builds (undoTimes 0: the harness doesn't). If its gate timed out before that
+                // step, the 172 blocks stayed and every later run on this lane started with them (baseline 172, "0
+                // changed by the build"): undo what it built now.
+                if (lightStep < 2 && lightEdits > 0) {
+                    runCommand("util fast on");
+                    runCommand("history undo block " + lightEdits);
+                }
                 boolean ok = lightBuiltChanged > 100 && lightBuiltDiff == 0 && lightUndoneDiffA == 0 && lightUndoneDiffB == 0;
                 return (ok ? "PASS " : "FAIL ") + "cells whose sky/block light differs between the fast build and the vanilla one: "
                     + lightBuiltDiff + " (of " + LIGHT_FIELD + ", " + lightBuiltChanged + " changed by the build); after undo, "

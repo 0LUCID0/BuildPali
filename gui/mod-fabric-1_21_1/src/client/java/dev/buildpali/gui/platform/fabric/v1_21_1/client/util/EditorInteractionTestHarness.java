@@ -294,7 +294,7 @@ public final class EditorInteractionTestHarness {
         //     기준이 됐다 — 실행마다 수백 칸씩 밀려나 z 가 108,000 까지 갔고 개발 월드가 3.1 GB 로 불었다. 이제는
         //     스폰 주변 고리 안에서만 돈다(줄을 나누는 이유: 중단된 실행이 남긴 블록을 바로 다음 실행이 만나지 않게).
         BlockPos spawn = MC.world.getSpawnPos();
-        int lane = (int) ((System.currentTimeMillis() / 1000) % LANES);
+        int lane = Integer.getInteger("buildpali.editorTest.lane", (int) ((System.currentTimeMillis() / 1000) % LANES)) % LANES;
         anchor = new BlockPos(spawn.getX() + 64, 250, spawn.getZ() + 64 + lane * LANE_DEPTH);
         LOGGER.info("[EditorTest] anchor {} (spawn {}, lane {} of {})", anchor, spawn, lane, LANES);
         teleportTo(anchor.add(-4, 2, -4));   // the grid, not wherever the last run left the player
@@ -686,6 +686,19 @@ public final class EditorInteractionTestHarness {
                     LOGGER.warn("[EditorTest]   {}: region chunks still not loaded — snapshotting anyway", c.name());
                 }
                 chunkWaitTicks = 0;
+                // Terrain never reaches the grid (every first run on a lane found all regions empty), so blocks in a
+                // region no case has used yet this run were left by an earlier run - an aborted case, or one whose
+                // undo missed cells - and they skew this case's baseline (light.fast_matches_vanilla built on its own
+                // leftovers and saw "0 changed"). Clear them first; a region used earlier this run is left alone
+                // (edit.section_fill_undo takes what edit.section_fill leaves).
+                if (USED_REGIONS.add(c.region())) {
+                    int cleared = clearLeftovers(client, c.region());
+                    if (cleared > 0) {
+                        LOGGER.warn("[EditorTest]   {}: cleared {} blocks an earlier run left in region {}", c.name(), cleared, c.region());
+                        waitTicks = 10;   // let the client see it before the snapshot
+                        return;
+                    }
+                }
                 LOGGER.info("[EditorTest] === case {}/{}: {} ===", caseIndex + 1, CASES.size(), c.name());
                 pendingBaseline = solidCount(client, c.region());
                 pendingSnapshot = snapshot(client, c.region());
@@ -765,6 +778,30 @@ public final class EditorInteractionTestHarness {
                 waitTicks = 10;
             }
         }
+    }
+
+    /** Regions a case has run in during this run. */
+    static final java.util.Set<Integer> USED_REGIONS = new java.util.HashSet<>();
+
+    /** Sets every non-air cell of a region to air on the server (no drops, no neighbour updates); how many there were. */
+    static int clearLeftovers(MinecraftClient client, int idx) {
+        BlockPos min = regionMin(idx);
+        return onServer(sv -> {
+            var w = sv.getOverworld();
+            int n = 0;
+            BlockPos.Mutable p = new BlockPos.Mutable();
+            for (int x = 0; x < REGION; x++)
+                for (int y = 0; y < REGION; y++)
+                    for (int z = 0; z < REGION; z++) {
+                        p.set(min.getX() + x, min.getY() + y, min.getZ() + z);
+                        if (!w.getBlockState(p).isAir()) {
+                            w.setBlockState(p, Blocks.AIR.getDefaultState(),
+                                net.minecraft.block.Block.NOTIFY_LISTENERS | net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.SKIP_DROPS);
+                            n++;
+                        }
+                    }
+            return n;
+        }, 0);
     }
 
     /** Solid blocks already present before a case ran (terrain, not our edits). */

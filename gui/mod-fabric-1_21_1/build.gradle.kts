@@ -47,6 +47,10 @@ loom {
             if (project.hasProperty("editorTestOnly")) {
                 vmArg("-Dbuildpali.editorTest.only=" + project.property("editorTestOnly"))
             }
+            // -PeditorTestLane=N runs on that lane of the case grid instead of one picked by the clock (0-7)
+            if (project.hasProperty("editorTestLane")) {
+                vmArg("-Dbuildpali.editorTest.lane=" + project.property("editorTestLane"))
+            }
             // -PeditorTestFlag=name sets -Dbuildpali.editorTest.name=true (a case's negative control)
             if (project.hasProperty("editorTestFlag")) {
                 vmArg("-Dbuildpali.editorTest." + project.property("editorTestFlag") + "=true")
