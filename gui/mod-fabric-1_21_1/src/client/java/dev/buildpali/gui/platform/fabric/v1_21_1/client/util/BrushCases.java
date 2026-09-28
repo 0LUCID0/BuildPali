@@ -43,16 +43,30 @@ final class BrushCases {
 
     /** The two-click brushes' stepper: ticks since their dabs began. */
     static int dabStep = 0;
+    /** brush.sweep_clipboard's -PeditorTestFlag=sweepStall has stalled the game once. */
+    static boolean sweepStalled = false;
 
     /**
-     * One GUI brush dab at each of {@code at}, every other tick (the server drops dabs closer
-     * than 40 ms apart); true a few ticks after the last.
+     * One GUI brush dab at each of {@code at}, at least 120 ms apart by the clock (the server drops
+     * dabs closer than 40 ms apart); true 250 ms after the last.
      */
     static boolean dabs(BlockPos... at) {
-        int step = dabStep++;
-        if (step % 2 == 0 && step / 2 < at.length) GuiEditorPackets.applyBrush(at[step / 2], "");
-        return step >= at.length * 2 + 4;
+        // Spaced by the clock, not by ticks: after a stall (a sleeping PC: 50 minutes in one run) the client runs its
+        // missed ticks back to back, "every other tick" became a few milliseconds, the server's 40 ms throttle dropped
+        // the sweep's closing dab and nothing was swept (gold 6). dabStep counts the dabs sent.
+        long now = System.nanoTime();
+        if (dabStep < at.length) {
+            if (dabStep == 0 || now - dabLastNanos >= 120_000_000L) {
+                GuiEditorPackets.applyBrush(at[dabStep++], "");
+                dabLastNanos = now;
+            }
+            return false;
+        }
+        return now - dabLastNanos >= 250_000_000L;
     }
+
+    /** When dabs() sent its last dab (System.nanoTime). */
+    static long dabLastNanos;
 
     static void add(List<Case> CASES) {
         // 0) 브러시 — 구 (sphere) : configure + apply → 실제 블록 증가
@@ -533,10 +547,20 @@ final class BrushCases {
                 runCommand("clip copy");
                 GuiEditorPackets.configureBrush("sweep", "stone", 1, 1, "");
                 dabStep = 0;
+                sweepStalled = false;
             },
             () -> { },
-            () -> serverHas(regionMin(160).add(1, 2, 3), "minecraft:gold_block")
-                && dabs(regionMin(160).add(3, 5, 6), regionMin(160).add(10, 5, 6), regionMin(160).add(10, 5, 6)),
+            () -> {
+                // -PeditorTestFlag=sweepStall: the game stalls 1.5 s just before the dabs (the failing run had slept
+                // 50 minutes here), so the ticks that follow run back to back to catch up
+                if (Boolean.getBoolean("buildpali.editorTest.sweepStall") && !sweepStalled) {
+                    sweepStalled = true;
+                    try { Thread.sleep(1500); } catch (InterruptedException ignored) { }
+                    return false;
+                }
+                return serverHas(regionMin(160).add(1, 2, 3), "minecraft:gold_block")
+                    && dabs(regionMin(160).add(3, 5, 6), regionMin(160).add(10, 5, 6), regionMin(160).add(10, 5, 6));
+            },
             () -> {
                 BlockPos r = regionMin(160);
                 boolean section = serverHas(r.add(6, 5, 5), "minecraft:gold_block") && serverHas(r.add(6, 5, 6), "minecraft:gold_block")
