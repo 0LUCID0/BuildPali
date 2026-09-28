@@ -122,6 +122,7 @@ final class UtilCases {
 
     /** world.properties_panel: the time before it, and whether it opened the right dock. */
     static long worldTimeBefore = 0L;
+    static boolean worldCycleBefore = true;
 
     static void add(List<Case> CASES) {
         // 9i) S2C 선택영역 동기화 — 서버에서만 바뀐 선택이 클라 EditorState 에 반영되는지.
@@ -191,6 +192,7 @@ final class UtilCases {
             () -> {},
             () -> {
                 worldTimeBefore = onServer(server -> server.getOverworld().getTimeOfDay(), 0L);
+                worldCycleBefore = onServer(server -> server.getOverworld().getGameRules().getBoolean(GameRules.DO_DAYLIGHT_CYCLE), true);
                 GuiEditorPackets.world("time", "6000");
                 GuiEditorPackets.world("weather", "rain");
                 GuiEditorPackets.world("rule", "doDaylightCycle=false");
@@ -217,8 +219,8 @@ final class UtilCases {
                         .getBoolean(GameRules.DO_DAYLIGHT_CYCLE), true);
                 boolean keptOff = !onServer(server -> server.getOverworld().getGameRules()
                         .getBoolean(GameRules.KEEP_INVENTORY), true);
-                // put the world back
-                GuiEditorPackets.world("rule", "doDaylightCycle=true");
+                // put the world back - the sun as it was (the run keeps it stopped at noon), not always running
+                GuiEditorPackets.world("rule", "doDaylightCycle=" + worldCycleBefore);
                 GuiEditorPackets.world("weather", "clear");
                 GuiEditorPackets.world("time", String.valueOf(worldTimeBefore % 24000L));
                 if (worldSidebarOpened

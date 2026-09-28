@@ -311,6 +311,14 @@ public final class EditorInteractionTestHarness {
                 } catch (Throwable t) {
                     LOGGER.warn("[EditorTest] operator elevation skipped: {}", t.toString());
                 }
+                // Noon, sun stopped, for the whole run (put back in report). A full run outlasts a Minecraft day, so
+                // night came partway through and the viewport stayed dark ("the screen goes black in the middle").
+                var world = server.getOverworld();
+                var cycle = world.getGameRules().get(net.minecraft.world.GameRules.DO_DAYLIGHT_CYCLE);
+                runCycleWas = cycle.get();
+                runTimeWas = world.getTimeOfDay();
+                cycle.set(false, server);
+                world.setTimeOfDay(runTimeWas - runTimeWas % 24000L + 6000L);
             });
         }
         if (client.interactionManager != null) client.interactionManager.setGameMode(GameMode.CREATIVE);
@@ -994,7 +1002,18 @@ public final class EditorInteractionTestHarness {
     }
 
     // -------------------------------------------------------------- reporting
+    /** The day cycle and time before the run pinned them (setup), put back when it ends. */
+    static boolean runCycleWas = true;
+    static long runTimeWas = -1;
+
     static void report(MinecraftClient client) {
+        MinecraftServer timeServer = client.getServer();
+        if (timeServer != null && runTimeWas >= 0) {
+            timeServer.execute(() -> {
+                timeServer.getOverworld().getGameRules().get(net.minecraft.world.GameRules.DO_DAYLIGHT_CYCLE).set(runCycleWas, timeServer);
+                timeServer.getOverworld().setTimeOfDay(runTimeWas);
+            });
+        }
         StringBuilder sb = new StringBuilder();
         sb.append("BuildPali Editor Interaction Regression Report\n");
         sb.append("=============================================\n");
