@@ -66,14 +66,6 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     private final DockSplitterHandler splitterHandler = new DockSplitterHandler();
     private final DockNavigationCoordinator navigationCoordinator = new DockNavigationCoordinator();
     private final MainScreenLifecycleCoordinator lifecycleCoordinator = new MainScreenLifecycleCoordinator();
-    private MainScreenNavigationBridge navigationBridge;
-
-    public MainScreenNavigationBridge getNavigationBridge() {
-        if (this.navigationBridge == null) {
-            this.navigationBridge = new MainScreenNavigationBridge(this, navigationCoordinator, splitterHandler);
-        }
-        return this.navigationBridge;
-    }
     private MainScreenInputCoordinator inputCoordinator;
 
     // ── 하위 호환성용 열거형 ──────────────────
@@ -239,7 +231,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     public boolean shouldPause() { return false; }
 
     // ── 모달 & 드롭다운 ──────────────────
-    public MainScreenModalDelegate getModalDelegate() {
+    /** Opening and closing modals: {@code screen.modals().openExportModal()}. */
+    public MainScreenModalDelegate modals() {
         if (this.modalDelegate == null) {
             this.modalDelegate = new MainScreenModalDelegate(this, modalCoordinator, dropdownManager);
         }
@@ -247,55 +240,16 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     }
     public BuildPaliModalCoordinator getModalCoordinator() { return modalCoordinator; }
 
-    public void openCommandPalette() { openCommandPalette("bp "); }
-    public void openCommandPalette(String initialQuery) { getModalDelegate().openCommandPalette(initialQuery); }
     public void rebuildSettingsDetail() { modalCoordinator.rebuildSettingsDetail(); }
 
-    public void openSettingsModal() { openSettingsModal(0); }
-    public void openSettingsModal(int categoryIndex) { getModalDelegate().openSettingsModal(categoryIndex); }
-    public void closeSettingsModal() { getModalDelegate().closeSettingsModal(); }
 
     public static void openSettings(int categoryIndex) {
         var client = MinecraftClient.getInstance();
         if (client != null && client.currentScreen instanceof BuildPaliOwoMainScreen screen) {
-            screen.openSettingsModal(categoryIndex);
+            screen.modals().openSettingsModal(categoryIndex);
         }
     }
 
-    public void openPatternModal() { getModalDelegate().openPatternModal(); }
-    public void closePatternModal() { getModalDelegate().closePatternModal(); }
-    public void openDecisionModal(String title, String headline, String detail1, String detail2, String confirm, String cancel, int accent, Runnable onConfirm, Runnable onCancel) {
-        getModalDelegate().openDecisionModal(title, headline, detail1, detail2, confirm, cancel, accent, onConfirm, onCancel);
-    }
-    public void closeDecisionModal() { getModalDelegate().closeDecisionModal(); }
-    public void openSchematicBrowserModal() { getModalDelegate().openSchematicBrowserModal(); }
-    public void closeSchematicBrowserModal() { getModalDelegate().closeSchematicBrowserModal(); }
-    public void openKeybindCheatSheetModal() { getModalDelegate().openKeybindCheatSheetModal(); }
-    public void closeKeybindCheatSheetModal() { getModalDelegate().closeKeybindCheatSheetModal(); }
-    public void openColorPickerModal(int initialColor, Consumer<Integer> onColorSelected) { getModalDelegate().openColorPickerModal(initialColor, onColorSelected); }
-    public void closeColorPickerModal() { getModalDelegate().closeColorPickerModal(); }
-    public void openNbtEditorModal(String initialNbt, Consumer<String> onApply) { getModalDelegate().openNbtEditorModal(initialNbt, onApply); }
-    public void closeNbtEditorModal() { getModalDelegate().closeNbtEditorModal(); }
-    public void openBlockReplaceModal() { getModalDelegate().openBlockReplaceModal(); }
-    public void closeBlockReplaceModal() { getModalDelegate().closeBlockReplaceModal(); }
-    public void openExportModal() { getModalDelegate().openExportModal(); }
-    public void closeExportModal() { getModalDelegate().closeExportModal(); }
-    public void openRadialMenuModal() { getModalDelegate().openRadialMenuModal(); }
-    public void closeRadialMenuModal() { getModalDelegate().closeRadialMenuModal(); }
-    public void openClipboardHistoryModal() { getModalDelegate().openClipboardHistoryModal(); }
-    public void closeClipboardHistoryModal() { getModalDelegate().closeClipboardHistoryModal(); }
-    public void openActionStudioModal() { getModalDelegate().openActionStudioModal(); }
-    public void closeActionStudioModal() { getModalDelegate().closeActionStudioModal(); }
-    public void openMultiGradientModal() { getModalDelegate().openMultiGradientModal(); }
-    public void closeMultiGradientModal() { getModalDelegate().closeMultiGradientModal(); }
-    public void openDeformStudioModal() { getModalDelegate().openDeformStudioModal(); }
-    public void closeDeformStudioModal() { getModalDelegate().closeDeformStudioModal(); }
-    public void openJobMonitorModal() { getModalDelegate().openJobMonitorModal(); }
-    public void closeJobMonitorModal() { getModalDelegate().closeJobMonitorModal(); }
-    public void openEntityPoseModal() { getModalDelegate().openEntityPoseModal(); }
-    public void closeEntityPoseModal() { getModalDelegate().closeEntityPoseModal(); }
-    public void openScatterStudioModal() { getModalDelegate().openScatterStudioModal(); }
-    public void closeScatterStudioModal() { getModalDelegate().closeScatterStudioModal(); }
 
     public void openChatWithPrefill(String prefill) {
         MainScreenCommandRouter.openChatWithPrefill(this.client, prefill);
@@ -315,27 +269,33 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     }
 
     // ── 독 및 사이드바 제어 ──────────────────
-    public void toggleLeftSidebarCollapse() { getNavigationBridge().toggleLeftSidebarCollapse(); }
-    public void toggleRightSidebarCollapse() { getNavigationBridge().toggleRightSidebarCollapse(); }
-    public void toggleLeftDock() { getNavigationBridge().toggleLeftDock(); }
-    public void toggleRightDock() { getNavigationBridge().toggleRightDock(); }
-    public void refreshLayoutAndDocks() { getNavigationBridge().refreshLayoutAndDocks(); }
-    public boolean isLeftSidebarCollapsed() { return getNavigationBridge().isLeftSidebarCollapsed(); }
-    public boolean isRightSidebarCollapsed() { return getNavigationBridge().isRightSidebarCollapsed(); }
-    public String getTopbarContextText() { return getNavigationBridge().getTopbarContextText(); }
-    public void activateLeftPanel(DockablePanel.PanelType panelType) { getNavigationBridge().activateLeftPanel(panelType); }
-    public void activateRightPanel(DockablePanel.PanelType panelType) { getNavigationBridge().activateRightPanel(panelType); }
-    public LeftToolMenu getLeftToolMenu() { return getNavigationBridge().getLeftToolMenu(); }
-    public DockContext getActiveDockContext() { return getNavigationBridge().getActiveDockContext(); }
-    public DockablePanel.PanelType getActiveRightPanelType() { return getNavigationBridge().getActiveRightPanelType(); }
-    public int getLeftReservedWidth() { return getNavigationBridge().getLeftReservedWidth(); }
-    public int getRightReservedWidth() { return getNavigationBridge().getRightReservedWidth(); }
-    public ViewportBounds getViewportBounds() { return getNavigationBridge().getViewportBounds(); }
-    public void selectLeftToolMenu(LeftToolMenu menu) { getNavigationBridge().selectLeftToolMenu(menu); }
-    public void updateBodyLayoutWidths() { getNavigationBridge().updateBodyLayoutWidths(); }
-    public void onStyleChanged() { getNavigationBridge().onStyleChanged(); }
-    public void onUiScaleChanged() { getNavigationBridge().onUiScaleChanged(); }
-    public void openOwoPanelScreen(String panelKey) { getNavigationBridge().openOwoPanelScreen(panelKey); }
+    public void toggleLeftSidebarCollapse() { MainScreenSidebarLayoutController.toggleLeftSidebar(this); }
+    public void toggleRightSidebarCollapse() { MainScreenSidebarLayoutController.toggleRightSidebar(this); }
+    public void toggleLeftDock() { MainScreenSidebarLayoutController.toggleLeftDock(this); }
+    public void toggleRightDock() { MainScreenSidebarLayoutController.toggleRightDock(this); }
+    public void refreshLayoutAndDocks() { MainScreenSidebarLayoutController.refreshLayoutAndDocks(this); }
+    public boolean isLeftSidebarCollapsed() { return activitySidebarManager != null && activitySidebarManager.isLeftSidebarCollapsed(); }
+    public boolean isRightSidebarCollapsed() { return activitySidebarManager != null && activitySidebarManager.isRightSidebarCollapsed(); }
+    public String getTopbarContextText() { return navigationCoordinator.getTopbarContextText(tabStateManager); }
+    public void activateLeftPanel(DockablePanel.PanelType panelType) { navigationCoordinator.activateLeftPanel(this, panelType); }
+    public void activateRightPanel(DockablePanel.PanelType panelType) { navigationCoordinator.activateRightPanel(this, panelType); }
+    public LeftToolMenu getLeftToolMenu() { return navigationCoordinator.getLeftToolMenu(); }
+    public DockContext getActiveDockContext() { return navigationCoordinator.getActiveDockContext(); }
+    public DockablePanel.PanelType getActiveRightPanelType() { return navigationCoordinator.getActiveRightPanelType(); }
+    public int getLeftReservedWidth() {
+        return activitySidebarManager != null ? activitySidebarManager.getLeftReservedWidth() : GuiLayoutConstants.LEFT_PANEL_WIDTH;
+    }
+    public int getRightReservedWidth() {
+        return activitySidebarManager != null ? activitySidebarManager.getRightReservedWidth() : GuiLayoutConstants.RIGHT_PANEL_WIDTH;
+    }
+    public ViewportBounds getViewportBounds() {
+        return ViewportBounds.fromReserved(width, height, GuiLayoutConstants.TOOLBAR_HEIGHT, getLeftReservedWidth(), getRightReservedWidth());
+    }
+    public void selectLeftToolMenu(LeftToolMenu menu) { navigationCoordinator.selectLeftToolMenu(this, menu); }
+    public void updateBodyLayoutWidths() { splitterHandler.updateBodyLayoutWidths(centerViewportContainer, activitySidebarManager, width); }
+    public void onStyleChanged() { MainScreenSidebarLayoutController.handleStyleChanged(this); }
+    public void onUiScaleChanged() { refreshLayoutAndDocks(); }
+    public void openOwoPanelScreen(String panelKey) { BuildPaliSubScreenRouter.routeToPanel(this, panelKey); }
 
     // ── 화면 종료 및 정리 ──────────────────
     @Override

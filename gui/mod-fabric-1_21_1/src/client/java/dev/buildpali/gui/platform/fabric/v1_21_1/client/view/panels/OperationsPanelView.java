@@ -28,13 +28,13 @@ public class OperationsPanelView {
         var patBox = Components.textBox(Sizing.fill(100), initialPat);
         content.child(w(patBox));
         content.child(fullWidthBtn(Text.translatable("gui.pattern.btn.open_editor").getString(), b -> {
-            if (mainScreen != null) mainScreen.openPatternModal();
+            if (mainScreen != null) mainScreen.modals().openPatternModal();
         }));
         content.child(fullWidthBtn("🔄 " + Text.translatable("gui.replace_modal.open_btn").getString(), b -> {
-            if (mainScreen != null) mainScreen.openBlockReplaceModal();
+            if (mainScreen != null) mainScreen.modals().openBlockReplaceModal();
         }));
         content.child(fullWidthBtn("📐 " + Text.translatable("gui.deform_modal.open_btn").getString(), b -> {
-            if (mainScreen != null) mainScreen.openDeformStudioModal();
+            if (mainScreen != null) mainScreen.modals().openDeformStudioModal();
         }));
         content.child(halfBtnRow(
             Text.translatable("gui.panel.edit.btn_fill").getString(), b -> EditCommandHelper.sendSetCommand(patBox.getText()),

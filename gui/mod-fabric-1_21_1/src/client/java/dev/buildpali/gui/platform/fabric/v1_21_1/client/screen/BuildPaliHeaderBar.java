@@ -166,17 +166,17 @@ public class BuildPaliHeaderBar {
         // 3-1. 작업 모니터
         actionGroup.child(actionIconBtn(GuiIconResources.MONITORING,
                 Text.translatable("gui.header.jobs_tooltip"),
-                b -> { if (mainScreen != null) mainScreen.openJobMonitorModal(); }));
+                b -> { if (mainScreen != null) mainScreen.modals().openJobMonitorModal(); }));
 
         // 3-2. 단축키 치트시트 & 가이드
         actionGroup.child(actionIconBtn(GuiIconResources.HELP,
                 Text.translatable("gui.header.help_tooltip"),
-                b -> { if (mainScreen != null) mainScreen.openKeybindCheatSheetModal(); }));
+                b -> { if (mainScreen != null) mainScreen.modals().openKeybindCheatSheetModal(); }));
 
         // 3-3. 환경설정
         actionGroup.child(actionIconBtn(GuiIconResources.SETTINGS,
                 Text.translatable("gui.header.settings_tooltip"),
-                b -> { if (mainScreen != null) mainScreen.openSettingsModal(); }));
+                b -> { if (mainScreen != null) mainScreen.modals().openSettingsModal(); }));
 
         rightGroup.child(actionGroup);
 
@@ -191,7 +191,7 @@ public class BuildPaliHeaderBar {
     public void openCommandPalette() {
         if (mainScreen != null) {
             mainScreen.closeCommandDropdown();
-            mainScreen.openCommandPalette();
+            mainScreen.modals().openCommandPalette();
         }
     }
 
@@ -199,7 +199,7 @@ public class BuildPaliHeaderBar {
         if (mainScreen != null) {
             mainScreen.closeCommandDropdown();
             String normalized = initialQuery == null ? "" : initialQuery.trim();
-            mainScreen.openCommandPalette(normalized);
+            mainScreen.modals().openCommandPalette(normalized);
         }
     }
 

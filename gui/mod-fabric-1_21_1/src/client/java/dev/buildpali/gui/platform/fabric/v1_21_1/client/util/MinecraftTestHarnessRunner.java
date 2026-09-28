@@ -91,7 +91,7 @@ public final class MinecraftTestHarnessRunner {
                     LOGGER.info("[TestHarness] Step 7: Opening Pattern Modal...");
                     BuildPaliPanelDropdownHeader.setDropdownOpen(false);
                     if (client.currentScreen instanceof BuildPaliOwoMainScreen bpScreen) {
-                        bpScreen.openPatternModal();
+                        bpScreen.modals().openPatternModal();
                     }
                 }
 
@@ -102,7 +102,7 @@ public final class MinecraftTestHarnessRunner {
 
                 if (tickCount == 118) {
                     if (client.currentScreen instanceof BuildPaliOwoMainScreen bpScreen) {
-                        bpScreen.closePatternModal();
+                        bpScreen.modals().closePatternModal();
                     }
                 }
 

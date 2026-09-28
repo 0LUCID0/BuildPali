@@ -80,12 +80,12 @@ public class MainScreenGlobalKeyHandler {
         }
 
         if (keyCode == GLFW.GLFW_KEY_P && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
-            screen.openCommandPalette();
+            screen.modals().openCommandPalette();
             return true;
         }
 
         if (keyCode == GLFW.GLFW_KEY_K && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
-            screen.openCommandPalette();
+            screen.modals().openCommandPalette();
             return true;
         }
 
@@ -94,7 +94,7 @@ public class MainScreenGlobalKeyHandler {
                 if (modalCoordinator.dialogs().isKeybindCheatSheetModalOpen()) {
                     modalCoordinator.dialogs().closeKeybindCheatSheetModal();
                 } else {
-                    screen.openKeybindCheatSheetModal();
+                    screen.modals().openKeybindCheatSheetModal();
                 }
                 return true;
             }
@@ -156,14 +156,14 @@ public class MainScreenGlobalKeyHandler {
 
             if (screen.getActivePanelZone() == PanelZone.HEADER_BAR && focused == null &&
                 (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_SPACE)) {
-                screen.openCommandPalette();
+                screen.modals().openCommandPalette();
                 return true;
             }
         }
 
         if (keyCode == GLFW.GLFW_KEY_V && modifiers == 0) {
             if (!coordinator.textInputFocused() && !inputFocused && !modalCoordinator.isAnyModalOpen()) {
-                screen.openRadialMenuModal();
+                screen.modals().openRadialMenuModal();
                 return true;
             }
         }

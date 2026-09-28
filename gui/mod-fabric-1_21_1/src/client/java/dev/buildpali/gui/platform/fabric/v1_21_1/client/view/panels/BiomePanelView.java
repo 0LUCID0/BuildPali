@@ -40,7 +40,7 @@ public final class BiomePanelView {
         EditorState st = EditorState.get();
         content.child(sectionHeader(Text.translatable("gui.panel.biome.header").getString()));
         content.child(fullWidthBtn("🌲 " + Text.translatable("gui.scatter_modal.open_btn").getString(), b -> {
-            if (mainScreen != null) mainScreen.openScatterStudioModal();
+            if (mainScreen != null) mainScreen.modals().openScatterStudioModal();
         }));
         boolean painting = "biome_paint".equals(st.activeTool);
         content.child(infoLabel(Text.translatable(painting ? "gui.panel.biome.painting" : "gui.panel.biome.current",

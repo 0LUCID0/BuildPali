@@ -40,7 +40,7 @@ public class EntityManagerPanelView {
     public static void buildEntityManagerView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.entity.header").getString()));
         content.child(fullWidthBtn("🧍 " + Text.translatable("gui.entity_pose_modal.open_btn").getString(), b -> {
-            if (mainScreen != null) mainScreen.openEntityPoseModal();
+            if (mainScreen != null) mainScreen.modals().openEntityPoseModal();
         }));
 
         BlockPos target = CommandContextHelper.getCrosshairTarget();

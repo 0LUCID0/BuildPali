@@ -38,7 +38,7 @@ public class PanelViews {
             case MONITORING             -> MonitoringPanelView::buildJobsAndSystemView;
             case OBJECT                 -> ShapePanelView::buildObjectView;
             case GENERATE               -> ShapePanelView::buildGenerateView;
-            case SETTINGS               -> (c, m, r) -> { if (m != null) m.openSettingsModal(); };
+            case SETTINGS               -> (c, m, r) -> { if (m != null) m.modals().openSettingsModal(); };
             case ENTITY_MANAGER         -> EntityManagerPanelView::buildEntityManagerView;
             case GRADIENT_BUILDER       -> PalettePanelView::buildGradientView;
             case COLOR_FILTER           -> PalettePanelView::buildColorFilterView;

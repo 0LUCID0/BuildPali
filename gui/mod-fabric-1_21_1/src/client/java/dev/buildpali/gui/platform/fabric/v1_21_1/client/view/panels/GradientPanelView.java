@@ -37,7 +37,7 @@ public class GradientPanelView {
     public static void buildGradientView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.gradient.header").getString()));
         content.child(fullWidthBtn("🌈 " + Text.translatable("gui.multi_gradient_modal.open_btn").getString(), b -> {
-            if (mainScreen != null) mainScreen.openMultiGradientModal();
+            if (mainScreen != null) mainScreen.modals().openMultiGradientModal();
         }));
         content.child(infoLabel(Text.translatable("gui.panel.gradient.desc").getString()));
 

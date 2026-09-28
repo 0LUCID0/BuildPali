@@ -47,7 +47,7 @@ public final class MainScreenInitCoordinator {
 
         if (openSettingsOnInit) {
             clearOpenSettingsOnInit.run();
-            screen.openSettingsModal();
+            screen.modals().openSettingsModal();
         } else if (modalCoordinator.isSettingsOpen()) {
             modalCoordinator.relayoutSettingsModal(screen.getRootComponent());
             screen.inflateAndMountRoot();

@@ -100,7 +100,7 @@ public class BuildPaliSubScreenRouter {
         keys("inspect3d", "viewport3d", "block_viewport").open(p -> p.activateRightPanel(DockablePanel.PanelType.BLOCK_VIEWPORT_3D));
         keys("recipe", "recipes").open(p -> p.activateRightPanel(DockablePanel.PanelType.RECIPE_VIEWER));
         keys("state", "blockstate").open(p -> p.activateRightPanel(DockablePanel.PanelType.BLOCK_STATE_INSPECTOR));
-        keys("set", "settings", "settings_modal").open(p -> p.openSettingsModal());
+        keys("set", "settings", "settings_modal").open(p -> p.modals().openSettingsModal());
     }
 
     private static void notifyModuleMissing(MinecraftClient client, String panelKey) {

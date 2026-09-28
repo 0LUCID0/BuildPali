@@ -8322,14 +8322,14 @@ public final class EditorInteractionTestHarness {
                     case 6 -> {
                         styleMagentaImported = dockShare(false);
                         EditorStyle.resetOverrides();
-                        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.openSettingsModal(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_THEME);
+                        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openSettingsModal(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_THEME);
                     }
                     case 10 -> {   // the settings window's light preset button, pressed as a click does
                         var light = findButton(Text.translatable("gui.settings.theme.preset.light").getString());
                         styleLightButton = light != null;
                         if (light != null) light.onPress();
                         stylePresetLight = EditorStyle.preset() == 3;
-                        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.closeSettingsModal();
+                        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().closeSettingsModal();
                     }
                     case 12 -> {
                         styleBright = dockShare(true);
@@ -8951,7 +8951,7 @@ public final class EditorInteractionTestHarness {
                 GuiEditorPackets.selectPos(1, r.add(1, 1, 4));
                 GuiEditorPackets.selectPos(2, r.add(1, 3, 4));
                 GuiEditorPackets.op("copy");
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.openClipboardHistoryModal();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openClipboardHistoryModal();
             },
             () -> {
                 var entries = ClipboardHistoryStore.getEntries();
@@ -8964,7 +8964,7 @@ public final class EditorInteractionTestHarness {
                     GuiEditorPackets.bpCommand("clip history slot " + gold.slot());
                     GuiEditorPackets.pasteAt(regionMin(196).add(6, 1, 6));
                 }
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.closeClipboardHistoryModal();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().closeClipboardHistoryModal();
             },
             () -> {
                 ClipboardHistoryStore.request();
@@ -9174,7 +9174,7 @@ public final class EditorInteractionTestHarness {
                 resizeResult = "FAIL not run";
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     resizeWas = new int[]{scr.width, scr.height};
-                    scr.openSettingsModal(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD);
+                    scr.modals().openSettingsModal(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD);
                 }
             },
             () -> {
@@ -9213,7 +9213,7 @@ public final class EditorInteractionTestHarness {
                 }
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     scr.resize(MC, resizeWas[0], resizeWas[1]);
-                    scr.closeSettingsModal();
+                    scr.modals().closeSettingsModal();
                 }
                 return out;
             }, 0));
@@ -9223,7 +9223,7 @@ public final class EditorInteractionTestHarness {
         //     일으키면, 열려 있던 내보내기 모달의 배경이 새 창 크기가 되고 카드가 그 안에 들어와야 한다(같은 모달).
         CASES.add(new Case("ui.modals_follow_resize", 207,
             () -> {
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.openExportModal();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openExportModal();
             },
             () -> {
                 modalOverlayBefore = exportOverlay();
@@ -9250,7 +9250,7 @@ public final class EditorInteractionTestHarness {
                 }
                 MC.options.getGuiScale().setValue(modalScaleWas);
                 MC.onResolutionChanged();
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.closeExportModal();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().closeExportModal();
                 return out;
             }, 0));
 
@@ -9356,7 +9356,7 @@ public final class EditorInteractionTestHarness {
             },
             () -> {
                 JobListStore.request();
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.openJobMonitorModal();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openJobMonitorModal();
             },
             // the job is running: pause it as soon as the server lists it
             () -> {
@@ -9379,7 +9379,7 @@ public final class EditorInteractionTestHarness {
                 // the button's own path resumes it
                 if (resumeBtn != null) resumeBtn.onPress();
                 else if (job != null) SystemCommandHelper.sendJobResumeCommand(String.valueOf(job.number()));
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.closeJobMonitorModal();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().closeJobMonitorModal();
                 runCommand("util fast on");
                 boolean ok = job != null && job.paused() && job.total() > 100_000 && tps > 0 && jobsModalShowsResume;
                 return (ok ? "PASS the monitor listed the server's job (" : "FAIL listed ") + jobsSeen

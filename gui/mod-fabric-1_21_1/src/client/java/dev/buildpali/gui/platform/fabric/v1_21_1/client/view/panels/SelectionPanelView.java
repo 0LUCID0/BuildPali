@@ -166,7 +166,7 @@ public class SelectionPanelView {
 
         // 전체 화면 BE 에디터 모달 열기 버튼
         content.child(fullWidthBtn(Text.translatable("gui.pattern.btn.open_editor").getString(), b -> {
-            if (mainScreen != null) mainScreen.openPatternModal();
+            if (mainScreen != null) mainScreen.modals().openPatternModal();
         }));
 
         var patBox = Components.textBox(Sizing.fill(100), model.toPatternString());

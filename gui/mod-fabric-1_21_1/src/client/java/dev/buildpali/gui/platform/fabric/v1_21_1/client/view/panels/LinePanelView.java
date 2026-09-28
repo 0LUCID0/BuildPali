@@ -31,7 +31,7 @@ public class LinePanelView {
         patBox.onChanged().subscribe(val -> st.linePattern = val.trim());
         content.child(w(patBox));
         content.child(fullWidthBtn(Text.translatable("gui.pattern.btn.open_editor").getString(), b -> {
-            if (mainScreen != null) mainScreen.openPatternModal();
+            if (mainScreen != null) mainScreen.modals().openPatternModal();
         }));
     }
 

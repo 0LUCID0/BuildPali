@@ -163,7 +163,7 @@ public class HistoryClipboardPanelView {
         content.child(fullWidthBtn(Text.translatable("gui.panel.clip.paste").getString(), b -> ClipboardCommandHelper.sendPasteCommand()));
         content.child(fullWidthBtn(Text.translatable("gui.panel.clip.share_code").getString(), b -> GuiEditorPackets.bpCommand("schem code")));
         content.child(fullWidthBtn("📋 " + Text.translatable("gui.clipboard_history.open_btn").getString(), b -> {
-            if (mainScreen != null) mainScreen.openClipboardHistoryModal();
+            if (mainScreen != null) mainScreen.modals().openClipboardHistoryModal();
         }));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
         IoPanelView.clipboardInstallSection(content, onRebuild);

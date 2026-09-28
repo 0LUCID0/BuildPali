@@ -36,9 +36,17 @@ public class MainScreenModalDelegate {
         }
     }
 
+    public void openCommandPalette() {
+        openCommandPalette("bp ");
+    }
+
     public void openCommandPalette(String initialQuery) {
         if (dropdownManager != null) dropdownManager.closeDropdown();
         modalCoordinator.openCommandPaletteModal(mainScreen, getRoot(), initialQuery);
+    }
+
+    public void openSettingsModal() {
+        openSettingsModal(0);
     }
 
     public void openSettingsModal(int categoryIndex) {

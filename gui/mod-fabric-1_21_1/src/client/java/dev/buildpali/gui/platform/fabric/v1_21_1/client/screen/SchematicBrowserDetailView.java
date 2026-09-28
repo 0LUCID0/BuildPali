@@ -155,7 +155,7 @@ public final class SchematicBrowserDetailView {
         var deleteBtn = Components.button(Text.literal("🗑 ").append(Text.translatable("gui.panel.io.delete")), b -> {
             if (onPlayClickSound != null) onPlayClickSound.run();
             if (mainScreen != null) {
-                mainScreen.openDecisionModal(
+                mainScreen.modals().openDecisionModal(
                         Text.translatable("gui.schematic_browser.delete_title").getString(),
                         Text.translatable("gui.schematic_browser.delete_headline", selected).getString(),
                         Text.translatable("gui.schematic_browser.delete_detail1").getString(),

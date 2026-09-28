@@ -145,7 +145,7 @@ public class MenuServiceModule {
                     return;
                 }
                 if (client.currentScreen instanceof BuildPaliOwoMainScreen main) {
-                    main.openSettingsModal();
+                    main.modals().openSettingsModal();
                 } else {
                     BuildPaliOwoMainScreen.openWithSettingsModal(client);
                 }

@@ -69,7 +69,7 @@ public class MonitoringPanelView {
         content.child(jobBtnRow);
 
         content.child(fullWidthBtn("⚡ " + Text.translatable("gui.job_monitor.open_btn").getString(), b -> {
-            if (mainScreen != null) mainScreen.openJobMonitorModal();
+            if (mainScreen != null) mainScreen.modals().openJobMonitorModal();
         }));
 
         // [2] 시각적 액션 시퀀서 (GUI Action Sequencer)
@@ -126,7 +126,7 @@ public class MonitoringPanelView {
         }
 
         content.child(fullWidthBtn("🎬 " + Text.translatable("gui.action_studio.open_btn").getString(), b -> {
-            if (mainScreen != null) mainScreen.openActionStudioModal();
+            if (mainScreen != null) mainScreen.modals().openActionStudioModal();
         }));
 
         // [3] 서버 런타임 성능 및 진단 (System Diagnostics)

@@ -67,11 +67,11 @@ public class IoPanelView {
                 if (onRebuild != null) onRebuild.run();
             },
             "📁 " + Text.translatable("gui.schematic_browser.open_studio").getString(), b -> {
-                if (mainScreen != null) mainScreen.openSchematicBrowserModal();
+                if (mainScreen != null) mainScreen.modals().openSchematicBrowserModal();
             }
         ));
         content.child(fullWidthBtn("📦 " + Text.translatable("gui.export_modal.open_btn").getString(), b -> {
-            if (mainScreen != null) mainScreen.openExportModal();
+            if (mainScreen != null) mainScreen.modals().openExportModal();
         }));
 
         if (selected != null && !selected.isEmpty()) {
@@ -83,7 +83,7 @@ public class IoPanelView {
                 Text.translatable("gui.panel.io.place").getString(), b -> ClipboardCommandHelper.sendPasteCommand(),
                 Text.translatable("gui.panel.io.delete").getString(), b -> {
                     if (mainScreen != null) {
-                        mainScreen.openDecisionModal(
+                        mainScreen.modals().openDecisionModal(
                                 Text.translatable("gui.schematic_browser.delete_title").getString(),
                                 Text.translatable("gui.schematic_browser.delete_headline", selected).getString(),
                                 Text.translatable("gui.schematic_browser.delete_detail1").getString(),
