@@ -13,6 +13,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDial;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.FenceBlock;
@@ -49,6 +51,10 @@ final class UtilCases {
     static int jobsWait;
     static boolean jobsModalShowsResume = false;
     static String jobsQueuedSeen = "";
+    static boolean worldNotesBefore;
+    static String worldLeverSeen = "";
+    /** world.properties_panel's saved view (for its two-button row). */
+    static final String WORLD_VIEW = "bp_harness_view";
     static boolean jobsQueuedIssued = false;
     static long rulesVersionAtAct = 0;
     /** world.block_rules: each World-panel lever's label key and the side it is flipped to. */
@@ -125,6 +131,61 @@ final class UtilCases {
     /** world.properties_panel: the time before it, and whether it opened the right dock. */
     static long worldTimeBefore = 0L;
     static boolean worldCycleBefore = true;
+    /** The server's time after the panel's noon, and what dragging the time dial did. */
+    static long worldNoonSeen = -1L;
+    static String worldDialSeen = "";
+
+    /**
+     * Winds the time dial the way a mouse does, through the screen's root (click focus, drags, let go): pressed at
+     * time of day {@code fromTod}, then {@code steps} drags of {@code stepTicks} round the ring (negative = back).
+     */
+    static String windDial(TimeDial dial, int fromTod, int steps, int stepTicks) {
+        var root = uiRoot();
+        if (root == null) return "no screen";
+        int[] p = dial.pointFor(fromTod);
+        double px = dial.x() + p[0], py = dial.y() + p[1];
+        boolean down = root.onMouseDown(px, py, 0);
+        long pressed = dial.shownTime();
+        int tod = fromTod;
+        for (int i = 0; i < steps; i++) {
+            tod = Math.floorMod(tod + stepTicks, 24000);
+            int[] q = dial.pointFor(tod);
+            double qx = dial.x() + q[0], qy = dial.y() + q[1];
+            root.onMouseDrag(qx, qy, qx - px, qy - py, 0);
+            px = qx;
+            py = qy;
+        }
+        long end = dial.shownTime();
+        root.onMouseUp(px, py, 0);
+        return "press taken " + down + " at " + pressed + ", " + (end == 0 ? "held at 0" : "wound to " + end)
+            + ", let go at " + dial.shownTime();
+    }
+
+    /** A click (press and release) through the screen's root at {@code p}, relative to {@code c}. */
+    static void clickOn(io.wispforest.owo.ui.core.Component c, int[] p) {
+        var root = uiRoot();
+        if (root == null) return;
+        root.onMouseDown(c.x() + p[0], c.y() + p[1], 0);
+        root.onMouseUp(c.x() + p[0], c.y() + p[1], 0);
+    }
+
+    static io.wispforest.owo.ui.component.TextBoxComponent textBoxById(String id) {
+        var found = findById(io.wispforest.owo.ui.core.Component.class, id);
+        return found instanceof io.wispforest.owo.ui.component.TextBoxComponent t ? t : null;
+    }
+
+    /** Clicks {@code box} through the root (focus), puts {@code text} in it and presses Enter; whether it had focus. */
+    static boolean typeInto(io.wispforest.owo.ui.core.ParentComponent root,
+                            io.wispforest.owo.ui.component.TextBoxComponent box, String text) {
+        var c = (io.wispforest.owo.ui.core.Component) (Object) box;
+        double x = c.x() + c.width() / 2.0, y = c.y() + c.height() / 2.0;
+        root.onMouseDown(x, y, 0);
+        root.onMouseUp(x, y, 0);
+        boolean focused = box.isFocused();
+        box.text(text);
+        root.onKeyPress(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0);
+        return focused;
+    }
 
     static void add(List<Case> CASES) {
         // 9i) S2C 선택영역 동기화 — 서버에서만 바뀐 선택이 클라 EditorState 에 반영되는지.
@@ -196,26 +257,56 @@ final class UtilCases {
                 worldTimeBefore = onServer(server -> server.getOverworld().getTimeOfDay(), 0L);
                 worldCycleBefore = onServer(server -> server.getOverworld().getGameRules().getBoolean(GameRules.DO_DAYLIGHT_CYCLE), true);
                 GuiEditorPackets.world("time", "6000");
-                GuiEditorPackets.world("weather", "rain");
                 GuiEditorPackets.world("rule", "doDaylightCycle=false");
                 GuiEditorPackets.world("rule", "keepInventory=true");     // not on the list
                 GuiEditorPackets.world("time", "noon; op @a");             // not a tick count
+                // a saved view, so the panel has a two-button row to check ("▶ name" | delete); removed in verify
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.save(WORLD_VIEW);
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     worldSidebarOpened = scr.getRightReservedWidth() < 60;
                     if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
                     scr.activateRightPanel(DockablePanel.PanelType.WORLD);
                 }
             },
+            // the time dial, wound the way a mouse does it (click focus, drag, let go): pressed at 09:00 of day 0 and
+            // wound clockwise a turn and a half, which is 39000 (day 1, 21:00), not a time of day that wrapped round;
+            // then the rain icon in its corner, clicked through the root too
+            () -> {
+                worldNoonSeen = onServer(server -> server.getOverworld().getTimeOfDay(), -1L);
+                var dial = findById(TimeDial.class, WorldPanelView.TIME_DIAL_ID);
+                if (dial == null) {
+                    worldDialSeen = "no time dial in the world panel";
+                    return;
+                }
+                worldDialSeen = windDial(dial, 3000, 12, 3000);
+                clickOn(dial, dial.weatherPoint(1));
+                // a lever: "show notes" flips when pressed (put back in verify). Pressed, not clicked at its place:
+                // it sits below the panel's fold, where the scroll area takes no clicks
+                worldNotesBefore = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.isVisible();
+                var lever = findButton(Text.translatable("gui.panel.notes.visible").getString());
+                if (lever != null) lever.onPress();
+                worldLeverSeen = lever == null ? "no notes lever"
+                    : "notes lever " + worldNotesBefore + " -> "
+                        + dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.isVisible();
+            },
             () -> {
                 screenshot("editor-test-world.png");
-                // two-button rows: "noon" sits beside "sunrise" and is on screen (it used to be
-                // pushed off the dock by an expand(100) per button)
-                var sunrise = findButton(Text.translatable("gui.panel.world.sunrise").getString());
-                var noonBtn = findButton(Text.translatable("gui.panel.world.noon").getString());
+                // two-button rows: a saved view's "delete" sits beside its "▶ name" and is on screen (buttons used
+                // to be pushed off the dock by an expand(100) per button); the view was saved for this in act
+                var sunrise = findButton("▶ " + WORLD_VIEW);
+                io.wispforest.owo.ui.component.ButtonComponent noonBtn = null;
+                if (sunrise != null && ((io.wispforest.owo.ui.core.Component) (Object) sunrise).parent() instanceof
+                        io.wispforest.owo.ui.core.ParentComponent row && row.children().size() > 1
+                        && row.children().get(1) instanceof io.wispforest.owo.ui.component.ButtonComponent del) {
+                    noonBtn = del;
+                }
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.delete(WORLD_VIEW);
                 boolean sideBySide = sunrise != null && noonBtn != null
                         && noonBtn.getX() >= sunrise.getX() + sunrise.getWidth() && noonBtn.getY() == sunrise.getY()
                         && noonBtn.getX() + noonBtn.getWidth() <= MC.currentScreen.width && noonBtn.getWidth() > 8;
-                long tod = onServer(server -> server.getOverworld().getTimeOfDay() % 24000L, -1L);
+                long tod = worldNoonSeen;
+                long dialTod = onServer(server -> server.getOverworld().getTimeOfDay(), -1L);
+                boolean dialSet = dialTod == 39000;
                 boolean raining = onServer(server -> server.getOverworld().isRaining(), false);
                 boolean sunStopped = !onServer(server -> server.getOverworld().getGameRules()
                         .getBoolean(GameRules.DO_DAYLIGHT_CYCLE), true);
@@ -224,18 +315,75 @@ final class UtilCases {
                 // put the world back - the sun as it was (the run keeps it stopped at noon), not always running
                 GuiEditorPackets.world("rule", "doDaylightCycle=" + worldCycleBefore);
                 GuiEditorPackets.world("weather", "clear");
-                GuiEditorPackets.world("time", String.valueOf(worldTimeBefore % 24000L));
+                GuiEditorPackets.world("time", String.valueOf(worldTimeBefore));
                 if (worldSidebarOpened
                         && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     scr.toggleRightSidebarCollapse();
                 }
-                boolean noon = tod >= 6000 && tod < 6300;
-                return (noon && raining && sunStopped && keptOff && sideBySide)
-                    ? "PASS the world panel set noon, rain and a stopped sun; keepInventory and a bad value were refused;"
-                        + " its two-button rows show both buttons"
-                    : "FAIL timeOfDay=" + tod + " raining=" + raining + " sunStopped=" + sunStopped
+                boolean noon = tod == 6000;
+                boolean leverFlipped = worldLeverSeen.equals("notes lever " + worldNotesBefore + " -> " + !worldNotesBefore);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.setVisible(worldNotesBefore);
+                return (noon && raining && sunStopped && keptOff && sideBySide && dialSet && leverFlipped)
+                    ? "PASS the world panel set noon, rain (its icon) and a stopped sun; keepInventory and a bad value were refused;"
+                        + " its two-button rows show both buttons; the time dial (" + worldDialSeen + ") set " + dialTod
+                        + "; " + worldLeverSeen
+                    : "FAIL timeOfDay=" + tod + " dial " + worldDialSeen + " -> " + dialTod + " " + worldLeverSeen
+                        + " raining=" + raining + " sunStopped=" + sunStopped
                         + " keepInventoryStillOff=" + keptOff + " twoButtonRow=" + sideBySide
                         + " sunrise=" + describe(sunrise) + " noon=" + describe(noonBtn);
+            }, 0));
+
+        // 시간 다이얼의 나머지 입력 — 30000(1일차 정오)에서 반시계로 두 바퀴 감으면 0에서 멈춰야 하고(더 뒤로 안 감),
+        //     시 칸의 "25"+Enter 는 거절(원래 시로 돌아감), 틱 칸 "30000"+Enter, 시 칸 "06" 과 분 칸 "30" 은 그날(1일차)의
+        //     24500, 시 ▲ 와 분 ▼ 뒤엔 07:29 = 25484. 클릭과 키는 화면 루트로 보내 실제 입력과 같은 길.
+        CASES.add(new Case("world.time_field", 82,
+            () -> {},
+            () -> {
+                worldTimeBefore = onServer(server -> server.getOverworld().getTimeOfDay(), 0L);
+                worldCycleBefore = onServer(server -> server.getOverworld().getGameRules().getBoolean(GameRules.DO_DAYLIGHT_CYCLE), true);
+                GuiEditorPackets.world("rule", "doDaylightCycle=false");
+                GuiEditorPackets.world("time", "30000");
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
+                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                }
+            },
+            () -> {
+                var dial = findById(TimeDial.class, WorldPanelView.TIME_DIAL_ID);
+                var hourBox = textBoxById(WorldPanelView.TIME_DIAL_ID + "-hour");
+                var minuteBox = textBoxById(WorldPanelView.TIME_DIAL_ID + "-minute");
+                var tickBox = textBoxById(WorldPanelView.TIME_DIAL_ID + "-ticks");
+                var root = uiRoot();
+                if (dial == null || hourBox == null || minuteBox == null || tickBox == null || root == null) {
+                    worldDialSeen = "dial " + (dial != null) + ", hour box " + (hourBox != null) + ", minute box "
+                        + (minuteBox != null) + ", tick box " + (tickBox != null) + ", screen " + (root != null);
+                    return;
+                }
+                String wound = windDial(dial, 6000, 16, -3000);
+                boolean focused = typeInto(root, hourBox, "25");
+                String afterBad = hourBox.getText();
+                typeInto(root, tickBox, "30000");
+                typeInto(root, hourBox, "06");
+                typeInto(root, minuteBox, "30");
+                long typed = dial.shownTime();
+                clickOn(dial, dial.arrowPoint(true, true));
+                clickOn(dial, dial.arrowPoint(false, false));
+                worldDialSeen = "wound back two turns: " + wound + "; hour box focused by the click " + focused
+                    + ", after 25 it showed " + afterBad + ", after 30000, 06 and 30 " + typed + ", hour up and minute down"
+                    + " -> " + dial.shownTime() + " " + TimeDial.clock(dial.shownTime());
+            },
+            () -> {
+                long now = onServer(server -> server.getOverworld().getTimeOfDay(), -1L);
+                GuiEditorPackets.world("rule", "doDaylightCycle=" + worldCycleBefore);
+                GuiEditorPackets.world("time", String.valueOf(worldTimeBefore));
+                if (worldSidebarOpened && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    scr.toggleRightSidebarCollapse();
+                }
+                boolean ok = now == 25484 && worldDialSeen.contains("held at 0") && worldDialSeen.contains("focused by the click true")
+                    && !worldDialSeen.contains("after 25 it showed 25") && worldDialSeen.contains("06 and 30 24500")
+                    && worldDialSeen.endsWith("-> 25484 07:29");
+                return (ok ? "PASS the dial's other inputs: " : "FAIL ") + worldDialSeen + "; the server's time " + now;
             }, 0));
 
         // 월드 속성: 블록과 플레이어 — Axiom 의 Block Drops / Block Gravity / Trample Farmland /
@@ -842,8 +990,9 @@ final class UtilCases {
             () -> {
                 BlockPos r = regionMin(193);
                 int yLo = r.getY() + 14, yHi = Math.min(319, yLo + 59);
-                GuiEditorPackets.selectPos(1, new BlockPos(r.getX() - 20, yLo, r.getZ() - 20));
-                GuiEditorPackets.selectPos(2, new BlockPos(r.getX() + 79, yHi, r.getZ() + 79));
+                // 160x60x160: at 560k blocks the vanilla set once ended in 1.5 s, before the list ever showed it
+                GuiEditorPackets.selectPos(1, new BlockPos(r.getX() - 40, yLo, r.getZ() - 40));
+                GuiEditorPackets.selectPos(2, new BlockPos(r.getX() + 119, yHi, r.getZ() + 119));
                 GuiEditorPackets.op("set", "stone");
             },
             () -> {

@@ -9,13 +9,13 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDial;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
-import java.util.function.BiFunction;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
@@ -25,21 +25,17 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
  */
 public class WorldPanelView {
 
+    /** The time dial's component id (the harness drags it). */
+    public static final String TIME_DIAL_ID = "world-time-dial";
+
     public static void buildWorldView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.world.header").getString()));
         content.child(infoLabel(Text.translatable("gui.panel.world.time").getString()));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.world.sunrise").getString(), b -> GuiEditorPackets.world("time", "0"),
-            Text.translatable("gui.panel.world.noon").getString(), b -> GuiEditorPackets.world("time", "6000")));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.world.sunset").getString(), b -> GuiEditorPackets.world("time", "12000"),
-            Text.translatable("gui.panel.world.midnight").getString(), b -> GuiEditorPackets.world("time", "18000")));
-        content.child(infoLabel(Text.translatable("gui.panel.world.weather").getString()));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.world.clear").getString(), b -> GuiEditorPackets.world("weather", "clear"),
-            Text.translatable("gui.panel.world.rain").getString(), b -> GuiEditorPackets.world("weather", "rain")));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.world.thunder").getString(),
-            b -> GuiEditorPackets.world("weather", "thunder")));
+        // the dial: noon at the top, midnight at the bottom, sunrise and sunset on the sides (marks to click); wind
+        // the handle, or type the hour, minute or ticks in the middle (arrows step them); the weather in its corner
+        var dial = TimeDial.panel(TIME_DIAL_ID, ticks -> GuiEditorPackets.world("time", String.valueOf(ticks)),
+            weather -> GuiEditorPackets.world("weather", weather));
+        content.child(dial);
         // One lever per game rule, showing where the rule stands (the server says on request and
         // after every change); on = the rule's true. Growth is random ticks: on = speed 3.
         GuiEditorPackets.world("rules", "");
@@ -91,52 +87,27 @@ public class WorldPanelView {
 
         // Capabilities
         content.child(sectionHeader(Text.translatable("gui.panel.cap.header").getString()));
-        String capOn = Text.translatable("gui.panel.sym.on").getString(), capOff = Text.translatable("gui.panel.sym.off").getString();
-        BiFunction<String, Boolean, String> capLabel =
-            (key, on) -> Text.translatable(key, on ? capOn : capOff).getString();
-        content.child(halfBtnRow(
-            capLabel.apply("gui.panel.cap.reach", CapabilityState.infiniteReach), b -> {
-                CapabilityState.setInfiniteReach(!CapabilityState.infiniteReach);
-                if (onRebuild != null) onRebuild.run();
-            },
-            capLabel.apply("gui.panel.cap.bulldozer", CapabilityState.bulldozer), b -> {
-                CapabilityState.bulldozer = !CapabilityState.bulldozer;
-                if (onRebuild != null) onRebuild.run();
-            }));
-        content.child(halfBtnRow(
-            capLabel.apply("gui.panel.cap.fast_place", CapabilityState.fastPlace), b -> {
-                CapabilityState.fastPlace = !CapabilityState.fastPlace;
-                if (onRebuild != null) onRebuild.run();
-            },
-            capLabel.apply("gui.panel.cap.angel", CapabilityState.angelPlacement), b -> {
-                CapabilityState.angelPlacement = !CapabilityState.angelPlacement;
-                if (onRebuild != null) onRebuild.run();
-            }));
-        content.child(halfBtnRow(
-            capLabel.apply("gui.panel.cap.replace", CapabilityState.replaceMode), b -> {
-                CapabilityState.replaceMode = !CapabilityState.replaceMode;
-                if (onRebuild != null) onRebuild.run();
-            },
-            capLabel.apply("gui.panel.cap.tinker", CapabilityState.tinker), b -> {
-                CapabilityState.tinker = !CapabilityState.tinker;
-                if (onRebuild != null) onRebuild.run();
-            }));
-        content.child(fullWidthBtn(capLabel.apply("gui.panel.cap.force", CapabilityState.forcePlace), b -> {
-            CapabilityState.forcePlace = !CapabilityState.forcePlace;
-            if (onRebuild != null) onRebuild.run();
-        }));
-        content.child(fullWidthBtn(capLabel.apply("gui.panel.cap.no_clip", CapabilityState.noClip), b -> {
-            CapabilityState.setNoClip(!CapabilityState.noClip);
-            if (onRebuild != null) onRebuild.run();
-        }));
-        content.child(fullWidthBtn(capLabel.apply("gui.panel.cap.phantom", CapabilityState.phantom), b -> {
-            CapabilityState.setPhantom(!CapabilityState.phantom);
-            if (onRebuild != null) onRebuild.run();
-        }));
-        content.child(fullWidthBtn(capLabel.apply("gui.panel.cap.no_updates", CapabilityState.noUpdates), b -> {
-            CapabilityState.setNoUpdates(!CapabilityState.noUpdates);
-            if (onRebuild != null) onRebuild.run();
-        }));
+        // one lever each (they read the state every frame, so nothing needs rebuilding)
+        content.child(leverRow(Text.translatable("gui.panel.cap.reach").getString(),
+            () -> CapabilityState.infiniteReach, CapabilityState::setInfiniteReach));
+        content.child(leverRow(Text.translatable("gui.panel.cap.bulldozer").getString(),
+            () -> CapabilityState.bulldozer, v -> CapabilityState.bulldozer = v));
+        content.child(leverRow(Text.translatable("gui.panel.cap.fast_place").getString(),
+            () -> CapabilityState.fastPlace, v -> CapabilityState.fastPlace = v));
+        content.child(leverRow(Text.translatable("gui.panel.cap.angel").getString(),
+            () -> CapabilityState.angelPlacement, v -> CapabilityState.angelPlacement = v));
+        content.child(leverRow(Text.translatable("gui.panel.cap.replace").getString(),
+            () -> CapabilityState.replaceMode, v -> CapabilityState.replaceMode = v));
+        content.child(leverRow(Text.translatable("gui.panel.cap.tinker").getString(),
+            () -> CapabilityState.tinker, v -> CapabilityState.tinker = v));
+        content.child(leverRow(Text.translatable("gui.panel.cap.force").getString(),
+            () -> CapabilityState.forcePlace, v -> CapabilityState.forcePlace = v));
+        content.child(leverRow(Text.translatable("gui.panel.cap.no_clip").getString(),
+            () -> CapabilityState.noClip, CapabilityState::setNoClip));
+        content.child(leverRow(Text.translatable("gui.panel.cap.phantom").getString(),
+            () -> CapabilityState.phantom, CapabilityState::setPhantom));
+        content.child(leverRow(Text.translatable("gui.panel.cap.no_updates").getString(),
+            () -> CapabilityState.noUpdates, CapabilityState::setNoUpdates));
 
         // Annotations
         content.child(sectionHeader(Text.translatable("gui.panel.notes.header").getString()));
@@ -146,21 +117,17 @@ public class WorldPanelView {
         noteBox.onChanged().subscribe(v -> noteBox.setSuggestion(v == null || v.isEmpty()
             ? Text.translatable("gui.panel.notes.hint").getString() : null));
         content.child(w(noteBox));
-        boolean shown = AnnotationStore.isVisible();
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.notes.add").getString(), b -> {
-                BlockPos at = CommandContextHelper.getCrosshairTarget();
-                if (at == null) {
-                    EditorState.get().showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
-                    return;
-                }
-                if (AnnotationStore.add(noteBox.getText(), at)
-                        && onRebuild != null) onRebuild.run();
-            },
-            Text.translatable(shown ? "gui.panel.notes.hide" : "gui.panel.notes.show").getString(), b -> {
-                AnnotationStore.setVisible(!shown);
-                if (onRebuild != null) onRebuild.run();
-            }));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.notes.add").getString(), b -> {
+            BlockPos at = CommandContextHelper.getCrosshairTarget();
+            if (at == null) {
+                EditorState.get().showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
+                return;
+            }
+            if (AnnotationStore.add(noteBox.getText(), at)
+                    && onRebuild != null) onRebuild.run();
+        }));
+        content.child(leverRow(Text.translatable("gui.panel.notes.visible").getString(),
+            AnnotationStore::isVisible, AnnotationStore::setVisible));
         for (var note : AnnotationStore.list()) {
             content.child(halfBtnRow(
                 "✎ " + note.text(), b -> { },

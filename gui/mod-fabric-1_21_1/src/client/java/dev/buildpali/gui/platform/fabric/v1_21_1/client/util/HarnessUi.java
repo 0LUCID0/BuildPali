@@ -83,6 +83,23 @@ final class HarnessUi {
         return null;
     }
 
+    /** The open screen's owo root, or null. */
+    static io.wispforest.owo.ui.core.ParentComponent uiRoot() {
+        try {
+            var f = io.wispforest.owo.ui.base.BaseOwoScreen.class.getDeclaredField("uiAdapter");
+            f.setAccessible(true);
+            return ((io.wispforest.owo.ui.core.OwoUIAdapter<?>) f.get(MC.currentScreen)).rootComponent;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** The first component of {@code type} with id {@code id} on the open screen, or null. */
+    static <T extends io.wispforest.owo.ui.core.Component> T findById(Class<T> type, String id) {
+        var root = uiRoot();
+        return root == null ? null : root.childById(type, id);
+    }
+
     /** Saves the current frame to {@code name} in the run directory. */
     static void screenshot(String name) {
         try {

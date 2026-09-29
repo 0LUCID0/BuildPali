@@ -247,7 +247,8 @@ final class EditorOpActionDispatcher {
         }
         String v = value == null ? "" : value.trim();
         String cmd = switch (what) {
-            case "time" -> v.matches("\\d{1,5}") ? "time set " + (Integer.parseInt(v) % 24000) : null;
+            // the world's whole time, days included (the time dial winds through them; the day sets the moon's phase)
+            case "time" -> v.matches("\\d{1,9}") ? "time set " + Integer.parseInt(v) : null;
             case "weather" -> (v.equals("clear") || v.equals("rain") || v.equals("thunder")) ? "weather " + v : null;
             case "rule" -> {
                 int eq = v.indexOf('=');

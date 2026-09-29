@@ -490,6 +490,7 @@ public final class EditorInteractionTestHarness {
         "camera.editor_cam_moves_view",
         "selection.magic_select_exact",
         "world.properties_panel",
+        "world.time_field",
         "commands.gui_buttons_parse",
         "gui.mask_panel_via_packet",
         "block.state_flip_and_sign",
