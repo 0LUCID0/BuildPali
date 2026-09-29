@@ -122,6 +122,12 @@ public final class TimeDial extends BaseComponent {
         dial.tickField = box(id + "-ticks", font.getWidth("000000000") + 3, 9, Insets.of(2 * TICKS_Y, GAME_H, 10, 0),
             dial::commitTicks, 0, dial);
         ((Component) (Object) dial.tickField).focusGained().subscribe(source -> dial.fitTicks(9));
+        // right-aligned: a text field only draws from its left, so while it isn't typed in it draws nothing and the
+        // dial draws the number flush with the plate's right edge (see draw)
+        TextBoxComponent ticks = dial.tickField;
+        ticks.setRenderTextProvider((text, first) -> ticks.isFocused()
+            ? net.minecraft.text.OrderedText.styledForwardsVisitedString(text, net.minecraft.text.Style.EMPTY)
+            : net.minecraft.text.OrderedText.EMPTY);
         // the ring's square on top, the game time's strip under it; the boxes are placed against the ring's centre
         StackLayout stack = Containers.stack(Sizing.fill(100), Sizing.fixed(SIZE + GAME_H));
         stack.horizontalAlignment(HorizontalAlignment.CENTER);
@@ -564,6 +570,11 @@ public final class TimeDial extends BaseComponent {
         Component tc = plate(ctx, tickField, 11, mouseX, mouseY);
         if (tc != null) {
             ctx.drawText(font, day ? "☀" : "☾", tc.x() - 9, tc.y() + 1, day ? 0xFFFFD84A : 0xFFB8C4E8, false);
+            if (!focused(tickField)) {   // the number, right-aligned (the field draws it only while typed in)
+                String n = tickField.getText();
+                ctx.drawText(font, n, tc.x() + tc.width() - 1 - font.getWidth(n), tc.y() + (tc.height() - 8) / 2,
+                    0xFFE0E0E0, true);
+            }
         }
         // no tooltip (it covered the dial while using it): the line under the boxes says what's under the mouse
         int mdx = mouseX - cx, mdy = mouseY - cy;
