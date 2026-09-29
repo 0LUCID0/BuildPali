@@ -82,13 +82,22 @@ public final class JobEta {
             if (s.estimatedBlocks() <= 0 || q == null) continue;
             for (PlayerWorkQueue.JobView j : q.jobs()) {
                 double p = j.progress() / 100.0;
-                if (p < 0.02 || j.elapsedMs() <= 0) continue;
+                if (!measured(j, p)) continue;
                 sum += s.estimatedBlocks() * p * 1000.0 / j.elapsedMs();
                 n++;
                 break;
             }
         }
         return n == 0 ? 0 : sum / n;
+    }
+
+    /**
+     * Whether a job has gone far enough for its own speed to say anything: a thousand blocks placed, over some time.
+     * (It was 2% of the job, which a big job paused early - 1.3% of 1.4M - never reached, so nothing behind it had
+     * a time.)
+     */
+    private static boolean measured(PlayerWorkQueue.JobView j, double p) {
+        return p > 0 && j.completed() >= 1000 && j.elapsedMs() > 0;
     }
 
     /** Remaining ms of a running job: from its progress, or its size at the average speed. */
@@ -98,7 +107,7 @@ public final class JobEta {
         if (q != null) {
             for (PlayerWorkQueue.JobView j : q.jobs()) {
                 double p = j.progress() / 100.0;
-                if (p >= 0.02 && p < 1) return Math.round(j.elapsedMs() * (1 - p) / p);
+                if (measured(j, p) && p < 1) return Math.round(j.elapsedMs() * (1 - p) / p);
                 if (p >= 1) return 0;
             }
         }
