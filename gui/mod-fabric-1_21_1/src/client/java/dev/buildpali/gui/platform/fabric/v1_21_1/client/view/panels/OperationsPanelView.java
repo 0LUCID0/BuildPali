@@ -205,11 +205,9 @@ public class OperationsPanelView {
 
         // Physics & Settings
         var es = EditorState.get();
-        content.child(fullWidthBtn(Text.translatable(es.physicsEnabled
-                ? "gui.panel.edit.physics_on" : "gui.panel.edit.physics_off").getString(), b -> {
-            es.physicsEnabled = !es.physicsEnabled;
-            GuiEditorPackets.op("physics", "", 1, es.physicsEnabled ? "on" : "off", "");
-            if (onRebuild != null) onRebuild.run();
+        content.child(leverRow(Text.translatable("gui.panel.edit.physics").getString(), () -> es.physicsEnabled, v -> {
+            es.physicsEnabled = v;
+            GuiEditorPackets.op("physics", "", 1, v ? "on" : "off", "");
         }));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.side_effects").getString(),
             b -> GuiEditorPackets.bpCommand("util perf")));

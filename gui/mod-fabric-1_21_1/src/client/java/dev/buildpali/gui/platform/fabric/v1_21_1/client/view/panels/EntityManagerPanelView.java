@@ -213,10 +213,10 @@ public class EntityManagerPanelView {
             }
         ));
 
-        content.child(halfBtnRow(
-            (standShowArms ? "■ " : "□ ") + Text.translatable("gui.panel.entity.show_arms").getString(), b -> { standShowArms = !standShowArms; if (onRebuild != null) onRebuild.run(); },
-            (standNoBase ? "■ " : "□ ") + Text.translatable("gui.panel.entity.no_base").getString(), b -> { standNoBase = !standNoBase; if (onRebuild != null) onRebuild.run(); }
-        ));
+        content.child(leverRow(Text.translatable("gui.panel.entity.show_arms").getString(),
+            () -> standShowArms, v -> standShowArms = v));
+        content.child(leverRow(Text.translatable("gui.panel.entity.no_base").getString(),
+            () -> standNoBase, v -> standNoBase = v));
 
         content.child(fullWidthBtn("✨ " + Text.translatable("gui.panel.entity.summon_pose").getString(), b -> {
             BlockPos targetPos = CommandContextHelper.getCrosshairTarget();

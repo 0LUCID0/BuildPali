@@ -73,7 +73,7 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         String aiSummary = GuiText.tr("gui.settings.module.ai_desc",
                 state.useLocalLlm ? "Local" : "Cloud",
                 state.aiTemperature,
-                state.aiEnableChainOfThought ? "ON" : "OFF").getString();
+                Text.translatable(state.aiEnableChainOfThought ? "gui.panel.sym.on" : "gui.panel.sym.off")).getString();
         bodyDashboard.child(buildModuleCard("🤖 AI Copilot (:ai)", realAiVer, 0xFFA855F7, aiSummary, BuildPaliSettingsModal.CAT_AI));
 
         // 3. Terrain 모듈 카드 (Cat 4 점프)

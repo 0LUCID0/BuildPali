@@ -29,7 +29,7 @@
  *   <li><strong>{@link BlockStateInspector}</strong> - 인게임 BlockState/NBT 실시간 에디터 기능 10: Inspector Mode - 블록을 꺼내기 전에 방향, 속성 등을 미리 세팅 - BlockState 속성 실시간 편집
  *     <ul>
  *       <li><strong>Key State / Fields:</strong> <code>property</code>, <code>allowedValues</code>, <code>currentValue</code>, <code>displayName</code></li>
- *       <li><strong>Key Methods:</strong> <code>cycleValue()</code>, <code>setValue()</code>, <code>getName()</code>, <code>inspect()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>setValue()</code>, <code>getName()</code>, <code>inspect()</code></li>
  *     </ul>
  *   </li>
  *   <li><strong>{@link BlockViewport3D}</strong> - 3D 뷰포트 실시간 미리보기 기능 3: 3D Model Viewport - 블록의 3D 형태와 방향을 미니 캔버스에서 확인 - 마우스 드래그로 회전

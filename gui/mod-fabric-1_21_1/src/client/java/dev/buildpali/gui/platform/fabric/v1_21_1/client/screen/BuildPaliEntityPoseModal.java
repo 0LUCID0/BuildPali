@@ -152,47 +152,22 @@ public final class BuildPaliEntityPoseModal {
         root.child(presetBar);
 
         // 속성 토글 바
-        FlowLayout toggleBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        // the stand's options as levers, wrapping onto a second line when the modal is narrow
+        FlowLayout toggleBar = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         toggleBar.surface(Surface.flat(0x30000000));
         toggleBar.padding(Insets.of(4));
         toggleBar.margins(Insets.bottom(8));
         toggleBar.gap(6);
-        toggleBar.verticalAlignment(VerticalAlignment.CENTER);
-
-        ButtonComponent tArms = Components.button(Text.literal((showArms ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.arms").getString()), b -> {
-            showArms = !showArms;
-            b.setMessage(Text.literal((showArms ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.arms").getString()));
-        });
-        size(tArms, Sizing.content(), Sizing.fixed(18));
-        toggleBar.child(w(tArms));
-
-        ButtonComponent tPlate = Components.button(Text.literal((noBasePlate ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.no_plate").getString()), b -> {
-            noBasePlate = !noBasePlate;
-            b.setMessage(Text.literal((noBasePlate ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.no_plate").getString()));
-        });
-        size(tPlate, Sizing.content(), Sizing.fixed(18));
-        toggleBar.child(w(tPlate));
-
-        ButtonComponent tGrav = Components.button(Text.literal((noGravity ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.no_gravity").getString()), b -> {
-            noGravity = !noGravity;
-            b.setMessage(Text.literal((noGravity ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.no_gravity").getString()));
-        });
-        size(tGrav, Sizing.content(), Sizing.fixed(18));
-        toggleBar.child(w(tGrav));
-
-        ButtonComponent tSmall = Components.button(Text.literal((isSmall ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.small").getString()), b -> {
-            isSmall = !isSmall;
-            b.setMessage(Text.literal((isSmall ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.small").getString()));
-        });
-        size(tSmall, Sizing.content(), Sizing.fixed(18));
-        toggleBar.child(w(tSmall));
-
-        ButtonComponent tInvis = Components.button(Text.literal((isInvisible ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.invisible").getString()), b -> {
-            isInvisible = !isInvisible;
-            b.setMessage(Text.literal((isInvisible ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.invisible").getString()));
-        });
-        size(tInvis, Sizing.content(), Sizing.fixed(18));
-        toggleBar.child(w(tInvis));
+        toggleBar.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fitLever(
+            Text.translatable("gui.entity_pose_modal.toggle.arms").getString(), () -> showArms, v -> showArms = v));
+        toggleBar.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fitLever(
+            Text.translatable("gui.entity_pose_modal.toggle.no_plate").getString(), () -> noBasePlate, v -> noBasePlate = v));
+        toggleBar.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fitLever(
+            Text.translatable("gui.entity_pose_modal.toggle.no_gravity").getString(), () -> noGravity, v -> noGravity = v));
+        toggleBar.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fitLever(
+            Text.translatable("gui.entity_pose_modal.toggle.small").getString(), () -> isSmall, v -> isSmall = v));
+        toggleBar.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fitLever(
+            Text.translatable("gui.entity_pose_modal.toggle.invisible").getString(), () -> isInvisible, v -> isInvisible = v));
 
         root.child(toggleBar);
 

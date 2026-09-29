@@ -112,12 +112,12 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         FlowLayout cotRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         cotRow.verticalAlignment(VerticalAlignment.CENTER);
         cotRow.gap(6);
-        var cotCheck = Components.checkbox(Text.translatable("gui.settings.ai.cot.check"));
-        cotCheck.checked(state.aiEnableChainOfThought);
-        cotCheck.onChanged(val -> {
-            state.aiEnableChainOfThought = val;
-            EditorConfigPersistenceManager.syncWithAiBackend(state);
-        });
+        var cotCheck = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.translatable("gui.settings.ai.cot.check"),
+            () -> state.aiEnableChainOfThought, val -> {
+                state.aiEnableChainOfThought = val;
+                EditorConfigPersistenceManager.syncWithAiBackend(state);
+            });
+        size(cotCheck, Sizing.fill(100), Sizing.fixed(18));
         tooltip(cotCheck, Text.translatable("gui.settings.ai.cot.tip"));
         cotRow.child(w(cotCheck));
         bodyInf.child(cotRow);
@@ -126,12 +126,12 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         FlowLayout fewshotRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         fewshotRow.verticalAlignment(VerticalAlignment.CENTER);
         fewshotRow.gap(6);
-        var fewshotCheck = Components.checkbox(Text.translatable("gui.settings.ai.fewshot.check"));
-        fewshotCheck.checked(state.aiEnableFewShot);
-        fewshotCheck.onChanged(val -> {
-            state.aiEnableFewShot = val;
-            EditorConfigPersistenceManager.syncWithAiBackend(state);
-        });
+        var fewshotCheck = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.translatable("gui.settings.ai.fewshot.check"),
+            () -> state.aiEnableFewShot, val -> {
+                state.aiEnableFewShot = val;
+                EditorConfigPersistenceManager.syncWithAiBackend(state);
+            });
+        size(fewshotCheck, Sizing.fill(100), Sizing.fixed(18));
         tooltip(fewshotCheck, Text.translatable("gui.settings.ai.fewshot.tip"));
         fewshotRow.child(w(fewshotCheck));
         bodyInf.child(fewshotRow);
@@ -140,12 +140,12 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         FlowLayout autoExecRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         autoExecRow.verticalAlignment(VerticalAlignment.CENTER);
         autoExecRow.gap(6);
-        var autoExecCheck = Components.checkbox(Text.translatable("gui.settings.ai.auto_exec.check"));
-        autoExecCheck.checked(state.aiAutoExecute);
-        autoExecCheck.onChanged(val -> {
-            state.aiAutoExecute = val;
-            EditorConfigPersistenceManager.syncWithAiBackend(state);
-        });
+        var autoExecCheck = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.translatable("gui.settings.ai.auto_exec.check"),
+            () -> state.aiAutoExecute, val -> {
+                state.aiAutoExecute = val;
+                EditorConfigPersistenceManager.syncWithAiBackend(state);
+            });
+        size(autoExecCheck, Sizing.fill(100), Sizing.fixed(18));
         tooltip(autoExecCheck, Text.translatable("gui.settings.ai.auto_exec.tip"));
         autoExecRow.child(w(autoExecCheck));
         bodyInf.child(autoExecRow);

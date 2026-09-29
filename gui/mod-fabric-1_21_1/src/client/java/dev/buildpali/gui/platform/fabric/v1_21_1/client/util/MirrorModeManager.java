@@ -83,10 +83,10 @@ public final class MirrorModeManager {
         notifyPlayer(Text.translatable(EditorState.get().mirrorZ ? "gui.mirror.z_on" : "gui.mirror.z_off"));
     }
 
-    /** Rotational symmetry: off → 2 → 4 → off. */
-    public static void cycleRotation() {
+    /** Rotational symmetry: 1 (off), 2 or 4 fold. */
+    public static void setRotation(int fold) {
         EditorState f = EditorState.get();
-        f.symmetryRotation = f.symmetryRotation == 1 ? 2 : f.symmetryRotation == 2 ? 4 : 1;
+        f.symmetryRotation = fold == 2 || fold == 4 ? fold : 1;
         sync();
         notifyPlayer(Text.translatable("gui.mirror.rotation", f.symmetryRotation == 1 ? "-" : "×" + f.symmetryRotation));
     }

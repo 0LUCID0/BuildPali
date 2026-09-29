@@ -108,7 +108,7 @@ public final class ItemPropertyMouseHandler {
         // Unbreakable checkbox
         currentY += 15;
         int checkboxX = fieldX;
-        if (mouseX >= checkboxX && mouseX < checkboxX + 14 &&
+        if (mouseX >= checkboxX && mouseX < checkboxX + dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent.SWITCH_W + 2 &&
             mouseY >= currentY && mouseY < currentY + 14) {
             inputEditor.toggleUnbreakableInput();
             return true;

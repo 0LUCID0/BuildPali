@@ -251,7 +251,7 @@ public final class BuildPaliActionStudioModal {
                     stepDebugIndex = 0;
                 }
                 boolean success = ActionSequenceStore.executeStep(active, stepDebugIndex, mainScreen::sendPaletteCommand);
-                showStatus(GuiText.tr("gui.action_studio.status_step", stepDebugIndex + 1, active.getActions().size()).getString() + (success ? "" : " (건너뜀)"), 0xFFFF55);
+                showStatus(GuiText.tr("gui.action_studio.status_step", stepDebugIndex + 1, active.getActions().size()).getString() + (success ? "" : " " + Text.translatable("gui.action_studio.step_skipped").getString()), 0xFFFF55);
                 stepDebugIndex = (stepDebugIndex + 1) % active.getActions().size();
                 playClickSound();
             }
@@ -371,11 +371,13 @@ public final class BuildPaliActionStudioModal {
             cardRow.gap(4);
 
             // 1. 순번 및 활성화 체크박스
-            ButtonComponent toggleBtn = Components.button(Text.literal(card.isEnabled() ? "☑" : "☐"), b -> {
-                card.setEnabled(!card.isEnabled());
-                refreshActionTimeline();
-            });
-            size(toggleBtn, Sizing.fixed(20), Sizing.fixed(20));
+            var toggleBtn = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.translatable("gui.action_studio.card_enabled"),
+                card::isEnabled, v -> {
+                    card.setEnabled(v);
+                    // the row's colour follows it; not while this click is being handled by the row
+                    net.minecraft.client.MinecraftClient.getInstance().send(this::refreshActionTimeline);
+                }).compact();
+            size(toggleBtn, Sizing.fixed(26), Sizing.fixed(16));
             cardRow.child(w(toggleBtn));
 
             // 2. 카테고리 배지

@@ -230,13 +230,8 @@ public class ShapePanelView {
         content.child(buildSliderRow(Text.translatable("gui.panel.object.step").getString(), 1, 32,
             s != null ? s.objMoveStep : 1, v -> { if (s != null) s.objMoveStep = v; }));
 
-        content.child(fullWidthBtn(
-            objectCopyMode ? Text.translatable("gui.panel.object.copy_on").getString() : Text.translatable("gui.panel.object.copy_off").getString(),
-            b -> {
-                objectCopyMode = !objectCopyMode;
-                if (onRebuild != null) onRebuild.run();
-            }
-        ));
+        content.child(leverRow(Text.translatable("gui.panel.object.copy").getString(),
+            () -> objectCopyMode, v -> objectCopyMode = v));
 
         int step = s != null ? s.objMoveStep : 1;
         content.child(halfBtnRow(

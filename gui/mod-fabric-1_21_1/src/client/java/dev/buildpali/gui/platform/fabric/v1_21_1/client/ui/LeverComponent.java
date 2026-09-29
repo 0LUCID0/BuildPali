@@ -29,6 +29,11 @@ public class LeverComponent extends ButtonComponent {
     /** Where the knob is drawn: 0 off side, 1 on side; slides to where the state says. */
     private float knob = -1f;
     private long lastNanos;
+    /** Just the switch, no label or state word (a row in a list, where the row says what it is). */
+    private boolean compact;
+
+    /** The switch's size. */
+    public static final int SWITCH_W = 20, SWITCH_H = 10;
 
     public LeverComponent(Text label, Supplier<Boolean> state, Consumer<Boolean> onSet) {
         super(label, b -> ((LeverComponent) b).flip());
@@ -36,6 +41,32 @@ public class LeverComponent extends ButtonComponent {
         this.onSet = onSet;
         this.onWord = Text.translatable("gui.panel.sym.on").getString();
         this.offWord = Text.translatable("gui.panel.sym.off").getString();
+    }
+
+    /** Just the switch: for a row in a list, where the row itself says what the lever is. */
+    public LeverComponent compact() {
+        this.compact = true;
+        return this;
+    }
+
+    /** The width that shows {@code label}, the longer state word and the switch whole: for a row of levers. */
+    public static int fitWidth(Text label) {
+        TextRenderer tr = MinecraftClient.getInstance().textRenderer;
+        int word = Math.max(tr.getWidth(Text.translatable("gui.panel.sym.on")), tr.getWidth(Text.translatable("gui.panel.sym.off")));
+        return 6 + tr.getWidth(label) + 6 + word + 4 + SWITCH_W + 5;
+    }
+
+    /**
+     * The switch as the lever draws it (a track, green when on, and a knob at {@code knob}: 0 off, 1 on), for
+     * toggles drawn by hand outside owo so they look the same.
+     */
+    public static void drawSwitch(DrawContext ctx, int tx, int ty, Boolean on, float knob) {
+        int track = on == null ? EditorStyle.get(EditorStyle.Token.BUTTON_DISABLED)
+            : on ? ON_COLOR : EditorStyle.get(EditorStyle.Token.BORDER);
+        ctx.fill(tx, ty, tx + SWITCH_W, ty + SWITCH_H, track);
+        int ks = SWITCH_H - 2;
+        int kx = tx + 1 + Math.round(knob * (SWITCH_W - 2 - ks));
+        ctx.fill(kx, ty + 1, kx + ks, ty + 1 + ks, 0xFFF0F0F0);
     }
 
     /** On, off, or null before the state is known. */
@@ -64,8 +95,8 @@ public class LeverComponent extends ButtonComponent {
         if (isFocused()) EditorStyle.drawFocusOutline(ctx, x, y, w, h);
 
         // the switch: a track and a square knob that slides between its ends
-        int tw = 20, th = 10;
-        int tx = x + w - tw - 5, ty = y + (h - th) / 2;
+        int tw = SWITCH_W, th = SWITCH_H;
+        int tx = compact ? x + (w - tw) / 2 : x + w - tw - 5, ty = y + (h - th) / 2;
         float target = on == null ? 0.5f : on ? 1f : 0f;
         long now = System.nanoTime();
         if (knob < 0) {
@@ -75,12 +106,8 @@ public class LeverComponent extends ButtonComponent {
             knob = knob < target ? Math.min(target, knob + step) : Math.max(target, knob - step);
         }
         lastNanos = now;
-        int track = on == null ? EditorStyle.get(EditorStyle.Token.BUTTON_DISABLED)
-            : on ? ON_COLOR : EditorStyle.get(EditorStyle.Token.BORDER);
-        ctx.fill(tx, ty, tx + tw, ty + th, track);
-        int ks = th - 2;
-        int kx = tx + 1 + Math.round(knob * (tw - 2 - ks));
-        ctx.fill(kx, ty + 1, kx + ks, ty + 1 + ks, 0xFFF0F0F0);
+        drawSwitch(ctx, tx, ty, on, knob);
+        if (compact) return;
 
         // the state word, then the label in what is left
         String word = on == null ? "…" : on ? onWord : offWord;

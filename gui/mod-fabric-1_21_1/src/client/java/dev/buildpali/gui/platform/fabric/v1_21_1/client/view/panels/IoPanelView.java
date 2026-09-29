@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.integration.SystemCommandHelper;
 import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
@@ -132,11 +132,8 @@ public class IoPanelView {
         }
 
         var stampState = EditorState.get();
-        content.child(fullWidthBtn(Text.translatable(stampState.stampRandomRotate
-                ? "gui.panel.io.stamp_random_on" : "gui.panel.io.stamp_random_off").getString(), b -> {
-            stampState.stampRandomRotate = !stampState.stampRandomRotate;
-            if (onRebuild != null) onRebuild.run();
-        }));
+        content.child(leverRow(Text.translatable("gui.panel.io.stamp_random").getString(),
+            () -> stampState.stampRandomRotate, v -> stampState.stampRandomRotate = v));
 
         content.child(infoLabel(Text.translatable("gui.panel.io.save_header").getString()));
         var nameBox = Components.textBox(Sizing.fill(100), "my_structure");
@@ -168,16 +165,13 @@ public class IoPanelView {
         }
         String stats = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VerificationRenderer.getStatsSummary();
         content.child(infoLabel(st.verifyFileName + (stats.isEmpty() ? "" : "  " + stats)));
-        boolean hud = dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud.isVisible();
-        content.child(halfBtnRow(
-            Text.translatable("gui.io.btn.verify_stop").getString(), b -> {
-                SystemCommandHelper.sendVerifyStopCommand();
-                if (onRebuild != null) onRebuild.run();
-            },
-            Text.translatable(hud ? "gui.io.hud_on" : "gui.io.hud_off").getString(), b -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud.setVisible(!hud);
-                if (onRebuild != null) onRebuild.run();
-            }));
+        content.child(fullWidthBtn(Text.translatable("gui.io.btn.verify_stop").getString(), b -> {
+            SystemCommandHelper.sendVerifyStopCommand();
+            if (onRebuild != null) onRebuild.run();
+        }));
+        content.child(leverRow(Text.translatable("gui.io.hud").getString(),
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud::isVisible,
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud::setVisible));
     }
 
     private static void fillBlueprintList(FlowLayout list, java.util.List<SchematicListStore.Entry> entries,

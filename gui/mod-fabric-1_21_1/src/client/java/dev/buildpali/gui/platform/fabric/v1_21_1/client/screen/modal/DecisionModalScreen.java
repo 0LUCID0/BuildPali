@@ -56,13 +56,10 @@ public final class DecisionModalScreen extends Screen {
         int top = (this.height - boxH) / 2;
 
         if (hasRememberToggle()) {
-            this.addDrawableChild(ButtonWidget.builder(
-                    Text.literal(rememberButtonText()),
-                    b -> {
-                        rememberChoice = !rememberChoice;
-                        b.setMessage(Text.literal(rememberButtonText()));
-                    }
-            ).dimensions(left + 20, top + 86, boxW - 40, 20).build());
+            var remember = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.literal(rememberLabel),
+                    () -> rememberChoice, v -> rememberChoice = v);
+            remember.setDimensionsAndPosition(boxW - 40, 20, left + 20, top + 86);
+            this.addDrawableChild(remember);
         }
 
         int actionY = hasRememberToggle() ? top + 114 : top + 88;
@@ -130,7 +127,4 @@ public final class DecisionModalScreen extends Screen {
         return rememberLabel != null && !rememberLabel.isBlank();
     }
 
-    private String rememberButtonText() {
-        return (rememberChoice ? "☑ " : "☐ ") + rememberLabel;
-    }
 }

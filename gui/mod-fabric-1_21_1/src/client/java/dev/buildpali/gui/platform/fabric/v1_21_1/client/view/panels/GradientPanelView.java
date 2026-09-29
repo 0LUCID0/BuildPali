@@ -164,15 +164,10 @@ public class GradientPanelView {
             }
         ));
 
-        content.child(halfBtnRow(
-            (multiGradientDither ? "■ " : "□ ") + Text.translatable("gui.panel.palette.dither").getString(), b -> {
-                multiGradientDither = !multiGradientDither;
-                if (onRebuild != null) onRebuild.run();
-            },
-            "🚀 " + Text.translatable("gui.panel.palette.apply_gradient").getString(), b -> {
-                EditCommandHelper.sendGradientCommand(gradientAxis, java.util.Arrays.asList(multiStops), multiGradientDither, false);
-            }
-        ));
+        content.child(leverRow(Text.translatable("gui.panel.palette.dither").getString(),
+            () -> multiGradientDither, v -> multiGradientDither = v));
+        content.child(fullWidthBtn("🚀 " + Text.translatable("gui.panel.palette.apply_gradient").getString(), b ->
+            EditCommandHelper.sendGradientCommand(gradientAxis, java.util.Arrays.asList(multiStops), multiGradientDither, false)));
     }
 
     private static List<String> builderStops() {

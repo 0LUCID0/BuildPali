@@ -175,19 +175,9 @@ public class ComponentEditor {
         int toggleWidth = 40;
         int toggleHeight = field.height;
 
-        int bgColor = value ? 0xFF00AA00 : 0xFF444444;
-        if (isHovered) {
-            bgColor = value ? 0xFF00CC00 : 0xFF555555;
-        }
-
-        context.fill(field.x, field.y, field.x + toggleWidth, field.y + toggleHeight, bgColor);
-        context.fill(field.x, field.y, field.x + toggleWidth, field.y + 1, 0xFF3E3E3E);
-        context.fill(field.x, field.y + toggleHeight - 1, field.x + toggleWidth, field.y + toggleHeight, 0xFF3E3E3E);
-
-        String text = value ? "ON" : "OFF";
-        int textX = field.x + (toggleWidth - textRenderer.getWidth(text)) / 2;
-        int textY = field.y + 6;
-        context.drawTextWithShadow(textRenderer, text, textX, textY, 0xFFFFFFFF);
+        if (isHovered) context.fill(field.x, field.y, field.x + toggleWidth, field.y + toggleHeight, 0xFF2A2A2E);
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent.drawSwitch(context, field.x + (toggleWidth - dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent.SWITCH_W) / 2,
+            field.y + (toggleHeight - dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent.SWITCH_H) / 2, value, value ? 1f : 0f);
 
         field.width = toggleWidth;
     }

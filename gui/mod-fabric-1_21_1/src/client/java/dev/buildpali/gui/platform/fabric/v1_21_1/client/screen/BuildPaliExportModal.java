@@ -176,27 +176,19 @@ public final class BuildPaliExportModal {
         nameRow.child(w(fileNameBox));
         optBox.child(nameRow);
 
-        // 옵션 체크박스
-        FlowLayout checkRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        // options, as levers
+        FlowLayout checkRow = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         checkRow.gap(8);
-
-        var openBtn = Components.button(Text.literal((openAfterExport ? "☑ " : "☐ ") + Text.translatable("gui.export_modal.open_after_export").getString()), b -> {
-            playClickSound();
-            openAfterExport = !openAfterExport;
-            b.setMessage(Text.literal((openAfterExport ? "☑ " : "☐ ") + Text.translatable("gui.export_modal.open_after_export").getString()));
-        });
-        size(openBtn, Sizing.content(), Sizing.fixed(18));
-        openBtn.renderer(EditorStyle.button());
-        checkRow.child(w(openBtn));
-
-        var tileBtn = Components.button(Text.literal((includeTileEntities ? "☑ " : "☐ ") + Text.translatable("gui.export_modal.include_tile_entities").getString()), b -> {
-            playClickSound();
-            includeTileEntities = !includeTileEntities;
-            b.setMessage(Text.literal((includeTileEntities ? "☑ " : "☐ ") + Text.translatable("gui.export_modal.include_tile_entities").getString()));
-        });
-        size(tileBtn, Sizing.content(), Sizing.fixed(18));
-        tileBtn.renderer(EditorStyle.button());
-        checkRow.child(w(tileBtn));
+        checkRow.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fitLever(
+            Text.translatable("gui.export_modal.open_after_export").getString(), () -> openAfterExport, v -> {
+                playClickSound();
+                openAfterExport = v;
+            }));
+        checkRow.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fitLever(
+            Text.translatable("gui.export_modal.include_tile_entities").getString(), () -> includeTileEntities, v -> {
+                playClickSound();
+                includeTileEntities = v;
+            }));
 
         optBox.child(checkRow);
         card.child(optBox);

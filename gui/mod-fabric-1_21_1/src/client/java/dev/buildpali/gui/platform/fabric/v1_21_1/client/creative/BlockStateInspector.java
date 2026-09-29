@@ -45,15 +45,6 @@ public class BlockStateInspector {
         }
 
         /**
-         * 다음 값으로 순환
-         */
-        public void cycleValue() {
-            int index = allowedValues.indexOf(currentValue);
-            index = (index + 1) % allowedValues.size();
-            currentValue = allowedValues.get(index);
-        }
-
-        /**
          * 특정 값으로 설정
          */
         public void setValue(String value) {
@@ -125,16 +116,6 @@ public class BlockStateInspector {
         PropertyEditor editor = propertyEditors.get(propertyName);
         if (editor != null) {
             editor.setValue(value);
-        }
-    }
-
-    /**
-     * 속성 값 순환
-     */
-    public void cyclePropertyValue(String propertyName) {
-        PropertyEditor editor = propertyEditors.get(propertyName);
-        if (editor != null) {
-            editor.cycleValue();
         }
     }
 

@@ -30,16 +30,9 @@ public final class FeatureWidgetRenderer {
         context.drawTextWithShadow(textRenderer, "X", closeX + 7, closeY + 6, 0xFFFFFF);
     }
 
+    /** An on/off switch drawn as the editor's levers draw theirs, in the 30x14 place clicks are taken. */
     public static void renderToggle(DrawContext context, int x, int y, boolean enabled) {
-        int bgColor = enabled ? 0xFF2D7D46 : 0xFF3E3E3E;
-        context.fill(x, y, x + 30, y + 14, bgColor);
-        context.fill(x + 1, y + 1, x + 29, y + 13, 0xFF1C1C1C);
-
-        if (enabled) {
-            context.fill(x + 16, y + 3, x + 27, y + 11, 0xFF00FF00);
-        } else {
-            context.fill(x + 3, y + 3, x + 14, y + 11, 0xFF888888);
-        }
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent.drawSwitch(context, x + 5, y + 2, enabled, enabled ? 1f : 0f);
     }
 
     public static void renderSlider(DrawContext context, int x, int y, int width, int value, int min, int max) {

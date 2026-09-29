@@ -134,16 +134,20 @@ public final class ModeSpecificBrushParamView {
             });
             content.child(w(imageBox));
             String[] hmModes = {"raise", "erase", "flatten"};
-            String[] hmLabels = new String[hmModes.length + 1];
+            String[] hmLabels = new String[hmModes.length];
             for (int i = 0; i < hmModes.length; i++) {
                 hmLabels[i] = (hmModes[i].equals(st.heightmapMode) ? "■ " : "□ ") + Text.translatable("gui.panel.brush.heightmap." + hmModes[i]).getString();
             }
-            hmLabels[hmModes.length] = (st.heightmapRotate ? "■ " : "□ ") + Text.translatable("gui.panel.brush.heightmap.rotate").getString();
             content.child(optionChips(hmLabels, i -> {
-                if (i < hmModes.length) st.heightmapMode = hmModes[i]; else st.heightmapRotate = !st.heightmapRotate;
+                st.heightmapMode = hmModes[i];
                 if ("left_brush".equals(st.activeTool)) BrushPanelView.reconfigureBrush(st);
                 if (onRebuild != null) onRebuild.run();
             }));
+            content.child(leverRow(Text.translatable("gui.panel.brush.heightmap.rotate").getString(),
+                () -> st.heightmapRotate, v -> {
+                    st.heightmapRotate = v;
+                    if ("left_brush".equals(st.activeTool)) BrushPanelView.reconfigureBrush(st);
+                }));
         } else if ("deform".equals(st.brushType)) {
             content.child(infoLabel(Text.translatable("gui.panel.brush.deform.expr").getString()));
             var deformBox = Components.textBox(Sizing.fill(100), st.deformExpression == null ? "y-=0.2" : st.deformExpression);

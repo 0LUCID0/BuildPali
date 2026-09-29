@@ -161,7 +161,6 @@ public final class BiomePanelView {
             })));
         }
         content.child(modes);
-        String on = Text.translatable("gui.panel.sym.on").getString(), off = Text.translatable("gui.panel.sym.off").getString();
         switch (st.clentMode) {
             case "terrain" -> {
                 FlowLayout grounds = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
@@ -174,11 +173,8 @@ public final class BiomePanelView {
                 }
                 content.child(grounds);
             }
-            case "decorations" -> content.child(fullWidthBtn(
-                Text.translatable("gui.panel.clent.tall", st.clentTall ? on : off).getString(), b -> {
-                    st.clentTall = !st.clentTall;
-                    if (onRebuild != null) onRebuild.run();
-                }));
+            case "decorations" -> content.child(leverRow(Text.translatable("gui.panel.clent.tall").getString(),
+                () -> st.clentTall, v -> st.clentTall = v));
             case "crops" -> {
                 FlowLayout crops = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
                 crops.gap(3);
@@ -189,10 +185,8 @@ public final class BiomePanelView {
                     })));
                 }
                 content.child(crops);
-                content.child(fullWidthBtn(Text.translatable("gui.panel.clent.grown", st.clentGrown ? on : off).getString(), b -> {
-                    st.clentGrown = !st.clentGrown;
-                    if (onRebuild != null) onRebuild.run();
-                }));
+                content.child(leverRow(Text.translatable("gui.panel.clent.grown").getString(),
+                    () -> st.clentGrown, v -> st.clentGrown = v));
             }
             default -> { }
         }

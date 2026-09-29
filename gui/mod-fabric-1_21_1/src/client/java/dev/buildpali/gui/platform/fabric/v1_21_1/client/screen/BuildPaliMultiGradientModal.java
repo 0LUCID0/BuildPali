@@ -50,10 +50,6 @@ public final class BuildPaliMultiGradientModal {
             return commandArg;
         }
 
-        public AxisMode next() {
-            AxisMode[] vals = values();
-            return vals[(ordinal() + 1) % vals.length];
-        }
     }
 
     public static class GradientStop {
@@ -221,19 +217,17 @@ public final class BuildPaliMultiGradientModal {
         axisLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         optionsBar.child(w(axisLbl));
 
-        ButtonComponent axisBtn = Components.button(Text.translatable(selectedAxis.getTranslationKey()), b -> {
-            selectedAxis = selectedAxis.next();
-            b.setMessage(Text.translatable(selectedAxis.getTranslationKey()));
-        });
-        size(axisBtn, Sizing.content(), Sizing.fixed(20));
-        optionsBar.child(w(axisBtn));
+        // every axis shown (it was a button going round them), and dither as a lever
+        AxisMode[] axes = AxisMode.values();
+        String[] axisLabels = new String[axes.length];
+        for (int i = 0; i < axes.length; i++) axisLabels[i] = Text.translatable(axes[i].getTranslationKey()).getString();
+        FlowLayout axisChips = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.liveChips(axisLabels,
+            () -> selectedAxis.ordinal(), i -> selectedAxis = axes[i]);
+        axisChips.sizing(Sizing.content(), Sizing.content());
+        optionsBar.child(axisChips);
 
-        ButtonComponent ditherBtn = Components.button(Text.translatable(useNoiseDithering ? "gui.multi_gradient.dither.on" : "gui.multi_gradient.dither.off"), b -> {
-            useNoiseDithering = !useNoiseDithering;
-            b.setMessage(Text.translatable(useNoiseDithering ? "gui.multi_gradient.dither.on" : "gui.multi_gradient.dither.off"));
-        });
-        size(ditherBtn, Sizing.content(), Sizing.fixed(20));
-        optionsBar.child(w(ditherBtn));
+        optionsBar.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fitLever(
+            Text.translatable("gui.multi_gradient.dither").getString(), () -> useNoiseDithering, v -> useNoiseDithering = v));
 
         root.child(optionsBar);
 

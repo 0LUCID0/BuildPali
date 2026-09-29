@@ -34,10 +34,15 @@ public class MainScreenGizmoKeyHandler {
         // Ctrl+G: Cycle grid snap
         if (keyCode == GLFW.GLFW_KEY_G && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
             EditorState s = EditorState.get();
-            s.selectedGridSnap = (s.selectedGridSnap + 1) % 4;
+            // 0.5 -> 1 -> 2 -> 4 -> 0.5 (it went 1, 0.5, 2, 4); the stored index means 0 = 1, 1 = 0.5, 2 = 2, 3 = 4
+            int[] order = {1, 0, 2, 3};
+            int at = 0;
+            for (int i = 0; i < order.length; i++) if (order[i] == s.selectedGridSnap) at = i;
+            s.selectedGridSnap = order[(at + 1) % order.length];
             EditorConfigPersistenceManager.autoSaveSettings();
-            String[] snapLabels = new String[] { "1.0 Block", "0.5 Block", "2.0 Blocks", "4.0 Blocks" };
-            s.showToast(Text.translatable("gui.gizmo.toast.grid_snap", snapLabels[s.selectedGridSnap]).getString(), false);
+            String[] sizes = {"1", "0.5", "2", "4"};
+            s.showToast(Text.translatable("gui.gizmo.toast.grid_snap",
+                Text.translatable("gui.gizmo.snap.blocks", sizes[s.selectedGridSnap])).getString(), false);
             return true;
         }
 

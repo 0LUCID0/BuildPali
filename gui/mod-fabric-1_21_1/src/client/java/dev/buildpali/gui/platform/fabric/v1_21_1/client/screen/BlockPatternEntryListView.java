@@ -53,8 +53,8 @@ public final class BlockPatternEntryListView {
             row.verticalAlignment(VerticalAlignment.CENTER);
             row.gap(4);
 
-            String cleanId = entry.getBlockId();
-            String displayName = cleanId;
+            String cleanId = baseId(entry.getBlockId());
+            String displayName = entry.getBlockId();
             Block blockObj = Blocks.STONE;
             try {
                 Block b = Registries.BLOCK.get(Identifier.of("minecraft", cleanId));
@@ -92,7 +92,7 @@ public final class BlockPatternEntryListView {
             row.child(slotIcon);
 
             var nameLabel = Components.label(Text.literal(displayName));
-            tooltip(nameLabel, Text.literal("§7ID: " + cleanId));
+            tooltip(nameLabel, Text.literal("§7ID: " + entry.getBlockId()));
             size(nameLabel, Sizing.fixed(80), Sizing.content());
             row.child(w(nameLabel));
 
@@ -106,12 +106,17 @@ public final class BlockPatternEntryListView {
             );
             row.child(sliderRow);
 
-            // BlockState 속성 토글 버튼 (속성이 있는 블록인 경우)
+            // the block's state: a button opening every property with its values as chips under the row
+            // (it used to put the first property's first value on and take it off again, nothing else)
+            Block stateBlock = null;
             try {
                 Block block = Registries.BLOCK.get(Identifier.of("minecraft", cleanId));
-                if (block != null && !block.getDefaultState().getProperties().isEmpty()) {
-                    var propBtn = Components.button(Text.translatable("gui.pattern.btn.properties"), b -> {
-                        cycleBlockProperty(entry, block, model);
+                if (block != null && block != Blocks.AIR && !block.getDefaultState().getProperties().isEmpty()) {
+                    stateBlock = block;
+                    boolean open = OPEN.contains(entry);
+                    var propBtn = Components.button(Text.literal((open ? "▾ " : "▸ ")
+                            + Text.translatable("gui.pattern.btn.properties").getString()), b -> {
+                        if (!OPEN.remove(entry)) OPEN.add(entry);
                         if (playClickSound != null) playClickSound.run();
                         if (onRebuildEntries != null) onRebuildEntries.run();
                     });
@@ -136,24 +141,77 @@ public final class BlockPatternEntryListView {
             }
 
             entriesListContainer.child(row);
+            if (stateBlock != null && OPEN.contains(entry)) entriesListContainer.child(stateEditor(entry, stateBlock, model));
         }
     }
 
-    public static void cycleBlockProperty(BlockPatternModel.PatternEntry entry, Block block, BlockPatternModel model) {
-        if (entry == null || block == null) return;
-        var properties = block.getDefaultState().getProperties();
-        if (properties.isEmpty()) return;
+    /** Entries whose state editor is open (weakly held: a removed entry goes). */
+    private static final java.util.Set<BlockPatternModel.PatternEntry> OPEN =
+        java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
-        Property<?> prop = properties.iterator().next();
-        String currentId = entry.getBlockId();
-
-        if (!currentId.contains("[")) {
-            Object firstVal = prop.getValues().iterator().next();
-            entry.setBlockId(currentId + "[" + prop.getName() + "=" + firstVal + "]");
-        } else {
-            String baseId = currentId.substring(0, currentId.indexOf('['));
-            entry.setBlockId(baseId);
+    /** One line per property of {@code block}: "default" (left to the game) and each value, the chosen one lit. */
+    private static FlowLayout stateEditor(BlockPatternModel.PatternEntry entry, Block block, BlockPatternModel model) {
+        FlowLayout box = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        box.surface(Surface.flat(0xFF1A1A20));
+        box.padding(Insets.of(3, 4, 26, 4));
+        box.gap(2);
+        String def = Text.translatable("gui.pattern.prop.default").getString();
+        for (Property<?> prop : block.getDefaultState().getProperties()) {
+            java.util.List<String> values = new java.util.ArrayList<>();
+            for (Object v : prop.getValues()) values.add(valueName(prop, v));
+            String[] labels = new String[values.size() + 1];
+            labels[0] = def;
+            for (int i = 0; i < values.size(); i++) labels[i + 1] = values.get(i);
+            var name = Components.label(Text.literal(prop.getName()));
+            name.color(io.wispforest.owo.ui.core.Color.ofArgb(0xFFB0B0BC));
+            box.child(name);
+            box.child(BPViewBuilder.liveChips(labels, () -> {
+                String cur = parseState(entry.getBlockId()).get(prop.getName());
+                return cur == null ? 0 : values.indexOf(cur) + 1;
+            }, i -> {
+                var state = parseState(entry.getBlockId());
+                if (i == 0) state.remove(prop.getName());
+                else state.put(prop.getName(), values.get(i - 1));
+                entry.setBlockId(withState(baseId(entry.getBlockId()), state));
+                model.notifyChanged();
+            }));
         }
-        model.notifyChanged();
+        return box;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static String valueName(Property prop, Object value) {
+        return prop.name((Comparable) value);
+    }
+
+    /** "oak_stairs[facing=east]" -> "oak_stairs". */
+    static String baseId(String id) {
+        int b = id == null ? -1 : id.indexOf('[');
+        return b < 0 ? id : id.substring(0, b);
+    }
+
+    /** The "[k=v,...]" part of an id, in order. */
+    static java.util.LinkedHashMap<String, String> parseState(String id) {
+        var map = new java.util.LinkedHashMap<String, String>();
+        int b = id == null ? -1 : id.indexOf('[');
+        int e = id == null ? -1 : id.lastIndexOf(']');
+        if (b < 0 || e <= b) return map;
+        for (String pair : id.substring(b + 1, e).split(",")) {
+            int eq = pair.indexOf('=');
+            if (eq > 0) map.put(pair.substring(0, eq).trim(), pair.substring(eq + 1).trim());
+        }
+        return map;
+    }
+
+    static String withState(String base, java.util.Map<String, String> state) {
+        if (state.isEmpty()) return base;
+        StringBuilder sb = new StringBuilder(base).append('[');
+        boolean first = true;
+        for (var e : state.entrySet()) {
+            if (!first) sb.append(',');
+            sb.append(e.getKey()).append('=').append(e.getValue());
+            first = false;
+        }
+        return sb.append(']').toString();
     }
 }

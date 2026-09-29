@@ -91,6 +91,15 @@ public class BPViewBuilder {
         return row;
     }
 
+    /** A lever as wide as its label, word and switch: for a row with other levers or buttons. */
+    public static io.wispforest.owo.ui.core.Component fitLever(String label, java.util.function.Supplier<Boolean> state,
+                                                               Consumer<Boolean> onSet) {
+        var lever = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.literal(label), state, onSet);
+        size(lever, Sizing.fixed(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent.fitWidth(Text.literal(label))),
+            Sizing.fixed(18));
+        return w(lever);
+    }
+
     public static FlowLayout buildSliderRow(String label, int min, int max, int current, Consumer<Integer> onChanged) {
         return sliderRowCore(label, min, max, current, 1, "", 1.0, 0, onChanged);
     }
@@ -375,6 +384,31 @@ public class BPViewBuilder {
         btn.renderer(EditorStyle.chip(armed));
         btn.textShadow(false);
         return btn;
+    }
+
+    /**
+     * One chip per choice with the chosen one lit, for a few choices shown at once (in place of a button that went
+     * round them): {@code selected} says which is chosen, {@code onPick} chooses; the row lights the new one itself,
+     * so screens that aren't rebuilt on a click can use it.
+     */
+    public static FlowLayout liveChips(String[] labels, java.util.function.IntSupplier selected, IntConsumer onPick) {
+        FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        row.gap(3);
+        Runnable[] fill = new Runnable[1];
+        fill[0] = () -> {
+            row.clearChildren();
+            int sel = selected.getAsInt();
+            for (int i = 0; i < labels.length; i++) {
+                final int idx = i;
+                row.child(w(armChip(labels[i], i == sel, b -> {
+                    onPick.accept(idx);
+                    // not while the click is being handled by these very children: next on the client's queue
+                    net.minecraft.client.MinecraftClient.getInstance().send(fill[0]);
+                })));
+            }
+        };
+        fill[0].run();
+        return row;
     }
 
     /** 옵션 뷰 공용: 라벨 칩 그룹(세부 종류 선택). */

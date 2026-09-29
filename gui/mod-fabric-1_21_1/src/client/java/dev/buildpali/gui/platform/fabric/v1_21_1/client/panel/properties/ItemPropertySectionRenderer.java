@@ -157,12 +157,10 @@ public final class ItemPropertySectionRenderer {
         context.drawTextWithShadow(textRenderer, GuiText.get("properties.field.unbreakable"), baseX + 10, currentY, 0xFFFFFF);
         currentY += 15;
         int checkboxX = fieldX;
-        context.fill(checkboxX, currentY, checkboxX + 14, currentY + 14, 0xFF3E3E3E);
-        if (inputEditor.isUnbreakableInput()) {
-            context.fill(checkboxX + 2, currentY + 2, checkboxX + 12, currentY + 12, 0xFF2D7D46);
-        }
-        context.drawTextWithShadow(textRenderer, inputEditor.isUnbreakableInput() ? GuiText.get("properties.toggle.on") : GuiText.get("properties.toggle.off"),
-            checkboxX + 20, currentY + 2, inputEditor.isUnbreakableInput() ? 0x55FF55 : 0xAAAAAA);
+        boolean unbreakable = inputEditor.isUnbreakableInput();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent.drawSwitch(context, checkboxX, currentY + 2, unbreakable, unbreakable ? 1f : 0f);
+        context.drawTextWithShadow(textRenderer, unbreakable ? GuiText.get("properties.toggle.on") : GuiText.get("properties.toggle.off"),
+            checkboxX + 26, currentY + 3, unbreakable ? 0x55FF55 : 0xAAAAAA);
         currentY += 20;
 
         // 7. Enchants

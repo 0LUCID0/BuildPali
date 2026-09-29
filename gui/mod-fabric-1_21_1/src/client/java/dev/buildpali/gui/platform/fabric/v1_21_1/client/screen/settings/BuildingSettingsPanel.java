@@ -83,9 +83,11 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         FlowLayout ghostRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         ghostRow.verticalAlignment(VerticalAlignment.CENTER);
         ghostRow.gap(6);
-        var ghostCheck = Components.checkbox(Text.translatable("gui.settings.build.ghost.check"));
-        ghostCheck.checked(state.ghostPreview);
-        ghostCheck.onChanged(val -> state.ghostPreview = val);
+        var ghostCheck = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.translatable("gui.settings.build.ghost.check"),
+            () -> state.ghostPreview, val -> {
+                state.ghostPreview = val;
+            });
+        size(ghostCheck, Sizing.fill(100), Sizing.fixed(18));
         tooltip(ghostCheck, Text.translatable("gui.settings.build.ghost.tip"));
         ghostRow.child(w(ghostCheck));
         bodyHistory.child(ghostRow);
@@ -96,18 +98,15 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         var gizmoLbl = Components.label(Text.translatable("gui.settings.build.gizmo.label")).color(Color.ofArgb(0xFFCCCCCC));
         tooltip(gizmoLbl, Text.translatable("gui.settings.build.gizmo.tip"));
         gizmoStyleRow.child(gizmoLbl);
-        var gizmoStyleBtn = Components.button(
-                Text.literal(gizmoStyleLabel(state.gizmoRenderStyle)),
-                b -> {
-                    state.gizmoRenderStyle = SelectionGizmoStyleManager.next(state.gizmoRenderStyle);
-                    SelectionGizmoStyleManager.persist(state.gizmoRenderStyle);
-                    b.setMessage(Text.literal(gizmoStyleLabel(state.gizmoRenderStyle)));
-                }
-        );
-        size(gizmoStyleBtn, Sizing.fill(100), Sizing.fixed(20));
-        gizmoStyleBtn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
-        tooltip(gizmoStyleBtn, Text.translatable("gui.settings.build.gizmo.btn_tip"));
-        gizmoStyleRow.child(w(gizmoStyleBtn));
+        var gizmoStyles = EditorState.GizmoRenderStyle.values();
+        String[] gizmoLabels = new String[gizmoStyles.length];
+        for (int i = 0; i < gizmoStyles.length; i++) gizmoLabels[i] = SelectionGizmoStyleManager.label(gizmoStyles[i]);
+        var gizmoChips = BPViewBuilder.liveChips(gizmoLabels, () -> state.gizmoRenderStyle.ordinal(), i -> {
+            state.gizmoRenderStyle = gizmoStyles[i];
+            SelectionGizmoStyleManager.persist(state.gizmoRenderStyle);
+        });
+        tooltip(gizmoChips, Text.translatable("gui.settings.build.gizmo.btn_tip"));
+        gizmoStyleRow.child(gizmoChips);
         bodyHistory.child(gizmoStyleRow);
 
         FlowLayout overlapRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -116,18 +115,13 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         var overlapLbl = Components.label(Text.translatable("gui.settings.build.overlap.label")).color(Color.ofArgb(0xFFCCCCCC));
         tooltip(overlapLbl, Text.translatable("gui.settings.build.overlap.tip"));
         overlapRow.child(overlapLbl);
-        var overlapPolicyBtn = Components.button(
-                Text.literal(policyLabel(state.overlapResolutionPolicy)),
-                b -> {
-                    state.overlapResolutionPolicy = SelectionOverlapPolicyManager.next(state.overlapResolutionPolicy);
-                    SelectionOverlapPolicyManager.persist(state.overlapResolutionPolicy);
-                    b.setMessage(Text.literal(policyLabel(state.overlapResolutionPolicy)));
-                }
-        );
-        size(overlapPolicyBtn, Sizing.fill(100), Sizing.fixed(20));
-        overlapPolicyBtn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
-        tooltip(overlapPolicyBtn, Text.translatable("gui.settings.build.overlap.btn_tip"));
-        overlapRow.child(w(overlapPolicyBtn));
+        var policies = EditorState.OverlapResolutionPolicy.values();
+        String[] policyLabels = new String[policies.length];
+        for (int i = 0; i < policies.length; i++) policyLabels[i] = SelectionOverlapPolicyManager.label(policies[i]);
+        var policyChips = BPViewBuilder.liveChips(policyLabels, () -> state.overlapResolutionPolicy.ordinal(),
+            i -> SelectionOverlapPolicyManager.persist(policies[i]));
+        tooltip(policyChips, Text.translatable("gui.settings.build.overlap.btn_tip"));
+        overlapRow.child(policyChips);
         bodyHistory.child(overlapRow);
 
         panel.child(accHistory.getContainer());
@@ -167,12 +161,12 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         FlowLayout fluidRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         fluidRow.verticalAlignment(VerticalAlignment.CENTER);
         fluidRow.gap(6);
-        var fluidCheck = Components.checkbox(Text.translatable("gui.settings.core.include_fluids.check"));
-        fluidCheck.checked(state.includeFluids);
-        fluidCheck.onChanged(val -> {
-            state.includeFluids = val;
-            EditorConfigPersistenceManager.syncWithCoreBackend(state);
-        });
+        var fluidCheck = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.translatable("gui.settings.core.include_fluids.check"),
+            () -> state.includeFluids, val -> {
+                state.includeFluids = val;
+                EditorConfigPersistenceManager.syncWithCoreBackend(state);
+            });
+        size(fluidCheck, Sizing.fill(100), Sizing.fixed(18));
         tooltip(fluidCheck, Text.translatable("gui.settings.core.include_fluids.tip"));
         fluidRow.child(w(fluidCheck));
         bodyCore.child(fluidRow);
@@ -278,11 +272,5 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         return BPViewBuilder.buildDropdown(options, currentIndex, onSelect);
     }
 
-    private static String policyLabel(EditorState.OverlapResolutionPolicy policy) {
-        return SelectionOverlapPolicyManager.label(policy) + "  ▼";
-    }
 
-    private static String gizmoStyleLabel(EditorState.GizmoRenderStyle style) {
-        return SelectionGizmoStyleManager.label(style) + "  ▼";
-    }
 }
