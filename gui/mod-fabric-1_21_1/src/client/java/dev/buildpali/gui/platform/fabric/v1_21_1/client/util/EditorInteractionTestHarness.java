@@ -501,6 +501,7 @@ public final class EditorInteractionTestHarness {
         "selection.magic_select_exact",
         "world.properties_panel",
         "world.time_field",
+        "world.tick_box_steady",
         "ui.every_panel_and_modal_opens",
         "ui.icons_load",
         "ui.side_buttons_follow_docks",

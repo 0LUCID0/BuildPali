@@ -90,6 +90,10 @@ public final class TimeDial extends BaseComponent {
     private double dragRaw = -1;      // the drag's time before snapping, wound up turn by turn
     private double dragLastTod;       // the time of day under the pointer at the last drag event
     private long pending = -1;
+    private int tickResizes;          // how often the tick box asked for a new width (the harness reads it)
+    private int tickWidth = -1;       // the width last asked for (the box's own lags a layout pass behind)
+    /** The tick box's digits when not typed in: up to day 416 of a world; a longer count widens it. */
+    private static final int TICK_DIGITS = 7;
     private long pendingSince;
 
     /**
@@ -238,19 +242,28 @@ public final class TimeDial extends BaseComponent {
     }
 
     /**
-     * The tick box as wide as {@code digits} digits (all digits are one width), so its plate ends where the number
-     * does; it changes only when the count of digits does, and it's nine wide while being typed in.
+     * The tick box {@code digits} digits wide (all digits are one width), at least {@link #TICK_DIGITS}: it used to
+     * fit the number, so it resized and moved (the sun mark with it) whenever the count of digits changed, which
+     * winding the dial near 0 did every step. Nine wide while being typed in.
      */
     private void fitTicks(int digits) {
         Component c = (Component) (Object) tickField;
-        int w = MinecraftClient.getInstance().textRenderer.getWidth("0".repeat(Math.max(1, digits))) + 3;
+        int w = MinecraftClient.getInstance().textRenderer.getWidth("0".repeat(Math.max(TICK_DIGITS, digits))) + 3;
+        if (w == tickWidth) return;
+        tickWidth = w;
+        tickResizes++;
         // not in the middle of drawing the tree (a new size lays it out again): next on the client's queue
-        if (c.width() != w) MinecraftClient.getInstance().send(() -> c.sizing(Sizing.fixed(w), Sizing.fixed(10)));
+        MinecraftClient.getInstance().send(() -> c.sizing(Sizing.fixed(w), Sizing.fixed(10)));
     }
 
     // ── time and angle ──
 
     /** What the dial shows: the drag, a time just set until the world has caught up with it, else the world's. */
+    /** How often the tick box has asked for a new width (only past seven digits, or for typing). For the harness. */
+    public int tickResizes() {
+        return tickResizes;
+    }
+
     public long shownTime() {
         if (dragRaw >= 0) return snap(Math.round(dragRaw));
         long world = worldTime();

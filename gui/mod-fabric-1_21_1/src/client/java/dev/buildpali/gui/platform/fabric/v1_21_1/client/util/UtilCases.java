@@ -135,6 +135,9 @@ final class UtilCases {
     /** The server's time after the panel's noon, and what dragging the time dial did. */
     static long worldNoonSeen = -1L;
     static String worldDialSeen = "";
+    static int tickBoxTicks, tickBoxResizesBefore;
+    static java.util.Set<String> tickBoxBounds = new java.util.LinkedHashSet<>();
+    static java.util.Set<String> tickBoxTexts = new java.util.HashSet<>();
 
     /**
      * Winds the time dial the way a mouse does, through the screen's root (click focus, drags, let go): pressed at
@@ -338,6 +341,64 @@ final class UtilCases {
         // 시간 다이얼의 나머지 입력 — 30000(1일차 정오)에서 반시계로 두 바퀴 감으면 0에서 멈춰야 하고(더 뒤로 안 감),
         //     시 칸의 "25"+Enter 는 거절(원래 시로 돌아감), 틱 칸 "30000"+Enter, 시 칸 "06" 과 분 칸 "30" 은 그날(1일차)의
         //     24500, 시 ▲ 와 분 ▼ 뒤엔 07:29 = 25484. 클릭과 키는 화면 루트로 보내 실제 입력과 같은 길.
+        // 틱 칸은 가만히 있어야 한다 — 숫자에 폭을 맞추던 때는 자릿수가 바뀔 때마다 칸이 커졌다 줄며 옮겨 다녔고
+        //     (해 표시도 함께), 0 근처에서 다이얼을 감으면 매 걸음 그랬다. 해를 돌려 9999 → 10000 을 넘기고, 이어서
+        //     1500 에서 0 까지 한 틱에 한 걸음씩 감으며 매 틱 칸의 위치·폭과 크기 요청 수를 본다.
+        CASES.add(new Case("world.tick_box_steady", 82,
+            () -> {},
+            () -> {
+                worldTimeBefore = onServer(server -> server.getOverworld().getTimeOfDay(), 0L);
+                worldCycleBefore = onServer(server -> server.getOverworld().getGameRules().getBoolean(GameRules.DO_DAYLIGHT_CYCLE), true);
+                GuiEditorPackets.world("rule", "doDaylightCycle=true");
+                GuiEditorPackets.world("time", "9960");
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                tickBoxTicks = 0;
+                tickBoxBounds.clear();
+                tickBoxTexts.clear();
+                tickBoxResizesBefore = -1;
+            },
+            () -> {},
+            () -> {
+                var dial = findById(TimeDial.class, WorldPanelView.TIME_DIAL_ID);
+                var box = textBoxById(WorldPanelView.TIME_DIAL_ID + "-ticks");
+                var root = uiRoot();
+                int t = tickBoxTicks++;
+                if (dial == null || box == null || root == null) return t >= 60;
+                if (t == 4) tickBoxResizesBefore = dial.tickResizes();   // after the panel's first fit
+                if (t == 30) {                                           // the sun stopped, at 1500: wind it down
+                    GuiEditorPackets.world("rule", "doDaylightCycle=false");
+                    GuiEditorPackets.world("time", "1500");
+                }
+                if (t >= 36 && t <= 52) {                                // a drag step a tick, 1500 -> 0 and held
+                    int[] q = dial.pointFor(Math.floorMod(1500 - (t - 36) * 100, 24000));
+                    double qx = dial.x() + q[0], qy = dial.y() + q[1];
+                    if (t == 36) root.onMouseDown(qx, qy, 0);
+                    else if (t == 52) root.onMouseUp(qx, qy, 0);
+                    else root.onMouseDrag(qx, qy, 0, 0, 0);
+                }
+                if (t >= 4) {
+                    var c = (io.wispforest.owo.ui.core.Component) (Object) box;
+                    tickBoxBounds.add(c.x() + "," + c.y() + " " + c.width() + "x" + c.height());
+                    tickBoxTexts.add(box.getText());
+                }
+                if (t == 57) UiCases.grabPixels("editor-test-dial.png");   // the dial at 0, for a look
+                return t >= 58;
+            },
+            () -> {
+                GuiEditorPackets.world("rule", "doDaylightCycle=" + worldCycleBefore);
+                GuiEditorPackets.world("time", String.valueOf(worldTimeBefore));
+                var dial = findById(TimeDial.class, WorldPanelView.TIME_DIAL_ID);
+                int resizes = dial == null || tickBoxResizesBefore < 0 ? -1 : dial.tickResizes() - tickBoxResizesBefore;
+                // both digit changes happened: 4 -> 5 while the sun ran, and 4 -> 3 -> 1 while winding
+                boolean crossed = tickBoxTexts.contains("9998") || tickBoxTexts.contains("9999");
+                boolean five = tickBoxTexts.stream().anyMatch(x -> x.length() == 5);
+                boolean wound = tickBoxTexts.contains("900") && tickBoxTexts.contains("0");
+                boolean ok = dial != null && crossed && five && wound && tickBoxBounds.size() == 1 && resizes == 0;
+                return (ok ? "PASS the tick box stayed put across 9999 -> 10000 and winding 1500 -> 0: " : "FAIL ")
+                    + "at " + tickBoxBounds + ", " + resizes + " resize requests, crossed 10000 " + (crossed && five)
+                    + ", wound to 0 " + wound + " (" + tickBoxTexts.size() + " values)";
+            }, 0));
+
         CASES.add(new Case("world.time_field", 82,
             () -> {},
             () -> {
