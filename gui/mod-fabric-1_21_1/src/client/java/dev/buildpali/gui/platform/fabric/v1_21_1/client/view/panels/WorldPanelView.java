@@ -32,6 +32,8 @@ public class WorldPanelView {
     public static final String TIME_DIAL_ID = "world-time-dial";
     /** The rule tiles' component id (the harness clicks them). */
     public static final String RULE_GRID_ID = "world-rule-tiles";
+    /** The building aids' tiles (the harness clicks them). */
+    public static final String CAP_GRID_ID = "world-cap-tiles";
 
     public static void buildWorldView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.world.header").getString()));
@@ -92,27 +94,23 @@ public class WorldPanelView {
 
         // Capabilities
         content.child(sectionHeader(Text.translatable("gui.panel.cap.header").getString()));
-        // one lever each (they read the state every frame, so nothing needs rebuilding)
-        content.child(leverRow(Text.translatable("gui.panel.cap.reach").getString(),
-            () -> CapabilityState.infiniteReach, CapabilityState::setInfiniteReach));
-        content.child(leverRow(Text.translatable("gui.panel.cap.bulldozer").getString(),
-            () -> CapabilityState.bulldozer, v -> CapabilityState.bulldozer = v));
-        content.child(leverRow(Text.translatable("gui.panel.cap.fast_place").getString(),
-            () -> CapabilityState.fastPlace, v -> CapabilityState.fastPlace = v));
-        content.child(leverRow(Text.translatable("gui.panel.cap.angel").getString(),
-            () -> CapabilityState.angelPlacement, v -> CapabilityState.angelPlacement = v));
-        content.child(leverRow(Text.translatable("gui.panel.cap.replace").getString(),
-            () -> CapabilityState.replaceMode, v -> CapabilityState.replaceMode = v));
-        content.child(leverRow(Text.translatable("gui.panel.cap.tinker").getString(),
-            () -> CapabilityState.tinker, v -> CapabilityState.tinker = v));
-        content.child(leverRow(Text.translatable("gui.panel.cap.force").getString(),
-            () -> CapabilityState.forcePlace, v -> CapabilityState.forcePlace = v));
-        content.child(leverRow(Text.translatable("gui.panel.cap.no_clip").getString(),
-            () -> CapabilityState.noClip, CapabilityState::setNoClip));
-        content.child(leverRow(Text.translatable("gui.panel.cap.phantom").getString(),
-            () -> CapabilityState.phantom, CapabilityState::setPhantom));
-        content.child(leverRow(Text.translatable("gui.panel.cap.no_updates").getString(),
-            () -> CapabilityState.noUpdates, CapabilityState::setNoUpdates));
+        // one tile each, in three groups (they read the state every frame, so nothing needs rebuilding)
+        var caps = new RuleTileGrid(List.of(
+            new RuleTileGrid.Group("gui.panel.cap.group.place", List.of(
+                capTile("angel", () -> CapabilityState.angelPlacement, v -> CapabilityState.angelPlacement = v),
+                capTile("replace", () -> CapabilityState.replaceMode, v -> CapabilityState.replaceMode = v),
+                capTile("force", () -> CapabilityState.forcePlace, v -> CapabilityState.forcePlace = v),
+                capTile("fast_place", () -> CapabilityState.fastPlace, v -> CapabilityState.fastPlace = v))),
+            new RuleTileGrid.Group("gui.panel.cap.group.hand", List.of(
+                capTile("reach", () -> CapabilityState.infiniteReach, CapabilityState::setInfiniteReach),
+                capTile("bulldozer", () -> CapabilityState.bulldozer, v -> CapabilityState.bulldozer = v),
+                capTile("tinker", () -> CapabilityState.tinker, v -> CapabilityState.tinker = v))),
+            new RuleTileGrid.Group("gui.panel.cap.group.body", List.of(
+                capTile("no_clip", () -> CapabilityState.noClip, CapabilityState::setNoClip),
+                capTile("phantom", () -> CapabilityState.phantom, CapabilityState::setPhantom),
+                capTile("no_updates", () -> CapabilityState.noUpdates, CapabilityState::setNoUpdates)))));
+        caps.id(CAP_GRID_ID);
+        content.child(caps);
 
         // Annotations
         content.child(sectionHeader(Text.translatable("gui.panel.notes.header").getString()));
@@ -166,6 +164,12 @@ public class WorldPanelView {
                     if (onRebuild != null) onRebuild.run();
                 }));
         }
+    }
+
+    /** A building aid's tile: id {@code name}, icon cap_{@code name}, named by gui.panel.cap.{@code name}. */
+    private static RuleTileGrid.Tile capTile(String name, java.util.function.Supplier<Boolean> on,
+                                             java.util.function.Consumer<Boolean> set) {
+        return new RuleTileGrid.Tile(name, GuiIconResources.icon16("cap_" + name), "gui.panel.cap." + name, on, set);
     }
 
     /** A tile for game rule {@code rule}: shown as the server last said, set at once (the server then answers). */

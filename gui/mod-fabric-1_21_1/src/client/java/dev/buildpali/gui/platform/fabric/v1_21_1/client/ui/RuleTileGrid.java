@@ -75,6 +75,12 @@ public final class RuleTileGrid extends BaseComponent {
             x += GROUP_GAP - GAP;
         }
         contentH = y + TILE + LABEL_H;
+        // a name may run on past its tiles, into the gap up to the next group on its row (or the edge)
+        for (int[] l : labels) {
+            int limit = w - l[0];
+            for (int[] o : labels) if (o != l && o[1] == l[1] && o[0] > l[0]) limit = Math.min(limit, o[0] - l[0] - 4);
+            l[2] = Math.max(l[2], limit);
+        }
     }
 
     @Override

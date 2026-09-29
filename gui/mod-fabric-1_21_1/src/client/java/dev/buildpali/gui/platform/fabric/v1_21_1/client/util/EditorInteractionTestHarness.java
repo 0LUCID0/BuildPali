@@ -537,6 +537,7 @@ public final class EditorInteractionTestHarness {
         "capabilities.reach_replace_angel_tinker",
         "capabilities.force_place",
         "world.block_rules",
+        "world.capability_tiles",
         "tool.clentaminator",
         "window.animated_rebuild",
         "capabilities.bulldozer_fastplace",

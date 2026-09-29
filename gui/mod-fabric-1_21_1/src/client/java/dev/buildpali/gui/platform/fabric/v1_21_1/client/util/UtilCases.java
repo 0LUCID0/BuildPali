@@ -64,6 +64,10 @@ final class UtilCases {
         {"doTileDrops", "false"}, {"buildpaliDoBlockGravity", "false"},
         {"buildpaliDoTrampleFarmland", "false"}, {"buildpaliPlayerInvulnerability", "true"}};
     static int rulesTicks;
+    static boolean rulesClicked;
+    static int capTicks, capClicks;
+    static boolean capBefore;
+    static String capSeen = "";
     /** util.timeout_stops_generate: gold after the timed-out generate. */
     static int timeoutGoldBefore = -1;
 
@@ -106,6 +110,19 @@ final class UtilCases {
     }
 
     /** Scroll the panel that holds {@code widget} until it shows (for a screenshot); null: nothing. */
+    /**
+     * Whether point {@code p} of {@code c} (relative) is inside the visible part of the scroll area around it: a
+     * click there reaches it. A scroll asked for in the tick a panel was rebuilt can be lost, so cases ask again
+     * until this holds.
+     */
+    static boolean inView(io.wispforest.owo.ui.core.Component c, int[] p) {
+        if (c == null || p == null) return false;
+        for (var q = c.parent(); q != null; q = q.parent()) {
+            if (q instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) return sc.isInBoundingBox(c.x() + p[0], c.y() + p[1]);
+        }
+        return true;
+    }
+
     static void scrollIntoView(Object widget) {
         if (!(widget instanceof io.wispforest.owo.ui.core.Component c)) return;
         for (var p = c.parent(); p != null; p = p.parent()) {
@@ -486,6 +503,41 @@ final class UtilCases {
         //     부숴도 아이템이 안 나오고, 공중의 모래가 그대로 있고, 10칸에서 떨어져도 농지가 흙이 안
         //     되고, 플레이어가 피해를 안 받는다. 규칙은 끝나면 원래대로 돌린다.
         //     (-PeditorTestFlag=rulesControl: 블록 규칙 버튼을 안 누른다 — 실패해야 한다)
+        // 건축 보조 타일 — 레버 열 줄이 타일 격자가 됐다. 빠른 설치 타일을 화면으로 눌러 켜지고(끄고), 다시 눌러
+        //     원래대로 돌아오는지 본다. 타일은 도크 아래쪽이라 먼저 스크롤해 보이게 한다.
+        CASES.add(new Case("world.capability_tiles", 113,
+            () -> {},
+            () -> {
+                capTicks = 0;
+                capClicks = 0;
+                capSeen = "";
+                capBefore = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.fastPlace;
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+            },
+            () -> {},
+            () -> {
+                int t = ++capTicks;
+                var grid = findById(RuleTileGrid.class, WorldPanelView.CAP_GRID_ID);
+                if (grid == null || !inView(grid, grid.tilePoint("fast_place"))) {
+                    if (t % 5 == 0) scrollIntoView(grid);
+                    return t >= 60;
+                }
+                if (capClicks < 2 && t % 2 == 0) {      // two clicks, a tick apart
+                    clickOn(grid, grid.tilePoint("fast_place"));
+                    capSeen += (capSeen.isEmpty() ? "" : " -> ") + grid.tileOn("fast_place");
+                    capClicks++;
+                    if (capClicks == 1) screenshot("editor-test-caps.png");   // fast place on, for a look
+                }
+                return capClicks >= 2;
+            },
+            () -> {
+                boolean now = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.fastPlace;
+                boolean ok = capSeen.equals(!capBefore + " -> " + capBefore) && now == capBefore;
+                if (now != capBefore) dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.fastPlace = capBefore;
+                return (ok ? "PASS the fast-place tile flipped the aid and flipped it back: " : "FAIL ")
+                    + capBefore + " -> " + capSeen + (ok ? "" : " (now " + now + ")");
+            }, 0));
+
         CASES.add(new Case("world.block_rules", 113,
             () -> {
                 GuiEditorPackets.selectPos(1, regionMin(113).add(5, 1, 5));
@@ -504,6 +556,7 @@ final class UtilCases {
                 boolean control = Boolean.getBoolean("buildpali.editorTest.rulesControl");
                 rulesPressed = 0;
                 rulesTicks = 0;
+                rulesClicked = false;
                 rulesVersionAtAct = WorldRuleStore.version();
                 // the tiles into view; they're clicked a few ticks on, once the scroll has got there
                 scrollIntoView(findById(RuleTileGrid.class, WorldPanelView.RULE_GRID_ID));
@@ -530,11 +583,18 @@ final class UtilCases {
                 }, false);
             },
             () -> {
-                if (++rulesTicks == 6) {
+                int t = ++rulesTicks;
+                var grid = findById(RuleTileGrid.class, WorldPanelView.RULE_GRID_ID);
+                boolean inView = grid != null && java.util.Arrays.stream(RULE_LEVERS).allMatch(b -> inView(grid, grid.tilePoint(b[0])));
+                if (!rulesClicked && !inView && t < 60) {
+                    if (t % 5 == 0) scrollIntoView(grid);
+                    return false;
+                }
+                if (!rulesClicked) {
+                    rulesClicked = true;
                     // a click through the screen, as a player flips it: the panel asked for the rules when it opened,
                     // so each tile must already show the other side
                     boolean control = Boolean.getBoolean("buildpali.editorTest.rulesControl");
-                    var grid = findById(RuleTileGrid.class, WorldPanelView.RULE_GRID_ID);
                     for (String[] b : RULE_LEVERS) {
                         if (grid == null || control && !b[0].endsWith("Invulnerability")) continue;
                         Boolean on = grid.tileOn(b[0]);
@@ -545,7 +605,7 @@ final class UtilCases {
                         }
                     }
                 }
-                return rulesTicks > 6 && serverHas(regionMin(113).add(5, 1, 5), "minecraft:farmland")
+                return serverHas(regionMin(113).add(5, 1, 5), "minecraft:farmland")
                     && onServer(sv -> ruleOn(sv, "buildpaliPlayerInvulnerability"), false);
             },
             () -> {
