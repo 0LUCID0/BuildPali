@@ -83,9 +83,10 @@ public final class MicroIconButton {
                 int itemY = y + 1;
                 context.drawItem(item, itemX, itemY);
             } else if (icon != null) {
-                int iconX = x + (w - 14) / 2;
-                int iconY = y + 2;
-                context.drawTexture(icon, iconX, iconY, 0, 0, 14, 14, 16, 16);
+                int iconX = x + (w - dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.SIZE) / 2;
+                int iconY = y + 1;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.draw(context, icon, iconX, iconY,
+                    selected ? 0xFFFFFFFF : (button.isHovered() ? 0xFFE0E0FF : 0xFFCDD4E6));
             } else if (symbol != null && !symbol.isEmpty()) {
                 int symW = tr.getWidth(symbol);
                 int symX = x + (w - symW) / 2;
@@ -94,23 +95,12 @@ public final class MicroIconButton {
                 context.drawTextWithShadow(tr, symbol, symX, symY, symCol);
             }
 
-            // 4. 하단 마이크로 라벨 (26px 폭에 맞춰 자동 스케일링)
+            // 4. the label under it, at 1x: a label wider than the button is cut to it (the tooltip has it whole);
+            //    scaling it down (0.8x and the like) blurred Latin text and broke Korean glyphs apart
             if (microLabel != null && !microLabel.isEmpty()) {
-                int textW = tr.getWidth(microLabel);
                 int textCol = selected ? 0xFFFFFFFF : (button.isHovered() ? 0xFFE5E7EB : 0xFF9CA3AF);
-
-                if (textW > w - 2) {
-                    float scale = (float) (w - 3) / textW;
-                    context.getMatrices().push();
-                    context.getMatrices().translate(x + 1.5f, y + h - 9, 0);
-                    context.getMatrices().scale(scale, scale, 1.0f);
-                    context.drawTextWithShadow(tr, microLabel, 0, 0, textCol);
-                    context.getMatrices().pop();
-                } else {
-                    int labelX = x + (w - textW) / 2;
-                    int labelY = y + h - 9;
-                    context.drawTextWithShadow(tr, microLabel, labelX, labelY, textCol);
-                }
+                String shown = tr.getWidth(microLabel) > w - 2 ? tr.trimToWidth(microLabel, w - 2) : microLabel;
+                context.drawText(tr, shown, x + (w - tr.getWidth(shown)) / 2, y + h - 9, textCol, false);
             }
         });
 

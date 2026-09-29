@@ -75,8 +75,9 @@ final class GenCases {
             () -> {},
             () -> {
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
-                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    // activateRightPanel opens the dock (also one the layout hid); flipping the user's
+                    // collapse here left it shut for the cases after
+                    worldSidebarOpened = false;
                     scr.activateRightPanel(DockablePanel.PanelType.BIOME);
                 }
             },

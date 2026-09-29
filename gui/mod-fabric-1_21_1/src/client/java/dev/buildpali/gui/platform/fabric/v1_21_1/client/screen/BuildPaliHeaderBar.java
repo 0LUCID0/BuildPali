@@ -78,9 +78,9 @@ public class BuildPaliHeaderBar {
         leftGroup.verticalAlignment(VerticalAlignment.CENTER);
         leftGroup.horizontalAlignment(HorizontalAlignment.LEFT);
         leftGroup.gap(6);
-        leftGroup.child(glyphBtn(mainScreen != null && mainScreen.isLeftSidebarCollapsed() ? "»" : "«",
-                Text.translatable("gui.header.toggle_left_sidebar"),
-                b -> { if (mainScreen != null) mainScreen.toggleLeftSidebarCollapse(); }));
+        // « shuts the left side, » opens it: from what shows now (the user's choice or the layout's)
+        leftGroup.child(sideBtn(() -> leftShown() ? "«" : "»", Text.translatable("gui.header.toggle_left_sidebar"),
+                b -> { if (mainScreen != null) MainScreenSidebarLayoutController.toggleLeftShown(mainScreen); }));
 
         // Optional sub-module icons (AI, Terrain, 3DIO) + bridge status dot
         FlowLayout moduleGroup = Containers.horizontalFlow(Sizing.content(), Sizing.content());
@@ -186,9 +186,8 @@ public class BuildPaliHeaderBar {
         rightGroup.child(actionGroup);
 
         // 3-4. 우측 사이드바 접기/펼치기 버튼
-        rightGroup.child(glyphBtn(mainScreen != null && mainScreen.isRightSidebarCollapsed() ? "«" : "»",
-                Text.translatable("gui.header.toggle_right_sidebar"),
-                b -> { if (mainScreen != null) mainScreen.toggleRightSidebarCollapse(); }));
+        rightGroup.child(sideBtn(() -> rightShown() ? "»" : "«", Text.translatable("gui.header.toggle_right_sidebar"),
+                b -> { if (mainScreen != null) MainScreenSidebarLayoutController.toggleRightShown(mainScreen); }));
 
         container.child(rightGroup);
     }
@@ -214,8 +213,26 @@ public class BuildPaliHeaderBar {
         CommandCenterRouter.run(mainScreen, CommandCenterRouter.route(rawInput));
     }
 
-    private Component glyphBtn(String glyph, Text tipText, Consumer<ButtonComponent> onPress) {
-        var btn = Components.button(Text.literal(glyph), onPress::accept);
+    private boolean leftShown() {
+        var s = mainScreen != null ? mainScreen.getActivitySidebarManager() : null;
+        return s != null && !s.isLeftDockCollapsed();
+    }
+
+    private boolean rightShown() {
+        var s = mainScreen != null ? mainScreen.getActivitySidebarManager() : null;
+        return s != null && !s.isRightDockCollapsed();
+    }
+
+    /** A glyph button whose glyph is read as it's drawn (the side buttons follow the docks without a rebuild). */
+    private Component sideBtn(java.util.function.Supplier<String> glyph, Text tipText, Consumer<ButtonComponent> onPress) {
+        var btn = new ButtonComponent(Text.literal(glyph.get()), onPress) {
+            @Override
+            public void renderWidget(net.minecraft.client.gui.DrawContext context, int mouseX, int mouseY, float delta) {
+                String g = glyph.get();
+                if (!g.equals(getMessage().getString())) setMessage(Text.literal(g));
+                super.renderWidget(context, mouseX, mouseY, delta);
+            }
+        };
         int dim = TOOLBAR_H - 8;
         size(btn, Sizing.fixed(dim), Sizing.fixed(dim));
         btn.textShadow(false);
@@ -263,9 +280,7 @@ public class BuildPaliHeaderBar {
             if (button.isHovered()) {
                 context.fill(x, y, x + sz, y + sz, 0x30FFFFFF);
             }
-            int iconSz = 12;
-            int offset = (sz - iconSz) / 2;
-            context.drawTexture(icon, x + offset, y + offset, 0, 0, iconSz, iconSz, 16, 16);
+            GuiIconResources.drawCentered(context, icon, x, y, sz, sz, 0xFFE5E7EB);
         });
         tooltip(btn, tipText);
         return w(btn);

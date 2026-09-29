@@ -55,9 +55,7 @@ public final class ActivityBarButtonRenderer {
                 context.fill(x + w - 2, y + 2, x + w, y + h - 2, 0xFF60A5FA);
             }
 
-            int iconX = x + (w - 12) / 2;
-            int iconY = y + (h - 12) / 2;
-            context.drawTexture(GuiIconResources.TOOLS, iconX, iconY, 0, 0, 12, 12, 16, 16);
+            GuiIconResources.drawCentered(context, GuiIconResources.TOOLS, x, y, w, h, 0xFFE5E7EB);
         });
         UIButtonStyler.markCustomRenderer(btn);
         tooltip(btn, Text.translatable("gui.activity.tools"));
@@ -121,63 +119,13 @@ public final class ActivityBarButtonRenderer {
                     context.fill(x, y + 2, x + 2, y + h - 2, 0xFF60A5FA);
                 }
 
-                int iconX = x + (w - 12) / 2;
-                int iconY = y + (h - 12) / 2;
-                context.drawTexture(activity.icon, iconX, iconY, 0, 0, 12, 12, 16, 16);
+                GuiIconResources.drawCentered(context, activity.icon, x, y, w, h, 0xFFE5E7EB);
             });
             UIButtonStyler.markCustomRenderer(btn);
             tooltip(btn, Text.translatable(activity.titleKey));
             rightActivityBar.child(w(btn));
         }
 
-        // Spacer to push Settings to bottom
-        FlowLayout spacer = Containers.verticalFlow(Sizing.fixed(24), Sizing.expand());
-        spacer.surface(Surface.BLANK);
-        rightActivityBar.child(spacer);
-
-        // Settings Button (Bottom)
-        boolean isSettingsActive = !isDockCollapsed && currentRightType == DockablePanel.PanelType.SETTINGS;
-        ButtonComponent settingsBtn = Components.button(Text.empty(), b -> {
-            boolean isThisActive = !isDockCollapsed && mainScreen != null && mainScreen.getActiveRightPanelType() == DockablePanel.PanelType.SETTINGS;
-            if (isThisActive) {
-                onToggleRightDock.run();
-            } else {
-                if (isDockCollapsed) {
-                    onEnsureRightDockVisible.run();
-                }
-                if (mainScreen != null) {
-                    mainScreen.activateRightPanel(DockablePanel.PanelType.SETTINGS);
-                }
-                onRebuildRequest.run();
-            }
-        });
-        size(settingsBtn, Sizing.fixed(24), Sizing.fixed(24));
-        settingsBtn.textShadow(false);
-        settingsBtn.renderer((context, button, delta) -> {
-            int x = button.getX();
-            int y = button.getY();
-            int w = button.getWidth();
-            int h = button.getHeight();
-
-            int bg;
-            if (isSettingsActive) {
-                bg = button.isHovered() ? 0xFF2563EB : 0xFF1E3A8A;
-            } else {
-                bg = button.isHovered() ? 0xFF2D2D35 : 0x00000000;
-            }
-            if (bg != 0) {
-                context.fill(x, y, x + w, y + h, bg);
-            }
-            if (isSettingsActive) {
-                context.fill(x, y + 2, x + 2, y + h - 2, 0xFF60A5FA);
-            }
-
-            int iconX = x + (w - 12) / 2;
-            int iconY = y + (h - 12) / 2;
-            context.drawTexture(GuiIconResources.SETTINGS, iconX, iconY, 0, 0, 12, 12, 16, 16);
-        });
-        UIButtonStyler.markCustomRenderer(settingsBtn);
-        tooltip(settingsBtn, Text.translatable("gui.panel.type.settings"));
-        rightActivityBar.child(w(settingsBtn));
+        // settings: the header's gear (a second one here opened the same modal)
     }
 }

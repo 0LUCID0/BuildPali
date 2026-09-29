@@ -1,7 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale;
 
 /**
  * Calculates responsive width constraints and budget allocation for activity bars and dock panels.
@@ -46,7 +45,6 @@ public final class ActivitySidebarLayoutCalculator {
             boolean isRightDockCollapsed,
             boolean preferRight
     ) {
-        float uiScale = UiScale.effective();
         boolean leftOn = !(isLeftSidebarCollapsed || isLeftDockCollapsed);
         boolean rightOn = !(isRightSidebarCollapsed || isRightDockCollapsed);
         boolean leftBar = !isLeftSidebarCollapsed, rightBar = !isRightSidebarCollapsed;
@@ -66,8 +64,9 @@ public final class ActivitySidebarLayoutCalculator {
             rightBarHidden = rightBar;
         }
 
-        int prefLeft = Math.round(currentLeftWidth * uiScale);
-        int prefRight = Math.round(currentRightWidth * uiScale);
+        // the docks' own widths (dragged at their edge); the editor GUI scale sizes everything else
+        int prefLeft = currentLeftWidth;
+        int prefRight = currentRightWidth;
         int effLeft = 0, effRight = 0;
         if (leftOn && rightOn) {
             int each = budget / 2;

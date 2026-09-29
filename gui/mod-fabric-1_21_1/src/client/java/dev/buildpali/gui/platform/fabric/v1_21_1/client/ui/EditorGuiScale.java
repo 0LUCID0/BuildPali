@@ -9,7 +9,9 @@ import net.minecraft.client.util.Window;
  * one on a small window (854x480 at 2, 1280x720 at 3, 1920x1080 at 4) the editor had 427x240 or 480x270 to lay out
  * in: two docks left the 3D viewport a sliver, and panels and modals ran over. Auto takes the largest whole scale
  * that leaves the editor at least {@link #MIN_W}x{@link #MIN_H}, so every window gives it the same proportions; the
- * settings can fix a scale instead. Whole scales only: Minecraft's font blurs at fractional ones.
+ * settings can fix a scale instead. Whole scales only: Minecraft's font blurs at fractional ones. And never 1 in a
+ * language written with the unicode font (Korean, Japanese, Chinese): its glyphs are 16px drawn at 8, so at scale 1
+ * they lose half their strokes and can't be read (the vanilla game keeps even scales for that font too).
  * <p>
  * It holds while the editor screen is open (MinecraftClientGuiScaleMixin swaps it in where the game sets its
  * scale); closing the editor gives the game its own back.
@@ -25,10 +27,18 @@ public final class EditorGuiScale {
         int setting = EditorState.get().editorGuiScale;
         if (setting > 0) return window.calculateScaleFactor(setting, forceUnicodeFont);
         int max = window.calculateScaleFactor(0, forceUnicodeFont);   // the game's own auto: the largest that fits 320x240
-        for (int s = max; s > 1; s--) {
+        int least = Math.min(max, needsUnicodeGlyphs(forceUnicodeFont) ? 2 : 1);
+        for (int s = max; s > least; s--) {
             if (window.getFramebufferWidth() / s >= MIN_W && window.getFramebufferHeight() / s >= MIN_H) return s;
         }
-        return 1;
+        return least;
+    }
+
+    /** Whether text is drawn with the unicode font: forced, or a language written in it. */
+    static boolean needsUnicodeGlyphs(boolean forceUnicodeFont) {
+        if (forceUnicodeFont) return true;
+        String lang = MinecraftClient.getInstance().getLanguageManager().getLanguage();
+        return lang != null && (lang.startsWith("ko_") || lang.startsWith("ja_") || lang.startsWith("zh_") || lang.equals("lzh"));
     }
 
     /** Lays the screen out again at the scale that applies now (after the setting changed, or the editor opened/closed). */

@@ -34,6 +34,11 @@ public class BuildPaliDockManager {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-dock-manager");
 
     private final BuildPaliOwoMainScreen mainScreen;
+    /**
+     * The right tab the right dock's content was built for. Several paths switch the active tab without a rebuild
+     * (tab drags, the saved layout, the context menus), which left the old panel showing under the new tab's name.
+     */
+    private TabManager.Tab builtRightTab;
 
     public BuildPaliDockManager(BuildPaliOwoMainScreen mainScreen) {
         this.mainScreen = mainScreen;
@@ -132,6 +137,7 @@ public class BuildPaliDockManager {
             if (tab == null || tab.panel == null) return;
         }
 
+        if ("right".equals(dockName)) builtRightTab = tab;
         tab.panel.skipWorldEditorContent = true;
         try {
             Runnable onRebuild = () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer);
@@ -146,6 +152,19 @@ public class BuildPaliDockManager {
             UIButtonStyler.apply(contentArea);
         } catch (Exception e) {
             LOGGER.error("Failed to render {} dock view", dockName, e);
+        }
+    }
+
+    /** Rebuilds the docks if the right dock's active tab isn't the one its content shows (see builtRightTab). */
+    public void syncWithActiveTabs(TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
+        if (tabStateManager == null || rightDockContainer == null || builtRightTab == null) return;
+        TabManager right = tabStateManager.getTabManager("right");
+        if (right == null) return;
+        int idx = right.getActiveTabIndex();
+        if (idx < 0 || idx >= right.getTabs().size()) return;
+        TabManager.Tab active = right.getTabs().get(idx);
+        if (active != null && active != builtRightTab && active.panel != null && !active.disabled) {
+            rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer);
         }
     }
 

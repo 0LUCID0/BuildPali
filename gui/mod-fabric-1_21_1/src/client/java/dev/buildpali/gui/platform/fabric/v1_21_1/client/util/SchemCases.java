@@ -576,8 +576,9 @@ final class SchemCases {
                 GuiEditorPackets.schemLoad("harness_thumb.bpschem");
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     // the docks start collapsed; open the right one so the screenshot shows the panel
-                    thumbSidebarOpened = scr.getRightReservedWidth() < 60;
-                    if (thumbSidebarOpened) scr.toggleRightSidebarCollapse();
+                    // activateRightPanel opens the dock (also one the layout hid); flipping the user's
+                    // collapse here left it shut for the cases after
+                    thumbSidebarOpened = false;
                     scr.activateRightPanel(DockablePanel.PanelType.IO);
                 }
             },
@@ -684,8 +685,9 @@ final class SchemCases {
                 // folder rows below the fold of the screenshot
                 SchematicListStore.setFolder("harness_dir/");
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    folderSidebarOpened = scr.getRightReservedWidth() < 60;
-                    if (folderSidebarOpened) scr.toggleRightSidebarCollapse();
+                    // activateRightPanel opens the dock (also one the layout hid); flipping the user's
+                    // collapse here left it shut for the cases after
+                    folderSidebarOpened = false;
                     scr.activateRightPanel(DockablePanel.PanelType.IO);
                 }
             },

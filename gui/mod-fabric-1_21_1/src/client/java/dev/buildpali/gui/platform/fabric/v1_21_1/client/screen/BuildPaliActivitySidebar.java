@@ -78,6 +78,14 @@ public class BuildPaliActivitySidebar {
     }
 
     public void toggleLeftDock() {
+        if (autoLeftDock || autoLeftBar) {   // hidden by the layout: the button opens it
+            ensureLeftDockVisible();
+            if (mainScreen != null) {
+                mainScreen.updateBodyLayoutWidths();
+                mainScreen.rebuildAllDockTabs();
+            }
+            return;
+        }
         if (isLeftSidebarCollapsed) {
             isLeftSidebarCollapsed = false;
         }
@@ -93,6 +101,14 @@ public class BuildPaliActivitySidebar {
     }
 
     public void toggleRightDock() {
+        if (autoRightDock || autoRightBar) {
+            ensureRightDockVisible();
+            if (mainScreen != null) {
+                mainScreen.updateBodyLayoutWidths();
+                mainScreen.rebuildAllDockTabs();
+            }
+            return;
+        }
         if (isRightSidebarCollapsed) {
             isRightSidebarCollapsed = false;
         }
@@ -196,10 +212,16 @@ public class BuildPaliActivitySidebar {
         this.effectiveLeftWidth = result.effectiveLeftWidth();
         this.effectiveRightWidth = result.effectiveRightWidth();
         // the layout's own hiding, kept apart from the user's state (it used to overwrite it)
+        boolean changed = autoLeftDock != result.leftDockHidden() || autoRightDock != result.rightDockHidden()
+            || autoLeftBar != result.leftBarHidden() || autoRightBar != result.rightBarHidden();
         this.autoLeftDock = result.leftDockHidden();
         this.autoRightDock = result.rightDockHidden();
         this.autoLeftBar = result.leftBarHidden();
         this.autoRightBar = result.rightBarHidden();
+        if (changed) {   // the bars' open/shut marks follow
+            if (leftActivityBar != null) rebuildLeftActivityBar();
+            if (rightActivityBar != null) rebuildRightActivityBar();
+        }
         updateLeftDockSize();
         updateRightDockSize();
     }
@@ -225,7 +247,7 @@ public class BuildPaliActivitySidebar {
     }
 
     public void rebuildLeftActivityBar() {
-        ActivityBarButtonRenderer.rebuildLeftBar(leftActivityBar, isLeftSidebarCollapsed, isLeftDockCollapsed, () -> {
+        ActivityBarButtonRenderer.rebuildLeftBar(leftActivityBar, isLeftSidebarCollapsed || autoLeftBar, isLeftDockCollapsed(), () -> {
             if (mainScreen != null) {
                 mainScreen.toggleLeftDock();
             } else {
@@ -236,7 +258,7 @@ public class BuildPaliActivitySidebar {
 
     public void rebuildRightActivityBar() {
         ActivityBarButtonRenderer.rebuildRightBar(
-                rightActivityBar, isRightSidebarCollapsed, isRightDockCollapsed,
+                rightActivityBar, isRightSidebarCollapsed || autoRightBar, isRightDockCollapsed(),
                 mainScreen, this::toggleRightDock, this::ensureRightDockVisible, this::rebuildRightActivityBar
         );
     }

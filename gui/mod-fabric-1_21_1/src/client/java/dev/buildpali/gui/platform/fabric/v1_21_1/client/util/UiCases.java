@@ -59,6 +59,49 @@ final class UiCases {
     static String aiKeyResult = "FAIL not run";
 
     /** Every component under {@code root}. */
+    /** The icons16 names the GUI asks for (GuiIconResources' constants and the tool buttons): a new icon is a new entry here. */
+    static java.util.Set<String> iconsInCode() {
+        java.util.Set<String> names = new java.util.TreeSet<>();
+        for (String n : new String[]{"tools", "brush", "blocks", "palette", "world", "settings", "ai", "copy", "history",
+            "help", "undo", "redo", "close", "setblock", "trash", "search", "monitoring", "cube", "cut", "paste", "fill",
+            "air", "deselect", "selection", "magic", "lasso", "ruler", "extrude", "rotate", "move", "flip", "sphere",
+            "smooth", "noise", "cylinder", "sphere_stamp", "tree", "line", "catenary", "path", "stack", "union",
+            "intersect", "subtract", "chunk", "contract", "expand"}) {
+            names.add(n);
+        }
+        return names;
+    }
+
+    static String sideSeen = "";
+    static String dockTabSeen = "";
+    static int sideScaleWas;
+
+    /** "left shown/hidden, right shown/hidden; buttons match/wrong (« »)". */
+    static String sideState(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliActivitySidebar side) {
+        boolean left = !side.isLeftDockCollapsed(), right = !side.isRightDockCollapsed();
+        var lb = sideButton(false);
+        var rb = sideButton(true);
+        String lg = lb == null ? "?" : lb.getMessage().getString(), rg = rb == null ? "?" : rb.getMessage().getString();
+        boolean match = lg.equals(left ? "«" : "»") && rg.equals(right ? "»" : "«");
+        return "left " + (left ? "shown" : "hidden") + ", right " + (right ? "shown" : "hidden") + "; buttons "
+            + (match ? "match" : "wrong") + " (" + lg + " " + rg + ")";
+    }
+
+    /** The header's left or right side button (a « or » near that edge of the top bar). */
+    static io.wispforest.owo.ui.component.ButtonComponent sideButton(boolean right) {
+        var root = uiRoot();
+        if (root == null) return null;
+        io.wispforest.owo.ui.component.ButtonComponent best = null;
+        for (var c : descendants(root)) {
+            if (!(c instanceof io.wispforest.owo.ui.component.ButtonComponent b)) continue;
+            String m = b.getMessage().getString();
+            if (!m.equals("«") && !m.equals("»") || c.y() > 30) continue;
+            if (best == null || (right ? c.x() > ((io.wispforest.owo.ui.core.Component) (Object) best).x()
+                                       : c.x() < ((io.wispforest.owo.ui.core.Component) (Object) best).x())) best = b;
+        }
+        return best;
+    }
+
     /** ui.every_panel_and_modal_opens: what went wrong, one line each. */
     static final List<String> openProblems = new ArrayList<>();
 
@@ -498,8 +541,9 @@ final class UiCases {
             () -> {
                 PanelViews.setPaletteQuery("gold_block");
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
-                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    // activateRightPanel opens the dock (also one the layout hid); flipping the user's
+                    // collapse here left it shut for the cases after
+                    worldSidebarOpened = false;
                     scr.activateRightPanel(DockablePanel.PanelType.INVENTORY);
                 }
             },
@@ -544,8 +588,9 @@ final class UiCases {
                 GuiEditorPackets.selectPos(2, regionMin(115).add(6, 4, 6));
                 GuiEditorPackets.op("set", "stone");
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
-                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    // activateRightPanel opens the dock (also one the layout hid); flipping the user's
+                    // collapse here left it shut for the cases after
+                    worldSidebarOpened = false;
                     scr.activateRightPanel(DockablePanel.PanelType.WORLD);
                 }
             },
@@ -600,8 +645,9 @@ final class UiCases {
                 styleBefore = EditorStyle.export();
                 styleStep = 0;
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
-                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    // activateRightPanel opens the dock (also one the layout hid); flipping the user's
+                    // collapse here left it shut for the cases after
+                    worldSidebarOpened = false;
                     scr.activateRightPanel(DockablePanel.PanelType.WORLD);
                 }
             },
@@ -832,6 +878,101 @@ final class UiCases {
             () -> openProblems.isEmpty()
                 ? "PASS every dock panel and modal (" + LayoutAudit.targets().size() + ") opened and closed with the tree whole"
                 : "FAIL " + String.join("; ", openProblems), 0));
+
+        // 아이콘 — 16x16 선화 세트. 코드가 부르는 icons16 텍스처가 전부 있는지(없으면 보라·검정 체크무늬), 도구 사이드바를
+        //     연 채로 찍어 둔다(editor-test-tools.png).
+        CASES.add(new Case("ui.icons_load", 210,
+            () -> {},
+            () -> {
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr && scr.getActivitySidebarManager() != null) {
+                    scr.getActivitySidebarManager().ensureLeftDockVisible();
+                }
+            },
+            () -> {
+                screenshot("editor-test-tools.png");
+                List<String> missing = new ArrayList<>();
+                int checked = 0;
+                for (String name : iconsInCode()) {
+                    checked++;
+                    var id = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16(name);
+                    if (MC.getResourceManager().getResource(id).isEmpty()) missing.add(name);
+                }
+                return (missing.isEmpty() ? "PASS all " + checked + " icons the code asks for load"
+                    : "FAIL icons missing: " + missing) + "; the tool dock is in editor-test-tools.png";
+            }, 0));
+
+        // 상단바 좌우 버튼 — 좁은 화면(에디터 배율 2 → 427폭)에서는 도크 하나가 레이아웃에 의해 접힌다. 그 쪽 버튼은
+        //     '펼치기'로 보여야 하고(사용자 설정만 보던 때는 '접기'로 남았다), 누르면 그쪽이 열리고 반대쪽이 접혀야 한다.
+        // 도크는 활성 탭을 보여준다 — 탭 끌기·저장된 배치·문맥 메뉴는 다시 짓지 않고 활성 탭만 바꿨고, 그러면 탭은
+        //     '바이옴'인데 내용은 '월드'가 남았다(tool.clentaminator 가 전체 실행에서만 실패한 이유). 그 길처럼 탭만 바꾸고
+        //     다음 프레임에 내용이 그 탭의 것인지 본다.
+        CASES.add(new Case("ui.dock_follows_active_tab", 210,
+            () -> dockTabSeen = "",
+            () -> {
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+            },
+            () -> {
+                if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr) || scr.getTabStateManager() == null) {
+                    dockTabSeen = "no editor";
+                    return;
+                }
+                var right = scr.getTabStateManager().getTabManager("right");
+                String before = ToolCases.firstRightRow(scr);
+                int biome = -1;
+                for (int i = 0; right != null && i < right.getTabs().size(); i++) {
+                    var t = right.getTabs().get(i);
+                    if (t.panel != null && t.panel.panelType == DockablePanel.PanelType.BIOME) biome = i;
+                }
+                if (biome < 0) {
+                    dockTabSeen = "no biome tab on the right";
+                    return;
+                }
+                right.setActiveTab(biome);   // as a tab drag or the saved layout does: no rebuild
+                dockTabSeen = "world panel first: " + before;
+            },
+            () -> {
+                String now = MC.currentScreen instanceof BuildPaliOwoMainScreen scr ? ToolCases.firstRightRow(scr) : "no editor";
+                String biomeHeader = Text.translatable("gui.panel.biome.header").getString();
+                boolean ok = dockTabSeen.contains(Text.translatable("gui.panel.world.header").getString())
+                    && now.contains(biomeHeader);
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                return (ok ? "PASS the tab switched without a rebuild, and the dock followed it: " : "FAIL ")
+                    + dockTabSeen + "; after the switch " + now + " (wanted '" + biomeHeader + "')";
+            }, 0));
+
+        CASES.add(new Case("ui.side_buttons_follow_docks", 210,
+            () -> sideSeen = "",
+            () -> {
+                sideScaleWas = EditorState.get().editorGuiScale;
+                EditorState.get().editorGuiScale = 2;
+                MC.onResolutionChanged();
+            },
+            () -> {
+                if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr) || scr.getActivitySidebarManager() == null) {
+                    sideSeen = "no editor";
+                    return;
+                }
+                var side = scr.getActivitySidebarManager();
+                String before = sideState(side);
+                var hiddenBtn = sideButton(side.isRightDockCollapsed());
+                if (hiddenBtn != null) hiddenBtn.onPress();
+                sideSeen = before + " | pressed the hidden side's button";
+            },
+            () -> {
+                // read after some frames: the buttons take their glyph as they're drawn
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr && scr.getActivitySidebarManager() != null) {
+                    sideSeen += " | " + sideState(scr.getActivitySidebarManager());
+                }
+                EditorState.get().editorGuiScale = sideScaleWas;
+                MC.onResolutionChanged();
+                // before: exactly one side hidden, its button '펼치기'; after: that side shown, the other hidden, both right
+                String[] parts = sideSeen.split(" \\| ");
+                boolean ok = parts.length == 3 && parts[0].contains("buttons match") && parts[2].contains("buttons match")
+                    && !parts[0].replaceAll(".*left (shown|hidden).*right (shown|hidden).*", "$1$2")
+                        .equals(parts[2].replaceAll(".*left (shown|hidden).*right (shown|hidden).*", "$1$2"))
+                    && (parts[0].contains("left hidden") ^ parts[0].contains("right hidden"));
+                return (ok ? "PASS " : "FAIL ") + sideSeen;
+            }, 0));
 
         CASES.add(new Case("ui.palette_fits_small_screen", 210,
             () -> {},

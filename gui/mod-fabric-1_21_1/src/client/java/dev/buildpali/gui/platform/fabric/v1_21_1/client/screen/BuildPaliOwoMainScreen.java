@@ -158,6 +158,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        // the dock shows its active tab, however that tab was chosen
+        if (dockManager != null) dockManager.syncWithActiveTabs(tabStateManager, leftDockContainer, rightDockContainer);
         MainScreenOverlayRenderer.render(this, context, mouseX, mouseY, delta, modalCoordinator, screenDimRenderer);
     }
 

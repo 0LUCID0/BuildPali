@@ -14,8 +14,6 @@ import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
@@ -26,10 +24,6 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
  */
 public final class LeftToolGlobalActionsView {
 
-    private static final ItemStack ICON_BOOK = new ItemStack(Items.WRITABLE_BOOK);
-    private static final ItemStack ICON_BARRIER = new ItemStack(Items.BARRIER);
-    private static final ItemStack ICON_NETHER_STAR = new ItemStack(Items.NETHER_STAR);
-    private static final ItemStack ICON_OAK_SAPLING = new ItemStack(Items.OAK_SAPLING);
 
     private LeftToolGlobalActionsView() {}
 
@@ -43,20 +37,20 @@ public final class LeftToolGlobalActionsView {
         aRow1.gap(2);
         aRow1.padding(Insets.of(1, 0, 1, 0));
         // 1. 실행 취소 (Undo)
-        aRow1.child(w(MicroIconButton.symbol("↶", Text.translatable("gui.panel.actions.undo").getString(), Text.translatable("gui.panel.actions.undo.tip").getString(), false, b -> {
+        aRow1.child(w(MicroIconButton.icon(GuiIconResources.icon16("undo"), Text.translatable("gui.panel.actions.undo").getString(), Text.translatable("gui.panel.actions.undo.tip").getString(), false, b -> {
             ClipboardCommandHelper.sendUndoCommand();
         })));
         // 2. 다시 실행 (Redo)
-        aRow1.child(w(MicroIconButton.symbol("↷", Text.translatable("gui.panel.actions.redo").getString(), Text.translatable("gui.panel.actions.redo.tip").getString(), false, b -> {
+        aRow1.child(w(MicroIconButton.icon(GuiIconResources.icon16("redo"), Text.translatable("gui.panel.actions.redo").getString(), Text.translatable("gui.panel.actions.redo.tip").getString(), false, b -> {
             ClipboardCommandHelper.sendRedoCommand();
         })));
         // 3. 잘라내기 (Cut)
-        aRow1.child(w(MicroIconButton.symbol("✂", Text.translatable("gui.panel.actions.cut").getString(), Text.translatable("gui.panel.actions.cut.tip").getString(), false, b -> {
+        aRow1.child(w(MicroIconButton.icon(GuiIconResources.icon16("cut"), Text.translatable("gui.panel.actions.cut").getString(), Text.translatable("gui.panel.actions.cut.tip").getString(), false, b -> {
             CommandContextHelper.sendCommand("clip cut");
             st.showToast(Text.translatable("gui.toast.clip_cut").getString(), false);
         })));
         // 4. 붙여넣기 (Paste)
-        aRow1.child(w(MicroIconButton.symbol("📋", Text.translatable("gui.panel.actions.paste").getString(), Text.translatable("gui.panel.actions.paste.tip").getString(), false, b -> {
+        aRow1.child(w(MicroIconButton.icon(GuiIconResources.icon16("paste"), Text.translatable("gui.panel.actions.paste").getString(), Text.translatable("gui.panel.actions.paste.tip").getString(), false, b -> {
             ClipboardCommandHelper.sendPasteCommand();
         })));
         content.child(aRow1);
@@ -65,21 +59,21 @@ public final class LeftToolGlobalActionsView {
         aRow2.gap(2);
         aRow2.padding(Insets.of(1, 0, 1, 0));
         // 5. 복사 (Copy)
-        aRow2.child(w(MicroIconButton.item(ICON_BOOK, Text.translatable("gui.panel.actions.copy").getString(), Text.translatable("gui.panel.actions.copy.tip").getString(), false, b -> {
+        aRow2.child(w(MicroIconButton.icon(GuiIconResources.icon16("copy"), Text.translatable("gui.panel.actions.copy").getString(), Text.translatable("gui.panel.actions.copy.tip").getString(), false, b -> {
             ClipboardCommandHelper.sendCopyCommandWithTracking();
         })));
         // 6. 채우기 (Fill)
-        aRow2.child(w(MicroIconButton.symbol("⬚", Text.translatable("gui.panel.actions.fill").getString(), Text.translatable("gui.panel.actions.fill.tip").getString(), false, b -> {
+        aRow2.child(w(MicroIconButton.icon(GuiIconResources.icon16("fill"), Text.translatable("gui.panel.actions.fill").getString(), Text.translatable("gui.panel.actions.fill.tip").getString(), false, b -> {
             var state = WorldEditorPanelState.get();
             String pat = (state != null) ? state.buildPatternExpr() : "stone";
             EditCommandHelper.sendSetCommand(pat);
         })));
         // 7. 비우기 (Air)
-        aRow2.child(w(MicroIconButton.symbol("∅", Text.translatable("gui.panel.actions.air").getString(), Text.translatable("gui.panel.actions.air.tip").getString(), false, b -> {
+        aRow2.child(w(MicroIconButton.icon(GuiIconResources.icon16("air"), Text.translatable("gui.panel.actions.air").getString(), Text.translatable("gui.panel.actions.air.tip").getString(), false, b -> {
             EditCommandHelper.sendSetCommand("air");
         })));
         // 8. 선택 해제 (Clr)
-        aRow2.child(w(MicroIconButton.item(ICON_BARRIER, Text.translatable("gui.panel.actions.clear").getString(), Text.translatable("gui.panel.actions.clear.tip").getString(), false, b -> {
+        aRow2.child(w(MicroIconButton.icon(GuiIconResources.icon16("deselect"), Text.translatable("gui.panel.actions.clear").getString(), Text.translatable("gui.panel.actions.clear.tip").getString(), false, b -> {
             SelectionCommandHelper.sendClearSelectionCommand();
         })));
         content.child(aRow2);
@@ -93,7 +87,7 @@ public final class LeftToolGlobalActionsView {
         FlowLayout tRow1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
         tRow1.gap(2);
         tRow1.padding(Insets.of(1, 0, 1, 0));
-        tRow1.child(w(MicroIconButton.icon(GuiIconResources.icon("selection_box"), Text.translatable("gui.panel.tools.box").getString(), Text.translatable("gui.panel.tools.box.tip").getString(),
+        tRow1.child(w(MicroIconButton.icon(GuiIconResources.icon16("selection"), Text.translatable("gui.panel.tools.box").getString(), Text.translatable("gui.panel.tools.box.tip").getString(),
                 "box_select".equals(st.activeTool), b -> {
                     if ("box_select".equals(st.activeTool)) st.deactivateActiveTool();
                     else {
@@ -102,7 +96,7 @@ public final class LeftToolGlobalActionsView {
                     }
                     if (onRebuild != null) onRebuild.run();
                 })));
-        tRow1.child(w(MicroIconButton.item(ICON_NETHER_STAR, Text.translatable("gui.panel.tools.magic").getString(), Text.translatable("gui.panel.tools.magic.tip").getString(),
+        tRow1.child(w(MicroIconButton.icon(GuiIconResources.icon16("magic"), Text.translatable("gui.panel.tools.magic").getString(), Text.translatable("gui.panel.tools.magic.tip").getString(),
                 "magic_select".equals(st.activeTool), b -> {
                     if ("magic_select".equals(st.activeTool)) st.deactivateActiveTool();
                     else {
@@ -112,7 +106,7 @@ public final class LeftToolGlobalActionsView {
                     if (onRebuild != null) onRebuild.run();
                 })));
         boolean isFree = "freehand_select".equals(st.activeTool) || "lasso_select".equals(st.activeTool);
-        tRow1.child(w(MicroIconButton.symbol("✎", Text.translatable("gui.panel.tools.free").getString(), Text.translatable("gui.panel.tools.free.tip").getString(),
+        tRow1.child(w(MicroIconButton.icon(GuiIconResources.icon16("lasso"), Text.translatable("gui.panel.tools.free").getString(), Text.translatable("gui.panel.tools.free.tip").getString(),
                 isFree, b -> {
                     if (isFree) st.deactivateActiveTool();
                     else {
@@ -122,7 +116,7 @@ public final class LeftToolGlobalActionsView {
                     if (onRebuild != null) onRebuild.run();
                 })));
         boolean isRuler = "ruler".equals(st.activeTool);
-        tRow1.child(w(MicroIconButton.symbol("📐", Text.translatable("gui.panel.tools.ruler").getString(), Text.translatable("gui.panel.tools.ruler.tip").getString(),
+        tRow1.child(w(MicroIconButton.icon(GuiIconResources.icon16("ruler"), Text.translatable("gui.panel.tools.ruler").getString(), Text.translatable("gui.panel.tools.ruler.tip").getString(),
                 isRuler, b -> {
                     if (isRuler) st.deactivateActiveTool();
                     else {
@@ -138,7 +132,7 @@ public final class LeftToolGlobalActionsView {
         tRow2.gap(2);
         tRow2.padding(Insets.of(1, 0, 1, 0));
         boolean isExtrude = "extrude".equals(st.builderTool);
-        tRow2.child(w(MicroIconButton.symbol("⇪", Text.translatable("gui.panel.tools.ext").getString(), Text.translatable("gui.panel.tools.ext.tip").getString(),
+        tRow2.child(w(MicroIconButton.icon(GuiIconResources.icon16("extrude"), Text.translatable("gui.panel.tools.ext").getString(), Text.translatable("gui.panel.tools.ext.tip").getString(),
                 isExtrude, b -> {
                     st.builderTool = isExtrude ? "" : "extrude";
                     if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
@@ -146,7 +140,7 @@ public final class LeftToolGlobalActionsView {
                     if (onRebuild != null) onRebuild.run();
                 })));
         boolean isRotate = "rotate".equals(st.builderTool);
-        tRow2.child(w(MicroIconButton.symbol("↻", Text.translatable("gui.panel.tools.rot").getString(), Text.translatable("gui.panel.tools.rot.tip").getString(),
+        tRow2.child(w(MicroIconButton.icon(GuiIconResources.icon16("rotate"), Text.translatable("gui.panel.tools.rot").getString(), Text.translatable("gui.panel.tools.rot.tip").getString(),
                 isRotate, b -> {
                     st.builderTool = isRotate ? "" : "rotate";
                     if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
@@ -154,7 +148,7 @@ public final class LeftToolGlobalActionsView {
                     if (onRebuild != null) onRebuild.run();
                 })));
         boolean isMove = "move".equals(st.builderTool);
-        tRow2.child(w(MicroIconButton.symbol("⇸", Text.translatable("gui.panel.tools.move").getString(), Text.translatable("gui.panel.tools.move.tip").getString(),
+        tRow2.child(w(MicroIconButton.icon(GuiIconResources.icon16("move"), Text.translatable("gui.panel.tools.move").getString(), Text.translatable("gui.panel.tools.move.tip").getString(),
                 isMove, b -> {
                     st.builderTool = isMove ? "" : "move";
                     if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
@@ -162,7 +156,7 @@ public final class LeftToolGlobalActionsView {
                     if (onRebuild != null) onRebuild.run();
                 })));
         boolean isFlip = "flip".equals(st.builderTool);
-        tRow2.child(w(MicroIconButton.symbol("⇋", Text.translatable("gui.panel.tools.flip").getString(), Text.translatable("gui.panel.tools.flip.tip").getString(),
+        tRow2.child(w(MicroIconButton.icon(GuiIconResources.icon16("flip"), Text.translatable("gui.panel.tools.flip").getString(), Text.translatable("gui.panel.tools.flip.tip").getString(),
                 isFlip, b -> {
                     st.builderTool = isFlip ? "" : "flip";
                     if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
@@ -176,7 +170,7 @@ public final class LeftToolGlobalActionsView {
         tRow3.gap(2);
         tRow3.padding(Insets.of(1, 0, 1, 0));
         boolean isSph = "left_brush".equals(st.activeTool) && "sphere".equals(st.brushType);
-        tRow3.child(w(MicroIconButton.icon(GuiIconResources.icon("sphere"), Text.translatable("gui.panel.tools.sph").getString(), Text.translatable("gui.panel.tools.sph.tip").getString(),
+        tRow3.child(w(MicroIconButton.icon(GuiIconResources.icon16("sphere"), Text.translatable("gui.panel.tools.sph").getString(), Text.translatable("gui.panel.tools.sph.tip").getString(),
                 isSph, b -> {
                     if (isSph) st.deactivateActiveTool();
                     else {
@@ -188,7 +182,7 @@ public final class LeftToolGlobalActionsView {
                     if (onRebuild != null) onRebuild.run();
                 })));
         boolean isSmooth = "left_brush".equals(st.activeTool) && "smooth".equals(st.brushType);
-        tRow3.child(w(MicroIconButton.symbol("〰", Text.translatable("gui.panel.tools.smooth").getString(), Text.translatable("gui.panel.tools.smooth.tip").getString(),
+        tRow3.child(w(MicroIconButton.icon(GuiIconResources.icon16("smooth"), Text.translatable("gui.panel.tools.smooth").getString(), Text.translatable("gui.panel.tools.smooth.tip").getString(),
                 isSmooth, b -> {
                     if (isSmooth) st.deactivateActiveTool();
                     else {
@@ -200,7 +194,7 @@ public final class LeftToolGlobalActionsView {
                     if (onRebuild != null) onRebuild.run();
                 })));
         boolean isNoise = "left_brush".equals(st.activeTool) && "noise".equals(st.brushType);
-        tRow3.child(w(MicroIconButton.symbol("▨", Text.translatable("gui.panel.tools.noise").getString(), Text.translatable("gui.panel.tools.noise.tip").getString(),
+        tRow3.child(w(MicroIconButton.icon(GuiIconResources.icon16("noise"), Text.translatable("gui.panel.tools.noise").getString(), Text.translatable("gui.panel.tools.noise.tip").getString(),
                 isNoise, b -> {
                     if (isNoise) st.deactivateActiveTool();
                     else {
@@ -212,7 +206,7 @@ public final class LeftToolGlobalActionsView {
                     if (onRebuild != null) onRebuild.run();
                 })));
         boolean isTerra = "left_brush".equals(st.activeTool) && ("erosion".equals(st.brushType) || "flatten".equals(st.brushType));
-        tRow3.child(w(MicroIconButton.icon(GuiIconResources.WORLD, Text.translatable("gui.panel.tools.terra").getString(), Text.translatable("gui.panel.tools.terra.tip").getString(),
+        tRow3.child(w(MicroIconButton.icon(GuiIconResources.icon16("world"), Text.translatable("gui.panel.tools.terra").getString(), Text.translatable("gui.panel.tools.terra.tip").getString(),
                 isTerra, b -> {
                     if (isTerra) st.deactivateActiveTool();
                     else {
@@ -230,7 +224,7 @@ public final class LeftToolGlobalActionsView {
         tRow4.gap(2);
         tRow4.padding(Insets.of(1, 0, 1, 0));
         boolean isCube = "shape".equals(st.activeTool) && "cube".equals(st.shapePreviewType);
-        tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon("cube"), Text.translatable("gui.panel.tools.cube").getString(), Text.translatable("gui.panel.tools.cube.tip").getString(),
+        tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon16("cube"), Text.translatable("gui.panel.tools.cube").getString(), Text.translatable("gui.panel.tools.cube.tip").getString(),
                 isCube, b -> {
                     if (isCube) st.deactivateShapeTool();
                     else {
@@ -241,7 +235,7 @@ public final class LeftToolGlobalActionsView {
                     if (onRebuild != null) onRebuild.run();
                 })));
         boolean isCyl = "shape".equals(st.activeTool) && "cylinder".equals(st.shapePreviewType);
-        tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon("cylinder"), Text.translatable("gui.panel.tools.cyl").getString(), Text.translatable("gui.panel.tools.cyl.tip").getString(),
+        tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon16("cylinder"), Text.translatable("gui.panel.tools.cyl").getString(), Text.translatable("gui.panel.tools.cyl.tip").getString(),
                 isCyl, b -> {
                     if (isCyl) st.deactivateShapeTool();
                     else {
@@ -252,7 +246,7 @@ public final class LeftToolGlobalActionsView {
                     if (onRebuild != null) onRebuild.run();
                 })));
         boolean isSphShape = "shape".equals(st.activeTool) && "sphere".equals(st.shapePreviewType);
-        tRow4.child(w(MicroIconButton.symbol("⬤", Text.translatable("gui.panel.tools.sphs").getString(), Text.translatable("gui.panel.tools.sphs.tip").getString(),
+        tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon16("sphere_stamp"), Text.translatable("gui.panel.tools.sphs").getString(), Text.translatable("gui.panel.tools.sphs.tip").getString(),
                 isSphShape, b -> {
                     if (isSphShape) st.deactivateShapeTool();
                     else {
@@ -263,7 +257,7 @@ public final class LeftToolGlobalActionsView {
                     if (onRebuild != null) onRebuild.run();
                 })));
         boolean isTree = "tree_plant".equals(st.activeTool);
-        tRow4.child(w(MicroIconButton.item(ICON_OAK_SAPLING, Text.translatable("gui.panel.tools.tree").getString(), Text.translatable("gui.panel.tools.tree.tip").getString(),
+        tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon16("tree"), Text.translatable("gui.panel.tools.tree").getString(), Text.translatable("gui.panel.tools.tree.tip").getString(),
                 isTree, b -> {
                     if (isTree) st.deactivateActiveTool();
                     else {
@@ -279,7 +273,7 @@ public final class LeftToolGlobalActionsView {
         tRow5.gap(2);
         tRow5.padding(Insets.of(1, 0, 1, 0));
         boolean isLine = "line".equals(st.activeTool);
-        tRow5.child(w(MicroIconButton.symbol("📏", Text.translatable("gui.panel.tools.line").getString(), Text.translatable("gui.panel.tools.line.tip").getString(),
+        tRow5.child(w(MicroIconButton.icon(GuiIconResources.icon16("line"), Text.translatable("gui.panel.tools.line").getString(), Text.translatable("gui.panel.tools.line.tip").getString(),
                 isLine, b -> {
                     if (isLine) st.deactivateActiveTool();
                     else {
@@ -289,7 +283,7 @@ public final class LeftToolGlobalActionsView {
                     if (onRebuild != null) onRebuild.run();
                 })));
         boolean isCatenary = "catenary".equals(st.activeTool);
-        tRow5.child(w(MicroIconButton.symbol("〰", Text.translatable("gui.panel.tools.cat").getString(), Text.translatable("gui.panel.tools.cat.tip").getString(),
+        tRow5.child(w(MicroIconButton.icon(GuiIconResources.icon16("catenary"), Text.translatable("gui.panel.tools.cat").getString(), Text.translatable("gui.panel.tools.cat.tip").getString(),
                 isCatenary, b -> {
                     if (isCatenary) st.deactivateActiveTool();
                     else {
@@ -299,7 +293,7 @@ public final class LeftToolGlobalActionsView {
                     if (onRebuild != null) onRebuild.run();
                 })));
         boolean isPath = "path".equals(st.activeTool);
-        tRow5.child(w(MicroIconButton.symbol("⤳", Text.translatable("gui.panel.tools.path").getString(), Text.translatable("gui.panel.tools.path.tip").getString(),
+        tRow5.child(w(MicroIconButton.icon(GuiIconResources.icon16("path"), Text.translatable("gui.panel.tools.path").getString(), Text.translatable("gui.panel.tools.path.tip").getString(),
                 isPath, b -> {
                     if (isPath) st.deactivateActiveTool();
                     else {
@@ -309,7 +303,7 @@ public final class LeftToolGlobalActionsView {
                     if (onRebuild != null) onRebuild.run();
                 })));
         boolean isStack = "stack".equals(st.builderTool);
-        tRow5.child(w(MicroIconButton.symbol("⧉", Text.translatable("gui.panel.tools.stack").getString(), Text.translatable("gui.panel.tools.stack.tip").getString(),
+        tRow5.child(w(MicroIconButton.icon(GuiIconResources.icon16("stack"), Text.translatable("gui.panel.tools.stack").getString(), Text.translatable("gui.panel.tools.stack.tip").getString(),
                 isStack, b -> {
                     st.builderTool = isStack ? "" : "stack";
                     if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);

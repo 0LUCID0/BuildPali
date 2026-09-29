@@ -82,7 +82,6 @@ public final class BuildPaliPanelDropdownHeader {
         new PanelMenuItem(DockablePanel.PanelType.INVENTORY, "gui.dropdown_header.palette.title", "gui.dropdown_header.palette.desc", GuiIconResources.TOOLS),
         new PanelMenuItem(DockablePanel.PanelType.CREATIVE, "gui.panel.type.creative", "gui.panel.type.creative", GuiIconResources.MATERIAL),
         new PanelMenuItem(DockablePanel.PanelType.MONITORING, "gui.dropdown_header.jobs.title", "gui.dropdown_header.jobs.desc", GuiIconResources.SETTINGS),
-        new PanelMenuItem(DockablePanel.PanelType.SETTINGS, "gui.panel.type.settings", "gui.panel.type.settings", GuiIconResources.SETTINGS)
     };
 
     private BuildPaliPanelDropdownHeader() {}
@@ -135,8 +134,8 @@ public final class BuildPaliPanelDropdownHeader {
             context.fill(x + 1, y + 1, x + w - 1, y + h - 1, bg);
 
             if (currentItem != null && currentItem.icon() != null) {
-                int iconX = hasMultipleSubPanels ? x + 2 : x + (w - 12) / 2;
-                context.drawTexture(currentItem.icon(), iconX, y + (h - 12) / 2, 0, 0, 12, 12, 16, 16);
+                int iconX = hasMultipleSubPanels ? x + 2 : x + (w - GuiIconResources.SIZE) / 2;
+                GuiIconResources.draw(context, currentItem.icon(), iconX, y + (h - GuiIconResources.SIZE) / 2, 0xFFE5E7EB);
             }
             if (hasMultipleSubPanels) {
                 // 미니 드롭다운 화살표 'v'
@@ -221,7 +220,7 @@ public final class BuildPaliPanelDropdownHeader {
 
                     // 아이콘
                     if (item.icon() != null) {
-                        context.drawTexture(item.icon(), x + 4, y + (h - 12) / 2, 0, 0, 12, 12, 16, 16);
+                        GuiIconResources.draw(context, item.icon(), x + 3, y + (h - GuiIconResources.SIZE) / 2, 0xFFE5E7EB);
                     }
 
                     var tr = MinecraftClient.getInstance().textRenderer;

@@ -243,18 +243,18 @@ public final class AiChatMessageCardRenderer {
         boolean isUser = msg.role == AiChatMessage.Role.USER;
         boolean isSystem = msg.role == AiChatMessage.Role.SYSTEM;
 
-        FlowLayout metaRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(12));
+        FlowLayout metaRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
         metaRow.verticalAlignment(VerticalAlignment.CENTER);
 
         var avatar = Components.button(Text.empty(), b -> {});
-        size(avatar, Sizing.fixed(12), Sizing.fixed(12));
+        size(avatar, Sizing.fixed(16), Sizing.fixed(16));   // an icon's size (16: drawn whole)
         avatar.renderer((context, button, delta) -> {
             int ax = button.getX();
             int ay = button.getY();
             if (isUser) {
-                renderHeadAvatar(context, ax, ay, 12, getSelfPlayerName());
+                renderHeadAvatar(context, ax, ay, 16, getSelfPlayerName());
             } else if (!isSystem) {
-                context.drawTexture(GuiIconResources.AI, ax, ay, 0, 0, 12, 12, 16, 16);
+                GuiIconResources.draw(context, GuiIconResources.AI, ax, ay, 0xFFA78BFA);
             }
         });
         UIButtonStyler.markCustomRenderer(avatar);

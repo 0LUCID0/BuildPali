@@ -127,9 +127,9 @@ public class LeftToolPanelView {
             }
 
             if (icon != null) {
-                int iconX = x + (w - 14) / 2;
-                int iconY = y + (h - 14) / 2 - (sel ? 1 : 0);
-                context.drawTexture(icon, iconX, iconY, 0, 0, 14, 14, 16, 16);
+                int iconX = x + (w - dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.SIZE) / 2;
+                int iconY = y + (h - dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.SIZE) / 2 - (sel ? 1 : 0);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.draw(context, icon, iconX, iconY, sel ? 0xFFFFFFFF : 0xFFCDD4E6);
             }
         });
 

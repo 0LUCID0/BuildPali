@@ -2,7 +2,6 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
 import net.minecraft.client.MinecraftClient;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
@@ -84,16 +83,6 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.apply();
             }));
 
-        // 1-2b. UI 배율 (Axiom globalScale 대응)
-        int minPct = Math.round(UiScale.MIN * 100);
-        int maxPct = Math.round(UiScale.MAX * 100);
-        int curPct = Math.round(UiScale.user() * 100);
-        var scaleSlider = buildSliderRow(Text.translatable("gui.settings.theme.scale.label").getString(), minPct, maxPct, curPct, Text.translatable("gui.settings.theme.scale.unit").getString(), v -> {
-            UiScale.setUser((float) (v / 100.0));
-            if (mainScreen != null) mainScreen.onUiScaleChanged();
-        });
-        tooltip(scaleSlider, Text.translatable("gui.settings.theme.scale.tip"));
-        body2D.child(scaleSlider);
 
         // 1-3. 2D GUI 액센트 색상 커스텀 Hex 피커
         CustomColorPicker guiAccentPicker = new CustomColorPicker(Text.translatable("gui.settings.theme.accent.label").getString(), state.uiAccentColor, color -> {

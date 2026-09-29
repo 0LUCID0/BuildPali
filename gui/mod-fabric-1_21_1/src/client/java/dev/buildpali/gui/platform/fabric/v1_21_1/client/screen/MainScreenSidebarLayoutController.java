@@ -35,6 +35,27 @@ public class MainScreenSidebarLayoutController {
         }
     }
 
+    /**
+     * The header's side button: a side that shows is shut, one that doesn't (shut by the user, or hidden by the layout
+     * to keep the viewport) is opened, and then the other may be hidden to make room. It used to flip only the
+     * user's own collapsed state, so on a side the layout had hidden it shut it instead of opening it.
+     */
+    public static void toggleLeftShown(BuildPaliOwoMainScreen screen) {
+        var sidebar = screen.getActivitySidebarManager();
+        if (sidebar == null) return;
+        if (sidebar.isLeftDockCollapsed()) sidebar.ensureLeftDockVisible();
+        else sidebar.toggleLeftSidebarCollapse();
+        refreshLayoutAndDocks(screen);
+    }
+
+    public static void toggleRightShown(BuildPaliOwoMainScreen screen) {
+        var sidebar = screen.getActivitySidebarManager();
+        if (sidebar == null) return;
+        if (sidebar.isRightDockCollapsed()) sidebar.ensureRightDockVisible();
+        else sidebar.toggleRightSidebarCollapse();
+        refreshLayoutAndDocks(screen);
+    }
+
     public static void toggleLeftDock(BuildPaliOwoMainScreen screen) {
         var sidebar = screen.getActivitySidebarManager();
         if (sidebar != null) {

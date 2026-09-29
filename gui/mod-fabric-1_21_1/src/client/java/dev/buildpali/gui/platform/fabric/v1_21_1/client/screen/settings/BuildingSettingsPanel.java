@@ -63,18 +63,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
 
         panel.child(accSnap.getContainer());
 
-        // ── 아코디언 섹션 2: 스컬프팅 브러시 & 패턴 채우기 ──
-        AccordionSection accBrush = new AccordionSection(Text.translatable("gui.settings.build.sec.brush").getString(), true);
-        FlowLayout bodyBrush = accBrush.getBody();
-
-        // 2-1. 브러시 반경 크기 슬라이더 (실제 brushRadius 바인딩)
-        int initialBrushSize = state.brushRadius > 0 ? state.brushRadius : 5;
-        var brushSlider = buildSliderRow(Text.translatable("gui.settings.build.brush_radius.label").getString(), 1, 32, initialBrushSize, Text.translatable("gui.settings.build.reach.unit").getString(), v -> state.brushRadius = v);
-        tooltip(brushSlider, Text.translatable("gui.settings.build.brush_radius.tip"));
-        bodyBrush.child(brushSlider);
-
-
-        panel.child(accBrush.getContainer());
+        // (brush radius: on the brush panel, the one place it's set)
 
         // ── 아코디언 섹션 3: 히스토리 & Undo 백업 한도 ──
         AccordionSection accHistory = new AccordionSection(Text.translatable("gui.settings.build.sec.history").getString(), false);

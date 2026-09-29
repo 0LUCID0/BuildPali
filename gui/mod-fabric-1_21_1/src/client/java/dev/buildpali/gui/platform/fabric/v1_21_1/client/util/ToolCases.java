@@ -44,6 +44,45 @@ final class ToolCases {
     private ToolCases() {}
 
     static boolean clentArmed = false;
+    static String clentWhy = "";
+    static String clentPrep = "";
+
+    /** The right dock's first row's text: which panel it holds. */
+    static String firstRightRow(BuildPaliOwoMainScreen scr) {
+        var dock = scr.getRightDockContainer();
+        if (dock == null) return "no dock";
+        for (var child : dock.children()) {
+            if (!(child instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) || sc.children().isEmpty()) continue;
+            io.wispforest.owo.ui.core.Component leaf = sc.children().get(0);
+            while (leaf instanceof io.wispforest.owo.ui.core.ParentComponent lp && !lp.children().isEmpty()) leaf = lp.children().get(0);
+            return "dock shows '" + (leaf instanceof io.wispforest.owo.ui.component.LabelComponent l ? l.text().getString() : leaf.getClass().getSimpleName()) + "'";
+        }
+        return "no scroll";
+    }
+
+    /** "right shown [WORLD, *BIOME] left hidden [...]": each dock's tabs, * on the active one. For a failure line. */
+    static String dockTabs() {
+        if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr) || scr.getTabStateManager() == null) return "no editor";
+        StringBuilder sb = new StringBuilder();
+        var side = scr.getActivitySidebarManager();
+        for (String dock : new String[]{"right", "left"}) {
+            var m = scr.getTabStateManager().getTabManager(dock);
+            boolean hidden = side != null && (dock.equals("right") ? side.isRightDockCollapsed() : side.isLeftDockCollapsed());
+            sb.append(dock).append(hidden ? " hidden [" : " shown [");
+            if (m != null) {
+                var tabs = m.getTabs();
+                for (int i = 0; i < tabs.size(); i++) {
+                    var t = tabs.get(i);
+                    if (i > 0) sb.append(", ");
+                    if (i == m.getActiveTabIndex()) sb.append('*');
+                    sb.append(t.panel == null ? t.name : String.valueOf(t.panel.panelType));
+                    if (t.disabled) sb.append("(off)");
+                }
+            }
+            sb.append("] ");
+        }
+        return sb.toString().trim();
+    }
     /** tool.modelling_surfaces: the Catmull-Rom control net. */
     static java.util.List<BlockPos> modellingNet = java.util.List.of();
     /** tool.range_tracemask: the step the per-tick stepper is on (-1: waiting for the setup). */
@@ -505,17 +544,25 @@ final class ToolCases {
                     GuiEditorPackets.selectPos(2, at);
                     GuiEditorPackets.op("set", one[1]);
                 }
+                // start from no tool: an earlier case's armed tool shows the chip as "■" (and pressing it disarms)
+                EditorState.get().deactivateActiveTool();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
-                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    // activateRightPanel opens the right dock itself (also one the layout hid)
+                    worldSidebarOpened = false;
                     scr.activateRightPanel(DockablePanel.PanelType.BIOME);
+                    clentPrep = "prep activated, then " + firstRightRow(scr);
+                } else {
+                    clentPrep = "prep saw " + (MC.currentScreen == null ? "no screen" : MC.currentScreen.getClass().getSimpleName());
                 }
             },
             () -> {
                 var st = EditorState.get();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr0) clentPrep += "; act " + firstRightRow(scr0);
                 var chip = findButton("□ " + Text.translatable("gui.panel.clent.mode.terrain").getString());
                 if (chip != null) chip.onPress();
                 clentArmed = "clentaminator".equals(st.activeTool) && "terrain".equals(st.clentMode);
+                clentWhy = clentArmed ? "" : " (chip " + (chip == null ? "not found" : "found") + ", tool=" + st.activeTool
+                    + ", mode=" + st.clentMode + ", " + clentPrep + ", " + dockTabs() + ")";
                 BlockPos r = regionMin(114);
                 st.clentGround = "sand";
                 GuiEditorPackets.clentaminate(st.clentMode, st.clentOption(), 2, 100, r.add(3, 1, 3));
@@ -565,7 +612,7 @@ final class ToolCases {
                 return (clentArmed && sand && edgeKept && buildKept && plants == 6 && noTall && crop && cleared)
                     ? "PASS the panel chip armed the Clentaminator; it sprayed sand, grass and flowers, grown wheat on wet"
                         + " farmland, and cleared plants (both halves of tall grass), leaving the stone bricks"
-                    : "FAIL armed=" + clentArmed + " sand=" + sand + " edgeKept=" + edgeKept + " buildKept=" + buildKept
+                    : "FAIL armed=" + clentArmed + clentWhy + " sand=" + sand + " edgeKept=" + edgeKept + " buildKept=" + buildKept
                         + " plants=" + plants + "/6 noTall=" + noTall + " grownWheat=" + crop + " cleared=" + cleared;
             }, Boolean.getBoolean("buildpali.editorTest.clentTicksFloating") ? 11 : 12));   // the edits (+1: the stone)
 
