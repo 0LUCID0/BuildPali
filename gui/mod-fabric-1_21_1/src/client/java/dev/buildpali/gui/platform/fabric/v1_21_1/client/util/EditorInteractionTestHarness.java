@@ -133,7 +133,7 @@ public final class EditorInteractionTestHarness {
     private EditorInteractionTestHarness() {}
 
     // ------------------------------------------------------------------ state
-    enum Phase { WAIT_WORLD, SETTLE, READY, OPEN_EDITOR, RUN, AUDIT, REPORT, QUIT, BENCH, DONE }
+    enum Phase { WAIT_WORLD, SETTLE, READY, OPEN_EDITOR, RUN, AUDIT, REPORT, QUIT, BENCH, LAYOUT, DONE }
 
     static Phase phase = Phase.WAIT_WORLD;
     static int timer = 0;
@@ -235,6 +235,7 @@ public final class EditorInteractionTestHarness {
                 case AUDIT -> runCommandAudit(client);
                 case REPORT -> report(client);
                 case BENCH -> { if (EditSpeedBenchmark.tick(client)) phase = Phase.DONE; }
+                case LAYOUT -> { if (LayoutAudit.tick(client)) phase = Phase.QUIT; }
                 case QUIT -> quitWhenSettled(client);
                 case DONE -> { /* no-op */ }
             }
@@ -328,6 +329,15 @@ public final class EditorInteractionTestHarness {
         if (Boolean.getBoolean("buildpali.editorTest.bench") || Boolean.getBoolean("buildpali.editorTest.bench_fresh")) {
             LOGGER.info("[EditorTest] edit speed benchmark instead of the cases");
             phase = Phase.BENCH;
+            waitTicks = 40;
+            return;
+        }
+
+        // -PeditorTestFlag=layout: every panel and modal measured at several screen sizes instead of the cases
+        if (Boolean.getBoolean("buildpali.editorTest.layout")) {
+            LOGGER.info("[EditorTest] layout audit instead of the cases");
+            client.setScreen(new BuildPaliOwoMainScreen());
+            phase = Phase.LAYOUT;
             waitTicks = 40;
             return;
         }
@@ -491,6 +501,7 @@ public final class EditorInteractionTestHarness {
         "selection.magic_select_exact",
         "world.properties_panel",
         "world.time_field",
+        "ui.every_panel_and_modal_opens",
         "commands.gui_buttons_parse",
         "gui.mask_panel_via_packet",
         "block.state_flip_and_sign",

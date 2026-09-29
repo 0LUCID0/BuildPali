@@ -38,6 +38,10 @@ public class BuildPaliActivitySidebar {
     private boolean isRightSidebarCollapsed = false;
     private boolean isLeftDockCollapsed = false;
     private boolean isRightDockCollapsed = false;
+    /** Hidden by the layout to keep the viewport (not the user's choice): see ActivitySidebarLayoutCalculator. */
+    private boolean autoLeftDock, autoRightDock, autoLeftBar, autoRightBar;
+    /** Which dock stays when only one fits: the one opened last. */
+    private boolean preferRight = true;
 
     public BuildPaliActivitySidebar(BuildPaliOwoMainScreen mainScreen) {
         this.mainScreen = mainScreen;
@@ -78,6 +82,8 @@ public class BuildPaliActivitySidebar {
             isLeftSidebarCollapsed = false;
         }
         isLeftDockCollapsed = !isLeftDockCollapsed;
+        if (!isLeftDockCollapsed) preferRight = false;
+        refit();
         updateLeftDockSize();
         if (mainScreen != null) {
             mainScreen.updateBodyLayoutWidths();
@@ -91,6 +97,8 @@ public class BuildPaliActivitySidebar {
             isRightSidebarCollapsed = false;
         }
         isRightDockCollapsed = !isRightDockCollapsed;
+        if (!isRightDockCollapsed) preferRight = true;
+        refit();
         updateRightDockSize();
         if (mainScreen != null) {
             mainScreen.updateBodyLayoutWidths();
@@ -102,6 +110,8 @@ public class BuildPaliActivitySidebar {
     public void toggleLeftSidebarCollapse() {
         isLeftSidebarCollapsed = !isLeftSidebarCollapsed;
         isLeftDockCollapsed = isLeftSidebarCollapsed;
+        if (!isLeftDockCollapsed) preferRight = false;
+        refit();
         updateLeftDockSize();
         rebuildLeftActivityBar();
     }
@@ -109,6 +119,8 @@ public class BuildPaliActivitySidebar {
     public void toggleRightSidebarCollapse() {
         isRightSidebarCollapsed = !isRightSidebarCollapsed;
         isRightDockCollapsed = isRightSidebarCollapsed;
+        if (!isRightDockCollapsed) preferRight = true;
+        refit();
         updateRightDockSize();
         rebuildRightActivityBar();
     }
@@ -124,14 +136,16 @@ public class BuildPaliActivitySidebar {
         rebuildRightActivityBar();
     }
 
-    public boolean isLeftDockCollapsed() { return isLeftSidebarCollapsed || isLeftDockCollapsed; }
-    public boolean isRightDockCollapsed() { return isRightSidebarCollapsed || isRightDockCollapsed; }
+    public boolean isLeftDockCollapsed() { return isLeftSidebarCollapsed || isLeftDockCollapsed || autoLeftDock || autoLeftBar; }
+    public boolean isRightDockCollapsed() { return isRightSidebarCollapsed || isRightDockCollapsed || autoRightDock || autoRightBar; }
     public boolean isLeftSidebarCollapsed() { return isLeftSidebarCollapsed; }
     public boolean isRightSidebarCollapsed() { return isRightSidebarCollapsed; }
 
     public void ensureLeftDockVisible() {
         isLeftSidebarCollapsed = false;
         isLeftDockCollapsed = false;
+        preferRight = false;
+        refit();
         updateLeftDockSize();
         rebuildLeftActivityBar();
     }
@@ -139,26 +153,24 @@ public class BuildPaliActivitySidebar {
     public void ensureRightDockVisible() {
         isRightSidebarCollapsed = false;
         isRightDockCollapsed = false;
+        preferRight = true;
+        refit();
         updateRightDockSize();
         rebuildRightActivityBar();
     }
 
-    public int getLeftReservedWidth() {
-        int actW = isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : LEFT_ACTIVITY_W;
-        int dockW = (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : effectiveLeftWidth;
-        return actW + dockW;
-    }
+    public int getLeftReservedWidth() { return getLeftActivityWidth() + getLeftDockWidth(); }
+    public int getRightReservedWidth() { return getRightActivityWidth() + getRightDockWidth(); }
 
-    public int getRightReservedWidth() {
-        int actW = isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : RIGHT_ACTIVITY_W;
-        int dockW = (isRightSidebarCollapsed || isRightDockCollapsed) ? 0 : effectiveRightWidth;
-        return actW + dockW;
-    }
+    public int getLeftActivityWidth() { return isLeftSidebarCollapsed || autoLeftBar ? COLLAPSED_ACTIVITY_W : LEFT_ACTIVITY_W; }
+    public int getRightActivityWidth() { return isRightSidebarCollapsed || autoRightBar ? COLLAPSED_ACTIVITY_W : RIGHT_ACTIVITY_W; }
+    public int getLeftDockWidth() { return isLeftDockCollapsed() ? 0 : effectiveLeftWidth; }
+    public int getRightDockWidth() { return isRightDockCollapsed() ? 0 : effectiveRightWidth; }
 
-    public int getLeftActivityWidth() { return isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : LEFT_ACTIVITY_W; }
-    public int getRightActivityWidth() { return isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : RIGHT_ACTIVITY_W; }
-    public int getLeftDockWidth() { return (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : effectiveLeftWidth; }
-    public int getRightDockWidth() { return (isRightSidebarCollapsed || isRightDockCollapsed) ? 0 : effectiveRightWidth; }
+    /** Lays the docks out again for the last screen width (after the user opened or shut one). */
+    private void refit() {
+        if (lastScreenWidth > 0) fitToScreenWidth(lastScreenWidth);
+    }
 
     public void setLeftDockWidth(int width) {
         this.currentLeftWidth = Math.max(MIN_DOCK_WIDTH, Math.min(MAX_DOCK_WIDTH, width));
@@ -179,36 +191,35 @@ public class BuildPaliActivitySidebar {
         var result = ActivitySidebarLayoutCalculator.fitToScreenWidth(
                 screenWidth, currentLeftWidth, currentRightWidth,
                 isLeftSidebarCollapsed, isRightSidebarCollapsed,
-                isLeftDockCollapsed, isRightDockCollapsed
+                isLeftDockCollapsed, isRightDockCollapsed, preferRight
         );
         this.effectiveLeftWidth = result.effectiveLeftWidth();
         this.effectiveRightWidth = result.effectiveRightWidth();
-        this.isLeftSidebarCollapsed = result.leftSidebarCollapsed();
-        this.isRightSidebarCollapsed = result.rightSidebarCollapsed();
-        this.isLeftDockCollapsed = result.leftDockCollapsed();
-        this.isRightDockCollapsed = result.rightDockCollapsed();
+        // the layout's own hiding, kept apart from the user's state (it used to overwrite it)
+        this.autoLeftDock = result.leftDockHidden();
+        this.autoRightDock = result.rightDockHidden();
+        this.autoLeftBar = result.leftBarHidden();
+        this.autoRightBar = result.rightBarHidden();
         updateLeftDockSize();
         updateRightDockSize();
     }
 
     public void updateLeftDockSize() {
         if (leftDockContainer != null) {
-            int newWidth = (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : effectiveLeftWidth;
-            leftDockContainer.sizing(Sizing.fixed(newWidth), Sizing.fill());
+            leftDockContainer.sizing(Sizing.fixed(getLeftDockWidth()), Sizing.fill());
         }
         if (leftActivityBar != null) {
-            int newWidth = isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : LEFT_ACTIVITY_W;
+            int newWidth = getLeftActivityWidth();
             leftActivityBar.sizing(Sizing.fixed(newWidth), Sizing.fill());
         }
     }
 
     public void updateRightDockSize() {
         if (rightDockContainer != null) {
-            int newWidth = (isRightSidebarCollapsed || isRightDockCollapsed) ? 0 : effectiveRightWidth;
-            rightDockContainer.sizing(Sizing.fixed(newWidth), Sizing.fill());
+            rightDockContainer.sizing(Sizing.fixed(getRightDockWidth()), Sizing.fill());
         }
         if (rightActivityBar != null) {
-            int newWidth = isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : RIGHT_ACTIVITY_W;
+            int newWidth = getRightActivityWidth();
             rightActivityBar.sizing(Sizing.fixed(newWidth), Sizing.fill());
         }
     }

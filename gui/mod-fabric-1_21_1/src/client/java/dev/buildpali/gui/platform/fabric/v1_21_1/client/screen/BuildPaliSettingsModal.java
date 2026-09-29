@@ -116,7 +116,7 @@ public final class BuildPaliSettingsModal {
         titleLabel.color(Color.ofArgb(0xFF4A9EFF));
         header.child(titleLabel);
 
-        header.child(Components.label(Text.literal(" ")).sizing(Sizing.fill(), Sizing.content()));
+        header.child(Components.label(Text.literal(" ")).sizing(Sizing.expand(), Sizing.content()));
 
         var searchBox = Components.textBox(Sizing.fixed(130), searchFilter);
         searchBox.setMaxLength(30);

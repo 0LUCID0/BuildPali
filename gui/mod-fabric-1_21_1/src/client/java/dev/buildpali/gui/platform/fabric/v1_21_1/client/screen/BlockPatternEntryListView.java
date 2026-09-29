@@ -104,6 +104,7 @@ public final class BlockPatternEntryListView {
                         model.notifyChanged();
                     }
             );
+            sliderRow.horizontalSizing(Sizing.expand(100));   // what the icon, name and buttons leave (fill(100) ran the row out)
             row.child(sliderRow);
 
             // the block's state: a button opening every property with its values as chips under the row

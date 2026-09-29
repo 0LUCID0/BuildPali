@@ -67,6 +67,7 @@ public final class EditorSettingsDtoMapper {
         dest.flightSpeed = src.flightSpeed;
         dest.shiftSpeedMultiplier = src.shiftSpeedMultiplier;
         dest.selectedGridSnap = src.selectedGridSnap;
+        dest.editorGuiScale = src.editorGuiScale;
         dest.ghostPreview = src.ghostPreview;
         dest.gizmoRenderStyle = src.gizmoRenderStyle;
         dest.overlapResolutionPolicy = src.overlapResolutionPolicy;

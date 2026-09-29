@@ -56,7 +56,7 @@ public final class BuildPaliSubModal {
         titleLabel.color(Color.ofArgb(0xFFFFAA00));
         header.child(titleLabel);
 
-        header.child(Components.label(Text.literal(" ")).sizing(Sizing.fill(), Sizing.content()));
+        header.child(Components.label(Text.literal(" ")).sizing(Sizing.expand(), Sizing.content()));
 
         var closeBtn = Components.button(Text.literal("✖"), b -> {
             closeSubModal();

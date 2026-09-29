@@ -103,7 +103,7 @@ public final class BuildPaliActionStudioModal {
         statusLabel = Components.label(Text.translatable("gui.action_studio.status_seq"));
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         ButtonComponent closeBtn = Components.button(Text.literal("✕"), btn -> {
             if (onClose != null) onClose.run();
         });
@@ -120,7 +120,7 @@ public final class BuildPaliActionStudioModal {
         body.gap(8);
 
         // ── 좌측 시퀀스 사이드바 (32% 너비) ──
-        FlowLayout leftSidebar = Containers.verticalFlow(Sizing.fill(32), Sizing.fill(100));
+        FlowLayout leftSidebar = Containers.verticalFlow(Sizing.expand(32), Sizing.fill(100));
         leftSidebar.surface(Surface.flat(0x40000000));
         leftSidebar.padding(Insets.of(6));
 
@@ -165,7 +165,7 @@ public final class BuildPaliActionStudioModal {
         body.child(leftSidebar);
 
         // ── 우측 액션 카드 타임라인 (68% 너비) ──
-        FlowLayout rightContent = Containers.verticalFlow(Sizing.fill(68), Sizing.fill(100));
+        FlowLayout rightContent = Containers.verticalFlow(Sizing.expand(68), Sizing.fill(100));
         rightContent.surface(Surface.flat(0x30000000));
         rightContent.padding(Insets.of(6));
 
@@ -178,6 +178,7 @@ public final class BuildPaliActionStudioModal {
 
         activeDescLabel = Components.label(Text.literal("  - 시퀀스 설명"));
         activeDescLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+        activeDescLabel.horizontalSizing(Sizing.expand(100));   // wraps in what the title leaves
 
         seqInfoBar.child(w(activeTitleLabel));
         seqInfoBar.child(w(activeDescLabel));
@@ -270,7 +271,7 @@ public final class BuildPaliActionStudioModal {
         size(runAllBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(runAllBtn));
 
-        FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         footer.child(w(footerSpacer));
 
         ButtonComponent closeBottomBtn = Components.button(Text.translatable("gui.action_studio.btn_close"), b -> {
@@ -364,7 +365,7 @@ public final class BuildPaliActionStudioModal {
             final int index = i;
             ActionCard card = actions.get(i);
 
-            FlowLayout cardRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(32));
+            FlowLayout cardRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());   // as tall as its wrapped text
             cardRow.surface(Surface.flat(card.isEnabled() ? 0x401A2436 : 0x20151515));
             cardRow.padding(Insets.of(4, 4, 6, 6));
             cardRow.verticalAlignment(VerticalAlignment.CENTER);
@@ -386,19 +387,19 @@ public final class BuildPaliActionStudioModal {
             cardRow.child(w(badge));
 
             // 3. 타이틀 및 상세
-            FlowLayout textCol = Containers.verticalFlow(Sizing.fill(70), Sizing.content());
+            // what the switch, badge and buttons leave, wrapping (70% of the row ran the buttons out on a small screen)
+            FlowLayout textCol = Containers.verticalFlow(Sizing.expand(100), Sizing.content());
             LabelComponent cardTitle = Components.label(Text.literal((index + 1) + ". " + card.getTitle()));
             cardTitle.color(Color.ofArgb(card.isEnabled() ? EditorStyle.get(EditorStyle.Token.TEXT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
             LabelComponent cardDetail = Components.label(Text.literal(card.getDetail() + "  (" + card.getCommand() + ")"));
             cardDetail.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
+            cardTitle.horizontalSizing(Sizing.fill(100));
+            cardDetail.horizontalSizing(Sizing.fill(100));
             textCol.child(w(cardTitle));
             textCol.child(w(cardDetail));
             cardRow.child(textCol);
-
-            FlowLayout cardSpacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
-            cardRow.child(w(cardSpacer));
 
             // 4. 컨트롤 버튼: 위로, 아래로, 삭제
             ButtonComponent upBtn = Components.button(Text.literal("▲"), b -> {

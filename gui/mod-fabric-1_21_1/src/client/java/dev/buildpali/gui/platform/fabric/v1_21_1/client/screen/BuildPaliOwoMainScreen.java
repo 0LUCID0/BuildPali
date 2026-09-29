@@ -181,6 +181,11 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     @Override
     protected void init() {
         super.init();
+        // at the editor's own scale: if the window has another, lay out again (once: then they agree)
+        if (this.client != null && this.client.getWindow().getScaleFactor()
+                != dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.forWindow(this.client.getWindow(), this.client.forcesUnicodeFont())) {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.apply();
+        }
         MainScreenInitCoordinator.initializeScreen(
                 this,
                 lifecycleCoordinator,
@@ -309,6 +314,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         EditorStyle.setOnChange(null);
         cleanupAndRestore();
         super.removed();
+        // the game's own GUI scale again (the next screen is current by the time this runs)
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.apply();
     }
 
     private void cleanupAndRestore() {

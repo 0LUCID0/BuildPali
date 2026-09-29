@@ -53,6 +53,7 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
 
         var descLbl = Components.label(Text.translatable("gui.settings.module.dashboard_desc"));
         descLbl.color(Color.ofArgb(0xFF9CA3AF));
+        descLbl.horizontalSizing(Sizing.fill(100));
         bodyDashboard.child(descLbl);
 
         String realGuiVer = getModVersion("buildpali-gui");
@@ -128,8 +129,8 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         card.padding(Insets.of(6));
         card.gap(4);
 
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
-        header.verticalAlignment(VerticalAlignment.CENTER);
+        // wraps: title, version and status are wider than a card on a small screen
+        FlowLayout header = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         header.gap(6);
 
         var titleLbl = Components.label(Text.literal(title));
@@ -141,9 +142,6 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         var verLbl = Components.label(Text.literal(installed ? "v" + version : ""));
         verLbl.color(Color.ofArgb(0xFF9CA3AF));
         header.child(w(verLbl));
-
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
-        header.child(spacer);
 
         var statusBadge = Components.label(Text.translatable(installed ? "gui.settings.module.active" : "gui.settings.module.not_installed"));
         statusBadge.color(Color.ofArgb(installed ? 0xFF10B981 : 0xFF9CA3AF));
@@ -168,6 +166,7 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
 
         var summaryLbl = Components.label(Text.literal(summaryText));
         summaryLbl.color(Color.ofArgb(0xFFD1D5DB));
+        summaryLbl.horizontalSizing(Sizing.fill(100));   // wraps (a one-line summary ran past the card)
         card.child(w(summaryLbl));
 
         return card;

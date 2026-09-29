@@ -100,6 +100,7 @@ public final class AiChatMessageCardRenderer {
 
         var textLabel = Components.label(Text.literal(msg.content));
         textLabel.color(Color.ofArgb(msg.isSelf ? 0xFFEFF6FF : 0xFFF3F4F6));
+        textLabel.horizontalSizing(Sizing.fill(100));   // wraps in the bubble (it ran on past the dock's edge)
         bubble.child(w(textLabel));
 
         card.child(bubble);
@@ -204,6 +205,7 @@ public final class AiChatMessageCardRenderer {
 
         var contentLabel = Components.label(Text.literal(msg.content));
         contentLabel.color(Color.ofArgb(0xFFE2E8F0));
+        contentLabel.horizontalSizing(Sizing.fill(100));   // wraps in the card
         card.child(w(contentLabel));
 
         return card;
@@ -221,6 +223,7 @@ public final class AiChatMessageCardRenderer {
 
         var contentLabel = Components.label(Text.literal(msg.content));
         contentLabel.color(Color.ofArgb(0xFF9CA3AF));
+        contentLabel.horizontalSizing(Sizing.expand(100));   // what the icon leaves, wrapping (the welcome ran off the dock)
         card.child(w(contentLabel));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
@@ -288,6 +291,7 @@ public final class AiChatMessageCardRenderer {
         } else {
             var contentLabel = Components.label(Text.literal(msg.content));
             contentLabel.color(Color.ofArgb(isUser ? 0xFFEFF6FF : 0xFFF3F4F6));
+            contentLabel.horizontalSizing(Sizing.fill(100));   // wraps in the bubble
             bubble.child(w(contentLabel));
         }
 

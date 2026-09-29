@@ -36,7 +36,7 @@ public final class PatternPresetStorageBar {
     }
 
     public FlowLayout buildStorageRow() {
-        FlowLayout myPresetsRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout myPresetsRow = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());   // wraps in a half-width column
         myPresetsRow.verticalAlignment(VerticalAlignment.CENTER);
         myPresetsRow.gap(3);
         myPresetsRow.child(w(Components.label(Text.translatable("gui.pattern.storage.header"))));

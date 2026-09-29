@@ -271,6 +271,7 @@ public final class BuildPaliBlockReplaceModal {
         actions.child(w(executeBtn));
 
         card.child(actions);
+        AdaptiveContainer.scrollMiddle(card);   // on a small screen the footer's buttons went off the bottom
         overlay.child(card);
 
         return overlay;

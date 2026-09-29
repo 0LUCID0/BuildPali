@@ -83,7 +83,8 @@ public final class BuildPaliDeformStudioModal {
         });
 
         int modalW = ResponsiveLayoutMath.resolveResponsiveWidth(sw, 0.72, 320, 620);
-        int modalH = Math.min(420, Math.max(260, sh - 30));
+        // never taller than the screen (a floor of 260 made it so on a 240-high one); the middle scrolls instead
+        int modalH = Math.min(420, Math.max(160, sh - 16));
 
         FlowLayout root = Containers.verticalFlow(Sizing.fixed(modalW), Sizing.fixed(modalH));
         root.surface(Surface.flat(0xF0181A20));
@@ -101,7 +102,7 @@ public final class BuildPaliDeformStudioModal {
         statusLabel = Components.label(Text.literal("  [파라메트릭 수학 변형]"));
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         ButtonComponent closeBtn = Components.button(Text.literal("✕"), btn -> {
             if (onClose != null) onClose.run();
         });
@@ -120,6 +121,7 @@ public final class BuildPaliDeformStudioModal {
         helpBox.margins(Insets.bottom(8));
 
         LabelComponent help1 = Components.label(Text.literal("💡 지원 변수: x, y, z (선택 중심 상대좌표) | 지원 함수: sin, cos, tan, abs, sqrt, max, min"));
+        help1.horizontalSizing(Sizing.fill(100));   // wraps
         help1.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         LabelComponent help2 = Components.label(Text.literal("   수식 결과 좌표 (x', y', z')로 원본 메쉬 블록들이 재배치됩니다."));
         help2.color(Color.ofRgb(0x88AAAAAA));
@@ -144,7 +146,7 @@ public final class BuildPaliDeformStudioModal {
         xBox = Components.textBox(Sizing.fill(100));
         xBox.text("x");
         xBox.onChanged().subscribe(val -> validateFormulas());
-        size(xBox, Sizing.fill(100), Sizing.fixed(20));
+        size(xBox, Sizing.expand(100), Sizing.fixed(20));   // beside its label: what the label leaves
         xRow.child(w(xLbl));
         xRow.child(w(xBox));
         formulaCard.child(xRow);
@@ -159,7 +161,7 @@ public final class BuildPaliDeformStudioModal {
         yBox = Components.textBox(Sizing.fill(100));
         yBox.text("y");
         yBox.onChanged().subscribe(val -> validateFormulas());
-        size(yBox, Sizing.fill(100), Sizing.fixed(20));
+        size(yBox, Sizing.expand(100), Sizing.fixed(20));
         yRow.child(w(yLbl));
         yRow.child(w(yBox));
         formulaCard.child(yRow);
@@ -174,7 +176,7 @@ public final class BuildPaliDeformStudioModal {
         zBox = Components.textBox(Sizing.fill(100));
         zBox.text("z");
         zBox.onChanged().subscribe(val -> validateFormulas());
-        size(zBox, Sizing.fill(100), Sizing.fixed(20));
+        size(zBox, Sizing.expand(100), Sizing.fixed(20));
         zRow.child(w(zLbl));
         zRow.child(w(zBox));
         formulaCard.child(zRow);
@@ -204,7 +206,7 @@ public final class BuildPaliDeformStudioModal {
         canvasBar.child(w(lod7Btn));
         canvasBar.child(w(lod9Btn));
         canvasBar.child(w(lod13Btn));
-        FlowLayout spCanvas = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        FlowLayout spCanvas = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));   // what the row leaves
         canvasBar.child(spCanvas);
         canvasBar.child(w(resetAngleBtn));
         root.child(canvasBar);
@@ -233,7 +235,7 @@ public final class BuildPaliDeformStudioModal {
         tooltip(copyLatexBtn, Text.translatable("gui.deform.latex.copy.tooltip"));
 
         latexCard.child(w(latexPreview));
-        FlowLayout lSp = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        FlowLayout lSp = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         latexCard.child(lSp);
         latexCard.child(w(copyLatexBtn));
         root.child(latexCard);
@@ -322,7 +324,7 @@ public final class BuildPaliDeformStudioModal {
         size(applyBtn, Sizing.fixed(200), Sizing.fixed(22));
         footer.child(w(applyBtn));
 
-        FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         footer.child(w(footerSpacer));
 
         ButtonComponent closeBottomBtn = Components.button(Text.translatable("gui.deform.close"), b -> {
@@ -333,6 +335,7 @@ public final class BuildPaliDeformStudioModal {
 
         root.child(footer);
 
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.scrollMiddle(root);
         overlay.child(root);
         UIButtonStyler.apply(overlay);
         return overlay;

@@ -9,10 +9,11 @@
     "MouseGizmoMixin",
     "CameraMixin",
     "BulldozerMixin",
-    "ClientNoClipMixin"
+    "ClientNoClipMixin",
+    "OwoButtonTextFitMixin",
+    "MinecraftClientGuiScaleMixin"
   ],
   "injectors": {
     "defaultRequire": 1
   }
 }
-

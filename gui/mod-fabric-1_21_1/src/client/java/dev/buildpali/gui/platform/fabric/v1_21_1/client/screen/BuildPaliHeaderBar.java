@@ -106,7 +106,12 @@ public class BuildPaliHeaderBar {
         center.verticalAlignment(VerticalAlignment.CENTER);
         center.horizontalAlignment(HorizontalAlignment.CENTER);
 
+        // at most 300 wide, less on a narrow screen (a fixed 300 ran past the middle and lost its left end)
         FlowLayout commandCenterPill = Containers.horizontalFlow(Sizing.fixed(300), Sizing.fixed(20));
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.track(commandCenterPill, () ->
+            commandCenterPill.sizing(Sizing.fixed(Math.max(120, Math.min(300,
+                (int) (net.minecraft.client.MinecraftClient.getInstance().getWindow().getScaledWidth() * 0.45)))),
+                Sizing.fixed(20)));
         commandCenterPill.surface((context, component) -> {
             int bg = EditorStyle.get(EditorStyle.Token.PILL_BG);
             int x = component.x();

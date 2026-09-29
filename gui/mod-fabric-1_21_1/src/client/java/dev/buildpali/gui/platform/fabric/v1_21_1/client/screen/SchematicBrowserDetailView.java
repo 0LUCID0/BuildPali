@@ -73,10 +73,12 @@ public final class SchematicBrowserDetailView {
             detailContainer.verticalAlignment(VerticalAlignment.CENTER);
 
             var placeholder = Components.label(Text.literal("📦 " + Text.translatable("gui.schematic_browser.no_selection").getString()));
+            placeholder.horizontalSizing(Sizing.fill(100));   // wraps in the details column
             placeholder.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             detailContainer.child(w(placeholder));
 
             var subtext = Components.label(Text.literal(Text.translatable("gui.schematic_browser.no_selection_hint").getString()));
+            subtext.horizontalSizing(Sizing.fill(100));   // wraps in the details column
             subtext.color(Color.ofArgb(0xFF6B7280));
             detailContainer.child(w(subtext));
             return;
@@ -87,6 +89,7 @@ public final class SchematicBrowserDetailView {
 
         // 1. 블루프린트 제목 및 위치
         var nameLbl = Components.label(Text.literal("📄 " + selected));
+        nameLbl.horizontalSizing(Sizing.fill(100));   // wraps in the details column
         nameLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         detailContainer.child(w(nameLbl));
 
@@ -119,14 +122,17 @@ public final class SchematicBrowserDetailView {
         metaBox.gap(2);
 
         var pathInfoLbl = Components.label(Text.literal("§7" + Text.translatable("gui.schematic_browser.location", "§f" + selected).getString()));
+        pathInfoLbl.horizontalSizing(Sizing.fill(100));   // wraps in the details column
         metaBox.child(w(pathInfoLbl));
 
         if (!sizeInfo.isEmpty()) {
             var sizeLbl = Components.label(Text.literal("§7" + Text.translatable("gui.schematic_browser.size", "§f" + sizeInfo).getString()));
+            sizeLbl.horizontalSizing(Sizing.fill(100));   // wraps in the details column
             metaBox.child(w(sizeLbl));
         }
 
         var modeLbl = Components.label(Text.literal("§a" + Text.translatable("gui.schematic_browser.paste_tooltip").getString()));
+        modeLbl.horizontalSizing(Sizing.fill(100));   // wraps in the details column
         metaBox.child(w(modeLbl));
         detailContainer.child(metaBox);
 

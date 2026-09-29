@@ -59,6 +59,9 @@ final class UiCases {
     static String aiKeyResult = "FAIL not run";
 
     /** Every component under {@code root}. */
+    /** ui.every_panel_and_modal_opens: what went wrong, one line each. */
+    static final List<String> openProblems = new ArrayList<>();
+
     /** ui.palette_fits_small_screen: the GUI scale to put back. */
     static int paletteScaleWas;
 
@@ -805,11 +808,36 @@ final class UiCases {
         // 커맨드 팔레트, 작은 화면 — GUI 배율 3(창 854 폭 → 284)에서 팔레트를 열면, 모든 버튼 글자가 버튼 안에
         //     들어오고 모든 안내 글자가 카드 안에 있어야 한다(854x480 창은 배율 2까지라 427 폭에서 잰다). 버튼 글자는 가운데 정렬이라 버튼보다 길면 양끝이
         //     잘렸다(4열 고정 = 56px 버튼에 "3D Shape Generator" 약 100px), 모드 안내 줄은 카드를 넘쳤다.
+        // 모든 패널과 모달 열기 — 레이아웃 감사가 멀티 그라디언트 모달이 여는 순간 게임을 멈추게 하는 걸 찾았다
+        //     (줄바꿈 흐름에 내용 너비를 줘서 예외, 반쯤 붙은 트리를 그리다 크래시). 각각 열고, 예외 없이 열리는지와
+        //     에디터 트리의 부모 연결이 온전한지 본 뒤 닫는다.
+        CASES.add(new Case("ui.every_panel_and_modal_opens", 210,
+            () -> openProblems.clear(),
+            () -> {
+                if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) {
+                    openProblems.add("the editor isn't open");
+                    return;
+                }
+                for (var t : LayoutAudit.targets()) {
+                    try {
+                        t.open().accept(scr);
+                    } catch (Throwable e) {
+                        openProblems.add(t.name() + " threw " + e);
+                    }
+                    var root = uiRoot();
+                    if (root != null && LayoutAudit.brokenParents(root)) openProblems.add(t.name() + " left the tree broken");
+                    for (int i = 0; i < 6 && scr.getModalCoordinator().closeTransientModals(); i++) { }
+                }
+            },
+            () -> openProblems.isEmpty()
+                ? "PASS every dock panel and modal (" + LayoutAudit.targets().size() + ") opened and closed with the tree whole"
+                : "FAIL " + String.join("; ", openProblems), 0));
+
         CASES.add(new Case("ui.palette_fits_small_screen", 210,
             () -> {},
             () -> {
-                paletteScaleWas = MC.options.getGuiScale().getValue();
-                MC.options.getGuiScale().setValue(3);
+                paletteScaleWas = EditorState.get().editorGuiScale;
+                EditorState.get().editorGuiScale = 3;   // the window allows 2 at most: 427x240
                 MC.onResolutionChanged();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openCommandPalette();
             },
@@ -841,7 +869,7 @@ final class UiCases {
                         + " labels, clipped: " + (clipped.isEmpty() ? "none" : clipped.subList(0, Math.min(4, clipped.size())));
                 }
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.getModalCoordinator().closeCommandPaletteModal();
-                MC.options.getGuiScale().setValue(paletteScaleWas);
+                EditorState.get().editorGuiScale = paletteScaleWas;
                 MC.onResolutionChanged();
                 return out;
             }, 0));
@@ -852,10 +880,10 @@ final class UiCases {
             },
             () -> {
                 modalOverlayBefore = exportOverlay();
-                var opt = MC.options.getGuiScale();
-                modalScaleWas = opt.getValue();
+                // the editor's own scale (the game's is not the one the editor lays out at)
+                modalScaleWas = EditorState.get().editorGuiScale;
                 double now = MC.getWindow().getScaleFactor();
-                opt.setValue(now > 1 ? 1 : 2);
+                EditorState.get().editorGuiScale = now > 1 ? 1 : 2;
                 MC.onResolutionChanged();
             },
             () -> {
@@ -873,7 +901,7 @@ final class UiCases {
                         + ", the open export modal's backdrop is " + overlay.width() + "x" + overlay.height()
                         + " and its card " + cw + "x" + ch + " (same modal " + (overlay == modalOverlayBefore) + ")";
                 }
-                MC.options.getGuiScale().setValue(modalScaleWas);
+                EditorState.get().editorGuiScale = modalScaleWas;
                 MC.onResolutionChanged();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().closeExportModal();
                 return out;

@@ -44,8 +44,9 @@ public class PalettePresetsPanelView {
             card.padding(Insets.of(4));
             card.gap(2);
 
-            card.child(Components.label(Text.literal("§6" + p.name() + " §8- " + p.desc())));
-            card.child(Components.label(Text.literal("§7" + p.formula())));
+            // as wide as the card, so they wrap (the formulas are longer than any dock)
+            card.child(Components.label(Text.literal("§6" + p.name() + " §8- " + p.desc())).horizontalSizing(Sizing.fill(100)));
+            card.child(Components.label(Text.literal("§7" + p.formula())).horizontalSizing(Sizing.fill(100)));
 
             FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
             btnRow.gap(2);

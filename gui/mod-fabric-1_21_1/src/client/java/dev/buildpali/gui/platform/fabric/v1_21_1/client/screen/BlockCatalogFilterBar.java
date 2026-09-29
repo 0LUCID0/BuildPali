@@ -50,7 +50,7 @@ public final class BlockCatalogFilterBar {
     }
 
     public FlowLayout buildCategoryRow() {
-        catRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        catRow = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());   // wraps: the categories are wider than a half-width column
         catRow.gap(3);
         rebuildCategoryButtons();
         return catRow;

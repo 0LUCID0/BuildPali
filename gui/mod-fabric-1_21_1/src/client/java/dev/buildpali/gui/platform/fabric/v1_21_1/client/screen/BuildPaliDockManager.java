@@ -76,7 +76,8 @@ public class BuildPaliDockManager {
         leftContentArea.surface(Surface.BLANK);
         leftContentArea.padding(Insets.of(4));
         leftContentArea.gap(3);
-        var leftScroll = Containers.verticalScroll(Sizing.fill(), Sizing.fill(), leftContentArea);
+        // what the header leaves (fill() was the whole dock, so its last 24px went under the status bar)
+        var leftScroll = Containers.verticalScroll(Sizing.fill(), Sizing.expand(), leftContentArea);
         leftScroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
         leftDockContainer.child(leftScroll);
         embedDockContent("left", leftContentArea, left, tabStateManager, leftDockContainer, rightDockContainer);
@@ -110,7 +111,7 @@ public class BuildPaliDockManager {
         rightContentArea.surface(Surface.BLANK);
         rightContentArea.padding(Insets.of(4));
         rightContentArea.gap(3);
-        var rightScroll = Containers.verticalScroll(Sizing.fill(), Sizing.fill(), rightContentArea);
+        var rightScroll = Containers.verticalScroll(Sizing.fill(), Sizing.expand(), rightContentArea);
         rightScroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
         rightDockContainer.child(rightScroll);
         embedDockContent("right", rightContentArea, right, tabStateManager, leftDockContainer, rightDockContainer);

@@ -52,7 +52,10 @@ public class BPViewBuilder {
     public static FlowLayout infoLabel(String text) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.padding(Insets.of(1, 0, 3, 2));
-        row.child(Components.label(Text.literal(text)).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
+        // as wide as the row, so a long line wraps (content width ran past the dock and off the screen)
+        var label = Components.label(Text.literal(text)).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+        label.horizontalSizing(Sizing.fill(100));
+        row.child(label);
         return row;
     }
 
@@ -189,7 +192,7 @@ public class BPViewBuilder {
         });
 
         // 1행: 라벨 (좌측 expand) + 수치 박스 + 단위 + 초기화 버튼
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         header.gap(2);
         header.verticalAlignment(VerticalAlignment.CENTER);
 
@@ -221,7 +224,7 @@ public class BPViewBuilder {
         col.child(header);
 
         // 2행: [-] 슬라이더 [+]
-        FlowLayout sliderRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+        FlowLayout sliderRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         sliderRow.gap(2);
         sliderRow.verticalAlignment(VerticalAlignment.CENTER);
 
@@ -311,7 +314,7 @@ public class BPViewBuilder {
         });
 
         // 1행: 라벨 (좌측 expand) + 수치 박스 + 단위 + 초기화 버튼
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         header.gap(2);
         header.verticalAlignment(VerticalAlignment.CENTER);
 
@@ -344,7 +347,7 @@ public class BPViewBuilder {
         col.child(header);
 
         // 2행: [-] 슬라이더 [+]
-        FlowLayout sliderRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+        FlowLayout sliderRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         sliderRow.gap(2);
         sliderRow.verticalAlignment(VerticalAlignment.CENTER);
 
@@ -392,7 +395,18 @@ public class BPViewBuilder {
      * so screens that aren't rebuilt on a click can use it.
      */
     public static FlowLayout liveChips(String[] labels, java.util.function.IntSupplier selected, IntConsumer onPick) {
-        FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        return liveChips(labels, selected, onPick, true);
+    }
+
+    /**
+     * {@link #liveChips(String[], java.util.function.IntSupplier, IntConsumer)}; {@code wrap} false: one line as wide
+     * as its chips, for a row of other things (a wrapping flow must be given its width: content width throws, and a
+     * modal that did that crashed the game when it opened).
+     */
+    public static FlowLayout liveChips(String[] labels, java.util.function.IntSupplier selected, IntConsumer onPick,
+                                       boolean wrap) {
+        FlowLayout row = wrap ? Containers.ltrTextFlow(Sizing.fill(100), Sizing.content())
+            : Containers.horizontalFlow(Sizing.content(), Sizing.content());
         row.gap(3);
         Runnable[] fill = new Runnable[1];
         fill[0] = () -> {

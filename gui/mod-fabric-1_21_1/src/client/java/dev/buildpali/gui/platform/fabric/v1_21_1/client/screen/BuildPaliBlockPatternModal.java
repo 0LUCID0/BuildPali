@@ -136,7 +136,8 @@ public final class BuildPaliBlockPatternModal {
         bodyColumns.gap(8);
 
         // 좌측 열: 크리에이티브 블록 탐색기 (50% 너비)
-        FlowLayout leftCol = Containers.verticalFlow(Sizing.fill(50), Sizing.fill(100));
+        // halves of what the gap leaves (fill(50) twice and a gap ran past the card)
+        FlowLayout leftCol = Containers.verticalFlow(Sizing.expand(50), Sizing.fill(100));
         leftCol.surface(Surface.flat(0xFF1E1E24));
         leftCol.padding(Insets.of(8));
         leftCol.gap(6);
@@ -156,7 +157,7 @@ public final class BuildPaliBlockPatternModal {
         bodyColumns.child(leftCol);
 
         // 우측 열: 패턴 컴포지션 & 가중치 슬라이더 (50% 너비)
-        FlowLayout rightCol = Containers.verticalFlow(Sizing.fill(50), Sizing.fill(100));
+        FlowLayout rightCol = Containers.verticalFlow(Sizing.expand(50), Sizing.fill(100));
         rightCol.surface(Surface.flat(0xFF1E1E24));
         rightCol.padding(Insets.of(8));
         rightCol.gap(6);
@@ -164,8 +165,8 @@ public final class BuildPaliBlockPatternModal {
         rightCol.child(w(Components.label(Text.translatable("gui.pattern.distribution_breakdown"))));
         rightCol.child(PatternDistributionBarComponent.create(model, 16));
 
-        FlowLayout modeRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        modeRow.verticalAlignment(VerticalAlignment.CENTER);
+        // wraps: the label and three mode buttons are wider than a half-width column
+        FlowLayout modeRow = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         modeRow.gap(4);
         modeRow.child(w(Components.label(Text.translatable("gui.pattern.distribution_label"))));
 

@@ -131,7 +131,7 @@ public final class BuildPaliMultiGradientModal {
         statusLabel = Components.label(Text.translatable("gui.multi_gradient.status.default"));
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         ButtonComponent closeBtn = Components.button(Text.literal("✕"), btn -> {
             if (onClose != null) onClose.run();
         });
@@ -208,7 +208,8 @@ public final class BuildPaliMultiGradientModal {
         root.child(presetBar);
 
         // 축 방향 및 디더링 설정
-        FlowLayout optionsBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        // wraps: the axis chips and the dither lever are wider than a small modal
+        FlowLayout optionsBar = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         optionsBar.verticalAlignment(VerticalAlignment.CENTER);
         optionsBar.margins(Insets.top(6));
         optionsBar.gap(8);
@@ -221,10 +222,8 @@ public final class BuildPaliMultiGradientModal {
         AxisMode[] axes = AxisMode.values();
         String[] axisLabels = new String[axes.length];
         for (int i = 0; i < axes.length; i++) axisLabels[i] = Text.translatable(axes[i].getTranslationKey()).getString();
-        FlowLayout axisChips = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.liveChips(axisLabels,
-            () -> selectedAxis.ordinal(), i -> selectedAxis = axes[i]);
-        axisChips.sizing(Sizing.content(), Sizing.content());
-        optionsBar.child(axisChips);
+        optionsBar.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.liveChips(axisLabels,
+            () -> selectedAxis.ordinal(), i -> selectedAxis = axes[i], false));
 
         optionsBar.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fitLever(
             Text.translatable("gui.multi_gradient.dither").getString(), () -> useNoiseDithering, v -> useNoiseDithering = v));
@@ -244,7 +243,7 @@ public final class BuildPaliMultiGradientModal {
         size(applyBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(applyBtn));
 
-        FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         footer.child(w(footerSpacer));
 
         ButtonComponent closeBottomBtn = Components.button(Text.translatable("gui.multi_gradient.close"), b -> {
@@ -310,7 +309,7 @@ public final class BuildPaliMultiGradientModal {
             pct.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             row.child(w(pct));
 
-            FlowLayout rowSpacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+            FlowLayout rowSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
             row.child(w(rowSpacer));
 
             if (stops.size() > 2) {
@@ -336,7 +335,8 @@ public final class BuildPaliMultiGradientModal {
             int pct = (s * 100) / totalSegments;
             String nearestBlock = getBlockAtPercent(pct);
 
-            FlowLayout seg = Containers.horizontalFlow(Sizing.fixed(28), Sizing.fill(100));
+            // a twentieth of the bar each (20 fixed 28px segments were 560 wide, past a small modal)
+            FlowLayout seg = Containers.horizontalFlow(Sizing.fill(100 / totalSegments), Sizing.fill(100));
             int hash = Math.abs(nearestBlock.hashCode());
             int color = 0xFF000000 | (hash & 0x00FFFFFF);
             seg.surface(Surface.flat(color));

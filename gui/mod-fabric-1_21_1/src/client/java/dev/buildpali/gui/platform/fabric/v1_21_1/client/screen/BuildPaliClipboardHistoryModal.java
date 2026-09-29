@@ -170,7 +170,7 @@ public final class BuildPaliClipboardHistoryModal {
         body.gap(8);
 
         // ── 좌측: 스냅샷 목록 ──
-        FlowLayout leftCol = Containers.verticalFlow(Sizing.fill(42), Sizing.fill(100));
+        FlowLayout leftCol = Containers.verticalFlow(Sizing.expand(42), Sizing.fill(100));
         leftCol.surface(Surface.flat(0xFF1E1E24));
         leftCol.padding(Insets.of(6));
         leftCol.gap(4);
@@ -185,7 +185,7 @@ public final class BuildPaliClipboardHistoryModal {
         body.child(leftCol);
 
         // ── 우측: 세부 정보 & 액션 버튼 ──
-        FlowLayout rightCol = Containers.verticalFlow(Sizing.fill(58), Sizing.fill(100));
+        FlowLayout rightCol = Containers.verticalFlow(Sizing.expand(58), Sizing.fill(100));
         rightCol.surface(Surface.flat(0xFF1E1E24));
         rightCol.padding(Insets.of(10));
         rightCol.gap(8);

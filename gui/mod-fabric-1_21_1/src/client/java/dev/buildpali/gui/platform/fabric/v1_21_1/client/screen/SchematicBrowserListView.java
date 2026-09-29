@@ -46,7 +46,8 @@ public final class SchematicBrowserListView {
     }
 
     public FlowLayout buildLeftColumn() {
-        FlowLayout leftCol = Containers.verticalFlow(Sizing.fixed(320), Sizing.fill(100));
+        // 55% of the body (a fixed 320 left the details a 35px sliver on a small screen)
+        FlowLayout leftCol = Containers.verticalFlow(Sizing.fill(55), Sizing.fill(100));
         leftCol.surface(Surface.flat(0xFF1E1E24));
         leftCol.padding(Insets.of(6));
         leftCol.gap(5);

@@ -108,10 +108,10 @@ public final class BuildPaliNbtEditorModal {
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
         header.verticalAlignment(VerticalAlignment.CENTER);
 
-        int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 80 + 20 + 12, 50, 85);
         var titleLbl = Components.label(Text.literal("🏷 " + Text.translatable("gui.nbt_editor.title").getString()));
         titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-        titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
+        // what the buttons leave (a percentage guessed from an 80px button pushed ✖ out with a longer label)
+        titleLbl.sizing(Sizing.expand(100), Sizing.content());
         header.child(w(titleLbl));
 
         var formatBtn = Components.button(Text.literal("✨ " + Text.translatable("gui.nbt_editor.prettify").getString()), b -> prettifyNbt());
@@ -131,7 +131,8 @@ public final class BuildPaliNbtEditorModal {
         body.gap(8);
 
         // ── 좌측 패널 (220px 너비) ──
-        FlowLayout leftCol = Containers.verticalFlow(Sizing.fixed(220), Sizing.fill(100));
+        // 40% of the body (a fixed 220 left the editor a sliver on a small screen)
+        FlowLayout leftCol = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         leftCol.surface(Surface.flat(0xFF1B1B22));
         leftCol.padding(Insets.of(8));
         leftCol.gap(6);
@@ -148,7 +149,8 @@ public final class BuildPaliNbtEditorModal {
         addTemplateButton(leftCol, Text.translatable("gui.nbt_editor.template.chest_lock").getString(), "Lock:\"SecretPassphrase\"");
         addTemplateButton(leftCol, Text.translatable("gui.nbt_editor.template.clear_empty").getString(), "{}");
 
-        body.child(leftCol);
+        // scrolls: the templates are taller than the body on a small screen
+        body.child(Containers.verticalScroll(Sizing.fill(40), Sizing.fill(100), leftCol));
 
         // ── 우측 패널 (대형 텍스트 에디터) ──
         FlowLayout rightCol = Containers.verticalFlow(Sizing.expand(), Sizing.fill(100));

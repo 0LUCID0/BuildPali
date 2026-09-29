@@ -85,6 +85,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
 
         var headerLbl = Components.label(Text.translatable("gui.settings.keys.mapping_header"));
         headerLbl.color(Color.ofArgb(0xFFFFAA00));
+        headerLbl.horizontalSizing(Sizing.fill(100));   // wraps
         panel.child(headerLbl);
 
         // ── 필터 토글 바 (전체 보기 vs 충돌 키만 보기) ──
@@ -106,7 +107,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
                 updateFilterView();
             }
         });
-        size(activeConflictBtn, Sizing.fixed(140), Sizing.fixed(16));
+        size(activeConflictBtn, Sizing.expand(100), Sizing.fixed(16));   // what "all" leaves (a fixed 140 ran over)
         filterBar.child(w(activeConflictBtn));
         panel.child(filterBar);
 

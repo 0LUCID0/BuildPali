@@ -107,7 +107,7 @@ public final class BuildPaliEntityPoseModal {
         statusLabel = Components.label(Text.literal("  [" + Text.translatable("gui.entity_pose_modal.status_precision").getString() + "]"));
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         ButtonComponent closeBtn = Components.button(Text.literal("✕"), btn -> {
             if (onClose != null) onClose.run();
         });
@@ -200,7 +200,7 @@ public final class BuildPaliEntityPoseModal {
         size(spawnBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(spawnBtn));
 
-        FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         footer.child(w(footerSpacer));
 
         ButtonComponent closeBottomBtn = Components.button(Text.literal(Text.translatable("gui.modal.close").getString()), b -> {

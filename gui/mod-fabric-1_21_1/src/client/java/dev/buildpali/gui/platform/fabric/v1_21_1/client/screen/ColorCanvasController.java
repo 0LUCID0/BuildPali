@@ -12,6 +12,10 @@ import io.wispforest.owo.ui.core.VerticalAlignment;
  */
 public final class ColorCanvasController {
 
+    /** The picker's height: 130 fits the modal on a 240-high screen (150 ran 6px past it). */
+    private static final int CANVAS_H = 130;
+
+
     private final ColorPickerState state;
     private final Runnable onColorChanged;
 
@@ -29,8 +33,8 @@ public final class ColorCanvasController {
         canvasRow.gap(8);
         canvasRow.verticalAlignment(VerticalAlignment.CENTER);
 
-        // 1. SV 2D Canvas (180 x 150)
-        svCanvas = Containers.verticalFlow(Sizing.fixed(180), Sizing.fixed(150));
+        // 1. SV 2D Canvas (180 x CANVAS_H)
+        svCanvas = Containers.verticalFlow(Sizing.fixed(180), Sizing.fixed(CANVAS_H));
         svCanvas.surface((context, component) -> {
             int cx = component.x();
             int cy = component.y();
@@ -74,8 +78,8 @@ public final class ColorCanvasController {
         });
         canvasRow.child(svCanvas);
 
-        // 2. Hue Bar (20 x 150)
-        hueBar = Containers.verticalFlow(Sizing.fixed(20), Sizing.fixed(150));
+        // 2. Hue Bar (20 x CANVAS_H)
+        hueBar = Containers.verticalFlow(Sizing.fixed(20), Sizing.fixed(CANVAS_H));
         hueBar.surface((context, component) -> {
             int cx = component.x();
             int cy = component.y();
@@ -109,8 +113,8 @@ public final class ColorCanvasController {
         });
         canvasRow.child(hueBar);
 
-        // 3. Alpha Bar (16 x 150)
-        alphaBar = Containers.verticalFlow(Sizing.fixed(16), Sizing.fixed(150));
+        // 3. Alpha Bar (16 x CANVAS_H)
+        alphaBar = Containers.verticalFlow(Sizing.fixed(16), Sizing.fixed(CANVAS_H));
         alphaBar.surface((context, component) -> {
             int cx = component.x();
             int cy = component.y();

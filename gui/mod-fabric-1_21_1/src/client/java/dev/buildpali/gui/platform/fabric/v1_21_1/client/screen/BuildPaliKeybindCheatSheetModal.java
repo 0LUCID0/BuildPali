@@ -235,7 +235,7 @@ public final class BuildPaliKeybindCheatSheetModal {
             }
 
             var item = matched.get(i);
-            FlowLayout itemBox = Containers.horizontalFlow(Sizing.expand(50), Sizing.fixed(24));
+            FlowLayout itemBox = Containers.horizontalFlow(Sizing.expand(50), Sizing.content());   // as tall as a wrapped name
             itemBox.verticalAlignment(VerticalAlignment.CENTER);
             itemBox.surface(Surface.flat(0xFF22222B));
             itemBox.padding(Insets.of(3, 3, 6, 6));

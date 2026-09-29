@@ -50,6 +50,8 @@ public class EditorSettingsState {
 
     // Building
     public int selectedGridSnap = 0;
+    /** The editor's own GUI scale: 0 auto (the largest leaving at least 640x360), else 1..4. See EditorGuiScale. */
+    public int editorGuiScale = 0;
     /** Whether shape, brush and paste previews are drawn in the world. */
     public boolean ghostPreview = true;
 

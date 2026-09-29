@@ -13,16 +13,28 @@ public final class ActivitySidebarLayoutCalculator {
     public static final int COLLAPSED_ACTIVITY_W = 0;
     public static final int MIN_DOCK_WIDTH = 130;
     public static final int MAX_DOCK_WIDTH = 360;
-    private static final int MIN_CENTER_WIDTH = 120;
+    /** The 3D viewport keeps at least this share of the screen's width, and at least {@link #MIN_CENTER_PX}. */
+    public static final float MIN_CENTER_SHARE = 0.40f;
+    public static final int MIN_CENTER_PX = 160;
 
     private ActivitySidebarLayoutCalculator() {}
 
+    /**
+     * The docks' widths as laid out, and which parts are hidden to keep the viewport: these are the layout's own
+     * choice for this screen width, not the user's (a wider window brings them back).
+     */
     public record LayoutResult(int effectiveLeftWidth, int effectiveRightWidth,
-                               boolean leftSidebarCollapsed, boolean rightSidebarCollapsed,
-                               boolean leftDockCollapsed, boolean rightDockCollapsed) {}
+                               boolean leftDockHidden, boolean rightDockHidden,
+                               boolean leftBarHidden, boolean rightBarHidden) {}
 
     /**
-     * Computes responsive dock widths ensuring central 3D viewport preservation.
+     * Dock widths that leave the 3D viewport at least {@link #MIN_CENTER_SHARE} of the screen (and
+     * {@link #MIN_CENTER_PX}). When both open docks can't fit at their narrowest, the one not opened last is hidden;
+     * when one can't, it is too; when even the activity bars would squeeze it, they go as well. It used to keep a
+     * centre of 15% (or 60px), so on a 427-wide screen the viewport was 75px between two docks, and its collapsing
+     * was written into the user's own state, so the docks stayed shut after the window grew.
+     *
+     * @param preferRight which dock stays when only one fits (the one opened last)
      */
     public static LayoutResult fitToScreenWidth(
             int screenWidth,
@@ -31,58 +43,41 @@ public final class ActivitySidebarLayoutCalculator {
             boolean isLeftSidebarCollapsed,
             boolean isRightSidebarCollapsed,
             boolean isLeftDockCollapsed,
-            boolean isRightDockCollapsed
+            boolean isRightDockCollapsed,
+            boolean preferRight
     ) {
         float uiScale = UiScale.effective();
         boolean leftOn = !(isLeftSidebarCollapsed || isLeftDockCollapsed);
         boolean rightOn = !(isRightSidebarCollapsed || isRightDockCollapsed);
-        int leftAct = isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : LEFT_ACTIVITY_W;
-        int rightAct = isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : RIGHT_ACTIVITY_W;
+        boolean leftBar = !isLeftSidebarCollapsed, rightBar = !isRightSidebarCollapsed;
+        int minCenter = Math.max(MIN_CENTER_PX, Math.round(screenWidth * MIN_CENTER_SHARE));
 
-        boolean leftSidebarCol = isLeftSidebarCollapsed;
-        boolean rightSidebarCol = isRightSidebarCollapsed;
-        boolean leftDockCol = isLeftDockCollapsed;
-        boolean rightDockCol = isRightDockCollapsed;
-
-        // Ultra-narrow display fallback (< 340 virtual width)
-        if (screenWidth < 340 && !isLeftSidebarCollapsed && !isRightSidebarCollapsed) {
-            leftSidebarCol = true;
-            leftDockCol = true;
-            rightSidebarCol = true;
-            rightDockCol = true;
-            leftOn = false;
-            rightOn = false;
-            leftAct = COLLAPSED_ACTIVITY_W;
-            rightAct = COLLAPSED_ACTIVITY_W;
+        int bars = (leftBar ? LEFT_ACTIVITY_W : 0) + (rightBar ? RIGHT_ACTIVITY_W : 0);
+        int budget = screenWidth - bars - minCenter;
+        boolean leftHidden = false, rightHidden = false;
+        if (leftOn && rightOn && budget < 2 * MIN_DOCK_WIDTH) {
+            if (preferRight) { leftOn = false; leftHidden = true; } else { rightOn = false; rightHidden = true; }
+        }
+        if (leftOn && budget < MIN_DOCK_WIDTH) { leftOn = false; leftHidden = true; }
+        if (rightOn && budget < MIN_DOCK_WIDTH) { rightOn = false; rightHidden = true; }
+        boolean leftBarHidden = false, rightBarHidden = false;
+        if (!leftOn && !rightOn && screenWidth - bars < minCenter) {
+            leftBarHidden = leftBar;
+            rightBarHidden = rightBar;
         }
 
-        int prefLeft = leftOn ? Math.round(currentLeftWidth * uiScale) : 0;
-        int prefRight = rightOn ? Math.round(currentRightWidth * uiScale) : 0;
-        int minCenter = Math.max(60, Math.round(Math.min(MIN_CENTER_WIDTH, screenWidth * 0.15f) * uiScale));
-        int budget = screenWidth - leftAct - rightAct - minCenter;
-        int effLeft = prefLeft;
-        int effRight = prefRight;
-
+        int prefLeft = Math.round(currentLeftWidth * uiScale);
+        int prefRight = Math.round(currentRightWidth * uiScale);
+        int effLeft = 0, effRight = 0;
         if (leftOn && rightOn) {
-            int maxPerDock = Math.max(MIN_DOCK_WIDTH, budget / 2);
-            effLeft = Math.min(prefLeft, maxPerDock);
-            effRight = Math.min(prefRight, maxPerDock);
-            if (effLeft + effRight > budget) {
-                int equalShare = Math.max(MIN_DOCK_WIDTH, budget / 2);
-                effLeft = equalShare;
-                effRight = equalShare;
-            }
+            int each = budget / 2;
+            effLeft = Math.max(MIN_DOCK_WIDTH, Math.min(prefLeft, each));
+            effRight = Math.max(MIN_DOCK_WIDTH, Math.min(prefRight, budget - effLeft));
         } else if (leftOn) {
             effLeft = Math.max(MIN_DOCK_WIDTH, Math.min(prefLeft, budget));
-            effRight = 0;
         } else if (rightOn) {
-            effLeft = 0;
             effRight = Math.max(MIN_DOCK_WIDTH, Math.min(prefRight, budget));
         }
-
-        int finalLeft = leftOn ? Math.max(0, effLeft) : 0;
-        int finalRight = rightOn ? Math.max(0, effRight) : 0;
-
-        return new LayoutResult(finalLeft, finalRight, leftSidebarCol, rightSidebarCol, leftDockCol, rightDockCol);
+        return new LayoutResult(effLeft, effRight, leftHidden, rightHidden, leftBarHidden, rightBarHidden);
     }
 }

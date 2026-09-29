@@ -118,7 +118,7 @@ public final class BuildPaliScatterStudioModal {
         statusLabel = Components.label(Text.literal("  [" + Text.translatable("gui.scatter_modal.status_desc").getString() + "]"));
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         ButtonComponent closeBtn = Components.button(Text.literal("✕"), btn -> {
             if (onClose != null) onClose.run();
         });
@@ -216,7 +216,7 @@ public final class BuildPaliScatterStudioModal {
 
         surfaceMaskBox = Components.textBox(Sizing.fixed(180));
         surfaceMaskBox.text("grass_block,dirt,moss_block");
-        size(surfaceMaskBox, Sizing.fixed(180), Sizing.fixed(18));
+        size(surfaceMaskBox, Sizing.expand(100), Sizing.fixed(18));   // what its label leaves (a fixed 180 ran off a small screen)
         paramCard.child(w(surfaceMaskBox));
 
         root.child(paramCard);
@@ -234,7 +234,7 @@ public final class BuildPaliScatterStudioModal {
         size(scatterBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(scatterBtn));
 
-        FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         footer.child(w(footerSpacer));
 
         ButtonComponent closeBottomBtn = Components.button(Text.literal(Text.translatable("gui.modal.close").getString()), b -> {
@@ -291,7 +291,7 @@ public final class BuildPaliScatterStudioModal {
             size(weightBox, Sizing.fixed(45), Sizing.fixed(18));
             row.child(w(weightBox));
 
-            FlowLayout rowSpacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+            FlowLayout rowSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
             row.child(w(rowSpacer));
 
             if (items.size() > 1) {

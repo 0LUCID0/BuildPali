@@ -43,7 +43,10 @@ public final class BuildPaliCommandPaletteModal {
     }
 
     public FlowLayout buildModal() {
-        overlay = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
+        // the whole window, placed at its corner: a fill(100) child of the root flow went below the editor's
+        // header and ran off the bottom of the screen
+        overlay = AdaptiveContainer.screenOverlay();
+        overlay.positioning(io.wispforest.owo.ui.core.Positioning.absolute(0, 0));
         overlay.surface(Surface.flat(0x77000000)); // 반투명 배경
         overlay.horizontalAlignment(HorizontalAlignment.CENTER);
         overlay.verticalAlignment(VerticalAlignment.TOP);

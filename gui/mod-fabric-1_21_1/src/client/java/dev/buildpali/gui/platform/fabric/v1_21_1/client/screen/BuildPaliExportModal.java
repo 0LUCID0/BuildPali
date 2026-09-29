@@ -233,6 +233,7 @@ public final class BuildPaliExportModal {
         actions.child(w(exportBtn));
 
         card.child(actions);
+        AdaptiveContainer.scrollMiddle(card);   // on a small screen the footer's buttons went off the bottom
         overlay.child(card);
 
         return overlay;

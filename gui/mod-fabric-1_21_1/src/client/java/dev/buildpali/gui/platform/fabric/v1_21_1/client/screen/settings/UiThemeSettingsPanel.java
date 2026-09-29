@@ -72,6 +72,18 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         tooltip(opacitySlider, Text.translatable("gui.settings.theme.opacity.tip"));
         body2D.child(opacitySlider);
 
+        // 1-2a. the editor's own GUI scale (auto keeps it at least 640x360 whatever the game's scale)
+        var guiScaleLbl = Components.label(Text.translatable("gui.settings.theme.gui_scale.label")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(guiScaleLbl, Text.translatable("gui.settings.theme.gui_scale.tip"));
+        body2D.child(guiScaleLbl);
+        String[] scaleLabels = {Text.translatable("gui.settings.theme.gui_scale.auto").getString(), "1", "2", "3", "4"};
+        body2D.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.liveChips(scaleLabels,
+            () -> Math.max(0, Math.min(4, state.editorGuiScale)), i -> {
+                state.editorGuiScale = i;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.apply();
+            }));
+
         // 1-2b. UI 배율 (Axiom globalScale 대응)
         int minPct = Math.round(UiScale.MIN * 100);
         int maxPct = Math.round(UiScale.MAX * 100);
@@ -177,7 +189,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
             EditorStyle.setPreset(index);   // saves and repaints
             rebuildStyleRows();
         });
-        size(btn, Sizing.fill(50), Sizing.fixed(18));
+        size(btn, Sizing.expand(50), Sizing.fixed(18));   // two halves of what the gap leaves (fill(50) twice + gap ran over)
         btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFF4A9EFF : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
         tooltip(btn, Text.translatable("gui.settings.theme.preset.tip", title));
         presetButtons.add(btn);
@@ -216,7 +228,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
 
     private static ButtonComponent styleBtn(String title, Runnable action) {
         var btn = Components.button(Text.literal(title), b -> action.run());
-        size(btn, Sizing.fill(50), Sizing.fixed(18));
+        size(btn, Sizing.expand(50), Sizing.fixed(18));
         btn.renderer(EditorStyle.button());
         return btn;
     }

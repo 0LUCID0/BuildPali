@@ -49,7 +49,8 @@ public final class AiChatView {
         Channel activeChannel = chatMgr.getActiveChannel();
 
         // ── 1. 상단 채널 탭 바 ──────────────────────────────────────
-        FlowLayout tabBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
+        // wraps: four channel tabs and the channel's buttons are wider than a narrow dock (they ran off its edge)
+        FlowLayout tabBar = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         tabBar.surface(Surface.flat(0xFF1E1E24));
         tabBar.padding(Insets.of(2, 3, 2, 3));
         tabBar.gap(2);
@@ -68,8 +69,6 @@ public final class AiChatView {
         // [ 🌐 피드 ]
         tabBar.child(createChannelTab(Text.translatable("gui.omni_chat.tab.all"), Channel.ALL, activeChannel, chatMgr, onRebuild));
 
-        FlowLayout tabSpacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
-        tabBar.child(tabSpacer);
 
         // 채널별 우측 액션 버튼
         if (activeChannel == Channel.AI) {

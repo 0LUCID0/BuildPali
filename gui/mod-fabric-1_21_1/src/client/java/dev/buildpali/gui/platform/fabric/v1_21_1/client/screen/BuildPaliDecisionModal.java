@@ -82,7 +82,10 @@ public final class BuildPaliDecisionModal {
         int pad = 12;
         int innerW = cardW - (pad * 2);
 
-        overlay = Containers.horizontalFlow(Sizing.fill(100), Sizing.fill(100));
+        // the whole window, placed at its corner: a fill(100) child of the root flow went below the editor's
+        // header and ran off the bottom of the screen
+        overlay = AdaptiveContainer.screenOverlay();
+        overlay.positioning(io.wispforest.owo.ui.core.Positioning.absolute(0, 0));
         overlay.alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
         overlay.surface(Surface.flat(0x77000000));
 

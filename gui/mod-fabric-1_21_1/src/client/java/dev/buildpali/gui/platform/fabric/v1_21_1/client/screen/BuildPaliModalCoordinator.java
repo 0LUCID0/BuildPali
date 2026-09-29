@@ -126,17 +126,22 @@ public class BuildPaliModalCoordinator {
         return getActiveDimModalOverlay();
     }
 
+    /**
+     * The modal overlay to draw over the dimmed editor: only one still in the tree. A modal that took its overlay
+     * off itself (or was closed another way) could leave its field set, and drawing a detached overlay crashed
+     * ("focusHandler is null", found by the layout audit opening and closing every modal in turn).
+     */
     public FlowLayout getActiveDimModalOverlay() {
-        FlowLayout overlay = creative.getActiveOverlay();
-        if (overlay == null) overlay = tools.getActiveOverlay();
-        if (overlay == null) overlay = dialogs.getActiveOverlay();
-        if (overlay != null) return overlay;
-        if (settingsModalOverlay != null) return settingsModalOverlay;
+        for (FlowLayout overlay : new FlowLayout[]{creative.getActiveOverlay(), tools.getActiveOverlay(),
+                dialogs.getActiveOverlay(), settingsModalOverlay}) {
+            if (overlay != null && overlay.parent() != null) return overlay;
+        }
         return null;
     }
 
     public boolean isModalDimActive() {
-        return creative.isAnyOpen() || tools.isAnyOpen() || dialogs.isAnyOpen() || isSettingsOpen();
+        return (creative.isAnyOpen() || tools.isAnyOpen() || dialogs.isAnyOpen() || isSettingsOpen())
+            && getActiveDimModalOverlay() != null;
     }
 
     public void rebuildSettingsDetail() { if (settingsModal != null) settingsModal.rebuildDetail(); }

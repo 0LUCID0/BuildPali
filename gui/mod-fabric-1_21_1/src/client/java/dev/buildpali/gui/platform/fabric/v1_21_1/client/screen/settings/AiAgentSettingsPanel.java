@@ -206,6 +206,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
                 }
                 EditorConfigPersistenceManager.syncWithAiBackend(state);
             });
+            w(urlInput).horizontalSizing(Sizing.expand(100));   // what its label leaves (a fixed 140 ran over)
             urlRow.child(w(urlInput));
             urlRow.child(urlWarnLbl);
             dynamicConfigContainer.child(urlRow);

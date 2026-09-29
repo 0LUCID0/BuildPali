@@ -60,6 +60,34 @@ public final class AdaptiveContainer {
     private static final java.util.Map<io.wispforest.owo.ui.core.Component, Runnable> RESIZERS =
         java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
+    /** Runs {@code resize} now and again whenever the window changes size, while {@code c} lives. */
+    public static <C extends io.wispforest.owo.ui.core.Component> C track(C c, Runnable resize) {
+        resize.run();
+        RESIZERS.put(c, resize);
+        return c;
+    }
+
+    /**
+     * A modal card whose middle scrolls: its first child (the header) and last (the footer, with the buttons) stay,
+     * everything between goes into a scroll area that takes the height they leave. For a card kept to the screen's
+     * height whose content can be taller (on a small screen the footer's buttons went off the bottom).
+     */
+    public static FlowLayout scrollMiddle(FlowLayout card) {
+        var kids = new java.util.ArrayList<>(card.children());
+        if (kids.size() < 3) return card;
+        FlowLayout body = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        body.gap(card.gap());
+        for (var k : kids) card.removeChild(k);
+        for (int i = 1; i < kids.size() - 1; i++) body.child(kids.get(i));
+        card.child(kids.get(0));
+        var scroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), body);
+        scroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
+        scroll.scrollbarThiccness(4);
+        card.child(scroll);
+        card.child(kids.get(kids.size() - 1));
+        return card;
+    }
+
     /** A full-window modal backdrop (it follows the window's size). */
     public static FlowLayout screenOverlay() {
         FlowLayout overlay = Containers.verticalFlow(Sizing.fixed(getScreenWidth()), Sizing.fixed(getScreenHeight()));

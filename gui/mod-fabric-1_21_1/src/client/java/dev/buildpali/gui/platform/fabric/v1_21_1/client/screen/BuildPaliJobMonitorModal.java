@@ -108,7 +108,7 @@ public final class BuildPaliJobMonitorModal {
         statusLabel = Components.label(Text.literal("  [" + Text.translatable("gui.job_monitor.engine_dashboard").getString() + "]"));
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         ButtonComponent closeBtn = Components.button(Text.literal("✕"), btn -> {
             if (onClose != null) onClose.run();
         });
@@ -184,7 +184,7 @@ public final class BuildPaliJobMonitorModal {
         size(cancelAllBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(cancelAllBtn));
 
-        FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         footer.child(w(footerSpacer));
 
         ButtonComponent closeBottomBtn = Components.button(Text.literal(Text.translatable("gui.modal.close").getString()), b -> {
@@ -278,7 +278,7 @@ public final class BuildPaliJobMonitorModal {
             speedLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             row1.child(w(speedLbl));
 
-            FlowLayout r1Spacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+            FlowLayout r1Spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
             row1.child(w(r1Spacer));
 
             ButtonComponent pauseBtn = Components.button(Text.literal(job.paused()
