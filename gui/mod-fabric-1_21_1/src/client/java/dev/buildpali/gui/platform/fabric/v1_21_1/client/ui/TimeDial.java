@@ -30,14 +30,18 @@ import java.util.function.LongConsumer;
  * in ticks as a third box, and the day. A drag is sent when it's let go; the wheel is left to the panel's scrolling.
  * <p>
  * The weather sits in the corner outside the ring, top right, as three icons in an L (clear and rain along the top,
- * thunder down the side): one click sets it, and the one lit is the weather now.
+ * thunder down the side): one click sets it, and the one lit is the weather now. The ring's sky follows the world's
+ * weather as the game's sky does: greyer and darker as rain and then thunder come in, and white for a lightning flash.
  * <p>
- * The bottom-right corner, always shown: the world's game time (/time query gametime), the ticks it has run since it
- * was made, and that as hours and minutes. /time set doesn't touch it, so it's shown, not edited.
+ * Under the ring on the right, always shown: the world's game time (/time query gametime), the ticks it has run since
+ * it was made, and that as hours and minutes. /time set doesn't touch it, so it's shown, not edited. It has its own
+ * strip below the ring (in the square's corner it covered the ring from 4 to 5 o'clock).
  */
 public final class TimeDial extends BaseComponent {
 
     public static final int SIZE = 116;
+    /** The strip under the ring for the game time's two lines. */
+    private static final int GAME_H = 12;
     public static final long MAX_TIME = 999_999_999L;   // what the server takes (nine digits)
     private static final int RING = 10;
     private static final int STEPS = 96;          // colour steps around the ring (runs of one colour are one fill)
@@ -73,6 +77,10 @@ public final class TimeDial extends BaseComponent {
         }
     }
 
+    /** The ring's colours for the weather now (SKY when clear), and what they were made for. */
+    private int[] sky = SKY;
+    private int skyKey = 0;
+
     private final LongConsumer onSet;
     private final java.util.function.Consumer<String> onWeather;
     private int pendingWeather = -1;
@@ -91,7 +99,7 @@ public final class TimeDial extends BaseComponent {
     public TimeDial(LongConsumer onSet, java.util.function.Consumer<String> onWeather) {
         this.onSet = onSet;
         this.onWeather = onWeather;
-        this.sizing(Sizing.fill(100), Sizing.fixed(SIZE));
+        this.sizing(Sizing.fill(100), Sizing.fixed(SIZE + GAME_H));
     }
 
     /**
@@ -104,13 +112,14 @@ public final class TimeDial extends BaseComponent {
         var font = MinecraftClient.getInstance().textRenderer;
         int two = font.getWidth("00") + 3;
         // each box is placed by its margins in a stack that centres everything: 2·dx of margin moves it dx
-        dial.hourField = box(id + "-hour", two, 2, Insets.of(0, -2 * HM_Y, 0, 2 * HM_DX), dial::commitHour, 60, dial);
-        dial.minuteField = box(id + "-minute", two, 2, Insets.of(0, -2 * HM_Y, 2 * HM_DX, 0), dial::commitMinute, 1, dial);
+        dial.hourField = box(id + "-hour", two, 2, Insets.of(0, -2 * HM_Y + GAME_H, 0, 2 * HM_DX), dial::commitHour, 60, dial);
+        dial.minuteField = box(id + "-minute", two, 2, Insets.of(0, -2 * HM_Y + GAME_H, 2 * HM_DX, 0), dial::commitMinute, 1, dial);
         // the tick box, with room on its left for the sun/moon mark
-        dial.tickField = box(id + "-ticks", font.getWidth("000000000") + 3, 9, Insets.of(2 * TICKS_Y, 0, 10, 0),
+        dial.tickField = box(id + "-ticks", font.getWidth("000000000") + 3, 9, Insets.of(2 * TICKS_Y, GAME_H, 10, 0),
             dial::commitTicks, 0, dial);
         ((Component) (Object) dial.tickField).focusGained().subscribe(source -> dial.fitTicks(9));
-        StackLayout stack = Containers.stack(Sizing.fill(100), Sizing.fixed(SIZE));
+        // the ring's square on top, the game time's strip under it; the boxes are placed against the ring's centre
+        StackLayout stack = Containers.stack(Sizing.fill(100), Sizing.fixed(SIZE + GAME_H));
         stack.horizontalAlignment(HorizontalAlignment.CENTER);
         stack.verticalAlignment(VerticalAlignment.CENTER);
         stack.child(dial);
@@ -297,12 +306,12 @@ public final class TimeDial extends BaseComponent {
     public int[] pointFor(int tod) {
         double a = angleOf(tod);
         int r = radius() - RING / 2;
-        return new int[]{width / 2 + (int) Math.round(r * Math.sin(a)), height / 2 - (int) Math.round(r * Math.cos(a))};
+        return new int[]{width / 2 + (int) Math.round(r * Math.sin(a)), SIZE / 2 - (int) Math.round(r * Math.cos(a))};
     }
 
     /** The middle of an arrow (relative to the component): the hour's or the minute's, ▲ or ▼. For the harness too. */
     public int[] arrowPoint(boolean hour, boolean up) {
-        return new int[]{width / 2 + (hour ? -HM_DX : HM_DX), height / 2 + (up ? UP_Y : DOWN_Y)};
+        return new int[]{width / 2 + (hour ? -HM_DX : HM_DX), SIZE / 2 + (up ? UP_Y : DOWN_Y)};
     }
 
     /** The arrow at a point relative to the centre: minutes it steps, or 0. */
@@ -353,7 +362,7 @@ public final class TimeDial extends BaseComponent {
     }
 
     private int radius() {
-        return Math.min(width, height) / 2 - 2;
+        return Math.min(width, SIZE) / 2 - 2;
     }
 
     /** "18:30" for a time (0 is 06:00 of the first day). */
@@ -380,7 +389,7 @@ public final class TimeDial extends BaseComponent {
             onWeather.accept(WEATHER[weather]);
             return true;
         }
-        double dx = mouseX - width / 2.0, dy = mouseY - height / 2.0;
+        double dx = mouseX - width / 2.0, dy = mouseY - SIZE / 2.0;
         int arrow = arrowAt(dx, dy);
         if (arrow != 0) {
             stepMinutes(arrow);
@@ -398,7 +407,7 @@ public final class TimeDial extends BaseComponent {
     public boolean onMouseDrag(double mouseX, double mouseY, double deltaX, double deltaY, int button) {
         super.onMouseDrag(mouseX, mouseY, deltaX, deltaY, button);
         if (dragRaw < 0) return false;
-        double tod = todAt(mouseX - width / 2.0, mouseY - height / 2.0);
+        double tod = todAt(mouseX - width / 2.0, mouseY - SIZE / 2.0);
         double step = tod - dragLastTod;   // the short way round: clockwise on, anticlockwise back
         if (step > DAY / 2.0) step -= DAY;
         if (step < -DAY / 2.0) step += DAY;
@@ -421,8 +430,9 @@ public final class TimeDial extends BaseComponent {
 
     @Override
     public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
-        int cx = x + width / 2, cy = y + height / 2;
+        int cx = x + width / 2, cy = y + SIZE / 2;
         int r = radius(), ri = r - RING;
+        int[] sky = skyNow(partialTicks);
         int r2 = r * r, ri2 = ri * ri;
         // the sky ring, a row at a time, one fill per run of the same colour
         for (int dy = -r; dy <= r; dy++) {
@@ -435,7 +445,7 @@ public final class TimeDial extends BaseComponent {
                 if (in) {
                     double a = Math.atan2(dx + 0.5, -(dy + 0.5));
                     if (a < 0) a += 2 * Math.PI;
-                    color = SKY[(int) (a / (2 * Math.PI) * STEPS) % STEPS];
+                    color = sky[(int) (a / (2 * Math.PI) * STEPS) % STEPS];
                 }
                 if (inRun && (!in || color != runColor)) {
                     ctx.fill(cx + runStart, cy + dy, cx + dx, cy + dy + 1, runColor);
@@ -481,7 +491,7 @@ public final class TimeDial extends BaseComponent {
                 default -> {  // sunrise / sunset: half a sun on the horizon
                     int sun = i == 0 ? 0xFFFFB347 : 0xFFFF7043;
                     disc(ctx, mx, my, 3, sun);
-                    ctx.fill(mx - 4, my + 1, mx + 5, my + 4, SKY[i == 0 ? STEPS * 3 / 4 : STEPS / 4]);
+                    ctx.fill(mx - 4, my + 1, mx + 5, my + 4, sky[i == 0 ? STEPS * 3 / 4 : STEPS / 4]);
                     ctx.fill(mx - 4, my + 1, mx + 5, my + 2, 0xFFFFE0B0);
                 }
             }
@@ -494,7 +504,7 @@ public final class TimeDial extends BaseComponent {
         int hr = dragging ? 6 : 5;
         disc(ctx, hx, hy, hr, 0xFF101014);
         disc(ctx, hx, hy, hr - 1, 0xFFFFFFFF);
-        disc(ctx, hx, hy, hr - 3, SKY[(int) Math.floorMod(Math.round(a / (2 * Math.PI) * STEPS), (long) STEPS)]);
+        disc(ctx, hx, hy, hr - 3, sky[(int) Math.floorMod(Math.round(a / (2 * Math.PI) * STEPS), (long) STEPS)]);
 
         // the weather, in the corner
         int now = weatherNow();
@@ -507,15 +517,16 @@ public final class TimeDial extends BaseComponent {
             weatherIcon(ctx, i, wx, wy, i == now, over);
         }
 
-        // the game time, in the bottom-right corner (three-quarter size, right-aligned to the panel's edge)
+        // the game time, under the ring on the right (three-quarter size, right-aligned to the panel's edge)
         String[] game = gameTimeLines();
         boolean gameHovered = false;
-        if (game != null) {
+        int[] box = gameTimeBox();
+        if (game != null && box != null) {
             float s = 0.75f;
-            int right = x + Math.min(width - 1, width / 2 + SIZE / 2 + 6);
+            int right = x + box[2];
             int w0 = Math.round(font().getWidth(game[0]) * s), w1 = Math.round(font().getWidth(game[1]) * s);
-            int top = y + height - 15;
-            gameHovered = mouseX >= right - Math.max(w0, w1) && mouseX <= right && mouseY >= top && mouseY <= y + height;
+            int top = y + box[1];
+            gameHovered = mouseX >= x + box[0] && mouseX <= right && mouseY >= top && mouseY <= y + box[3];
             smallText(ctx, game[0], right - w0, top, s, gameHovered ? 0xFFFFFFFF : 0xFF8A8A9A);
             smallText(ctx, game[1], right - w1, top + 7, s, gameHovered ? 0xFFB0B0BC : 0xFF6A6A7A);
         }
@@ -615,6 +626,75 @@ public final class TimeDial extends BaseComponent {
         ctx.fill(x0, y0, x1, y1, lit ? 0xFF2C2C38 : 0xFF1E1E26);
         ctx.fill(x0, y1 - 1, x1, y1, typing ? 0xFFFFD84A : lit ? 0xFF6A6A7A : 0xFF3A3A46);
         return c;
+    }
+
+    /**
+     * Where the game time's two lines sit, relative to the component: {x0, y0, x1, y1}, right-aligned where the
+     * weather's corner is, starting just under the ring's square (at its right the ring has curved away); null with
+     * no world. For the harness too.
+     */
+    public int[] gameTimeBox() {
+        String[] game = gameTimeLines();
+        if (game == null) return null;
+        int w = Math.round(Math.max(font().getWidth(game[0]), font().getWidth(game[1])) * 0.75f);
+        int right = Math.min(width - 1, width / 2 + SIZE / 2 + 6);
+        int top = SIZE - 1;
+        return new int[]{right - w, top, right, top + 14};
+    }
+
+    /** Whether the game time's lines are clear of the ring (none of their box is within it). For the harness. */
+    public boolean gameTimeClearOfRing() {
+        int[] b = gameTimeBox();
+        if (b == null) return true;
+        double cx = width / 2.0, cy = SIZE / 2.0, r = radius() + 1;
+        double nx = Math.max(b[0], Math.min(cx, b[2])), ny = Math.max(b[1], Math.min(cy, b[3]));   // nearest point
+        return (nx - cx) * (nx - cx) + (ny - cy) * (ny - cy) > r * r;
+    }
+
+    /** The ring's colours for the world's weather now (rain and thunder fade in and out, as the sky does). */
+    private int[] skyNow(float partialTicks) {
+        var world = MinecraftClient.getInstance().world;
+        if (world == null) return SKY;
+        float rain = world.getRainGradient(partialTicks), thunder = world.getThunderGradient(partialTicks);
+        float flash = world.getLightningTicksLeft() > 0 ? 1 : 0;
+        int key = 1 + Math.round(rain * 32) * 66 + Math.round(thunder * 32) * 2 + (int) flash;
+        if (rain <= 0 && thunder <= 0 && flash <= 0) return SKY;
+        if (key != skyKey) {
+            int[] made = new int[STEPS];
+            for (int i = 0; i < STEPS; i++) made[i] = skyAt(i, rain, thunder, flash);
+            sky = made;
+            skyKey = key;
+        }
+        return sky;
+    }
+
+    /**
+     * The ring's colour at step {@code i} under the weather: the game's own sky rule (ClientWorld.getSkyColor) —
+     * rain takes it three-quarters of the way to a grey of its brightness × 0.6, thunder then to × 0.2, and a
+     * lightning flash lifts it towards white.
+     */
+    public static int skyAt(int i, float rain, float thunder, float flash) {
+        int c = SKY[Math.floorMod(i, STEPS)];
+        double r = ((c >> 16) & 0xFF) / 255.0, g = ((c >> 8) & 0xFF) / 255.0, b = (c & 0xFF) / 255.0;
+        if (rain > 0) {
+            double grey = (r * 0.3 + g * 0.59 + b * 0.11) * 0.6, keep = 1 - rain * 0.75;
+            r = r * keep + grey * (1 - keep);
+            g = g * keep + grey * (1 - keep);
+            b = b * keep + grey * (1 - keep);
+        }
+        if (thunder > 0) {
+            double grey = (r * 0.3 + g * 0.59 + b * 0.11) * 0.2, keep = 1 - thunder * 0.75;
+            r = r * keep + grey * (1 - keep);
+            g = g * keep + grey * (1 - keep);
+            b = b * keep + grey * (1 - keep);
+        }
+        if (flash > 0) {
+            double f = Math.min(1, flash) * 0.45;
+            r = r * (1 - f) + 0.8 * f;
+            g = g * (1 - f) + 0.8 * f;
+            b = b * (1 - f) + f;
+        }
+        return 0xFF000000 | ((int) Math.round(r * 255) << 16) | ((int) Math.round(g * 255) << 8) | (int) Math.round(b * 255);
     }
 
     /** The game time's two lines, "⌛ 619,700" and "8h 36m" (20 ticks a second); null with no world. */

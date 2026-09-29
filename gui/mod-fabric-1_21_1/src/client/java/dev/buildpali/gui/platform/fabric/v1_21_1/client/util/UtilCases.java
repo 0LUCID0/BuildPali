@@ -264,8 +264,9 @@ final class UtilCases {
                 // a saved view, so the panel has a two-button row to check ("▶ name" | delete); removed in verify
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.save(WORLD_VIEW);
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
-                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    // activateRightPanel opens the dock (also one the layout hid); flipping the user's
+                    // collapse here left it shut for the cases after
+                    worldSidebarOpened = false;
                     scr.activateRightPanel(DockablePanel.PanelType.WORLD);
                 }
             },
@@ -345,8 +346,9 @@ final class UtilCases {
                 GuiEditorPackets.world("rule", "doDaylightCycle=false");
                 GuiEditorPackets.world("time", "30000");
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
-                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    // activateRightPanel opens the dock (also one the layout hid); flipping the user's
+                    // collapse here left it shut for the cases after
+                    worldSidebarOpened = false;
                     scr.activateRightPanel(DockablePanel.PanelType.WORLD);
                 }
             },
@@ -366,7 +368,17 @@ final class UtilCases {
                 String shown = game == null ? "" : game[0].replaceAll("[^0-9]", "");
                 long shownTicks = shown.isEmpty() ? -1 : Long.parseLong(shown);
                 worldGameTimeSeen = game == null ? "no game time"
-                    : "game time line " + (Math.abs(shownTicks - gameTicks) <= 40 ? "matches" : "is " + shownTicks + ", world " + gameTicks);
+                    : "game time line " + (Math.abs(shownTicks - gameTicks) <= 40 ? "matches" : "is " + shownTicks + ", world " + gameTicks)
+                        + (dial.gameTimeClearOfRing() ? ", clear of the ring" : ", over the ring " + java.util.Arrays.toString(dial.gameTimeBox()));
+                // noon's colour: clear, rain, thunder — each darker, and greyer (the blue's lead over red shrinks)
+                int[] noon = {TimeDial.skyAt(0, 0, 0, 0), TimeDial.skyAt(0, 1, 0, 0), TimeDial.skyAt(0, 1, 1, 0)};
+                boolean greys = true;
+                for (int k = 1; k < 3; k++) {
+                    int a = noon[k - 1], b = noon[k];
+                    greys &= (b & 0xFF) < (a & 0xFF) && ((b & 0xFF) - ((b >> 16) & 0xFF)) < ((a & 0xFF) - ((a >> 16) & 0xFF));
+                }
+                worldGameTimeSeen += greys ? "; the sky greys with rain and thunder"
+                    : "; the sky doesn't grey: " + String.format("%06X %06X %06X", noon[0] & 0xFFFFFF, noon[1] & 0xFFFFFF, noon[2] & 0xFFFFFF);
                 String wound = windDial(dial, 6000, 16, -3000);
                 boolean focused = typeInto(root, hourBox, "25");
                 String afterBad = hourBox.getText();
@@ -387,7 +399,7 @@ final class UtilCases {
                 if (worldSidebarOpened && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     scr.toggleRightSidebarCollapse();
                 }
-                boolean ok = now == 25484 && worldGameTimeSeen.equals("game time line matches") && worldDialSeen.contains("held at 0") && worldDialSeen.contains("focused by the click true")
+                boolean ok = now == 25484 && worldGameTimeSeen.equals("game time line matches, clear of the ring; the sky greys with rain and thunder") && worldDialSeen.contains("held at 0") && worldDialSeen.contains("focused by the click true")
                     && !worldDialSeen.contains("after 25 it showed 25") && worldDialSeen.contains("06 and 30 24500")
                     && worldDialSeen.endsWith("-> 25484 07:29");
                 return (ok ? "PASS the dial's other inputs: " : "FAIL ") + worldDialSeen + "; the server's time " + now
@@ -407,8 +419,9 @@ final class UtilCases {
                 rulesInvulnBefore = onServer(sv -> sv.getPlayerManager().getPlayer(MC.player.getUuid())
                     .isInvulnerableTo(sv.getOverworld().getDamageSources().generic()), true);
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
-                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    // activateRightPanel opens the dock (also one the layout hid); flipping the user's
+                    // collapse here left it shut for the cases after
+                    worldSidebarOpened = false;
                     scr.activateRightPanel(DockablePanel.PanelType.WORLD);
                 }
             },
