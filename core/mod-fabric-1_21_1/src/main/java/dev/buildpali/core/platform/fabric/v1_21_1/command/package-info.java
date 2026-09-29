@@ -54,7 +54,7 @@
  *   </li>
  *   <li><strong>{@link PlayerWorkQueue}</strong> - Manages work queue for a player's concurrent jobs. Extracted from BuildPaliCommandRegistry for modularity.
  *     <ul>
- *       <li><strong>Key Methods:</strong> <code>getOrCreate()</code>, <code>get()</code>, <code>getServerActiveJobs()</code>, <code>getServerWaitingQueue()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>getOrCreate()</code>, <code>get()</code>, <code>getServerActiveJobs()</code>, <code>waitingJobs()</code>, <code>runningJobs()</code></li>
  *     </ul>
  *   </li>
  *   <li><strong>{@link SchematicManagerState}</strong> - Manages schematic storage state. Independent from BuildPaliCommandRegistry.

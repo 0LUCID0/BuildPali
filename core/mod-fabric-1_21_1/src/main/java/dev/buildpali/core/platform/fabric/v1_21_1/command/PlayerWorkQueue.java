@@ -32,7 +32,21 @@ public class PlayerWorkQueue {
     // Global state
     private static final Map<String, PlayerWorkQueue> playerQueues = new ConcurrentHashMap<>();
     private static final AtomicInteger serverActiveJobs = new AtomicInteger(0);
-    private static final Queue<Runnable> serverWaitingQueue = new ConcurrentLinkedQueue<>();
+
+    /**
+     * Admission, server-wide. Every waiting job of every player, in the order issued; a job starts when its player
+     * has nothing running or waiting before it, the server has a slot, and its footprint overlaps no running job and
+     * no job issued before it that still waits. So jobs that may touch the same blocks run one after the other in
+     * issue order (the result doesn't depend on how their writes would interleave, and each one's undo is its own),
+     * and jobs that can't touch the same blocks run together.
+     */
+    private static final Object ADMISSION = new Object();
+    private static final List<Waiting> WAITING = new java.util.ArrayList<>();
+    private static final Set<Slot> RUNNING_ALL = ConcurrentHashMap.newKeySet();
+
+    /** A job not started yet: whose, where it may write, what it is and how big (for the job list), and the job. */
+    public record Waiting(PlayerWorkQueue queue, JobFootprint footprint, String label, long estimatedBlocks,
+                          long issuedAt, Runnable marker, Consumer<Slot> job) {}
 
     // Instance state
     private final String playerId;
@@ -50,11 +64,28 @@ public class PlayerWorkQueue {
      */
     public final class Slot {
         private final AtomicBoolean released = new AtomicBoolean(false);
+        private final JobFootprint footprint;
+        private final String label;
+        private final long estimatedBlocks;
+        private final long startedAt = System.currentTimeMillis();
+
+        Slot(JobFootprint footprint, String label, long estimatedBlocks) {
+            this.footprint = footprint;
+            this.label = label;
+            this.estimatedBlocks = estimatedBlocks;
+        }
+
+        public JobFootprint footprint() { return footprint; }
+        public String label() { return label; }
+        public long estimatedBlocks() { return estimatedBlocks; }
+        public long startedAt() { return startedAt; }
+        public String playerId() { return playerId; }
 
         /** Gives the slot back and starts the player's next job. */
         public void release() {
             if (!released.compareAndSet(false, true)) return;
             running.remove(this);
+            RUNNING_ALL.remove(this);
             // biomes the job's $biome patterns noted are painted now, as their own undo step
             PatternBiomes.jobEnded(playerId);
             finishJob();
@@ -65,6 +96,10 @@ public class PlayerWorkQueue {
         this.playerId = playerId;
         this.controlManager = new PlayerJobControlManager(playerId);
         this.progressTracker = new PlayerJobProgressTracker(playerId);
+    }
+
+    public String playerId() {
+        return playerId;
     }
 
     // ========== Static Factory Methods ==========
@@ -81,16 +116,20 @@ public class PlayerWorkQueue {
         return serverActiveJobs;
     }
 
-    public static Queue<Runnable> getServerWaitingQueue() {
-        return serverWaitingQueue;
+    /** Every player's jobs not started yet, in the order issued. */
+    public static List<Waiting> waitingJobs() {
+        synchronized (ADMISSION) {
+            WAITING.removeIf(w -> !w.queue.waitingQueue.contains(w.marker));
+            return List.copyOf(WAITING);
+        }
+    }
+
+    /** Every player's running jobs. */
+    public static List<Slot> runningJobs() {
+        return List.copyOf(RUNNING_ALL);
     }
 
     // ========== Job Control ==========
-
-    public boolean canStartJob() {
-        return activeJobs.get() < MAX_CONCURRENT_JOBS_PER_PLAYER
-            && serverActiveJobs.get() < MAX_CONCURRENT_JOBS_SERVER;
-    }
 
     public void registerCancellationFlag(String jobId, AtomicBoolean flag) {
         controlManager.registerCancellationFlag(jobId, flag);
@@ -162,51 +201,67 @@ public class PlayerWorkQueue {
      * starting it must not block (edit jobs hand their work to another thread).
      */
     public void startJob(Consumer<Slot> job) {
-        synchronized (this) {
-            waitingQueue.offer(() -> {
-                Slot slot = new Slot();
-                running.add(slot);
-                PatternBiomes.jobStarted(playerId);
-                job.accept(slot);
-            });
-            // in case the server-wide limit is what holds it back
-            serverWaitingQueue.offer(this::tryStartNext);
-            tryStartNextLocked();
-        }
+        startJob(JobFootprint.UNKNOWN, "edit", -1, job);
     }
 
-    /** Starts the next waiting job if the player's slot and the server allow it. */
-    private void tryStartNext() {
-        synchronized (this) {
-            tryStartNextLocked();
+    /**
+     * {@link #startJob(Consumer)} for a job whose writes stay in {@code footprint} ({@link JobFootprint#UNKNOWN} if
+     * that isn't known: it then waits for every job issued before it, and every later one waits for it).
+     * {@code label} and {@code estimatedBlocks} (-1: unknown) are what the job list shows while it waits.
+     */
+    public void startJob(JobFootprint footprint, String label, long estimatedBlocks, Consumer<Slot> job) {
+        synchronized (ADMISSION) {
+            Runnable marker = () -> { };   // its place in the player's queue (cancel/stop clear that queue)
+            waitingQueue.offer(marker);
+            WAITING.add(new Waiting(this, footprint == null ? JobFootprint.UNKNOWN : footprint, label, estimatedBlocks,
+                System.currentTimeMillis(), marker, job));
         }
+        admit();
     }
 
-    private void tryStartNextLocked() {
-        if (!canStartJob()) return;
-        Runnable next = waitingQueue.poll();
-        if (next == null) return;
-        activeJobs.incrementAndGet();
-        serverActiveJobs.incrementAndGet();
-        next.run();
+    /** Starts every waiting job that may start now (see {@link #ADMISSION}); the jobs run outside the lock. */
+    private static void admit() {
+        List<Runnable> toStart = new java.util.ArrayList<>();
+        synchronized (ADMISSION) {
+            WAITING.removeIf(w -> !w.queue.waitingQueue.contains(w.marker));   // cancelled or stopped
+            List<JobFootprint> earlier = new java.util.ArrayList<>();
+            Set<PlayerWorkQueue> playerHasEarlier = new java.util.HashSet<>();
+            for (var it = WAITING.iterator(); it.hasNext(); ) {
+                Waiting w = it.next();
+                boolean blocked = playerHasEarlier.contains(w.queue)
+                    || w.queue.activeJobs.get() >= MAX_CONCURRENT_JOBS_PER_PLAYER
+                    || serverActiveJobs.get() >= MAX_CONCURRENT_JOBS_SERVER
+                    || earlier.stream().anyMatch(w.footprint::overlaps)
+                    || RUNNING_ALL.stream().anyMatch(s -> w.footprint.overlaps(s.footprint));
+                if (blocked) {
+                    earlier.add(w.footprint);
+                    playerHasEarlier.add(w.queue);
+                    continue;
+                }
+                it.remove();
+                w.queue.waitingQueue.remove(w.marker);
+                w.queue.activeJobs.incrementAndGet();
+                serverActiveJobs.incrementAndGet();
+                Slot slot = w.queue.new Slot(w.footprint, w.label, w.estimatedBlocks);
+                w.queue.running.add(slot);
+                RUNNING_ALL.add(slot);   // now, so later jobs in this pass see it
+                String pid = w.queue.playerId;
+                toStart.add(() -> {
+                    PatternBiomes.jobStarted(pid);
+                    w.job.accept(slot);
+                });
+            }
+        }
+        for (Runnable r : toStart) r.run();
     }
 
     /** Only through {@link Slot#release()}. */
     private void finishJob() {
-        synchronized (this) {
+        synchronized (ADMISSION) {
             activeJobs.updateAndGet(v -> v > 0 ? v - 1 : 0);
             serverActiveJobs.updateAndGet(v -> v > 0 ? v - 1 : 0);
-            tryStartNextLocked();
         }
-        processServerQueue();   // outside this lock: it takes other players' queues
-    }
-
-    private static void processServerQueue() {
-        while (serverActiveJobs.get() < MAX_CONCURRENT_JOBS_SERVER) {
-            Runnable nextJob = serverWaitingQueue.poll();
-            if (nextJob == null) break;
-            nextJob.run();
-        }
+        admit();
     }
 
     // ========== Progress Tracking ==========

@@ -109,20 +109,46 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
         return ms * 1_000_000L;
     }
 
+    /** Which access the next drain serves first; server thread only. */
+    private static int drainStart;
+
+    /**
+     * Runs queued writes until the budget is spent: one from each access in turn, starting one further along each
+     * call, so jobs running together share the tick (they used to go in the set's hash order, one job taking the
+     * whole budget while another got none). Jobs that may write the same blocks don't run together
+     * ({@code PlayerWorkQueue}'s admission), so the turn order doesn't change what ends up in the world.
+     */
     private static void drain(long budgetNs) {
         if (WITH_WRITES.isEmpty()) return;
         long end = System.nanoTime() + budgetNs;
-        next:
-        for (FabricWorldAccess a : WITH_WRITES) {
-            Runnable r;
-            while ((r = a.writes.peek()) != null) {
-                if (r instanceof ChunkWait w && !a.chunksLoaded(w.positions(), w.from(), w.to())) continue next;
+        java.util.List<FabricWorldAccess> order = new java.util.ArrayList<>(WITH_WRITES);
+        int n = order.size();
+        int start = Math.floorMod(drainStart++, n);
+        boolean[] waiting = new boolean[n];   // its next write waits for chunks: skip it for the rest of this drain
+        boolean ran = true;
+        outer:
+        while (ran) {
+            ran = false;
+            for (int k = 0; k < n; k++) {
+                int i = (start + k) % n;
+                if (waiting[i]) continue;
+                FabricWorldAccess a = order.get(i);
+                Runnable r = a.writes.peek();
+                if (r == null) continue;
+                if (r instanceof ChunkWait w && !a.chunksLoaded(w.positions(), w.from(), w.to())) {
+                    waiting[i] = true;
+                    continue;
+                }
                 a.writes.poll();
                 r.run();
-                if (System.nanoTime() > end) return;
+                ran = true;
+                if (System.nanoTime() > end) break outer;
             }
+        }
+        for (FabricWorldAccess a : order) {
+            if (!a.writes.isEmpty()) continue;
             WITH_WRITES.remove(a);
-            if (!a.writes.isEmpty()) WITH_WRITES.add(a);
+            if (!a.writes.isEmpty()) WITH_WRITES.add(a);   // a write came in meanwhile
         }
     }
 

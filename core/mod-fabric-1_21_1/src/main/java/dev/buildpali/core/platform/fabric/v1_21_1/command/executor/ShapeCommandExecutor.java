@@ -17,6 +17,7 @@ import dev.buildpali.core.logic.edit.operation.HistoryAwareBatchQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.BlockCountEstimator;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.JobFootprint;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.SpeedEstimator;
 import dev.buildpali.core.platform.fabric.v1_21_1.concurrency.FabricScheduler;
@@ -105,7 +106,11 @@ public final class ShapeCommandExecutor {
             final BlockPos3i issuedPos = Placement.resolve(player);
             final Direction issuedFacing = player.getHorizontalFacing();
             PlayerWorkQueue workQueue = PlayerWorkQueue.getOrCreate(playerId);
-            workQueue.startJob(slot -> executeAsync(source, player, world, playerId, finalCmd, finalCoords, slot,
+            int sp = finalCmd.indexOf(' ');
+            String word = sp >= 0 ? finalCmd.substring(0, sp) : finalCmd;
+            JobFootprint footprint = footprint(word, finalCoords, issued, world, playerId);
+            long volume = footprint.known() ? issued.volume() : -1;
+            workQueue.startJob(footprint, word, volume, slot -> executeAsync(source, player, world, playerId, finalCmd, finalCoords, slot,
                     issued, issuedPos, issuedFacing, workQueue, onComplete));
 
             return Command.SINGLE_SUCCESS;
@@ -363,9 +368,40 @@ public final class ShapeCommandExecutor {
         }
     }
 
+    /** Commands that write only inside the selection (overlay: one block above its top). */
+    private static final java.util.Set<String> IN_SELECTION = java.util.Set.of(
+        "set", "replace", "walls", "faces", "outline", "hollow", "naturalize", "smooth", "center", "overlay");
+
+    /**
+     * Where the job may write, for {@link PlayerWorkQueue}'s admission: the issued selection's box plus a block for
+     * commands that stay in it; {@link JobFootprint#UNKNOWN} for everything else (shapes at a position, generators,
+     * a //gtransform moving the writes).
+     */
+    private static JobFootprint footprint(String word, int[] coords, IssuedSelection issued, ServerWorld world,
+                                          String playerId) {
+        if (coords != null || !IN_SELECTION.contains(word) || issued.pos1() == null || issued.pos2() == null
+            || BrushExtras.globalTransform(playerId) != null) return JobFootprint.UNKNOWN;
+        BlockPos3i a = issued.pos1(), b = issued.pos2();
+        int x1 = Math.min(a.getX(), b.getX()), y1 = Math.min(a.getY(), b.getY()), z1 = Math.min(a.getZ(), b.getZ());
+        int x2 = Math.max(a.getX(), b.getX()), y2 = Math.max(a.getY(), b.getY()), z2 = Math.max(a.getZ(), b.getZ());
+        if (issued.region() != null) {   // union and the like: pos1/pos2 should bound it, but take both to be sure
+            BlockPos3i lo = issued.region().getMinimumPoint(), hi = issued.region().getMaximumPoint();
+            x1 = Math.min(x1, lo.getX()); y1 = Math.min(y1, lo.getY()); z1 = Math.min(z1, lo.getZ());
+            x2 = Math.max(x2, hi.getX()); y2 = Math.max(y2, hi.getY()); z2 = Math.max(z2, hi.getZ());
+        }
+        return JobFootprint.box(world.getRegistryKey().getValue().toString(), x1, y1, z1, x2, y2, z2, 1);
+    }
+
     /** The selection and masks as they were when the command was issued. */
     private record IssuedSelection(BlockPos3i pos1, BlockPos3i pos2, Region region,
                                    String mask, String globalMask) {
+
+        /** Blocks in the selection's box, for a waiting job's size; -1 without a selection. */
+        long volume() {
+            if (pos1 == null || pos2 == null) return -1;
+            return (long) (Math.abs(pos1.getX() - pos2.getX()) + 1) * (Math.abs(pos1.getY() - pos2.getY()) + 1)
+                * (Math.abs(pos1.getZ() - pos2.getZ()) + 1);
+        }
 
         static IssuedSelection capture(SelectionService sel) {
             if (sel == null) return new IssuedSelection(null, null, null, null, null);
