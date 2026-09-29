@@ -59,6 +59,9 @@ final class UiCases {
     static String aiKeyResult = "FAIL not run";
 
     /** Every component under {@code root}. */
+    /** ui.palette_fits_small_screen: the GUI scale to put back. */
+    static int paletteScaleWas;
+
     static java.util.List<io.wispforest.owo.ui.core.Component> descendants(io.wispforest.owo.ui.core.Component root) {
         java.util.List<io.wispforest.owo.ui.core.Component> out = new java.util.ArrayList<>();
         java.util.ArrayDeque<io.wispforest.owo.ui.core.Component> todo = new java.util.ArrayDeque<>();
@@ -799,6 +802,50 @@ final class UiCases {
         // 창 크기 변경(모든 모달) — 모달 배경과 카드는 열 때의 창 크기로 고정돼, 연 채로 창 크기가 바뀌면 배경이 창을
         //     다 덮지 못하거나(그 밖의 클릭이 아래 UI 로 샜다) 카드가 창보다 컸다. GUI 배율을 바꿔 진짜 크기 변경을
         //     일으키면, 열려 있던 내보내기 모달의 배경이 새 창 크기가 되고 카드가 그 안에 들어와야 한다(같은 모달).
+        // 커맨드 팔레트, 작은 화면 — GUI 배율 3(창 854 폭 → 284)에서 팔레트를 열면, 모든 버튼 글자가 버튼 안에
+        //     들어오고 모든 안내 글자가 카드 안에 있어야 한다(854x480 창은 배율 2까지라 427 폭에서 잰다). 버튼 글자는 가운데 정렬이라 버튼보다 길면 양끝이
+        //     잘렸다(4열 고정 = 56px 버튼에 "3D Shape Generator" 약 100px), 모드 안내 줄은 카드를 넘쳤다.
+        CASES.add(new Case("ui.palette_fits_small_screen", 210,
+            () -> {},
+            () -> {
+                paletteScaleWas = MC.options.getGuiScale().getValue();
+                MC.options.getGuiScale().setValue(3);
+                MC.onResolutionChanged();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openCommandPalette();
+            },
+            () -> {
+                String out;
+                var overlay = MC.currentScreen instanceof BuildPaliOwoMainScreen scr ? scr.getModalCoordinator().getCommandPaletteOverlay() : null;
+                if (overlay == null || overlay.children().isEmpty()) {
+                    out = "FAIL the command palette didn't open";
+                } else {
+                    var card = overlay.children().get(0);
+                    var font = MC.textRenderer;
+                    int buttons = 0, labels = 0;
+                    List<String> clipped = new ArrayList<>();
+                    for (var c : descendants(card)) {
+                        if (c instanceof io.wispforest.owo.ui.component.ButtonComponent b) {
+                            buttons++;
+                            int textW = font.getWidth(b.getMessage());
+                            if (textW > b.getWidth() - 4) clipped.add("button '" + b.getMessage().getString() + "' " + textW + ">" + (b.getWidth() - 4));
+                        } else if (c instanceof io.wispforest.owo.ui.component.LabelComponent l) {
+                            labels++;
+                            if (l.x() < card.x() || l.x() + l.width() > card.x() + card.width()) {
+                                clipped.add("label '" + l.text().getString() + "' at " + l.x() + "+" + l.width() + " outside card " + card.x() + "+" + card.width());
+                            }
+                        }
+                    }
+                    boolean cardOnScreen = card.x() >= 0 && card.x() + card.width() <= MC.currentScreen.width;
+                    out = (clipped.isEmpty() && cardOnScreen && buttons >= 8 ? "PASS " : "FAIL ") + "at GUI scale " + (int) MC.getWindow().getScaleFactor() + " (" + MC.currentScreen.width
+                        + " wide) the palette card is " + card.width() + " wide; " + buttons + " buttons and " + labels
+                        + " labels, clipped: " + (clipped.isEmpty() ? "none" : clipped.subList(0, Math.min(4, clipped.size())));
+                }
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.getModalCoordinator().closeCommandPaletteModal();
+                MC.options.getGuiScale().setValue(paletteScaleWas);
+                MC.onResolutionChanged();
+                return out;
+            }, 0));
+
         CASES.add(new Case("ui.modals_follow_resize", 207,
             () -> {
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openExportModal();

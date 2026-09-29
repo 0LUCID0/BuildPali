@@ -110,6 +110,11 @@ public class BuildPaliModalCoordinator {
         commandPaletteOverlay = null;
     }
 
+    /** The open command palette's backdrop, or null. */
+    public FlowLayout getCommandPaletteOverlay() {
+        return commandPaletteOverlay;
+    }
+
     public boolean isCommandPaletteOpen() {
         return commandPaletteModal != null;
     }

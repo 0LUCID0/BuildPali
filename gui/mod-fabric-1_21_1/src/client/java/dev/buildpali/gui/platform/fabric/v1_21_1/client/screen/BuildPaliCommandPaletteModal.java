@@ -119,8 +119,9 @@ public final class BuildPaliCommandPaletteModal {
         card.child(inputRow);
         card.child(BPUI.separator(0xFF333338));
 
-        // 2. 접두사 모드 안내 행
-        FlowLayout modeRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        // 2. 접두사 모드 안내 행 — 줄바꿈 흐름: 네 안내("> Run Command" … "# Schematic", 약 330px)가 좁은 카드에서
+        //     한 줄을 넘쳐 잘렸다. 넘치면 다음 줄로 내려간다.
+        FlowLayout modeRow = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         modeRow.gap(6);
         modeRow.child(modeChip(">", Text.translatable("gui.palette.mode.command").getString(), 0xFF4CAF50));
         modeRow.child(modeChip("@", Text.translatable("gui.palette.mode.panel").getString(), 0xFF4A9EFF));
@@ -130,28 +131,37 @@ public final class BuildPaliCommandPaletteModal {
 
         card.child(BPUI.separator(0xFF333338));
 
-        // 3. 퀵 네비게이터 액션 행 (4개 버튼과 3개 갭 12px 고려한 fill 비율 변수 동적 갱신)
-        int btnFillPercent = AdaptiveContainer.fillColumnsPercent(innerW, 4, 4);
-
-        FlowLayout panelRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        panelRow.gap(4);
-        panelRow.child(w(quickAction("jump:ai", Text.translatable("gui.palette.action.ai").getString(), btnFillPercent)));
-        panelRow.child(w(quickAction("jump:terrain", Text.translatable("gui.palette.action.terrain").getString(), btnFillPercent)));
-        panelRow.child(w(quickAction("jump:io", Text.translatable("gui.palette.action.io").getString(), btnFillPercent)));
-        panelRow.child(w(quickAction("jump:shape", Text.translatable("gui.palette.action.shape").getString(), btnFillPercent)));
-        card.child(panelRow);
-
-        // 4. 퀵 네비게이터 액션 행 2 (도구 및 기타)
-        FlowLayout toolRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        toolRow.gap(4);
-        toolRow.child(w(quickAction("jump:brush", Text.translatable("gui.palette.action.brush").getString(), btnFillPercent)));
-        toolRow.child(w(quickAction("jump:nbt", Text.translatable("gui.palette.action.nbt").getString(), btnFillPercent)));
-        toolRow.child(w(quickAction("jump:settings", Text.translatable("gui.palette.action.settings").getString(), btnFillPercent)));
-        toolRow.child(w(quickAction("tool:sculpt", Text.translatable("gui.palette.action.sculpt").getString(), btnFillPercent)));
-        card.child(toolRow);
+        // 3-4. 퀵 네비게이터 버튼 — 4열이 기본이지만, 가장 긴 이름("3D Shape Generator" 약 100px)이 버튼에 들어가지
+        //     않으면 2열, 1열로 줄인다. 버튼 글자는 가운데 정렬이라 넘치면 양끝이 잘렸다(작은 화면에서 4열 = 56~88px).
+        String[][] actions = {
+            {"jump:ai", "gui.palette.action.ai"}, {"jump:terrain", "gui.palette.action.terrain"},
+            {"jump:io", "gui.palette.action.io"}, {"jump:shape", "gui.palette.action.shape"},
+            {"jump:brush", "gui.palette.action.brush"}, {"jump:nbt", "gui.palette.action.nbt"},
+            {"jump:settings", "gui.palette.action.settings"}, {"tool:sculpt", "gui.palette.action.sculpt"}};
+        int cols = quickActionColumns(innerW, actions);
+        int btnFillPercent = AdaptiveContainer.fillColumnsPercent(innerW, cols, 4);
+        FlowLayout row = null;
+        for (int i = 0; i < actions.length; i++) {
+            if (i % cols == 0) {
+                row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+                row.gap(4);
+                card.child(row);
+            }
+            row.child(w(quickAction(actions[i][0], Text.translatable(actions[i][1]).getString(), btnFillPercent)));
+        }
 
         overlay.child(card);
         return overlay;
+    }
+
+    /** 4, 2 or 1: the most columns in which every quick-action name fits its button (text plus 10px of padding). */
+    static int quickActionColumns(int innerW, String[][] actions) {
+        var font = net.minecraft.client.MinecraftClient.getInstance().textRenderer;
+        int longest = 0;
+        for (String[] a : actions) longest = Math.max(longest, font.getWidth(Text.translatable(a[1])) + 10);
+        int cols = 4;
+        while (cols > 1 && (innerW - (cols - 1) * 4) / cols < longest) cols /= 2;
+        return cols;
     }
 
     private LabelComponent modeChip(String prefix, String label, int color) {

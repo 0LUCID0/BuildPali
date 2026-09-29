@@ -629,6 +629,7 @@ public final class EditorInteractionTestHarness {
         "tools.sculpt_mode",
         "settings.survives_resize",
         "ui.modals_follow_resize",
+        "ui.palette_fits_small_screen",
         "viewport.cursor_ray_on_cursor",
         "util.pregen",
         "jobs.monitor_live",
