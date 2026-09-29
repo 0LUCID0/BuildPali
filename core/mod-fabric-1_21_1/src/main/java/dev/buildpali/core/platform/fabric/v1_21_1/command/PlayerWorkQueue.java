@@ -86,6 +86,7 @@ public class PlayerWorkQueue {
             if (!released.compareAndSet(false, true)) return;
             running.remove(this);
             RUNNING_ALL.remove(this);
+            JobEta.finished(this);
             // biomes the job's $biome patterns noted are painted now, as their own undo step
             PatternBiomes.jobEnded(playerId);
             finishJob();

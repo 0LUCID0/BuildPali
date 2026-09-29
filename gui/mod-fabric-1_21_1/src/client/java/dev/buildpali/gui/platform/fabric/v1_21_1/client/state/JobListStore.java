@@ -13,10 +13,16 @@ import java.util.List;
  */
 public final class JobListStore {
 
-    /** A running job: its number (what /bp sys job pause takes), progress and speed. */
-    public record Job(int number, String name, int percent, int completed, int total, boolean paused, long blocksPerSecond) {}
+    /** A running job: its number (what /bp sys job pause takes), progress, speed and ms left (-1: not known). */
+    public record Job(int number, String name, int percent, int completed, int total, boolean paused, long blocksPerSecond,
+                      long leftMs) {}
+
+    /** A job not started yet: ms until it should start and be done, from when the server answered (-1: not known). */
+    public record Queued(String name, long startsInMs, long finishesInMs) {}
 
     private static List<Job> jobs = Collections.emptyList();
+    private static List<Queued> queued = Collections.emptyList();
+    private static long answeredAt = 0;
     private static int waiting = 0;
     private static int msptHundredths = -1;
     private static long version = 0;
@@ -24,8 +30,15 @@ public final class JobListStore {
 
     private JobListStore() {}
 
-    /** Rows "number\tname\tpercent\tcompleted\ttotal\tpaused\tblocks/s". */
     public static synchronized void set(List<String> rows, int waitingJobs, int mspt) {
+        set(rows, waitingJobs, mspt, null);
+    }
+
+    /**
+     * Rows "number\tname\tpercent\tcompleted\ttotal\tpaused\tblocks/s[\tms left]" and the waiting jobs as
+     * "name\tms to start\tms to done".
+     */
+    public static synchronized void set(List<String> rows, int waitingJobs, int mspt, List<String> waitingRows) {
         List<Job> out = new ArrayList<>();
         if (rows != null) {
             for (String row : rows) {
@@ -33,13 +46,28 @@ public final class JobListStore {
                 if (f.length < 7) continue;
                 try {
                     out.add(new Job(Integer.parseInt(f[0]), f[1], Integer.parseInt(f[2]), Integer.parseInt(f[3]),
-                        Integer.parseInt(f[4]), Boolean.parseBoolean(f[5]), Long.parseLong(f[6])));
+                        Integer.parseInt(f[4]), Boolean.parseBoolean(f[5]), Long.parseLong(f[6]),
+                        f.length > 7 ? Long.parseLong(f[7]) : -1));
                 } catch (NumberFormatException ignored) {
                     // a row this client can't read is left out
                 }
             }
         }
         jobs = Collections.unmodifiableList(out);
+        List<Queued> q = new ArrayList<>();
+        if (waitingRows != null) {
+            for (String row : waitingRows) {
+                String[] f = row == null ? new String[0] : row.split("\t", -1);
+                if (f.length < 3) continue;
+                try {
+                    q.add(new Queued(f[0], Long.parseLong(f[1]), Long.parseLong(f[2])));
+                } catch (NumberFormatException ignored) {
+                    // left out, like a running row
+                }
+            }
+        }
+        queued = Collections.unmodifiableList(q);
+        answeredAt = System.currentTimeMillis();
         waiting = Math.max(0, waitingJobs);
         msptHundredths = mspt;
         version++;
@@ -47,6 +75,16 @@ public final class JobListStore {
 
     public static synchronized List<Job> jobs() {
         return jobs;
+    }
+
+    /** The waiting jobs in the order they should start, with their times. */
+    public static synchronized List<Queued> queued() {
+        return queued;
+    }
+
+    /** When the server's last answer came, for turning its "ms from now" into clock times. */
+    public static synchronized long answeredAt() {
+        return answeredAt;
     }
 
     /** Jobs queued behind the running ones. */

@@ -238,7 +238,8 @@ public final class BuildPaliJobMonitorModal {
         jobListContainer.clearChildren();
 
         List<JobListStore.Job> jobs = JobListStore.jobs();
-        if (jobs.isEmpty()) {
+        List<JobListStore.Queued> queued = JobListStore.queued();
+        if (jobs.isEmpty() && queued.isEmpty()) {
             LabelComponent empty = Components.label(Text.translatable("gui.job_monitor.empty_jobs"));
             empty.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             empty.margins(Insets.of(12));
@@ -312,12 +313,44 @@ public final class BuildPaliJobMonitorModal {
             barWrapper.child(barFill);
             card.child(barWrapper);
 
-            LabelComponent countLbl = Components.label(GuiText.tr("gui.job_monitor.progress", job.completed(), job.total(), job.percent()));
+            var count = GuiText.tr("gui.job_monitor.progress", job.completed(), job.total(), job.percent());
+            if (job.leftMs() >= 0) {
+                count.append("  ").append(GuiText.tr("gui.job_monitor.eta_left", duration(job.leftMs()), clock(job.leftMs())));
+            }
+            LabelComponent countLbl = Components.label(count);
             countLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             card.child(w(countLbl));
 
             jobListContainer.child(card);
         }
+
+        // the jobs still waiting, in the order they should start: when, and when they should be done
+        for (JobListStore.Queued q : queued) {
+            Text line = q.finishesInMs() >= 0
+                ? GuiText.tr("gui.job_monitor.queued", q.name(), duration(q.startsInMs()), clock(q.finishesInMs()))
+                : q.startsInMs() >= 0
+                    ? GuiText.tr("gui.job_monitor.queued_start_only", q.name(), duration(q.startsInMs()))
+                    : GuiText.tr("gui.job_monitor.queued_unknown", q.name());
+            LabelComponent lbl = Components.label(line);
+            lbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+            lbl.margins(Insets.of(2, 2, 6, 6));
+            jobListContainer.child(w(lbl));
+        }
+    }
+
+    /** "12s", "3m 5s", "1h 2m". */
+    private static Text duration(long ms) {
+        long s = Math.max(1, (ms + 999) / 1000);
+        if (s < 60) return GuiText.tr("gui.job_monitor.seconds", s);
+        long m = s / 60;
+        if (m < 60) return GuiText.tr("gui.job_monitor.minutes", m, s % 60);
+        return GuiText.tr("gui.job_monitor.hours", m / 60, m % 60);
+    }
+
+    /** The clock time {@code ms} after the server's answer, "14:03:22". */
+    private static String clock(long ms) {
+        return java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(JobListStore.answeredAt() + ms),
+            java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss"));
     }
 
     private void showStatus(String msg, int colorRgb) {

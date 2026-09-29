@@ -8,6 +8,7 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.JobEta;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 
 /**
@@ -100,11 +101,33 @@ public final class JobControlCommands {
         }
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.status.header",
             "running", String.valueOf(jobs.size()), "waiting", String.valueOf(waiting)), false);
+        var plan = JobEta.forPlayer(player.getUuidAsString());
+        boolean first = true;
         for (var j : jobs) {
+            String eta = first && !j.paused() && plan.runningLeftMs() != JobEta.UNKNOWN
+                ? BuildPaliCoreFabricMod.getLocalizedString("job.eta.left", "time", JobEta.duration(plan.runningLeftMs()),
+                    "clock", JobEta.clock(plan.runningLeftMs()))
+                : "";
+            first = false;
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(j.paused() ? "job.status.entry.paused" : "job.status.entry",
                 "number", numbered ? j.number() + ". " : "", "job", j.name(),
                 "percent", String.valueOf((int) j.progress()),
-                "completed", String.valueOf(j.completed()), "total", String.valueOf(j.total())), false);
+                "completed", String.valueOf(j.completed()), "total", String.valueOf(j.total()), "eta", eta), false);
+        }
+        // the waiting ones: when each should start and be done (see JobEta for how)
+        int position = 0;
+        for (var q : plan.queued()) {
+            String pos = String.valueOf(++position);
+            if (q.finishesInMs() == JobEta.UNKNOWN) {
+                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(
+                    q.startsInMs() == JobEta.UNKNOWN ? "job.status.waiting.unknown" : "job.status.waiting.start_only",
+                    "position", pos, "job", q.label(),
+                    "start", q.startsInMs() == JobEta.UNKNOWN ? "" : JobEta.duration(q.startsInMs())), false);
+            } else {
+                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.status.waiting", "position", pos,
+                    "job", q.label(), "start", JobEta.duration(q.startsInMs()),
+                    "clock", JobEta.clock(q.finishesInMs())), false);
+            }
         }
         return 1;
     }

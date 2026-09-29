@@ -178,8 +178,8 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                     try {
                         Class<?> storeClass = Class.forName(
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore");
-                        storeClass.getMethod("set", java.util.List.class, int.class, int.class)
-                            .invoke(null, payload.rows(), payload.waiting(), payload.msptHundredths());
+                        storeClass.getMethod("set", java.util.List.class, int.class, int.class, java.util.List.class)
+                            .invoke(null, payload.rows(), payload.waiting(), payload.msptHundredths(), payload.queued());
                     } catch (Exception ignored) {}
                 }
             );

@@ -48,6 +48,8 @@ final class UtilCases {
     static String jobsSeen = "";
     static int jobsWait;
     static boolean jobsModalShowsResume = false;
+    static String jobsQueuedSeen = "";
+    static boolean jobsQueuedIssued = false;
     static long rulesVersionAtAct = 0;
     /** world.block_rules: each World-panel lever's label key and the side it is flipped to. */
     static final String[][] RULE_LEVERS = {
@@ -834,6 +836,7 @@ final class UtilCases {
                 jobsSeen = "";
                 jobsWait = 0;
                 jobsModalShowsResume = false;
+                jobsQueuedIssued = false;
                 runCommand("util fast off");   // vanilla placement: the job lasts over a second
             },
             () -> {
@@ -847,16 +850,32 @@ final class UtilCases {
                 JobListStore.request();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openJobMonitorModal();
             },
-            // the job is running: pause it as soon as the server lists it
+            // the job is running: pause it as soon as the server lists it; then a second set behind it (inside the
+            // first box, so it changes nothing), which the list shows waiting, with when it should start and end
             () -> {
                 JobListStore.requestIfStale(50);
                 var listed = JobListStore.jobs();
                 if (listed.isEmpty()) return ++jobsWait > 300;   // it never started, or it is already over
-                if (listed.get(0).paused()) return true;
-                runCommand("sys job pause all");   // until the list itself says it stopped
-                return ++jobsWait > 300;
+                if (!listed.get(0).paused()) {
+                    runCommand("sys job pause all");   // until the list itself says it stopped
+                    return ++jobsWait > 300;
+                }
+                if (!jobsQueuedIssued) {
+                    jobsQueuedIssued = true;
+                    BlockPos r = regionMin(193);
+                    int yLo = r.getY() + 14;
+                    GuiEditorPackets.selectPos(1, new BlockPos(r.getX(), yLo, r.getZ()));
+                    GuiEditorPackets.selectPos(2, new BlockPos(r.getX() + 9, yLo + 9, r.getZ() + 9));
+                    GuiEditorPackets.op("set", "stone");
+                }
+                return !JobListStore.queued().isEmpty() || ++jobsWait > 390;
             },
             () -> {
+                var queued = JobListStore.queued();
+                var q = queued.isEmpty() ? null : queued.get(0);
+                jobsQueuedSeen = q == null ? "no waiting job listed"
+                    : queued.size() + " waiting, " + q.name() + " starts in " + q.startsInMs() + " ms, done in "
+                        + q.finishesInMs() + " ms";
                 var jobs = JobListStore.jobs();
                 double tps = JobListStore.tps();
                 var job = jobs.isEmpty() ? null : jobs.get(0);
@@ -870,11 +889,12 @@ final class UtilCases {
                 else if (job != null) SystemCommandHelper.sendJobResumeCommand(String.valueOf(job.number()));
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().closeJobMonitorModal();
                 runCommand("util fast on");
-                boolean ok = job != null && job.paused() && job.total() > 100_000 && tps > 0 && jobsModalShowsResume;
+                boolean ok = job != null && job.paused() && job.total() > 100_000 && tps > 0 && jobsModalShowsResume
+                    && jobsQueuedSeen.startsWith("1 waiting, set starts in ") && !jobsQueuedSeen.contains("in -1 ms");
                 return (ok ? "PASS the monitor listed the server's job (" : "FAIL listed ") + jobsSeen
                     + ", TPS " + String.format(java.util.Locale.ROOT, "%.1f", tps)
                     + (jobsModalShowsResume ? ", with its Resume button" : ", no Resume button in the modal")
-                    + (ok ? "); resumed from that button" : "");
-            }, 1));
+                    + "; " + jobsQueuedSeen + (ok ? "); resumed from that button" : "");
+            }, 2));   // the second set is its own undo step
     }
 }

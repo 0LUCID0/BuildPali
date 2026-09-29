@@ -255,8 +255,9 @@ public final class SelectionCustomPayloads {
     }
 
     // ── Jobs ────────────────────────────────────────────────────────────────
-    // The job monitor's rows, "number<TAB>name<TAB>percent<TAB>completed<TAB>total<TAB>paused<TAB>blocks/s",
-    // the jobs still waiting, and the server's average tick in hundredths of a millisecond.
+    // The job monitor's rows, "number<TAB>name<TAB>percent<TAB>completed<TAB>total<TAB>paused<TAB>blocks/s<TAB>ms left"
+    // (-1: not known), the jobs still waiting, the server's average tick in hundredths of a millisecond, and the
+    // waiting jobs as "name<TAB>ms until it starts<TAB>ms until it's done" (-1: not known).
 
     public static final CustomPayload.Id<JobsPayload> JOBS_ID =
         new CustomPayload.Id<>(Identifier.of("buildpali", "jobs"));
@@ -272,20 +273,30 @@ public final class SelectionCustomPayloads {
                 for (int i = 0; i < n; i++) buf.writeString(rows.get(i) == null ? "" : rows.get(i), 256);
                 buf.writeInt(payload.waiting());
                 buf.writeInt(payload.msptHundredths());
+                java.util.List<String> queued = payload.queued() == null ? java.util.List.of() : payload.queued();
+                int m = Math.min(queued.size(), MAX_JOBS);
+                buf.writeInt(m);
+                for (int i = 0; i < m; i++) buf.writeString(queued.get(i) == null ? "" : queued.get(i), 256);
             },
             buf -> {
                 try {
                     int n = Math.max(0, Math.min(MAX_JOBS, buf.readInt()));
                     java.util.List<String> rows = new java.util.ArrayList<>(n);
                     for (int i = 0; i < n; i++) rows.add(buf.readString(256));
-                    return new JobsPayload(rows, buf.readInt(), buf.readInt());
+                    int waiting = buf.readInt();
+                    int mspt = buf.readInt();
+                    int m = Math.max(0, Math.min(MAX_JOBS, buf.readInt()));
+                    java.util.List<String> queued = new java.util.ArrayList<>(m);
+                    for (int i = 0; i < m; i++) queued.add(buf.readString(256));
+                    return new JobsPayload(rows, waiting, mspt, queued);
                 } catch (Throwable t) {
-                    return new JobsPayload(java.util.List.of(), 0, 0);
+                    return new JobsPayload(java.util.List.of(), 0, 0, java.util.List.of());
                 }
             }
         );
 
-    public record JobsPayload(java.util.List<String> rows, int waiting, int msptHundredths) implements CustomPayload {
+    public record JobsPayload(java.util.List<String> rows, int waiting, int msptHundredths,
+                              java.util.List<String> queued) implements CustomPayload {
         @Override public Id<? extends CustomPayload> getId() { return JOBS_ID; }
     }
 

@@ -304,18 +304,28 @@ final class EditorOpActionDispatcher {
     private static void sendJobs(ServerPlayerEntity player) {
         var queue = dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.getOrCreate(player.getUuidAsString());
         java.util.List<String> rows = new java.util.ArrayList<>();
+        var plan = dev.buildpali.core.platform.fabric.v1_21_1.command.JobEta.forPlayer(player.getUuidAsString());
+        boolean first = true;
         for (var j : queue.jobs()) {
             double seconds = Math.max(0.001, j.elapsedMs() / 1000.0);
             String name = j.name() == null ? "" : j.name().replace('\t', ' ');
             if (name.length() > 160) name = name.substring(0, 160);
+            long left = first && !j.paused() ? plan.runningLeftMs() : -1;
+            first = false;
             rows.add(j.number() + "\t" + name + "\t" + (int) Math.round(j.progress()) + "\t" + j.completed()
-                + "\t" + j.total() + "\t" + j.paused() + "\t" + Math.round(j.completed() / seconds));
+                + "\t" + j.total() + "\t" + j.paused() + "\t" + Math.round(j.completed() / seconds) + "\t" + left);
+        }
+        java.util.List<String> queued = new java.util.ArrayList<>();
+        for (var q : plan.queued()) {
+            String label = q.label() == null ? "" : q.label().replace('\t', ' ');
+            if (label.length() > 160) label = label.substring(0, 160);
+            queued.add(label + "\t" + q.startsInMs() + "\t" + q.finishesInMs());
         }
         var server = player.getServer();
         int mspt = server == null ? 0 : Math.round(server.getAverageTickTime() * 100f);
         try {
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
-                new SelectionCustomPayloads.JobsPayload(rows, queue.getQueuedCount(), mspt));
+                new SelectionCustomPayloads.JobsPayload(rows, queue.getQueuedCount(), mspt, queued));
         } catch (Exception e) {
             LOGGER.log(Level.WARNING, "job list send failed", e);
         }
