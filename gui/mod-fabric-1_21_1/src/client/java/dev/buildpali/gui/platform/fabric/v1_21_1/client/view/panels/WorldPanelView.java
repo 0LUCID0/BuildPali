@@ -33,16 +33,19 @@ public class WorldPanelView {
         content.child(infoLabel(Text.translatable("gui.panel.world.time").getString()));
         // the dial: noon at the top, midnight at the bottom, sunrise and sunset on the sides (marks to click); wind
         // the handle, or type the hour, minute or ticks in the middle (arrows step them); the weather in its corner
+        // under the ring: the time flows / the weather changes (game rules, as the levers below)
         var dial = TimeDial.panel(TIME_DIAL_ID, ticks -> GuiEditorPackets.world("time", String.valueOf(ticks)),
-            weather -> GuiEditorPackets.world("weather", weather));
+            weather -> GuiEditorPackets.world("weather", weather), WorldRuleStore::on, (rule, on) -> {
+                WorldRuleStore.assume(rule, String.valueOf(on));
+                GuiEditorPackets.world("rule", rule + "=" + on);
+            });
         content.child(dial);
         // One lever per game rule, showing where the rule stands (the server says on request and
         // after every change); on = the rule's true. Growth is random ticks: on = speed 3.
         GuiEditorPackets.world("rules", "");
         content.child(infoLabel(Text.translatable("gui.panel.world.freeze").getString()));
+        // (the time's and the weather's own changes: the switches under the dial)
         String[][] rules = {
-            {"doDaylightCycle", "gui.panel.world.rule.sun"},
-            {"doWeatherCycle", "gui.panel.world.rule.weather"},
             {"doFireTick", "gui.panel.world.rule.fire"},
             {"doMobSpawning", "gui.panel.world.rule.mobs"},
             {"randomTickSpeed", "gui.panel.world.rule.ticks"},

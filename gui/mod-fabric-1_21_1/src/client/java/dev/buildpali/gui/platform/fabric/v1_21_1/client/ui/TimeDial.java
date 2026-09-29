@@ -33,6 +33,9 @@ import java.util.function.LongConsumer;
  * thunder down the side): one click sets it, and the one lit is the weather now. The ring's sky follows the world's
  * weather as the game's sky does: greyer and darker as rain and then thunder come in, and white for a lightning flash.
  * <p>
+ * Under the ring on the left, two switches: the time flows (doDaylightCycle) and the weather changes by itself
+ * (doWeatherCycle); lit when on, dimmed when off, and the day line says when the time is stopped.
+ * <p>
  * Under the ring on the right, always shown: the world's game time (/time query gametime), the ticks it has run since
  * it was made, and that as hours and minutes. /time set doesn't touch it, so it's shown, not edited. It has its own
  * strip below the ring (in the square's corner it covered the ring from 4 to 5 o'clock).
@@ -64,6 +67,10 @@ public final class TimeDial extends BaseComponent {
         "gui.panel.world.thunder"};
     private static final int ICON = 11;
 
+    /** The switches under the ring, left: the game rule each flips and its name in the panel's lang file. */
+    private static final String[] FLOW = {"doDaylightCycle", "doWeatherCycle"};
+    private static final String[] FLOW_KEYS = {"gui.panel.world.rule.sun", "gui.panel.world.rule.weather"};
+
     private static final int NIGHT = 0x0E1433, SKY_DAY = 0x6FA8FF, DUSK = 0xFF8A3D;
     private static final int[] SKY = new int[STEPS];
 
@@ -83,6 +90,8 @@ public final class TimeDial extends BaseComponent {
 
     private final LongConsumer onSet;
     private final java.util.function.Consumer<String> onWeather;
+    private final java.util.function.Function<String, Boolean> ruleOn;
+    private final java.util.function.BiConsumer<String, Boolean> setRule;
     private int pendingWeather = -1;
     private long pendingWeatherSince;
     private TextBoxComponent hourField, minuteField, tickField;
@@ -98,11 +107,15 @@ public final class TimeDial extends BaseComponent {
 
     /**
      * {@code onSet} gets the chosen time: the world's whole time in ticks (0 = the first sunrise); {@code onWeather}
-     * "clear", "rain" or "thunder".
+     * "clear", "rain" or "thunder"; {@code ruleOn} says where a game rule stands (null: not known yet) and
+     * {@code setRule} sets one, for the switches under the ring.
      */
-    public TimeDial(LongConsumer onSet, java.util.function.Consumer<String> onWeather) {
+    public TimeDial(LongConsumer onSet, java.util.function.Consumer<String> onWeather,
+                    java.util.function.Function<String, Boolean> ruleOn, java.util.function.BiConsumer<String, Boolean> setRule) {
         this.onSet = onSet;
         this.onWeather = onWeather;
+        this.ruleOn = ruleOn;
+        this.setRule = setRule;
         this.sizing(Sizing.fill(100), Sizing.fixed(SIZE + GAME_H));
     }
 
@@ -110,8 +123,10 @@ public final class TimeDial extends BaseComponent {
      * The dial with its three boxes over the middle. The dial has id {@code id}, the boxes {@code id + "-hour"},
      * {@code id + "-minute"} and {@code id + "-ticks"}.
      */
-    public static FlowLayout panel(String id, LongConsumer onSet, java.util.function.Consumer<String> onWeather) {
-        TimeDial dial = new TimeDial(onSet, onWeather);
+    public static FlowLayout panel(String id, LongConsumer onSet, java.util.function.Consumer<String> onWeather,
+                                   java.util.function.Function<String, Boolean> ruleOn,
+                                   java.util.function.BiConsumer<String, Boolean> setRule) {
+        TimeDial dial = new TimeDial(onSet, onWeather, ruleOn, setRule);
         dial.id(id);
         var font = MinecraftClient.getInstance().textRenderer;
         int two = font.getWidth("00") + 3;
@@ -371,6 +386,30 @@ public final class TimeDial extends BaseComponent {
         };
     }
 
+    /**
+     * The middle of switch {@code i} (relative to the component): side by side under the ring on the left, level with
+     * the game time on the right; mirrors the weather's corner.
+     */
+    public int[] flowPoint(int i) {
+        int left = Math.max(1, width / 2 - SIZE / 2 - 6);
+        return new int[]{left + ICON / 2 + i * (ICON + 3), SIZE + 5};
+    }
+
+    /** The switch at a point relative to the component, or -1. */
+    private int flowAt(double mx, double my) {
+        for (int i = 0; i < FLOW.length; i++) {
+            int[] p = flowPoint(i);
+            if (Math.abs(mx - p[0]) <= ICON / 2.0 + 1 && Math.abs(my - p[1]) <= ICON / 2.0 + 1) return i;
+        }
+        return -1;
+    }
+
+    /** Whether switch {@code i}'s rule is on; unknown counts as the game's default (on). */
+    public boolean flowOn(int i) {
+        Boolean on = ruleOn == null ? null : ruleOn.apply(FLOW[i]);
+        return on == null || on;
+    }
+
     /** The weather icon at a point relative to the component, or -1. */
     private int weatherAt(double mx, double my) {
         for (int i = 0; i < WEATHER.length; i++) {
@@ -401,6 +440,11 @@ public final class TimeDial extends BaseComponent {
     public boolean onMouseDown(double mouseX, double mouseY, int button) {
         super.onMouseDown(mouseX, mouseY, button);
         if (button != 0) return false;
+        int flow = flowAt(mouseX, mouseY);
+        if (flow >= 0) {
+            if (setRule != null) setRule.accept(FLOW[flow], !flowOn(flow));
+            return true;
+        }
         int weather = weatherAt(mouseX, mouseY);
         if (weather >= 0) {
             pendingWeather = weather;
@@ -536,6 +580,16 @@ public final class TimeDial extends BaseComponent {
             weatherIcon(ctx, i, wx, wy, i == now, over);
         }
 
+        // the switches, under the ring on the left
+        int flowHovered = -1;
+        for (int i = 0; i < FLOW.length; i++) {
+            int[] p = flowPoint(i);
+            int fx = x + p[0], fy = y + p[1];
+            boolean over = Math.abs(mouseX - fx) <= ICON / 2 + 1 && Math.abs(mouseY - fy) <= ICON / 2 + 1;
+            if (over) flowHovered = i;
+            flowIcon(ctx, i, fx, fy, flowOn(i), over);
+        }
+
         // the game time, under the ring on the right (three-quarter size, right-aligned to the panel's edge)
         String[] game = gameTimeLines();
         boolean gameHovered = false;
@@ -580,12 +634,15 @@ public final class TimeDial extends BaseComponent {
         int mdx = mouseX - cx, mdy = mouseY - cy;
         int md2 = mdx * mdx + mdy * mdy;
         boolean onRing = !dragging && md2 >= ri2 && md2 <= r2;
-        String below = gameHovered ? Text.translatable("gui.panel.world.dial.gametime.tip").getString()
+        String below = flowHovered >= 0 ? Text.translatable(FLOW_KEYS[flowHovered]).getString() + " · "
+                + Text.translatable(flowOn(flowHovered) ? "gui.panel.world.dial.on" : "gui.panel.world.dial.off").getString()
+            : gameHovered ? Text.translatable("gui.panel.world.dial.gametime.tip").getString()
             : weatherHovered >= 0 ? Text.translatable(WEATHER_KEYS[weatherHovered]).getString()
             : hovered >= 0 ? Text.translatable(MARK_KEYS[hovered]).getString() + " " + clock(MARKS[hovered])
             : onRing ? Text.translatable("gui.panel.world.dial.hint").getString()
-            : GuiText.tr("gui.panel.world.dial.day", Math.floorDiv(t, DAY)).getString();
-        boolean named = hovered >= 0 || weatherHovered >= 0 || onRing || gameHovered;
+            : GuiText.tr("gui.panel.world.dial.day", Math.floorDiv(t, DAY)).getString()
+                + (flowOn(0) ? "" : " · " + Text.translatable("gui.panel.world.dial.stopped").getString());
+        boolean named = hovered >= 0 || weatherHovered >= 0 || onRing || gameHovered || flowHovered >= 0;
         ctx.drawText(font, below, cx - font.getWidth(below) / 2, cy + DAY_LINE_Y, named ? 0xFFFFFFFF : 0xFF8A8A9A, false);
     }
 
@@ -616,6 +673,36 @@ public final class TimeDial extends BaseComponent {
             }
         }
         if (dim != 0) ctx.fill(wx - h - 1, wy - h - 1, wx + h + 2, wy + h + 2, dim);
+    }
+
+    /**
+     * Switch {@code i} centred at ({@code wx}, {@code wy}) on a plate, as the weather icons are: lit with a yellow
+     * underline when its rule is on, dimmed when off (as the weather icons that aren't the weather now). The time's
+     * is a clock, the weather's a cloud with a turning arrow.
+     */
+    private static void flowIcon(OwoUIDrawContext ctx, int i, int wx, int wy, boolean on, boolean over) {
+        int h = ICON / 2;
+        ctx.fill(wx - h - 1, wy - h - 1, wx + h + 2, wy + h + 2, on ? 0xFF3A3A4A : over ? 0xFF2C2C38 : 0xFF1E1E26);
+        if (on) ctx.fill(wx - h - 1, wy + h + 1, wx + h + 2, wy + h + 2, 0xFFFFD84A);
+        if (i == 0) {   // a clock: a 9 px ring, hands at twelve and three
+            int c = 0xFFE8ECF5;
+            ctx.fill(wx - 2, wy - 4, wx + 3, wy - 3, c);
+            ctx.fill(wx - 2, wy + 4, wx + 3, wy + 5, c);
+            ctx.fill(wx - 4, wy - 2, wx - 3, wy + 3, c);
+            ctx.fill(wx + 4, wy - 2, wx + 5, wy + 3, c);
+            ctx.fill(wx - 3, wy - 3, wx - 2, wy - 2, c);
+            ctx.fill(wx + 3, wy - 3, wx + 4, wy - 2, c);
+            ctx.fill(wx - 3, wy + 3, wx - 2, wy + 4, c);
+            ctx.fill(wx + 3, wy + 3, wx + 4, wy + 4, c);
+            ctx.fill(wx, wy - 2, wx + 1, wy + 1, 0xFFFFD84A);
+            ctx.fill(wx, wy, wx + 3, wy + 1, 0xFFFFD84A);
+        } else {        // a cloud and an arrow turning under it
+            cloud(ctx, wx, wy - 2, 0xFFC8CCD6);
+            ctx.fill(wx - 3, wy + 3, wx + 3, wy + 4, 0xFF6FA8FF);
+            ctx.fill(wx + 2, wy + 2, wx + 3, wy + 5, 0xFF6FA8FF);
+            ctx.fill(wx - 4, wy + 2, wx - 3, wy + 3, 0xFF6FA8FF);
+        }
+        if (!on && !over) ctx.fill(wx - h - 1, wy - h - 1, wx + h + 2, wy + h + 2, 0x55000000);
     }
 
     private static void cloud(OwoUIDrawContext ctx, int cx, int cy, int color) {

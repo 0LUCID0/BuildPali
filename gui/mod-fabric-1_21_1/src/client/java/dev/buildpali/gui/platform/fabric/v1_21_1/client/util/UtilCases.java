@@ -132,6 +132,7 @@ final class UtilCases {
     /** world.properties_panel: the time before it, and whether it opened the right dock. */
     static long worldTimeBefore = 0L;
     static boolean worldCycleBefore = true;
+    static boolean worldWeatherCycleBefore = true;
     /** The server's time after the panel's noon, and what dragging the time dial did. */
     static long worldNoonSeen = -1L;
     static String worldDialSeen = "";
@@ -260,8 +261,11 @@ final class UtilCases {
             () -> {
                 worldTimeBefore = onServer(server -> server.getOverworld().getTimeOfDay(), 0L);
                 worldCycleBefore = onServer(server -> server.getOverworld().getGameRules().getBoolean(GameRules.DO_DAYLIGHT_CYCLE), true);
+                worldWeatherCycleBefore = onServer(server -> server.getOverworld().getGameRules().getBoolean(GameRules.DO_WEATHER_CYCLE), true);
                 GuiEditorPackets.world("time", "6000");
-                GuiEditorPackets.world("rule", "doDaylightCycle=false");
+                // both running, so the dial's switches (clicked in act) stop them
+                GuiEditorPackets.world("rule", "doDaylightCycle=true");
+                GuiEditorPackets.world("rule", "doWeatherCycle=true");
                 GuiEditorPackets.world("rule", "keepInventory=true");     // not on the list
                 GuiEditorPackets.world("time", "noon; op @a");             // not a tick count
                 // a saved view, so the panel has a two-button row to check ("▶ name" | delete); removed in verify
@@ -285,6 +289,9 @@ final class UtilCases {
                 }
                 worldDialSeen = windDial(dial, 3000, 12, 3000);
                 clickOn(dial, dial.weatherPoint(1));
+                // the switches under the ring: the time stops, the weather stops changing
+                clickOn(dial, dial.flowPoint(0));
+                clickOn(dial, dial.flowPoint(1));
                 // a lever: "show notes" flips when pressed (put back in verify). Pressed, not clicked at its place:
                 // it sits below the panel's fold, where the scroll area takes no clicks
                 worldNotesBefore = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.isVisible();
@@ -315,25 +322,29 @@ final class UtilCases {
                 boolean raining = onServer(server -> server.getOverworld().isRaining(), false);
                 boolean sunStopped = !onServer(server -> server.getOverworld().getGameRules()
                         .getBoolean(GameRules.DO_DAYLIGHT_CYCLE), true);
+                boolean weatherStopped = !onServer(server -> server.getOverworld().getGameRules()
+                        .getBoolean(GameRules.DO_WEATHER_CYCLE), true);
                 boolean keptOff = !onServer(server -> server.getOverworld().getGameRules()
                         .getBoolean(GameRules.KEEP_INVENTORY), true);
                 // put the world back - the sun as it was (the run keeps it stopped at noon), not always running
                 GuiEditorPackets.world("rule", "doDaylightCycle=" + worldCycleBefore);
+                GuiEditorPackets.world("rule", "doWeatherCycle=" + worldWeatherCycleBefore);
                 GuiEditorPackets.world("weather", "clear");
                 GuiEditorPackets.world("time", String.valueOf(worldTimeBefore));
                 if (worldSidebarOpened
                         && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     scr.toggleRightSidebarCollapse();
                 }
-                boolean noon = tod == 6000;
+                boolean noon = tod >= 6000 && tod <= 6100;   // the sun runs until the switch stops it (a few ticks)
                 boolean leverFlipped = worldLeverSeen.equals("notes lever " + worldNotesBefore + " -> " + !worldNotesBefore);
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.setVisible(worldNotesBefore);
-                return (noon && raining && sunStopped && keptOff && sideBySide && dialSet && leverFlipped)
-                    ? "PASS the world panel set noon, rain (its icon) and a stopped sun; keepInventory and a bad value were refused;"
+                return (noon && raining && sunStopped && weatherStopped && keptOff && sideBySide && dialSet && leverFlipped)
+                    ? "PASS the world panel set noon, rain (its icon), and stopped the sun and the weather (the dial's switches);"
+                        + " keepInventory and a bad value were refused;"
                         + " its two-button rows show both buttons; the time dial (" + worldDialSeen + ") set " + dialTod
                         + "; " + worldLeverSeen
                     : "FAIL timeOfDay=" + tod + " dial " + worldDialSeen + " -> " + dialTod + " " + worldLeverSeen
-                        + " raining=" + raining + " sunStopped=" + sunStopped
+                        + " raining=" + raining + " sunStopped=" + sunStopped + " weatherStopped=" + weatherStopped
                         + " keepInventoryStillOff=" + keptOff + " twoButtonRow=" + sideBySide
                         + " sunrise=" + describe(sunrise) + " noon=" + describe(noonBtn);
             }, 0));
@@ -381,7 +392,8 @@ final class UtilCases {
                     tickBoxBounds.add(c.x() + "," + c.y() + " " + c.width() + "x" + c.height());
                     tickBoxTexts.add(box.getText());
                 }
-                if (t == 57) UiCases.grabPixels("editor-test-dial.png");   // the dial at 0, for a look
+                if (t == 20) UiCases.grabPixels("editor-test-dial-running.png");   // the switches on, for a look
+                if (t == 57) UiCases.grabPixels("editor-test-dial.png");           // the dial at 0, stopped
                 return t >= 58;
             },
             () -> {
