@@ -1,13 +1,13 @@
 # BuildPali 명령어 완전 레퍼런스
 
-**최종 업데이트**: 2026-02-04  
-**상태**: docs 완전 통합 (모든 명령어 최신)
+**최종 업데이트**: 2026-09-30  
+**상태**: docs 완전 통합 (모든 명령어 최신 - object 및 ai 모듈 포함)
 
 ---
 
 ## 카테고리 구조
 - 모든 명령은 `/bp <category> <subcommand>` 형식으로 호출됩니다.
-- 주요 카테고리: `sel`, `edit`, `clip`, `shape`, `gen`, `tool` (브러시 포함), `schem`, `util`, `nav`, `history`, `sys` (작업, 매크로, 별칭 포함).
+- 주요 카테고리: `sel`, `edit`, `clip`, `shape`, `gen`, `tool` (브러시 포함), `object` (월드 객체화), `ai` (AI 어시스턴트/플래너), `schem`, `util`, `nav`, `history`, `sys` (작업, 매크로, 별칭 포함).
 - 모든 명령은 `/bp <category> ...` 구조를 따릅니다.
 
 ## 권한
@@ -83,66 +83,77 @@
 
 ---
 
-### 편집 명령 (Edit)
+### 편집 명령 (Edit - /bp edit)
 
-#### 기본 채우기 / 교체
+선택 영역(Selection)을 대상으로 블록을 채우고, 교체하고, 이동/변형합니다.  
+> 💡 **좌표 인라인 오버라이드 지원:**  
+> `set`, `replace`, `walls`, `faces`, `outline`, `center`, `line` 명령은 선택 영역 대신 명령어 끝에 `[x1 y1 z1 x2 y2 z2]` 6개 좌표를 직접 붙여 즉석 실행할 수 있습니다. (커맨드 블록 및 매크로 최적화)
+
+#### 1. 기본 채우기 / 교체
 ```bash
-/bp edit set <패턴>                   # 선택 영역 전체 채우기
-/bp edit replace <대상> <교체>        # 특정 블록 교체
-/bp edit overlay <패턴>               # 표면 위에 패턴 덮기
-/bp edit naturalize                   # 상단=잔디, 하단=흙 자동 자연화
+/bp edit set <패턴> [x1 y1 z1 x2 y2 z2]           # 영역 전체 채우기
+/bp edit replace <대상> <교체> [x1 y1 z1 x2 y2 z2] # 특정 블록을 교체 (대상 생략 시 공기 제외 전체 교체)
+/bp edit overlay <패턴>                           # 노출된 표면 바로 위에 패턴 한 겹 덮기
+/bp edit naturalize                              # 상단 1칸=잔디, 하단 3칸=흙, 그 밑=돌로 자동 자연화
+/bp edit lay <패턴>                               # 영역 내 각 수직 기둥의 최상단 블록을 패턴으로 치환
+/bp edit air                                     # 선택 영역을 즉시 공기로 채우기 (//air)
 ```
 
-#### 구조 윤곽
+#### 2. 구조 윤곽 및 중공
 ```bash
-/bp edit walls <패턴>                 # 4면 수직 벽
-/bp edit faces <패턴>                 # 6면 모두
-/bp edit outline <패턴>               # 12개 모서리 선
-/bp edit center <패턴>                # 중심 블록
-/bp edit line <패턴>                  # pos1→pos2 직선
-/bp edit hollow [두께]                 # 내부 비우기 (기본 두께=1)
+/bp edit walls <패턴> [x1 y1 z1 x2 y2 z2]         # 4면 수직 벽면만 채우기
+/bp edit faces <패턴> [x1 y1 z1 x2 y2 z2]         # 상하/좌우/앞뒤 6면 모두 감싸기
+/bp edit outline <패턴> [x1 y1 z1 x2 y2 z2]       # 바운딩 박스의 12개 모서리 골조만 생성
+/bp edit center <패턴> [x1 y1 z1 x2 y2 z2]        # 선택 영역의 기하학적 중심점 블록 배치
+/bp edit line <패턴> [x1 y1 z1 x2 y2 z2]          # pos1에서 pos2로 이어지는 직선(Bresenham) 긋기
+/bp edit hollow [두께]                            # 속 비우기 (두께: 1~10, 기본값: 1)
 ```
 
-#### 자연 효과
+#### 3. 이동, 복제, 돌출 (Move / Stack / Clone / Extrude)
 ```bash
-/bp edit green                        # 표면 흙→잔디로 변환
-/bp edit snow                         # 표면 위에 눈 배치
-/bp edit thaw                         # 선택 영역 내 눈/얼음 제거
-/bp edit flora [밀도]                  # 식생 배치 (밀도 1~100, 기본=10)
-/bp edit smooth [횟수]                 # 지형 평탄화 (기본=1)
-/bp edit light                        # 조명 업데이트 마크
+/bp edit move <거리> [방향] [-s]                 # 블록 이동 (거리: 1~1000, 기본 방향: me)
+/bp edit stack <횟수> [방향] [-s]                # 연속 반복 적재 (횟수: 1~100, 기본 방향: me)
+/bp edit clone <거리> [방향] [-s]                # 원본 유지한 채 지정 오프셋에 복제본 생성
+/bp edit extrude <거리> <방향>                   # 면 돌출/함몰 (거리: -64~64, 방향: north/south/east/west/up/down)
+
+# 방향 인수: north, south, east, west, up, down, me (플레이어 시선)
+# -s 플래그: 실행 후 선택 영역(Selection)도 함께 이동
 ```
 
-#### 이동 / 스택
+#### 4. 회전 및 반전 (In-place Transform)
 ```bash
-/bp edit move <거리> [방향] [-s]      # 선택 영역 블록 이동
-/bp edit stack <횟수> [방향] [-s]     # 선택 영역 N번 반복 적재
-
-# 방향: north, south, east, west, up, down, me(플레이어 시선)
-# -s 플래그: 작업 후 선택 영역도 함께 이동
-
-# 예시
-/bp edit move 10 north               # 북쪽으로 10블록 이동
-/bp edit stack 5 east                # 동쪽으로 5번 복사
-/bp edit stack 3 up -s               # 위로 3번 스택 + 선택 영역도 이동
+/bp edit rotate <각도>                           # 선택 영역 중심 기준 제자리 회전 (-270 ~ 270도)
+/bp edit flip <x|y|z>                            # 선택 영역 중심 기준 제자리 반전 (축 지정)
 ```
 
-#### 변형
+#### 5. 자연 효과 및 생태계
 ```bash
-/bp edit deform <수학식>              # 수식 기반 형상 필터링
-# - 상대 좌표(rx, ry, rz)에서 수식이 참인 위치만 블록 유지, 나머지 공기로 제거
-# - 예시:
-/bp edit deform "x^2+y^2+z^2 < 200"     # 구형 절삭
-/bp edit deform "abs(x)+abs(z) < 15"    # 다이아몬드 단면
-/bp edit deform "y < sin(x/5)*5+0"      # 사인파 경계
+/bp edit green                                   # 표면의 흙 블록을 잔디 블록으로 변환
+/bp edit snow                                    # 표면 위에 1겹 눈 배치
+/bp edit thaw                                    # 선택 영역 내 눈 레이어 및 얼음 제거
+/bp edit flora [밀도]                             # 꽃/잔디 등 식생 무작위 배치 (밀도: 1~100%, 기본값: 10)
+/bp edit forest [수종] [밀도]                     # 지표면에 숲 자동 식재 (수종: tree/oak/spruce/birch 등, 밀도: 0~100)
+/bp edit smooth [반복횟수]                        # 지형 표면 높낮이 스무딩 (반복: 1~10, 기본값: 1)
+/bp edit snowsmooth [반복] [최대적재]             # 눈 층 적설 스무딩 (반복: 1~10, 최대적재: 0~8)
+```
 
-/bp edit swap <블록1> <블록2>          # 두 블록 종류 서로 교환
-/bp edit remap <원재질> <대상재질>    # 재질 단위 일괄 교체 (oak→spruce 등)
-/bp edit regen                         # 지형 재생성
+#### 6. 월드 상태 및 물리 갱신
+```bash
+/bp edit fall                                    # 허공에 떠 있는 모래/자갈 등 중력 블록 낙하 처리
+/bp edit update [shapes|physics]                 # 블록 연결 상태(펜스/유리판) 또는 물리 갱신
+/bp edit fixblocks                               # 인접 블록 연결 모양 자동 보정
+/bp edit light                                   # 선택 영역 주변 광원(Light) 강제 재계산
+/bp edit regen                                   # 선택 영역을 월드 시드 기반 순수 원형으로 지형 재생성
+```
 
-# remap 예시
-/bp edit remap oak spruce              # oak_log→spruce_log, oak_planks→spruce_planks 등
-/bp edit remap stone deepslate        # stone 계열 → deepslate 계열
+#### 7. 변형 및 교환 (Deform / Swap / Remap)
+```bash
+/bp edit swap <블록1> <블록2>                     # 두 블록 종류를 서로 1:1 맞교환
+/bp edit remap <원재질> <대상재질>                 # 목재/석재 등 재질 패밀리 일괄 변경
+/bp edit deform <수학식>                         # 3차원 수식 기반 형상 필터링/절삭
+# 예: /bp edit deform "y+=sin(x/5)*3"            # 사인파 지형 왜곡
+# 예: /bp edit deform "x^2+y^2+z^2 < 200"        # 구형 절삭
+```
 ```
 
 #### 마스크 (Mask) — 편집 필터 (유틸리티)
@@ -262,12 +273,26 @@
 
 #### 타원체 (Ellipsoid)
 ```bash
-/bp shape ellipsoid <블록> <rx> <ry> <rz> [h]
+/bp shape ellipsoid <블록> <rx> <ry> <rz> [x y z] [h]
 
 # 예시
 /bp shape ellipsoid stone 10 5 8
 /bp shape ellipsoid glass 20 10 15 h
 ```
+
+#### 직육면체 (Cuboid)
+```bash
+/bp shape cuboid <블록> <width> <height> <depth> [x y z] [h|hollow]
+
+# 예시
+/bp shape cuboid stone 10 20 15           # 10x20x15 솔리드 직육면체
+/bp shape cuboid glass 10 20 15 h         # 속 빈 직육면체 상자
+/bp shape cuboid stone 5 5 5 100 64 200   # 특정 좌표에 생성
+```
+
+> 💡 **수치 범위 및 좌표 배치 안내:**  
+> - 반지름, 크기, 폭/높이/깊이 인수는 최소 `0.1`부터 최대 `1000.0`까지 지원합니다.  
+> - 모든 도형 명령 끝에 `[x y z]` 절대 좌표를 붙이거나, `[h]` / `[hollow]` 속 비우기 옵션을 결합할 수 있습니다. (순서 자유)
 
 ---
 
@@ -280,35 +305,62 @@
 
 ---
 
-### 클립보드
+### 클립보드 (Clipboard - /bp clip)
 
+선택 영역을 메모리에 복사, 잘라내기, 변형(회전/반전), 붙여넣기 및 슬롯 파일로 관리합니다.
+
+#### 1. 복사 및 잘라내기 (Copy & Cut)
 ```bash
-/bp clip copy              # 선택 영역 복사 (플레이어 위치가 origin)
-/bp cut               # 선택 영역 잘라내기
-/bp clip paste             # origin 기준 상대 위치에 붙여넣기
-/bp clip paste <x> <y> <z> # 지정 좌표에 붙여넣기
+/bp clip copy                      # 기본 복사 (플레이어 발 위치가 origin)
+/bp clip copy -e                   # 엔티티(Entity) 포함 복사
+/bp clip copy -b                   # 바이옴(Biome) 정보 포함 복사
+/bp clip copy -eb                  # 엔티티 및 바이옴 동시 포함 복사
+/bp clip lazycopy                  # 참조 기반 가상 복사 (붙여넣을 때 원본을 실시간 참조, FAWE 스타일)
 
-/bp clip rotate <각도>      # 클립보드 회전 (90, 180, 270, -90)
-/bp clip flip [방향]        # 클립보드 뒤집기
-
-# 이름 기반 슬롯
-/bp clip save <이름>        # 현재 클립보드를 이름 슬롯에 저장
-/bp clip load <이름>        # 이름 슬롯을 활성 클립보드로 불러오기
-/bp clip slots              # 저장된 슬롯 목록
-/bp clip delete <이름>      # 슬롯 삭제
+/bp clip cut                       # 잘라내기 (클립보드 저장 후 원본은 공기로 치환)
+/bp clip cut -e                    # 엔티티 포함 잘라내기
+/bp clip cut -b                    # 바이옴 포함 잘라내기
 ```
 
-#### flip 방향 (WorldEdit 스타일)
+#### 2. 붙여넣기 (Paste) 및 고급 플래그
 ```bash
-/bp clip flip              # 플레이어가 바라보는 방향
-/bp clip flip me           # 플레이어가 바라보는 방향
+/bp clip paste                     # 현재 플레이어 위치(origin 기준)에 붙여넣기
+/bp clip paste <x> <y> <z>         # 지정된 절대 좌표에 붙여넣기
 
-/bp clip flip north        # Z축 뒤집기 (north/south/n/s)
-/bp clip flip south
-/bp clip flip east         # X축 뒤집기 (east/west/e/w)
-/bp clip flip west
-/bp clip flip up           # Y축 뒤집기 (up/down/u/d)
-/bp clip flip down
+# 플래그 옵션 (단독 및 다중 조합 가능):
+/bp clip paste -a                  # [-a] 공기(Air) 블록 무시 (기존 배경 블록 보존)
+/bp clip paste -o                  # [-o] 원본 복사 위치(Origin)에 그대로 붙여넣기
+/bp clip paste -s                  # [-s] 붙여넣은 영역을 자동으로 선택 영역(Selection)으로 지정
+/bp clip paste -n                  # [-n] 히스토리(Undo)를 생성하지 않음 (대규모 작업 시 메모리 절약)
+
+# 복합 플래그 예시:
+/bp clip paste -a -o               # 원본 위치에 공기 제외하고 덮어쓰기
+/bp clip paste -a -o -s            # 원본 위치에 공기 제외 붙여넣고 즉시 영역 선택
+```
+
+#### 3. 클립보드 변형 및 관리 (Transform & Manage)
+```bash
+/bp clip rotate <각도>             # 클립보드 회전 (-360~360도, 주로 90, 180, 270, -90)
+/bp clip flip [방향]               # 클립보드 반전 (기본값: me - 시선 방향)
+/bp clip share <플레이어>          # 다른 접속자에게 현재 클립보드 전송 및 공유
+/bp clip info                      # 클립보드 크기(X×Y×Z), 블록 수, 원점(Origin) 정보
+/bp clip clear                     # 클립보드 메모리 비우기
+```
+
+#### 4. flip 방향 옵션
+| 방향 인수 | 설명 |
+| :--- | :--- |
+| `me` (또는 생략) | 플레이어가 바라보는 시선 방향 기준 반전 |
+| `north`, `south`, `n`, `s` | Z축 기준 반전 (남북 뒤집기) |
+| `east`, `west`, `e`, `w` | X축 기준 반전 (동서 뒤집기) |
+| `up`, `down`, `u`, `d` | Y축 기준 반전 (상하 뒤집기) |
+
+#### 5. 이름 기반 슬롯 관리
+```bash
+/bp clip save <이름>               # 현재 클립보드를 이름 슬롯에 저장
+/bp clip load <이름>               # 저장된 슬롯을 활성 클립보드로 불러오기
+/bp clip slots                     # 저장된 슬롯 목록 및 용량 확인
+/bp clip delete <이름>             # 슬롯 삭제
 ```
 
 ---
@@ -715,3 +767,121 @@
 /bp util speed auto
 ```
 - 서버 상태(TPS, 메모리)에 따라 속도를 자동으로 조정합니다.
+
+---
+
+### 월드 객체화 (World Object - /bp object)
+
+월드 내 연결된 구조체나 건축물을 단일 **독립 객체(Object)**로 감지하고, 선택, 이동, 복제, 회전, 변환할 수 있는 기능입니다.
+
+#### 1. 객체 탐지 및 선택
+```bash
+/bp object scan [radius]       # 주변 구조체 스캔 (반경 5~50, 기본값: 15)
+/bp object list                # 감지된 객체 목록 표시
+/bp object select <id>         # 특정 ID의 객체 선택
+/bp object target              # 시선(Raycast)이 향하는 객체 즉시 선택
+/bp object next                # 다음 객체 순차 선택
+/bp object prev                # 이전 객체 순차 선택
+/bp object deselect            # 객체 선택 해제
+/bp object info                # 선택된 객체의 크기, 블록 수, 경계 정보 확인
+```
+
+#### 2. 객체 조작 및 변형
+```bash
+# 객체 상대 이동 (선택적 -copy 옵션으로 복사 이동 지원)
+/bp object move <dx> <dy> <dz> [-copy]
+
+# 객체 회전 (-360 ~ 360도)
+/bp object rotate <degrees>
+
+# 축 기준 반전 (x, y, z)
+/bp object flip <axis>
+
+# 객체 복제 (오프셋 지정 가능)
+/bp object clone [dx] [dy] [dz]
+
+# 객체 삭제 (공기 블록으로 치환)
+/bp object delete
+
+# 객체 내 특정 블록 치환
+/bp object replace <from> <to>
+
+# 객체 배치 레시피 반복 실행 (1~100회)
+/bp object recipe repeat <count>
+
+# 객체 구조 및 연결성 분석
+/bp object analyze
+```
+
+---
+
+### AI 어시스턴트 및 플래너 (AI - /bp ai)
+
+LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 건축 계획 수립, 다단계 빌드 파이프라인, 대화형 코파일럿을 지원합니다.  
+*(※ 상세 가이드: `docs/guides/ai/LOCAL_LLM_GUIDE.md` 참조)*
+
+#### 1. 대화 및 에이전트 인터랙션
+```bash
+/bp ai chat <message>          # AI 어시스턴트와 자유 대화 및 건축 자문
+/bp ai agent <prompt>          # 자연어 프롬프트를 바탕으로 건축 계획 수립 및 대기열 등록
+/bp ai approve                 # 제안된 AI 건축 변경 사항 승인 및 실행
+/bp ai reject                  # 제안된 AI 대기 작업 취소 및 폐기
+/bp ai status                  # 현재 AI 세션 상태, 대기 작업 수 확인
+/bp ai reload                  # AI 설정 및 프롬프트 템플릿 재로딩
+/bp ai reset                   # 현재 세션 대화 및 상태 초기화
+```
+
+#### 2. 다단계 건축 플래너 (Multi-Step Plan)
+```bash
+/bp ai plan start [-force] <goal>      # 목표 기반 건축 계획 생성 (대형 작업 시 force)
+/bp ai plan large [-force] <goal>      # 대규모 구조물 전용 플랜 생성
+/bp ai plan refine <note>              # 생성된 플랜에 추가 피드백/수정사항 반영
+/bp ai plan finalize                   # 플랜 확정
+/bp ai plan status                     # 현재 플랜의 진행 단계 확인
+/bp ai plan execute                    # 현재 단계 연산 실행
+/bp ai plan next                       # 다음 단계로 이동
+/bp ai plan auto <true|false>          # 각 단계를 자동으로 연속 실행할지 설정
+/bp ai plan feedback <message>         # 실행 결과에 대한 피드백 전송
+```
+
+#### 3. 모듈 & 파이프라인 (Build Modules)
+```bash
+# 모듈 단위 실행
+/bp ai module list                     # 등록된 빌드 모듈(기초, 벽, 지붕 등) 목록
+/bp ai module info <id>                # 모듈 상세 설명 및 요구사항 확인
+/bp ai module run <id> <goal>          # 특정 모듈 단독 실행
+/bp ai module run-until <id> [max] <goal> # 조건 충족 시까지 모듈 재귀 실행
+
+# 파이프라인 프리셋 실행
+/bp ai pipeline list                   # 파이프라인 프리셋 목록
+/bp ai pipeline run <preset> <goal>    # 프리셋 일괄 실행
+/bp ai pipeline run-until <preset> [max] <goal> # 완성도 만족 시까지 실행
+```
+
+#### 4. AI 전용 히스토리
+```bash
+/bp ai history list                    # AI 생성 작업 기록 조회
+/bp ai history undo [count]            # AI 작업만 선택적 되돌리기 (1~50회)
+/bp ai history redo [count]            # AI 작업 다시 실행 (1~50회)
+/bp ai history clear                   # AI 히스토리 비우기
+```
+
+#### 5. 실시간 설정 관리
+```bash
+/bp ai config                          # 현재 AI 설정 요약
+/bp ai config useLocal <true|false>    # 로컬 LLM(Ollama 등) 사용 여부
+/bp ai config model <model>            # 클라우드 모델 선택 (gpt-4o, o1-mini 등)
+/bp ai config localModel <name>        # 로컬 모델 이름 지정
+/bp ai config apiKey <key>             # OpenAI API Key 설정
+/bp ai config temperature <val>        # 생성 온도 설정 (0.0 ~ 1.0)
+/bp ai config autoExecute <true|false> # 승인 과정 없이 즉시 실행할지 여부
+/bp ai config maxTokens <count>        # 최대 출력 토큰 수
+```
+
+#### 6. 건축 분석 및 품질 평가
+```bash
+/bp ai evaluate [scores]               # 선택 영역 건축물 품질 평가 감사
+/bp ai colorvariance                   # 블록 색상 대비 및 분산도 분석
+/bp ai analyzeTree                     # 구조물/나무 프랙탈 분석
+/bp ai strategy status                 # 전략별 성능 및 성공률 모니터링
+```

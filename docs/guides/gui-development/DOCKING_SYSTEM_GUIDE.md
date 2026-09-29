@@ -81,6 +81,32 @@ private void renderFloatingPanels(DrawContext context, int mouseX, int mouseY, f
 
 **위치**: `dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GuiRenderDispatcher`
 
+#### 5. DockZoneManager (영역 판정 및 정규화)
+```java
+// 마우스 좌표 기반 영역(PanelZone) 히트테스팅
+public static PanelZone resolveZoneAt(double mouseX, double mouseY, int screenWidth,
+                                      int leftReservedWidth, int rightReservedWidth,
+                                      int headerHeight, boolean isModalOpen)
+
+// 표준 패널 타입 분류 (좌측/우측 표준 도크 배치 정의)
+public static final Set<DockablePanel.PanelType> LEFT_CANONICAL_TYPES;
+public static final Set<DockablePanel.PanelType> RIGHT_CANONICAL_TYPES;
+```
+
+**위치**: `dev.buildpali.gui.platform.fabric.v1_21_1.client.dock.DockZoneManager`
+
+#### 6. DockLayoutStore (도크 레이아웃 영속성 저장소)
+```java
+// 좌/우 탭 매니저 상태를 PanelConfig에 직렬화
+public static void saveLayout(PanelConfig.Config config, TabStateManager stateManager)
+
+// PanelConfig에서 탭 상태 및 분할 비율 역직렬화 복원
+public static void restoreLayout(PanelConfig.Config config, TabStateManager stateManager,
+                                 Function<PanelConfig.TabData, DockablePanel> panelFactory)
+```
+
+**위치**: `dev.buildpali.gui.platform.fabric.v1_21_1.client.dock.DockLayoutStore`
+
 ## 사용 방법
 
 ### 기본 설정

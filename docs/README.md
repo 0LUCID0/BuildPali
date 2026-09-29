@@ -37,6 +37,7 @@ BuildPali 프로젝트의 모든 정보는 사용자 및 LLM이 거시적인 조
 - 명령어 전체 가이드: [`docs/guides/user-guides/COMMAND_GUIDE.md`](guides/user-guides/COMMAND_GUIDE.md)
 - AI 플래너 설정: [`docs/guides/ai/LOCAL_LLM_GUIDE.md`](guides/ai/LOCAL_LLM_GUIDE.md)
 - 프로젝트 아키텍처 상세: [`docs/STRUCTURE.md`](STRUCTURE.md)
+- 🧠 엔지니어링 지식 베이스: [`docs/knowledge/README.md`](knowledge/README.md)
 
 ---
 
