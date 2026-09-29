@@ -21,7 +21,9 @@
     "NoUpdatesBreakMixin",
     "NoUpdatesFlagsMixin",
     "ScrollSlotMixin",
-    "ChunkHolderLookupInvoker"
+    "ChunkHolderLookupInvoker",
+    "ChunkUnloadStallDebugMixin",
+    "ChunkLoadRefDebugMixin"
   ],
   "injectors": {
     "defaultRequire": 0
