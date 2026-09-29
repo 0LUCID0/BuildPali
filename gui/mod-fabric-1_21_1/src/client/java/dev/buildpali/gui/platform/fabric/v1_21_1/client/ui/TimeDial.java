@@ -31,6 +31,9 @@ import java.util.function.LongConsumer;
  * <p>
  * The weather sits in the corner outside the ring, top right, as three icons in an L (clear and rain along the top,
  * thunder down the side): one click sets it, and the one lit is the weather now.
+ * <p>
+ * The bottom-right corner, always shown: the world's game time (/time query gametime), the ticks it has run since it
+ * was made, and that as hours and minutes. /time set doesn't touch it, so it's shown, not edited.
  */
 public final class TimeDial extends BaseComponent {
 
@@ -504,6 +507,19 @@ public final class TimeDial extends BaseComponent {
             weatherIcon(ctx, i, wx, wy, i == now, over);
         }
 
+        // the game time, in the bottom-right corner (three-quarter size, right-aligned to the panel's edge)
+        String[] game = gameTimeLines();
+        boolean gameHovered = false;
+        if (game != null) {
+            float s = 0.75f;
+            int right = x + Math.min(width - 1, width / 2 + SIZE / 2 + 6);
+            int w0 = Math.round(font().getWidth(game[0]) * s), w1 = Math.round(font().getWidth(game[1]) * s);
+            int top = y + height - 15;
+            gameHovered = mouseX >= right - Math.max(w0, w1) && mouseX <= right && mouseY >= top && mouseY <= y + height;
+            smallText(ctx, game[0], right - w0, top, s, gameHovered ? 0xFFFFFFFF : 0xFF8A8A9A);
+            smallText(ctx, game[1], right - w1, top + 7, s, gameHovered ? 0xFFB0B0BC : 0xFF6A6A7A);
+        }
+
         // the middle: the boxes (kept to the dial unless one is being typed in) on plates that light up under the
         // mouse or while typing, so they read as editable; the arrows; the day, or the name of the mark under the mouse
         var font = MinecraftClient.getInstance().textRenderer;
@@ -529,11 +545,12 @@ public final class TimeDial extends BaseComponent {
         int mdx = mouseX - cx, mdy = mouseY - cy;
         int md2 = mdx * mdx + mdy * mdy;
         boolean onRing = !dragging && md2 >= ri2 && md2 <= r2;
-        String below = weatherHovered >= 0 ? Text.translatable(WEATHER_KEYS[weatherHovered]).getString()
+        String below = gameHovered ? Text.translatable("gui.panel.world.dial.gametime.tip").getString()
+            : weatherHovered >= 0 ? Text.translatable(WEATHER_KEYS[weatherHovered]).getString()
             : hovered >= 0 ? Text.translatable(MARK_KEYS[hovered]).getString() + " " + clock(MARKS[hovered])
             : onRing ? Text.translatable("gui.panel.world.dial.hint").getString()
             : GuiText.tr("gui.panel.world.dial.day", Math.floorDiv(t, DAY)).getString();
-        boolean named = hovered >= 0 || weatherHovered >= 0 || onRing;
+        boolean named = hovered >= 0 || weatherHovered >= 0 || onRing || gameHovered;
         ctx.drawText(font, below, cx - font.getWidth(below) / 2, cy + DAY_LINE_Y, named ? 0xFFFFFFFF : 0xFF8A8A9A, false);
     }
 
@@ -598,6 +615,27 @@ public final class TimeDial extends BaseComponent {
         ctx.fill(x0, y0, x1, y1, lit ? 0xFF2C2C38 : 0xFF1E1E26);
         ctx.fill(x0, y1 - 1, x1, y1, typing ? 0xFFFFD84A : lit ? 0xFF6A6A7A : 0xFF3A3A46);
         return c;
+    }
+
+    /** The game time's two lines, "⌛ 619,700" and "8h 36m" (20 ticks a second); null with no world. */
+    public static String[] gameTimeLines() {
+        var world = MinecraftClient.getInstance().world;
+        if (world == null) return null;
+        long t = world.getTime();
+        return new String[]{"⌛ " + String.format(java.util.Locale.ROOT, "%,d", t),
+            GuiText.tr("gui.panel.world.dial.gametime.span", t / 72000, (t / 1200) % 60).getString()};
+    }
+
+    private static net.minecraft.client.font.TextRenderer font() {
+        return MinecraftClient.getInstance().textRenderer;
+    }
+
+    private static void smallText(OwoUIDrawContext ctx, String text, int tx, int ty, float scale, int color) {
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(tx, ty, 0);
+        ctx.getMatrices().scale(scale, scale, 1);
+        ctx.drawText(font(), text, 0, 0, color, false);
+        ctx.getMatrices().pop();
     }
 
     private static void disc(OwoUIDrawContext ctx, int cx, int cy, int r, int color) {

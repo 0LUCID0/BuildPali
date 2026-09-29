@@ -52,6 +52,7 @@ final class UtilCases {
     static boolean jobsModalShowsResume = false;
     static String jobsQueuedSeen = "";
     static boolean worldNotesBefore;
+    static String worldGameTimeSeen = "";
     static String worldLeverSeen = "";
     /** world.properties_panel's saved view (for its two-button row). */
     static final String WORLD_VIEW = "bp_harness_view";
@@ -360,6 +361,12 @@ final class UtilCases {
                         + (minuteBox != null) + ", tick box " + (tickBox != null) + ", screen " + (root != null);
                     return;
                 }
+                String[] game = TimeDial.gameTimeLines();
+                long gameTicks = MC.world == null ? -1 : MC.world.getTime();
+                String shown = game == null ? "" : game[0].replaceAll("[^0-9]", "");
+                long shownTicks = shown.isEmpty() ? -1 : Long.parseLong(shown);
+                worldGameTimeSeen = game == null ? "no game time"
+                    : "game time line " + (Math.abs(shownTicks - gameTicks) <= 40 ? "matches" : "is " + shownTicks + ", world " + gameTicks);
                 String wound = windDial(dial, 6000, 16, -3000);
                 boolean focused = typeInto(root, hourBox, "25");
                 String afterBad = hourBox.getText();
@@ -380,10 +387,11 @@ final class UtilCases {
                 if (worldSidebarOpened && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     scr.toggleRightSidebarCollapse();
                 }
-                boolean ok = now == 25484 && worldDialSeen.contains("held at 0") && worldDialSeen.contains("focused by the click true")
+                boolean ok = now == 25484 && worldGameTimeSeen.equals("game time line matches") && worldDialSeen.contains("held at 0") && worldDialSeen.contains("focused by the click true")
                     && !worldDialSeen.contains("after 25 it showed 25") && worldDialSeen.contains("06 and 30 24500")
                     && worldDialSeen.endsWith("-> 25484 07:29");
-                return (ok ? "PASS the dial's other inputs: " : "FAIL ") + worldDialSeen + "; the server's time " + now;
+                return (ok ? "PASS the dial's other inputs: " : "FAIL ") + worldDialSeen + "; the server's time " + now
+                    + "; " + worldGameTimeSeen;
             }, 0));
 
         // 월드 속성: 블록과 플레이어 — Axiom 의 Block Drops / Block Gravity / Trample Farmland /

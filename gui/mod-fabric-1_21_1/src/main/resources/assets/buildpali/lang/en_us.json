@@ -2095,6 +2095,8 @@
   "gui.panel.io.stamp_random": "Stamp: random rotation",
   "gui.panel.edit.physics": "Physics (sand falls, fluids flow)",
   "gui.panel.object.copy": "Copy move",
+  "gui.panel.world.dial.gametime.span": "%dh %dm",
+  "gui.panel.world.dial.gametime.tip": "Game time · /time set leaves it",
   "gui.sculpt.brush_switched": "§bSculpt Brush: §e%s",
   "gui.gizmo.snap.blocks": "%s block(s)",
   "gui.pattern.prop.default": "default",

@@ -2095,6 +2095,8 @@
   "gui.panel.io.stamp_random": "도장: 무작위 회전",
   "gui.panel.edit.physics": "물리 (모래 낙하, 유체 흐름)",
   "gui.panel.object.copy": "복사 이동",
+  "gui.panel.world.dial.gametime.span": "%d시간 %d분",
+  "gui.panel.world.dial.gametime.tip": "게임 시간 · /time set과 무관",
   "gui.sculpt.brush_switched": "§b조각 브러시: §e%s",
   "gui.gizmo.snap.blocks": "%s칸",
   "gui.pattern.prop.default": "기본",
