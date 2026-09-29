@@ -133,7 +133,7 @@ public final class EditorInteractionTestHarness {
     private EditorInteractionTestHarness() {}
 
     // ------------------------------------------------------------------ state
-    enum Phase { WAIT_WORLD, SETTLE, READY, OPEN_EDITOR, RUN, AUDIT, REPORT, BENCH, DONE }
+    enum Phase { WAIT_WORLD, SETTLE, READY, OPEN_EDITOR, RUN, AUDIT, REPORT, QUIT, BENCH, DONE }
 
     static Phase phase = Phase.WAIT_WORLD;
     static int timer = 0;
@@ -235,6 +235,7 @@ public final class EditorInteractionTestHarness {
                 case AUDIT -> runCommandAudit(client);
                 case REPORT -> report(client);
                 case BENCH -> { if (EditSpeedBenchmark.tick(client)) phase = Phase.DONE; }
+                case QUIT -> quitWhenSettled(client);
                 case DONE -> { /* no-op */ }
             }
         } catch (Throwable t) {
@@ -1052,9 +1053,43 @@ public final class EditorInteractionTestHarness {
             LOGGER.warn("[EditorTest] screenshot failed: {}", t.toString());
         }
 
-        phase = Phase.DONE;
+        phase = Phase.QUIT;
         waitTicks = 20;
-        LOGGER.info("[EditorTest] complete — shutting down client");
+    }
+
+    static int quitWait = 0, quitQuiet = 0;
+
+    /**
+     * Quits once no chunk is being generated. Quitting while one was (a case had just teleported the player far off)
+     * sometimes hung the server at "Saving worlds" for good, the window black: vanilla's shutdown retries a chunk's
+     * unload in one loop with no time limit, and the generation step still holding references on that chunk waits for
+     * work on the server thread that the loop never lets run (reference count stuck at 5, workers idle).
+     */
+    static void quitWhenSettled(MinecraftClient client) {
+        int busy = onServer(sv -> {
+            int n = 0;
+            for (var world : sv.getWorlds()) {
+                try {
+                    var f = net.minecraft.server.world.ServerChunkLoadingManager.class.getDeclaredField("chunkHolders");
+                    f.setAccessible(true);
+                    var holders = (it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<?>) f.get(world.getChunkManager().chunkLoadingManager);
+                    for (Object h : holders.values()) {
+                        if (((net.minecraft.server.world.ChunkHolder) h).getRefCount() > 0) n++;
+                    }
+                } catch (ReflectiveOperationException e) {
+                    return 0;
+                }
+            }
+            return n;
+        }, 0);
+        quitQuiet = busy == 0 ? quitQuiet + 1 : 0;
+        if (quitQuiet < 20 && ++quitWait < 600) {
+            waitTicks = 1;
+            return;
+        }
+        LOGGER.info("[EditorTest] complete — shutting down client ({} ticks waiting for chunk generation to finish{})",
+            quitWait, quitWait >= 600 ? ", gave up" : "");
+        phase = Phase.DONE;
         client.scheduleStop();
     }
 }
