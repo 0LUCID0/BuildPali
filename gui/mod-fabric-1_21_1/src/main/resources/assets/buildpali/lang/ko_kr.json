@@ -832,6 +832,7 @@
   "gui.panel.world.rain": "비",
   "gui.panel.world.thunder": "뇌우",
   "gui.panel.world.freeze": "자연 변화",
+  "gui.panel.world.rules": "규칙",
   "gui.panel.world.rule.sun": "시간 흐름",
   "gui.panel.world.rule.weather": "날씨 변화",
   "gui.panel.world.rule.fire": "불 번짐",

@@ -1,5 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.RuleTileGrid;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import java.util.List;
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
@@ -27,6 +30,8 @@ public class WorldPanelView {
 
     /** The time dial's component id (the harness drags it). */
     public static final String TIME_DIAL_ID = "world-time-dial";
+    /** The rule tiles' component id (the harness clicks them). */
+    public static final String RULE_GRID_ID = "world-rule-tiles";
 
     public static void buildWorldView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.world.header").getString()));
@@ -40,26 +45,23 @@ public class WorldPanelView {
                 GuiEditorPackets.world("rule", rule + "=" + on);
             });
         content.child(dial);
-        // One lever per game rule, showing where the rule stands (the server says on request and
-        // after every change); on = the rule's true. Growth is random ticks: on = speed 3.
+        // One tile per game rule, showing where the rule stands (the server says on request and after every
+        // change); on = the rule's true. Growth is random ticks: on = speed 3. (The time's and the weather's own
+        // changes: the switches under the dial.)
         GuiEditorPackets.world("rules", "");
-        content.child(infoLabel(Text.translatable("gui.panel.world.freeze").getString()));
-        // (the time's and the weather's own changes: the switches under the dial)
-        String[][] rules = {
-            {"doFireTick", "gui.panel.world.rule.fire"},
-            {"doMobSpawning", "gui.panel.world.rule.mobs"},
-            {"randomTickSpeed", "gui.panel.world.rule.ticks"},
-        };
-        for (String[] rule : rules) content.child(ruleLever(rule[0], rule[1]));
-
-        content.child(infoLabel(Text.translatable("gui.panel.world.blocks").getString()));
-        String[][] toggles = {
-            {"doTileDrops", "gui.panel.world.rule.drops"},
-            {"buildpaliDoBlockGravity", "gui.panel.world.rule.gravity"},
-            {"buildpaliDoTrampleFarmland", "gui.panel.world.rule.trample"},
-            {"buildpaliPlayerInvulnerability", "gui.panel.world.rule.invulnerable"},
-        };
-        for (String[] rule : toggles) content.child(ruleLever(rule[0], rule[1]));
+        content.child(infoLabel(Text.translatable("gui.panel.world.rules").getString()));
+        var tiles = new RuleTileGrid(List.of(
+            new RuleTileGrid.Group("gui.panel.world.freeze", List.of(
+                ruleTile("doFireTick", "rule_fire", "gui.panel.world.rule.fire"),
+                ruleTile("doMobSpawning", "rule_mobs", "gui.panel.world.rule.mobs"),
+                ruleTile("randomTickSpeed", "rule_growth", "gui.panel.world.rule.ticks"))),
+            new RuleTileGrid.Group("gui.panel.world.blocks", List.of(
+                ruleTile("doTileDrops", "rule_drops", "gui.panel.world.rule.drops"),
+                ruleTile("buildpaliDoBlockGravity", "rule_gravity", "gui.panel.world.rule.gravity"),
+                ruleTile("buildpaliDoTrampleFarmland", "rule_trample", "gui.panel.world.rule.trample"),
+                ruleTile("buildpaliPlayerInvulnerability", "rule_invulnerable", "gui.panel.world.rule.invulnerable")))));
+        tiles.id(RULE_GRID_ID);
+        content.child(tiles);
 
         // Animated rebuild
         content.child(sectionHeader(Text.translatable("gui.panel.rebuild.header").getString()));
@@ -166,18 +168,14 @@ public class WorldPanelView {
         }
     }
 
-    /** A lever for game rule {@code rule}; its tooltip names the rule. */
-    private static FlowLayout ruleLever(String rule, String labelKey) {
+    /** A tile for game rule {@code rule}: shown as the server last said, set at once (the server then answers). */
+    private static RuleTileGrid.Tile ruleTile(String rule, String icon, String labelKey) {
         boolean ticks = "randomTickSpeed".equals(rule);
-        FlowLayout row = leverRow(Text.translatable(labelKey).getString(),
-            () -> WorldRuleStore.on(rule),
-            on -> {
-                String value = ticks ? (on ? "3" : "0") : String.valueOf(on);
-                WorldRuleStore.assume(rule, value);
-                GuiEditorPackets.world("rule", rule + "=" + value);
-            });
-        row.children().get(0).tooltip(Text.literal("/gamerule " + rule));
-        return row;
+        return new RuleTileGrid.Tile(rule, GuiIconResources.icon16(icon), labelKey, () -> WorldRuleStore.on(rule), on -> {
+            String value = ticks ? (on ? "3" : "0") : String.valueOf(on);
+            WorldRuleStore.assume(rule, value);
+            GuiEditorPackets.world("rule", rule + "=" + value);
+        });
     }
 
     // ── Forwarding for full backward compatibility ──

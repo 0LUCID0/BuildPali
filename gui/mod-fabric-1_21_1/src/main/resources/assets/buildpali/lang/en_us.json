@@ -832,6 +832,7 @@
   "gui.panel.world.rain": "Rain",
   "gui.panel.world.thunder": "Thunder",
   "gui.panel.world.freeze": "Natural changes",
+  "gui.panel.world.rules": "Rules",
   "gui.panel.world.rule.sun": "Daylight cycle",
   "gui.panel.world.rule.weather": "Weather cycle",
   "gui.panel.world.rule.fire": "Fire spread",

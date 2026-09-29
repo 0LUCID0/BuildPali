@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.RuleTileGrid;
 import net.minecraft.server.MinecraftServer;
 
 import dev.buildpali.gui.integration.SystemCommandHelper;
@@ -60,8 +61,9 @@ final class UtilCases {
     static long rulesVersionAtAct = 0;
     /** world.block_rules: each World-panel lever's label key and the side it is flipped to. */
     static final String[][] RULE_LEVERS = {
-        {"gui.panel.world.rule.drops", "false"}, {"gui.panel.world.rule.gravity", "false"},
-        {"gui.panel.world.rule.trample", "false"}, {"gui.panel.world.rule.invulnerable", "true"}};
+        {"doTileDrops", "false"}, {"buildpaliDoBlockGravity", "false"},
+        {"buildpaliDoTrampleFarmland", "false"}, {"buildpaliPlayerInvulnerability", "true"}};
+    static int rulesTicks;
     /** util.timeout_stops_generate: gold after the timed-out generate. */
     static int timeoutGoldBefore = -1;
 
@@ -501,17 +503,10 @@ final class UtilCases {
             () -> {
                 boolean control = Boolean.getBoolean("buildpali.editorTest.rulesControl");
                 rulesPressed = 0;
+                rulesTicks = 0;
                 rulesVersionAtAct = WorldRuleStore.version();
-                for (String[] b : RULE_LEVERS) {
-                    if (control && !b[0].endsWith("invulnerable")) continue;
-                    // a click, as a player flips it: the panel asked for the rules 20 ticks ago,
-                    // so each lever must already show the other side
-                    if (findButton(Text.translatable(b[0]).getString()) instanceof LeverComponent lever
-                            && lever.on() != null && lever.on() != Boolean.parseBoolean(b[1])) {
-                        lever.onPress();
-                        rulesPressed++;
-                    }
-                }
+                // the tiles into view; they're clicked a few ticks on, once the scroll has got there
+                scrollIntoView(findById(RuleTileGrid.class, WorldPanelView.RULE_GRID_ID));
             },
             () -> {
                 // bring the levers into view for the screenshot the check takes
@@ -534,8 +529,25 @@ final class UtilCases {
                     return true;
                 }, false);
             },
-            () -> serverHas(regionMin(113).add(5, 1, 5), "minecraft:farmland")
-                && onServer(sv -> ruleOn(sv, "buildpaliPlayerInvulnerability"), false),
+            () -> {
+                if (++rulesTicks == 6) {
+                    // a click through the screen, as a player flips it: the panel asked for the rules when it opened,
+                    // so each tile must already show the other side
+                    boolean control = Boolean.getBoolean("buildpali.editorTest.rulesControl");
+                    var grid = findById(RuleTileGrid.class, WorldPanelView.RULE_GRID_ID);
+                    for (String[] b : RULE_LEVERS) {
+                        if (grid == null || control && !b[0].endsWith("Invulnerability")) continue;
+                        Boolean on = grid.tileOn(b[0]);
+                        int[] p = grid.tilePoint(b[0]);
+                        if (on != null && p != null && on != Boolean.parseBoolean(b[1])) {
+                            clickOn(grid, p);
+                            rulesPressed++;
+                        }
+                    }
+                }
+                return rulesTicks > 6 && serverHas(regionMin(113).add(5, 1, 5), "minecraft:farmland")
+                    && onServer(sv -> ruleOn(sv, "buildpaliPlayerInvulnerability"), false);
+            },
             () -> {
                 BlockPos r = regionMin(113);
                 int drops = rulesDrops;
@@ -546,11 +558,11 @@ final class UtilCases {
                 // the levers show what the server answered after the change
                 boolean answered = WorldRuleStore.version() > rulesVersionAtAct;
                 StringBuilder leverWrong = new StringBuilder();
+                var grid = findById(RuleTileGrid.class, WorldPanelView.RULE_GRID_ID);
                 for (String[] b : RULE_LEVERS) {
-                    var lever = findButton(Text.translatable(b[0]).getString()) instanceof LeverComponent l ? l : null;
-                    if (lever == null || lever.on() == null || lever.on() != Boolean.parseBoolean(b[1])) {
-                        leverWrong.append(' ').append(b[0].substring(b[0].lastIndexOf('.') + 1))
-                            .append('=').append(lever == null ? "missing" : lever.on());
+                    Boolean on = grid == null ? null : grid.tileOn(b[0]);
+                    if (on == null || on != Boolean.parseBoolean(b[1])) {
+                        leverWrong.append(' ').append(b[0]).append('=').append(grid == null ? "missing" : on);
                     }
                 }
                 screenshot("editor-test-levers.png");
@@ -574,7 +586,7 @@ final class UtilCases {
                 }
                 return (rulesPressed == 4 && drops == 0 && sandStayed && farmKept && !rulesInvulnBefore && invuln
                         && answered && leverWrong.isEmpty())
-                    ? "PASS four World-panel levers flipped: broken dirt dropped nothing, floating sand stayed, a 10-block"
+                    ? "PASS four World-panel rule tiles clicked: broken dirt dropped nothing, floating sand stayed, a 10-block"
                         + " landing left the farmland, the player became invulnerable (was not before), and each lever"
                         + " shows the server's answer"
                     : "FAIL flipped=" + rulesPressed + "/4 drops=" + drops + " sandStayed=" + sandStayed
