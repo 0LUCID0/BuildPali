@@ -62,14 +62,14 @@ public final class TimeDial extends BaseComponent {
         "gui.panel.world.sunset", "gui.panel.world.midnight"};
 
     /** The weather icons: what the panel sends, and their names in the panel's lang file. */
-    private static final String[] WEATHER = {"clear", "rain", "thunder"};
-    private static final String[] WEATHER_KEYS = {"gui.panel.world.clear", "gui.panel.world.rain",
+    static final String[] WEATHER = {"clear", "rain", "thunder"};
+    static final String[] WEATHER_KEYS = {"gui.panel.world.clear", "gui.panel.world.rain",
         "gui.panel.world.thunder"};
-    private static final int ICON = 11;
+    static final int ICON = 11;
 
     /** The switches under the ring, left: the game rule each flips and its name in the panel's lang file. */
-    private static final String[] FLOW = {"doDaylightCycle", "doWeatherCycle"};
-    private static final String[] FLOW_KEYS = {"gui.panel.world.rule.sun", "gui.panel.world.rule.weather"};
+    static final String[] FLOW = {"doDaylightCycle", "doWeatherCycle"};
+    static final String[] FLOW_KEYS = {"gui.panel.world.rule.sun", "gui.panel.world.rule.weather"};
 
     private static final int NIGHT = 0x0E1433, SKY_DAY = 0x6FA8FF, DUSK = 0xFF8A3D;
     private static final int[] SKY = new int[STEPS];
@@ -647,7 +647,7 @@ public final class TimeDial extends BaseComponent {
     }
 
     /** Weather icon {@code i} centred at ({@code wx}, {@code wy}) on a plate: lit if it's the weather now. */
-    private static void weatherIcon(OwoUIDrawContext ctx, int i, int wx, int wy, boolean now, boolean over) {
+    static void weatherIcon(OwoUIDrawContext ctx, int i, int wx, int wy, boolean now, boolean over) {
         int h = ICON / 2;
         ctx.fill(wx - h - 1, wy - h - 1, wx + h + 2, wy + h + 2, now ? 0xFF3A3A4A : over ? 0xFF2C2C38 : 0xFF1E1E26);
         if (now) ctx.fill(wx - h - 1, wy + h + 1, wx + h + 2, wy + h + 2, 0xFFFFD84A);
@@ -680,7 +680,7 @@ public final class TimeDial extends BaseComponent {
      * underline when its rule is on, dimmed when off (as the weather icons that aren't the weather now). The time's
      * is a clock, the weather's a cloud with a turning arrow.
      */
-    private static void flowIcon(OwoUIDrawContext ctx, int i, int wx, int wy, boolean on, boolean over) {
+    static void flowIcon(OwoUIDrawContext ctx, int i, int wx, int wy, boolean on, boolean over) {
         int h = ICON / 2;
         ctx.fill(wx - h - 1, wy - h - 1, wx + h + 2, wy + h + 2, on ? 0xFF3A3A4A : over ? 0xFF2C2C38 : 0xFF1E1E26);
         if (on) ctx.fill(wx - h - 1, wy + h + 1, wx + h + 2, wy + h + 2, 0xFFFFD84A);

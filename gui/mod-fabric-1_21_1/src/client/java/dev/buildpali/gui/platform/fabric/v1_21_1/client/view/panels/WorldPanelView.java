@@ -36,21 +36,23 @@ public class WorldPanelView {
     public static final String SLICE_ID = "world-slice";
     /** The drawer the picture has open under it ("steve", "bed", "snow", "mobs", "server"), or null. */
     private static String openDrawer;
+    /** Whether the dial is unfolded above the picture. */
+    private static boolean dialOpen;
+
+    /** Unfolds or folds the dial (the harness opens it before using it; the panel then has to be rebuilt). */
+    public static void setDialOpen(boolean open) {
+        dialOpen = open;
+    }
     /** The building aids' tiles (the harness clicks them). */
     public static final String CAP_GRID_ID = "world-cap-tiles";
 
     public static void buildWorldView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.world.header").getString()));
-        content.child(infoLabel(Text.translatable("gui.panel.world.time").getString()));
-        // the dial: noon at the top, midnight at the bottom, sunrise and sunset on the sides (marks to click); wind
-        // the handle, or type the hour, minute or ticks in the middle (arrows step them); the weather in its corner
-        // under the ring: the time flows / the weather changes (game rules, as the levers below)
-        var dial = TimeDial.panel(TIME_DIAL_ID, ticks -> GuiEditorPackets.world("time", String.valueOf(ticks)),
-            weather -> GuiEditorPackets.world("weather", weather), WorldRuleStore::on, (rule, on) -> {
-                WorldRuleStore.assume(rule, String.valueOf(on));
-                GuiEditorPackets.world("rule", rule + "=" + on);
-            });
-        content.child(dial);
+        // the dial, folded above the picture until its sky is clicked (the sky is the clock: drag the sun or the
+        // moon; the dial is for the minute, the ticks and winding through days)
+        FlowLayout dialBox = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        content.child(dialBox);
+        fillDial(dialBox);
         // the rules as one picture, a cross-section of a world: each rule a thing in it, in colour when on (a click
         // flips it); a few things open a drawer under the picture. Shown as the server last said (it says when the
         // panel opens and after every change)
@@ -61,7 +63,11 @@ public class WorldPanelView {
         var slice = new WorldSlice(WorldRuleStore::on, WorldRuleStore::number, WorldPanelView::setRule, id -> {
             openDrawer = id.equals(openDrawer) ? null : id;
             fillDrawer(drawer);
-        }, () -> openDrawer);
+        }, () -> openDrawer, ticks -> GuiEditorPackets.world("time", String.valueOf(ticks)),
+            weather -> GuiEditorPackets.world("weather", weather), () -> {
+                dialOpen = !dialOpen;
+                fillDial(dialBox);
+            }, () -> dialOpen);
         slice.id(SLICE_ID);
         content.child(slice);
         content.child(drawer);
@@ -170,6 +176,14 @@ public class WorldPanelView {
         }
         WorldRuleStore.assume(rule, value);
         GuiEditorPackets.world("rule", rule + "=" + value);
+    }
+
+    /** The dial above the picture when it's unfolded: noon at the top, the hour, minute and ticks in the middle. */
+    private static void fillDial(FlowLayout dialBox) {
+        dialBox.clearChildren();
+        if (!dialOpen) return;
+        dialBox.child(TimeDial.panel(TIME_DIAL_ID, ticks -> GuiEditorPackets.world("time", String.valueOf(ticks)),
+            weather -> GuiEditorPackets.world("weather", weather), WorldRuleStore::on, WorldPanelView::setRule));
     }
 
     /** The drawer under the picture: what the open thing holds (nothing when none is). */

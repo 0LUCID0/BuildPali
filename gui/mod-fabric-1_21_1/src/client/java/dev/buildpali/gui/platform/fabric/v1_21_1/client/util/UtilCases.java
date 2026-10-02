@@ -68,6 +68,8 @@ final class UtilCases {
     static final String[] SLICE_RULES = {"keepInventory", "fallDamage", "doInsomnia", "doMobLoot", "doVinesSpread"};
     static final java.util.Map<String, Boolean> sliceBefore = new java.util.HashMap<>();
     static int sliceTicks;
+    static int skyTicks, skyStep, skyAt;
+    static String skySeen = "";
     static String sliceSeen = "";
 
     /** The cross-section's thing that flips {@code rule} (its id), or "". */
@@ -310,6 +312,7 @@ final class UtilCases {
                 GuiEditorPackets.world("time", "noon; op @a");             // not a tick count
                 // a saved view, so the panel has a two-button row to check ("▶ name" | delete); removed in verify
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.save(WORLD_VIEW);
+                WorldPanelView.setDialOpen(true);   // the dial is folded above the picture until its sky is clicked
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     // activateRightPanel opens the dock (also one the layout hid); flipping the user's
                     // collapse here left it shut for the cases after
@@ -378,6 +381,7 @@ final class UtilCases {
                         && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     scr.toggleRightSidebarCollapse();
                 }
+                WorldPanelView.setDialOpen(false);
                 boolean noon = tod >= 6000 && tod <= 6100;   // the sun runs until the switch stops it (a few ticks)
                 boolean leverFlipped = worldLeverSeen.equals("notes lever " + worldNotesBefore + " -> " + !worldNotesBefore);
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.setVisible(worldNotesBefore);
@@ -405,6 +409,7 @@ final class UtilCases {
                 worldCycleBefore = onServer(server -> server.getOverworld().getGameRules().getBoolean(GameRules.DO_DAYLIGHT_CYCLE), true);
                 GuiEditorPackets.world("rule", "doDaylightCycle=true");
                 GuiEditorPackets.world("time", "9960");
+                WorldPanelView.setDialOpen(true);   // the dial is folded above the picture until its sky is clicked
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
                 tickBoxTicks = 0;
                 tickBoxBounds.clear();
@@ -440,6 +445,7 @@ final class UtilCases {
                 return t >= 58;
             },
             () -> {
+                WorldPanelView.setDialOpen(false);
                 GuiEditorPackets.world("rule", "doDaylightCycle=" + worldCycleBefore);
                 GuiEditorPackets.world("time", String.valueOf(worldTimeBefore));
                 var dial = findById(TimeDial.class, WorldPanelView.TIME_DIAL_ID);
@@ -461,6 +467,7 @@ final class UtilCases {
                 worldCycleBefore = onServer(server -> server.getOverworld().getGameRules().getBoolean(GameRules.DO_DAYLIGHT_CYCLE), true);
                 GuiEditorPackets.world("rule", "doDaylightCycle=false");
                 GuiEditorPackets.world("time", "30000");
+                WorldPanelView.setDialOpen(true);   // the dial is folded above the picture until its sky is clicked
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     // activateRightPanel opens the dock (also one the layout hid); flipping the user's
                     // collapse here left it shut for the cases after
@@ -509,6 +516,7 @@ final class UtilCases {
                     + " -> " + dial.shownTime() + " " + TimeDial.clock(dial.shownTime());
             },
             () -> {
+                WorldPanelView.setDialOpen(false);
                 long now = onServer(server -> server.getOverworld().getTimeOfDay(), -1L);
                 GuiEditorPackets.world("rule", "doDaylightCycle=" + worldCycleBefore);
                 GuiEditorPackets.world("time", String.valueOf(worldTimeBefore));
@@ -532,6 +540,81 @@ final class UtilCases {
         // 월드 단면 — 규칙마다 그림 속 사물. 상자(인벤토리 유지)·깃털(낙하 피해)·팬텀(불면증)·화약(몹 전리품)·
         //     덩굴(덩굴 번짐)을 화면으로 눌러 서버의 규칙이 바뀌는지 보고, 명령 블록을 눌러 서랍(레버 9 + 숫자 5)이
         //     열리는지 본다. 규칙은 끝나면 원래대로.
+        // 하늘 시계 — 단면의 하늘이 시계다. 해를 정오에서 해질녘 자리까지 끌면 서버 시각이 12000 이 되고, 하늘 오른쪽
+        //     위 비 아이콘을 누르면 비가 오고, 빈 하늘을 누르면 다이얼이 펼쳐졌다가 다시 누르면 접힌다. 끝나면 원래대로.
+        CASES.add(new Case("world.sky_clock", 82,
+            () -> {},
+            () -> {
+                worldTimeBefore = onServer(server -> server.getOverworld().getTimeOfDay(), 0L);
+                worldCycleBefore = onServer(server -> server.getOverworld().getGameRules().getBoolean(GameRules.DO_DAYLIGHT_CYCLE), true);
+                GuiEditorPackets.world("rule", "doDaylightCycle=false");
+                GuiEditorPackets.world("time", "30000");   // noon of day 1
+                WorldPanelView.setDialOpen(false);
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                skyTicks = 0;
+                skyStep = 0;
+                skySeen = "";
+            },
+            () -> {},
+            () -> {
+                int t = ++skyTicks;
+                var slice = findById(WorldSlice.class, WorldPanelView.SLICE_ID);
+                var root = uiRoot();
+                if (slice == null || root == null) return t >= 160;
+                // one step at a time, each once the sky is on screen (the dial unfolding pushes the picture down)
+                // the drag needs the sun on screen (at sunset it's down by the land), the clicks only the sky
+                boolean seen = inView(slice, slice.skyPoint()) && (skyStep != 0 || inView(slice, slice.sunPoint()))
+                    && (skyStep != 1 || inView(slice, slice.weatherPoint(1)));
+                if (!seen) {
+                    if (t % 5 == 0) scrollIntoView(slice);
+                    return t >= 160;
+                }
+                if (skyStep == 0 && t >= 8) {   // the sun, pressed where it is and dragged to sunset
+                    int[] from = slice.sunPoint();
+                    boolean down = root.onMouseDown(slice.x() + from[0], slice.y() + from[1], 0);
+                    for (int k = 1; k <= 8; k++) {
+                        int[] q = slice.sunPointAt(6000 + k * 750);
+                        root.onMouseDrag(slice.x() + q[0], slice.y() + q[1], 0, 0, 0);
+                    }
+                    int[] to = slice.sunPointAt(12000);
+                    root.onMouseUp(slice.x() + to[0], slice.y() + to[1], 0);
+                    skySeen += "dragged (press " + down + ");";
+                    skyStep = 1;
+                    skyAt = t;
+                } else if (skyStep == 1 && t >= skyAt + 10) {
+                    clickOn(slice, slice.weatherPoint(1));          // rain
+                    skySeen += "rain clicked;";
+                    skyStep = 2;
+                    skyAt = t;
+                } else if (skyStep == 2 && t >= skyAt + 6) {
+                    screenshot("editor-test-sky.png");              // sunset in the rain, for a look
+                    clickOn(slice, slice.skyPoint());               // unfold the dial
+                    skyStep = 3;
+                    skyAt = t;
+                } else if (skyStep == 3 && t >= skyAt + 6) {
+                    screenshot("editor-test-sky-dial.png");         // the dial unfolded above the picture
+                    skySeen += "dial " + (findById(TimeDial.class, WorldPanelView.TIME_DIAL_ID) != null ? "unfolded" : "missing") + ";";
+                    clickOn(slice, slice.skyPoint());               // fold it
+                    skyStep = 4;
+                    skyAt = t;
+                } else if (skyStep == 4 && t >= skyAt + 6) {
+                    skySeen += "dial " + (findById(TimeDial.class, WorldPanelView.TIME_DIAL_ID) == null ? "folded" : "still there") + ";";
+                    skyStep = 5;
+                }
+                return skyStep == 5 || t >= 160;
+            },
+            () -> {
+                long tod = onServer(server -> server.getOverworld().getTimeOfDay(), -1L);
+                boolean raining = onServer(server -> server.getOverworld().isRaining(), false);
+                GuiEditorPackets.world("weather", "clear");
+                GuiEditorPackets.world("rule", "doDaylightCycle=" + worldCycleBefore);
+                GuiEditorPackets.world("time", String.valueOf(worldTimeBefore));
+                WorldPanelView.setDialOpen(false);
+                boolean ok = tod == 36000 && raining && skySeen.contains("dial unfolded;") && skySeen.contains("dial folded;");
+                return (ok ? "PASS the sun dragged from noon to sunset set 36000 (day 1, 12000); the sky's rain icon made it rain;"
+                        + " the open sky unfolded the dial and folded it again" : "FAIL time " + tod + " raining " + raining + " " + skySeen);
+            }, 0));
+
         CASES.add(new Case("world.slice_rules", 113,
             () -> {},
             () -> {

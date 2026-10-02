@@ -644,6 +644,8 @@ final class UiCases {
             () -> {
                 styleBefore = EditorStyle.export();
                 styleStep = 0;
+                // the dial unfolded: the window background shows round it (the picture under it is opaque)
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDialOpen(true);
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     // activateRightPanel opens the dock (also one the layout hid); flipping the user's
                     // collapse here left it shut for the cases after
@@ -693,6 +695,7 @@ final class UiCases {
                 return false;
             },
             () -> {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDialOpen(false);
                 EditorStyle.importStyle(styleBefore);   // the style as it was
                 if (worldSidebarOpened && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.toggleRightSidebarCollapse();
                 boolean ok = styleMagentaBefore >= 0 && styleMagentaBefore < 2 && styleMagentaSet >= 15 && styleMagentaReset < 2
