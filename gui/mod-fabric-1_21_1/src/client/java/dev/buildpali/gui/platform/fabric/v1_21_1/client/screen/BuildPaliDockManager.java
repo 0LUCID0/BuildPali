@@ -44,6 +44,21 @@ public class BuildPaliDockManager {
         this.mainScreen = mainScreen;
     }
 
+    /**
+     * Drops the keyboard's focus if it's in {@code container}, before that is rebuilt: a text box focused there kept the
+     * focus after it was gone, and the editor took the keyboard for typing (Ctrl+Z, R, Ctrl+C/V did nothing).
+     */
+    public static void dropFocusIn(io.wispforest.owo.ui.core.ParentComponent container) {
+        var focus = container == null ? null : container.focusHandler();
+        var focused = focus == null ? null : focus.focused();
+        for (io.wispforest.owo.ui.core.Component c = focused; c != null; c = c.parent()) {
+            if (c == container) {
+                focus.focus(null, io.wispforest.owo.ui.core.Component.FocusSource.MOUSE_CLICK);
+                return;
+            }
+        }
+    }
+
     public void rebuildAllDockTabs(TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
         if (tabStateManager == null || leftDockContainer == null || rightDockContainer == null) return;
 
@@ -51,6 +66,7 @@ public class BuildPaliDockManager {
         TabManager right = tabStateManager.getTabManager("right");
 
         // left dock
+        dropFocusIn(leftDockContainer);
         leftDockContainer.clearChildren();
 
         // Left Header: Title + Close Button
@@ -88,6 +104,7 @@ public class BuildPaliDockManager {
         embedDockContent("left", leftContentArea, left, tabStateManager, leftDockContainer, rightDockContainer);
 
         // right dock
+        dropFocusIn(rightDockContainer);
         rightDockContainer.clearChildren();
 
         DockablePanel.PanelType currentRightType = DockablePanel.PanelType.AI;

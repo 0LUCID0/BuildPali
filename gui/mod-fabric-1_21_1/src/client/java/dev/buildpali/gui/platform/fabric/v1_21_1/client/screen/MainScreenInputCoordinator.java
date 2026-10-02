@@ -101,7 +101,13 @@ public final class MainScreenInputCoordinator {
         var root = screen.getRootComponent();
         var focus = root != null ? root.focusHandler() : null;
         var focused = focus != null ? focus.focused() : null;
-        return focused instanceof TextFieldWidget || focused instanceof EditBoxWidget;
+        if (!(focused instanceof TextFieldWidget || focused instanceof EditBoxWidget)) return false;
+        // a box that was rebuilt away is no longer on the screen: it doesn't hold the keyboard
+        for (io.wispforest.owo.ui.core.Component c = (io.wispforest.owo.ui.core.Component) (Object) focused; c != null; c = c.parent()) {
+            if (c == root) return true;
+        }
+        focus.focus(null, io.wispforest.owo.ui.core.Component.FocusSource.MOUSE_CLICK);
+        return false;
     }
 
     public boolean handleCharTyped(char chr, int modifiers, boolean superResult) {
