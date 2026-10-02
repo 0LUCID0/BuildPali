@@ -540,6 +540,7 @@ public final class EditorInteractionTestHarness {
         "world.capability_tiles",
         "world.slice_rules",
         "world.sky_clock",
+        "world.bed_detail",
         "tool.clentaminator",
         "window.animated_rebuild",
         "capabilities.bulldozer_fastplace",

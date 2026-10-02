@@ -68,6 +68,9 @@ final class UtilCases {
     static final String[] SLICE_RULES = {"keepInventory", "fallDamage", "doInsomnia", "doMobLoot", "doVinesSpread"};
     static final java.util.Map<String, Boolean> sliceBefore = new java.util.HashMap<>();
     static int sliceTicks;
+    static final java.util.Map<String, Integer> bedBefore = new java.util.HashMap<>();
+    static int bedTicks, bedStep, bedAt;
+    static String bedSeen = "";
     static int skyTicks, skyStep, skyAt;
     static String skySeen = "";
     static String sliceSeen = "";
@@ -134,6 +137,22 @@ final class UtilCases {
             if (q instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) return sc.isInBoundingBox(c.x() + p[0], c.y() + p[1]);
         }
         return true;
+    }
+
+    /**
+     * Scrolls the panel {@code c} is in back to its top (to its first child). scrollIntoView moves as little as it
+     * can, so for something taller than the dock (a detail screen) it can leave its top cut off when the panel was
+     * scrolled down by an earlier case.
+     */
+    static void scrollToTop(Object widget) {
+        if (!(widget instanceof io.wispforest.owo.ui.core.Component c)) return;
+        for (var p = c.parent(); p != null; p = p.parent()) {
+            if (p instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) {
+                if (!sc.children().isEmpty() && sc.children().get(0) instanceof io.wispforest.owo.ui.core.ParentComponent inner
+                        && !inner.children().isEmpty()) sc.scrollTo(inner.children().get(0));
+                return;
+            }
+        }
     }
 
     static void scrollIntoView(Object widget) {
@@ -361,7 +380,7 @@ final class UtilCases {
                         && noonBtn.getX() + noonBtn.getWidth() <= MC.currentScreen.width && noonBtn.getWidth() > 8;
                 long tod = worldNoonSeen;
                 long dialTod = onServer(server -> server.getOverworld().getTimeOfDay(), -1L);
-                boolean dialSet = dialTod == 39000;
+                boolean dialSet = dialTod >= 39000 && dialTod <= 39020;   // the sun runs until the switch stops it
                 boolean raining = onServer(server -> server.getOverworld().isRaining(), false);
                 boolean sunStopped = !onServer(server -> server.getOverworld().getGameRules()
                         .getBoolean(GameRules.DO_DAYLIGHT_CYCLE), true);
@@ -615,6 +634,94 @@ final class UtilCases {
                         + " the open sky unfolded the dial and folded it again" : "FAIL time " + tod + " raining " + raining + " " + skySeen);
             }, 0));
 
+        // 침대 세부 화면 — 단면의 침대를 누르면 그림 자리에 세부 화면이 뜬다. 스폰 반경 칸에 12+Enter, 스폰 청크 반경 ▲,
+        //     팬텀(불면증) 클릭이 서버 규칙을 바꾸고, ← 를 누르면 단면이 돌아온다. 규칙은 끝나면 원래대로.
+        CASES.add(new Case("world.bed_detail", 113,
+            () -> {},
+            () -> {
+                bedBefore.clear();
+                onServer(sv -> {
+                    var rules = sv.getOverworld().getGameRules();
+                    bedBefore.put("spawnRadius", rules.getInt(GameRules.SPAWN_RADIUS));
+                    bedBefore.put("spawnChunkRadius", rules.getInt(GameRules.SPAWN_CHUNK_RADIUS));
+                    bedBefore.put("doInsomnia", rules.getBoolean(GameRules.DO_INSOMNIA) ? 1 : 0);
+                    return true;
+                }, false);
+                WorldPanelView.setDetail(null);
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                bedTicks = 0;
+                bedStep = 0;
+                bedSeen = "";
+            },
+            () -> {},
+            () -> {
+                int t = ++bedTicks;
+                var root = uiRoot();
+                if (root == null) return t >= 160;
+                var slice = findById(WorldSlice.class, WorldPanelView.SLICE_ID);
+                var screen = findById(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailScreen.class, WorldPanelView.DETAIL_ID);
+                if (bedStep == 0) {   // the bed in the picture
+                    if (slice == null || !inView(slice, slice.spotPoint("bed"))) {
+                        if (t % 5 == 0) scrollIntoView(slice);
+                        if (t == 158) screenshot("editor-test-bed-stuck.png");
+                        if (t == 159) bedSeen += "bed never on screen (picture " + (slice == null ? "missing" : "at " + slice.x() + "," + slice.y()
+                            + " " + slice.width() + "x" + slice.height()) + ", detail " + (screen != null) + ");";
+                        return t >= 160;
+                    }
+                    clickOn(slice, slice.spotPoint("bed"));
+                    bedStep = 1;
+                    bedAt = t;
+                } else if (bedStep == 1 && t >= bedAt + 4) {
+                    var box = textBoxById(WorldPanelView.DETAIL_ID + "-spawnRadius");
+                    if (screen == null || box == null) {
+                        bedSeen += "no detail screen;";
+                        return true;
+                    }
+                    if (!inView(screen, screen.arrowPoint("spawnChunkRadius", true)) || !inView(screen, screen.togglePoint("insomnia"))) {
+                        if (t % 5 == 0) scrollToTop(screen);
+                        if (t == 159) bedSeen += "the screen's boxes never on screen;";
+                        return t >= 160;
+                    }
+                    // every rule reached the client (the payload held 32, which cut off the "s" rules)
+                    var chunkBox = textBoxById(WorldPanelView.DETAIL_ID + "-spawnChunkRadius");
+                    if (chunkBox == null || chunkBox.getText().isEmpty()) bedSeen += "the spawn chunk box was empty;";
+                    typeInto(root, box, "12");
+                    clickOn(screen, screen.arrowPoint("spawnChunkRadius", true));
+                    clickOn(screen, screen.togglePoint("insomnia"));
+                    bedSeen += "typed, stepped, toggled;";
+                    bedStep = 2;
+                    bedAt = t;
+                } else if (bedStep == 2 && t >= bedAt + 10) {
+                    if (screen == null || !inView(screen, screen.backPoint())) {
+                        if (t % 5 == 0) scrollToTop(screen);
+                        return t >= 160;
+                    }
+                    screenshot("editor-test-bed.png");   // the bed's screen after the changes, for a look
+                    clickOn(screen, screen.backPoint());
+                    bedStep = 3;
+                    bedAt = t;
+                } else if (bedStep == 3 && t >= bedAt + 4) {
+                    bedSeen += (slice != null && screen == null ? "picture back;" : "still the screen;");
+                    return true;
+                }
+                return t >= 160;
+            },
+            () -> {
+                int radius = onServer(sv -> sv.getOverworld().getGameRules().getInt(GameRules.SPAWN_RADIUS), -1);
+                int chunks = onServer(sv -> sv.getOverworld().getGameRules().getInt(GameRules.SPAWN_CHUNK_RADIUS), -1);
+                boolean insomnia = onServer(sv -> sv.getOverworld().getGameRules().getBoolean(GameRules.DO_INSOMNIA), false);
+                int chunksBefore = bedBefore.getOrDefault("spawnChunkRadius", 2);
+                boolean insomniaBefore = bedBefore.getOrDefault("doInsomnia", 1) == 1;
+                GuiEditorPackets.world("rule", "spawnRadius=" + bedBefore.getOrDefault("spawnRadius", 10));
+                GuiEditorPackets.world("rule", "spawnChunkRadius=" + chunksBefore);
+                GuiEditorPackets.world("rule", "doInsomnia=" + insomniaBefore);
+                WorldPanelView.setDetail(null);
+                boolean ok = !bedSeen.contains("empty") && radius == 12 && chunks == chunksBefore + 1 && insomnia != insomniaBefore && bedSeen.endsWith("picture back;");
+                return (ok ? "PASS the bed's screen: 12 typed set the spawn radius, ▲ took the spawn chunks to " + chunks
+                        + ", the phantom flipped insomnia, and ← brought the picture back"
+                        : "FAIL radius " + radius + " chunks " + chunksBefore + "->" + chunks + " insomnia " + insomniaBefore + "->" + insomnia + " " + bedSeen);
+            }, 0));
+
         CASES.add(new Case("world.slice_rules", 113,
             () -> {},
             () -> {
@@ -640,8 +747,12 @@ final class UtilCases {
                 for (String r : SLICE_RULES) {
                     String id = spotId(r);
                     if (!sliceSeen.contains(r + ";") && inView(slice, slice.spotPoint(id)) && t > 6) {
-                        clickOn(slice, slice.spotPoint(id));
+                        boolean was = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPanelDropdownHeader.isDropdownOpen();
+                        int[] sp = slice.spotPoint(id);
+                        clickOn(slice, sp);
                         sliceSeen += r + ";";
+                        if (!was && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPanelDropdownHeader.isDropdownOpen())
+                            sliceSeen += "MENU OPENED by " + r + " at " + (slice.x() + sp[0]) + "," + (slice.y() + sp[1]) + " under " + ToolCases.whatIsUnder(slice.x() + sp[0], slice.y() + sp[1]) + ";";
                     }
                 }
                 boolean allClicked = java.util.Arrays.stream(SLICE_RULES).allMatch(r -> sliceSeen.contains(r + ";"));
@@ -650,8 +761,10 @@ final class UtilCases {
                     scrollIntoView(findById(io.wispforest.owo.ui.container.FlowLayout.class, WorldPanelView.SLICE_ID + "-drawer"));
                 }
                 if (allClicked && !sliceSeen.contains("server-open") && inView(slice, slice.spotPoint("server"))) {
-                    clickOn(slice, slice.spotPoint("server"));
+                    int[] sp = slice.spotPoint("server");
+                    clickOn(slice, sp);
                     sliceSeen += "server-open;";
+                    if (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPanelDropdownHeader.isDropdownOpen()) sliceSeen += "MENU OPENED by the open click at " + (slice.x() + sp[0]) + "," + (slice.y() + sp[1]) + " under " + ToolCases.whatIsUnder(slice.x() + sp[0], slice.y() + sp[1]) + ";";
                     return false;
                 }
                 if (sliceSeen.contains("server-open") && !sliceSeen.contains("drawer:")) {
@@ -667,9 +780,19 @@ final class UtilCases {
                         if (findButton(Text.translatable("gamerule." + r).getString()) != null) levers++;
                     }
                     sliceSeen += "drawer:" + levers + "+" + numbers + ";";
-                    clickOn(slice, slice.spotPoint("server"));   // fold it again
                 }
-                return sliceSeen.contains("drawer:") || t >= 120;
+                if (sliceSeen.contains("drawer:") && !sliceSeen.contains("folded")) {
+                    // fold it again, once the command block is back on screen (opening the drawer moved the panel)
+                    int[] sp = slice.spotPoint("server");
+                    if (!inView(slice, sp)) {
+                        if (t % 5 == 0) scrollIntoView(slice);
+                        return t >= 160;
+                    }
+                    clickOn(slice, sp);
+                    sliceSeen += "folded;";
+                    if (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPanelDropdownHeader.isDropdownOpen()) sliceSeen += "MENU OPENED by the fold click;";
+                }
+                return sliceSeen.contains("folded;") || t >= 160;
             },
             () -> {
                 StringBuilder wrong = new StringBuilder();
@@ -681,7 +804,7 @@ final class UtilCases {
                     GuiEditorPackets.world("rule", r + "=" + before);
                 }
                 boolean drawer = sliceSeen.contains("drawer:9+5;");
-                boolean ok = wrong.isEmpty() && drawer;
+                boolean ok = wrong.isEmpty() && drawer && !sliceSeen.contains("MENU OPENED");
                 return (ok ? "PASS five rules flipped by clicks on their things in the picture, and the command block's drawer"
                         + " held 9 levers and 5 number boxes" : "FAIL" + wrong + " seen " + sliceSeen);
             }, 0));

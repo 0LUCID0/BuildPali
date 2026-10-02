@@ -834,6 +834,7 @@
   "gui.panel.world.slice.snow": "Snow · how high it piles",
   "gui.panel.world.slice.mobs": "Mobs · spawning and explosions",
   "gui.panel.world.slice.server": "Command block · server and commands",
+  "gui.panel.world.bed.sleepers": "%d of 4 players must sleep for the night to pass",
   "gui.panel.world.sunrise": "Sunrise",
   "gui.panel.world.noon": "Noon",
   "gui.panel.world.sunset": "Sunset",

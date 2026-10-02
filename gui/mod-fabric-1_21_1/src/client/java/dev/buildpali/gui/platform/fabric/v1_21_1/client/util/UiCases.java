@@ -659,32 +659,37 @@ final class UiCases {
             () -> {
                 switch (styleStep++) {
                     case 0 -> {
+                        // the panel's top (the dial) on screen: an earlier case may have left it scrolled down
+                        UtilCases.scrollToTop(findById(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDial.class,
+                            dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.TIME_DIAL_ID));
+                    }
+                    case 1 -> {
                         styleMagentaBefore = dockShare(false);
                         EditorStyle.setOverride(EditorStyle.Token.WINDOW_BG, 0xFFFF00FF);
                         styleExported = EditorStyle.export();
                     }
-                    case 2 -> {
+                    case 3 -> {
                         styleMagentaSet = dockShare(false);
                         EditorStyle.resetOverrides();
                     }
-                    case 4 -> {
+                    case 5 -> {
                         styleMagentaReset = dockShare(false);
                         String why = EditorStyle.importStyle(styleExported);
                         styleImportError = why == null ? "" : why;
                     }
-                    case 6 -> {
+                    case 7 -> {
                         styleMagentaImported = dockShare(false);
                         EditorStyle.resetOverrides();
                         if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openSettingsModal(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_THEME);
                     }
-                    case 10 -> {   // the settings window's light preset button, pressed as a click does
+                    case 11 -> {   // the settings window's light preset button, pressed as a click does
                         var light = findButton(Text.translatable("gui.settings.theme.preset.light").getString());
                         styleLightButton = light != null;
                         if (light != null) light.onPress();
                         stylePresetLight = EditorStyle.preset() == 3;
                         if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().closeSettingsModal();
                     }
-                    case 12 -> {
+                    case 13 -> {
                         styleBright = dockShare(true);
                         EditorStyle.setPreset(0);
                         styleSaved = EditorState.get().styleOverrides;

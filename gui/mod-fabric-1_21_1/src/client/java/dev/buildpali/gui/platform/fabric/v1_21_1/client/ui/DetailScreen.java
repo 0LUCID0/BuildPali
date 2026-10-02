@@ -1,0 +1,304 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
+
+import io.wispforest.owo.ui.base.BaseComponent;
+import io.wispforest.owo.ui.component.TextBoxComponent;
+import io.wispforest.owo.ui.container.Containers;
+import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.core.Component;
+import io.wispforest.owo.ui.core.HorizontalAlignment;
+import io.wispforest.owo.ui.core.OwoUIDrawContext;
+import io.wispforest.owo.ui.core.Positioning;
+import io.wispforest.owo.ui.core.Sizing;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+
+/**
+ * A thing's detail screen in the world panel, in place of the cross-section: a header (← back, the name) over the
+ * thing's own scene, drawn to show its numbers (the bed's spawn ring as big as the radius...). Each number is a box
+ * on a plate with ▲ above and ▼ below, as on the time dial: typing and Enter (or leaving the box) sets it, the arrows
+ * and the ↑/↓ keys step it; while it isn't typed in it shows what the server last said. On/off rules are things in
+ * the scene, in colour when on and grey when off, flipped by a click. Hovering names a box or a thing, with its
+ * value, on the line under the screen.
+ * <p>
+ * A screen says where its boxes and things are ({@link #plates()}, {@link #toggles()}) and draws its scene
+ * ({@link #paintScene}); {@link #build} puts it together as a canvas with the boxes over it.
+ */
+public abstract class DetailScreen extends BaseComponent {
+
+    public static final int W = 136, HEADER = 13, CAPTION = 11;
+
+    /** A number box: id, top-left (relative to the screen), width; the rule, its range and its arrows' step; a suffix. */
+    public record Plate(String id, int x, int y, int w, String rule, int max, int step, String suffix) {}
+
+    /** An on/off thing: id, where, its picture on and off, the rule it flips. */
+    public record Toggle(String id, int x, int y, int w, int h, Identifier on, Identifier off, String rule) {}
+
+    private static final int ARROW_W = 12, ARROW_H = 7;
+
+    protected final Function<String, Integer> ruleNumber;
+    protected final Function<String, Boolean> ruleOn;
+    private final BiConsumer<String, String> setValue;
+    private final Runnable onBack;
+    private final Map<String, TextBoxComponent> boxes = new LinkedHashMap<>();
+
+    protected DetailScreen(Function<String, Integer> ruleNumber, Function<String, Boolean> ruleOn,
+                           BiConsumer<String, String> setValue, Runnable onBack) {
+        this.ruleNumber = ruleNumber;
+        this.ruleOn = ruleOn;
+        this.setValue = setValue;
+        this.onBack = onBack;
+    }
+
+    /** The screen's height, header to the bottom of its scene (the caption line is under it). */
+    protected abstract int sceneHeight();
+
+    /** Its name (lang key) for the header. */
+    protected abstract String titleKey();
+
+    protected abstract List<Plate> plates();
+
+    protected abstract List<Toggle> toggles();
+
+    /** Draws the scene under the header at ({@code bx}, {@code by}) (the screen's top left): the boxes come on top. */
+    protected abstract void paintScene(OwoUIDrawContext ctx, int bx, int by, float partialTicks);
+
+    /** The name a rule goes by: the game's own, or BuildPali's for its rules. */
+    protected String ruleLabel(String rule) {
+        return Text.translatable("gamerule." + rule).getString();
+    }
+
+    /** A rule's number now, or {@code fallback} before the server has said. */
+    protected int number(String rule, int fallback) {
+        Integer n = ruleNumber.apply(rule);
+        return n == null ? fallback : n;
+    }
+
+    /** The screen as a centred canvas: the scene (this) at the back, the boxes over it at their places. */
+    public FlowLayout build(String idPrefix) {
+        this.sizing(Sizing.fixed(W), Sizing.fixed(sceneHeight() + CAPTION));
+        this.positioning(Positioning.absolute(0, 0));
+        FlowLayout canvas = Containers.verticalFlow(Sizing.fixed(W), Sizing.fixed(sceneHeight() + CAPTION));
+        canvas.child(this);
+        for (Plate p : plates()) {
+            TextBoxComponent box = box(p);
+            Component c = (Component) (Object) box;
+            c.id(idPrefix + "-" + p.id());
+            c.positioning(Positioning.absolute(p.x(), p.y()));
+            canvas.child(c);
+            boxes.put(p.id(), box);
+        }
+        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        row.horizontalAlignment(HorizontalAlignment.CENTER);
+        row.child(canvas);
+        return row;
+    }
+
+    private TextBoxComponent box(Plate p) {
+        var box = new TextBoxComponent(Sizing.fixed(p.w())) {
+            @Override
+            public void renderWidget(net.minecraft.client.gui.DrawContext context, int mouseX, int mouseY, float delta) {
+                if (!isFocused()) {   // what the server last said, while it isn't being typed in
+                    Integer n = ruleNumber.apply(p.rule());
+                    String shown = n == null ? "" : String.valueOf(n);
+                    if (!getText().equals(shown)) {
+                        setText(shown);
+                        setCursorToStart(false);
+                    }
+                }
+                super.renderWidget(context, mouseX, mouseY, delta);
+            }
+        };
+        Component c = (Component) (Object) box;
+        c.sizing(Sizing.fixed(p.w()), Sizing.fixed(10));
+        box.setDrawsBackground(false);
+        box.setMaxLength(String.valueOf(p.max()).length());
+        Runnable commit = () -> commit(p, box.getText());
+        c.keyPress().subscribe((key, scan, mods) -> {
+            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                commit.run();
+                return true;
+            }
+            if (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN) {
+                step(p, key == GLFW.GLFW_KEY_UP ? 1 : -1);
+                box.setText(String.valueOf(number(p.rule(), 0)));
+                return true;
+            }
+            return false;
+        });
+        c.focusLost().subscribe(commit::run);
+        return box;
+    }
+
+    /** Sets what a box says, if it's a count in range and not what the rule already is. */
+    private void commit(Plate p, String text) {
+        String t = text == null ? "" : text.trim();
+        if (!t.matches("\\d{1,9}")) return;
+        long v = Long.parseLong(t);
+        if (v > p.max() || ruleNumber.apply(p.rule()) != null && ruleNumber.apply(p.rule()) == v) return;
+        setValue.accept(p.rule(), String.valueOf(v));
+    }
+
+    /** An arrow (or ↑/↓): the rule one step on or back, within 0..max. */
+    public void step(Plate p, int dir) {
+        long v = Math.max(0, Math.min(p.max(), (long) number(p.rule(), 0) + (long) dir * p.step()));
+        if (v != number(p.rule(), 0)) setValue.accept(p.rule(), String.valueOf(v));
+    }
+
+    // ── where things are (relative to the screen) ──
+
+    private Plate plate(String id) {
+        for (Plate p : plates()) if (p.id().equals(id)) return p;
+        return null;
+    }
+
+    /** The middle of box {@code id}'s ▲ or ▼, relative to the screen (for the harness), or null. */
+    public int[] arrowPoint(String id, boolean up) {
+        Plate p = plate(id);
+        return p == null ? null : new int[]{p.x() + p.w() / 2, up ? p.y() - 5 : p.y() + 15};
+    }
+
+    /** The middle of thing {@code id}, relative to the screen (for the harness), or null. */
+    public int[] togglePoint(String id) {
+        for (Toggle t : toggles()) if (t.id().equals(id)) return new int[]{t.x() + t.w() / 2, t.y() + t.h() / 2};
+        return null;
+    }
+
+    /** The middle of ← back, relative to the screen (for the harness). */
+    public int[] backPoint() {
+        return new int[]{6, HEADER / 2};
+    }
+
+    /** What is at a point relative to the screen: "back", "up:<plate>", "down:<plate>", "toggle:<id>", or null. */
+    private String at(double mx, double my) {
+        if (my < HEADER && mx < 14) return "back";
+        for (Plate p : plates()) {
+            if (Math.abs(mx - (p.x() + p.w() / 2.0)) <= ARROW_W / 2.0) {
+                if (my >= p.y() - 8 && my < p.y() - 1) return "up:" + p.id();
+                if (my >= p.y() + 12 && my < p.y() + 19) return "down:" + p.id();
+            }
+        }
+        for (Toggle t : toggles()) {
+            if (mx >= t.x() - 1 && mx < t.x() + t.w() + 1 && my >= t.y() - 1 && my < t.y() + t.h() + 1) return "toggle:" + t.id();
+        }
+        return null;
+    }
+
+    @Override
+    public boolean onMouseDown(double mouseX, double mouseY, int button) {
+        super.onMouseDown(mouseX, mouseY, button);
+        if (button != 0) return false;
+        String hit = at(mouseX, mouseY);
+        if (hit == null) return false;
+        if (hit.equals("back")) {
+            onBack.run();
+        } else if (hit.startsWith("up:") || hit.startsWith("down:")) {
+            Plate p = plate(hit.substring(hit.indexOf(':') + 1));
+            if (p != null) step(p, hit.startsWith("up:") ? 1 : -1);
+        } else {
+            for (Toggle t : toggles()) {
+                if (("toggle:" + t.id()).equals(hit)) {
+                    setValue.accept(t.rule(), String.valueOf(!Boolean.TRUE.equals(ruleOn.apply(t.rule()))));
+                }
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
+        var font = MinecraftClient.getInstance().textRenderer;
+        paintScene(ctx, x, y, partialTicks);
+        String hit = isInBoundingBox(mouseX, mouseY) ? at(mouseX - x, mouseY - y) : null;
+        // the header
+        ctx.fill(x, y, x + W, y + HEADER, 0xFF18181E);
+        ctx.drawText(font, "←", x + 3, y + 3, "back".equals(hit) ? 0xFFFFD84A : 0xFFFFFFFF, false);
+        ctx.drawText(font, font.trimToWidth(Text.translatable(titleKey()).getString(), W - 18), x + 14, y + 3, 0xFFE0E0EA, false);
+        // the things
+        for (Toggle t : toggles()) {
+            boolean on = Boolean.TRUE.equals(ruleOn.apply(t.rule()));
+            ctx.drawTexture(on ? t.on() : t.off(), x + t.x(), y + t.y(), 0, 0, t.w(), t.h(), t.w(), t.h());
+            if (("toggle:" + t.id()).equals(hit)) outline(ctx, x + t.x() - 2, y + t.y() - 2, x + t.x() + t.w() + 1, y + t.y() + t.h() + 1);
+        }
+        // the plates and their arrows (the boxes are drawn over the plates)
+        for (Plate p : plates()) {
+            TextBoxComponent box = boxes.get(p.id());
+            boolean typing = box != null && box.isFocused();
+            boolean over = box != null && ((Component) (Object) box).isInBoundingBox(mouseX, mouseY);
+            int x0 = x + p.x() - 2, y0 = y + p.y() - 1, x1 = x + p.x() + p.w() + 1, y1 = y + p.y() + 11;
+            ctx.fill(x0, y0, x1, y1, typing || over ? 0xFF2C2C38 : 0xFF1E1E26);
+            ctx.fill(x0, y1 - 1, x1, y1, typing ? 0xFFFFD84A : over ? 0xFF6A6A7A : 0xFF3A3A46);
+            if (!p.suffix().isEmpty()) ctx.drawText(font, p.suffix(), x1 + 2, y + p.y() + 1, 0xFFC8C8D2, false);
+            int ax = x + p.x() + p.w() / 2;
+            arrow(ctx, ax, y + p.y() - 5, true, ("up:" + p.id()).equals(hit));
+            arrow(ctx, ax, y + p.y() + 15, false, ("down:" + p.id()).equals(hit));
+        }
+        // the caption: what's under the mouse
+        String line = null;
+        if (hit != null && hit.startsWith("toggle:")) {
+            for (Toggle t : toggles()) {
+                if (("toggle:" + t.id()).equals(hit)) {
+                    Boolean on = ruleOn.apply(t.rule());
+                    line = ruleLabel(t.rule()) + " · " + (on == null ? "…"
+                        : Text.translatable(on ? "gui.panel.world.dial.on" : "gui.panel.world.dial.off").getString());
+                }
+            }
+        } else if (hit != null && (hit.startsWith("up:") || hit.startsWith("down:"))) {
+            Plate p = plate(hit.substring(hit.indexOf(':') + 1));
+            if (p != null) line = ruleLabel(p.rule()) + " · " + number(p.rule(), 0) + (hit.startsWith("up:") ? " ▲" : " ▼") + p.step();
+        } else {
+            for (Plate p : plates()) {
+                TextBoxComponent box = boxes.get(p.id());
+                if (box != null && ((Component) (Object) box).isInBoundingBox(mouseX, mouseY)) {
+                    line = ruleLabel(p.rule()) + " · 0 … " + p.max();
+                }
+            }
+        }
+        if (line != null) ctx.drawText(font, font.trimToWidth(line, W), x, y + sceneHeight() + 2, 0xFFFFFFFF, false);
+    }
+
+    private static void outline(OwoUIDrawContext ctx, int x0, int y0, int x1, int y1) {
+        ctx.fill(x0, y0, x1 + 1, y0 + 1, 0xFFFFFFFF);
+        ctx.fill(x0, y1, x1 + 1, y1 + 1, 0xFFFFFFFF);
+        ctx.fill(x0, y0, x0 + 1, y1, 0xFFFFFFFF);
+        ctx.fill(x1, y0, x1 + 1, y1, 0xFFFFFFFF);
+    }
+
+    /** A ▲ or ▼ centred at ({@code ax}, {@code ay}), lit under the mouse (the dial's). */
+    private static void arrow(OwoUIDrawContext ctx, int ax, int ay, boolean up, boolean over) {
+        if (over) ctx.fill(ax - ARROW_W / 2, ay - ARROW_H / 2 - 1, ax + ARROW_W / 2 + 1, ay + ARROW_H / 2 + 2, 0xFF2C2C38);
+        int color = over ? 0xFFFFD84A : 0xFF8A8A9A;
+        for (int row = 0; row < 4; row++) {
+            int half = up ? row : 3 - row;
+            int yy = ay - 2 + row;
+            ctx.fill(ax - half, yy, ax + half + 1, yy + 1, color);
+        }
+    }
+
+    /** A filled disc (for scenes). */
+    protected static void disc(OwoUIDrawContext ctx, int cx, int cy, int r, int color) {
+        for (int dy = -r; dy <= r; dy++) {
+            int hw = (int) Math.floor(Math.sqrt(r * r - dy * dy + 0.5));
+            ctx.fill(cx - hw, cy + dy, cx + hw + 1, cy + dy + 1, color);
+        }
+    }
+
+    /** A 1 px ellipse outline (for scenes): the bed's spawn ring. */
+    protected static void ellipse(OwoUIDrawContext ctx, int cx, int cy, int rx, int ry, int color) {
+        List<int[]> pts = new ArrayList<>();
+        int n = Math.max(48, (rx + ry) * 8);   // dense enough for a solid line (3 per pixel left gaps)
+        for (int i = 0; i < n; i++) {
+            double a = i * 2 * Math.PI / n;
+            pts.add(new int[]{(int) Math.round(cx + rx * Math.cos(a)), (int) Math.round(cy + ry * Math.sin(a))});
+        }
+        for (int[] p : pts) ctx.fill(p[0], p[1], p[0] + 1, p[1] + 1, color);
+    }
+}

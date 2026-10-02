@@ -2,6 +2,8 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.RuleTileGrid;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.WorldSlice;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.BedDetail;
 import io.wispforest.owo.ui.container.Containers;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import java.util.List;
@@ -38,6 +40,10 @@ public class WorldPanelView {
     private static String openDrawer;
     /** Whether the dial is unfolded above the picture. */
     private static boolean dialOpen;
+    /** The detail screen shown in place of the picture ("bed"), or null for the picture. */
+    private static String detail;
+    /** A detail screen's component ids start with this (its boxes: DETAIL_ID + "-" + the box). */
+    public static final String DETAIL_ID = "world-detail";
 
     /** Unfolds or folds the dial (the harness opens it before using it; the panel then has to be rebuilt). */
     public static void setDialOpen(boolean open) {
@@ -57,20 +63,13 @@ public class WorldPanelView {
         // flips it); a few things open a drawer under the picture. Shown as the server last said (it says when the
         // panel opens and after every change)
         GuiEditorPackets.world("rules", "");
+        FlowLayout scene = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         FlowLayout drawer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         drawer.gap(2);
         drawer.id(SLICE_ID + "-drawer");
-        var slice = new WorldSlice(WorldRuleStore::on, WorldRuleStore::number, WorldPanelView::setRule, id -> {
-            openDrawer = id.equals(openDrawer) ? null : id;
-            fillDrawer(drawer);
-        }, () -> openDrawer, ticks -> GuiEditorPackets.world("time", String.valueOf(ticks)),
-            weather -> GuiEditorPackets.world("weather", weather), () -> {
-                dialOpen = !dialOpen;
-                fillDial(dialBox);
-            }, () -> dialOpen);
-        slice.id(SLICE_ID);
-        content.child(slice);
+        content.child(scene);
         content.child(drawer);
+        fillScene(scene, drawer, dialBox);
         fillDrawer(drawer);
 
         // Animated rebuild
@@ -178,6 +177,59 @@ public class WorldPanelView {
         GuiEditorPackets.world("rule", rule + "=" + value);
     }
 
+    /**
+     * The picture, or the detail screen of the thing clicked in it (the bed: its numbers as boxes, its scene showing
+     * them); the detail screen's ← brings the picture back.
+     */
+    private static void fillScene(FlowLayout scene, FlowLayout drawer, FlowLayout dialBox) {
+        scene.clearChildren();
+        if (detail != null) {
+            Runnable back = () -> {
+                detail = null;
+                fillScene(scene, drawer, dialBox);
+            };
+            DetailScreen screen = switch (detail) {
+                default -> new BedDetail(WorldRuleStore::number, WorldRuleStore::on, WorldPanelView::setValue, back);
+            };
+            var built = screen.build(DETAIL_ID);
+            screen.id(DETAIL_ID);
+            scene.child(built);
+            return;
+        }
+        var slice = new WorldSlice(WorldRuleStore::on, WorldRuleStore::number, WorldPanelView::setRule, id -> {
+            if (id.equals("bed")) {   // things with numbers open their detail screen in place of the picture
+                detail = id;
+                openDrawer = null;
+                fillDrawer(drawer);
+                fillScene(scene, drawer, dialBox);
+                return;
+            }
+            openDrawer = id.equals(openDrawer) ? null : id;
+            fillDrawer(drawer);
+        }, () -> openDrawer, ticks -> GuiEditorPackets.world("time", String.valueOf(ticks)),
+            weather -> GuiEditorPackets.world("weather", weather), () -> {
+                dialOpen = !dialOpen;
+                fillDial(dialBox);
+            }, () -> dialOpen);
+        slice.id(SLICE_ID);
+        scene.child(slice);
+    }
+
+    /** Sets a rule to a value from a detail screen: "true"/"false" for an on/off rule, else a count. */
+    private static void setValue(String rule, String value) {
+        if (value.equals("true") || value.equals("false")) {
+            setRule(rule, Boolean.parseBoolean(value));
+            return;
+        }
+        WorldRuleStore.assume(rule, value);
+        GuiEditorPackets.world("rule", rule + "=" + value);
+    }
+
+    /** Opens a detail screen (or the picture, for null) before the panel is built: for the harness. */
+    public static void setDetail(String id) {
+        detail = id;
+    }
+
     /** The dial above the picture when it's unfolded: noon at the top, the hour, minute and ticks in the middle. */
     private static void fillDial(FlowLayout dialBox) {
         dialBox.clearChildren();
@@ -193,11 +245,6 @@ public class WorldPanelView {
         drawer.child(infoLabel(Text.translatable("gui.panel.world.slice." + openDrawer).getString()));
         switch (openDrawer) {
             case "steve" -> drawer.child(capsGrid());
-            case "bed" -> {
-                drawer.child(numberRow("spawnRadius", 64));
-                drawer.child(numberRow("spawnChunkRadius", 32));
-                drawer.child(numberRow("playersSleepingPercentage", 100));
-            }
             case "snow" -> drawer.child(numberRow("snowAccumulationHeight", 8));
             case "mobs" -> {
                 for (String r : new String[]{"doPatrolSpawning", "doTraderSpawning", "doWardenSpawning", "disableRaids",
