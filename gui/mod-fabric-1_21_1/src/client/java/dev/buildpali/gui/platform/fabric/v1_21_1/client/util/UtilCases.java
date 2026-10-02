@@ -87,6 +87,7 @@ final class UtilCases {
         return spot == null ? "" : spot.id();
     }
     static boolean rulesClicked;
+    static String rulesSeen = "";
     static int capTicks, capClicks;
     static boolean capBefore;
     static String capSeen = "";
@@ -156,6 +157,31 @@ final class UtilCases {
             if (p instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) {
                 if (!sc.children().isEmpty() && sc.children().get(0) instanceof io.wispforest.owo.ui.core.ParentComponent inner
                         && !inner.children().isEmpty()) sc.scrollTo(inner.children().get(0));
+                return;
+            }
+        }
+    }
+
+    /**
+     * Scrolls the panel {@code c} is in so point {@code p} (relative to {@code c}) sits in its middle: for a thing
+     * inside something taller than the dock (the world picture), where scrollIntoView stops at the top's edge.
+     */
+    static void scrollPointIntoView(Object widget, int[] p) {
+        if (!(widget instanceof io.wispforest.owo.ui.core.Component c) || p == null) return;
+        for (var q = c.parent(); q != null; q = q.parent()) {
+            if (q instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) {
+                int inContent = c.y() + p[1] - sc.child().y();
+                // scrollTo(double) takes a fraction of the container's maxScroll (protected), not pixels
+                int max;
+                try {
+                    var f = io.wispforest.owo.ui.container.ScrollContainer.class.getDeclaredField("maxScroll");
+                    f.setAccessible(true);
+                    max = f.getInt(sc);
+                } catch (ReflectiveOperationException e) {
+                    sc.scrollTo(c);
+                    return;
+                }
+                if (max > 0) sc.scrollTo(Math.max(0, Math.min(1, (inContent - sc.height() / 2.0) / max)));
                 return;
             }
         }
@@ -679,7 +705,7 @@ final class UtilCases {
                 var screen = findById(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailScreen.class, WorldPanelView.DETAIL_ID);
                 if (bedStep == 0) {   // the bed in the picture
                     if (slice == null || !inView(slice, slice.spotPoint("bed"))) {
-                        if (t % 5 == 0) scrollIntoView(slice);
+                        if (t % 5 == 0) scrollPointIntoView(slice, slice == null ? null : slice.spotPoint("bed"));
                         if (t == 158) screenshot("editor-test-bed-stuck.png");
                         if (t == 159) bedSeen += "bed never on screen (picture " + (slice == null ? "missing" : "at " + slice.x() + "," + slice.y()
                             + " " + slice.width() + "x" + slice.height()) + ", detail " + (screen != null) + ");";
@@ -844,7 +870,7 @@ final class UtilCases {
                 var screen = findById(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailScreen.class, WorldPanelView.DETAIL_ID);
                 if (mobStep == 0) {   // the mob mark in the picture
                     if (slice == null || !inView(slice, slice.spotPoint("mobs"))) {
-                        if (t % 5 == 0) scrollIntoView(slice);
+                        if (t % 5 == 0) scrollPointIntoView(slice, slice == null ? null : slice.spotPoint("mobs"));
                         return t >= 240;
                     }
                     clickOn(slice, slice.spotPoint("mobs"));
@@ -880,7 +906,7 @@ final class UtilCases {
                     screenshot("editor-test-server.png");
                     mobStep = 40;   // then its levers, scrolled down to the panel's foot
                     mobAt = t;
-                    scrollIntoView(findById(io.wispforest.owo.ui.container.FlowLayout.class, WorldPanelView.SLICE_ID + "-drawer"));
+                    scrollPointIntoView(slice, slice.spotPoint("server"));
                 } else if (mobStep == 40 && t >= mobAt + 8) {
                     screenshot("editor-test-server-levers.png");
                     WorldPanelView.setDetail("steve");
@@ -928,7 +954,14 @@ final class UtilCases {
                 int t = ++sliceTicks;
                 var slice = findById(WorldSlice.class, WorldPanelView.SLICE_ID);
                 if (slice == null && !sliceSeen.contains("server-open")) return t >= 160;   // (the command block's screen replaces it)
-                if (t % 5 == 1 && !java.util.Arrays.stream(SLICE_RULES).allMatch(r -> sliceSeen.contains(r + ";"))) scrollIntoView(slice);
+                if (t % 5 == 1) {   // the next thing not yet clicked into the middle (the picture is taller than the dock)
+                    for (String r : SLICE_RULES) {
+                        if (!sliceSeen.contains(r + ";")) {
+                            scrollPointIntoView(slice, slice.spotPoint(spotId(r)));
+                            break;
+                        }
+                    }
+                }
                 // each rule's thing, once it's on screen; then the command block twice (open, look, fold)
                 for (String r : SLICE_RULES) {
                     String id = spotId(r);
@@ -944,7 +977,7 @@ final class UtilCases {
                 boolean allClicked = java.util.Arrays.stream(SLICE_RULES).allMatch(r -> sliceSeen.contains(r + ";"));
                 if (allClicked && !sliceSeen.contains("server-open") && !inView(slice, slice.spotPoint("server")) && t % 5 == 3) {
                     // the command block is at the picture's foot: scroll to the drawer under it
-                    scrollIntoView(findById(io.wispforest.owo.ui.container.FlowLayout.class, WorldPanelView.SLICE_ID + "-drawer"));
+                    scrollPointIntoView(slice, slice.spotPoint("server"));
                 }
                 if (allClicked && !sliceSeen.contains("server-open") && inView(slice, slice.spotPoint("server"))) {
                     int[] sp = slice.spotPoint("server");
@@ -1013,7 +1046,7 @@ final class UtilCases {
                     if (slice != null && inView(slice, slice.spotPoint("steve"))) {
                         if (t % 4 == 0) clickOn(slice, slice.spotPoint("steve"));
                     } else if (t % 5 == 0) {
-                        scrollIntoView(slice);
+                        scrollPointIntoView(slice, slice == null ? null : slice.spotPoint("steve"));
                     }
                     return t >= 80;
                 }
@@ -1056,6 +1089,7 @@ final class UtilCases {
                 rulesPressed = 0;
                 rulesTicks = 0;
                 rulesClicked = false;
+                rulesSeen = "";
                 rulesVersionAtAct = WorldRuleStore.version();
                 // the picture into view; its things are clicked a few ticks on, once the scroll has got there
                 scrollIntoView(findById(WorldSlice.class, WorldPanelView.SLICE_ID));
@@ -1084,26 +1118,32 @@ final class UtilCases {
             () -> {
                 int t = ++rulesTicks;
                 var grid = findById(WorldSlice.class, WorldPanelView.SLICE_ID);
-                boolean inView = grid != null && java.util.Arrays.stream(RULE_LEVERS).allMatch(b -> inView(grid, grid.spotPoint(spotId(b[0]))));
-                if (!rulesClicked && !inView && t < 60) {
-                    if (t % 5 == 0) scrollIntoView(grid);
-                    return false;
-                }
-                if (!rulesClicked) {
-                    rulesClicked = true;
-                    // a click through the screen, as a player flips it: the panel asked for the rules when it opened,
-                    // so each tile must already show the other side
-                    boolean control = Boolean.getBoolean("buildpali.editorTest.rulesControl");
-                    for (String[] b : RULE_LEVERS) {
-                        if (grid == null || control && !b[0].endsWith("Invulnerability")) continue;
-                        Boolean on = grid.spotOn(spotId(b[0]));
-                        int[] p = grid.spotPoint(spotId(b[0]));
-                        if (on != null && p != null && on != Boolean.parseBoolean(b[1])) {
-                            clickOn(grid, p);
-                            rulesPressed++;
-                        }
+                // the picture is taller than the dock: each thing is clicked once it is on screen, scrolling between them
+                // (a click through the screen, as a player flips it: the panel asked for the rules when it opened, so
+                // each thing must already show the other side)
+                boolean control = Boolean.getBoolean("buildpali.editorTest.rulesControl");
+                boolean scrolled = false;
+                for (String[] b : RULE_LEVERS) {
+                    if (grid == null || t < 6 || rulesSeen.contains(b[0] + ";")) continue;
+                    if (control && !b[0].endsWith("Invulnerability")) {
+                        rulesSeen += b[0] + ";";
+                        continue;
                     }
+                    int[] p = grid.spotPoint(spotId(b[0]));
+                    if (p == null || !inView(grid, p)) {
+                        if (!scrolled && t % 5 == 0) scrollPointIntoView(grid, p);
+                        scrolled = true;
+                        continue;
+                    }
+                    Boolean on = grid.spotOn(spotId(b[0]));
+                    if (on != null && on != Boolean.parseBoolean(b[1])) {
+                        clickOn(grid, p);
+                        rulesPressed++;
+                    }
+                    rulesSeen += b[0] + ";";
                 }
+                rulesClicked = java.util.Arrays.stream(RULE_LEVERS).allMatch(b -> rulesSeen.contains(b[0] + ";"));
+                if (!rulesClicked) return t >= 120;
                 return serverHas(regionMin(113).add(5, 1, 5), "minecraft:farmland")
                     && onServer(sv -> ruleOn(sv, "buildpaliPlayerInvulnerability"), false);
             },
