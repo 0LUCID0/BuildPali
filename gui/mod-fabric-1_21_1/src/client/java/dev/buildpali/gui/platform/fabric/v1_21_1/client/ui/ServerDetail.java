@@ -33,7 +33,6 @@ public final class ServerDetail extends DetailScreen {
     private static final List<String> LEVERS = List.of("commandBlockOutput", "sendCommandFeedback", "logAdminCommands",
         "reducedDebugInfo", "announceAdvancements", "showDeathMessages", "globalSoundEvents", "spectatorsGenerateChunks",
         "disableElytraMovementCheck");
-    private static final Identifier CMD = Identifier.of("buildpali", "textures/gui/world_slice/server_on.png");
 
     public ServerDetail(Function<String, Integer> ruleNumber, Function<String, Boolean> ruleOn,
                         BiConsumer<String, String> setValue, Runnable onBack) {
@@ -68,10 +67,16 @@ public final class ServerDetail extends DetailScreen {
     @Override
     protected void paintScene(OwoUIDrawContext ctx, int bx, int by, float partialTicks) {
         var font = MinecraftClient.getInstance().textRenderer;
-        // deepslate, the chamber, the command block three times its size
+        // deepslate, and a run of command blocks as the game draws them: an impulse block, then chain blocks (how
+        // long such a run may be is the first number below), each twice its size
         for (int r = HEADER; r < H; r++) ctx.fill(bx, by + r, bx + W, by + r + 1, (r % 3 == 0) ? 0xFF404046 : 0xFF4A4A50);
-        ctx.fill(bx + 40, by + HEADER + 3, bx + W - 40, by + HEADER + 39, 0xFF1C1C22);
-        ctx.drawTexture(CMD, bx + W / 2 - 18, by + HEADER + 6, 36, 30, 0, 0, 12, 10, 12, 10);
+        ctx.fill(bx + 6, by + HEADER + 3, bx + W - 6, by + HEADER + 41, 0xFF1C1C22);
+        String[] run = {"command_block_front", "chain_command_block_front", "chain_command_block_front"};
+        for (int i = 0; i < run.length; i++) {
+            int x = bx + 12 + i * 40;
+            drawBlock(ctx, run[i], x, by + HEADER + 6, 32);
+            if (i > 0) ctx.drawText(font, "▶", x - 7, by + HEADER + 18, 0xFFC8C8D2, false);
+        }
         // the number rules, a row each on a dark panel
         ctx.fill(bx + 4, by + TOP - 4, bx + W - 4, by + TOP + NUMBERS.length * ROW, 0xEE18181E);
         for (int i = 0; i < NUMBERS.length; i++) {

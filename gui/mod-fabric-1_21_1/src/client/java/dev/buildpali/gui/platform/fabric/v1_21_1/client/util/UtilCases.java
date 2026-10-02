@@ -878,6 +878,11 @@ final class UtilCases {
                     mobAt = t;
                 } else if (mobStep == 4 && t >= mobAt + 6) {
                     screenshot("editor-test-server.png");
+                    mobStep = 40;   // then its levers, scrolled down to the panel's foot
+                    mobAt = t;
+                    scrollIntoView(findById(io.wispforest.owo.ui.container.FlowLayout.class, WorldPanelView.SLICE_ID + "-drawer"));
+                } else if (mobStep == 40 && t >= mobAt + 8) {
+                    screenshot("editor-test-server-levers.png");
                     WorldPanelView.setDetail("steve");
                     if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
                     mobStep = 5;

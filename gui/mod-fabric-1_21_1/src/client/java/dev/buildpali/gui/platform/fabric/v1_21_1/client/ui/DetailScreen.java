@@ -338,6 +338,16 @@ public abstract class DetailScreen extends BaseComponent {
         }
     }
 
+    /**
+     * A block as the game draws it, at {@code size} px: its own texture from the block atlas ({@code name}, e.g.
+     * "command_block_front"), the one the player's game has, animated where the game animates it.
+     */
+    protected static void drawBlock(OwoUIDrawContext ctx, String name, int x, int y, int size) {
+        var sprite = MinecraftClient.getInstance().getSpriteAtlas(net.minecraft.client.texture.SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE)
+            .apply(Identifier.ofVanilla("block/" + name));
+        ctx.drawSprite(x, y, 0, size, size, sprite);
+    }
+
     /** A filled disc (for scenes). */
     protected static void disc(OwoUIDrawContext ctx, int cx, int cy, int r, int color) {
         for (int dy = -r; dy <= r; dy++) {
