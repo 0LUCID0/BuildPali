@@ -591,7 +591,7 @@ final class UiCases {
                     // activateRightPanel opens the dock (also one the layout hid); flipping the user's
                     // collapse here left it shut for the cases after
                     worldSidebarOpened = false;
-                    scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                    { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 }
             },
             () -> {
@@ -650,7 +650,7 @@ final class UiCases {
                     // activateRightPanel opens the dock (also one the layout hid); flipping the user's
                     // collapse here left it shut for the cases after
                     worldSidebarOpened = false;
-                    scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                    { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 }
             },
             () -> styleStep = 0,
@@ -917,7 +917,7 @@ final class UiCases {
         CASES.add(new Case("ui.dock_follows_active_tab", 210,
             () -> dockTabSeen = "",
             () -> {
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
             },
             () -> {
                 if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr) || scr.getTabStateManager() == null) {
@@ -943,7 +943,7 @@ final class UiCases {
                 String biomeHeader = Text.translatable("gui.panel.biome.header").getString();
                 boolean ok = dockTabSeen.contains(Text.translatable("gui.panel.world.header").getString())
                     && now.contains(biomeHeader);
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 return (ok ? "PASS the tab switched without a rebuild, and the dock followed it: " : "FAIL ")
                     + dockTabSeen + "; after the switch " + now + " (wanted '" + biomeHeader + "')";
             }, 0));

@@ -4,6 +4,11 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.RuleTileGrid;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.WorldSlice;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.BedDetail;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailHeader;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.SteveDetail;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ServerDetail;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.MobDetail;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.FarmDetail;
 import io.wispforest.owo.ui.container.Containers;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import java.util.List;
@@ -36,16 +41,19 @@ public class WorldPanelView {
     public static final String TIME_DIAL_ID = "world-time-dial";
     /** The cross-section's component id (the harness clicks its things). */
     public static final String SLICE_ID = "world-slice";
-    /** The drawer the picture has open under it ("steve", "bed", "snow", "mobs", "server"), or null. */
-    private static String openDrawer;
-    /** Whether the dial is unfolded above the picture. */
+    /** Whether the clock's screen (the dial) is shown in the picture's place. */
     private static boolean dialOpen;
+    /** The clock screen's header (its ← folds the dial back into the picture). */
+    public static final String CLOCK_HEADER_ID = "world-clock-header";
     /** The detail screen shown in place of the picture ("bed"), or null for the picture. */
     private static String detail;
+    /** The detail screen each thing in the picture opens (the farmland and the snow share the field's). */
+    private static final java.util.Map<String, String> DETAIL_OF = java.util.Map.of("bed", "bed", "ticks", "farm", "snow", "farm",
+        "steve", "steve", "mobs", "mobs", "server", "server");
     /** A detail screen's component ids start with this (its boxes: DETAIL_ID + "-" + the box). */
     public static final String DETAIL_ID = "world-detail";
 
-    /** Unfolds or folds the dial (the harness opens it before using it; the panel then has to be rebuilt). */
+    /** Shows the clock's screen or the picture (the harness opens it before using it; the panel then has to be rebuilt). */
     public static void setDialOpen(boolean open) {
         dialOpen = open;
     }
@@ -54,23 +62,16 @@ public class WorldPanelView {
 
     public static void buildWorldView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.world.header").getString()));
-        // the dial, folded above the picture until its sky is clicked (the sky is the clock: drag the sun or the
-        // moon; the dial is for the minute, the ticks and winding through days)
-        FlowLayout dialBox = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        content.child(dialBox);
-        fillDial(dialBox);
         // the rules as one picture, a cross-section of a world: each rule a thing in it, in colour when on (a click
-        // flips it); a few things open a drawer under the picture. Shown as the server last said (it says when the
+        // flips it); things with more to set open their detail screen in its place. Shown as the server last said (it says when the
         // panel opens and after every change)
         GuiEditorPackets.world("rules", "");
         FlowLayout scene = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        FlowLayout drawer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        drawer.gap(2);
+        FlowLayout drawer = Containers.verticalFlow(Sizing.fill(100), Sizing.fixed(1));   // under the picture: where a scroll to its foot goes
         drawer.id(SLICE_ID + "-drawer");
         content.child(scene);
         content.child(drawer);
-        fillScene(scene, drawer, dialBox);
-        fillDrawer(drawer);
+        fillScene(scene, drawer);
 
         // Animated rebuild
         content.child(sectionHeader(Text.translatable("gui.panel.rebuild.header").getString()));
@@ -178,17 +179,37 @@ public class WorldPanelView {
     }
 
     /**
-     * The picture, or the detail screen of the thing clicked in it (the bed: its numbers as boxes, its scene showing
-     * them); the detail screen's ← brings the picture back.
+     * The picture, or a detail screen in its place: the clock's (the dial, when the open sky is clicked) or the one of
+     * the thing clicked (the bed: its numbers as boxes, its scene showing them). A detail screen's ← brings the picture
+     * back.
      */
-    private static void fillScene(FlowLayout scene, FlowLayout drawer, FlowLayout dialBox) {
+    private static void fillScene(FlowLayout scene, FlowLayout drawer) {
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliDockManager.dropFocusIn(scene);
         scene.clearChildren();
+        if (dialOpen) {   // the clock: a header with ← over the dial (the minute, the ticks, winding through days)
+            var header = new DetailHeader("gui.panel.world.slice.clock", () -> {
+                dialOpen = false;
+                fillScene(scene, drawer);
+            });
+            header.id(CLOCK_HEADER_ID);
+            FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+            row.horizontalAlignment(io.wispforest.owo.ui.core.HorizontalAlignment.CENTER);
+            row.child(header);
+            scene.child(row);
+            scene.child(TimeDial.panel(TIME_DIAL_ID, ticks -> GuiEditorPackets.world("time", String.valueOf(ticks)),
+                weather -> GuiEditorPackets.world("weather", weather), WorldRuleStore::on, WorldPanelView::setRule));
+            return;
+        }
         if (detail != null) {
             Runnable back = () -> {
                 detail = null;
-                fillScene(scene, drawer, dialBox);
+                fillScene(scene, drawer);
             };
             DetailScreen screen = switch (detail) {
+                case "farm" -> new FarmDetail(WorldRuleStore::number, WorldRuleStore::on, WorldPanelView::setValue, back);
+                case "mobs" -> new MobDetail(WorldRuleStore::number, WorldRuleStore::on, WorldPanelView::setValue, back);
+                case "server" -> new ServerDetail(WorldRuleStore::number, WorldRuleStore::on, WorldPanelView::setValue, back);
+                case "steve" -> new SteveDetail(WorldRuleStore::number, WorldRuleStore::on, WorldPanelView::setValue, back, capsGrid());
                 default -> new BedDetail(WorldRuleStore::number, WorldRuleStore::on, WorldPanelView::setValue, back);
             };
             var built = screen.build(DETAIL_ID);
@@ -197,19 +218,15 @@ public class WorldPanelView {
             return;
         }
         var slice = new WorldSlice(WorldRuleStore::on, WorldRuleStore::number, WorldPanelView::setRule, id -> {
-            if (id.equals("bed")) {   // things with numbers open their detail screen in place of the picture
-                detail = id;
-                openDrawer = null;
-                fillDrawer(drawer);
-                fillScene(scene, drawer, dialBox);
-                return;
+            String screen = DETAIL_OF.get(id);
+            if (screen != null) {   // a thing with more to set opens its detail screen in place of the picture
+                detail = screen;
+                fillScene(scene, drawer);
             }
-            openDrawer = id.equals(openDrawer) ? null : id;
-            fillDrawer(drawer);
-        }, () -> openDrawer, ticks -> GuiEditorPackets.world("time", String.valueOf(ticks)),
+        }, () -> detail, ticks -> GuiEditorPackets.world("time", String.valueOf(ticks)),
             weather -> GuiEditorPackets.world("weather", weather), () -> {
-                dialOpen = !dialOpen;
-                fillDial(dialBox);
+                dialOpen = true;   // the open sky: the clock's screen in the picture's place
+                fillScene(scene, drawer);
             }, () -> dialOpen);
         slice.id(SLICE_ID);
         scene.child(slice);
@@ -230,93 +247,7 @@ public class WorldPanelView {
         detail = id;
     }
 
-    /** The dial above the picture when it's unfolded: noon at the top, the hour, minute and ticks in the middle. */
-    private static void fillDial(FlowLayout dialBox) {
-        dialBox.clearChildren();
-        if (!dialOpen) return;
-        dialBox.child(TimeDial.panel(TIME_DIAL_ID, ticks -> GuiEditorPackets.world("time", String.valueOf(ticks)),
-            weather -> GuiEditorPackets.world("weather", weather), WorldRuleStore::on, WorldPanelView::setRule));
-    }
-
-    /** The drawer under the picture: what the open thing holds (nothing when none is). */
-    private static void fillDrawer(FlowLayout drawer) {
-        drawer.clearChildren();
-        if (openDrawer == null) return;
-        drawer.child(infoLabel(Text.translatable("gui.panel.world.slice." + openDrawer).getString()));
-        switch (openDrawer) {
-            case "steve" -> drawer.child(capsGrid());
-            case "snow" -> drawer.child(numberRow("snowAccumulationHeight", 8));
-            case "mobs" -> {
-                for (String r : new String[]{"doPatrolSpawning", "doTraderSpawning", "doWardenSpawning", "disableRaids",
-                        "universalAnger", "forgiveDeadPlayers", "mobExplosionDropDecay", "tntExplosionDropDecay",
-                        "blockExplosionDropDecay"}) drawer.child(ruleLever(r));
-                drawer.child(numberRow("maxEntityCramming", 1000));
-            }
-            case "server" -> {
-                for (String r : new String[]{"commandBlockOutput", "sendCommandFeedback", "logAdminCommands", "reducedDebugInfo",
-                        "announceAdvancements", "showDeathMessages", "globalSoundEvents", "spectatorsGenerateChunks",
-                        "disableElytraMovementCheck"}) drawer.child(ruleLever(r));
-                drawer.child(numberRow("maxCommandChainLength", 1_000_000));
-                drawer.child(numberRow("maxCommandForkCount", 1_000_000));
-                drawer.child(numberRow("commandModificationBlockLimit", 1_000_000));
-                drawer.child(numberRow("playersNetherPortalDefaultDelay", 100_000));
-                drawer.child(numberRow("playersNetherPortalCreativeDelay", 100_000));
-            }
-            default -> { }
-        }
-    }
-
-    /** A lever for an on/off game rule, named by the game ("gamerule.<name>"). */
-    private static FlowLayout ruleLever(String rule) {
-        return leverRow(Text.translatable("gamerule." + rule).getString(), () -> WorldRuleStore.on(rule), on -> setRule(rule, on));
-    }
-
-    /**
-     * A number game rule: its name and a box showing the value the server last said (kept up to date while it isn't
-     * being typed in); Enter or leaving the box sets what it says, 0..{@code max} (anything else is put back).
-     */
-    private static FlowLayout numberRow(String rule, int max) {
-        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
-        row.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
-        row.gap(4);
-        var label = Components.label(Text.translatable("gamerule." + rule));
-        label.horizontalSizing(Sizing.expand());
-        row.child(label);
-        var box = new io.wispforest.owo.ui.component.TextBoxComponent(Sizing.fixed(46)) {
-            @Override
-            public void renderWidget(net.minecraft.client.gui.DrawContext context, int mouseX, int mouseY, float delta) {
-                if (!isFocused()) {
-                    Integer n = WorldRuleStore.number(rule);
-                    String shown = n == null ? "" : String.valueOf(n);
-                    if (!getText().equals(shown)) setText(shown);
-                }
-                super.renderWidget(context, mouseX, mouseY, delta);
-            }
-        };
-        box.setMaxLength(7);
-        Runnable commit = () -> {
-            String t = box.getText().trim();
-            Integer n = WorldRuleStore.number(rule);
-            if (t.matches("\\d{1,7}") && Integer.parseInt(t) <= max && (n == null || n != Integer.parseInt(t))) {
-                WorldRuleStore.assume(rule, t);
-                GuiEditorPackets.world("rule", rule + "=" + t);
-            }
-        };
-        var c = (io.wispforest.owo.ui.core.Component) (Object) box;
-        c.keyPress().subscribe((key, scan, mods) -> {
-            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
-                commit.run();
-                return true;
-            }
-            return false;
-        });
-        c.focusLost().subscribe(commit::run);
-        c.id("world-rule-" + rule);
-        row.child(c);
-        return row;
-    }
-
-    /** Steve's drawer: the building aids, one tile each in three groups. */
+    /** The building aids, one tile each in three groups (under Steve's detail screen). */
     private static RuleTileGrid capsGrid() {
         // one tile each, in three groups (they read the state every frame, so nothing needs rebuilding)
         var caps = new RuleTileGrid(List.of(

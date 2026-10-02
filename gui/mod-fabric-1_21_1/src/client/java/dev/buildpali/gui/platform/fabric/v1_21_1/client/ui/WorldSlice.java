@@ -19,8 +19,9 @@ import java.util.function.Supplier;
  * The world panel's rules as one picture: a cross-section of a world, sky over a plateau (Steve) and a lowland
  * (farmland, the bed), a cave, a storage room, a mine and, deepest, the command block. Each game rule is a thing in
  * it (the pool Steve could drown in, the phantom in the night sky, the creeper's crater...): drawn in colour when the
- * rule is on and grey when off, flipped by a click. A few things open a drawer under the picture instead (Steve's
- * building aids, the bed's spawn numbers, the snow's height, the rest of the mob rules, the server's rules).
+ * rule is on and grey when off, flipped by a click. A few things open their detail screen in the picture's place
+ * instead (Steve: the building aids; the bed: spawn and sleep; the farmland and the snow: what grows; the mob mark:
+ * the rest of the mob rules; the command block: the server's rules).
  * The sky is the clock: drawn live, coloured by the world's time and weather as the time dial's ring is, with the
  * sun and the moon on an arc over the land where the time puts them (they set behind the hills), stars at night and
  * rain when it rains. Dragging the sun or the moon along the arc sets the time of day (sent when let go); the weather
@@ -54,7 +55,7 @@ public final class WorldSlice extends BaseComponent {
         new Spot("invuln", 58, 18, 7, 7, "buildpaliPlayerInvulnerability"),
         new Spot("vines", 63, 52, 8, 8, "doVinesSpread"),
         new Spot("insomnia", 80, 30, 7, 6, "doInsomnia"),
-        new Spot("ticks", 66, 61, 24, 14, "randomTickSpeed"),
+        new Spot("ticks", 66, 61, 24, 14, "@ticks"),
         new Spot("trample", 70, 48, 8, 7, "buildpaliDoTrampleFarmland"),
         new Spot("snow", 93, 66, 8, 4, "@snow"),
         new Spot("bed", 104, 62, 18, 8, "@bed"),

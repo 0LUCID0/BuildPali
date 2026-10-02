@@ -541,6 +541,8 @@ public final class EditorInteractionTestHarness {
         "world.slice_rules",
         "world.sky_clock",
         "world.bed_detail",
+        "world.farm_detail",
+        "world.mob_detail",
         "tool.clentaminator",
         "window.animated_rebuild",
         "capabilities.bulldozer_fastplace",

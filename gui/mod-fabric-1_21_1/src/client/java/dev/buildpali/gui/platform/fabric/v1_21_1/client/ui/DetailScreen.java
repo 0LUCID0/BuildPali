@@ -30,17 +30,44 @@ import java.util.function.Function;
  * value, on the line under the screen.
  * <p>
  * A screen says where its boxes and things are ({@link #plates()}, {@link #toggles()}) and draws its scene
- * ({@link #paintScene}); {@link #build} puts it together as a canvas with the boxes over it.
+ * ({@link #paintScene}); {@link #build} puts it together as a canvas with the boxes over it, and under it a lever
+ * for each of its plain on/off rules ({@link #leverRules()}, as the left sidebar lists its settings) and anything
+ * else it holds ({@link #extras()}).
  */
 public abstract class DetailScreen extends BaseComponent {
 
     public static final int W = 136, HEADER = 13, CAPTION = 11;
 
-    /** A number box: id, top-left (relative to the screen), width; the rule, its range and its arrows' step; a suffix. */
-    public record Plate(String id, int x, int y, int w, String rule, int max, int step, String suffix) {}
+    /**
+     * A number box: id, top-left (relative to the screen), width; the rule, its range and its arrows' step; a suffix;
+     * {@code side}: its arrows beside it (▼ left, ▲ right) rather than above and below, for a list of boxes.
+     */
+    public record Plate(String id, int x, int y, int w, String rule, int max, int step, String suffix, boolean side) {
+        public Plate(String id, int x, int y, int w, String rule, int max, int step, String suffix) {
+            this(id, x, y, w, rule, max, step, suffix, false);
+        }
 
-    /** An on/off thing: id, where, its picture on and off, the rule it flips. */
-    public record Toggle(String id, int x, int y, int w, int h, Identifier on, Identifier off, String rule) {}
+        /** The middle of its ▲ ({@code up}) or ▼, relative to the screen. */
+        int[] arrow(boolean up) {
+            if (side) return new int[]{up ? x + w + 8 : x - 8, y + 5};
+            return new int[]{x + w / 2, up ? y - 5 : y + 15};
+        }
+    }
+
+    /** An on/off thing: id, where, its picture (w x h) on and off, the rule it flips, drawn {@code scale} times. */
+    public record Toggle(String id, int x, int y, int w, int h, Identifier on, Identifier off, String rule, int scale) {
+        public Toggle(String id, int x, int y, int w, int h, Identifier on, Identifier off, String rule) {
+            this(id, x, y, w, h, on, off, rule, 1);
+        }
+
+        int sw() {
+            return w * scale;
+        }
+
+        int sh() {
+            return h * scale;
+        }
+    }
 
     private static final int ARROW_W = 12, ARROW_H = 7;
 
@@ -71,6 +98,16 @@ public abstract class DetailScreen extends BaseComponent {
     /** Draws the scene under the header at ({@code bx}, {@code by}) (the screen's top left): the boxes come on top. */
     protected abstract void paintScene(OwoUIDrawContext ctx, int bx, int by, float partialTicks);
 
+    /** On/off rules with no thing of their own: a lever each under the scene. */
+    protected List<String> leverRules() {
+        return List.of();
+    }
+
+    /** More under the scene (the building aids' tiles under Steve's). */
+    protected List<Component> extras() {
+        return List.of();
+    }
+
     /** The name a rule goes by: the game's own, or BuildPali's for its rules. */
     protected String ruleLabel(String rule) {
         return Text.translatable("gamerule." + rule).getString();
@@ -99,7 +136,19 @@ public abstract class DetailScreen extends BaseComponent {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.horizontalAlignment(HorizontalAlignment.CENTER);
         row.child(canvas);
-        return row;
+        if (leverRules().isEmpty() && extras().isEmpty()) return row;
+        FlowLayout all = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        all.gap(2);
+        all.child(row);
+        for (String rule : leverRules()) {
+            var lever = new LeverComponent(Text.literal(ruleLabel(rule)), () -> ruleOn.apply(rule),
+                on -> setValue.accept(rule, String.valueOf(on)));
+            Component lc = (Component) (Object) lever;
+            lc.sizing(Sizing.fill(100), Sizing.fixed(18));
+            all.child(lc);
+        }
+        for (Component c : extras()) all.child(c);
+        return all;
     }
 
     private TextBoxComponent box(Plate p) {
@@ -163,13 +212,19 @@ public abstract class DetailScreen extends BaseComponent {
     /** The middle of box {@code id}'s ▲ or ▼, relative to the screen (for the harness), or null. */
     public int[] arrowPoint(String id, boolean up) {
         Plate p = plate(id);
-        return p == null ? null : new int[]{p.x() + p.w() / 2, up ? p.y() - 5 : p.y() + 15};
+        return p == null ? null : p.arrow(up);
     }
 
     /** The middle of thing {@code id}, relative to the screen (for the harness), or null. */
     public int[] togglePoint(String id) {
-        for (Toggle t : toggles()) if (t.id().equals(id)) return new int[]{t.x() + t.w() / 2, t.y() + t.h() / 2};
+        for (Toggle t : toggles()) if (t.id().equals(id)) return new int[]{t.x() + t.sw() / 2, t.y() + t.sh() / 2};
         return null;
+    }
+
+    /** The middle of box {@code id} itself, relative to the screen (for the harness), or null. */
+    public int[] platePoint(String id) {
+        Plate p = plate(id);
+        return p == null ? null : new int[]{p.x() + p.w() / 2, p.y() + 5};
     }
 
     /** The middle of ← back, relative to the screen (for the harness). */
@@ -181,13 +236,13 @@ public abstract class DetailScreen extends BaseComponent {
     private String at(double mx, double my) {
         if (my < HEADER && mx < 14) return "back";
         for (Plate p : plates()) {
-            if (Math.abs(mx - (p.x() + p.w() / 2.0)) <= ARROW_W / 2.0) {
-                if (my >= p.y() - 8 && my < p.y() - 1) return "up:" + p.id();
-                if (my >= p.y() + 12 && my < p.y() + 19) return "down:" + p.id();
+            for (boolean up : new boolean[]{true, false}) {
+                int[] a = p.arrow(up);
+                if (Math.abs(mx - a[0]) <= ARROW_W / 2.0 && Math.abs(my - a[1]) <= ARROW_H / 2.0 + 1) return (up ? "up:" : "down:") + p.id();
             }
         }
         for (Toggle t : toggles()) {
-            if (mx >= t.x() - 1 && mx < t.x() + t.w() + 1 && my >= t.y() - 1 && my < t.y() + t.h() + 1) return "toggle:" + t.id();
+            if (mx >= t.x() - 1 && mx < t.x() + t.sw() + 1 && my >= t.y() - 1 && my < t.y() + t.sh() + 1) return "toggle:" + t.id();
         }
         return null;
     }
@@ -225,8 +280,8 @@ public abstract class DetailScreen extends BaseComponent {
         // the things
         for (Toggle t : toggles()) {
             boolean on = Boolean.TRUE.equals(ruleOn.apply(t.rule()));
-            ctx.drawTexture(on ? t.on() : t.off(), x + t.x(), y + t.y(), 0, 0, t.w(), t.h(), t.w(), t.h());
-            if (("toggle:" + t.id()).equals(hit)) outline(ctx, x + t.x() - 2, y + t.y() - 2, x + t.x() + t.w() + 1, y + t.y() + t.h() + 1);
+            ctx.drawTexture(on ? t.on() : t.off(), x + t.x(), y + t.y(), t.sw(), t.sh(), 0, 0, t.w(), t.h(), t.w(), t.h());
+            if (("toggle:" + t.id()).equals(hit)) outline(ctx, x + t.x() - 2, y + t.y() - 2, x + t.x() + t.sw() + 1, y + t.y() + t.sh() + 1);
         }
         // the plates and their arrows (the boxes are drawn over the plates)
         for (Plate p : plates()) {
@@ -237,9 +292,9 @@ public abstract class DetailScreen extends BaseComponent {
             ctx.fill(x0, y0, x1, y1, typing || over ? 0xFF2C2C38 : 0xFF1E1E26);
             ctx.fill(x0, y1 - 1, x1, y1, typing ? 0xFFFFD84A : over ? 0xFF6A6A7A : 0xFF3A3A46);
             if (!p.suffix().isEmpty()) ctx.drawText(font, p.suffix(), x1 + 2, y + p.y() + 1, 0xFFC8C8D2, false);
-            int ax = x + p.x() + p.w() / 2;
-            arrow(ctx, ax, y + p.y() - 5, true, ("up:" + p.id()).equals(hit));
-            arrow(ctx, ax, y + p.y() + 15, false, ("down:" + p.id()).equals(hit));
+            int[] up = p.arrow(true), down = p.arrow(false);
+            arrow(ctx, x + up[0], y + up[1], true, ("up:" + p.id()).equals(hit));
+            arrow(ctx, x + down[0], y + down[1], false, ("down:" + p.id()).equals(hit));
         }
         // the caption: what's under the mouse
         String line = null;

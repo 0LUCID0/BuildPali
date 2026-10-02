@@ -68,6 +68,12 @@ final class UtilCases {
     static final String[] SLICE_RULES = {"keepInventory", "fallDamage", "doInsomnia", "doMobLoot", "doVinesSpread"};
     static final java.util.Map<String, Boolean> sliceBefore = new java.util.HashMap<>();
     static int sliceTicks;
+    static int mobCrammingBefore, mobTicks, mobStep, mobAt;
+    static boolean mobPatrolBefore;
+    static String mobSeen = "";
+    static final java.util.Map<String, Integer> farmBefore = new java.util.HashMap<>();
+    static int farmTicks, farmStep, farmAt;
+    static String farmSeen = "";
     static final java.util.Map<String, Integer> bedBefore = new java.util.HashMap<>();
     static int bedTicks, bedStep, bedAt;
     static String bedSeen = "";
@@ -336,7 +342,7 @@ final class UtilCases {
                     // activateRightPanel opens the dock (also one the layout hid); flipping the user's
                     // collapse here left it shut for the cases after
                     worldSidebarOpened = false;
-                    scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                    { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 }
             },
             // the time dial, wound the way a mouse does it (click focus, drag, let go): pressed at 09:00 of day 0 and
@@ -429,7 +435,7 @@ final class UtilCases {
                 GuiEditorPackets.world("rule", "doDaylightCycle=true");
                 GuiEditorPackets.world("time", "9960");
                 WorldPanelView.setDialOpen(true);   // the dial is folded above the picture until its sky is clicked
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 tickBoxTicks = 0;
                 tickBoxBounds.clear();
                 tickBoxTexts.clear();
@@ -491,7 +497,7 @@ final class UtilCases {
                     // activateRightPanel opens the dock (also one the layout hid); flipping the user's
                     // collapse here left it shut for the cases after
                     worldSidebarOpened = false;
-                    scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                    { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 }
             },
             () -> {
@@ -569,7 +575,7 @@ final class UtilCases {
                 GuiEditorPackets.world("rule", "doDaylightCycle=false");
                 GuiEditorPackets.world("time", "30000");   // noon of day 1
                 WorldPanelView.setDialOpen(false);
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 skyTicks = 0;
                 skyStep = 0;
                 skySeen = "";
@@ -579,10 +585,11 @@ final class UtilCases {
                 int t = ++skyTicks;
                 var slice = findById(WorldSlice.class, WorldPanelView.SLICE_ID);
                 var root = uiRoot();
-                if (slice == null || root == null) return t >= 160;
-                // one step at a time, each once the sky is on screen (the dial unfolding pushes the picture down)
+                if (root == null || slice == null && skyStep != 3 && skyStep != 4) return t >= 160;
+                if (skyStep == 3 || skyStep == 4) slice = null;   // the clock's screen is up: no picture to look at
+                // one step at a time, each once the sky is on screen
                 // the drag needs the sun on screen (at sunset it's down by the land), the clicks only the sky
-                boolean seen = inView(slice, slice.skyPoint()) && (skyStep != 0 || inView(slice, slice.sunPoint()))
+                boolean seen = slice == null || inView(slice, slice.skyPoint()) && (skyStep != 0 || inView(slice, slice.sunPoint()))
                     && (skyStep != 1 || inView(slice, slice.weatherPoint(1)));
                 if (!seen) {
                     if (t % 5 == 0) scrollIntoView(slice);
@@ -611,13 +618,23 @@ final class UtilCases {
                     skyStep = 3;
                     skyAt = t;
                 } else if (skyStep == 3 && t >= skyAt + 6) {
-                    screenshot("editor-test-sky-dial.png");         // the dial unfolded above the picture
+                    var header = findById(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailHeader.class, WorldPanelView.CLOCK_HEADER_ID);
+                    if (header == null || !inView(header, header.backPoint())) {
+                        if (header != null && t % 5 == 0) scrollToTop(header);
+                        if (header == null) {
+                            skySeen += "no clock screen;";
+                            skyStep = 5;
+                        }
+                        return t >= 160;
+                    }
+                    screenshot("editor-test-sky-dial.png");         // the clock's screen, in the picture's place
                     skySeen += "dial " + (findById(TimeDial.class, WorldPanelView.TIME_DIAL_ID) != null ? "unfolded" : "missing") + ";";
-                    clickOn(slice, slice.skyPoint());               // fold it
+                    clickOn(header, header.backPoint());            // ← back to the picture
                     skyStep = 4;
                     skyAt = t;
                 } else if (skyStep == 4 && t >= skyAt + 6) {
-                    skySeen += "dial " + (findById(TimeDial.class, WorldPanelView.TIME_DIAL_ID) == null ? "folded" : "still there") + ";";
+                    skySeen += "dial " + (findById(TimeDial.class, WorldPanelView.TIME_DIAL_ID) == null
+                        && findById(WorldSlice.class, WorldPanelView.SLICE_ID) != null ? "folded" : "still there") + ";";
                     skyStep = 5;
                 }
                 return skyStep == 5 || t >= 160;
@@ -648,7 +665,7 @@ final class UtilCases {
                     return true;
                 }, false);
                 WorldPanelView.setDetail(null);
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 bedTicks = 0;
                 bedStep = 0;
                 bedSeen = "";
@@ -722,6 +739,170 @@ final class UtilCases {
                         : "FAIL radius " + radius + " chunks " + chunksBefore + "->" + chunks + " insomnia " + insomniaBefore + "->" + insomnia + " " + bedSeen);
             }, 0));
 
+        // 경작지 세부 화면 — 단면의 경작지를 누르면 밭 화면이 뜬다. 랜덤 틱 속도 칸에 30+Enter, 눈 쌓임 ▲, 덩굴 클릭이
+        //     서버 규칙을 바꾸고, ← 뒤 단면의 눈을 누르면 같은 화면이 뜬다. 규칙은 끝나면 원래대로.
+        CASES.add(new Case("world.farm_detail", 113,
+            () -> {},
+            () -> {
+                farmBefore.clear();
+                onServer(sv -> {
+                    var rules = sv.getOverworld().getGameRules();
+                    farmBefore.put("randomTickSpeed", rules.getInt(GameRules.RANDOM_TICK_SPEED));
+                    farmBefore.put("snowAccumulationHeight", rules.getInt(GameRules.SNOW_ACCUMULATION_HEIGHT));
+                    farmBefore.put("doVinesSpread", rules.getBoolean(GameRules.DO_VINES_SPREAD) ? 1 : 0);
+                    return true;
+                }, false);
+                WorldPanelView.setDetail(null);
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
+                farmTicks = 0;
+                farmStep = 0;
+                farmSeen = "";
+            },
+            () -> {},
+            () -> {
+                int t = ++farmTicks;
+                var root = uiRoot();
+                if (root == null) return t >= 200;
+                var slice = findById(WorldSlice.class, WorldPanelView.SLICE_ID);
+                var screen = findById(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailScreen.class, WorldPanelView.DETAIL_ID);
+                if (farmStep == 0 || farmStep == 3) {   // the farmland (then the snow) in the picture
+                    String spot = farmStep == 0 ? "ticks" : "snow";
+                    if (slice == null || !inView(slice, slice.spotPoint(spot))) {
+                        if (t % 5 == 0) scrollToTop(slice);
+                        return t >= 200;
+                    }
+                    clickOn(slice, slice.spotPoint(spot));
+                    farmStep++;
+                    farmAt = t;
+                } else if (farmStep == 1 && t >= farmAt + 4) {
+                    var box = textBoxById(WorldPanelView.DETAIL_ID + "-randomTickSpeed");
+                    if (screen == null || box == null) {
+                        farmSeen += "no field screen;";
+                        return true;
+                    }
+                    if (!inView(screen, screen.arrowPoint("snowAccumulationHeight", true)) || !inView(screen, screen.togglePoint("vines"))) {
+                        if (t % 5 == 0) scrollToTop(screen);
+                        return t >= 200;
+                    }
+                    typeInto(root, box, "30");
+                    clickOn(screen, screen.arrowPoint("snowAccumulationHeight", true));
+                    clickOn(screen, screen.togglePoint("vines"));
+                    farmSeen += "typed, stepped, toggled;";
+                    farmStep = 2;
+                    farmAt = t;
+                } else if (farmStep == 2 && t >= farmAt + 10) {
+                    if (screen == null || !inView(screen, screen.backPoint())) {
+                        if (t % 5 == 0) scrollToTop(screen);
+                        return t >= 200;
+                    }
+                    screenshot("editor-test-farm.png");   // the field after the changes, for a look
+                    clickOn(screen, screen.backPoint());
+                    farmStep = 3;
+                    farmAt = t;
+                } else if (farmStep == 4 && t >= farmAt + 4) {
+                    farmSeen += (screen != null ? "the snow opened the field;" : "the snow opened nothing;");
+                    if (screen != null && inView(screen, screen.backPoint())) clickOn(screen, screen.backPoint());
+                    return true;
+                }
+                return t >= 200;
+            },
+            () -> {
+                int speed = onServer(sv -> sv.getOverworld().getGameRules().getInt(GameRules.RANDOM_TICK_SPEED), -1);
+                int snow = onServer(sv -> sv.getOverworld().getGameRules().getInt(GameRules.SNOW_ACCUMULATION_HEIGHT), -1);
+                boolean vines = onServer(sv -> sv.getOverworld().getGameRules().getBoolean(GameRules.DO_VINES_SPREAD), false);
+                int snowBefore = farmBefore.getOrDefault("snowAccumulationHeight", 1);
+                boolean vinesBefore = farmBefore.getOrDefault("doVinesSpread", 1) == 1;
+                GuiEditorPackets.world("rule", "randomTickSpeed=" + farmBefore.getOrDefault("randomTickSpeed", 3));
+                GuiEditorPackets.world("rule", "snowAccumulationHeight=" + snowBefore);
+                GuiEditorPackets.world("rule", "doVinesSpread=" + vinesBefore);
+                WorldPanelView.setDetail(null);
+                boolean ok = speed == 30 && snow == Math.min(8, snowBefore + 1) && vines != vinesBefore
+                    && farmSeen.contains("the snow opened the field;");
+                return (ok ? "PASS the field's screen: 30 typed set the random tick speed, ▲ took the snow to " + snow
+                        + ", the vines flipped, and the snow in the picture opened the same screen"
+                        : "FAIL speed " + speed + " snow " + snowBefore + "->" + snow + " vines " + vinesBefore + "->" + vines + " " + farmSeen);
+            }, 0));
+
+        // 몹 세부 화면 — 단면의 ▾(몹)를 누르면 몹 화면: 몹 밀집 칸에 30+Enter, 순찰대 생성 레버가 서버 규칙을 바꾼다.
+        //     몹·명령 블록·스티브 화면을 한 장씩 찍어 둔다. 규칙은 끝나면 원래대로.
+        CASES.add(new Case("world.mob_detail", 113,
+            () -> {},
+            () -> {
+                mobCrammingBefore = onServer(sv -> sv.getOverworld().getGameRules().getInt(GameRules.MAX_ENTITY_CRAMMING), 24);
+                mobPatrolBefore = onServer(sv -> sv.getOverworld().getGameRules().getBoolean(GameRules.DO_PATROL_SPAWNING), true);
+                { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
+                mobTicks = 0;
+                mobStep = 0;
+                mobSeen = "";
+            },
+            () -> {},
+            () -> {
+                int t = ++mobTicks;
+                var root = uiRoot();
+                if (root == null) return t >= 240;
+                var slice = findById(WorldSlice.class, WorldPanelView.SLICE_ID);
+                var screen = findById(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailScreen.class, WorldPanelView.DETAIL_ID);
+                if (mobStep == 0) {   // the mob mark in the picture
+                    if (slice == null || !inView(slice, slice.spotPoint("mobs"))) {
+                        if (t % 5 == 0) scrollIntoView(slice);
+                        return t >= 240;
+                    }
+                    clickOn(slice, slice.spotPoint("mobs"));
+                    mobStep = 1;
+                    mobAt = t;
+                } else if (mobStep == 1 && t >= mobAt + 4) {
+                    var box = textBoxById(WorldPanelView.DETAIL_ID + "-maxEntityCramming");
+                    if (screen == null || box == null) {
+                        mobSeen += "no mob screen;";
+                        return true;
+                    }
+                    if (!inView(screen, screen.platePoint("maxEntityCramming"))) {
+                        if (t % 5 == 0) scrollToTop(screen);
+                        return t >= 240;
+                    }
+                    screenshot("editor-test-mobs.png");
+                    typeInto(root, box, "30");
+                    var lever = findButton(Text.translatable("gamerule.doPatrolSpawning").getString());
+                    if (lever != null) lever.onPress();
+                    mobSeen += "typed, lever " + (lever != null) + ";";
+                    mobStep = 2;
+                    mobAt = t;
+                } else if (mobStep == 2 && t >= mobAt + 6) {   // the command block's and Steve's screens, for a look
+                    WorldPanelView.setDetail("server");
+                    if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                    mobStep = 3;
+                    mobAt = t;
+                } else if (mobStep == 3 && t >= mobAt + 4) {
+                    if (screen != null) scrollToTop(screen);
+                    mobStep = 4;
+                    mobAt = t;
+                } else if (mobStep == 4 && t >= mobAt + 6) {
+                    screenshot("editor-test-server.png");
+                    WorldPanelView.setDetail("steve");
+                    if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                    mobStep = 5;
+                    mobAt = t;
+                } else if (mobStep == 5 && t >= mobAt + 4) {
+                    if (screen != null) scrollToTop(screen);
+                    mobStep = 6;
+                    mobAt = t;
+                } else if (mobStep == 6 && t >= mobAt + 6) {
+                    screenshot("editor-test-steve.png");
+                    return true;
+                }
+                return t >= 240;
+            },
+            () -> {
+                int cramming = onServer(sv -> sv.getOverworld().getGameRules().getInt(GameRules.MAX_ENTITY_CRAMMING), -1);
+                boolean patrol = onServer(sv -> sv.getOverworld().getGameRules().getBoolean(GameRules.DO_PATROL_SPAWNING), mobPatrolBefore);
+                GuiEditorPackets.world("rule", "maxEntityCramming=" + mobCrammingBefore);
+                GuiEditorPackets.world("rule", "doPatrolSpawning=" + mobPatrolBefore);
+                WorldPanelView.setDetail(null);
+                boolean ok = cramming == 30 && patrol != mobPatrolBefore;
+                return (ok ? "PASS the mobs' screen: 30 typed set max entity cramming, its lever flipped patrol spawning"
+                        : "FAIL cramming " + cramming + " patrol " + mobPatrolBefore + "->" + patrol + " " + mobSeen);
+            }, 0));
+
         CASES.add(new Case("world.slice_rules", 113,
             () -> {},
             () -> {
@@ -735,13 +916,13 @@ final class UtilCases {
                     }
                     return true;
                 }, false);
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
             },
             () -> {},
             () -> {
                 int t = ++sliceTicks;
                 var slice = findById(WorldSlice.class, WorldPanelView.SLICE_ID);
-                if (slice == null) return t >= 80;
+                if (slice == null && !sliceSeen.contains("server-open")) return t >= 160;   // (the command block's screen replaces it)
                 if (t % 5 == 1 && !java.util.Arrays.stream(SLICE_RULES).allMatch(r -> sliceSeen.contains(r + ";"))) scrollIntoView(slice);
                 // each rule's thing, once it's on screen; then the command block twice (open, look, fold)
                 for (String r : SLICE_RULES) {
@@ -771,7 +952,7 @@ final class UtilCases {
                     int numbers = 0;
                     for (String r : new String[]{"maxCommandChainLength", "maxCommandForkCount", "commandModificationBlockLimit",
                             "playersNetherPortalDefaultDelay", "playersNetherPortalCreativeDelay"}) {
-                        if (textBoxById("world-rule-" + r) != null) numbers++;
+                        if (textBoxById(WorldPanelView.DETAIL_ID + "-" + r) != null) numbers++;
                     }
                     int levers = 0;
                     for (String r : new String[]{"commandBlockOutput", "sendCommandFeedback", "logAdminCommands", "reducedDebugInfo",
@@ -782,13 +963,13 @@ final class UtilCases {
                     sliceSeen += "drawer:" + levers + "+" + numbers + ";";
                 }
                 if (sliceSeen.contains("drawer:") && !sliceSeen.contains("folded")) {
-                    // fold it again, once the command block is back on screen (opening the drawer moved the panel)
-                    int[] sp = slice.spotPoint("server");
-                    if (!inView(slice, sp)) {
-                        if (t % 5 == 0) scrollIntoView(slice);
+                    // back to the picture with the screen's ←, once it's on screen
+                    var screen = findById(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailScreen.class, WorldPanelView.DETAIL_ID);
+                    if (screen == null || !inView(screen, screen.backPoint())) {
+                        if (t % 5 == 0) scrollToTop(screen);
                         return t >= 160;
                     }
-                    clickOn(slice, sp);
+                    clickOn(screen, screen.backPoint());
                     sliceSeen += "folded;";
                     if (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPanelDropdownHeader.isDropdownOpen()) sliceSeen += "MENU OPENED by the fold click;";
                 }
@@ -805,7 +986,7 @@ final class UtilCases {
                 }
                 boolean drawer = sliceSeen.contains("drawer:9+5;");
                 boolean ok = wrong.isEmpty() && drawer && !sliceSeen.contains("MENU OPENED");
-                return (ok ? "PASS five rules flipped by clicks on their things in the picture, and the command block's drawer"
+                return (ok ? "PASS five rules flipped by clicks on their things in the picture, and the command block's screen"
                         + " held 9 levers and 5 number boxes" : "FAIL" + wrong + " seen " + sliceSeen);
             }, 0));
 
@@ -816,7 +997,7 @@ final class UtilCases {
                 capClicks = 0;
                 capSeen = "";
                 capBefore = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.fastPlace;
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
             },
             () -> {},
             () -> {
@@ -862,7 +1043,7 @@ final class UtilCases {
                     // activateRightPanel opens the dock (also one the layout hid); flipping the user's
                     // collapse here left it shut for the cases after
                     worldSidebarOpened = false;
-                    scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                    { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 }
             },
             () -> {
