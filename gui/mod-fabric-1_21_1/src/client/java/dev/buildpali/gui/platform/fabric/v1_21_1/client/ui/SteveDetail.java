@@ -3,28 +3,34 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 import io.wispforest.owo.ui.core.Component;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 /**
- * Steve's detail screen: Steve twice his size on the plateau, with what can hurt him round him, each a thing to switch
+ * Steve's detail screen, in the game's textures: Steve twice his size (as boxes, from his skin) on the plateau, with what can hurt him round him, each a thing to switch
  * (the pool he could drown in, powder snow, a fire patch, the feather of a fall), the hearts that come back
  * (natural regeneration) and the shield (invulnerability); under the scene, the building aids.
  */
 public final class SteveDetail extends DetailScreen {
 
-    private static final int H = 112, GROUND = 98;
+    private static final int H = 114, GROUND = 98;
     private static final List<Toggle> TOGGLES = List.of(
-        new Toggle("regen", 6, 20, 21, 6, tex("regen_on"), tex("regen_off"), "naturalRegeneration", 2),
-        new Toggle("invuln", 112, 18, 7, 7, tex("invuln_on"), tex("invuln_off"), "buildpaliPlayerInvulnerability", 2),
-        new Toggle("fall", 14, 50, 7, 7, tex("fall_on"), tex("fall_off"), "fallDamage", 2),
-        new Toggle("drown", 14, 80, 7, 7, tex("drown_on"), tex("drown_off"), "drowningDamage", 2),
-        new Toggle("freeze", 106, 52, 7, 7, tex("freeze_on"), tex("freeze_off"), "freezeDamage", 2),
-        new Toggle("fire_dmg", 98, GROUND - 8, 10, 4, tex("fire_dmg_on"), tex("fire_dmg_off"), "fireDamage", 2));
-    private static final Identifier STEVE = tex("steve_on");
+        new Toggle("regen", 4, 18, 49, 13, (ctx, x, y, c) -> {   // the HUD's hearts, bigger
+            for (int k = 0; k < 4; k++) {
+                GameArt.gui(ctx, "hud/heart/container", x + k * 12, y, 13, 13, c);
+                GameArt.gui(ctx, "hud/heart/full", x + k * 12, y, 13, 13, c);
+            }
+        }, "naturalRegeneration"),
+        new Toggle("invuln", 112, 16, 16, 16, (ctx, x, y, c) -> GameArt.item(ctx, "totem_of_undying", x, y, 16, c),
+            "buildpaliPlayerInvulnerability"),
+        new Toggle("fall", 14, 44, 13, 13, (ctx, x, y, c) -> GameArt.itemDepth(ctx, "item/feather", x, y, 12, null, c), "fallDamage"),
+        new Toggle("drown", 6, 80, 29, 9, (ctx, x, y, c) -> {   // the HUD's air bubbles, over the pool
+            for (int k = 0; k < 3; k++) GameArt.gui(ctx, "hud/air", x + k * 10, y, 9, 9, c);
+        }, "drowningDamage"),
+        new Toggle("freeze", 96, GROUND - 16, 16, 16, (ctx, x, y, c) -> GameArt.block(ctx, "powder_snow", x, y, c), "freezeDamage"),
+        new Toggle("fire_dmg", 116, GROUND - 16, 16, 16, (ctx, x, y, c) -> GameArt.block(ctx, "fire_0", x, y, c), "fireDamage"));
 
     private final List<Component> extras;
 
@@ -33,10 +39,6 @@ public final class SteveDetail extends DetailScreen {
                        BiConsumer<String, String> setValue, Runnable onBack, Component aids) {
         super(ruleNumber, ruleOn, setValue, onBack);
         this.extras = List.of(aids);
-    }
-
-    private static Identifier tex(String name) {
-        return Identifier.of("buildpali", "textures/gui/world_slice/" + name + ".png");
     }
 
     @Override
@@ -72,19 +74,20 @@ public final class SteveDetail extends DetailScreen {
 
     @Override
     protected void paintScene(OwoUIDrawContext ctx, int bx, int by, float partialTicks) {
-        // the day sky, the ground; the pool by him and the powder snow on the other side
+        // the day sky; grass blocks with a pool (two water sources) cut into them; Steve, twice his size, as boxes
         for (int r = HEADER; r < GROUND; r++) {
             double t = (r - HEADER) / (double) (GROUND - HEADER);
             int c = (int) Math.round(0x6F + (0xBC - 0x6F) * t) << 16 | (int) Math.round(0xA0 + (0xD6 - 0xA0) * t) << 8 | 0xF0 + (int) Math.round(15 * t);
             ctx.fill(bx, by + r, bx + W, by + r + 1, 0xFF000000 | c);
         }
-        ctx.fill(bx, by + GROUND, bx + W, by + GROUND + 2, 0xFF5DAB45);
-        for (int r = GROUND + 2; r < H; r++) ctx.fill(bx, by + r, bx + W, by + r + 1, (r % 3 == 0) ? 0xFF6A4A32 : 0xFF79553A);
-        ctx.fill(bx + 6, by + GROUND - 1, bx + 36, by + GROUND + 10, 0xFF2F5AB8);   // the pool, cut into the grass
-        ctx.fill(bx + 7, by + GROUND, bx + 35, by + GROUND + 9, 0xFF3F76E4);
-        ctx.fill(bx + 7, by + GROUND, bx + 35, by + GROUND + 1, 0xFF8AB4FF);
-        ctx.fill(bx + 104, by + GROUND - 14, bx + 120, by + GROUND, 0xFFE8EEF4);
-        ctx.fill(bx + 104, by + GROUND - 14, bx + 120, by + GROUND - 13, 0xFFFFFFFF);
-        ctx.drawTexture(STEVE, bx + W / 2 - 16, by + GROUND - 64, 32, 64, 0, 0, 16, 32, 16, 32);
+        BedDetail.ground(ctx, bx, by + GROUND, by + H);
+        GameArt.block(ctx, "water_still", bx, by + GROUND, GameArt.WATER);
+        GameArt.block(ctx, "water_still", bx + 16, by + GROUND, GameArt.WATER);
+        var m = ctx.getMatrices();
+        m.push();
+        m.translate(bx + W / 2f - 18, by + GROUND - 68, 0);
+        m.scale(2, 2, 1);
+        GameArt.steve(ctx, 0, 0, GameArt.ON);
+        m.pop();
     }
 }

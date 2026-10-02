@@ -69,8 +69,13 @@ public final class ServerDetail extends DetailScreen {
         var font = MinecraftClient.getInstance().textRenderer;
         // deepslate, and a run of command blocks as the game draws them: an impulse block, then chain blocks (how
         // long such a run may be is the first number below), each twice its size
-        for (int r = HEADER; r < H; r++) ctx.fill(bx, by + r, bx + W, by + r + 1, (r % 3 == 0) ? 0xFF404046 : 0xFF4A4A50);
-        ctx.fill(bx + 6, by + HEADER + 3, bx + W - 6, by + HEADER + 41, 0xFF1C1C22);
+        for (int r = HEADER; r < H; r += GameArt.B) {   // the chamber's deepslate wall (the back layer, darker)
+            for (int c = 0; c * GameArt.B < W; c++) {
+                int w = Math.min(GameArt.B, W - c * GameArt.B), h = Math.min(GameArt.B, H - r);
+                GameArt.texture(ctx, "block/deepslate", bx + c * GameArt.B, by + r, w, h, 0, 0, w, h, 16, 16, new float[]{0.42f, 0.42f, 0.42f});
+            }
+        }
+        ctx.fill(bx + 6, by + HEADER + 3, bx + W - 6, by + HEADER + 41, 0x9918181E);
         String[] run = {"command_block_front", "chain_command_block_front", "chain_command_block_front"};
         for (int i = 0; i < run.length; i++) {
             int x = bx + 12 + i * 40;

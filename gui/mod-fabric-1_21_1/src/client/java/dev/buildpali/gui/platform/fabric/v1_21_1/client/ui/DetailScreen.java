@@ -11,7 +11,6 @@ import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -23,10 +22,10 @@ import java.util.function.Function;
 
 /**
  * A thing's detail screen in the world panel, in place of the cross-section: a header (← back, the name) over the
- * thing's own scene, drawn to show its numbers (the bed's spawn ring as big as the radius...). Each number is a box
+ * thing's own scene, drawn with the game's textures to show its numbers (the bed's spawn ring as big as the radius...). Each number is a box
  * on a plate with ▲ above and ▼ below, as on the time dial: typing and Enter (or leaving the box) sets it, the arrows
  * and the ↑/↓ keys step it; while it isn't typed in it shows what the server last said. On/off rules are things in
- * the scene, in colour when on and grey when off, flipped by a click. Hovering names a box or a thing, with its
+ * the scene, in colour when on and dimmed when off, flipped by a click. Hovering names a box or a thing, with its
  * value, on the line under the screen.
  * <p>
  * A screen says where its boxes and things are ({@link #plates()}, {@link #toggles()}) and draws its scene
@@ -54,10 +53,19 @@ public abstract class DetailScreen extends BaseComponent {
         }
     }
 
-    /** An on/off thing: id, where, its picture (w x h) on and off, the rule it flips, drawn {@code scale} times. */
-    public record Toggle(String id, int x, int y, int w, int h, Identifier on, Identifier off, String rule, int scale) {
-        public Toggle(String id, int x, int y, int w, int h, Identifier on, Identifier off, String rule) {
-            this(id, x, y, w, h, on, off, rule, 1);
+    /** Draws a thing at (x, y) in its own pixels (w x h), in {@code tint} ({@link GameArt#ON} or {@link GameArt#OFF}). */
+    @FunctionalInterface
+    public interface Art {
+        void draw(OwoUIDrawContext ctx, int x, int y, float[] tint);
+    }
+
+    /**
+     * An on/off thing: id, where, its size (w x h, its own pixels), what it looks like (the game's art: in its colours
+     * when the rule is on, dimmed when off), the rule it flips, drawn {@code scale} times.
+     */
+    public record Toggle(String id, int x, int y, int w, int h, Art art, String rule, int scale) {
+        public Toggle(String id, int x, int y, int w, int h, Art art, String rule) {
+            this(id, x, y, w, h, art, rule, 1);
         }
 
         int sw() {
@@ -280,7 +288,12 @@ public abstract class DetailScreen extends BaseComponent {
         // the things
         for (Toggle t : toggles()) {
             boolean on = Boolean.TRUE.equals(ruleOn.apply(t.rule()));
-            ctx.drawTexture(on ? t.on() : t.off(), x + t.x(), y + t.y(), t.sw(), t.sh(), 0, 0, t.w(), t.h(), t.w(), t.h());
+            var m = ctx.getMatrices();
+            m.push();
+            m.translate(x + t.x(), y + t.y(), 0);
+            m.scale(t.scale(), t.scale(), 1);
+            t.art().draw(ctx, 0, 0, GameArt.tint(on));
+            m.pop();
             if (("toggle:" + t.id()).equals(hit)) outline(ctx, x + t.x() - 2, y + t.y() - 2, x + t.x() + t.sw() + 1, y + t.y() + t.sh() + 1);
         }
         // the plates and their arrows (the boxes are drawn over the plates)
@@ -343,9 +356,7 @@ public abstract class DetailScreen extends BaseComponent {
      * "command_block_front"), the one the player's game has, animated where the game animates it.
      */
     protected static void drawBlock(OwoUIDrawContext ctx, String name, int x, int y, int size) {
-        var sprite = MinecraftClient.getInstance().getSpriteAtlas(net.minecraft.client.texture.SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE)
-            .apply(Identifier.ofVanilla("block/" + name));
-        ctx.drawSprite(x, y, 0, size, size, sprite);
+        GameArt.blockSized(ctx, name, x, y, size, GameArt.ON);
     }
 
     /** A filled disc (for scenes). */
