@@ -27,16 +27,44 @@ final class EditorOpActionDispatcher {
 
     private static final Logger LOGGER = Logger.getLogger(EditorOpActionDispatcher.class.getName());
 
-    private static final Map<String, java.util.function.Predicate<String>> WORLD_RULES = Map.of(
-        "doDaylightCycle", v -> v.equals("true") || v.equals("false"),
-        "doWeatherCycle", v -> v.equals("true") || v.equals("false"),
-        "doFireTick", v -> v.equals("true") || v.equals("false"),
-        "doMobSpawning", v -> v.equals("true") || v.equals("false"),
-        "randomTickSpeed", v -> v.matches("\\d{1,4}"),
-        "doTileDrops", v -> v.equals("true") || v.equals("false"),
-        "buildpaliDoBlockGravity", v -> v.equals("true") || v.equals("false"),
-        "buildpaliDoTrampleFarmland", v -> v.equals("true") || v.equals("false"),
-        "buildpaliPlayerInvulnerability", v -> v.equals("true") || v.equals("false"));
+    /**
+     * Every game rule the world has (vanilla's and BuildPali's own), by name, read from GameRules once: the world
+     * panel shows and sets them all. Setting one runs /gamerule as the player, so it takes the game's own op level
+     * (2); a player without it sees the rules and can't change them. The panel used to be held to nine rules.
+     */
+    private static volatile Map<String, net.minecraft.world.GameRules.Key<?>> ruleKeys;
+    /** The names of the number rules among them (the rest are on/off). */
+    private static volatile java.util.Set<String> numberRules;
+
+    private static Map<String, net.minecraft.world.GameRules.Key<?>> ruleKeys() {
+        Map<String, net.minecraft.world.GameRules.Key<?>> keys = ruleKeys;
+        if (keys != null) return keys;
+        Map<String, net.minecraft.world.GameRules.Key<?>> found = new java.util.TreeMap<>();
+        java.util.Set<String> numbers = new java.util.HashSet<>();
+        net.minecraft.world.GameRules.accept(new net.minecraft.world.GameRules.Visitor() {
+            @Override
+            public void visitBoolean(net.minecraft.world.GameRules.Key<net.minecraft.world.GameRules.BooleanRule> key,
+                                     net.minecraft.world.GameRules.Type<net.minecraft.world.GameRules.BooleanRule> type) {
+                found.put(key.getName(), key);
+            }
+
+            @Override
+            public void visitInt(net.minecraft.world.GameRules.Key<net.minecraft.world.GameRules.IntRule> key,
+                                 net.minecraft.world.GameRules.Type<net.minecraft.world.GameRules.IntRule> type) {
+                found.put(key.getName(), key);
+                numbers.add(key.getName());
+            }
+        });
+        numberRules = java.util.Set.copyOf(numbers);
+        return ruleKeys = java.util.Collections.unmodifiableMap(found);
+    }
+
+    /** A value the panel may set {@code rule} to: true/false for an on/off rule, a count for a number rule. */
+    static boolean ruleValueOk(String rule, boolean number, String v) {
+        if (!number) return v.equals("true") || v.equals("false");
+        if (!v.matches("\\d{1,9}")) return false;
+        return !"randomTickSpeed".equals(rule) || Integer.parseInt(v) <= 9999;   // more stalls the server
+    }
 
     private EditorOpActionDispatcher() {}
 
@@ -253,8 +281,8 @@ final class EditorOpActionDispatcher {
             case "rule" -> {
                 int eq = v.indexOf('=');
                 String name = eq > 0 ? v.substring(0, eq) : "", val = eq > 0 ? v.substring(eq + 1) : "";
-                var ok = WORLD_RULES.get(name);
-                yield ok != null && ok.test(val) ? "gamerule " + name + " " + val : null;
+                boolean known = ruleKeys().containsKey(name);
+                yield known && ruleValueOk(name, numberRules.contains(name), val) ? "gamerule " + name + " " + val : null;
             }
             default -> null;
         };
@@ -337,12 +365,9 @@ final class EditorOpActionDispatcher {
         if (server == null) return;
         var rules = server.getGameRules();
         java.util.List<String> out = new java.util.ArrayList<>();
-        for (String name : new java.util.TreeSet<>(WORLD_RULES.keySet())) {
+        for (var e : ruleKeys().entrySet()) {
             try {
-                String v = "randomTickSpeed".equals(name)
-                    ? String.valueOf(rules.getInt(new net.minecraft.world.GameRules.Key<>(name, net.minecraft.world.GameRules.Category.UPDATES)))
-                    : String.valueOf(rules.getBoolean(new net.minecraft.world.GameRules.Key<>(name, net.minecraft.world.GameRules.Category.MISC)));
-                out.add(name + "=" + v);
+                out.add(e.getKey() + "=" + rules.get(e.getValue()).serialize());
             } catch (RuntimeException ignored) { }
         }
         try {

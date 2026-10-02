@@ -152,6 +152,9 @@ final class UtilCases {
     static long worldTimeBefore = 0L;
     static boolean worldCycleBefore = true;
     static boolean worldWeatherCycleBefore = true;
+    static boolean worldKeepInvBefore = false;
+    static int worldTickSpeedBefore = 3;
+    static boolean worldFireBefore = true;
     /** The server's time after the panel's noon, and what dragging the time dial did. */
     static long worldNoonSeen = -1L;
     static String worldDialSeen = "";
@@ -273,7 +276,8 @@ final class UtilCases {
             }, 2));
 
         // 월드 속성 패널 — Axiom 처럼 시간·날씨·월드 멈추기. 패널 버튼이 보내는 패킷 그대로:
-        //     정오 → 비 → 해 멈춤. 허용 목록 밖(keepInventory)과 이상한 값은 거절돼야 한다.
+        //     정오 → 비 → 해 멈춤. 게임 규칙은 전부 열렸다(op 권한: /gamerule 그대로) — keepInventory 는 바뀌고,
+        //     범위 밖(randomTickSpeed 99999)·이상한 값(doFireTick=maybe)·없는 규칙·명령을 섞은 시간은 거절돼야 한다.
         //     끝나면 시간·날씨·규칙을 원래대로 돌린다.
         CASES.add(new Case("world.properties_panel", 82,
             () -> {},
@@ -285,7 +289,13 @@ final class UtilCases {
                 // both running, so the dial's switches (clicked in act) stop them
                 GuiEditorPackets.world("rule", "doDaylightCycle=true");
                 GuiEditorPackets.world("rule", "doWeatherCycle=true");
-                GuiEditorPackets.world("rule", "keepInventory=true");     // not on the list
+                worldKeepInvBefore = onServer(server -> server.getOverworld().getGameRules().getBoolean(GameRules.KEEP_INVENTORY), false);
+                worldTickSpeedBefore = onServer(server -> server.getOverworld().getGameRules().getInt(GameRules.RANDOM_TICK_SPEED), 3);
+                worldFireBefore = onServer(server -> server.getOverworld().getGameRules().getBoolean(GameRules.DO_FIRE_TICK), true);
+                GuiEditorPackets.world("rule", "keepInventory=" + !worldKeepInvBefore);   // any rule now, for an op
+                GuiEditorPackets.world("rule", "randomTickSpeed=99999");   // over the cap
+                GuiEditorPackets.world("rule", "doFireTick=maybe");        // not true/false
+                GuiEditorPackets.world("rule", "buildpaliNoSuchRule=true");
                 GuiEditorPackets.world("time", "noon; op @a");             // not a tick count
                 // a saved view, so the panel has a two-button row to check ("▶ name" | delete); removed in verify
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.save(WORLD_VIEW);
@@ -343,8 +353,11 @@ final class UtilCases {
                         .getBoolean(GameRules.DO_DAYLIGHT_CYCLE), true);
                 boolean weatherStopped = !onServer(server -> server.getOverworld().getGameRules()
                         .getBoolean(GameRules.DO_WEATHER_CYCLE), true);
-                boolean keptOff = !onServer(server -> server.getOverworld().getGameRules()
-                        .getBoolean(GameRules.KEEP_INVENTORY), true);
+                boolean keepFlipped = onServer(server -> server.getOverworld().getGameRules()
+                        .getBoolean(GameRules.KEEP_INVENTORY), worldKeepInvBefore) != worldKeepInvBefore;
+                boolean badRefused = onServer(server -> server.getOverworld().getGameRules().getInt(GameRules.RANDOM_TICK_SPEED), -1) == worldTickSpeedBefore
+                        && onServer(server -> server.getOverworld().getGameRules().getBoolean(GameRules.DO_FIRE_TICK), !worldFireBefore) == worldFireBefore;
+                GuiEditorPackets.world("rule", "keepInventory=" + worldKeepInvBefore);
                 // put the world back - the sun as it was (the run keeps it stopped at noon), not always running
                 GuiEditorPackets.world("rule", "doDaylightCycle=" + worldCycleBefore);
                 GuiEditorPackets.world("rule", "doWeatherCycle=" + worldWeatherCycleBefore);
@@ -357,14 +370,14 @@ final class UtilCases {
                 boolean noon = tod >= 6000 && tod <= 6100;   // the sun runs until the switch stops it (a few ticks)
                 boolean leverFlipped = worldLeverSeen.equals("notes lever " + worldNotesBefore + " -> " + !worldNotesBefore);
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.setVisible(worldNotesBefore);
-                return (noon && raining && sunStopped && weatherStopped && keptOff && sideBySide && dialSet && leverFlipped)
+                return (noon && raining && sunStopped && weatherStopped && keepFlipped && badRefused && sideBySide && dialSet && leverFlipped)
                     ? "PASS the world panel set noon, rain (its icon), and stopped the sun and the weather (the dial's switches);"
-                        + " keepInventory and a bad value were refused;"
+                        + " keepInventory changed (every rule is open to an op), out-of-range and bad values were refused;"
                         + " its two-button rows show both buttons; the time dial (" + worldDialSeen + ") set " + dialTod
                         + "; " + worldLeverSeen
                     : "FAIL timeOfDay=" + tod + " dial " + worldDialSeen + " -> " + dialTod + " " + worldLeverSeen
                         + " raining=" + raining + " sunStopped=" + sunStopped + " weatherStopped=" + weatherStopped
-                        + " keepInventoryStillOff=" + keptOff + " twoButtonRow=" + sideBySide
+                        + " keepInventoryChanged=" + keepFlipped + " badValuesRefused=" + badRefused + " twoButtonRow=" + sideBySide
                         + " sunrise=" + describe(sunrise) + " noon=" + describe(noonBtn);
             }, 0));
 
