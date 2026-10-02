@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.RuleTileGrid;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.WorldSlice;
+import io.wispforest.owo.ui.container.Containers;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import java.util.List;
 import dev.buildpali.gui.integration.CommandContextHelper;
@@ -30,8 +32,10 @@ public class WorldPanelView {
 
     /** The time dial's component id (the harness drags it). */
     public static final String TIME_DIAL_ID = "world-time-dial";
-    /** The rule tiles' component id (the harness clicks them). */
-    public static final String RULE_GRID_ID = "world-rule-tiles";
+    /** The cross-section's component id (the harness clicks its things). */
+    public static final String SLICE_ID = "world-slice";
+    /** The drawer the picture has open under it ("steve", "bed", "snow", "mobs", "server"), or null. */
+    private static String openDrawer;
     /** The building aids' tiles (the harness clicks them). */
     public static final String CAP_GRID_ID = "world-cap-tiles";
 
@@ -47,23 +51,21 @@ public class WorldPanelView {
                 GuiEditorPackets.world("rule", rule + "=" + on);
             });
         content.child(dial);
-        // One tile per game rule, showing where the rule stands (the server says on request and after every
-        // change); on = the rule's true. Growth is random ticks: on = speed 3. (The time's and the weather's own
-        // changes: the switches under the dial.)
+        // the rules as one picture, a cross-section of a world: each rule a thing in it, in colour when on (a click
+        // flips it); a few things open a drawer under the picture. Shown as the server last said (it says when the
+        // panel opens and after every change)
         GuiEditorPackets.world("rules", "");
-        content.child(infoLabel(Text.translatable("gui.panel.world.rules").getString()));
-        var tiles = new RuleTileGrid(List.of(
-            new RuleTileGrid.Group("gui.panel.world.freeze", List.of(
-                ruleTile("doFireTick", "rule_fire", "gui.panel.world.rule.fire"),
-                ruleTile("doMobSpawning", "rule_mobs", "gui.panel.world.rule.mobs"),
-                ruleTile("randomTickSpeed", "rule_growth", "gui.panel.world.rule.ticks"))),
-            new RuleTileGrid.Group("gui.panel.world.blocks", List.of(
-                ruleTile("doTileDrops", "rule_drops", "gui.panel.world.rule.drops"),
-                ruleTile("buildpaliDoBlockGravity", "rule_gravity", "gui.panel.world.rule.gravity"),
-                ruleTile("buildpaliDoTrampleFarmland", "rule_trample", "gui.panel.world.rule.trample"),
-                ruleTile("buildpaliPlayerInvulnerability", "rule_invulnerable", "gui.panel.world.rule.invulnerable")))));
-        tiles.id(RULE_GRID_ID);
-        content.child(tiles);
+        FlowLayout drawer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        drawer.gap(2);
+        drawer.id(SLICE_ID + "-drawer");
+        var slice = new WorldSlice(WorldRuleStore::on, WorldRuleStore::number, WorldPanelView::setRule, id -> {
+            openDrawer = id.equals(openDrawer) ? null : id;
+            fillDrawer(drawer);
+        }, () -> openDrawer);
+        slice.id(SLICE_ID);
+        content.child(slice);
+        content.child(drawer);
+        fillDrawer(drawer);
 
         // Animated rebuild
         content.child(sectionHeader(Text.translatable("gui.panel.rebuild.header").getString()));
@@ -92,25 +94,6 @@ public class WorldPanelView {
         content.child(fullWidthBtn(Text.translatable("gui.panel.rebuild.stop").getString(),
             b -> AnimatedRebuild.stop()));
 
-        // Capabilities
-        content.child(sectionHeader(Text.translatable("gui.panel.cap.header").getString()));
-        // one tile each, in three groups (they read the state every frame, so nothing needs rebuilding)
-        var caps = new RuleTileGrid(List.of(
-            new RuleTileGrid.Group("gui.panel.cap.group.place", List.of(
-                capTile("angel", () -> CapabilityState.angelPlacement, v -> CapabilityState.angelPlacement = v),
-                capTile("replace", () -> CapabilityState.replaceMode, v -> CapabilityState.replaceMode = v),
-                capTile("force", () -> CapabilityState.forcePlace, v -> CapabilityState.forcePlace = v),
-                capTile("fast_place", () -> CapabilityState.fastPlace, v -> CapabilityState.fastPlace = v))),
-            new RuleTileGrid.Group("gui.panel.cap.group.hand", List.of(
-                capTile("reach", () -> CapabilityState.infiniteReach, CapabilityState::setInfiniteReach),
-                capTile("bulldozer", () -> CapabilityState.bulldozer, v -> CapabilityState.bulldozer = v),
-                capTile("tinker", () -> CapabilityState.tinker, v -> CapabilityState.tinker = v))),
-            new RuleTileGrid.Group("gui.panel.cap.group.body", List.of(
-                capTile("no_clip", () -> CapabilityState.noClip, CapabilityState::setNoClip),
-                capTile("phantom", () -> CapabilityState.phantom, CapabilityState::setPhantom),
-                capTile("no_updates", () -> CapabilityState.noUpdates, CapabilityState::setNoUpdates)))));
-        caps.id(CAP_GRID_ID);
-        content.child(caps);
 
         // Annotations
         content.child(sectionHeader(Text.translatable("gui.panel.notes.header").getString()));
@@ -172,14 +155,125 @@ public class WorldPanelView {
         return new RuleTileGrid.Tile(name, GuiIconResources.icon16("cap_" + name), "gui.panel.cap." + name, on, set);
     }
 
-    /** A tile for game rule {@code rule}: shown as the server last said, set at once (the server then answers). */
-    private static RuleTileGrid.Tile ruleTile(String rule, String icon, String labelKey) {
-        boolean ticks = "randomTickSpeed".equals(rule);
-        return new RuleTileGrid.Tile(rule, GuiIconResources.icon16(icon), labelKey, () -> WorldRuleStore.on(rule), on -> {
-            String value = ticks ? (on ? "3" : "0") : String.valueOf(on);
-            WorldRuleStore.assume(rule, value);
-            GuiEditorPackets.world("rule", rule + "=" + value);
+    /** The random tick speed the farmland turns back on to: the last one it was switched off from (the game's 3 at first). */
+    private static int lastTickSpeed = 3;
+
+    /** Sets a rule from the panel: shown at once, then as the server answers. Random ticks: on = the speed it had. */
+    private static void setRule(String rule, boolean on) {
+        String value = String.valueOf(on);
+        if ("randomTickSpeed".equals(rule)) {
+            if (!on) {
+                Integer n = WorldRuleStore.number(rule);
+                if (n != null && n > 0) lastTickSpeed = n;
+            }
+            value = on ? String.valueOf(lastTickSpeed) : "0";
+        }
+        WorldRuleStore.assume(rule, value);
+        GuiEditorPackets.world("rule", rule + "=" + value);
+    }
+
+    /** The drawer under the picture: what the open thing holds (nothing when none is). */
+    private static void fillDrawer(FlowLayout drawer) {
+        drawer.clearChildren();
+        if (openDrawer == null) return;
+        drawer.child(infoLabel(Text.translatable("gui.panel.world.slice." + openDrawer).getString()));
+        switch (openDrawer) {
+            case "steve" -> drawer.child(capsGrid());
+            case "bed" -> {
+                drawer.child(numberRow("spawnRadius", 64));
+                drawer.child(numberRow("spawnChunkRadius", 32));
+                drawer.child(numberRow("playersSleepingPercentage", 100));
+            }
+            case "snow" -> drawer.child(numberRow("snowAccumulationHeight", 8));
+            case "mobs" -> {
+                for (String r : new String[]{"doPatrolSpawning", "doTraderSpawning", "doWardenSpawning", "disableRaids",
+                        "universalAnger", "forgiveDeadPlayers", "mobExplosionDropDecay", "tntExplosionDropDecay",
+                        "blockExplosionDropDecay"}) drawer.child(ruleLever(r));
+                drawer.child(numberRow("maxEntityCramming", 1000));
+            }
+            case "server" -> {
+                for (String r : new String[]{"commandBlockOutput", "sendCommandFeedback", "logAdminCommands", "reducedDebugInfo",
+                        "announceAdvancements", "showDeathMessages", "globalSoundEvents", "spectatorsGenerateChunks",
+                        "disableElytraMovementCheck"}) drawer.child(ruleLever(r));
+                drawer.child(numberRow("maxCommandChainLength", 1_000_000));
+                drawer.child(numberRow("maxCommandForkCount", 1_000_000));
+                drawer.child(numberRow("commandModificationBlockLimit", 1_000_000));
+                drawer.child(numberRow("playersNetherPortalDefaultDelay", 100_000));
+                drawer.child(numberRow("playersNetherPortalCreativeDelay", 100_000));
+            }
+            default -> { }
+        }
+    }
+
+    /** A lever for an on/off game rule, named by the game ("gamerule.<name>"). */
+    private static FlowLayout ruleLever(String rule) {
+        return leverRow(Text.translatable("gamerule." + rule).getString(), () -> WorldRuleStore.on(rule), on -> setRule(rule, on));
+    }
+
+    /**
+     * A number game rule: its name and a box showing the value the server last said (kept up to date while it isn't
+     * being typed in); Enter or leaving the box sets what it says, 0..{@code max} (anything else is put back).
+     */
+    private static FlowLayout numberRow(String rule, int max) {
+        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+        row.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+        row.gap(4);
+        var label = Components.label(Text.translatable("gamerule." + rule));
+        label.horizontalSizing(Sizing.expand());
+        row.child(label);
+        var box = new io.wispforest.owo.ui.component.TextBoxComponent(Sizing.fixed(46)) {
+            @Override
+            public void renderWidget(net.minecraft.client.gui.DrawContext context, int mouseX, int mouseY, float delta) {
+                if (!isFocused()) {
+                    Integer n = WorldRuleStore.number(rule);
+                    String shown = n == null ? "" : String.valueOf(n);
+                    if (!getText().equals(shown)) setText(shown);
+                }
+                super.renderWidget(context, mouseX, mouseY, delta);
+            }
+        };
+        box.setMaxLength(7);
+        Runnable commit = () -> {
+            String t = box.getText().trim();
+            Integer n = WorldRuleStore.number(rule);
+            if (t.matches("\\d{1,7}") && Integer.parseInt(t) <= max && (n == null || n != Integer.parseInt(t))) {
+                WorldRuleStore.assume(rule, t);
+                GuiEditorPackets.world("rule", rule + "=" + t);
+            }
+        };
+        var c = (io.wispforest.owo.ui.core.Component) (Object) box;
+        c.keyPress().subscribe((key, scan, mods) -> {
+            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+                commit.run();
+                return true;
+            }
+            return false;
         });
+        c.focusLost().subscribe(commit::run);
+        c.id("world-rule-" + rule);
+        row.child(c);
+        return row;
+    }
+
+    /** Steve's drawer: the building aids, one tile each in three groups. */
+    private static RuleTileGrid capsGrid() {
+        // one tile each, in three groups (they read the state every frame, so nothing needs rebuilding)
+        var caps = new RuleTileGrid(List.of(
+            new RuleTileGrid.Group("gui.panel.cap.group.place", List.of(
+                capTile("angel", () -> CapabilityState.angelPlacement, v -> CapabilityState.angelPlacement = v),
+                capTile("replace", () -> CapabilityState.replaceMode, v -> CapabilityState.replaceMode = v),
+                capTile("force", () -> CapabilityState.forcePlace, v -> CapabilityState.forcePlace = v),
+                capTile("fast_place", () -> CapabilityState.fastPlace, v -> CapabilityState.fastPlace = v))),
+            new RuleTileGrid.Group("gui.panel.cap.group.hand", List.of(
+                capTile("reach", () -> CapabilityState.infiniteReach, CapabilityState::setInfiniteReach),
+                capTile("bulldozer", () -> CapabilityState.bulldozer, v -> CapabilityState.bulldozer = v),
+                capTile("tinker", () -> CapabilityState.tinker, v -> CapabilityState.tinker = v))),
+            new RuleTileGrid.Group("gui.panel.cap.group.body", List.of(
+                capTile("no_clip", () -> CapabilityState.noClip, CapabilityState::setNoClip),
+                capTile("phantom", () -> CapabilityState.phantom, CapabilityState::setPhantom),
+                capTile("no_updates", () -> CapabilityState.noUpdates, CapabilityState::setNoUpdates)))));
+        caps.id(CAP_GRID_ID);
+        return caps;
     }
 
     // ── Forwarding for full backward compatibility ──

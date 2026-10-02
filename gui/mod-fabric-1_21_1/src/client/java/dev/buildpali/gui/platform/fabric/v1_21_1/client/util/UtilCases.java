@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.RuleTileGrid;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.WorldSlice;
 import net.minecraft.server.MinecraftServer;
 
 import dev.buildpali.gui.integration.SystemCommandHelper;
@@ -64,6 +65,16 @@ final class UtilCases {
         {"doTileDrops", "false"}, {"buildpaliDoBlockGravity", "false"},
         {"buildpaliDoTrampleFarmland", "false"}, {"buildpaliPlayerInvulnerability", "true"}};
     static int rulesTicks;
+    static final String[] SLICE_RULES = {"keepInventory", "fallDamage", "doInsomnia", "doMobLoot", "doVinesSpread"};
+    static final java.util.Map<String, Boolean> sliceBefore = new java.util.HashMap<>();
+    static int sliceTicks;
+    static String sliceSeen = "";
+
+    /** The cross-section's thing that flips {@code rule} (its id), or "". */
+    static String spotId(String rule) {
+        var spot = WorldSlice.spotForRule(rule);
+        return spot == null ? "" : spot.id();
+    }
     static boolean rulesClicked;
     static int capTicks, capClicks;
     static boolean capBefore;
@@ -518,6 +529,80 @@ final class UtilCases {
         //     (-PeditorTestFlag=rulesControl: 블록 규칙 버튼을 안 누른다 — 실패해야 한다)
         // 건축 보조 타일 — 레버 열 줄이 타일 격자가 됐다. 빠른 설치 타일을 화면으로 눌러 켜지고(끄고), 다시 눌러
         //     원래대로 돌아오는지 본다. 타일은 도크 아래쪽이라 먼저 스크롤해 보이게 한다.
+        // 월드 단면 — 규칙마다 그림 속 사물. 상자(인벤토리 유지)·깃털(낙하 피해)·팬텀(불면증)·화약(몹 전리품)·
+        //     덩굴(덩굴 번짐)을 화면으로 눌러 서버의 규칙이 바뀌는지 보고, 명령 블록을 눌러 서랍(레버 9 + 숫자 5)이
+        //     열리는지 본다. 규칙은 끝나면 원래대로.
+        CASES.add(new Case("world.slice_rules", 113,
+            () -> {},
+            () -> {
+                sliceTicks = 0;
+                sliceSeen = "";
+                sliceBefore.clear();
+                onServer(sv -> {
+                    var rules = sv.getOverworld().getGameRules();
+                    for (String r : SLICE_RULES) {
+                        sliceBefore.put(r, rules.getBoolean(new GameRules.Key<GameRules.BooleanRule>(r, GameRules.Category.MISC)));
+                    }
+                    return true;
+                }, false);
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+            },
+            () -> {},
+            () -> {
+                int t = ++sliceTicks;
+                var slice = findById(WorldSlice.class, WorldPanelView.SLICE_ID);
+                if (slice == null) return t >= 80;
+                if (t % 5 == 1 && !java.util.Arrays.stream(SLICE_RULES).allMatch(r -> sliceSeen.contains(r + ";"))) scrollIntoView(slice);
+                // each rule's thing, once it's on screen; then the command block twice (open, look, fold)
+                for (String r : SLICE_RULES) {
+                    String id = spotId(r);
+                    if (!sliceSeen.contains(r + ";") && inView(slice, slice.spotPoint(id)) && t > 6) {
+                        clickOn(slice, slice.spotPoint(id));
+                        sliceSeen += r + ";";
+                    }
+                }
+                boolean allClicked = java.util.Arrays.stream(SLICE_RULES).allMatch(r -> sliceSeen.contains(r + ";"));
+                if (allClicked && !sliceSeen.contains("server-open") && !inView(slice, slice.spotPoint("server")) && t % 5 == 3) {
+                    // the command block is at the picture's foot: scroll to the drawer under it
+                    scrollIntoView(findById(io.wispforest.owo.ui.container.FlowLayout.class, WorldPanelView.SLICE_ID + "-drawer"));
+                }
+                if (allClicked && !sliceSeen.contains("server-open") && inView(slice, slice.spotPoint("server"))) {
+                    clickOn(slice, slice.spotPoint("server"));
+                    sliceSeen += "server-open;";
+                    return false;
+                }
+                if (sliceSeen.contains("server-open") && !sliceSeen.contains("drawer:")) {
+                    int numbers = 0;
+                    for (String r : new String[]{"maxCommandChainLength", "maxCommandForkCount", "commandModificationBlockLimit",
+                            "playersNetherPortalDefaultDelay", "playersNetherPortalCreativeDelay"}) {
+                        if (textBoxById("world-rule-" + r) != null) numbers++;
+                    }
+                    int levers = 0;
+                    for (String r : new String[]{"commandBlockOutput", "sendCommandFeedback", "logAdminCommands", "reducedDebugInfo",
+                            "announceAdvancements", "showDeathMessages", "globalSoundEvents", "spectatorsGenerateChunks",
+                            "disableElytraMovementCheck"}) {
+                        if (findButton(Text.translatable("gamerule." + r).getString()) != null) levers++;
+                    }
+                    sliceSeen += "drawer:" + levers + "+" + numbers + ";";
+                    clickOn(slice, slice.spotPoint("server"));   // fold it again
+                }
+                return sliceSeen.contains("drawer:") || t >= 120;
+            },
+            () -> {
+                StringBuilder wrong = new StringBuilder();
+                for (String r : SLICE_RULES) {
+                    boolean before = sliceBefore.getOrDefault(r, false);
+                    boolean now = onServer(sv -> sv.getOverworld().getGameRules()
+                        .getBoolean(new GameRules.Key<GameRules.BooleanRule>(r, GameRules.Category.MISC)), before);
+                    if (now == before) wrong.append(' ').append(r).append(" stayed ").append(now);
+                    GuiEditorPackets.world("rule", r + "=" + before);
+                }
+                boolean drawer = sliceSeen.contains("drawer:9+5;");
+                boolean ok = wrong.isEmpty() && drawer;
+                return (ok ? "PASS five rules flipped by clicks on their things in the picture, and the command block's drawer"
+                        + " held 9 levers and 5 number boxes" : "FAIL" + wrong + " seen " + sliceSeen);
+            }, 0));
+
         CASES.add(new Case("world.capability_tiles", 113,
             () -> {},
             () -> {
@@ -531,9 +616,18 @@ final class UtilCases {
             () -> {
                 int t = ++capTicks;
                 var grid = findById(RuleTileGrid.class, WorldPanelView.CAP_GRID_ID);
-                if (grid == null || !inView(grid, grid.tilePoint("fast_place"))) {
+                if (grid == null) {   // the aids are in Steve's drawer under the picture: open it, as a click on him does
+                    var slice = findById(WorldSlice.class, WorldPanelView.SLICE_ID);
+                    if (slice != null && inView(slice, slice.spotPoint("steve"))) {
+                        if (t % 4 == 0) clickOn(slice, slice.spotPoint("steve"));
+                    } else if (t % 5 == 0) {
+                        scrollIntoView(slice);
+                    }
+                    return t >= 80;
+                }
+                if (!inView(grid, grid.tilePoint("fast_place"))) {
                     if (t % 5 == 0) scrollIntoView(grid);
-                    return t >= 60;
+                    return t >= 80;
                 }
                 if (capClicks < 2 && t % 2 == 0) {      // two clicks, a tick apart
                     clickOn(grid, grid.tilePoint("fast_place"));
@@ -571,12 +665,12 @@ final class UtilCases {
                 rulesTicks = 0;
                 rulesClicked = false;
                 rulesVersionAtAct = WorldRuleStore.version();
-                // the tiles into view; they're clicked a few ticks on, once the scroll has got there
-                scrollIntoView(findById(RuleTileGrid.class, WorldPanelView.RULE_GRID_ID));
+                // the picture into view; its things are clicked a few ticks on, once the scroll has got there
+                scrollIntoView(findById(WorldSlice.class, WorldPanelView.SLICE_ID));
             },
             () -> {
-                // bring the levers into view for the screenshot the check takes
-                scrollIntoView(findButton(Text.translatable("gui.panel.world.rule.ticks").getString()));
+                // bring the picture into view for the screenshot the check takes
+                scrollIntoView(findById(WorldSlice.class, WorldPanelView.SLICE_ID));
                 onServer(sv -> {
                     var w = sv.getOverworld();
                     var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
@@ -597,8 +691,8 @@ final class UtilCases {
             },
             () -> {
                 int t = ++rulesTicks;
-                var grid = findById(RuleTileGrid.class, WorldPanelView.RULE_GRID_ID);
-                boolean inView = grid != null && java.util.Arrays.stream(RULE_LEVERS).allMatch(b -> inView(grid, grid.tilePoint(b[0])));
+                var grid = findById(WorldSlice.class, WorldPanelView.SLICE_ID);
+                boolean inView = grid != null && java.util.Arrays.stream(RULE_LEVERS).allMatch(b -> inView(grid, grid.spotPoint(spotId(b[0]))));
                 if (!rulesClicked && !inView && t < 60) {
                     if (t % 5 == 0) scrollIntoView(grid);
                     return false;
@@ -610,8 +704,8 @@ final class UtilCases {
                     boolean control = Boolean.getBoolean("buildpali.editorTest.rulesControl");
                     for (String[] b : RULE_LEVERS) {
                         if (grid == null || control && !b[0].endsWith("Invulnerability")) continue;
-                        Boolean on = grid.tileOn(b[0]);
-                        int[] p = grid.tilePoint(b[0]);
+                        Boolean on = grid.spotOn(spotId(b[0]));
+                        int[] p = grid.spotPoint(spotId(b[0]));
                         if (on != null && p != null && on != Boolean.parseBoolean(b[1])) {
                             clickOn(grid, p);
                             rulesPressed++;
@@ -631,9 +725,9 @@ final class UtilCases {
                 // the levers show what the server answered after the change
                 boolean answered = WorldRuleStore.version() > rulesVersionAtAct;
                 StringBuilder leverWrong = new StringBuilder();
-                var grid = findById(RuleTileGrid.class, WorldPanelView.RULE_GRID_ID);
+                var grid = findById(WorldSlice.class, WorldPanelView.SLICE_ID);
                 for (String[] b : RULE_LEVERS) {
-                    Boolean on = grid == null ? null : grid.tileOn(b[0]);
+                    Boolean on = grid == null ? null : grid.spotOn(spotId(b[0]));
                     if (on == null || on != Boolean.parseBoolean(b[1])) {
                         leverWrong.append(' ').append(b[0]).append('=').append(grid == null ? "missing" : on);
                     }
@@ -659,7 +753,7 @@ final class UtilCases {
                 }
                 return (rulesPressed == 4 && drops == 0 && sandStayed && farmKept && !rulesInvulnBefore && invuln
                         && answered && leverWrong.isEmpty())
-                    ? "PASS four World-panel rule tiles clicked: broken dirt dropped nothing, floating sand stayed, a 10-block"
+                    ? "PASS four things in the World panel picture clicked: broken dirt dropped nothing, floating sand stayed, a 10-block"
                         + " landing left the farmland, the player became invulnerable (was not before), and each lever"
                         + " shows the server's answer"
                     : "FAIL flipped=" + rulesPressed + "/4 drops=" + drops + " sandStayed=" + sandStayed

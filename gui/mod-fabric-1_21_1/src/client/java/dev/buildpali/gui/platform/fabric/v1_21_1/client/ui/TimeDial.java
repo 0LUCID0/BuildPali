@@ -784,6 +784,11 @@ public final class TimeDial extends BaseComponent {
      * rain takes it three-quarters of the way to a grey of its brightness × 0.6, thunder then to × 0.2, and a
      * lightning flash lifts it towards white.
      */
+    /** The ring's colour at time {@code time} (its time of day) under the weather: the world panel's sky uses it. */
+    public static int skyColorAt(long time, float rain, float thunder, float flash) {
+        return skyAt((int) Math.floorMod(Math.round(angleOf(time) / (2 * Math.PI) * STEPS), (long) STEPS), rain, thunder, flash);
+    }
+
     public static int skyAt(int i, float rain, float thunder, float flash) {
         int c = SKY[Math.floorMod(i, STEPS)];
         double r = ((c >> 16) & 0xFF) / 255.0, g = ((c >> 8) & 0xFF) / 255.0, b = (c & 0xFF) / 255.0;

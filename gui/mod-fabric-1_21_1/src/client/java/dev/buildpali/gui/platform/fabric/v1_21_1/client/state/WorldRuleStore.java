@@ -39,6 +39,15 @@ public final class WorldRuleStore {
         }
     }
 
+    /** A number rule's value (randomTickSpeed, spawnRadius...), or null before the server has said or for an on/off rule. */
+    public static synchronized Integer number(String rule) {
+        try {
+            return Integer.valueOf(values.get(rule));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     /** Show {@code rule} as {@code value} until the server answers. */
     public static synchronized void assume(String rule, String value) {
         values.put(rule, value);
