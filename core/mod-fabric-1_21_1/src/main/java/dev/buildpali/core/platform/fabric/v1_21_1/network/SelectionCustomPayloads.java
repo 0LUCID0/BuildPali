@@ -306,7 +306,8 @@ public final class SelectionCustomPayloads {
     public static final CustomPayload.Id<WorldRulesPayload> WORLD_RULES_ID =
         new CustomPayload.Id<>(Identifier.of("buildpali", "world_rules"));
 
-    private static final int MAX_WORLD_RULES = 32;
+    /** Every game rule the world has (vanilla's 51, BuildPali's own, other mods'): it was 32, which cut off the rules after "s". */
+    private static final int MAX_WORLD_RULES = 256;
 
     public static final PacketCodec<PacketByteBuf, WorldRulesPayload> WORLD_RULES_CODEC =
         PacketCodec.of(
