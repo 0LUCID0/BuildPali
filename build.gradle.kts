@@ -406,3 +406,12 @@ gradle.projectsEvaluated {
         extraJars.forEach { dependsOn(it) }
     }
 }
+
+// Test levels. unitTest: every module's JUnit suite, run without the game. The in-game harness has the levels above
+// it (EditorInteractionTestHarness.Level): :gui:mod-fabric-1_21_1:runClient -PeditorTest -PeditorTestLevel=contract,
+// integration or e2e (comma-separated; none given runs all three, level by level).
+tasks.register("unitTest") {
+    group = "verification"
+    description = "Runs every module's JUnit tests: the unit level, no game"
+    dependsOn(provider { rootProject.subprojects.mapNotNull { it.tasks.findByName("test") } })
+}

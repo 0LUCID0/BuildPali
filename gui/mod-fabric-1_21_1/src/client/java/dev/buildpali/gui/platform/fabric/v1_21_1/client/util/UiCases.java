@@ -347,6 +347,8 @@ final class UiCases {
     /** views.saved_view_round_trip: 0 = going to A, 1 = saved and going to B, 2 = at B. */
     static int viewPhase = 0;
     static boolean viewSaved = false;
+    /** views.saved_view_round_trip: whether the editor camera was on before it (it turns it off). */
+    static boolean viewCamWas;
 
     /** annotations.pin_and_draw: the frame with the note showing; the cloud setting it turned off. */
     static int[] annotShot = null;
@@ -443,6 +445,10 @@ final class UiCases {
             () -> {
                 viewPhase = 0;
                 viewSaved = false;
+                // the player's view: with the editor camera on, a view is the camera's (saved from it, gone to by
+                // moving it), so this only passed after a case that happened to leave the camera off
+                viewCamWas = EditorCameraManager.isActive();
+                if (viewCamWas) EditorCameraManager.disable(MC);
                 SavedViewStore.delete("harness_view");
                 teleportLooking(regionMin(88).add(2, 1, 2), 90f, 10f);
             },
@@ -470,6 +476,7 @@ final class UiCases {
                     inFile = false;
                 }
                 SavedViewStore.delete("harness_view");
+                if (viewCamWas) EditorCameraManager.enable(MC);
                 boolean gone = SavedViewStore.list().stream()
                         .noneMatch(v -> v.name().equals("harness_view"));
                 boolean facing = Math.abs(MathHelper.wrapDegrees(yaw - 90f)) < 1f;

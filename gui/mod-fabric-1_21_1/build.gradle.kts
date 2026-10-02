@@ -47,6 +47,10 @@ loom {
             if (project.hasProperty("editorTestOnly")) {
                 vmArg("-Dbuildpali.editorTest.only=" + project.property("editorTestOnly"))
             }
+            // -PeditorTestLevel=contract,integration,e2e runs only those test levels (see EditorInteractionTestHarness.Level)
+            if (project.hasProperty("editorTestLevel")) {
+                vmArg("-Dbuildpali.editorTest.level=" + project.property("editorTestLevel"))
+            }
             // -PeditorTestLane=N runs on that lane of the case grid instead of one picked by the clock (0-7)
             if (project.hasProperty("editorTestLane")) {
                 vmArg("-Dbuildpali.editorTest.lane=" + project.property("editorTestLane"))

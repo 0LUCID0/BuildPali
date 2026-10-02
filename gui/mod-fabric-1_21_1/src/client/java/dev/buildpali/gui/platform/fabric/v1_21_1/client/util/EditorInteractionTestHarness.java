@@ -350,6 +350,18 @@ public final class EditorInteractionTestHarness {
             CASES.removeIf(c -> !names.contains(c.name()));
             filtered = true;
         }
+        // -PeditorTestLevel=contract,integration,e2e: just those levels (the command audit only in a full run)
+        String levels = System.getProperty("buildpali.editorTest.level", "").trim().toLowerCase(java.util.Locale.ROOT);
+        if (!levels.isEmpty()) {
+            java.util.Set<String> keep = new java.util.HashSet<>(java.util.Arrays.asList(levels.split(",")));
+            for (String k : keep) {
+                if (java.util.Arrays.stream(Level.values()).noneMatch(l -> l.key().equals(k))) {
+                    harnessError = "unknown test level '" + k + "' (contract, integration, e2e)";
+                }
+            }
+            CASES.removeIf(c -> !keep.contains(levelOf(c.name()).key()));
+            if (keep.size() < Level.values().length) filtered = true;
+        }
         LOGGER.info("[EditorTest] anchor={} , {} cases queued{}", anchor, CASES.size(), filtered ? " (filtered)" : "");
         phase = Phase.READY;
         waitTicks = 20;
@@ -430,6 +442,61 @@ public final class EditorInteractionTestHarness {
     /** Only some cases were asked for (-PeditorTestOnly): the command audit is skipped. */
     static boolean filtered = false;
 
+
+    /**
+     * How far a case reaches: the harness's test levels (the unit tests are the JUnit suites, {@code gradlew test},
+     * run without the game).
+     * <ul>
+     * <li>{@code CONTRACT}: checks inside the running game that neither edit the world nor drive the UI (every command
+     *     documented and parsing, every help page, every icon loading). Fast; a failure means a wiring gap.</li>
+     * <li>{@code INTEGRATION}: an operation through the real path, a packet or a command (or a player's click packet)
+     *     to the server, checked on the world it changed, then undone and compared cell by cell.</li>
+     * <li>{@code E2E}: the screens a player uses, clicks, scrolls, typing and keys on the real owo UI (and the
+     *     viewport's gizmo and camera), checked on what the server then did and what the screen shows.</li>
+     * </ul>
+     * A full run goes level by level (contract, integration, e2e), each in {@link #RUN_ORDER}'s order;
+     * {@code -PeditorTestLevel=contract,e2e} runs only those levels. A case is INTEGRATION unless {@link #CONTRACT_CASES}
+     * or {@link #E2E_CASES} lists it (adding a case: RUN_ORDER, and its level's list if it is one of those). Cases
+     * that hand something on (a file saved, an edit left standing for the next to undo) must share a level, or the
+     * sort pulls them apart: schem.browser_folder_pick opens a panel but stays INTEGRATION, between the case that
+     * saves its file and the one that uses its copy.
+     */
+    enum Level {
+        CONTRACT, INTEGRATION, E2E;
+
+        String key() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
+    }
+
+    /** The contract checks (see {@link Level}). */
+    static final String[] CONTRACT_CASES = {
+        "commands.documented_paths_parse", "ui.icons_load", "commands.gui_buttons_parse",
+        "help.covers_every_command", "help.bare_equals_help"
+    };
+
+    /** The cases that drive the UI (see {@link Level}). */
+    static final String[] E2E_CASES = {
+        "gizmo.extrude_carve", "gizmo.drag_move_negative", "gizmo.drag_face_contract", "gizmo.drag_extrude",
+        "clipboard.paste_at_preview", "camera.editor_cam_moves_view", "selection.magic_select_exact",
+        "world.properties_panel", "world.time_field", "world.tick_box_steady", "ui.every_panel_and_modal_opens",
+        "ui.side_buttons_follow_docks", "ui.dock_follows_active_tab", "camera.t_teleports_player",
+        "biome.panel_picks_biome", "annotations.pin_and_draw", "palette.pick_block", "world.block_rules",
+        "world.capability_tiles", "world.slice_rules", "world.sky_clock", "world.bed_detail", "world.farm_detail",
+        "world.mob_detail", "tool.clentaminator", "window.animated_rebuild", "tool.superpickaxe_area",
+        "ui.style_editor_recolors", "keys.ctrl_z_undoes", "keys.r_rotates_clipboard", "keys.ctrl_c_ctrl_v",
+        "schem.browser_thumbnail", "tool.paste_place_click", "clip.history_modal",
+        "settings.ai_provider_key", "settings.pages_apply", "creative.hotbar_history", "tools.click_replace",
+        "tools.sculpt_mode", "settings.survives_resize", "ui.modals_follow_resize", "ui.palette_fits_small_screen",
+        "viewport.cursor_ray_on_cursor", "jobs.monitor_live"
+    };
+
+    /** A case's level. */
+    static Level levelOf(String name) {
+        if (java.util.Arrays.asList(CONTRACT_CASES).contains(name)) return Level.CONTRACT;
+        if (java.util.Arrays.asList(E2E_CASES).contains(name)) return Level.E2E;
+        return Level.INTEGRATION;
+    }
 
     /** Every case, in the order the harness runs them (cases are defined in the *Cases files by domain). */
     static final String[] RUN_ORDER = {
@@ -684,6 +751,12 @@ public final class EditorInteractionTestHarness {
             CASES.add(c);
         }
         if (!byName.isEmpty()) throw new IllegalStateException("cases missing from RUN_ORDER: " + byName.keySet());
+        for (String[] list : new String[][]{CONTRACT_CASES, E2E_CASES}) {
+            for (String n : list) {
+                if (!java.util.Arrays.asList(RUN_ORDER).contains(n)) throw new IllegalStateException("a level lists a case RUN_ORDER doesn't: " + n);
+            }
+        }
+        CASES.sort(java.util.Comparator.comparing(c -> levelOf(c.name())));   // level by level, RUN_ORDER inside (a stable sort)
     }
 
     // -------------------------------------------------------------- run cases
@@ -1042,13 +1115,28 @@ public final class EditorInteractionTestHarness {
         sb.append("BuildPali Editor Interaction Regression Report\n");
         sb.append("=============================================\n");
         int pass = 0, restoredCount = 0;
+        java.util.Map<Level, int[]> perLevel = new java.util.EnumMap<>(Level.class);   // passed, ran
+        Level shown = null;
         for (Result r : RESULTS) {
-            if (r.applied()) pass++;
+            Level level = levelOf(r.name());
+            if (level != shown) {
+                sb.append("[").append(level.key()).append("]\n");
+                shown = level;
+            }
+            int[] n = perLevel.computeIfAbsent(level, l -> new int[2]);
+            n[1]++;
+            if (r.applied()) {
+                pass++;
+                n[0]++;
+            }
             if (r.restored()) restoredCount++;
             sb.append(String.format("  %-22s apply=%-5s undo=%-5s  %s%n",
                 r.name(), r.applied(), r.restored(), r.detail()));
         }
         sb.append("---------------------------------------------\n");
+        for (var e : perLevel.entrySet()) {
+            sb.append(String.format("  %-9s: %d / %d%n", e.getKey().key(), e.getValue()[0], e.getValue()[1]));
+        }
         sb.append(String.format("  applied  : %d / %d%n", pass, RESULTS.size()));
         sb.append(String.format("  restored : %d / %d (non-destructive)%n", restoredCount, RESULTS.size()));
         // a run that never got going must not read like a clean one
