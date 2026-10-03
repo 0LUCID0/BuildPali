@@ -467,6 +467,22 @@ final class UiCases {
             || findById(io.wispforest.owo.ui.core.Component.class, "picker.erosion") != null;
     }
 
+    /** ui.feature_tool: its step, ticks in the step, what it saw. */
+    static int ftStep, ftTicks;
+    static String ftSeen = "";
+
+    /** How many {@code blockId} blocks the server has in region {@code idx}'s box (up to 14 high). */
+    static int serverCount(int idx, String blockId) {
+        BlockPos min = regionMin(idx);
+        return onServer(sv -> {
+            var w = sv.getOverworld();
+            int n = 0;
+            for (BlockPos q : BlockPos.iterate(min, min.add(REGION - 1, 14, REGION - 1)))
+                if (net.minecraft.registry.Registries.BLOCK.getId(w.getBlockState(q).getBlock()).toString().equals(blockId)) n++;
+            return n;
+        }, -1);
+    }
+
     static void add(List<Case> CASES) {
         // 마스크 패널 — "설정" 버튼이 /bp edit mask 를 채팅 글로 보내 아무 일도 없었다(경로도 없었다).
         //     그리고 plain mask 는 생성기만 따른다: 패널은 모든 편집에 걸리는 전역 마스크(gmask)여야 한다.
@@ -1094,7 +1110,7 @@ final class UiCases {
                 MC.onResolutionChanged();
                 return out;
             }, 0));
-
+
 
         // 작은 화면의 하단바 — 427 폭(GUI 배율 3)에서 붓을 든 채로 하단바 글자가 서로 겹치거나 바 밖으로 나가지 않아야
         //     한다(예전엔 전부 한 줄에 넣어 가운데 안내가 좌표 위로 겹쳤다). 무엇이 남았는지 보고, 사진을 남긴다.
@@ -1392,6 +1408,100 @@ final class UiCases {
                 return (ok ? "PASS the picker opened from the dock, the search left erosion, picking it closed the picker and armed erosion;"
                     : "FAIL") + bpSeen + "; closed " + closed + ", armed " + armed + ", dock button " + button + ", recent " + recent;
             }, 0));
+
+
+        // 지형지물 도구 — 빠른 도구의 지형지물 버튼은 BuildPali 참나무 심기로 켜지고, 고르기 모달에는 서버의 지형지물이 모두
+        //     들어온다(스크린샷). "oak"를 찾아 minecraft:oak를 고르면 한 번 찍기 도구가 되고, 잔디 위에 찍으면 참나무 원목이
+        //     생긴다. 칠하기로 바꾸면 그 지형지물의 지형지물 브러시가 켜진다(스크린샷).
+        CASES.add(new Case("ui.feature_tool", 215,
+            () -> {
+                ftStep = 0;
+                ftTicks = 0;
+                ftSeen = "";
+                GuiEditorPackets.selectPos(1, regionMin(215).add(6, 0, 6));
+                GuiEditorPackets.selectPos(2, regionMin(215).add(6, 0, 6));
+                GuiEditorPackets.op("set", "grass_block");
+            },
+            () -> {
+                EditorState.get().deactivateActiveTool();
+                EditorState.get().builderTool = "";
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
+                pressQuickTool("feature");
+            },
+            () -> { },
+            () -> {
+                ftTicks++;
+                EditorState st = EditorState.get();
+                switch (ftStep) {
+                    case 0 -> {   // armed as BuildPali's oak: open the picker
+                        if (ftTicks < 8) return false;
+                        ftSeen += "tool " + st.activeTool + ";";
+                        var open = findById(io.wispforest.owo.ui.core.Component.class, "feature.picker_open") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                        if (open == null) {
+                            ftSeen += " no picker button";
+                            return true;
+                        }
+                        open.onPress();
+                    }
+                    case 1 -> {   // the server's list arrives and fills the picker
+                        if (findById(io.wispforest.owo.ui.core.Component.class, "picker.minecraft:oak") == null && ftTicks < 100) return false;
+                        ftSeen += " " + dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore.get("feature").size() + " server features;";
+                        screenshot("editor-test-feature-picker.png");
+                    }
+                    case 2 -> {
+                        if (ftTicks < 3) return false;
+                        var box = firstOf(io.wispforest.owo.ui.component.TextBoxComponent.class);
+                        if (box != null) box.setText("oak");
+                    }
+                    case 3 -> {
+                        if (ftTicks < 6) return false;
+                        var cell = findById(io.wispforest.owo.ui.core.Component.class, "picker.minecraft:oak");
+                        if (cell == null) {
+                            ftSeen += " no oak cell";
+                            return true;
+                        }
+                        cell.onMouseDown(5, 5, 0);
+                    }
+                    case 4 -> {   // place one on the grass, as a click on its top face does
+                        if (ftTicks < 4) return false;
+                        ftSeen += " picked: tool " + st.activeTool + " " + st.featureId + ";";
+                        GuiEditorPackets.bpCommand(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.FeatureToolView
+                            .placeCommand(st.featureId, regionMin(215).add(6, 1, 6)));
+                    }
+                    case 5 -> {
+                        if (serverCount(215, "minecraft:oak_log") == 0 && ftTicks < 60) return false;
+                        ftSeen += " logs " + serverCount(215, "minecraft:oak_log") + ";";
+                        var paintBtn = findButton("□ " + Text.translatable("gui.feature.mode.paint").getString());
+                        if (paintBtn != null) paintBtn.onPress();
+                        else ftSeen += " no paint chip";
+                    }
+                    case 6 -> {
+                        if (ftTicks < 8) return false;
+                        ftSeen += " paint: " + st.activeTool + " " + st.brushType + " " + st.featureId;
+                        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr && scr.getLeftDockContainer() != null)
+                            for (var c : scr.getLeftDockContainer().children())
+                                if (c instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) sc.scrollTo(1.0);
+                    }
+                    case 7 -> {
+                        if (ftTicks < 20) return false;
+                        screenshot("editor-test-feature-tool.png");
+                        return true;
+                    }
+                    default -> { return true; }
+                }
+                ftStep++;
+                ftTicks = 0;
+                return false;
+            },
+            () -> {
+                EditorState st = EditorState.get();
+                st.deactivateActiveTool();
+                boolean ok = ftSeen.startsWith("tool tree_plant;") && ftSeen.contains("picked: tool feature_place minecraft:oak;")
+                    && !ftSeen.contains("logs 0;") && ftSeen.contains("paint: left_brush feature minecraft:oak")
+                    && !ftSeen.contains(" 0 server features");
+                return (ok ? "PASS feature button planted BuildPali oak, the picker listed the server's features, minecraft:oak was "
+                    + "placed on the grass, paint armed its feature brush: " : "FAIL ") + ftSeen;
+            }, 2));
 
         CASES.add(new Case("ui.modals_follow_resize", 207,
             () -> {

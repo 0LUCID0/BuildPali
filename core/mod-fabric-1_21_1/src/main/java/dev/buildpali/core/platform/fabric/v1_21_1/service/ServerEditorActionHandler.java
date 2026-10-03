@@ -43,6 +43,21 @@ public final class ServerEditorActionHandler {
                 EditorOpActionDispatcher.handleWorld(player, p.action(), p.block());
                 return;
             }
+            if ("registry".equals(p.tool()) && "list".equals(p.action())) {
+                // the ids a picker lists: read-only, so no permission beyond being in the editor
+                String kind = p.block() == null ? "" : p.block().trim();
+                var reg = switch (kind) {
+                    case "feature" -> player.getServerWorld().getRegistryManager().get(net.minecraft.registry.RegistryKeys.CONFIGURED_FEATURE).getIds();
+                    case "structure" -> player.getServerWorld().getRegistryManager().get(net.minecraft.registry.RegistryKeys.STRUCTURE).getIds();
+                    default -> java.util.Set.<net.minecraft.util.Identifier>of();
+                };
+                java.util.List<String> ids = new java.util.ArrayList<>();
+                for (var id : reg) ids.add(id.toString());
+                java.util.Collections.sort(ids);
+                net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                    new dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads.RegistryIdsPayload(kind, ids));
+                return;
+            }
             if ("schem".equals(p.tool())) {
                 if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.schem", 2)) return;
                 EditorOpActionDispatcher.handleSchem(player, p.action(), p);

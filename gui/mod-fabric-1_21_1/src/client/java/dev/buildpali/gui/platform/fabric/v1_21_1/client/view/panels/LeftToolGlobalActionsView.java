@@ -263,17 +263,17 @@ public final class LeftToolGlobalActionsView {
                     GhostPreviewRenderer.invalidateCache();
                     if (onRebuild != null) onRebuild.run();
                 })));
-        boolean isTree = "tree_plant".equals(st.activeTool);
+        boolean isTree = FeatureToolView.isActive(st);
         tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon16("tree"), Text.translatable("gui.panel.tools.tree").getString(), Text.translatable("gui.panel.tools.tree.tip").getString(),
                 isTree, b -> {
                     if (isTree) st.deactivateActiveTool();
                     else {
-                        st.activateTreePlantTool(st.treePlantType != null ? st.treePlantType : "oak");
+                        FeatureToolView.arm();
                         if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.GENERATE);
                     }
                     if (onRebuild != null) onRebuild.run();
                 })));
-        String[] tRow4Ids = { "cube", "cylinder", "sphere_stamp", "tree" };
+        String[] tRow4Ids = { "cube", "cylinder", "sphere_stamp", "feature" };
         for (int i = 0; i < tRow4.children().size() && i < tRow4Ids.length; i++) tRow4.children().get(i).id("quick.tool." + tRow4Ids[i]);
         content.child(tRow4);
 

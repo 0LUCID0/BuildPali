@@ -39,7 +39,7 @@ public class BrushPanelView {
         { { "terrain" }, { "noise", "rooted_dirt" }, { "heightmap", "map" }, { "image", "painting" }, { "surface", "grass_block" },
             { "snow", "snow_block" } },
         { { "paint" }, { "paint", "brush" }, { "replace", "shears" }, { "draw", "feather" } },
-        { { "scatter" }, { "scatter", "wheat_seeds" }, { "splatter", "ink_sac" }, { "feature", "oak_sapling" },
+        { { "scatter" }, { "scatter", "wheat_seeds" }, { "splatter", "ink_sac" },
             { "structure", "structure_block" } },
         { { "line" }, { "catenary", "lead" }, { "surfacespline", "rail" }, { "sweep", "string" } },
     };

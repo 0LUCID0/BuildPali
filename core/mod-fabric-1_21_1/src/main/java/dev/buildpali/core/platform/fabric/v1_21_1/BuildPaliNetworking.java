@@ -61,6 +61,7 @@ final class BuildPaliNetworking {
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.SCHEM_LIST_ID, SelectionCustomPayloads.SCHEM_LIST_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.HISTORY_LIST_ID, SelectionCustomPayloads.HISTORY_LIST_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.WORLD_RULES_ID, SelectionCustomPayloads.WORLD_RULES_CODEC);
+            PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.REGISTRY_IDS_ID, SelectionCustomPayloads.REGISTRY_IDS_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.JOBS_ID, SelectionCustomPayloads.JOBS_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.CLIP_HISTORY_ID, SelectionCustomPayloads.CLIP_HISTORY_CODEC);
             PayloadTypeRegistry.playS2C().register(NbtViewPayload.ID, NbtViewPayload.CODEC);

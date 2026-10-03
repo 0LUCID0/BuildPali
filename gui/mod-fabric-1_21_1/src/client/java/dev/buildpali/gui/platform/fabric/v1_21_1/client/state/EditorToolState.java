@@ -162,6 +162,12 @@ public class EditorToolState extends EditorToolInteractionState {
         showToast(Text.translatable("gui.tool_state.tree_plant", this.treePlantType).getString(), false);
     }
 
+    /** The feature tool, placing one {@code id} (a configured feature) where the viewport is clicked. */
+    public void activateFeaturePlaceTool(String id) {
+        this.featureId  = id;
+        this.activeTool = "feature_place";
+    }
+
     public void deactivateTreePlantTool() {
         this.treePlantToolActive = false;
         if ("tree_plant".equals(this.activeTool)) this.activeTool = "";

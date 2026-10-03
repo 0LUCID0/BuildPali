@@ -416,6 +416,11 @@ public final class GuiEditorPackets {
         send("biome", "apply", "sphere", biomeId, Math.max(0, radius), 1, center, "");
     }
 
+    /** Asks the server for every id of a registry the client lacks ("feature", "structure"): a registry_ids reply. */
+    public static void registryList(String kind) {
+        send("registry", "list", "sphere", kind == null ? "" : kind, 1, 1, BlockPos.ORIGIN, "");
+    }
+
     public static void applyTree(String treeType, BlockPos center) {
         send("tree", "apply", "sphere", treeType, 1, 1, center, "");
     }

@@ -69,7 +69,9 @@ public final class BuildPaliPickerModal {
     private final String key;
     private final Text title;
     private final List<Group> groups;
-    private final List<Entry> entries;
+    private List<Entry> entries;
+    /** The picker on screen, for {@link #refresh}. */
+    private static BuildPaliPickerModal open;
     private final String current;
     private final Consumer<String> onPick;
     private final Runnable onClose;
@@ -93,7 +95,16 @@ public final class BuildPaliPickerModal {
         this.onClose = onClose;
     }
 
+    /** New entries for the open picker {@code key} (a list that came from the server after it opened). */
+    public static void refresh(String key, List<Entry> entries) {
+        BuildPaliPickerModal p = open;
+        if (p == null || !p.key.equals(key) || p.grid == null) return;
+        p.entries = entries;
+        p.rebuildGrid();
+    }
+
     public FlowLayout buildModal() {
+        open = this;
         overlay = AdaptiveContainer.screenOverlay();
         overlay.positioning(Positioning.absolute(0, 0));
         overlay.surface(Surface.flat(0x99000000));
@@ -295,6 +306,7 @@ public final class BuildPaliPickerModal {
     }
 
     public void close() {
+        if (open == this) open = null;
         if (overlay != null && overlay.parent() != null) overlay.parent().removeChild(overlay);
         if (onClose != null) onClose.run();
     }

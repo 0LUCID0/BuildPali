@@ -230,6 +230,14 @@ public final class ActiveToolExecutionHandler {
                 return true;
             }
 
+            case "feature_place": {
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                BlockPos p = bhr.getBlockPos().offset(bhr.getSide());   // on the face clicked, as a tree is planted
+                GuiEditorPackets.bpCommand(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.FeatureToolView.placeCommand(state.featureId, p));
+                return true;
+            }
+
             case "tree_plant": {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) {

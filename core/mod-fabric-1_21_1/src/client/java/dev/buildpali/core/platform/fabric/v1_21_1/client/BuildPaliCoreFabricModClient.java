@@ -102,6 +102,22 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             LOGGER.warn("Could not register selection receiver: {}", e.getMessage());
         }
 
+        // ── Registry ids (features, structures) for the pickers ──
+        try {
+            ClientPlayNetworking.registerGlobalReceiver(
+                SelectionCustomPayloads.REGISTRY_IDS_ID,
+                (payload, context) -> {
+                    try {
+                        Class<?> storeClass = Class.forName(
+                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore");
+                        storeClass.getMethod("set", String.class, java.util.List.class).invoke(null, payload.kind(), payload.ids());
+                    } catch (Exception ignored) {}
+                }
+            );
+        } catch (Exception e) {
+            LOGGER.warn("Could not register registry-ids receiver: {}", e.getMessage());
+        }
+
         // ── Register schematic (blueprint) list S2C receiver ──
         try {
             ClientPlayNetworking.registerGlobalReceiver(

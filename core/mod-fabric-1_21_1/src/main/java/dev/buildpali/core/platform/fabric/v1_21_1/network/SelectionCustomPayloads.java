@@ -398,4 +398,38 @@ public final class SelectionCustomPayloads {
     public record SchemThumbPayload(String name, int size, int[] pixels, boolean previewComplete) implements CustomPayload {
         @Override public Id<? extends CustomPayload> getId() { return SCHEM_THUMB_ID; }
     }
+    // ── Registry ids ────────────────────────────────────────────────────────
+    // Every id of a registry the client doesn't get by itself (configured features, structures: the server's own,
+    // vanilla and modded), for the pickers. Asked for with the editor action "registry list <kind>".
+
+    public static final CustomPayload.Id<RegistryIdsPayload> REGISTRY_IDS_ID =
+        new CustomPayload.Id<>(Identifier.of("buildpali", "registry_ids"));
+
+    private static final int MAX_REGISTRY_IDS = 4096;
+
+    public static final PacketCodec<PacketByteBuf, RegistryIdsPayload> REGISTRY_IDS_CODEC =
+        PacketCodec.of(
+            (payload, buf) -> {
+                java.util.List<String> ids = payload.ids() == null ? java.util.List.of() : payload.ids();
+                buf.writeString(payload.kind() == null ? "" : payload.kind(), 32);
+                int n = Math.min(ids.size(), MAX_REGISTRY_IDS);
+                buf.writeInt(n);
+                for (int i = 0; i < n; i++) buf.writeString(ids.get(i) == null ? "" : ids.get(i), 256);
+            },
+            buf -> {
+                try {
+                    String kind = buf.readString(32);
+                    int n = Math.max(0, Math.min(MAX_REGISTRY_IDS, buf.readInt()));
+                    java.util.List<String> ids = new java.util.ArrayList<>(n);
+                    for (int i = 0; i < n; i++) ids.add(buf.readString(256));
+                    return new RegistryIdsPayload(kind, ids);
+                } catch (Throwable t) {
+                    return new RegistryIdsPayload("", java.util.List.of());
+                }
+            }
+        );
+
+    public record RegistryIdsPayload(String kind, java.util.List<String> ids) implements CustomPayload {
+        @Override public Id<? extends CustomPayload> getId() { return REGISTRY_IDS_ID; }
+    }
 }
