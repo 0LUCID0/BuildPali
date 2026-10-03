@@ -41,23 +41,21 @@ public final class SelectionGrabPreviewHelper {
         return new BlockPos[]{ new BlockPos(a[0], a[1], a[2]), new BlockPos(b[0], b[1], b[2]) };
     }
 
+    /** The rotated selection's box: turned about the grabbed axis, centred where it was (as the server puts it). */
     public static BlockPos[] builderRotatePreview(Axis grabbedAxis, int builderRotateDegrees) {
         String bt = EditorState.get().builderTool;
         if (!"rotate".equals(bt) || grabbedAxis == Axis.NONE || builderRotateDegrees == 0) return null;
         EditorState f = EditorState.get();
         if (f.selectionPos1 == null || f.selectionPos2 == null) return null;
-        int minX = Math.min(f.selectionPos1.getX(), f.selectionPos2.getX());
-        int maxX = Math.max(f.selectionPos1.getX(), f.selectionPos2.getX());
-        int minY = Math.min(f.selectionPos1.getY(), f.selectionPos2.getY());
-        int maxY = Math.max(f.selectionPos1.getY(), f.selectionPos2.getY());
-        int minZ = Math.min(f.selectionPos1.getZ(), f.selectionPos2.getZ());
-        int maxZ = Math.max(f.selectionPos1.getZ(), f.selectionPos2.getZ());
-        int w = maxX - minX, l = maxZ - minZ;
-        boolean swap = builderRotateDegrees == 90 || builderRotateDegrees == 270;
-        int nw = swap ? l : w, nl = swap ? w : l;
-        int nMinX = minX + Math.floorDiv(w - nw, 2);
-        int nMinZ = minZ + Math.floorDiv(l - nl, 2);
-        return new BlockPos[]{ new BlockPos(nMinX, minY, nMinZ), new BlockPos(nMinX + nw, maxY, nMinZ + nl) };
+        BlockPos min = new BlockPos(Math.min(f.selectionPos1.getX(), f.selectionPos2.getX()),
+            Math.min(f.selectionPos1.getY(), f.selectionPos2.getY()), Math.min(f.selectionPos1.getZ(), f.selectionPos2.getZ()));
+        int[] size = {Math.abs(f.selectionPos1.getX() - f.selectionPos2.getX()) + 1,
+            Math.abs(f.selectionPos1.getY() - f.selectionPos2.getY()) + 1, Math.abs(f.selectionPos1.getZ() - f.selectionPos2.getZ()) + 1};
+        var axis = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.axisOf(grabbedAxis);
+        var r = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.Rotation.fromDegrees(builderRotateDegrees);
+        int[] n = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.rotatedSize(size[0], size[1], size[2], axis, r);
+        BlockPos a = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.rotatedMin(min, size, axis, r);
+        return new BlockPos[]{a, a.add(n[0] - 1, n[1] - 1, n[2] - 1)};
     }
 
     public static int builderStackCount(Axis grabbedAxis, int builderPendingBlocks) {

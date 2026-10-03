@@ -138,6 +138,29 @@ final class SelectionCases {
     /** viewport.cursor_ray_on_cursor: whether its act found the editor screen and moved the cursor. */
     static boolean rayMoved = false;
 
+    /**
+     * builder.ghosts_match: each structure's corner in the region, the op ("rotate_sel" / "flip_sel" / "extrude_sel"),
+     * its amount and its axis or direction. Each structure is 3 x 2 x 2: east-facing bottom stairs, an x log, an
+     * up-facing observer, a bottom slab.
+     */
+    static final Object[][] BUILDER_GHOSTS = {
+        {new int[]{1, 1, 1}, "rotate_sel", 90, "x"},
+        {new int[]{6, 1, 1}, "rotate_sel", 90, "z"},
+        {new int[]{1, 1, 6}, "rotate_sel", 90, "y"},
+        {new int[]{6, 1, 6}, "flip_sel", 1, "y"},
+        {new int[]{1, 7, 1}, "extrude_sel", 2, "east"}};
+    static final String[][] BUILDER_BLOCKS = {
+        {"0,0,0", "oak_stairs[facing=east,half=bottom]"}, {"2,0,0", "oak_log[axis=x]"},
+        {"0,1,1", "observer[facing=up]"}, {"2,1,1", "stone_slab[type=bottom]"}};
+    static int builderStep, builderAt;
+    /** -PeditorTestFlag=builderShots: the structure whose ghost is on screen (-1 none), and whether the camera was on. */
+    static int builderShot = -1;
+    static boolean builderShotCam;
+    static String builderSeen = "";
+    /** Each structure's predicted cells (world position to state) and box {min, max} after its op. */
+    static final java.util.List<java.util.Map<BlockPos, net.minecraft.block.BlockState>> builderPredicted = new java.util.ArrayList<>();
+    static final java.util.List<BlockPos[]> builderBox = new java.util.ArrayList<>();
+
     static void add(List<Case> CASES) {
         // 3) 선택영역 set (박스셀렉트 → 영역 op)
         CASES.add(new Case("selection.set", 3,
@@ -751,6 +774,160 @@ final class SelectionCases {
                 if (!rayMoved) return "FAIL the editor screen wasn't open to move the cursor in";
                 return rayResult != null ? rayResult : "FAIL the cursor ray was never measured";
             }, 0));
+        // 빌더 고스트 = 실제 결과 — 회전(X·Y·Z 세 축), 뒤집기, 밀어내기를 고스트가 보여 줄 칸과 상태로 미리 계산하고
+        //     (BuilderGhosts: 화면의 고스트가 쓰는 그 코드) 실제 op 를 보내 서버 결과와 칸·상태 단위로 맞춘다. 새 선택
+        //     상자도 미리 본 상자와 같아야 한다. -PeditorTestFlag=builderControl: X 회전을 Y 로 예측(예전) — 실패해야 한다.
+        CASES.add(new Case("builder.ghosts_match", 212,
+            () -> {
+                for (Object[] g : BUILDER_GHOSTS) {   // the structures, through history (undone with the case)
+                    int[] c = (int[]) g[0];
+                    for (String[] b : BUILDER_BLOCKS) {
+                        String[] xyz = b[0].split(",");
+                        BlockPos at = regionMin(212).add(c[0] + Integer.parseInt(xyz[0]), c[1] + Integer.parseInt(xyz[1]), c[2] + Integer.parseInt(xyz[2]));
+                        GuiEditorPackets.selectPos(1, at);
+                        GuiEditorPackets.selectPos(2, at);
+                        GuiEditorPackets.op("set", b[1]);
+                    }
+                }
+            },
+            () -> {
+                builderStep = 0;
+                builderAt = 0;
+                builderSeen = "";
+                builderShot = -1;
+                builderPredicted.clear();
+                builderBox.clear();
+            },
+            () -> {},
+            () -> {
+                // per structure: select it, ask for its snapshot, predict from it, send the op, move on
+                int t = ++builderAt;
+                if (builderStep >= BUILDER_GHOSTS.length * 3) return t > 20;
+                int k = builderStep / 3, phase = builderStep % 3;
+                Object[] g = BUILDER_GHOSTS[k];
+                int[] c = (int[]) g[0];
+                BlockPos min = regionMin(212).add(c[0], c[1], c[2]);
+                int[] size = {3, 2, 2};
+                if (phase == 0) {
+                    if (!serverHas(min, "minecraft:oak_stairs")) return t > 200;   // the structures placed
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.setBlocks(java.util.Map.of(), false);
+                    GuiEditorPackets.selectPos(1, min);
+                    GuiEditorPackets.selectPos(2, min.add(2, 1, 1));
+                    GuiEditorPackets.builderSnapshot();
+                    builderStep++;
+                    builderAt = 0;
+                } else if (phase == 1) {
+                    var drag = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getDragBlocks();
+                    if (drag.size() < BUILDER_BLOCKS.length) return t > 200;   // this structure's snapshot back
+                    // -PeditorTestFlag=builderShots: the rotate/flip ghost on screen, through a real grab, before the op
+                    if (Boolean.getBoolean("buildpali.editorTest.builderShots") && !"extrude_sel".equals(g[1]) && builderShot != -2 - k) {
+                        var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                        if (builderShot != k) {
+                            if (k == 0) {
+                                builderShotCam = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive();
+                                if (builderShotCam) dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.disable(MC);
+                            }
+                            teleportLooking(min.add(1, 4, -6), 0f, 30f);
+                            st.showGizmo = false;   // the handles in front of the ghost
+                            st.builderTool = "rotate_sel".equals(g[1]) ? "rotate" : "flip";
+                            String a = (String) g[3];
+                            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.setAxisConstraint(
+                                "x".equals(a) ? dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.Axis.X
+                                    : "z".equals(a) ? dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.Axis.Z
+                                    : dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.Axis.Y);
+                            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.onMouseMove(45, 0);   // a quarter turn / armed
+                            builderShot = k;
+                            builderAt = 0;
+                            return false;
+                        }
+                        if (t < 25) return false;
+                        screenshot("editor-test-builder-" + g[1].toString().replace("_sel", "") + "-" + g[3] + ".png");
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.cancelGrab();
+                        st.builderTool = "";
+                        st.showGizmo = true;
+                        builderShot = -2 - k;   // this one's taken
+                        if (k == 3 && builderShotCam) dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.enable(MC);
+                    }
+                    java.util.Map<BlockPos, net.minecraft.block.BlockState> cells = new java.util.HashMap<>();
+                    BlockPos anchor = min;
+                    BlockPos boxMin = min, boxMax = min.add(2, 1, 1);
+                    String op = (String) g[1];
+                    if ("rotate_sel".equals(op)) {
+                        var axis = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.RotationAxis.parse((String) g[3]);
+                        if (Boolean.getBoolean("buildpali.editorTest.builderControl") && "x".equals(g[3])) {
+                            axis = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.RotationAxis.Y;   // the old turn
+                        }
+                        var r = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.Rotation.fromDegrees((int) g[2]);
+                        cells = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.rotated(drag, size, axis, r);
+                        anchor = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.rotatedMin(min, size, axis, r);
+                        int[] n = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.rotatedSize(3, 2, 2, axis, r);
+                        boxMin = anchor;
+                        boxMax = anchor.add(n[0] - 1, n[1] - 1, n[2] - 1);
+                    } else if ("flip_sel".equals(op)) {
+                        cells = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.flipped(drag, size,
+                            dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.FlipAxis.valueOf(((String) g[3]).toUpperCase(java.util.Locale.ROOT)));
+                    } else {   // extrude east: the original plus the east layer repeated
+                        for (var e : drag.entrySet()) {
+                            var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.resolveState(e.getValue());
+                            if (st != null) cells.put(e.getKey(), st);
+                        }
+                        cells.putAll(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.extruded(drag, size,
+                            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.Face.X_MAX, (int) g[2]));
+                        boxMax = min.add(2 + (int) g[2], 1, 1);
+                    }
+                    java.util.Map<BlockPos, net.minecraft.block.BlockState> world = new java.util.HashMap<>();
+                    for (var e : cells.entrySet()) world.put(anchor.add(e.getKey()), e.getValue());
+                    builderPredicted.add(world);
+                    builderBox.add(new BlockPos[]{boxMin, boxMax});
+                    GuiEditorPackets.op((String) g[1], (int) g[2], (String) g[3]);
+                    builderStep++;
+                    builderAt = 0;
+                } else {
+                    if (t < 15) return false;   // the op done before the next structure's selection
+                    var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                    BlockPos[] want = builderBox.get(k);
+                    if (st.selectionPos1 != null && st.selectionPos2 != null) {
+                        BlockPos lo = new BlockPos(Math.min(st.selectionPos1.getX(), st.selectionPos2.getX()), Math.min(st.selectionPos1.getY(), st.selectionPos2.getY()), Math.min(st.selectionPos1.getZ(), st.selectionPos2.getZ()));
+                        BlockPos hi = new BlockPos(Math.max(st.selectionPos1.getX(), st.selectionPos2.getX()), Math.max(st.selectionPos1.getY(), st.selectionPos2.getY()), Math.max(st.selectionPos1.getZ(), st.selectionPos2.getZ()));
+                        if (!lo.equals(want[0]) || !hi.equals(want[1])) {
+                            builderSeen += " " + g[1] + " " + g[3] + ": box " + lo.subtract(regionMin(212)).toShortString() + ".." + hi.subtract(regionMin(212)).toShortString()
+                                + " predicted " + want[0].subtract(regionMin(212)).toShortString() + ".." + want[1].subtract(regionMin(212)).toShortString() + ";";
+                        }
+                    }
+                    builderStep++;
+                    builderAt = 0;
+                }
+                return false;
+            },
+            () -> {
+                StringBuilder wrong = new StringBuilder(builderSeen);
+                int matched = 0;
+                for (int k = 0; k < BUILDER_GHOSTS.length && k < builderPredicted.size(); k++) {
+                    Object[] g = BUILDER_GHOSTS[k];
+                    var want = builderPredicted.get(k);
+                    BlockPos[] box = builderBox.get(k);
+                    int[] c = (int[]) g[0];
+                    BlockPos min = regionMin(212).add(c[0], c[1], c[2]);
+                    // every cell of the old box and the new: the predicted state, or air
+                    BlockPos lo = new BlockPos(Math.min(min.getX(), box[0].getX()), Math.min(min.getY(), box[0].getY()), Math.min(min.getZ(), box[0].getZ()));
+                    BlockPos hi = new BlockPos(Math.max(min.getX() + 2, box[1].getX()), Math.max(min.getY() + 1, box[1].getY()), Math.max(min.getZ() + 1, box[1].getZ()));
+                    int bad = 0;
+                    String first = "";
+                    for (BlockPos p : BlockPos.iterate(lo, hi)) {
+                        BlockPos q = p.toImmutable();
+                        net.minecraft.block.BlockState expect = want.getOrDefault(q, net.minecraft.block.Blocks.AIR.getDefaultState());
+                        net.minecraft.block.BlockState got = onServer(sv -> sv.getOverworld().getBlockState(q), null);
+                        if (got == null || !got.equals(expect)) {
+                            if (bad++ == 0) first = q.subtract(min).toShortString() + " ghost " + expect + " placed " + got;
+                        }
+                    }
+                    if (bad == 0) matched++;
+                    else wrong.append(' ').append(g[1]).append(' ').append(g[3]).append(": ").append(bad).append(" cells differ, first ").append(first).append(';');
+                }
+                return (wrong.isEmpty() && matched == BUILDER_GHOSTS.length)
+                    ? "PASS each builder ghost was what the op made, cell and state: rotate about X, Z and Y, flip Y, extrude east 2; the new boxes as previewed"
+                    : "FAIL " + matched + "/" + BUILDER_GHOSTS.length + " matched;" + wrong;
+            }, BUILDER_GHOSTS.length * BUILDER_BLOCKS.length + BUILDER_GHOSTS.length));
     }
 
     /** Where viewport.cursor_ray_on_cursor puts the cursor (window pixels), its tries, and what it measured. */
@@ -800,5 +977,7 @@ final class SelectionCases {
                 gx, gy, dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.getFovMultiplier(), err, oldErr, old[0], old[1]);
         }
         return out;
+
+
     }
 }

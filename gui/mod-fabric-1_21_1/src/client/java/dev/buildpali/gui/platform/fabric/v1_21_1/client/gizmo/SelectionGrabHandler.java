@@ -79,6 +79,7 @@ public final class SelectionGrabHandler {
                     SelectionGrabRayHelper.faceCenter(fs.selectionPos1, fs.selectionPos2, grabbedFace),
                     grabbedFace.normal());
         }
+        snapshotFor(fs.builderTool == null ? "" : fs.builderTool);
         EditorState.get().showToast(Text.translatable("gui.grab.face_toast",
                 SelectionGrabPreviewHelper.faceLabel(grabbedFace)).getString(), false);
         return true;
@@ -96,9 +97,7 @@ public final class SelectionGrabHandler {
                 SelectionGrabRayHelper.axisUnit(grabbedAxis));
         SelectionGrabDragController.resetRotateFlip();
         String bt = f.builderTool == null ? "" : f.builderTool;
-        if ("move".equals(bt) || "clone".equals(bt)) {
-            GuiEditorPackets.builderSnapshot();
-        }
+        snapshotFor(bt);
         f.showToast((bt.isEmpty() ? "§d⬚ §fObject Grab: §e" : "§d⬚ §f" + bt + ": §e")
                 + SelectionGrabPreviewHelper.axisLabel(grabbedAxis), false);
         return true;
@@ -163,6 +162,7 @@ public final class SelectionGrabHandler {
             SelectionGrabRayHelper.beginLineDrag(
                     SelectionGrabRayHelper.faceCenter(f.selectionPos1, f.selectionPos2, grabbedFace),
                     grabbedFace.normal());
+            snapshotFor(f.builderTool == null ? "" : f.builderTool);
             f.showToast(Text.translatable("gui.grab.extrude_toast",
                     SelectionGrabPreviewHelper.faceLabel(grabbedFace)).getString(), false);
             return true;
@@ -180,13 +180,32 @@ public final class SelectionGrabHandler {
                     new Vec3d(object.centerX(), object.centerY(), object.centerZ()),
                     SelectionGrabRayHelper.axisUnit(grabbedAxis));
             SelectionGrabDragController.resetRotateFlip();
-            String bt = f.builderTool == null ? "" : f.builderTool;
-            if ("move".equals(bt) || "clone".equals(bt)) {
-                GuiEditorPackets.builderSnapshot();
-            }
+            snapshotFor(f.builderTool == null ? "" : f.builderTool);
             f.showToast(Text.translatable("gui.grab.move_toast",
                     SelectionGrabPreviewHelper.axisLabel(grabbedAxis)).getString(), false);
             return true;
+        }
+    }
+
+    /** The rotate tool's turn during a drag (0 when not rotating). */
+    public static int builderRotateDegrees() {
+        return isObjectGrabbing() && "rotate".equals(EditorState.get().builderTool) ? SelectionGrabDragController.builderRotateDegrees() : 0;
+    }
+
+    /** Whether a flip drag is armed. */
+    public static boolean builderFlipArmed() {
+        return isObjectGrabbing() && "flip".equals(EditorState.get().builderTool) && SelectionGrabDragController.builderFlipArmed();
+    }
+
+    /** The extrude tool's layers during a face drag (0 when not extruding). */
+    public static int builderExtrudeBlocks() {
+        return grabbedFace != Face.NONE && "extrude".equals(EditorState.get().builderTool) ? SelectionGrabDragController.builderExtrudeBlocks() : 0;
+    }
+
+    /** The builder tools that show the selection's blocks while dragged ask the server for them as the drag starts. */
+    private static void snapshotFor(String tool) {
+        if (java.util.Set.of("move", "clone", "stack", "rotate", "flip", "extrude").contains(tool)) {
+            GuiEditorPackets.builderSnapshot();
         }
     }
 

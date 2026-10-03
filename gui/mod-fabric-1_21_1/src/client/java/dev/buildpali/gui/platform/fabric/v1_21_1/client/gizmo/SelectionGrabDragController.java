@@ -57,6 +57,21 @@ public final class SelectionGrabDragController {
         builderFlipArmed = false;
     }
 
+    /** The rotate tool's turn so far (0, 90, 180, 270). */
+    public static int builderRotateDegrees() {
+        return builderRotateDegrees;
+    }
+
+    /** Whether the flip tool's drag has gone far enough to flip. */
+    public static boolean builderFlipArmed() {
+        return builderFlipArmed;
+    }
+
+    /** The extrude tool's layers so far (+ out, - carved). */
+    public static int builderExtrudeBlocks() {
+        return builderExtrudeBlocks;
+    }
+
     public static BlockPos[] builderExtrudePreview(Face grabbedFace) {
         return SelectionGrabPreviewHelper.builderExtrudePreview(grabbedFace, builderExtrudeBlocks);
     }
@@ -209,7 +224,8 @@ public final class SelectionGrabDragController {
             GuiEditorPackets.op("extrude_sel", builderExtrudeBlocks, grabbedFace.expandDir());
         }
         if (grabbedAxis != Axis.NONE && "rotate".equals(bt) && builderRotateDegrees != 0) {
-            GuiEditorPackets.op("rotate_sel", builderRotateDegrees);
+            // about the axis grabbed (the server turned about Y whatever the handle)
+            GuiEditorPackets.op("rotate_sel", builderRotateDegrees, SelectionGrabPreviewHelper.axisName(grabbedAxis));
         }
         if (grabbedAxis != Axis.NONE && "flip".equals(bt) && builderFlipArmed) {
             GuiEditorPackets.op("flip_sel", 1, SelectionGrabPreviewHelper.axisName(grabbedAxis));

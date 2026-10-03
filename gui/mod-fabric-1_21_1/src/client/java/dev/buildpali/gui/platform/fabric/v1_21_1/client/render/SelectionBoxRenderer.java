@@ -205,7 +205,7 @@ public final class SelectionBoxRenderer {
 
             // 13. Builder clone preview
             int[] cloneOffset = SelectionGrabHandler.builderCloneOffset();
-            if (cloneOffset != null && f.selectionPos1 != null && f.selectionPos2 != null) {
+            if (f.ghostPreview && cloneOffset != null && f.selectionPos1 != null && f.selectionPos2 != null) {
                 VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                 BlockPos p1 = f.selectionPos1.add(cloneOffset[0], cloneOffset[1], cloneOffset[2]);
                 BlockPos p2 = f.selectionPos2.add(cloneOffset[0], cloneOffset[1], cloneOffset[2]);
@@ -215,7 +215,7 @@ public final class SelectionBoxRenderer {
 
             // 14. Builder extrude preview
             BlockPos[] ext = SelectionGrabHandler.builderExtrudePreview();
-            if (ext != null) {
+            if (f.ghostPreview && ext != null) {
                 VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                 SelectionHandleRenderer.renderBox(matrices, lines, ext[0], ext[1],
                         PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_BBOX);
@@ -223,7 +223,7 @@ public final class SelectionBoxRenderer {
 
             // 15. Builder rotate preview
             BlockPos[] rot = SelectionGrabHandler.builderRotatePreview();
-            if (rot != null) {
+            if (f.ghostPreview && rot != null) {
                 VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                 SelectionHandleRenderer.renderBox(matrices, lines, rot[0], rot[1],
                         PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_BBOX);

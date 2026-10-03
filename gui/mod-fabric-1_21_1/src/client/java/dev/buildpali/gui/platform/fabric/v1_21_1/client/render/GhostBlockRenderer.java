@@ -96,7 +96,10 @@ public final class GhostBlockRenderer {
             // 4. the tree's silhouette (as the server will grow it)
             if (f.treePlantToolActive) TreePreviewRenderer.renderTreePreview(context, f);
 
-            // 5. a move/clone being dragged: the selection's blocks where they'd land
+            // 5. the other builder tools: the selection's blocks extruded, stacked, rotated or flipped
+            BuilderGhosts.render(matrices, cam, f);
+
+            // 6. a move/clone being dragged: the selection's blocks where they'd land
             int[] offset = SelectionGrabHandler.builderGhostOffset();
             if (offset != null && f.selectionPos1 != null && f.selectionPos2 != null) {
                 Map<BlockPos, Integer> drag = ClipboardGhostStore.getDragBlocks();
