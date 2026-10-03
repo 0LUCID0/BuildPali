@@ -491,6 +491,10 @@ final class UiCases {
     static String wkBefore = "", wkAfter = "";
     static int wkTicks;
 
+    /** ui.pattern_bar: step, ticks, what it saw. */
+    static int pbStep, pbTicks;
+    static String pbSeen = "";
+
     static void add(List<Case> CASES) {
         // 마스크 패널 — "설정" 버튼이 /bp edit mask 를 채팅 글로 보내 아무 일도 없었다(경로도 없었다).
         //     그리고 plain mask 는 생성기만 따른다: 패널은 모든 편집에 걸리는 전역 마스크(gmask)여야 한다.
@@ -1666,6 +1670,84 @@ final class UiCases {
                 boolean ok = openOk && shutOk && opened;
                 return (ok ? "PASS with no tool on the dock shows the selection work and fill open, replace folded; its header opened it"
                     : "FAIL open " + openOk + ", folded " + shutOk + ", opened " + opened + ": " + wkBefore.substring(0, Math.min(300, wkBefore.length())));
+            }, 0));
+
+
+        // 재질 막대 — 재질 50% 돌 · 50% 흙으로 패턴 모달을 열면 막대가 두 칸이다. 경계를 막대 너비의 10% 만큼 끌면 60/40,
+        //     정수 비율로 바꾸면 3:2(스크린샷), 적용하면 그 재질이 모든 도구(브러시 · 도형 · 채우기)에 들어가고, 브러시를
+        //     켜면 도구 옵션에 같은 재질 막대가 보인다.
+        CASES.add(new Case("ui.pattern_bar", 210,
+            () -> {
+                pbStep = 0;
+                pbTicks = 0;
+                pbSeen = "";
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel.integerMode = false;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set("50%stone,50%dirt");
+            },
+            () -> {
+                EditorState.get().deactivateActiveTool();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openPatternModal();
+            },
+            () -> { },
+            () -> {
+                pbTicks++;
+                switch (pbStep) {
+                    case 0 -> {   // drag the line between the two by a tenth of the bar
+                        if (pbTicks < 8) return false;
+                        var bar = findById(io.wispforest.owo.ui.core.Component.class, "pattern.bar") instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar b ? b : null;
+                        if (bar == null) {
+                            pbSeen += " no bar";
+                            return true;
+                        }
+                        int[] line = bar.linePoint(0);
+                        bar.onMouseDown(line[0], line[1], 0);
+                        bar.onMouseDrag(line[0] + (bar.width() - 2) * 0.1, line[1], (bar.width() - 2) * 0.1, 0, 0);
+                        bar.onMouseUp(line[0], line[1], 0);
+                        var box = findById(io.wispforest.owo.ui.core.Component.class, "pattern.share");
+                        pbSeen += "after drag " + (box instanceof io.wispforest.owo.ui.component.TextBoxComponent t ? t.getText() : "?") + ";";
+                    }
+                    case 1 -> {
+                        if (pbTicks < 4) return false;
+                        var ints = findById(io.wispforest.owo.ui.core.Component.class, "pattern.mode_int") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                        if (ints != null) ints.onPress();
+                    }
+                    case 2 -> {
+                        if (pbTicks < 8) return false;
+                        screenshot("editor-test-pattern-bar.png");
+                        var apply = findButton(Text.translatable("gui.pattern.btn.apply").getString());
+                        if (apply != null) apply.onPress();
+                        else pbSeen += " no apply;";
+                    }
+                    case 3 -> {   // the brush shows the same material bar
+                        if (pbTicks < 4) return false;
+                        EditorState st = EditorState.get();
+                        pbSeen += " material " + dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get()
+                            + " brush " + st.brushBlock + " shape " + st.shapePreviewMaterial + ";";
+                        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
+                        pressQuickTool("box");
+                        var sph = findById(io.wispforest.owo.ui.core.Component.class, "quick.brush.sphere") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                        if (sph != null) sph.onPress();
+                    }
+                    case 4 -> {
+                        if (pbTicks < 8) return false;
+                        pbSeen += " brush bar " + (findById(io.wispforest.owo.ui.core.Component.class, "material.bar") != null);
+                        return true;
+                    }
+                    default -> { return true; }
+                }
+                pbStep++;
+                pbTicks = 0;
+                return false;
+            },
+            () -> {
+                EditorState st = EditorState.get();
+                st.deactivateActiveTool();
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel.integerMode = false;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set("stone");
+                boolean ok = pbSeen.startsWith("after drag 60.0;") && pbSeen.contains(" material 3%stone,2%dirt brush 3%stone,2%dirt shape 3%stone,2%dirt;")
+                    && pbSeen.endsWith(" brush bar true");
+                return (ok ? "PASS a tenth of the bar dragged made 60/40, whole numbers 3:2, applied to every tool; the brush shows the bar: "
+                    : "FAIL ") + pbSeen;
             }, 0));
 
         CASES.add(new Case("ui.modals_follow_resize", 207,

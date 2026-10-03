@@ -50,8 +50,15 @@ public final class BlockCatalogGridView {
             final ItemStack itemStack = entry.displayStack();
 
             var itemBtn = Components.button(Text.empty(), b -> {
-                model.addEntry(entry.id(), 20.0);
-                model.normalize();
+                int sel = dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected;
+                if (BuildPaliBlockPatternModal.replaceNext && sel >= 0 && sel < model.getEntries().size()) {
+                    model.getEntries().get(sel).setBlockId(entry.id());
+                    BuildPaliBlockPatternModal.replaceNext = false;
+                    model.notifyChanged();
+                } else {
+                    model.addShare(entry.id());
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected = model.getEntries().size() - 1;
+                }
                 if (onEntryAdded != null) onEntryAdded.run();
                 EditorState.get().showToast(Text.translatable("gui.pattern.toast.added", entry.displayName()).getString(), false);
             });

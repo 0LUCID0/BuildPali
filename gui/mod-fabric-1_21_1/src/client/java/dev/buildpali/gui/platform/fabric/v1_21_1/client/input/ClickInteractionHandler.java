@@ -123,7 +123,7 @@ public final class ClickInteractionHandler {
             attackCooldown        = COOLDOWN;
             f.eyedropBlock        = blockId;
             f.clickReplaceMaterial = blockId;
-            f.brushBlock          = blockId.replace("minecraft:", "");
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set(blockId.replace("minecraft:", ""));
             f.eyedropperActive    = false;
             f.showToast(Text.translatable("gui.click.eyedropper_picked", f.brushBlock).getString(), false);
             return;
@@ -142,7 +142,7 @@ public final class ClickInteractionHandler {
             } else if (useJust) {
                 useCooldown            = COOLDOWN;
                 f.clickReplaceMaterial = blockId;
-                f.brushBlock           = blockId.replace("minecraft:", "");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set(blockId.replace("minecraft:", ""));
                 f.showToast(Text.translatable("gui.click.replace_material", f.brushBlock).getString(), false);
             }
         }

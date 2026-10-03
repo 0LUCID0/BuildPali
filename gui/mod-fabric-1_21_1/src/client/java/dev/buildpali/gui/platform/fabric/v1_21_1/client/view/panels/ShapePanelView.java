@@ -66,11 +66,7 @@ public class ShapePanelView {
             GhostPreviewRenderer.invalidateCache();
         }));
 
-        content.child(infoLabel(Text.translatable("gui.panel.brush.material").getString()));
-        var matBox = Components.textBox(Sizing.fill(100),
-                st.shapePreviewMaterial == null || st.shapePreviewMaterial.isBlank() ? "stone" : st.shapePreviewMaterial);
-        matBox.onChanged().subscribe(v -> st.shapePreviewMaterial = (v == null || v.isBlank()) ? "stone" : v.trim());
-        content.child(w(matBox));
+        content.child(MaterialFieldView.create());
         // the same shape filled into the selection instead of stamped
         content.child(infoLabel(Text.translatable("gui.shape.fill_selection").getString()));
         content.child(halfBtnRow(

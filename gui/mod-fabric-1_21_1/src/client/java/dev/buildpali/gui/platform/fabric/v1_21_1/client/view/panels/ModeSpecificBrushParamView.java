@@ -18,12 +18,7 @@ public final class ModeSpecificBrushParamView {
 
     public static void buildModeSpecificParams(FlowLayout content, EditorState st, Runnable onRebuild) {
         boolean isReplace = "replace".equals(st.brushType);
-        var matBox = Components.textBox(Sizing.fill(100),
-                st.brushBlock == null || st.brushBlock.isBlank() ? "stone" : st.brushBlock);
-        matBox.onChanged().subscribe(v -> {
-            st.brushBlock = (v == null || v.isBlank()) ? "stone" : v.trim();
-            if ("left_brush".equals(st.activeTool)) BrushPanelView.reconfigureBrush(st);
-        });
+        var matBox = MaterialFieldView.create();
         var maskBox = Components.textBox(Sizing.fill(100), st.brushMask == null ? "" : st.brushMask);
         maskBox.setPlaceholder(Text.translatable("gui.panel.brush.mask.hint"));
         maskBox.onChanged().subscribe(v -> {
@@ -44,7 +39,6 @@ public final class ModeSpecificBrushParamView {
             content.child(w(matBox));
         } else if ("pattern".equals(st.brushType)) {
             content.child(infoLabel(Text.translatable("gui.panel.brush.pattern").getString()));
-            matBox.setPlaceholder(Text.translatable("gui.panel.brush.pattern.hint"));
             content.child(w(matBox));
             content.child(infoLabel(Text.translatable("gui.panel.brush.mask").getString()));
             content.child(w(maskBox));

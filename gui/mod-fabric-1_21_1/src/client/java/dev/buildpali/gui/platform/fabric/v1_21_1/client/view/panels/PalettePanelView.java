@@ -101,10 +101,7 @@ public class PalettePanelView {
 
     public static void pickBlock(String blockId) {
         EditorState st = EditorState.get();
-        st.brushBlock = blockId;
-        st.shapePreviewMaterial = blockId;
-        if ("left_brush".equals(st.activeTool)) BrushPanelView.reconfigureBrush(st);
-        GhostPreviewRenderer.invalidateCache();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set(blockId);
         st.showToast(Text.translatable("gui.panel.palette.picked", blockId).getString(), false);
     }
 

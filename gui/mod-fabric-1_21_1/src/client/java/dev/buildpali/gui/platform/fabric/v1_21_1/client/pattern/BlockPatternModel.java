@@ -83,6 +83,15 @@ public class BlockPatternModel {
     }
 
 
+    /**
+     * How shares are counted: whole numbers ("3 : 1 : 1", any total) or percent (summing to 100, to 0.1). The weights are
+     * the same either way to WorldEdit (relative); it changes what the bar writes and how a drag or a typed share moves.
+     */
+    public static boolean integerMode;
+
+    /** After going to whole numbers: they only approximate the percent shares (no small ratio was close enough). */
+    public boolean approx;
+
     private final List<PatternEntry> entries = new ArrayList<>();
     private DistributionMode distributionMode = DistributionMode.RANDOM_NOISE;
     private final List<Runnable> listeners = new ArrayList<>();
@@ -104,9 +113,123 @@ public class BlockPatternModel {
     public void removeEntry(int index) {
         if (index >= 0 && index < entries.size() && entries.size() > 1) {
             entries.remove(index);
-            normalize(); // 제거 후 자동 정규화
+            if (!integerMode) normalize();   // its share goes to the others, by their shares
             notifyChanged();
         }
+    }
+
+    private double lockedSum(int except) {
+        double sum = 0;
+        for (int i = 0; i < entries.size(); i++) if (i != except && entries.get(i).isLocked()) sum += entries.get(i).getWeight();
+        return sum;
+    }
+
+    /**
+     * Adds {@code blockId} with a fair share: one unit counting whole numbers; in percent an equal part (1/n), taken from
+     * the unlocked others by their shares.
+     */
+    public void addShare(String blockId) {
+        if (integerMode) {
+            entries.add(new PatternEntry(blockId, 1));
+            notifyChanged();
+            return;
+        }
+        double share = Math.round(100.0 / (entries.size() + 1) * 10.0) / 10.0;
+        double free = 100.0 - lockedSum(-1);
+        double unlocked = 0;
+        for (PatternEntry e : entries) if (!e.isLocked()) unlocked += e.getWeight();
+        share = Math.min(share, Math.max(0.1, free - 0.1 * Math.max(0, countUnlocked())));
+        double scale = unlocked > 0 ? (free - share) / unlocked : 0;
+        for (PatternEntry e : entries) if (!e.isLocked()) e.setWeight(Math.round(e.getWeight() * scale * 10.0) / 10.0);
+        entries.add(new PatternEntry(blockId, share));
+        fixTotal(entries.size() - 1);
+        notifyChanged();
+    }
+
+    private int countUnlocked() {
+        int n = 0;
+        for (PatternEntry e : entries) if (!e.isLocked()) n++;
+        return n;
+    }
+
+    /**
+     * Entry {@code index}'s share set to {@code value}: whole units, or percent with the unlocked others taking up the
+     * rest by their shares (so the bar stays 100%).
+     */
+    public void setShare(int index, double value) {
+        if (index < 0 || index >= entries.size()) return;
+        PatternEntry target = entries.get(index);
+        if (integerMode) {
+            target.setWeight(Math.max(1, Math.round(value)));
+            notifyChanged();
+            return;
+        }
+        double locked = lockedSum(index);
+        double v = Math.max(0.1, Math.min(100.0 - locked - 0.1 * (countUnlocked() - (target.isLocked() ? 0 : 1)), value));
+        v = Math.round(v * 10.0) / 10.0;
+        double others = 0;
+        for (int i = 0; i < entries.size(); i++) if (i != index && !entries.get(i).isLocked()) others += entries.get(i).getWeight();
+        double rest = 100.0 - locked - v;
+        for (int i = 0; i < entries.size(); i++) {
+            if (i == index || entries.get(i).isLocked()) continue;
+            double w = others > 0 ? entries.get(i).getWeight() / others * rest : rest / Math.max(1, countUnlocked() - 1);
+            entries.get(i).setWeight(Math.max(0.1, Math.round(w * 10.0) / 10.0));
+        }
+        target.setWeight(v);
+        fixTotal(index);
+        notifyChanged();
+    }
+
+    /** Puts the rounding left over on the last unlocked entry other than {@code keep}, so percent shares sum to 100. */
+    private void fixTotal(int keep) {
+        double diff = Math.round((100.0 - getTotalWeight()) * 10.0) / 10.0;
+        if (Math.abs(diff) < 0.05) return;
+        for (int i = entries.size() - 1; i >= 0; i--) {
+            PatternEntry e = entries.get(i);
+            if (i == keep || e.isLocked()) continue;
+            if (e.getWeight() + diff >= 0.1) {
+                e.setWeight(Math.round((e.getWeight() + diff) * 10.0) / 10.0);
+                return;
+            }
+        }
+    }
+
+    /** Counts in whole numbers: the smallest ratio within half a percent of every share ("33.3/33.3/33.4" -> 1:1:1). */
+    public void toIntegerMode() {
+        integerMode = true;
+        double total = getTotalWeight();
+        if (entries.isEmpty() || total <= 0) return;
+        int bestN = 100;
+        double bestErr = Double.MAX_VALUE;
+        long[] best = null;
+        for (int n = 1; n <= 100; n++) {
+            long[] w = new long[entries.size()];
+            long sum = 0;
+            for (int i = 0; i < w.length; i++) {
+                double share = entries.get(i).getWeight() / total;
+                w[i] = share > 0 ? Math.max(1, Math.round(share * n)) : 0;
+                sum += w[i];
+            }
+            if (sum == 0) continue;
+            double err = 0;
+            for (int i = 0; i < w.length; i++) err = Math.max(err, Math.abs((double) w[i] / sum - entries.get(i).getWeight() / total) * 100);
+            if (err < bestErr - 1e-9) {
+                bestErr = err;
+                best = w;
+                bestN = n;
+            }
+            if (err < 0.5) break;
+        }
+        if (best != null) for (int i = 0; i < best.length; i++) entries.get(i).setWeight(best[i]);
+        approx = bestErr >= 0.05;
+        notifyChanged();
+    }
+
+    /** Counts in percent: the shares as percent of 100. */
+    public void toPercentMode() {
+        integerMode = false;
+        approx = false;
+        normalize();
     }
 
     public void clear() {
@@ -139,6 +262,14 @@ public class BlockPatternModel {
      */
     public void normalize() {
         if (entries.isEmpty()) return;
+        if (integerMode) {
+            // whole numbers: the same ratio in its smallest terms
+            long g = 0;
+            for (PatternEntry e : entries) g = gcd(g, Math.round(e.getWeight()));
+            if (g > 1) for (PatternEntry e : entries) e.setWeight(Math.round(e.getWeight()) / g);
+            notifyChanged();
+            return;
+        }
         double sum = getTotalWeight();
         if (sum <= 0.0001) {
             equalize();
@@ -161,8 +292,17 @@ public class BlockPatternModel {
     /**
      * 모든 블록에 100%를 N등분하여 균등하게 분배한다.
      */
+    private static long gcd(long a, long b) {
+        return b == 0 ? Math.abs(a) : gcd(b, a % b);
+    }
+
     public void equalize() {
         if (entries.isEmpty()) return;
+        if (integerMode) {
+            for (PatternEntry e : entries) e.setWeight(1);
+            notifyChanged();
+            return;
+        }
         double share = Math.round((100.0 / entries.size()) * 10.0) / 10.0;
         double newSum = 0;
         for (int i = 0; i < entries.size() - 1; i++) {
@@ -185,11 +325,11 @@ public class BlockPatternModel {
         for (PatternEntry e : entries) {
             if (e.getWeight() <= 0.0) continue;
             if (!sb.isEmpty()) sb.append(",");
-            int wInt = (int) Math.round(e.getWeight());
-            if (wInt > 0) {
-                sb.append(wInt).append("%").append(e.getBlockId());
+            double w = e.getWeight();
+            if (Math.abs(w - Math.round(w)) < 0.05 && Math.round(w) > 0) {
+                sb.append(Math.round(w)).append("%").append(e.getBlockId());
             } else {
-                sb.append(String.format("%.1f%%%s", e.getWeight(), e.getBlockId()));
+                sb.append(String.format(java.util.Locale.ROOT, "%.1f%%%s", w, e.getBlockId()));
             }
         }
         return sb.isEmpty() ? "stone" : sb.toString();
@@ -225,7 +365,7 @@ public class BlockPatternModel {
         if (!parsed.isEmpty()) {
             entries.clear();
             entries.addAll(parsed);
-            if (entries.size() > 1 && Math.abs(getTotalWeight() - 100.0) > 1.0) {
+            if (!integerMode && entries.size() > 1 && Math.abs(getTotalWeight() - 100.0) > 1.0) {
                 normalize();
             }
             notifyChanged();

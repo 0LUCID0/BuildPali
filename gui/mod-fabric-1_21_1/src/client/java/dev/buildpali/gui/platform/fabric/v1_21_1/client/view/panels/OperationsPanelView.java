@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
@@ -22,14 +23,7 @@ public class OperationsPanelView {
 
     public static void buildOperationsView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         // 편집 도구: 대상 패턴만 정하고 채우기/비우기.
-        content.child(infoLabel(Text.translatable("gui.panel.edit.fill_pattern").getString()));
-        var state = WorldEditorPanelState.get();
-        String initialPat = (state != null) ? state.buildPatternExpr() : "stone";
-        var patBox = Components.textBox(Sizing.fill(100), initialPat);
-        content.child(w(patBox));
-        content.child(fullWidthBtn(Text.translatable("gui.pattern.btn.open_editor").getString(), b -> {
-            if (mainScreen != null) mainScreen.modals().openPatternModal();
-        }));
+        content.child(MaterialFieldView.create());
         content.child(fullWidthBtn("🔄 " + Text.translatable("gui.replace_modal.open_btn").getString(), b -> {
             if (mainScreen != null) mainScreen.modals().openBlockReplaceModal();
         }));
@@ -37,19 +31,19 @@ public class OperationsPanelView {
             if (mainScreen != null) mainScreen.modals().openDeformStudioModal();
         }));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.edit.btn_fill").getString(), b -> EditCommandHelper.sendSetCommand(patBox.getText()),
+            Text.translatable("gui.panel.edit.btn_fill").getString(), b -> EditCommandHelper.sendSetCommand(CurrentMaterial.get()),
             Text.translatable("gui.panel.edit.btn_air").getString(), b -> EditCommandHelper.sendSetCommand("air")
         ));
 
         // ── 구조 및 프레임 (Structure & Frames) ──
         content.child(sectionHeader(Text.translatable("gui.panel.edit.structure_header").getString()));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.edit.btn_walls").getString(), b -> EditCommandHelper.sendWallsCommand(patBox.getText().trim()),
-            Text.translatable("gui.panel.edit.btn_faces").getString(), b -> EditCommandHelper.sendFacesCommand(patBox.getText().trim())
+            Text.translatable("gui.panel.edit.btn_walls").getString(), b -> EditCommandHelper.sendWallsCommand(CurrentMaterial.get()),
+            Text.translatable("gui.panel.edit.btn_faces").getString(), b -> EditCommandHelper.sendFacesCommand(CurrentMaterial.get())
         ));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.edit.btn_outline").getString(), b -> EditCommandHelper.sendOutlineCommand(patBox.getText().trim()),
-            Text.translatable("gui.panel.edit.btn_center").getString(), b -> EditCommandHelper.sendCenterCommand(patBox.getText().trim())
+            Text.translatable("gui.panel.edit.btn_outline").getString(), b -> EditCommandHelper.sendOutlineCommand(CurrentMaterial.get()),
+            Text.translatable("gui.panel.edit.btn_center").getString(), b -> EditCommandHelper.sendCenterCommand(CurrentMaterial.get())
         ));
         final int[] hollowThickness = {1};
         content.child(buildSliderRow(Text.translatable("gui.panel.edit.hollow_thickness").getString(), 1, 10, 1, v -> hollowThickness[0] = v));
@@ -145,7 +139,7 @@ public class OperationsPanelView {
         ));
         content.child(halfBtnRow(
             Text.translatable("gui.panel.edit.btn_thaw").getString(), b -> EditCommandHelper.sendThawCommand(),
-            Text.translatable("gui.panel.edit.btn_lay").getString(), b -> EditCommandHelper.sendLayCommand(patBox.getText().trim())
+            Text.translatable("gui.panel.edit.btn_lay").getString(), b -> EditCommandHelper.sendLayCommand(CurrentMaterial.get())
         ));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.btn_fall").getString(), b -> EditCommandHelper.sendFallCommand()));
 

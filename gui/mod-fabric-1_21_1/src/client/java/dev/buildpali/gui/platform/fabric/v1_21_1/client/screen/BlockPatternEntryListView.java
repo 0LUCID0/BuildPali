@@ -43,11 +43,17 @@ public final class BlockPatternEntryListView {
         entriesListContainer.clearChildren();
 
         List<BlockPatternModel.PatternEntry> entries = model.getEntries();
-        for (int i = 0; i < entries.size(); i++) {
+        // the segment picked on the bar: its block, share, lock, replace, state, remove
+        int sel = dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected;
+        if (sel < 0 || sel >= entries.size()) {
+            entriesListContainer.child(w(Components.label(Text.translatable("gui.pattern.pick_segment"))));
+            return;
+        }
+        for (int i = sel; i <= sel; i++) {
             final int index = i;
             final BlockPatternModel.PatternEntry entry = entries.get(i);
 
-            FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+            FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());   // wraps: a narrow column cut the buttons off
             row.surface(Surface.flat(0xFF22222A));
             row.padding(Insets.of(2, 4, 2, 4));
             row.verticalAlignment(VerticalAlignment.CENTER);
@@ -96,16 +102,37 @@ public final class BlockPatternEntryListView {
             size(nameLabel, Sizing.fixed(80), Sizing.content());
             row.child(w(nameLabel));
 
-            // 슬라이더 (0~100%)
-            FlowLayout sliderRow = BPViewBuilder.buildSteppedSliderRow(
-                    "", 0, 100, (int) Math.round(entry.getWeight()), 1, "%",
-                    newVal -> {
-                        entry.setWeight(newVal);
-                        model.notifyChanged();
-                    }
-            );
-            sliderRow.horizontalSizing(Sizing.expand(100));   // what the icon, name and buttons leave (fill(100) ran the row out)
-            row.child(sliderRow);
+            // its share, typed: whole units, or percent (the others make up 100)
+            double total = model.getTotalWeight();
+            String shown = BlockPatternModel.integerMode ? String.valueOf(Math.round(entry.getWeight()))
+                : String.format(java.util.Locale.ROOT, "%.1f", total > 0 ? entry.getWeight() / total * 100 : 0);
+            var shareBox = Components.textBox(Sizing.fixed(46), shown);
+            shareBox.onChanged().subscribe(v -> {
+                try {
+                    double d = Double.parseDouble(v.trim());
+                    if (d > 0) model.setShare(index, d);
+                } catch (NumberFormatException ignored) { }
+            });
+            ((io.wispforest.owo.ui.core.Component) (Object) shareBox).id("pattern.share");
+            row.child(w(shareBox));
+            row.child(w(Components.label(Text.literal(BlockPatternModel.integerMode ? "" : "%"))));
+            var lockBtn = Components.button(Text.literal(entry.isLocked() ? "\uD83D\uDD12" : "\uD83D\uDD13"), b -> {
+                entry.setLocked(!entry.isLocked());
+                model.notifyChanged();
+                if (onRebuildEntries != null) onRebuildEntries.run();
+            });
+            size(lockBtn, Sizing.fixed(16), Sizing.fixed(16));
+            tooltip(lockBtn, Text.translatable("gui.pattern.tip.lock"));
+            row.child(w(lockBtn));
+            boolean replacing = BuildPaliBlockPatternModal.replaceNext;
+            var replaceBtn = Components.button(Text.translatable("gui.pattern.btn.replace"), b -> {
+                BuildPaliBlockPatternModal.replaceNext = !BuildPaliBlockPatternModal.replaceNext;
+                if (onRebuildEntries != null) onRebuildEntries.run();
+            });
+            size(replaceBtn, Sizing.content(), Sizing.fixed(16));
+            replaceBtn.renderer(ButtonComponent.Renderer.flat(replacing ? 0xFF1D4ED8 : 0xFF2C3E50, replacing ? 0xFF2563EB : 0xFF34495E, 0xFF1A252F));
+            tooltip(replaceBtn, Text.translatable("gui.pattern.tip.replace"));
+            row.child(w(replaceBtn));
 
             // the block's state: a button opening every property with its values as chips under the row
             // (it used to put the first property's first value on and take it off again, nothing else)

@@ -41,6 +41,9 @@ public final class BuildPaliBlockPatternModal {
     private final PatternToolsAndExpressionBar toolsExprBar;
     private final PatternPresetStorageBar presetStorageBar;
 
+    /** The next catalog click replaces the picked segment's block (instead of adding one). */
+    public static boolean replaceNext;
+
     private FlowLayout overlay;
     private FlowLayout entriesListContainer;
     private FlowLayout catalogGridContainer;
@@ -66,14 +69,10 @@ public final class BuildPaliBlockPatternModal {
                 this::rebuildEntriesList
         );
 
-        // 기존 WorldEditorPanelState에서 현재 설정된 패턴 복원
-        WorldEditorPanelState state = WorldEditorPanelState.get();
-        if (state != null) {
-            String expr = state.buildPatternExpr();
-            if (expr != null && !expr.isBlank()) {
-                model.loadFromPatternString(expr);
-            }
-        }
+        // the material the tools build with
+        model.loadFromPatternString(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get());
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected = 0;
+        replaceNext = false;
     }
 
     public FlowLayout buildModal() {
@@ -162,8 +161,17 @@ public final class BuildPaliBlockPatternModal {
         rightCol.padding(Insets.of(8));
         rightCol.gap(6);
 
-        rightCol.child(w(Components.label(Text.translatable("gui.pattern.distribution_breakdown"))));
-        rightCol.child(PatternDistributionBarComponent.create(model, 16));
+        FlowLayout rightInner = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        rightInner.gap(6);
+        rightInner.child(w(Components.label(Text.translatable("gui.pattern.distribution_breakdown"))));
+        var bar = dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.editable(model, 24, this::rebuildEntriesList);
+        bar.id("pattern.bar");
+        rightInner.child(bar);
+        rightInner.child(barControls());
+        entriesListContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        entriesListContainer.gap(3);
+        rebuildEntriesList();
+        rightInner.child(entriesListContainer);
 
         // wraps: the label and three mode buttons are wider than a half-width column
         FlowLayout modeRow = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
@@ -186,20 +194,16 @@ public final class BuildPaliBlockPatternModal {
             tooltip(modeBtn, Text.empty().append("§e").append(mode.getLabel()).append("§r\n§7").append(mode.getDescription()));
             modeRow.child(w(modeBtn));
         }
-        rightCol.child(modeRow);
+        rightInner.child(modeRow);
 
-        entriesListContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        entriesListContainer.gap(3);
-        rebuildEntriesList();
 
-        var entriesScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), entriesListContainer);
-        entriesScroll.padding(Insets.of(2));
-        rightCol.child(entriesScroll);
+        rightInner.child(toolsExprBar.buildToolRow());
+        rightInner.child(presetStorageBar.buildStorageRow());
+        rightInner.child(toolsExprBar.buildExpressionRow());
 
-        rightCol.child(toolsExprBar.buildToolRow());
-        rightCol.child(presetStorageBar.buildStorageRow());
-        rightCol.child(toolsExprBar.buildExpressionRow());
-
+        var rightScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.fill(100), rightInner);
+        rightScroll.scrollbarThiccness(3);
+        rightCol.child(rightScroll);
         bodyColumns.child(rightCol);
         card.child(bodyColumns);
 
@@ -224,6 +228,71 @@ public final class BuildPaliBlockPatternModal {
         return overlay;
     }
 
+    /** Under the bar: + (another of the picked block), - (the picked segment), and whole numbers / percent. */
+    private FlowLayout barControls() {
+        FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        row.gap(4);
+        var add = Components.button(Text.literal("\uFF0B"), b -> {
+            int sel = dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected;
+            var entries = model.getEntries();
+            model.addShare(sel >= 0 && sel < entries.size() ? entries.get(sel).getBlockId() : "stone");
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected = model.getEntries().size() - 1;
+            playClickSound();
+            rebuildEntriesList();
+        });
+        size(add, Sizing.fixed(18), Sizing.fixed(16));
+        tooltip(add, Text.translatable("gui.pattern.tip.add"));
+        ((Component) (Object) add).id("pattern.add");
+        row.child(w(add));
+        var remove = Components.button(Text.literal("\uFF0D"), b -> {
+            int sel = dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected;
+            if (sel >= 0 && sel < model.getEntries().size() && model.getEntries().size() > 1) {
+                model.removeEntry(sel);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected = Math.min(sel, model.getEntries().size() - 1);
+                playClickSound();
+                rebuildEntriesList();
+            }
+        });
+        size(remove, Sizing.fixed(18), Sizing.fixed(16));
+        tooltip(remove, Text.translatable("gui.pattern.tip.remove"));
+        ((Component) (Object) remove).id("pattern.remove");
+        row.child(w(remove));
+        row.child(Containers.horizontalFlow(Sizing.fixed(6), Sizing.fixed(1)));
+        for (boolean ints : new boolean[]{ true, false }) {
+            boolean on = BlockPatternModel.integerMode == ints;
+            var mode = Components.button(Text.translatable(ints ? "gui.pattern.mode.int" : "gui.pattern.mode.float"), b -> {
+                if (ints && !BlockPatternModel.integerMode) model.toIntegerMode();
+                else if (!ints && BlockPatternModel.integerMode) model.toPercentMode();
+                playClickSound();
+                if (mainScreen != null) mainScreen.rebuildAllDockTabs();
+                rebuildEntriesList();
+                rebuildModeRow();
+            });
+            size(mode, Sizing.content(), Sizing.fixed(16));
+            mode.renderer(ButtonComponent.Renderer.flat(on ? 0xFF1D4ED8 : 0xFF282830, on ? 0xFF2563EB : 0xFF3A3A42, 0xFF1A1A1E));
+            ((Component) (Object) mode).id(ints ? "pattern.mode_int" : "pattern.mode_float");
+            row.child(w(mode));
+        }
+        if (BlockPatternModel.integerMode && model.approx) {
+            var approx = Components.label(Text.translatable("gui.pattern.approx"));
+            approx.color(io.wispforest.owo.ui.core.Color.ofArgb(0xFFFBBF24));
+            row.child(w(approx));
+        }
+        modeRowHolder = row;
+        return row;
+    }
+
+    private FlowLayout modeRowHolder;
+
+    /** The controls again (the mode lit, the "≈" note), in place. */
+    private void rebuildModeRow() {
+        if (modeRowHolder == null || modeRowHolder.parent() == null) return;
+        var parent = (FlowLayout) modeRowHolder.parent();
+        int at = parent.children().indexOf(modeRowHolder);
+        parent.removeChild(modeRowHolder);
+        parent.child(at, barControls());
+    }
+
     private void rebuildCatalogGrid() {
         BlockCatalogGridView.populateCatalogGrid(
                 catalogGridContainer,
@@ -246,6 +315,7 @@ public final class BuildPaliBlockPatternModal {
 
     private void applyPattern() {
         String patternStr = model.toPatternString();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set(patternStr);
 
         WorldEditorPanelState state = WorldEditorPanelState.get();
         if (state != null) {
