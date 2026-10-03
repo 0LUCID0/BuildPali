@@ -408,9 +408,9 @@ public final class WorldSlice extends BaseComponent {
             }
         }
         int[] sun = onArc(tod), moon = onArc(tod + DAY / 2);
-        int phase = (int) Math.floorMod(Math.floorDiv(worldTime(), DAY), 8L);
-        sunOrMoon(ctx, true, phase, bx + sun[0], by + sun[1], 16);
-        sunOrMoon(ctx, false, phase, bx + moon[0], by + moon[1], 16);
+        int phase = TimeDial.moonPhase(shownTime());   // the day shown (a time just set may be another day's)
+        sunOrMoon(ctx, true, phase, bx + sun[0], by + sun[1], 12);
+        sunOrMoon(ctx, false, phase, bx + moon[0], by + moon[1], 12);
         float rain = world == null ? 0 : world.getRainGradient(0);
         if (rain > 0.2f) {
             long step = System.currentTimeMillis() / 60;

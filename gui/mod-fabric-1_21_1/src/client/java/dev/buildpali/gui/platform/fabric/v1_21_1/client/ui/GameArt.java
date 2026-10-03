@@ -38,12 +38,17 @@ final class GameArt {
         block(ctx, name, x, y, new float[]{0.42f, 0.42f, 0.42f});
     }
 
-    /** The sun, or the moon in {@code phase} (0..7), {@code size} px, added onto the sky as the game draws them. */
+    /**
+     * The sun, or the moon in {@code phase} (0 full .. 7), its body {@code size} px across, added onto the sky as the
+     * game draws them. The body is the middle half of its texture (the rest a faint glow), so the texture is drawn at
+     * twice the size, glow and all.
+     */
     static void sunOrMoon(OwoUIDrawContext ctx, boolean sun, int phase, int cx, int cy, int size) {
+        int q = size * 2;
         RenderSystem.enableBlend();
         RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SrcFactor.SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.DstFactor.ONE);
-        if (sun) texture(ctx, "environment/sun", cx - size / 2, cy - size / 2, size, size, 0, 0, 32, 32, 32, 32, ON);
-        else texture(ctx, "environment/moon_phases", cx - size / 2, cy - size / 2, size, size, (phase % 4) * 32, (phase / 4) * 32, 32, 32, 128, 64, ON);
+        if (sun) texture(ctx, "environment/sun", cx - q / 2, cy - q / 2, q, q, 0, 0, 32, 32, 32, 32, ON);
+        else texture(ctx, "environment/moon_phases", cx - q / 2, cy - q / 2, q, q, (phase % 4) * 32, (phase / 4) * 32, 32, 32, 128, 64, ON);
         RenderSystem.defaultBlendFunc();
     }
 

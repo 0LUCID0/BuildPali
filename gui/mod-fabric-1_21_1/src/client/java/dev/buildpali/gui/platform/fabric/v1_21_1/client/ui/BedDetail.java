@@ -65,7 +65,7 @@ public final class BedDetail extends DetailScreen {
         }
         var world = MinecraftClient.getInstance().world;
         int phase = world == null ? 0 : (int) Math.floorMod(Math.floorDiv(world.getTimeOfDay(), 24000L), 8L);
-        GameArt.sunOrMoon(ctx, false, phase, bx + 121, by + 21, 16);   // tonight's moon
+        GameArt.sunOrMoon(ctx, false, phase, bx + 119, by + 25, 12);   // tonight's moon
         // the ground: grass blocks, then dirt down to the bottom; a dark panel for the lower numbers
         ground(ctx, bx, by + GROUND, by + H);
         ctx.fill(bx + 4, by + 112, bx + W - 4, by + H - 4, 0xEE18181E);

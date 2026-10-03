@@ -529,10 +529,12 @@ public final class TimeDial extends BaseComponent {
             ctx.fill(px, py, px + 1, py + 1, 0x88FFFFFF);
         }
 
-        // the four marks: sun at noon, moon at midnight, the sun on the horizon at sunrise and sunset. They're places
-        // on the ring like any other (a click there goes to that time); under the mouse one lights up and says its name
+        // the four marks: the game's sun at noon, its moon at midnight (in the phase of the day the dial shows), the
+        // sun half under the horizon at sunrise and sunset. They're places on the ring like any other (a click there
+        // goes to that time); under the mouse one lights up and says its name
         int mid = r - RING / 2;
         boolean dragging = dragRaw >= 0;
+        int phase = moonPhase(shownTime());
         int hovered = -1;
         for (int i = 0; i < MARKS.length; i++) {
             double a = angleOf(MARKS[i]);
@@ -543,19 +545,12 @@ public final class TimeDial extends BaseComponent {
                 disc(ctx, mx, my, 6, 0x66FFFFFF);
             }
             switch (i) {
-                case 1 -> {   // noon
-                    disc(ctx, mx, my, 4, 0xFFFFD84A);
-                    disc(ctx, mx, my, 2, 0xFFFFF4B8);
-                }
-                case 3 -> {   // midnight: a crescent
-                    disc(ctx, mx, my, 4, 0xFFE8ECF5);
-                    disc(ctx, mx + 2, my - 1, 3, 0xFF000000 | NIGHT);
-                }
-                default -> {  // sunrise / sunset: half a sun on the horizon
-                    int sun = i == 0 ? 0xFFFFB347 : 0xFFFF7043;
-                    disc(ctx, mx, my, 3, sun);
-                    ctx.fill(mx - 4, my + 1, mx + 5, my + 4, sky[i == 0 ? STEPS * 3 / 4 : STEPS / 4]);
-                    ctx.fill(mx - 4, my + 1, mx + 5, my + 2, 0xFFFFE0B0);
+                case 1 -> GameArt.sunOrMoon(ctx, true, 0, mx, my, 10);        // noon
+                case 3 -> GameArt.sunOrMoon(ctx, false, phase, mx, my, 10);   // midnight
+                default -> {  // sunrise / sunset: the sun half under the horizon
+                    GameArt.sunOrMoon(ctx, true, 0, mx, my, 9);
+                    ctx.fill(mx - 6, my + 1, mx + 7, my + 6, sky[i == 0 ? STEPS * 3 / 4 : STEPS / 4]);
+                    ctx.fill(mx - 6, my + 1, mx + 7, my + 2, 0xFFFFE0B0);
                 }
             }
         }
@@ -623,7 +618,8 @@ public final class TimeDial extends BaseComponent {
         boolean day = Math.floorMod(t, DAY) < 12500 || Math.floorMod(t, DAY) > 23500;
         Component tc = plate(ctx, tickField, 11, mouseX, mouseY);
         if (tc != null) {
-            ctx.drawText(font, day ? "☀" : "☾", tc.x() - 9, tc.y() + 1, day ? 0xFFFFD84A : 0xFFB8C4E8, false);
+            ctx.fill(tc.x() - 11, tc.y() - 1, tc.x() - 1, tc.y() + 9, 0xFF101016);   // a bit of night for it to shine on
+            GameArt.sunOrMoon(ctx, day, moonPhase(t), tc.x() - 6, tc.y() + 4, 8);
             if (!focused(tickField)) {   // the number, right-aligned (the field draws it only while typed in)
                 String n = tickField.getText();
                 ctx.drawText(font, n, tc.x() + tc.width() - 1 - font.getWidth(n), tc.y() + (tc.height() - 8) / 2,
@@ -703,6 +699,11 @@ public final class TimeDial extends BaseComponent {
             ctx.fill(wx - 4, wy + 2, wx - 3, wy + 3, 0xFF6FA8FF);
         }
         if (!on && !over) ctx.fill(wx - h - 1, wy - h - 1, wx + h + 2, wy + h + 2, 0x55000000);
+    }
+
+    /** The moon's phase (0 full .. 7) on the day of world time {@code time}, as the game counts it. */
+    static int moonPhase(long time) {
+        return (int) Math.floorMod(Math.floorDiv(time, DAY), 8L);
     }
 
     private static void cloud(OwoUIDrawContext ctx, int cx, int cy, int color) {

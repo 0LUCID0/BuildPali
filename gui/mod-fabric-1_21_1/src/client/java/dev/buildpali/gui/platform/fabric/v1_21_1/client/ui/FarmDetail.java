@@ -108,7 +108,7 @@ public final class FarmDetail extends DetailScreen {
             double t = (r - HEADER) / (double) (GROUND - HEADER);
             ctx.fill(bx, by + r, bx + W, by + r + 1, 0xFF000000 | mix(0x6FA0F0, 0xBCD6FF, t));
         }
-        GameArt.sunOrMoon(ctx, true, 0, bx + W - 14, by + HEADER + 10, 14);
+        GameArt.sunOrMoon(ctx, true, 0, bx + W - 16, by + HEADER + 12, 10);
         // the ground: grass blocks and dirt (the field's blocks tilled), a dark panel under it
         BedDetail.ground(ctx, bx, by + GROUND, by + H);
         int fx0 = bx + FIELD_X;
