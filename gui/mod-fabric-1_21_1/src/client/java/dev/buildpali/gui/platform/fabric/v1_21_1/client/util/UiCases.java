@@ -402,6 +402,10 @@ final class UiCases {
         MC.currentScreen.keyPressed(keyCode, 0, modifiers);
     }
 
+    /** ui.statusbar_fits_small_screen: the GUI scale and tool before it, its ticks. */
+    static int barScaleWas, barTicks;
+    static String barToolWas;
+
     static void add(List<Case> CASES) {
         // 마스크 패널 — "설정" 버튼이 /bp edit mask 를 채팅 글로 보내 아무 일도 없었다(경로도 없었다).
         //     그리고 plain mask 는 생성기만 따른다: 패널은 모든 편집에 걸리는 전역 마스크(gmask)여야 한다.
@@ -1026,6 +1030,55 @@ final class UiCases {
                 }
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.getModalCoordinator().closeCommandPaletteModal();
                 EditorState.get().editorGuiScale = paletteScaleWas;
+                MC.onResolutionChanged();
+                return out;
+            }, 0));
+
+
+        // 작은 화면의 하단바 — 427 폭(GUI 배율 3)에서 붓을 든 채로 하단바 글자가 서로 겹치거나 바 밖으로 나가지 않아야
+        //     한다(예전엔 전부 한 줄에 넣어 가운데 안내가 좌표 위로 겹쳤다). 무엇이 남았는지 보고, 사진을 남긴다.
+        CASES.add(new Case("ui.statusbar_fits_small_screen", 210,
+            () -> {},
+            () -> {
+                var st = EditorState.get();
+                barScaleWas = st.editorGuiScale;
+                barToolWas = st.activeTool;
+                st.activateBrushPaintTool("sphere", "stone", 4);   // the tool badge on, the longest bar
+                st.editorGuiScale = 3;
+                MC.onResolutionChanged();
+                barTicks = 0;
+            },
+            () -> {},
+            () -> ++barTicks > 12,   // the bar rebuilds every 250 ms
+            () -> {
+                String out;
+                var bar = MC.currentScreen instanceof BuildPaliOwoMainScreen scr ? scr.getStatusBarManager() : null;
+                if (bar == null || bar.bar() == null) {
+                    out = "FAIL no status bar";
+                } else {
+                    var labels = bar.labels();
+                    var b = bar.bar();
+                    List<String> bad = new ArrayList<>();
+                    for (int i = 0; i < labels.size(); i++) {
+                        var a = labels.get(i);
+                        if (a.x() < b.x() || a.x() + a.width() > b.x() + b.width()) bad.add("'" + a.text().getString() + "' outside the bar");
+                        for (int j = i + 1; j < labels.size(); j++) {
+                            var c = labels.get(j);
+                            if (a.x() < c.x() + c.width() && c.x() < a.x() + a.width()) {
+                                bad.add("'" + a.text().getString() + "' over '" + c.text().getString() + "'");
+                            }
+                        }
+                    }
+                    screenshot("editor-test-statusbar.png");
+                    List<String> shown = new ArrayList<>();
+                    for (var l : labels) shown.add(l.text().getString());
+                    out = (bad.isEmpty() && labels.size() >= 3 ? "PASS " : "FAIL ") + "at " + MC.currentScreen.width + " wide the bar shows "
+                        + shown + (bad.isEmpty() ? ", nothing overlapping" : "; " + bad.subList(0, Math.min(3, bad.size())));
+                }
+                var st = EditorState.get();
+                st.deactivateActiveTool();
+                if (barToolWas != null) st.activeTool = barToolWas;
+                st.editorGuiScale = barScaleWas;
                 MC.onResolutionChanged();
                 return out;
             }, 0));
