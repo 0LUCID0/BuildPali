@@ -406,6 +406,9 @@ final class UiCases {
     static int barScaleWas, barTicks;
     static String barToolWas;
 
+    /** display.rotate_selection: its ticks, the displays it found. */
+    static int dispRotTicks;
+
     static void add(List<Case> CASES) {
         // 마스크 패널 — "설정" 버튼이 /bp edit mask 를 채팅 글로 보내 아무 일도 없었다(경로도 없었다).
         //     그리고 plain mask 는 생성기만 따른다: 패널은 모든 편집에 걸리는 전역 마스크(gmask)여야 한다.
@@ -1082,6 +1085,51 @@ final class UiCases {
                 MC.onResolutionChanged();
                 return out;
             }, 0));
+
+
+        // 디스플레이로 회전 — 선택 영역을 30° (Y) 블록 디스플레이로: 블록은 사라지고, 블록마다 디스플레이 하나가 그 블록을
+        //     정확히 돌린 자리에 놓인다(디스플레이 변환으로 계산한 꼭짓점이 블록의 꼭짓점을 30° 돌린 곳). 되돌리기는 한 번에.
+        CASES.add(new Case("display.rotate_selection", 214,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(214).add(4, 2, 4));
+                GuiEditorPackets.selectPos(2, regionMin(214).add(6, 2, 4));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                dispRotTicks = 0;
+            },
+            () -> GuiEditorPackets.op("rotate_display", "30", 30, "y", ""),
+            () -> serverHas(regionMin(214).add(4, 2, 4), "minecraft:gold_block") ? false : ++dispRotTicks > 20,
+            () -> {
+                BlockPos r = regionMin(214);
+                boolean gone = !serverHas(r.add(4, 2, 4), "minecraft:gold_block") && !serverHas(r.add(6, 2, 4), "minecraft:gold_block");
+                String found = onServer(sv -> {
+                    var w = sv.getOverworld();
+                    var list = w.getEntitiesByClass(net.minecraft.entity.decoration.DisplayEntity.BlockDisplayEntity.class,
+                        new net.minecraft.util.math.Box(r).expand(12), e -> true);
+                    // the centre (5.5, 2.5, 4.5) relative; the block at +4,+2,+4's corner turned 30 degrees about Y
+                    double cx = r.getX() + 5.5, cy = r.getY() + 2.5, cz = r.getZ() + 4.5;
+                    double rad = Math.toRadians(30);
+                    double dx = -1.5, dz = -0.5;   // that block's low corner from the centre
+                    double ex = dx * Math.cos(rad) - dz * Math.sin(rad), ez = dx * Math.sin(rad) + dz * Math.cos(rad);
+                    int near = 0;
+                    StringBuilder sb = new StringBuilder();
+                    for (var d : list) {
+                        var nbt = new net.minecraft.nbt.NbtCompound();
+                        d.writeNbt(nbt);
+                        var t = nbt.getCompound("transformation");
+                        var tr = t.getList("translation", net.minecraft.nbt.NbtElement.FLOAT_TYPE);
+                        double wx = d.getX() + tr.getFloat(0), wz = d.getZ() + tr.getFloat(2);
+                        if (Math.abs(wx - (cx + ex)) < 0.01 && Math.abs(wz - (cz + ez)) < 0.01) near++;
+                        if (sb.length() < 120) sb.append(String.format(java.util.Locale.ROOT, " (%.2f,%.2f)", wx - cx, wz - cz));
+                    }
+                    for (var d : list) d.discard();   // the harness's undo puts the blocks back; the displays it can't see
+                    return list.size() + " displays, " + near + " at the turned corner" + sb + String.format(java.util.Locale.ROOT, " want (%.2f,%.2f)", ex, ez);
+                }, "?");
+                boolean ok = gone && found.startsWith("3 displays, 1 at");
+                return (ok ? "PASS the 3 gold blocks became 3 block displays, the first one's corner turned exactly 30 degrees about the centre; "
+                    : "FAIL blocks gone " + gone + ", ") + found;
+            }, 2));
 
         CASES.add(new Case("ui.modals_follow_resize", 207,
             () -> {

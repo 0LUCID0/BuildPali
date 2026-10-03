@@ -73,6 +73,15 @@ final class EditorOpActionDispatcher {
         String node = directOpNode(action);
         if (node != null && !PermissionService.hasPermission(player.getCommandSource(), node, 2)) return;
 
+        if ("rotate_display".equals(action)) {   // the selection as displays, turned exactly (any angle, about brushType)
+            double degrees = p.amount();
+            try {
+                if (p.block() != null && !p.block().isBlank()) degrees = Double.parseDouble(p.block().trim());
+            } catch (NumberFormatException ignored) {
+            }
+            if (Double.isFinite(degrees)) DisplayEdits.rotateSelectionAsDisplays(player, degrees, p.brushType());
+            return;
+        }
         if ("rotate_sel".equals(action)) {   // about the axis in brushType ("x", "y", "z"; none: y)
             // the angle: the block slot's number when it has one (any angle, "22.5"), else the whole degrees in amount
             double degrees = p.amount();
@@ -410,7 +419,7 @@ final class EditorOpActionDispatcher {
 
     private static String directOpNode(String op) {
         return switch (op) {
-            case "rotate_sel", "extrude_sel", "flip_sel", "state_flip", "sign_text", "autoshade",
+            case "rotate_sel", "rotate_display", "extrude_sel", "flip_sel", "state_flip", "sign_text", "autoshade",
                  "palette_replace", "distort", "shatter", "display_spawn", "display_edit", "display_delete",
                  "cap_reach", "cap_replace", "cap_angel", "cap_tinker", "cap_force", "cap_flag",
                  "entity_count", "entity_remove", "entity_summon" -> "buildpali.edit";

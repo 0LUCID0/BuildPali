@@ -54,6 +54,95 @@ public final class DisplayEdits {
         record(player, new EntityChange(world, null, snapshot(e), e.getUuid(), player.getUuidAsString(), "Place display"));
     }
 
+    /** The most blocks one "rotate as displays" turns into displays (each block is an entity). */
+    public static final int MAX_ROTATED_DISPLAYS = 4096;
+
+    /**
+     * The selection turned by any angle about {@code axis} as block displays: each block becomes a display at the
+     * selection's centre whose transformation turns it to its exact place - no resampling, nothing on a grid, as a
+     * decoration (displays are entities: not solid, not breakable). The blocks are removed; the removal and the
+     * displays are one undo. The turn's sense is the block rotation's: about Y east towards south, about X up
+     * towards south, about Z east towards up.
+     */
+    public static void rotateSelectionAsDisplays(ServerPlayerEntity player, double degrees, String axis) {
+        ServerWorld world = player.getServerWorld();
+        String id = player.getUuidAsString();
+        var sel = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerSelection(id);
+        if (sel == null || !sel.isComplete()) {
+            player.sendMessage(Text.literal("§cDisplay: make a selection first"), false);
+            return;
+        }
+        var min = sel.getMin();
+        var max = sel.getMax();
+        java.util.List<BlockPos> cells = new java.util.ArrayList<>();
+        java.util.List<BlockState> states = new java.util.ArrayList<>();
+        for (BlockPos p : BlockPos.iterate(min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ())) {
+            BlockState s = world.getBlockState(p);
+            if (s.isAir()) continue;
+            if (cells.size() >= MAX_ROTATED_DISPLAYS) {
+                player.sendMessage(Text.literal("§cDisplay: over " + MAX_ROTATED_DISPLAYS + " blocks - select fewer"), false);
+                return;
+            }
+            cells.add(p.toImmutable());
+            states.add(s);
+        }
+        if (cells.isEmpty()) return;
+        double cx = (min.getX() + max.getX() + 1) / 2.0, cy = (min.getY() + max.getY() + 1) / 2.0, cz = (min.getZ() + max.getZ() + 1) / 2.0;
+        org.joml.Quaternionf turn = turn(axis, degrees);
+        var history = CommandServices.getHistoryService();
+        if (history != null) history.startCompound(id, "Rotate as displays");
+        // the blocks go through the edit queue (so undo has them); the displays come once they're gone
+        dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.inOrder(player, () -> {
+            var session = dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.newSession(player);
+            for (BlockPos p : cells) {
+                session.setBlock(dev.buildpali.api.world.BlockPos3i.of(p.getX(), p.getY(), p.getZ()),
+                    new dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl("minecraft:air"));
+            }
+            java.util.concurrent.CompletableFuture<?> done = session.commit();
+            Runnable spawn = () -> {
+                try {
+                    for (int i = 0; i < cells.size(); i++) {
+                        BlockPos p = cells.get(i);
+                        org.joml.Vector3f at = new org.joml.Vector3f((float) (p.getX() - cx), (float) (p.getY() - cy), (float) (p.getZ() - cz));
+                        turn.transform(at);
+                        NbtCompound nbt = new NbtCompound();
+                        nbt.putString("id", "minecraft:block_display");
+                        nbt.put("block_state", NbtHelper.fromBlockState(states.get(i)));
+                        NbtCompound t = new NbtCompound();
+                        t.put("left_rotation", floats(turn.x, turn.y, turn.z, turn.w));
+                        t.put("right_rotation", floats(0f, 0f, 0f, 1f));
+                        t.put("translation", floats(at.x, at.y, at.z));
+                        t.put("scale", floats(1f, 1f, 1f));
+                        nbt.put("transformation", t);
+                        Entity e = EntityType.loadEntityWithPassengers(nbt, world, ent -> {
+                            ent.refreshPositionAndAngles(cx, cy, cz, 0f, 0f);
+                            return ent;
+                        });
+                        if (e != null && world.spawnNewEntityAndPassengers(e)) {
+                            record(player, new EntityChange(world, null, snapshot(e), e.getUuid(), id, "Place display"));
+                        }
+                    }
+                } finally {
+                    if (history != null && history.isCompoundActive(id)) history.endCompound(id);
+                }
+            };
+            if (done == null) world.getServer().execute(spawn);
+            else done.whenComplete((r, err) -> world.getServer().execute(spawn));
+            return done;
+        });
+    }
+
+    /** The display turn for {@code degrees} about {@code axis}, in the block rotation's sense. */
+    public static org.joml.Quaternionf turn(String axis, double degrees) {
+        float r = (float) Math.toRadians(degrees);
+        String a = axis == null ? "y" : axis.trim().toLowerCase(java.util.Locale.ROOT);
+        return switch (a) {
+            case "x" -> new org.joml.Quaternionf().rotateX(r);
+            case "z" -> new org.joml.Quaternionf().rotateZ(r);
+            default -> new org.joml.Quaternionf().rotateY(-r);   // JOML turns east towards north about +Y
+        };
+    }
+
     /** Changes a display's content (if given), size and turn. */
     public static void edit(ServerPlayerEntity player, UUID id, String content, float scale, float yaw) {
         ServerWorld world = player.getServerWorld();

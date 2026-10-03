@@ -600,6 +600,7 @@ public final class EditorInteractionTestHarness {
         "object.move_keeps_state_and_undoes",
         "edit.shatter_block",
         "display.place_remove_undo",
+        "display.rotate_selection",
         "tool.symmetry_rotate4",
         "capabilities.reach_replace_angel_tinker",
         "capabilities.force_place",

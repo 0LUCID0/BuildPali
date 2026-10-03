@@ -131,6 +131,19 @@ public class SelectionPanelView {
             GuiEditorPackets.op("rotate_sel", dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController.formatDegrees(deg),
                 (int) Math.round(deg), rotateAxis, "");
         }));
+        // the same angle and axis, exactly, as block displays (entities: smooth at any angle, but decoration)
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.rotate_display").getString(), b -> {
+            double deg;
+            try {
+                deg = Double.parseDouble(angleBox.getText().trim());
+            } catch (NumberFormatException e) {
+                est.showToast(Text.translatable("gui.panel.sel.rotate_bad", angleBox.getText()).getString(), true);
+                return;
+            }
+            if (!Double.isFinite(deg)) return;
+            GuiEditorPackets.op("rotate_display", dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController.formatDegrees(deg),
+                (int) Math.round(deg), rotateAxis, "");
+        }));
 
         // Lasso (Axiom's lasso select, on the ground plane)
         content.child(sectionHeader(Text.translatable("gui.panel.sel.lasso").getString()));

@@ -313,6 +313,7 @@
   "gui.panel.sel.rotate_angle": "Rotate by an angle (degrees; any, e.g. 22.5)",
   "gui.panel.sel.rotate_axis": "About axis",
   "gui.panel.sel.rotate_apply": "Rotate the selection",
+  "gui.panel.sel.rotate_display": "Rotate as displays (exact angle; decoration, not blocks)",
   "gui.panel.sel.rotate_bad": "Not an angle: %s",
   "gui.panel.sel.builder.toast": "§fBuilder tool: §e%s",
   "gui.panel.mask.expr": "§7Mask Expression (mask):",
