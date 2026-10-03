@@ -1056,22 +1056,22 @@ final class UiCases {
                 if (bar == null || bar.bar() == null) {
                     out = "FAIL no status bar";
                 } else {
-                    var labels = bar.labels();
+                    var labels = bar.parts();
                     var b = bar.bar();
                     List<String> bad = new ArrayList<>();
                     for (int i = 0; i < labels.size(); i++) {
                         var a = labels.get(i);
-                        if (a.x() < b.x() || a.x() + a.width() > b.x() + b.width()) bad.add("'" + a.text().getString() + "' outside the bar");
+                        if (a.x() < b.x() || a.x() + a.width() > b.x() + b.width()) bad.add("'" + dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliStatusBar.partName(a) + "' outside the bar");
                         for (int j = i + 1; j < labels.size(); j++) {
                             var c = labels.get(j);
                             if (a.x() < c.x() + c.width() && c.x() < a.x() + a.width()) {
-                                bad.add("'" + a.text().getString() + "' over '" + c.text().getString() + "'");
+                                bad.add("'" + dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliStatusBar.partName(a) + "' over '" + dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliStatusBar.partName(c) + "'");
                             }
                         }
                     }
                     screenshot("editor-test-statusbar.png");
                     List<String> shown = new ArrayList<>();
-                    for (var l : labels) shown.add(l.text().getString());
+                    for (var l : labels) shown.add(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliStatusBar.partName(l));
                     out = (bad.isEmpty() && labels.size() >= 3 ? "PASS " : "FAIL ") + "at " + MC.currentScreen.width + " wide the bar shows "
                         + shown + (bad.isEmpty() ? ", nothing overlapping" : "; " + bad.subList(0, Math.min(3, bad.size())));
                 }

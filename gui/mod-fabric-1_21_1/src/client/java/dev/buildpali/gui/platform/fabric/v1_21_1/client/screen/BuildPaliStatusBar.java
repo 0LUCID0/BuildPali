@@ -59,12 +59,42 @@ public class BuildPaliStatusBar {
         rebuild();
     }
 
+    /** A part of an item: an icon (white, tinted), a block or item as the game draws it, or text. */
+    private record Part(net.minecraft.util.Identifier icon, int argb, net.minecraft.item.ItemStack item, String text, int color) {
+        static Part icon(String name, int argb) {
+            return new Part(GuiIconResources.icon16(name), argb, null, null, 0);
+        }
+
+        static Part item(net.minecraft.item.ItemStack stack) {
+            return new Part(null, 0, stack, null, 0);
+        }
+
+        static Part text(String t, int color) {
+            return new Part(null, 0, null, t, color);
+        }
+
+        int width(net.minecraft.client.font.TextRenderer font) {
+            return text != null ? font.getWidth(text) : GuiIconResources.SIZE;
+        }
+    }
+
+    /** An item of the bar: its parts, its tooltip. */
+    private record Item(java.util.List<Part> parts, Text tooltip) {
+        int width(net.minecraft.client.font.TextRenderer font) {
+            int w = 0;
+            for (Part p : parts) w += p.width(font);
+            return w + PART_GAP * Math.max(0, parts.size() - 1);
+        }
+    }
+
+    private static final int PART_GAP = 2, ITEM_GAP = 8;
+
     /**
-     * The bar fits what it can, by importance, so nothing runs into anything on a small screen (it used to put all
-     * of it in a row and let the middle guide overlap the coordinates): the selection, the tool in hand and the FPS
-     * always; then the coordinates, the material, the snap and mirror, the AI state, and the mouse guide in the
-     * middle - the last dropped first. Each kept item has its full text in its tooltip. The icons are glyphs the
-     * game's font has (the emoji drew as boxes).
+     * The bar shows icons and numbers, each item's words in its tooltip, and fits what it can by importance, so
+     * nothing runs into anything on a small screen (it put everything in a row of words and the middle guide ran over
+     * the coordinates): the selection, the tool in hand and the FPS always; then the coordinates, the material (its
+     * block, as the game draws it), snap and mirror (only when on), the AI state (its icon's colour), and the mouse
+     * guide in the middle - the last dropped first.
      */
     private void rebuild() {
         if (statusBar == null) return;
@@ -73,86 +103,58 @@ public class BuildPaliStatusBar {
         MinecraftClient client = MinecraftClient.getInstance();
         var font = client.textRenderer;
 
-        // the items, each with its importance (lower stays longer)
         String volumeText = state.hasSelection && !state.selectionSize.isBlank() ? state.selectionSize : "-";
         int shaped = SelectionShapeStore.size();
-        if (state.hasSelection && shaped > 0) {
-            // a magic / union / sphere selection: count its blocks, not its box's
+        if (state.hasSelection && shaped > 0) {   // a magic / union / sphere selection: its blocks, not its box's
             int cut = volumeText.indexOf(" (");
             String dims = cut > 0 ? volumeText.substring(0, cut) : volumeText;
             volumeText = dims + " (" + GuiText.tr("gui.server_parser.blocks_count", shaped).getString() + ")";
         }
-        String toolSummary = activeToolSummary(state);
-        int fps = client != null ? client.getCurrentFps() : 60;
+        int cut = volumeText.indexOf(" (");
+        Item sel = new Item(java.util.List.of(Part.icon("selection", state.hasSelection ? 0xFFA5B4FC : 0xFF71717A),
+            Part.text(cut > 0 ? volumeText.substring(0, cut) : volumeText, state.hasSelection ? 0xFFA5B4FC : 0xFF71717A)),
+            Text.translatable("gui.status.selection_tooltip", state.hasSelection ? volumeText : Text.translatable("gui.status.no_selection").getString()));
+        Item tool = toolItem(state);
+        int fps = client.getCurrentFps();
+        int fpsColor = fps >= 45 ? 0xFF86EFAC : 0xFFF87171;
+        Item fpsItem = new Item(java.util.List.of(Part.icon("monitoring", fpsColor), Part.text(String.valueOf(fps), fpsColor)),
+            Text.literal(fps + " FPS"));
+        Item coords = null;
+        if (client.player != null) {
+            int px = (int) Math.floor(client.player.getX()), py = (int) Math.floor(client.player.getY()), pz = (int) Math.floor(client.player.getZ());
+            coords = new Item(java.util.List.of(Part.icon("pin", 0xFFCBD5E1), Part.text(px + "," + py + "," + pz, 0xFFCBD5E1)),
+                GuiText.tr("gui.statusbar.coords_tooltip", px, py, pz));
+        }
+        Item material = materialItem(state);
+        Item snap = snapItem(state);
         boolean aiBusy = state.hasActiveJob() && state.activeJob.toLowerCase().contains("ai");
-        String coords = null;
-        int px = 0, py = 0, pz = 0;
-        if (client != null && client.player != null) {
-            px = (int) Math.floor(client.player.getX());
-            py = (int) Math.floor(client.player.getY());
-            pz = (int) Math.floor(client.player.getZ());
-            coords = String.format("@ %d,%d,%d", px, py, pz);
-        }
-
-        int width = statusBar.width() > 0 ? statusBar.width() : (client != null ? client.getWindow().getScaledWidth() : 480);
-        int room = width - 12;   // the padding
-        final int gap = 8;
-        String sel = "▣ " + shortText(volumeText, 14);
-        String tool = toolSummary == null ? null : "▸ " + toolSummary;
-        String fpsText = fps + " FPS";
-        int must = font.getWidth(sel) + font.getWidth(fpsText) + gap + (tool == null ? 0 : font.getWidth(tool) + gap);
-        if (tool != null && must > room) {   // even the tool's name too long: its short form
-            tool = "▸ " + shortText(toolSummary, Math.max(6, toolSummary.length() / 2));
-            must = font.getWidth(sel) + font.getWidth(fpsText) + gap + font.getWidth(tool) + gap;
-        }
-        String mat = "■ " + shortText(materialSummary(state), 12);
-        String snap = "⇄ " + transformSummary(state);
-        Text ai = aiBusy ? Text.translatable("gui.statusbar.ai_busy") : Text.translatable("gui.statusbar.ai_idle");
+        Item ai = new Item(java.util.List.of(Part.icon("ai", aiBusy ? 0xFFF472B6 : 0xFFC084FC)),
+            Text.translatable(aiBusy ? "gui.statusbar.ai_busy" : "gui.statusbar.ai_idle").append("\n").append(Text.translatable(
+                "gui.statusbar.ai_status_tooltip", Text.translatable(aiBusy ? "gui.statusbar.ai_busy_desc" : "gui.statusbar.ai_idle_desc").getString())));
         Text guide = Text.translatable("gui.status.mouse_guide_label");
-        // what more fits, in order: coords, material, snap, AI, guide
-        int used = must;
-        boolean showCoords = coords != null && (used += font.getWidth(coords) + gap) <= room;
-        if (!showCoords && coords != null) used -= font.getWidth(coords) + gap;
-        boolean showMat = (used += font.getWidth(mat) + gap) <= room;
-        if (!showMat) used -= font.getWidth(mat) + gap;
-        boolean showSnap = (used += font.getWidth(snap) + gap) <= room;
-        if (!showSnap) used -= font.getWidth(snap) + gap;
-        boolean showAi = (used += font.getWidth(ai) + gap) <= room;
-        if (!showAi) used -= font.getWidth(ai) + gap;
-        boolean showGuide = used + font.getWidth(guide) + 2 * gap <= room;
 
-        // 1. left: the selection, the material, snap and mirror, the tool
-        FlowLayout leftGroup = Containers.horizontalFlow(Sizing.content(), Sizing.fill());
-        leftGroup.verticalAlignment(VerticalAlignment.CENTER);
-        leftGroup.gap(gap);
-        var selLabel = Components.label(Text.literal(sel));
-        selLabel.color(Color.ofArgb(state.hasSelection ? 0xFFA5B4FC : 0xFF71717A));
-        tooltip(selLabel, Text.translatable("gui.status.selection_tooltip", state.hasSelection ? volumeText : Text.translatable("gui.status.no_selection").getString()));
-        leftGroup.child(w(selLabel));
-        if (showMat) {
-            var matLabel = Components.label(Text.literal(mat));
-            matLabel.color(Color.ofArgb(0xFFE2E8F0));
-            tooltip(matLabel, Text.translatable("gui.status.material_tooltip", materialSummary(state)));
-            leftGroup.child(w(matLabel));
+        int width = statusBar.width() > 0 ? statusBar.width() : client.getWindow().getScaledWidth();
+        int room = width - 12;
+        int used = sel.width(font) + fpsItem.width(font) + ITEM_GAP + (tool == null ? 0 : tool.width(font) + ITEM_GAP);
+        java.util.Set<Item> kept = new java.util.HashSet<>();
+        for (Item it : new Item[]{coords, material, snap, ai}) {   // by importance
+            if (it == null) continue;
+            int w = it.width(font) + ITEM_GAP;
+            if (used + w <= room) {
+                kept.add(it);
+                used += w;
+            }
         }
-        if (showSnap) {
-            var transLabel = Components.label(Text.literal(snap));
-            transLabel.color(Color.ofArgb(0xFF86EFAC));
-            tooltip(transLabel, Text.translatable("gui.status.transform_tooltip"));
-            leftGroup.child(w(transLabel));
-        }
-        if (tool != null) {   // the tool in hand (Axiom's badge)
-            var toolLabel = Components.label(Text.literal(tool));
-            toolLabel.color(Color.ofArgb(0xFFFACC15));
-            tooltip(toolLabel, Text.literal(toolSummary).append("\n").append(Text.translatable("gui.status.active_tool_tooltip")));
-            leftGroup.child(w(toolLabel));
-        }
+        boolean showGuide = used + font.getWidth(guide) + 2 * ITEM_GAP <= room;
+
+        FlowLayout leftGroup = group(HorizontalAlignment.LEFT, Sizing.content());
+        leftGroup.child(itemLayout(sel));
+        if (kept.contains(material)) leftGroup.child(itemLayout(material));
+        if (snap != null && kept.contains(snap)) leftGroup.child(itemLayout(snap));
+        if (tool != null) leftGroup.child(itemLayout(tool));
         statusBar.child(leftGroup);
 
-        // 2. middle: the mouse and key guide, when there's room for it
-        FlowLayout centerGroup = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
-        centerGroup.verticalAlignment(VerticalAlignment.CENTER);
-        centerGroup.horizontalAlignment(HorizontalAlignment.CENTER);
+        FlowLayout centerGroup = group(HorizontalAlignment.CENTER, Sizing.expand());
         if (showGuide) {
             var hintLabel = Components.label(guide);
             tooltip(hintLabel, Text.translatable("gui.status.mouse_guide_tooltip"));
@@ -160,34 +162,166 @@ public class BuildPaliStatusBar {
         }
         statusBar.child(centerGroup);
 
-        // 3. right: the coordinates, the FPS, the AI state
-        FlowLayout rightGroup = Containers.horizontalFlow(Sizing.content(), Sizing.fill());
-        rightGroup.horizontalAlignment(HorizontalAlignment.RIGHT);
-        rightGroup.verticalAlignment(VerticalAlignment.CENTER);
-        rightGroup.gap(gap);
-        if (showCoords) {
-            var coordLabel = Components.label(Text.literal(coords));
-            coordLabel.color(Color.ofArgb(0xFFCBD5E1));
-            tooltip(coordLabel, GuiText.tr("gui.statusbar.coords_tooltip", px, py, pz));
-            rightGroup.child(w(coordLabel));
-        }
-        var fpsLabel = Components.label(Text.literal(fpsText));
-        fpsLabel.color(Color.ofArgb(fps >= 45 ? 0xFF86EFAC : 0xFFF87171));
-        rightGroup.child(w(fpsLabel));
-        if (showAi) {
-            var aiLabel = Components.label(ai);
-            aiLabel.color(Color.ofArgb(aiBusy ? 0xFFF472B6 : 0xFFC084FC));
-            tooltip(aiLabel, Text.translatable("gui.statusbar.ai_status_tooltip", (aiBusy ? Text.translatable("gui.statusbar.ai_busy_desc").getString() : Text.translatable("gui.statusbar.ai_idle_desc").getString())));
-            rightGroup.child(w(aiLabel));
-        }
+        FlowLayout rightGroup = group(HorizontalAlignment.RIGHT, Sizing.content());
+        if (coords != null && kept.contains(coords)) rightGroup.child(itemLayout(coords));
+        rightGroup.child(itemLayout(fpsItem));
+        if (kept.contains(ai)) rightGroup.child(itemLayout(ai));
         statusBar.child(rightGroup);
     }
 
-    /** The bar's labels as laid out (for the harness). */
-    public java.util.List<io.wispforest.owo.ui.component.LabelComponent> labels() {
-        java.util.List<io.wispforest.owo.ui.component.LabelComponent> out = new java.util.ArrayList<>();
-        if (statusBar != null) collectLabels(statusBar, out);
+    private static FlowLayout group(HorizontalAlignment align, Sizing width) {
+        FlowLayout g = Containers.horizontalFlow(width, Sizing.fill());
+        g.verticalAlignment(VerticalAlignment.CENTER);
+        g.horizontalAlignment(align);
+        g.gap(ITEM_GAP);
+        return g;
+    }
+
+    /** An item as a row: its icons, blocks and text, its tooltip over all of it. */
+    private FlowLayout itemLayout(Item it) {
+        FlowLayout row = Containers.horizontalFlow(Sizing.content(), Sizing.content());
+        row.verticalAlignment(VerticalAlignment.CENTER);
+        row.gap(PART_GAP);
+        for (Part p : it.parts()) {
+            io.wispforest.owo.ui.core.Component c;
+            if (p.text() != null) {
+                var l = Components.label(Text.literal(p.text()));
+                l.color(Color.ofArgb(p.color()));
+                c = l;
+            } else if (p.item() != null) {
+                c = Components.item(p.item());
+            } else {
+                c = new Icon(p.icon(), p.argb());
+            }
+            row.child(c);
+        }
+        row.tooltip(it.tooltip());
+        return row;
+    }
+
+    /** One of the 16px line icons, tinted. */
+    private static final class Icon extends io.wispforest.owo.ui.base.BaseComponent {
+        final net.minecraft.util.Identifier id;
+        final int argb;
+
+        Icon(net.minecraft.util.Identifier id, int argb) {
+            this.id = id;
+            this.argb = argb;
+            sizing(Sizing.fixed(GuiIconResources.SIZE), Sizing.fixed(GuiIconResources.SIZE));
+        }
+
+        @Override
+        public void draw(io.wispforest.owo.ui.core.OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
+            GuiIconResources.draw(ctx, id, x, y, argb);
+        }
+    }
+
+    /** The tool in hand: its icon, its shape's, its size. Null with none armed. */
+    private static Item toolItem(EditorState state) {
+        String t = state.activeTool;
+        String summary = activeToolSummary(state);
+        if (summary == null) return null;
+        int yellow = 0xFFFACC15;
+        java.util.List<Part> parts = new java.util.ArrayList<>();
+        if ((t == null || t.isBlank()) && state.builderTool != null && !state.builderTool.isEmpty()) {
+            String b = state.builderTool;
+            parts.add(Part.icon(switch (b) {
+                case "move" -> "move";
+                case "clone" -> "copy";
+                case "stack" -> "stack";
+                case "rotate" -> "rotate";
+                case "flip" -> "flip";
+                case "extrude" -> "extrude";
+                default -> "tools";
+            }, yellow));
+        } else {
+            switch (t) {
+                case "left_brush" -> {
+                    parts.add(Part.icon("brush", yellow));
+                    String bt = state.brushType == null ? "" : state.brushType;
+                    if ("sphere".equals(bt) || "replace".equals(bt) || "pattern".equals(bt)) parts.add(Part.icon("sphere", yellow));
+                    else if ("cyl".equals(bt)) parts.add(Part.icon("cylinder", yellow));
+                    else parts.add(Part.text(bt, yellow));
+                    parts.add(Part.text(String.valueOf(Math.max(1, state.brushRadius)), yellow));
+                }
+                case "shape" -> {
+                    String st = state.shapePreviewType == null ? "" : state.shapePreviewType;
+                    parts.add(Part.icon(st.contains("sphere") || st.contains("dome") ? "sphere" : st.contains("cylinder") ? "cylinder" : "shape", yellow));
+                    parts.add(Part.text(String.valueOf(Math.max(1, state.shapePreviewRadius)), yellow));
+                }
+                case "box_select" -> parts.add(Part.icon("selection", yellow));
+                case "wand" -> parts.add(Part.icon("magic", yellow));
+                case "sculpt", "mesh_deform" -> parts.add(Part.icon("smooth", yellow));
+                case "biome_paint" -> parts.add(Part.icon("world", yellow));
+                case "tree_plant" -> parts.add(Part.icon("tree", yellow));
+                case "lasso_select" -> parts.add(Part.icon("lasso", yellow));
+                case "path" -> parts.add(Part.icon("path", yellow));
+                case "line" -> parts.add(Part.icon("line", yellow));
+                case "catenary" -> parts.add(Part.icon("catenary", yellow));
+                case "ruler" -> parts.add(Part.icon("ruler", yellow));
+                case "clentaminator" -> {
+                    parts.add(Part.icon("noise", yellow));
+                    parts.add(Part.text(String.valueOf(state.clentRadius), yellow));
+                }
+                default -> parts.add(Part.text(summary, yellow));
+            }
+        }
+        return new Item(parts, Text.literal(summary).append("\n").append(Text.translatable("gui.status.active_tool_tooltip")));
+    }
+
+    /** The material: its block as the game draws it ("+" when the pattern mixes blocks); its name if it has no item. */
+    private static Item materialItem(EditorState state) {
+        String raw = materialSummary(state);
+        String first = raw.split(",")[0].trim();
+        int pct = first.indexOf('%');
+        if (pct >= 0) first = first.substring(pct + 1).trim();
+        int bracket = first.indexOf('[');
+        if (bracket >= 0) first = first.substring(0, bracket);
+        var id = net.minecraft.util.Identifier.tryParse(first.contains(":") ? first : "minecraft:" + first);
+        java.util.List<Part> parts = new java.util.ArrayList<>();
+        var itemOf = id == null || !net.minecraft.registry.Registries.BLOCK.containsId(id) ? net.minecraft.item.Items.AIR
+            : net.minecraft.registry.Registries.BLOCK.get(id).asItem();
+        if (itemOf == net.minecraft.item.Items.AIR) parts.add(Part.text(shortText(raw, 10), 0xFFE2E8F0));
+        else parts.add(Part.item(new net.minecraft.item.ItemStack(itemOf)));
+        if (raw.contains(",") || raw.contains("%")) parts.add(Part.text("+", 0xFFE2E8F0));
+        return new Item(parts, Text.translatable("gui.status.material_tooltip", raw));
+    }
+
+    /** Snap and mirror, only when one is on. */
+    private static Item snapItem(EditorState state) {
+        if (state.selectedGridSnap <= 0 && !state.anyMirror()) return null;
+        java.util.List<Part> parts = new java.util.ArrayList<>();
+        if (state.selectedGridSnap > 0) {
+            parts.add(Part.icon("ruler", 0xFF86EFAC));
+            parts.add(Part.text(new String[]{"1", "0.5", "2", "4"}[Math.min(3, state.selectedGridSnap)], 0xFF86EFAC));
+        }
+        if (state.anyMirror()) {
+            parts.add(Part.icon("flip", 0xFF86EFAC));
+            parts.add(Part.text(state.mirrorSummary(), 0xFF86EFAC));
+        }
+        return new Item(parts, Text.translatable("gui.status.transform_tooltip"));
+    }
+
+    /** The bar's drawn parts - its icons, blocks and labels - as laid out (for the harness). */
+    public java.util.List<io.wispforest.owo.ui.core.Component> parts() {
+        java.util.List<io.wispforest.owo.ui.core.Component> out = new java.util.ArrayList<>();
+        if (statusBar != null) collectParts(statusBar, out);
         return out;
+    }
+
+    /** A part's name for a report: a label's text, "icon", or the block's id. */
+    public static String partName(io.wispforest.owo.ui.core.Component c) {
+        if (c instanceof io.wispforest.owo.ui.component.LabelComponent l) return l.text().getString();
+        if (c instanceof io.wispforest.owo.ui.component.ItemComponent ic) return "[" + net.minecraft.registry.Registries.ITEM.getId(ic.stack().getItem()).getPath() + "]";
+        if (c instanceof Icon i) return "<" + i.id.getPath().replace("textures/gui/icons16/", "").replace(".png", "") + ">";
+        return c.getClass().getSimpleName();
+    }
+
+    private static void collectParts(io.wispforest.owo.ui.core.ParentComponent p, java.util.List<io.wispforest.owo.ui.core.Component> out) {
+        for (var c : p.children()) {
+            if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) collectParts(pc, out);
+            else out.add(c);
+        }
     }
 
     /** The bar itself (for the harness). */
@@ -195,27 +329,7 @@ public class BuildPaliStatusBar {
         return statusBar;
     }
 
-    private static void collectLabels(io.wispforest.owo.ui.core.ParentComponent p, java.util.List<io.wispforest.owo.ui.component.LabelComponent> out) {
-        for (var c : p.children()) {
-            if (c instanceof io.wispforest.owo.ui.component.LabelComponent l) out.add(l);
-            else if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) collectLabels(pc, out);
-        }
-    }
 
-    /** What the bar shows at this width (for the harness): the items kept, in order. */
-    public java.util.List<String> shownItems() {
-        java.util.List<String> out = new java.util.ArrayList<>();
-        if (statusBar == null) return out;
-        collect(statusBar, out);
-        return out;
-    }
-
-    private static void collect(io.wispforest.owo.ui.core.ParentComponent p, java.util.List<String> out) {
-        for (var c : p.children()) {
-            if (c instanceof io.wispforest.owo.ui.component.LabelComponent l) out.add(l.text().getString());
-            else if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) collect(pc, out);
-        }
-    }
 
     private static String targetSummary(EditorState state) {
         if (state.clickReplaceActive) return "face";
