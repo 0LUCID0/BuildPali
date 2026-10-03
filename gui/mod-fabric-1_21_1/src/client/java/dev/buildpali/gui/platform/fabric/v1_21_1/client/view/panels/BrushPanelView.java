@@ -39,8 +39,7 @@ public class BrushPanelView {
         { { "terrain" }, { "noise", "rooted_dirt" }, { "heightmap", "map" }, { "image", "painting" }, { "surface", "grass_block" },
             { "snow", "snow_block" } },
         { { "paint" }, { "paint", "brush" }, { "replace", "shears" }, { "draw", "feather" } },
-        { { "scatter" }, { "scatter", "wheat_seeds" }, { "splatter", "ink_sac" },
-            { "structure", "structure_block" } },
+        { { "scatter" }, { "scatter", "wheat_seeds" }, { "splatter", "ink_sac" } },
         { { "line" }, { "catenary", "lead" }, { "surfacespline", "rail" }, { "sweep", "string" } },
     };
 
@@ -124,99 +123,6 @@ public class BrushPanelView {
                 Math.max(1, st.brushRadius));
     }
 
-    public static void buildBrushView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        EditorState st = EditorState.get();
-        if (st.brushType == null || st.brushType.isBlank()) st.brushType = "sphere";
-
-        content.child(infoLabel(Text.translatable("gui.panel.brush.type").getString()));
-        String[] modeKeys = { "sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower",
-                              "flatten", "paint", "scatter", "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
-                              "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate", "deform", "heightmap", "structure", "recursive", "surface", "catenary", "surfacespline", "sweep", "image", "shatter" };
-        String[] modeLabels = {
-            Text.translatable("gui.panel.brush.mode.sphere").getString(),
-            Text.translatable("gui.panel.brush.mode.pattern").getString(),
-            Text.translatable("gui.panel.brush.mode.replace").getString(),
-            Text.translatable("gui.panel.brush.mode.smooth").getString(),
-            Text.translatable("gui.panel.brush.mode.erosion").getString(),
-            Text.translatable("gui.panel.brush.mode.raise").getString(),
-            Text.translatable("gui.panel.brush.mode.lower").getString(),
-            Text.translatable("gui.panel.brush.mode.flatten").getString(),
-            Text.translatable("gui.panel.brush.mode.paint").getString(),
-            Text.translatable("gui.panel.brush.mode.scatter").getString(),
-            Text.translatable("gui.panel.brush.mode.splatter").getString(),
-            Text.translatable("gui.panel.brush.mode.fill").getString(),
-            Text.translatable("gui.panel.brush.mode.cyl").getString(),
-            Text.translatable("gui.panel.brush.mode.snow").getString(),
-            Text.translatable("gui.panel.brush.mode.gravity").getString(),
-            Text.translatable("gui.panel.brush.mode.noise").getString(),
-            Text.translatable("gui.panel.brush.mode.layer").getString(),
-            Text.translatable("gui.panel.brush.mode.script").getString(),
-            Text.translatable("gui.panel.brush.mode.blend").getString(),
-            Text.translatable("gui.panel.brush.mode.weld").getString(),
-            Text.translatable("gui.panel.brush.mode.melt").getString(),
-            Text.translatable("gui.panel.brush.mode.roughen").getString(),
-            Text.translatable("gui.panel.brush.mode.fluid").getString(),
-            Text.translatable("gui.panel.brush.mode.draw").getString(),
-            Text.translatable("gui.panel.brush.mode.feature").getString(),
-            Text.translatable("gui.panel.brush.mode.snowsmooth").getString(),
-            Text.translatable("gui.panel.brush.mode.dilate").getString(),
-            Text.translatable("gui.panel.brush.mode.deform").getString(),
-            Text.translatable("gui.panel.brush.mode.heightmap").getString(),
-            Text.translatable("gui.panel.brush.mode.structure").getString(),
-            Text.translatable("gui.panel.brush.mode.recursive").getString(),
-            Text.translatable("gui.panel.brush.mode.surface").getString(),
-            Text.translatable("gui.panel.brush.mode.catenary").getString(),
-            Text.translatable("gui.panel.brush.mode.surfacespline").getString(),
-            Text.translatable("gui.panel.brush.mode.sweep").getString(),
-            Text.translatable("gui.panel.brush.mode.image").getString(),
-            Text.translatable("gui.panel.brush.mode.shatter").getString()
-        };
-        // 주요 5대 브러시 퀵 칩
-        String[] quickKeys = { "sphere", "smooth", "noise", "erosion", "replace" };
-        String[] quickLabels = {
-            Text.translatable("gui.panel.brush.mode.sphere").getString(),
-            Text.translatable("gui.panel.brush.mode.smooth").getString(),
-            Text.translatable("gui.panel.brush.mode.noise").getString(),
-            Text.translatable("gui.panel.brush.mode.erosion").getString(),
-            Text.translatable("gui.panel.brush.mode.replace").getString()
-        };
-        content.child(optionChips(quickLabels, i -> {
-            st.brushType = quickKeys[i];
-            if ("left_brush".equals(st.activeTool)) st.deactivateActiveTool();
-            EditorState.get().showToast(Text.translatable("gui.panel.brush.toast", st.brushType).getString(), false);
-            if (onRebuild != null) onRebuild.run();
-        }));
-
-        // 전체 37종 모드 드롭다운 셀렉터
-        int currentModeIdx = 0;
-        for (int i = 0; i < modeKeys.length; i++) {
-            if (modeKeys[i].equals(st.brushType)) {
-                currentModeIdx = i;
-                break;
-            }
-        }
-        content.child(buildDropdown(modeLabels, currentModeIdx, i -> {
-            st.brushType = modeKeys[Math.min(i, modeKeys.length - 1)];
-            if ("catenary".equals(st.brushType) && st.brushAmount < 100) st.brushAmount = 120;
-            if ("left_brush".equals(st.activeTool)) st.deactivateActiveTool();
-            EditorState.get().showToast(Text.translatable("gui.panel.brush.toast", st.brushType).getString(), false);
-            if (onRebuild != null) onRebuild.run();
-        }));
-        buildBrushOptions(content, onRebuild);
-
-        boolean armed = "left_brush".equals(st.activeTool);
-        content.child(fullWidthBtn(
-                Text.translatable(armed ? "gui.panel.shape.paint_on" : "gui.panel.shape.paint_off").getString(),
-                b -> {
-                    if ("left_brush".equals(st.activeTool)) st.deactivateActiveTool();
-                    else armBrushPaint(st);
-                    GhostPreviewRenderer.invalidateCache();
-                    if (onRebuild != null) onRebuild.run();
-                }));
-        symmetrySection(content, onRebuild);
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
-    }
-
     /**
      * The current brush's own options - radius, its amount (depth, density, height...) and what only that brush takes -
      * without choosing a brush. The quick tools show just this under the brush you picked; the studio's brush panel
@@ -257,6 +163,7 @@ public class BrushPanelView {
         }
 
         ModeSpecificBrushParamView.buildModeSpecificParams(content, st, onRebuild);
+        symmetrySection(content, onRebuild);
     }
 
     public static void textSection(FlowLayout content, Runnable onRebuild) {

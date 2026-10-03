@@ -19,8 +19,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
 
 public class ShapePanelView {
 
-    private static String currentGenType = "tree";
-    private static String currentGenTreeSpecies = "oak";
+    private static String currentGenType = "ore";
     private static String currentGenOreMaterial = "iron_ore";
     private static int currentGenOreSize = 8;
     private static int currentGenOreCount = 16;
@@ -33,76 +32,27 @@ public class ShapePanelView {
     private static String currentGenMazeAlgo = "backtracker";
     private static boolean objectCopyMode = false;
 
-    public static void buildShapeView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        // 도형 도구: 종류 + 반경 + 재료 + 뷰포트 드래그 페인트(AXIOM 스타일) + 선택영역 솔리드/할로우.
-        EditorState st = EditorState.get();
-
-        content.child(infoLabel(Text.translatable("gui.panel.shape.type").getString()));
-        String[] names1 = {
-            Text.translatable("gui.panel.shape.sphere").getString(),
-            Text.translatable("gui.panel.shape.dome").getString(),
-            Text.translatable("gui.panel.shape.cylinder").getString()
-        };
-        String[] keys1 = { "sphere", "dome", "cylinder" };
-        content.child(optionChips(names1, i -> {
-            st.shapePreviewType = keys1[i];
-            GhostPreviewRenderer.invalidateCache();
-        }));
-        String[] names2 = {
-            Text.translatable("gui.panel.shape.cone").getString(),
-            Text.translatable("gui.panel.shape.pyramid").getString(),
-            Text.translatable("gui.panel.shape.ellipsoid").getString()
-        };
-        String[] keys2 = { "cone", "pyramid", "ellipsoid" };
-        content.child(optionChips(names2, i -> {
-            st.shapePreviewType = keys2[i];
-            GhostPreviewRenderer.invalidateCache();
-        }));
-        String[] names3 = {
-            Text.translatable("gui.panel.shape.torus").getString(),
-            Text.translatable("gui.panel.shape.cuboid").getString(),
-            Text.translatable("gui.panel.shape.circle").getString()
-        };
-        String[] keys3 = { "torus", "cuboid", "circle" };
-        content.child(optionChips(names3, i -> {
-            st.shapePreviewType = keys3[i];
-            GhostPreviewRenderer.invalidateCache();
-        }));
-        buildShapeOptions(content);
-
-        // AXIOM 스타일: 도구를 arm 하면 중앙 뷰포트에서 좌클릭·드래그로 도형을 연속 배치
-        boolean armed = "shape".equals(st.activeTool);
-        content.child(fullWidthBtn(
-                Text.translatable(armed ? "gui.panel.shape.paint_on" : "gui.panel.shape.paint_off").getString(),
-                b -> {
-                    if ("shape".equals(st.activeTool)) {
-                        st.deactivateShapeTool();
-                    } else {
-                        st.activateShapeTool(st.shapePreviewType, st.shapePreviewMaterial,
-                                st.shapePreviewRadius, st.shapePreviewHeight);
-                    }
-                    GhostPreviewRenderer.invalidateCache();
-                    if (onRebuild != null) onRebuild.run();
-                }));
-
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.shape.solid").getString(),
-                b -> ShapeCommandHelper.sendShapeCommand(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, 0),
-            Text.translatable("gui.panel.shape.hollow").getString(),
-                b -> ShapeCommandHelper.sendHollowShapeCommand(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, 1)
-        ));
-        BrushPanelView.textSection(content, onRebuild);
-        BrushPanelView.pathSection(content, onRebuild);
-        BrushPanelView.symmetrySection(content, onRebuild);
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
-    }
-
     /**
      * The shape stamp's own options - hollow or not, radius, material - without choosing the shape. The quick tools
      * show just this under the shape you picked; the studio's shape panel puts the shape choice above it.
      */
-    public static void buildShapeOptions(FlowLayout content) {
+    public static void buildShapeOptions(FlowLayout content, Runnable onRebuild) {
         EditorState st = EditorState.get();
+        // the shape: nine, all shown (a list this short stays in the panel)
+        String cur = st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType;
+        String bare = cur.startsWith("h") && !cur.equals("hollow") ? cur.substring(1) : cur;
+        FlowLayout types = io.wispforest.owo.ui.container.Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        types.gap(3);
+        for (String t : SHAPE_TYPES) {
+            types.child(w(armChip(Text.translatable("gui.panel.shape." + t).getString(), t.equals(bare), b -> {
+                boolean hollow = st.shapePreviewType != null && st.shapePreviewType.startsWith("h") && !st.shapePreviewType.equals("hollow");
+                st.shapePreviewType = hollow ? "h" + t : t;
+                if ("shape".equals(st.activeTool)) st.activateShapeTool(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, st.shapePreviewHeight);
+                GhostPreviewRenderer.invalidateCache();
+                if (onRebuild != null) onRebuild.run();
+            })));
+        }
+        content.child(types);
         // 속 빈 변형: 현재 도형 앞에 "h" 를 붙였다 뗐다 한다 (서버가 hsphere 등을 해석).
         content.child(fullWidthBtn(Text.translatable("gui.panel.shape.hollow_toggle").getString(), b -> {
             String t = st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType;
@@ -121,6 +71,26 @@ public class ShapePanelView {
                 st.shapePreviewMaterial == null || st.shapePreviewMaterial.isBlank() ? "stone" : st.shapePreviewMaterial);
         matBox.onChanged().subscribe(v -> st.shapePreviewMaterial = (v == null || v.isBlank()) ? "stone" : v.trim());
         content.child(w(matBox));
+        // the same shape filled into the selection instead of stamped
+        content.child(infoLabel(Text.translatable("gui.shape.fill_selection").getString()));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.shape.solid").getString(),
+                b -> ShapeCommandHelper.sendShapeCommand(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, 0),
+            Text.translatable("gui.panel.shape.hollow").getString(),
+                b -> ShapeCommandHelper.sendHollowShapeCommand(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, 1)
+        ));
+        BrushPanelView.symmetrySection(content, onRebuild);
+    }
+
+    static final String[] SHAPE_TYPES = { "sphere", "dome", "cylinder", "cone", "pyramid", "ellipsoid", "torus", "cuboid", "circle" };
+
+    /** The quick tools' shape button: the shape tool, armed with the shape last picked. */
+    public static void armShapeTool() {
+        EditorState st = EditorState.get();
+        st.activateShapeTool(st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType,
+            st.shapePreviewMaterial == null || st.shapePreviewMaterial.isBlank() ? "stone" : st.shapePreviewMaterial,
+            Math.max(1, st.shapePreviewRadius), st.shapePreviewHeight);
+        GhostPreviewRenderer.invalidateCache();
     }
 
     /** "gen feature|structure <id> x y z" — on top of the block looked at, else at the player's feet. */
@@ -131,13 +101,16 @@ public class ShapePanelView {
         return cmd;
     }
 
-    public static void buildGenerateView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+    /**
+     * The generators that work where you aim (ore, noise, caves, maze), as a section of the operations panel. Trees and
+     * vanilla features and structures are the feature and structure tools.
+     */
+    public static void buildGenerateSection(FlowLayout content, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.gen.header").getString()));
 
         content.child(infoLabel(Text.translatable("gui.panel.gen.type").getString()));
-        String[] genTypes = { "tree", "ore", "noise", "caves", "maze" };
+        String[] genTypes = { "ore", "noise", "caves", "maze" };
         String[] genLabels = {
-            Text.translatable("gui.panel.gen.tree").getString(),
             Text.translatable("gui.panel.gen.ore").getString(),
             Text.translatable("gui.panel.gen.noise").getString(),
             Text.translatable("gui.panel.gen.caves").getString(),
@@ -150,14 +123,6 @@ public class ShapePanelView {
 
         content.child(separator());
         switch (currentGenType) {
-            case "tree" -> {
-                content.child(infoLabel(Text.translatable("gui.panel.gen.tree_species").getString()));
-                String[] species = { "oak", "birch", "spruce", "jungle", "acacia", "dark_oak", "cherry", "mangrove" };
-                content.child(optionChips(species, spIdx -> currentGenTreeSpecies = species[spIdx]));
-                content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_tree").getString(), b -> {
-                    GenCommandHelper.sendGenTreeCommand(currentGenTreeSpecies);
-                }));
-            }
             case "ore" -> {
                 content.child(infoLabel(Text.translatable("gui.panel.gen.ore_material").getString()));
                 var oreBox = Components.textBox(Sizing.fill(100), currentGenOreMaterial);
@@ -200,17 +165,6 @@ public class ShapePanelView {
             }
         }
 
-        // WorldEdit's /feature and /structure: 3D 뷰포트 레이캐스트 타겟 기준 배치
-        content.child(separator());
-        content.child(sectionHeader(Text.translatable("gui.panel.gen.vanilla").getString()));
-        var vanillaBox = Components.textBox(Sizing.fill(100), "minecraft:fancy_oak");
-        content.child(w(vanillaBox));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.gen.vanilla.feature").getString(),
-                b -> GuiEditorPackets.bpCommand(vanillaGenCommand("feature", vanillaBox.getText())),
-            Text.translatable("gui.panel.gen.vanilla.structure").getString(),
-                b -> GuiEditorPackets.bpCommand(vanillaGenCommand("structure", vanillaBox.getText()))));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.terrain.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(4)));
     }
 
     public static void buildObjectView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {

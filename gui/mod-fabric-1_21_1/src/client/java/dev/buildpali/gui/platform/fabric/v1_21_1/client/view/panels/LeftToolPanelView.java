@@ -53,12 +53,16 @@ public class LeftToolPanelView {
                 BrushPanelView.pathSection(content, onRebuild);
             } else if (FeatureToolView.isActive(st)) {
                 FeatureToolView.buildOptions(content, onRebuild);
+            } else if (StructureToolView.isActive(st)) {
+                StructureToolView.buildOptions(content, onRebuild);
+            } else if ("text_place".equals(st.activeTool)) {
+                TextToolPanelView.buildTextSection(content, onRebuild);
             } else if ("left_brush".equals(st.activeTool)) {
                 // a brush picked here: only that brush's options (the brush list is the studio's)
                 BrushPanelView.brushChoiceRow(content, onRebuild);
                 BrushPanelView.buildBrushOptions(content, onRebuild);
             } else if ("shape".equals(st.activeTool)) {
-                ShapePanelView.buildShapeOptions(content);
+                ShapePanelView.buildShapeOptions(content, onRebuild);
             } else if (SelectionPanelView.isSelectionTool(st.activeTool) || (st.builderTool != null && !st.builderTool.isBlank())) {
                 SelectionPanelView.buildSelectionToolOptions(content, onRebuild);
             } else {
@@ -67,12 +71,15 @@ public class LeftToolPanelView {
                         BrushPanelView.brushChoiceRow(content, onRebuild);
                         BrushPanelView.buildBrushOptions(content, onRebuild);
                     }
-                    case SHAPE_STAMP -> ShapePanelView.buildShapeOptions(content);
+                    case SHAPE_STAMP -> ShapePanelView.buildShapeOptions(content, onRebuild);
                     case MATERIAL_PAINT -> SelectionPanelView.buildPatternView(content, mainScreen, onRebuild);
                     case GENERATE -> FeatureToolView.buildOptions(content, onRebuild);
                     case SELECTION -> SelectionPanelView.buildSelectionToolOptions(content, onRebuild);
                     case MASK -> SelectionPanelView.buildMaskView(content, mainScreen, onRebuild);
-                    case TERRAIN -> TerrainPanelView.buildTerrainView(content, mainScreen, onRebuild);
+                    case TERRAIN -> {
+                        BrushPanelView.brushChoiceRow(content, onRebuild);
+                        BrushPanelView.buildBrushOptions(content, onRebuild);
+                    }
                     case EDIT_CORE -> OperationsPanelView.buildOperationsView(content, mainScreen, onRebuild);
                     default -> OperationsPanelView.buildOperationsView(content, mainScreen, onRebuild);
                 }
@@ -93,6 +100,10 @@ public class LeftToolPanelView {
             text = Text.translatable("gui.panel.badge.path");
         } else if (FeatureToolView.isActive(st)) {
             text = Text.translatable("gui.panel.badge.feature_named", FeatureToolView.label(FeatureToolView.choice()));
+        } else if (StructureToolView.isActive(st)) {
+            text = Text.translatable("gui.panel.badge.structure_named", StructureToolView.label(StructureToolView.choice()));
+        } else if ("text_place".equals(st.activeTool)) {
+            text = Text.translatable("gui.panel.badge.text");
         } else if ("left_brush".equals(st.activeTool)) {
             text = Text.translatable("gui.panel.badge.brush_named",
                     Text.translatable("gui.panel.brush.mode." + (st.brushType == null || st.brushType.isBlank() ? "sphere" : st.brushType)));

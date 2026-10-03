@@ -60,19 +60,6 @@ public final class BiomePanelView {
             fillBiomeList(list, text == null ? "" : text, onRebuild);
         });
 
-        content.child(sectionHeader(Text.translatable("gui.panel.biome.trees").getString()));
-        FlowLayout chips = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
-        chips.gap(3);
-        for (String t : new String[]{"oak", "birch", "spruce", "jungle", "acacia", "dark_oak", "cherry",
-                "mangrove", "azalea", "big_oak", "mega_spruce", "mega_jungle"}) {
-            boolean on = "tree_plant".equals(st.activeTool) && t.equals(st.treePlantType);
-            chips.child(w(armChip(t.replace('_', ' '), on, b -> {
-                st.activateTreePlantTool(t);
-                if (onRebuild != null) onRebuild.run();
-            })));
-        }
-        content.child(chips);
-        content.child(fullWidthBtn(Text.translatable("gui.panel.biome.reroll").getString(), b -> st.rerollTreeSalt()));
 
         // ── 절차적 식생 & 디테일 스캐터 (Inline Scatter Studio) ──
         content.child(separator());

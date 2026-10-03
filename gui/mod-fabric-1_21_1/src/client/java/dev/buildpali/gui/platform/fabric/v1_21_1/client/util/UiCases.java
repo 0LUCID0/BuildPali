@@ -429,7 +429,7 @@ final class UiCases {
     }
 
     /** ui.quick_tool_options_only: the quick-tool buttons it presses in turn, what the dock said after each. */
-    static final String[] QT_STEPS = { "cube", "box", "rotate" };
+    static final String[] QT_STEPS = { "shape", "box", "rotate" };
     static final String[] qtTexts = new String[QT_STEPS.length];
     static int qtStep, qtTicks;
     static String qtMissing = "";
@@ -482,6 +482,10 @@ final class UiCases {
             return n;
         }, -1);
     }
+
+    /** ui.structure_tool / ui.text_tool: step, ticks, what they saw. */
+    static int stStep, stTicks, stMark;
+    static String stSeen = "";
 
     static void add(List<Case> CASES) {
         // 마스크 패널 — "설정" 버튼이 /bp edit mask 를 채팅 글로 보내 아무 일도 없었다(경로도 없었다).
@@ -1218,7 +1222,8 @@ final class UiCases {
                     int n = 0;
                     for (var a : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.LeftActivity.values()) if (a.matches(type)) n++;
                     for (var a : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.RightActivity.values()) if (a.matches(type)) n++;
-                    if (n == 0) missing.add(type.name());
+                    if (n == 0 && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.LeftActivity.quickToolMenu(type) == null) missing.add(type.name());
+                    if (n > 0 && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.LeftActivity.quickToolMenu(type) != null) twice.add(type.name());
                     if (n > 1) twice.add(type.name());
                 }
                 int left = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.LeftActivity.values().length + 1;   // and the quick tools
@@ -1309,11 +1314,12 @@ final class UiCases {
                 st.builderTool = "";
                 st.deactivateActiveTool();
                 String[][] want = {
-                    { Text.translatable("gui.panel.shape.radius").getString(), Text.translatable("gui.panel.brush.material").getString() },
+                    { Text.translatable("gui.panel.shape.radius").getString(), Text.translatable("gui.panel.brush.material").getString(),
+                        Text.translatable("gui.panel.shape.dome").getString(), Text.translatable("gui.shape.fill_selection").getString() },
                     { Text.translatable("gui.panel.sel.adjust_header").getString() },
                     { Text.translatable("gui.panel.sel.rotate_angle").getString() } };
                 String[][] notWanted = {
-                    { Text.translatable("gui.panel.shape.type").getString(), Text.translatable("gui.panel.shape.dome").getString() },
+                    { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.brush.type").getString() },
                     { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.sel.mode").getString(),
                         Text.translatable("gui.panel.sel.lasso").getString(), Text.translatable("gui.panel.sel.filter").getString() },
                     { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.sel.adjust_header").getString() } };
@@ -1502,6 +1508,113 @@ final class UiCases {
                 return (ok ? "PASS feature button planted BuildPali oak, the picker listed the server's features, minecraft:oak was "
                     + "placed on the grass, paint armed its feature brush: " : "FAIL ") + ftSeen;
             }, 2));
+
+
+        // 구조물 도구 — 빠른 도구의 구조물 버튼이 한 번 찍기 도구를 켜고, 고르기 모달에 서버의 구조물이 들어온다(스크린샷).
+        //     이글루를 골라 잔디 위에 찍으면 눈 블록이 생긴다.
+        CASES.add(new Case("ui.structure_tool", 216,
+            () -> {
+                stStep = 0;
+                stTicks = 0;
+                stSeen = "";
+                GuiEditorPackets.selectPos(1, regionMin(216).add(3, 0, 3));
+                GuiEditorPackets.selectPos(2, regionMin(216).add(9, 0, 9));
+                GuiEditorPackets.op("set", "grass_block");
+            },
+            () -> {
+                EditorState.get().deactivateActiveTool();
+                EditorState.get().builderTool = "";
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
+                pressQuickTool("structure");
+            },
+            () -> { },
+            () -> {
+                stTicks++;
+                EditorState st = EditorState.get();
+                switch (stStep) {
+                    case 0 -> {
+                        if (stTicks < 8) return false;
+                        stSeen += "tool " + st.activeTool + ";";
+                        var open = findById(io.wispforest.owo.ui.core.Component.class, "structure.picker_open") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                        if (open == null) {
+                            stSeen += " no picker button";
+                            return true;
+                        }
+                        open.onPress();
+                    }
+                    case 1 -> {
+                        if (findById(io.wispforest.owo.ui.core.Component.class, "picker.minecraft:igloo") == null && stTicks < 100) return false;
+                        stSeen += " " + dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore.get("structure").size() + " server structures;";
+                        screenshot("editor-test-structure-picker.png");
+                    }
+                    case 2 -> {
+                        if (stTicks < 3) return false;
+                        var cell = findById(io.wispforest.owo.ui.core.Component.class, "picker.minecraft:igloo");
+                        if (cell == null) {
+                            stSeen += " no igloo cell";
+                            return true;
+                        }
+                        cell.onMouseDown(5, 5, 0);
+                    }
+                    case 3 -> {
+                        if (stTicks < 4) return false;
+                        stSeen += " picked: tool " + st.activeTool + " " + st.structureId + ";";
+                        stMark = CHAT.size();
+                        GuiEditorPackets.bpCommand(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.StructureToolView
+                            .placeCommand(st.structureId, regionMin(216).add(6, 1, 6)));
+                    }
+                    case 4 -> {
+                        // a structure takes its height from the terrain under the click (vanilla's own placement), and
+                        // the case's region floats: read the server's report of what it placed
+                        if (!chatSince(stMark, "minecraft:igloo") && stTicks < 80) return false;
+                        String line = "";
+                        for (int k = stMark; k < CHAT.size(); k++) if (CHAT.get(k).contains("minecraft:igloo")) line = CHAT.get(k);
+                        java.util.regex.Matcher m = java.util.regex.Pattern.compile(": (\\d+)").matcher(line.replaceAll("§.", ""));
+                        int blocks = m.find() ? Integer.parseInt(m.group(1)) : 0;
+                        stSeen += " placed " + blocks + ";";
+                        return true;
+                    }
+                    default -> { return true; }
+                }
+                stStep++;
+                stTicks = 0;
+                return false;
+            },
+            () -> {
+                EditorState.get().deactivateActiveTool();
+                boolean ok = stSeen.startsWith("tool structure_place;") && stSeen.contains("picked: tool structure_place minecraft:igloo;")
+                    && stSeen.contains(" placed ") && !stSeen.contains(" placed 0;") && !stSeen.contains(" 0 server structures");
+                return (ok ? "PASS structure button armed placing, the picker listed the server's structures, an igloo was placed: "
+                    : "FAIL ") + stSeen;
+            }, 2));
+
+        // 글자 도구 — 빠른 도구의 글자 버튼이 클릭 도구를 켜고 도크에 글자 옵션을 보이며, 블록에 놓으면 그 재질로 글자가 생긴다.
+        CASES.add(new Case("ui.text_tool", 217,
+            () -> stSeen = "",
+            () -> {
+                EditorState st = EditorState.get();
+                st.deactivateActiveTool();
+                st.builderTool = "";
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
+                pressQuickTool("text");
+            },
+            () -> {
+                EditorState st = EditorState.get();
+                stSeen = "tool " + st.activeTool + "; dock has hint "
+                    + leftDockText().contains(Text.translatable("gui.text.place_hint").getString()) + ";";
+                st.textToolText = "BP";
+                st.textToolFloor = false;
+                st.shapePreviewMaterial = "gold_block";
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.TextToolPanelView.place(regionMin(217).add(2, 1, 6));
+            },
+            () -> {
+                int gold = serverCount(217, "minecraft:gold_block");
+                EditorState st = EditorState.get();
+                st.deactivateActiveTool();
+                st.shapePreviewMaterial = "stone";
+                boolean ok = stSeen.equals("tool text_place; dock has hint true;") && gold > 0;
+                return (ok ? "PASS text button armed the text tool, its options showed, the text was built: " : "FAIL ") + stSeen + " gold " + gold;
+            }, 1));
 
         CASES.add(new Case("ui.modals_follow_resize", 207,
             () -> {

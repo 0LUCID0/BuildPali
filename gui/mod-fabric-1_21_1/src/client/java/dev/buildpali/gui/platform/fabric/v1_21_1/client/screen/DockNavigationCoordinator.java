@@ -79,6 +79,12 @@ public class DockNavigationCoordinator {
             activateRightPanel(screen, panelType);
             return;
         }
+        // a panel the quick tools took in opens as the quick tools, at its menu
+        LeftToolMenu absorbed = LeftActivity.quickToolMenu(panelType);
+        if (absorbed != null) {
+            this.leftToolMenu = absorbed;
+            panelType = null;
+        }
         this.activeDockContext = DockContext.LEFT_TOOL;
         this.activeLeftPanelType = panelType;
         BuildPaliActivitySidebar sidebar = screen.getActivitySidebarManager();

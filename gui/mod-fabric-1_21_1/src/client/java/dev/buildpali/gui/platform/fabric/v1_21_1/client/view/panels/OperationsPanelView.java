@@ -211,6 +211,7 @@ public class OperationsPanelView {
         }));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.side_effects").getString(),
             b -> GuiEditorPackets.bpCommand("util perf")));
+        ShapePanelView.buildGenerateSection(content, onRebuild);
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
     }
 }

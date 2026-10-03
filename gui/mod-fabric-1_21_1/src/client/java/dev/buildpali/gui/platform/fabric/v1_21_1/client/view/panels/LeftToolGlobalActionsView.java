@@ -226,41 +226,19 @@ public final class LeftToolGlobalActionsView {
         for (int i = 0; i < tRow3.children().size() && i < brushIds.length; i++) tRow3.children().get(i).id("quick.brush." + brushIds[i]);
         content.child(tRow3);
 
-        // Row 4: 도형 & 식생 스탬프 계열
+        // Row 4: what you put down - a shape, a feature, a structure, text (each picks its kind in its options)
         FlowLayout tRow4 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
         tRow4.gap(2);
         tRow4.padding(Insets.of(1, 0, 1, 0));
-        boolean isCube = "shape".equals(st.activeTool) && "cube".equals(st.shapePreviewType);
-        tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon16("cube"), Text.translatable("gui.panel.tools.cube").getString(), Text.translatable("gui.panel.tools.cube.tip").getString(),
-                isCube, b -> {
-                    if (isCube) st.deactivateShapeTool();
+        boolean isShape = "shape".equals(st.activeTool);
+        tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon16("shape"), Text.translatable("gui.panel.tools.shape").getString(), Text.translatable("gui.panel.tools.shape.tip").getString(),
+                isShape, b -> {
+                    if (isShape) st.deactivateShapeTool();
                     else {
-                        st.activateShapeTool("cube", st.shapePreviewMaterial != null ? st.shapePreviewMaterial : "stone", Math.max(1, st.shapePreviewRadius), st.shapePreviewHeight);
+                        st.deactivateActiveTool();
+                        ShapePanelView.armShapeTool();
                         if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP);
                     }
-                    GhostPreviewRenderer.invalidateCache();
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        boolean isCyl = "shape".equals(st.activeTool) && "cylinder".equals(st.shapePreviewType);
-        tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon16("cylinder"), Text.translatable("gui.panel.tools.cyl").getString(), Text.translatable("gui.panel.tools.cyl.tip").getString(),
-                isCyl, b -> {
-                    if (isCyl) st.deactivateShapeTool();
-                    else {
-                        st.activateShapeTool("cylinder", st.shapePreviewMaterial != null ? st.shapePreviewMaterial : "stone", Math.max(1, st.shapePreviewRadius), st.shapePreviewHeight);
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP);
-                    }
-                    GhostPreviewRenderer.invalidateCache();
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        boolean isSphShape = "shape".equals(st.activeTool) && "sphere".equals(st.shapePreviewType);
-        tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon16("sphere_stamp"), Text.translatable("gui.panel.tools.sphs").getString(), Text.translatable("gui.panel.tools.sphs.tip").getString(),
-                isSphShape, b -> {
-                    if (isSphShape) st.deactivateShapeTool();
-                    else {
-                        st.activateShapeTool("sphere", st.shapePreviewMaterial != null ? st.shapePreviewMaterial : "stone", Math.max(1, st.shapePreviewRadius), st.shapePreviewHeight);
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP);
-                    }
-                    GhostPreviewRenderer.invalidateCache();
                     if (onRebuild != null) onRebuild.run();
                 })));
         boolean isTree = FeatureToolView.isActive(st);
@@ -273,7 +251,28 @@ public final class LeftToolGlobalActionsView {
                     }
                     if (onRebuild != null) onRebuild.run();
                 })));
-        String[] tRow4Ids = { "cube", "cylinder", "sphere_stamp", "feature" };
+        boolean isStructure = StructureToolView.isActive(st);
+        tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon16("package"), Text.translatable("gui.panel.tools.structure").getString(), Text.translatable("gui.panel.tools.structure.tip").getString(),
+                isStructure, b -> {
+                    if (isStructure) st.deactivateActiveTool();
+                    else {
+                        StructureToolView.arm();
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.GENERATE);
+                    }
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        boolean isText = "text_place".equals(st.activeTool);
+        tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon16("tag"), Text.translatable("gui.panel.tools.text").getString(), Text.translatable("gui.panel.tools.text.tip").getString(),
+                isText, b -> {
+                    if (isText) st.deactivateActiveTool();
+                    else {
+                        st.deactivateActiveTool();
+                        st.activateTextPlaceTool();
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP);
+                    }
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        String[] tRow4Ids = { "shape", "feature", "structure", "text" };
         for (int i = 0; i < tRow4.children().size() && i < tRow4Ids.length; i++) tRow4.children().get(i).id("quick.tool." + tRow4Ids[i]);
         content.child(tRow4);
 

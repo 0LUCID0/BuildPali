@@ -230,6 +230,21 @@ public final class ActiveToolExecutionHandler {
                 return true;
             }
 
+            case "structure_place": {
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                BlockPos p = bhr.getBlockPos().offset(bhr.getSide());
+                GuiEditorPackets.bpCommand(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.StructureToolView.placeCommand(state.structureId, p));
+                return true;
+            }
+
+            case "text_place": {
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.TextToolPanelView.place(bhr.getBlockPos());
+                return true;
+            }
+
             case "feature_place": {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;

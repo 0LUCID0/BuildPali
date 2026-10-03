@@ -21,9 +21,9 @@ public final class TextToolPanelView {
 
     private TextToolPanelView() {}
 
+    /** The text tool's options in the quick tools: the text, scale, depth, wall or floor; a click in the viewport places it. */
     public static void buildTextSection(FlowLayout content, Runnable onRebuild) {
         EditorState st = EditorState.get();
-        content.child(sectionHeader(Text.translatable("gui.panel.text.header").getString()));
         var textBox = Components.textBox(Sizing.fill(100), st.textToolText);
         textBox.setMaxLength(120);
         textBox.onChanged().subscribe(v -> st.textToolText = v == null ? "" : v);
@@ -41,18 +41,19 @@ public final class TextToolPanelView {
                     st.textToolFloor = true;
                     if (onRebuild != null) onRebuild.run();
                 }));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.text.place").getString(), b -> {
-            BlockPos anchor = CommandContextHelper.getCrosshairTarget();
-            if (anchor == null) {
-                EditorState.get().showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
-                return;
-            }
+        content.child(infoLabel(Text.translatable("gui.text.place_hint").getString()));
+    }
+
+    /** Places the text on {@code anchor}, facing the way the camera looks. */
+    public static void place(BlockPos anchor) {
+        EditorState st = EditorState.get();
+        {
             float yaw = EditorCameraManager.isActive()
                     ? EditorCameraManager.getYaw(1f) : 0f;
             String facing = Direction.fromRotation(yaw).asString();
             String material = st.shapePreviewMaterial == null || st.shapePreviewMaterial.isBlank() ? "stone" : st.shapePreviewMaterial;
             GuiEditorPackets.text(st.textToolText.replace('|', '\n'), material, st.textToolScale, st.textToolDepth,
                     st.textToolFloor, facing, anchor);
-        }));
+        }
     }
 }

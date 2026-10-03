@@ -10,16 +10,14 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The left activity bar's groups: what you make with, near the hotbar - the studio (brushes, shapes, operations,
- * generating), the selection and its mask, the palette (blocks and their patterns). The quick tools come first,
+ * The left activity bar's groups: what you make with, near the hotbar - the studio (operations, biomes, objects),
+ * the selection and its mask, the palette (blocks and their patterns). The quick tools come first,
  * apart from these (the left dock's own view). {@link RightActivity} holds what you look at and keep: the inspector,
  * the library, the world and its jobs, the AI. Every panel belongs to exactly one group of the two.
  */
 public enum LeftActivity {
-    STUDIO("gui.activity.studio", GuiIconResources.BRUSH, DockablePanel.PanelType.BRUSH,
-        DockablePanel.PanelType.BRUSH, DockablePanel.PanelType.SHAPE, DockablePanel.PanelType.OPERATIONS,
-        DockablePanel.PanelType.GENERATE, DockablePanel.PanelType.TERRAIN, DockablePanel.PanelType.BIOME,
-        DockablePanel.PanelType.OBJECT),
+    STUDIO("gui.activity.studio", GuiIconResources.BRUSH, DockablePanel.PanelType.OPERATIONS,
+        DockablePanel.PanelType.OPERATIONS, DockablePanel.PanelType.BIOME, DockablePanel.PanelType.OBJECT),
     SELECTION("gui.activity.selection", GuiIconResources.icon16("selection"), DockablePanel.PanelType.SELECTION,
         DockablePanel.PanelType.SELECTION, DockablePanel.PanelType.MASK),
     PALETTE("gui.activity.palette", GuiIconResources.PALETTE, DockablePanel.PanelType.INVENTORY,
@@ -57,8 +55,23 @@ public enum LeftActivity {
         return null;
     }
 
-    /** Whether {@code type} opens in the left dock. */
+    /**
+     * The panels the quick tools took in - the brushes, shapes, terrain sculpting, generating - and the tool menu each
+     * now opens: asking for one of them shows the quick tools with that menu. Null for any other panel.
+     */
+    public static BuildPaliOwoMainScreen.LeftToolMenu quickToolMenu(DockablePanel.PanelType type) {
+        if (type == null) return null;
+        return switch (type) {
+            case BRUSH -> BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT;
+            case SHAPE -> BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP;
+            case TERRAIN -> BuildPaliOwoMainScreen.LeftToolMenu.TERRAIN;
+            case GENERATE -> BuildPaliOwoMainScreen.LeftToolMenu.GENERATE;
+            default -> null;
+        };
+    }
+
+    /** Whether {@code type} opens in the left dock (in a group's panel, or as the quick tools). */
     public static boolean isLeft(DockablePanel.PanelType type) {
-        return fromPanelType(type) != null;
+        return fromPanelType(type) != null || quickToolMenu(type) != null;
     }
 }

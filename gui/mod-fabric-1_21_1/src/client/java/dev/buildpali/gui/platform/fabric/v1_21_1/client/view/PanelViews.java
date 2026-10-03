@@ -20,11 +20,10 @@ public class PanelViews {
         if (type == null) return (c, m, r) -> c.child(infoLabel(Text.translatable("gui.panel.no_panel").getString()));
         return switch (type) {
             case AI                     -> PanelViews::buildAiView;
-            case TERRAIN                -> TerrainPanelView::buildTerrainView;
+            case TERRAIN, BRUSH         -> (c, m, r) -> { BrushPanelView.brushChoiceRow(c, r); BrushPanelView.buildBrushOptions(c, r); };
             case IO                     -> IoPanelView::buildIoView;
             case SELECTION              -> SelectionPanelView::buildSelectionView;
-            case SHAPE                  -> ShapePanelView::buildShapeView;
-            case BRUSH                  -> BrushPanelView::buildBrushView;
+            case SHAPE                  -> (c, m, r) -> ShapePanelView.buildShapeOptions(c, r);
             case NBT_EDITOR, PROPERTIES, BLOCK_STATE_INSPECTOR -> NbtPanelView::buildNbtView;
             case HISTORY                -> HistoryClipboardPanelView::buildHistoryView;
             case CLIPBOARD              -> HistoryClipboardPanelView::buildClipboardView;
@@ -37,7 +36,7 @@ public class PanelViews {
             case CREATIVE, INVENTORY    -> PalettePanelView::buildPaletteView;
             case MONITORING             -> MonitoringPanelView::buildJobsAndSystemView;
             case OBJECT                 -> ShapePanelView::buildObjectView;
-            case GENERATE               -> ShapePanelView::buildGenerateView;
+            case GENERATE               -> (c, m, r) -> FeatureToolView.buildOptions(c, r);
             case SETTINGS               -> (c, m, r) -> { if (m != null) m.modals().openSettingsModal(); };
             case ENTITY_MANAGER         -> EntityManagerPanelView::buildEntityManagerView;
             case GRADIENT_BUILDER       -> PalettePanelView::buildGradientView;
@@ -75,24 +74,12 @@ public class PanelViews {
         AiChatView.build(content, mainScreen, onRebuild);
     }
 
-    public static void buildBrushView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        BrushPanelView.buildBrushView(content, mainScreen, onRebuild);
-    }
-
-    public static void buildShapeView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        ShapePanelView.buildShapeView(content, mainScreen, onRebuild);
-    }
-
     public static void buildOperationsView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         OperationsPanelView.buildOperationsView(content, mainScreen, onRebuild);
     }
 
     public static void buildSelectionView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         SelectionPanelView.buildSelectionView(content, mainScreen, onRebuild);
-    }
-
-    public static void buildTerrainView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        TerrainPanelView.buildTerrainView(content, mainScreen, onRebuild);
     }
 
     public static void buildIoView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {

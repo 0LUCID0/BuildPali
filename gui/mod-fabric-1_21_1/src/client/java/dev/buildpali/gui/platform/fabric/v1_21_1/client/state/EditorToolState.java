@@ -168,6 +168,17 @@ public class EditorToolState extends EditorToolInteractionState {
         this.activeTool = "feature_place";
     }
 
+    /** The structure tool, placing one {@code id} where the viewport is clicked. */
+    public void activateStructurePlaceTool(String id) {
+        this.structureId = id;
+        this.activeTool = "structure_place";
+    }
+
+    /** The text tool: the text (textTool*) goes on the block clicked. */
+    public void activateTextPlaceTool() {
+        this.activeTool = "text_place";
+    }
+
     public void deactivateTreePlantTool() {
         this.treePlantToolActive = false;
         if ("tree_plant".equals(this.activeTool)) this.activeTool = "";
