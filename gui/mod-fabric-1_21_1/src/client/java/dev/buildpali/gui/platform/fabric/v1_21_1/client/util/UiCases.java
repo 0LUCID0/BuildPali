@@ -445,6 +445,28 @@ final class UiCases {
         return MC.currentScreen instanceof BuildPaliOwoMainScreen scr ? allText(scr.getLeftDockContainer()) : "no editor";
     }
 
+    /** ui.brush_picker: its step, ticks in the step, what it saw. */
+    static int bpStep, bpTicks;
+    static String bpSeen = "";
+
+    /** The first component of {@code type} under the open screen's root. */
+    static <T> T firstOf(Class<T> type) {
+        var root = uiRoot();
+        java.util.ArrayDeque<io.wispforest.owo.ui.core.Component> todo = new java.util.ArrayDeque<>();
+        if (root != null) todo.add(root);
+        while (!todo.isEmpty()) {
+            var c = todo.poll();
+            if (type.isInstance(c)) return type.cast(c);
+            if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) todo.addAll(pc.children());
+        }
+        return null;
+    }
+
+    static boolean pickerOpen() {
+        return MC.currentScreen instanceof BuildPaliOwoMainScreen && findById(io.wispforest.owo.ui.core.Component.class, "picker.sphere") != null
+            || findById(io.wispforest.owo.ui.core.Component.class, "picker.erosion") != null;
+    }
+
     static void add(List<Case> CASES) {
         // 마스크 패널 — "설정" 버튼이 /bp edit mask 를 채팅 글로 보내 아무 일도 없었다(경로도 없었다).
         //     그리고 plain mask 는 생성기만 따른다: 패널은 모든 편집에 걸리는 전역 마스크(gmask)여야 한다.
@@ -1291,6 +1313,84 @@ final class UiCases {
                 String tail = at >= 0 ? rot.substring(at, Math.min(rot.length(), at + 160)) : "";
                 return (ok ? "PASS cube, box select and the rotate gizmo each showed only their options; rotate: "
                     : "FAIL" + qtMissing + bad + "; rotate: ") + tail;
+            }, 0));
+
+
+        // 브러시 고르기 모달 — 빠른 도구의 "구 ▾"를 누르면 37종 브러시 모달이 열리고(스크린샷), "침"을 치면 침식만 남고
+        //     (스크린샷), 그 칸을 누르면 모달이 닫히며 침식이 켜진 브러시가 되고, 도크의 버튼과 최근 칩에 반영된다.
+        CASES.add(new Case("ui.brush_picker", 210,
+            () -> {
+                bpStep = 0;
+                bpTicks = 0;
+                bpSeen = "";
+            },
+            () -> {
+                EditorState.get().deactivateActiveTool();
+                EditorState.get().builderTool = "";
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
+                pressQuickTool("box");   // anything but a brush first, then the sphere brush
+                var sph = findById(io.wispforest.owo.ui.core.Component.class, "quick.brush.sphere") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                if (sph == null) bpSeen += " no sphere button";
+                else sph.onPress();
+            },
+            () -> { },
+            () -> {
+                bpTicks++;
+                switch (bpStep) {
+                    case 0 -> {   // the dock rebuilt with "Sphere v": open the picker
+                        if (bpTicks < 8) return false;
+                        var open = findById(io.wispforest.owo.ui.core.Component.class, "brush.picker_open") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                        if (open == null) {
+                            bpSeen += " no picker button in the dock";
+                            return true;
+                        }
+                        open.onPress();
+                    }
+                    case 1 -> {
+                        if (bpTicks < 10) return false;
+                        bpSeen += pickerOpen() ? " opened" : " did not open";
+                        screenshot("editor-test-brush-picker.png");
+                    }
+                    case 2 -> {   // type: the grid narrows
+                        if (bpTicks < 3) return false;
+                        var box = firstOf(io.wispforest.owo.ui.component.TextBoxComponent.class);
+                        if (box != null) box.setText(Text.translatable("gui.panel.brush.mode.erosion").getString().substring(0, 1));
+                    }
+                    case 3 -> {
+                        if (bpTicks < 8) return false;
+                        boolean ero = findById(io.wispforest.owo.ui.core.Component.class, "picker.erosion") != null;
+                        boolean sph = findById(io.wispforest.owo.ui.core.Component.class, "picker.sphere") != null;
+                        bpSeen += " search: erosion " + (ero ? "shown" : "gone") + ", sphere " + (sph ? "shown" : "gone");
+                        screenshot("editor-test-brush-picker-search.png");
+                    }
+                    case 4 -> {   // pick it
+                        if (bpTicks < 2) return false;
+                        var cell = findById(io.wispforest.owo.ui.core.Component.class, "picker.erosion");
+                        if (cell != null) cell.onMouseDown(5, 5, 0);
+                    }
+                    case 5 -> {
+                        if (bpTicks < 10) return false;
+                        return true;
+                    }
+                    default -> { return true; }
+                }
+                bpStep++;
+                bpTicks = 0;
+                return false;
+            },
+            () -> {
+                EditorState st = EditorState.get();
+                boolean closed = !pickerOpen();
+                boolean armed = "left_brush".equals(st.activeTool) && "erosion".equals(st.brushType);
+                String dock = leftDockText();
+                String ero = Text.translatable("gui.panel.brush.mode.erosion").getString();
+                boolean button = dock.contains(ero + " \u25BE");
+                boolean recent = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPickerModal.recent("brush").contains("erosion");
+                st.deactivateActiveTool();
+                st.brushType = "sphere";
+                boolean ok = bpSeen.startsWith(" opened search: erosion shown, sphere gone") && closed && armed && button && recent;
+                return (ok ? "PASS the picker opened from the dock, the search left erosion, picking it closed the picker and armed erosion;"
+                    : "FAIL") + bpSeen + "; closed " + closed + ", armed " + armed + ", dock button " + button + ", recent " + recent;
             }, 0));
 
         CASES.add(new Case("ui.modals_follow_resize", 207,

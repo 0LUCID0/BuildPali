@@ -157,9 +157,40 @@ public final class DialogModalCoordinator {
         return keybindCheatSheetOverlay;
     }
 
+    // ── PickerModal ──
+    private BuildPaliPickerModal pickerModal;
+    private FlowLayout pickerOverlay;
+
+    public void openPickerModal(FlowLayout rootComponent, String key, net.minecraft.text.Text title,
+                                java.util.List<BuildPaliPickerModal.Group> groups, java.util.List<BuildPaliPickerModal.Entry> entries,
+                                String current, java.util.function.Consumer<String> onPick, Runnable onBeforeOpen) {
+        if (rootComponent == null) return;
+        if (onBeforeOpen != null) onBeforeOpen.run();
+        closePickerModal();
+        pickerModal = new BuildPaliPickerModal(key, title, groups, entries, current, onPick, this::closePickerModal);
+        pickerOverlay = pickerModal.buildModal();
+        rootComponent.child(pickerOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closePickerModal() {
+        pickerModal = null;
+        BuildPaliModalCoordinator.cleanupModalOverlay(pickerOverlay);
+        pickerOverlay = null;
+    }
+
+    public boolean isPickerModalOpen() {
+        return pickerModal != null;
+    }
+
+    public FlowLayout getPickerOverlay() {
+        return pickerOverlay;
+    }
+
     // ── Aggregate Helpers ──
     public FlowLayout getActiveOverlay() {
         if (decisionModalOverlay != null) return decisionModalOverlay;
+        if (pickerOverlay != null) return pickerOverlay;
         if (keybindCheatSheetOverlay != null) return keybindCheatSheetOverlay;
         if (schematicBrowserOverlay != null) return schematicBrowserOverlay;
         if (patternModalOverlay != null) return patternModalOverlay;
@@ -168,12 +199,17 @@ public final class DialogModalCoordinator {
 
     public boolean isAnyOpen() {
         return isDecisionModalOpen()
+                || isPickerModalOpen()
                 || isKeybindCheatSheetModalOpen()
                 || isSchematicBrowserModalOpen()
                 || isPatternModalOpen();
     }
 
     public boolean closeTransient() {
+        if (pickerOverlay != null && pickerOverlay.parent() != null) {
+            closePickerModal();
+            return true;
+        }
         if (decisionModalOverlay != null && decisionModalOverlay.parent() != null) {
             closeDecisionModal();
             return true;

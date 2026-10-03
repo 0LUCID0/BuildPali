@@ -94,6 +94,13 @@ public class MainScreenModalDelegate {
         modalCoordinator.dialogs().closeSchematicBrowserModal();
     }
 
+    /** A long list to pick one thing from (a brush, a shape, a biome...): {@link BuildPaliPickerModal}. */
+    public void openPicker(String key, net.minecraft.text.Text title, java.util.List<BuildPaliPickerModal.Group> groups,
+                           java.util.List<BuildPaliPickerModal.Entry> entries, String current, java.util.function.Consumer<String> onPick) {
+        openModal(root -> modalCoordinator.dialogs().openPickerModal(root, key, title, groups, entries, current, onPick,
+            modalCoordinator::closeCommandPaletteModal));
+    }
+
     public void openKeybindCheatSheetModal() {
         openModal(root -> modalCoordinator.openKeybindCheatSheetModal(mainScreen, root));
     }

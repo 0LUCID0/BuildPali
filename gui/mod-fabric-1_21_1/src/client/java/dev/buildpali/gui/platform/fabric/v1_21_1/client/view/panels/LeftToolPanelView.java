@@ -53,6 +53,7 @@ public class LeftToolPanelView {
                 BrushPanelView.pathSection(content, onRebuild);
             } else if ("left_brush".equals(st.activeTool)) {
                 // a brush picked here: only that brush's options (the brush list is the studio's)
+                BrushPanelView.brushChoiceRow(content, onRebuild);
                 BrushPanelView.buildBrushOptions(content, onRebuild);
             } else if ("shape".equals(st.activeTool)) {
                 ShapePanelView.buildShapeOptions(content);
@@ -60,7 +61,10 @@ public class LeftToolPanelView {
                 SelectionPanelView.buildSelectionToolOptions(content, onRebuild);
             } else {
                 switch (menu) {
-                    case BRUSH_SCULPT -> BrushPanelView.buildBrushOptions(content, onRebuild);
+                    case BRUSH_SCULPT -> {
+                        BrushPanelView.brushChoiceRow(content, onRebuild);
+                        BrushPanelView.buildBrushOptions(content, onRebuild);
+                    }
                     case SHAPE_STAMP -> ShapePanelView.buildShapeOptions(content);
                     case MATERIAL_PAINT -> SelectionPanelView.buildPatternView(content, mainScreen, onRebuild);
                     case GENERATE -> ShapePanelView.buildGenerateView(content, mainScreen, onRebuild);

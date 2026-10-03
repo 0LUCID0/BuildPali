@@ -5,11 +5,20 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRende
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.component.Components;
+import io.wispforest.owo.ui.container.Containers;
+import io.wispforest.owo.ui.core.Sizing;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPickerModal;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.text.Text;
 
 import java.util.Set;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 public class BrushPanelView {
 
@@ -18,6 +27,73 @@ public class BrushPanelView {
         "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
         "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate", "deform", "heightmap", "structure", "recursive", "surface", "catenary", "surfacespline", "sweep", "image", "shatter"
     );
+
+    /** The brushes by what they do, each with the item that stands for it in the picker. */
+    private static final String[][][] BRUSH_GROUPS = {
+        { { "form" }, { "sphere", "stone" }, { "cyl", "stone_brick_wall" }, { "pattern", "white_glazed_terracotta" },
+            { "fill", "dirt" }, { "fluid", "water_bucket" }, { "layer", "snow" }, { "recursive", "chain" }, { "script", "command_block" } },
+        { { "sculpt" }, { "smooth", "smooth_stone" }, { "raise", "piston" }, { "lower", "hopper" }, { "flatten", "smooth_stone_slab" },
+            { "erosion", "gravel" }, { "dilate", "slime_ball" }, { "melt", "magma_block" }, { "roughen", "cobblestone" },
+            { "blend", "mossy_cobblestone" }, { "weld", "anvil" }, { "deform", "clay_ball" }, { "gravity", "sand" },
+            { "snowsmooth", "snowball" }, { "shatter", "amethyst_shard" } },
+        { { "terrain" }, { "noise", "rooted_dirt" }, { "heightmap", "map" }, { "image", "painting" }, { "surface", "grass_block" },
+            { "snow", "snow_block" } },
+        { { "paint" }, { "paint", "brush" }, { "replace", "shears" }, { "draw", "feather" } },
+        { { "scatter" }, { "scatter", "wheat_seeds" }, { "splatter", "ink_sac" }, { "feature", "oak_sapling" },
+            { "structure", "structure_block" } },
+        { { "line" }, { "catenary", "lead" }, { "surfacespline", "rail" }, { "sweep", "string" } },
+    };
+
+    private static net.minecraft.item.ItemStack itemIcon(String id) {
+        return new net.minecraft.item.ItemStack(net.minecraft.registry.Registries.ITEM.get(net.minecraft.util.Identifier.ofVanilla(id)));
+    }
+
+    public static Text brushName(String type) {
+        return Text.translatable("gui.panel.brush.mode." + (type == null || type.isBlank() ? "sphere" : type));
+    }
+
+    /** Opens the brush picker; a pick becomes the brush and arms it. */
+    public static void openBrushPicker(Runnable onRebuild) {
+        if (!(net.minecraft.client.MinecraftClient.getInstance().currentScreen instanceof BuildPaliOwoMainScreen scr)) return;
+        List<BuildPaliPickerModal.Group> groups = new ArrayList<>();
+        List<BuildPaliPickerModal.Entry> entries = new ArrayList<>();
+        for (String[][] g : BRUSH_GROUPS) {
+            groups.add(new BuildPaliPickerModal.Group(g[0][0], Text.translatable("gui.picker.brush.group." + g[0][0])));
+            for (int i = 1; i < g.length; i++) entries.add(new BuildPaliPickerModal.Entry(g[i][0], brushName(g[i][0]), g[0][0], itemIcon(g[i][1])));
+        }
+        scr.modals().openPicker("brush", Text.translatable("gui.picker.brush.title"), groups, entries, EditorState.get().brushType,
+            id -> pickBrush(id, onRebuild));
+    }
+
+    /** {@code type} becomes the brush, armed; it goes first in the recent ones. */
+    public static void pickBrush(String type, Runnable onRebuild) {
+        EditorState st = EditorState.get();
+        st.brushType = type;
+        if ("catenary".equals(type) && st.brushAmount < 100) st.brushAmount = 120;
+        BuildPaliPickerModal.remember("brush", type);
+        armBrushPaint(st);
+        GhostPreviewRenderer.invalidateCache();
+        if (onRebuild != null) onRebuild.run();
+    }
+
+    /** The brush in use as a button that opens the picker ("Sphere v"), then the last few picked as chips. */
+    public static void brushChoiceRow(FlowLayout content, Runnable onRebuild) {
+        EditorState st = EditorState.get();
+        FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        row.gap(3);
+        var pick = Components.button(Text.literal(brushName(st.brushType).getString() + " \u25BE"), b -> openBrushPicker(onRebuild));
+        w(pick).id("brush.picker_open");
+        size(pick, Sizing.content(4), Sizing.fixed(18));
+        tooltip(pick, Text.translatable("gui.picker.brush.open_tip"));
+        row.child(w(pick));
+        for (String id : BuildPaliPickerModal.recent("brush")) {
+            if (id.equals(st.brushType)) continue;
+            var chip = Components.button(brushName(id), b -> pickBrush(id, onRebuild));
+            size(chip, Sizing.content(3), Sizing.fixed(18));
+            row.child(w(chip));
+        }
+        content.child(row);
+    }
 
     /** 현재 브러시 파라미터를 서버에 바인딩 (C2S configure 패킷). */
     public static void reconfigureBrush(EditorState st) {
