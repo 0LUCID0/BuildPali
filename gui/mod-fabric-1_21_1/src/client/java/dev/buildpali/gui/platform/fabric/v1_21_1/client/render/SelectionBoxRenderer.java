@@ -47,9 +47,6 @@ public final class SelectionBoxRenderer {
 
         Vec3d camPos = context.camera().getPos();
 
-        if (f.ghostPreview && GhostPreviewRenderer.active(f)) {
-            GhostPreviewRenderer.render(matrices, consumers, camPos);
-        }
 
         matrices.push();
         matrices.translate(-camPos.x, -camPos.y, -camPos.z);

@@ -46,4 +46,8 @@ public final class PreviewPalette {
     public static final float A_BBOX    = 0.30f;
     /** Center / target marker. */
     public static final float A_CENTER  = 0.55f;
+    /** Ghost blocks drawn in their material: the shape, brush and paste ghosts. */
+    public static final float A_BLOCK   = 0.35f;
+    /** Ghost blocks of a move/clone being dragged (a little more solid: the selection itself, moving). */
+    public static final float A_BLOCK_DRAG = 0.45f;
 }

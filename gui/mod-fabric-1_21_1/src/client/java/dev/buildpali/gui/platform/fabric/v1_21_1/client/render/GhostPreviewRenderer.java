@@ -5,14 +5,8 @@ import dev.buildpali.core.logic.shape.EditorShapes;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.StrokeSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.WorldRenderer;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,13 +21,9 @@ import java.util.List;
  * What's drawn is the shape's surface (the cells with a side open to the outside); where comes from
  * {@link StrokeSurface#previewHit()}, the same aim a stroke's dabs take.
  * <p>
- * This draws the outline of each surface cell; {@link GhostBlockRenderer} draws them in the material, from the same
- * {@link #surface()}.
+ * {@link GhostBlockRenderer} draws them (in the material, or as outlines), the bounding box comes from {@link #bounds()}.
  */
 public final class GhostPreviewRenderer {
-
-    /** Past this many surface cells the outlines aren't drawn (the bounding box still is). */
-    public static final int MAX_OUTLINED = 6000;
 
     private static BlockPos[] surface = new BlockPos[0];
     private static LongOpenHashSet full = new LongOpenHashSet();
@@ -129,23 +119,5 @@ public final class GhostPreviewRenderer {
         surface = outer.toArray(new BlockPos[0]);
         min = cells.isEmpty() ? BlockPos.ORIGIN : new BlockPos(x0, y0, z0);
         max = cells.isEmpty() ? BlockPos.ORIGIN : new BlockPos(x1, y1, z1);
-    }
-
-    /** The outline of each surface cell at the cursor (called from {@link SelectionBoxRenderer}). */
-    public static void render(MatrixStack matrices, VertexConsumerProvider consumers, Vec3d camPos) {
-        EditorState f = EditorState.get();
-        if (!active(f)) return;
-        BlockPos center = center();
-        BlockPos[] cells = surface();
-        if (center == null || cells.length == 0 || cells.length > MAX_OUTLINED) return;
-        matrices.push();
-        matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-        VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-        for (BlockPos offset : cells) {
-            double x = center.getX() + offset.getX(), y = center.getY() + offset.getY(), z = center.getZ() + offset.getZ();
-            WorldRenderer.drawBox(matrices, lines, x, y, z, x + 1, y + 1, z + 1,
-                PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_GHOST);
-        }
-        matrices.pop();
     }
 }

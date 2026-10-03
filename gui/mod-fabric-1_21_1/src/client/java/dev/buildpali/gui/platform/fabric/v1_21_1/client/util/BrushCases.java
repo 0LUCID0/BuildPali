@@ -88,6 +88,8 @@ final class BrushCases {
     /** ghost.matches_placed with -PeditorTestFlag=ghostShots: the screenshot step (0 = not started). */
     static int ghostShot = 0;
     static boolean ghostShotCam;
+    /** The ghost bench's line (the render thread's time a frame for each load), or "". */
+    static String ghostBench = "";
 
     /**
      * -PeditorTestFlag=ghostShots: before the case places anything, a stone floor (outside history, taken away after),
@@ -112,6 +114,7 @@ final class BrushCases {
             ghostLastNanos = now;
             return false;
         }
+        if (ghostShot >= 10) return ghostBenchStep(now, r, st);
         if (now - ghostLastNanos < 700_000_000L) return false;
         int k = ghostShot - 1;
         if (k > 0 && k <= shots.length) screenshot("editor-test-ghost-" + shots[k - 1][0] + ".png");   // the one set up last step
@@ -139,6 +142,12 @@ final class BrushCases {
             ghostLastNanos = now;
             return false;
         }
+        if (ghostShot == shots.length + 1) {   // the screenshots taken: the bench next
+            ghostShot = 10;
+            ghostBench = "";
+            ghostLastNanos = now;
+            return false;
+        }
         // done: the tools, the ray, the floor and the camera as they were
         st.shapePreviewActive = false;
         st.deactivateActiveTool();
@@ -153,6 +162,53 @@ final class BrushCases {
         ghostShot = 99;
         ghostLastNanos = now;
         return true;
+    }
+
+    /**
+     * The ghost bench, after the screenshots: each load set up, 0.5 s to settle, 2 s measured (GhostStats: the
+     * render thread's time a frame drawing ghosts) - a paste ghost of 4096 mixed blocks, a radius-12 and a
+     * radius-16 sphere shape.
+     */
+    static boolean ghostBenchStep(long now, BlockPos r, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState st) {
+        int phase = (ghostShot - 10) / 3, sub = (ghostShot - 10) % 3;   // sub 0 set up, 1 settled (reset), 2 measured
+        long wait = sub == 2 ? 2_000_000_000L : 500_000_000L;
+        if (sub != 0 && now - ghostLastNanos < wait) return false;
+        String[] names = {"paste 4096", "sphere r12", "sphere r16"};
+        if (sub == 1) {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostStats.reset();
+        } else if (sub == 2) {
+            ghostBench += String.format(java.util.Locale.ROOT, " %s: %.0f us a frame (%d frames);", names[phase],
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostStats.texturedMicros(),
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostStats.frames());
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.clear();
+            st.clearClipboard();
+            st.shapePreviewActive = false;
+            st.deactivateActiveTool();
+            if (phase == names.length - 1) {
+                LOGGER.info("[EditorTest]   ghost bench:{}", ghostBench);
+                ghostShot = 5;   // on to the clean-up (past the last screenshot)
+                ghostLastNanos = now;
+                return false;
+            }
+        } else if (phase == 0) {   // a 16 x 16 x 16 clipboard of four kinds of block (one with a facing)
+            java.util.Map<BlockPos, Integer> blocks = new java.util.HashMap<>();
+            net.minecraft.block.BlockState[] kinds = {net.minecraft.block.Blocks.STONE.getDefaultState(),
+                net.minecraft.block.Blocks.OAK_PLANKS.getDefaultState(), net.minecraft.block.Blocks.GLASS.getDefaultState(),
+                net.minecraft.block.Blocks.OAK_STAIRS.getDefaultState()};
+            for (int x = 0; x < 16; x++) for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++)
+                blocks.put(new BlockPos(x, y, z), net.minecraft.block.Block.getRawIdFromState(kinds[(x + y + z) % 4]));
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.setBlocks(blocks, true);
+        } else {
+            st.activeTool = "shape";
+            st.shapePreviewActive = true;
+            st.shapePreviewType = "sphere";
+            st.shapePreviewMaterial = "stone";
+            st.shapePreviewRadius = phase == 1 ? 12 : 16;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer.invalidateCache();
+        }
+        ghostShot++;
+        ghostLastNanos = now;
+        return false;
     }
 
     /** When dabs() sent its last dab (System.nanoTime). */
@@ -1183,9 +1239,10 @@ final class BrushCases {
                     else wrong.append(' ').append(g[0]).append(": ghost ").append(ghost.size()).append(" placed ").append(placed.size())
                         .append(" (ghost-only ").append(missing).append(", placed-only ").append(extra).append(')');
                 }
-                return wrong.isEmpty()
+                return (wrong.isEmpty()
                     ? "PASS each ghost showed exactly the cells placed: sphere, cylinder (height 4), dome, cone, hollow sphere, sphere brush"
-                    : "FAIL " + shapes + "/" + GHOST_SHAPES.length + " matched;" + wrong;
+                    : "FAIL " + shapes + "/" + GHOST_SHAPES.length + " matched;" + wrong)
+                    + (ghostBench.isEmpty() ? "" : " | bench:" + ghostBench);
             }, 6));
 
     }

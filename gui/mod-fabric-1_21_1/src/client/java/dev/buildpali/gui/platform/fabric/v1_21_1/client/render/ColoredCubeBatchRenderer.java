@@ -20,51 +20,6 @@ public final class ColoredCubeBatchRenderer {
 
     private ColoredCubeBatchRenderer() {}
 
-    public static void renderColoredCubes(
-            MatrixStack matrices,
-            Vec3d camPos,
-            BlockPos center,
-            BlockPos[] positions,
-            String materialId
-    ) {
-        int colorInt = BlockColorHelper.getColor(materialId);
-        float r = ((colorInt >> 16) & 0xFF) / 255f;
-        float g = ((colorInt >>  8) & 0xFF) / 255f;
-        float b = (colorInt         & 0xFF) / 255f;
-        float a = 0.28f;
-
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.depthMask(false);
-
-        try {
-            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        } catch (Exception e) {
-            RenderSystem.disableBlend();
-            return;
-        }
-
-        matrices.push();
-        matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-        Matrix4f matrix = matrices.peek().getPositionMatrix();
-
-        try {
-            Tessellator tessellator = Tessellator.getInstance();
-            BufferBuilder builder = tessellator.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-
-            int cx = center.getX(), cy = center.getY(), cz = center.getZ();
-            for (BlockPos offset : positions) {
-                renderCube(builder, matrix, cx + offset.getX(), cy + offset.getY(), cz + offset.getZ(), r, g, b, a);
-            }
-
-            BuiltBuffer built = builder.end();
-            BufferRenderer.drawWithGlobalProgram(built);
-        } catch (Exception ignored) {}
-
-        matrices.pop();
-        RenderSystem.depthMask(true);
-        RenderSystem.disableBlend();
-    }
 
     public static void renderCube(
             BufferBuilder bb, Matrix4f m,

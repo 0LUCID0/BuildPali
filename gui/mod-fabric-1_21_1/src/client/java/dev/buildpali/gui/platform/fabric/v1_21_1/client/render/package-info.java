@@ -26,12 +26,12 @@
  *       <li><strong>Key Methods:</strong> <code>register()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link GhostBlockRenderer}</strong> - : 반투명 고스트 블록 렌더러.  두 단계 렌더링     실제 MC 블록 텍스처 + AlphaOverrideVertexConsumer (가능한 경우)   폴백: 색상 큐브 (항상 작동)
+ *   <li><strong>{@link GhostBlockRenderer}</strong> - every block ghost (shape and brush, paste, move/clone drag, selection point, tree), the block ones as GhostMesh GPU buffers built when they change and only drawn each frame.
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>register()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link GhostPreviewRenderer}</strong> - 도형 고스트 프리뷰 렌더러.  구현 방식   Axiom의 진짜 반투명 블록 렌더링 대신, 도형 표면 블록 위치마다 와이어프레임 박스를 그려 동일한 시각 효과를 낸다. 캐싱으로 매 프레임 재계산 없이 설정 변경 시에만 재계산.   지원 도형     sphere — 구 (반지름 기반)...
+ *   <li><strong>{@link GhostPreviewRenderer}</strong> - the shape tool\'s and the sphere brushes\' ghost cells, from the code that places them (EditorShapes, the sphere brush rule); drawn by GhostBlockRenderer.
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>invalidateCache()</code>, <code>surface()</code>, <code>cells()</code>, <code>center()</code></li>
  *     </ul>
