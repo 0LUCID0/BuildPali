@@ -498,6 +498,10 @@ final class UiCases {
     /** palette.pick_block: ticks since it opened the palette. */
     static int palStep;
 
+    /** ui.material_typed: step, ticks, what it saw. */
+    static int mtStep, mtTicks;
+    static String mtSeen = "";
+
     static void add(List<Case> CASES) {
         // 마스크 패널 — "설정" 버튼이 /bp edit mask 를 채팅 글로 보내 아무 일도 없었다(경로도 없었다).
         //     그리고 plain mask 는 생성기만 따른다: 패널은 모든 편집에 걸리는 전역 마스크(gmask)여야 한다.
@@ -1742,6 +1746,79 @@ final class UiCases {
                     && pbSeen.endsWith(" brush bar true");
                 return (ok ? "PASS a tenth of the bar dragged made 60/40, whole numbers 3:2, applied to every tool; the brush shows the bar: "
                     : "FAIL ") + pbSeen;
+            }, 0));
+
+
+        // 재질 막대는 글자 칸이기도 하다 — 브러시의 재질 막대를 누르면 글자 칸이 되고, 없는 블록을 치고 Enter 하면 그대로
+        //     남아 알려 주며 재질은 안 바뀐다. "70%gold_block,30%stone" 을 치고 Enter 하면 그 재질이 모든 도구에 들어가고
+        //     막대로 돌아온다.
+        CASES.add(new Case("ui.material_typed", 210,
+            () -> {
+                mtStep = 0;
+                mtTicks = 0;
+                mtSeen = "";
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set("stone");
+            },
+            () -> {
+                EditorState.get().deactivateActiveTool();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
+                pressQuickTool("box");
+                var sph = findById(io.wispforest.owo.ui.core.Component.class, "quick.brush.sphere") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                if (sph != null) sph.onPress();
+            },
+            () -> { },
+            () -> {
+                mtTicks++;
+                var mat = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.class;
+                switch (mtStep) {
+                    case 0 -> {   // the bar, clicked
+                        if (mtTicks < 8) return false;
+                        var bar = findById(io.wispforest.owo.ui.core.Component.class, "material.bar");
+                        if (bar == null) {
+                            mtSeen += " no bar";
+                            return true;
+                        }
+                        bar.onMouseDown(5, 5, 0);
+                    }
+                    case 1 -> {   // a block that isn't one
+                        if (mtTicks < 4) return false;
+                        var in = findById(io.wispforest.owo.ui.core.Component.class, "material.input");
+                        if (!(in instanceof io.wispforest.owo.ui.component.TextBoxComponent t)) {
+                            mtSeen += " no input";
+                            return true;
+                        }
+                        mtSeen += "input;";
+                        t.setText("70%gold_blok");
+                        in.onKeyPress(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0);
+                    }
+                    case 2 -> {
+                        if (mtTicks < 4) return false;
+                        var in = findById(io.wispforest.owo.ui.core.Component.class, "material.input");
+                        mtSeen += " typo kept " + (in != null) + " material " + dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get() + ";";
+                        if (in instanceof io.wispforest.owo.ui.component.TextBoxComponent t) {
+                            t.setText("70%gold_block,30%stone");
+                            in.onKeyPress(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0);
+                        }
+                    }
+                    case 3 -> {
+                        if (mtTicks < 6) return false;
+                        EditorState st = EditorState.get();
+                        mtSeen += " typed: material " + dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get()
+                            + " brush " + st.brushBlock + " bar back " + (findById(io.wispforest.owo.ui.core.Component.class, "material.bar") != null);
+                        return true;
+                    }
+                    default -> { return true; }
+                }
+                mtStep++;
+                mtTicks = 0;
+                return false;
+            },
+            () -> {
+                EditorState.get().deactivateActiveTool();
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set("stone");
+                boolean ok = mtSeen.equals("input; typo kept true material stone; typed: material 70%gold_block,30%stone brush 70%gold_block,30%stone bar back true");
+                return (ok ? "PASS the bar became a text box; a typo stayed there and changed nothing; the typed pattern went to every tool: "
+                    : "FAIL ") + mtSeen;
             }, 0));
 
         CASES.add(new Case("ui.modals_follow_resize", 207,
