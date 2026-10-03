@@ -74,7 +74,13 @@ final class EditorOpActionDispatcher {
         if (node != null && !PermissionService.hasPermission(player.getCommandSource(), node, 2)) return;
 
         if ("rotate_sel".equals(action)) {   // about the axis in brushType ("x", "y", "z"; none: y)
-            ClipboardEngine.rotateSelectionInPlace(player, p.amount(), p.brushType());
+            // the angle: the block slot's number when it has one (any angle, "22.5"), else the whole degrees in amount
+            double degrees = p.amount();
+            try {
+                if (p.block() != null && !p.block().isBlank()) degrees = Double.parseDouble(p.block().trim());
+            } catch (NumberFormatException ignored) {
+            }
+            if (Double.isFinite(degrees)) ClipboardEngine.rotateSelectionInPlace(player, degrees, p.brushType());
             return;
         }
         if ("extrude_sel".equals(action)) {

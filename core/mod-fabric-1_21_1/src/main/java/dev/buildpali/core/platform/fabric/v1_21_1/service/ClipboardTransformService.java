@@ -94,6 +94,15 @@ public final class ClipboardTransformService {
 
     /** The clipboard rotated by {@code degrees} about {@code rotAxis}, or flipped across {@code flipAxis} (not null). */
     public static int transform(ServerPlayerEntity player, int degrees, String flipAxis, ClipboardTransform.RotationAxis rotAxis) {
+        return transform(player, (double) degrees, flipAxis, rotAxis);
+    }
+
+    /**
+     * {@link #transform(ServerPlayerEntity, int, String, ClipboardTransform.RotationAxis)} by any angle: whole quarter
+     * turns exactly, any other angle resampled ({@link ClipboardTransform#rotateFree}: each turned cell takes its
+     * nearest source cell, a block entity's contents with it).
+     */
+    public static int transform(ServerPlayerEntity player, double degrees, String flipAxis, ClipboardTransform.RotationAxis rotAxis) {
         if (player == null) return ClipboardEngine.ERR_NO_SELECTION;
         Clipboard current = BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
         if (current == null || current.getBlockCount() == 0) return ClipboardEngine.ERR_NO_SELECTION;
@@ -104,9 +113,12 @@ public final class ClipboardTransformService {
 
             ClipboardTransform.ClipboardData result;
             ClipboardTransform.FlipAxis axis = flipAxis != null ? parseFlipAxis(flipAxis) : null;
-            ClipboardTransform.Rotation rotation = ClipboardTransform.Rotation.fromDegrees(degrees);
+            boolean free = axis == null && !ClipboardTransform.isQuarterTurn(degrees);
+            ClipboardTransform.Rotation rotation = ClipboardTransform.Rotation.fromDegrees((int) Math.rint(degrees));
             if (axis != null) {
                 result = ClipboardTransform.flip(source, axis, MinecraftStateTransformer.INSTANCE);
+            } else if (free) {
+                result = ClipboardTransform.rotateFree(source, rotAxis, degrees, MinecraftStateTransformer.INSTANCE);
             } else {
                 result = ClipboardTransform.rotate(source, rotAxis, rotation, MinecraftStateTransformer.INSTANCE);
             }
@@ -114,12 +126,17 @@ public final class ClipboardTransformService {
             BlockPos3i min = current.getBounds().getMin();
             int w = source.getWidth(), h = source.getHeight(), l = source.getLength();
             Map<BlockPos3i, NbtCompound> dataAt = new HashMap<>();
+            Map<BlockPos3i, NbtCompound> dataFrom = new HashMap<>();   // free turns: by source cell, looked up per turned cell
             current.streamBlocks().forEach(e -> {
                 NbtCompound nbt = FabricBlockStates.blockEntityNbt(e.block());
                 if (nbt == null) return;
                 int x = e.position().getX() - min.getX();
                 int y = e.position().getY() - min.getY();
                 int z = e.position().getZ() - min.getZ();
+                if (free) {
+                    dataFrom.put(BlockPos3i.of(x, y, z), nbt);
+                    return;
+                }
                 int[] d = axis != null
                     ? ClipboardTransform.flippedPosition(x, y, z, w, h, l, axis)
                     : ClipboardTransform.rotatedPosition(x, y, z, w, h, l, rotAxis, rotation);
@@ -137,6 +154,11 @@ public final class ClipboardTransformService {
                             ClipboardTransformAdapters.parseBlockState(state);
                         BlockPos3i pos = BlockPos3i.of(x, y, z);
                         NbtCompound nbt = dataAt.get(pos);
+                        if (free && !dataFrom.isEmpty()) {
+                            int[] src = ClipboardTransform.freeSource(x, y, z, new int[]{w, h, l},
+                                new int[]{result.getWidth(), result.getHeight(), result.getLength()}, rotAxis, degrees);
+                            if (src != null) nbt = dataFrom.get(BlockPos3i.of(src[0], src[1], src[2]));
+                        }
                         Block b = nbt != null
                             ? new PlatformBlock(parsed.id, parsed.properties, nbt)
                             : new FabricBlockImpl(parsed.id, parsed.properties);
@@ -157,8 +179,8 @@ public final class ClipboardTransformService {
         return transformSelectionInPlace(player, degrees, null, ClipboardTransform.RotationAxis.Y);
     }
 
-    /** The selection turned in place by {@code degrees} about {@code axis}, about its own centre. */
-    public static int rotateSelectionInPlace(ServerPlayerEntity player, int degrees, ClipboardTransform.RotationAxis axis) {
+    /** The selection turned in place by {@code degrees} (any angle) about {@code axis}, about its own centre. */
+    public static int rotateSelectionInPlace(ServerPlayerEntity player, double degrees, ClipboardTransform.RotationAxis axis) {
         return transformSelectionInPlace(player, degrees, null, axis);
     }
 
@@ -174,7 +196,7 @@ public final class ClipboardTransformService {
      * The selection rotated (about {@code rotAxis}) or flipped in the world, about its own centre: the new box is the
      * turned size, centred where the old one was (floor), and the selection follows it.
      */
-    public static int transformSelectionInPlace(ServerPlayerEntity player, int degrees, String flipAxis,
+    public static int transformSelectionInPlace(ServerPlayerEntity player, double degrees, String flipAxis,
                                                 ClipboardTransform.RotationAxis rotAxis) {
         if (player == null) return ClipboardEngine.ERR_NO_SELECTION;
         String id = player.getUuidAsString();
@@ -200,7 +222,7 @@ public final class ClipboardTransformService {
         // came out a different box than the gizmo's preview showed)
         int srcW = max.getX() - min.getX() + 1, srcH = max.getY() - min.getY() + 1, srcL = max.getZ() - min.getZ() + 1;
         int[] size = flipAxis != null ? new int[]{srcW, srcH, srcL}
-            : ClipboardTransform.rotatedSize(srcW, srcH, srcL, rotAxis, ClipboardTransform.Rotation.fromDegrees(degrees));
+            : ClipboardTransform.freeRotatedSize(srcW, srcH, srcL, rotAxis, degrees);
         int[] ext = {size[0] - 1, size[1] - 1, size[2] - 1};
         BlockPos3i newMin = BlockPos3i.of(
                 min.getX() + Math.floorDiv(srcW - size[0], 2),

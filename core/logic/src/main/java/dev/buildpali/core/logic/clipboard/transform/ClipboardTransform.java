@@ -324,6 +324,105 @@ public final class ClipboardTransform {
         return result;
     }
 
+    // ========================================================================
+    // Rotation by any angle (resampled)
+    // ========================================================================
+
+    /** Whether {@code degrees} is a whole number of quarter turns (those go through the exact rotation). */
+    public static boolean isQuarterTurn(double degrees) {
+        double q = degrees / 90.0;
+        return Math.abs(q - Math.rint(q)) < 1e-9;
+    }
+
+    /** The nearest quarter turn to {@code degrees}: the turn block states take when the cells turn by any angle. */
+    public static Rotation nearestQuarter(double degrees) {
+        return Rotation.fromDegrees((int) (Math.round(degrees / 90.0) * 90));
+    }
+
+    /**
+     * The clipboard's size after turning {@code degrees} about {@code axis}: the turned box's bounds, in whole cells.
+     * A quarter turn is {@link #rotatedSize}.
+     */
+    public static int[] freeRotatedSize(int width, int height, int length, RotationAxis axis, double degrees) {
+        if (isQuarterTurn(degrees)) return rotatedSize(width, height, length, axis, Rotation.fromDegrees((int) Math.rint(degrees)));
+        int[] d = {width, height, length};
+        int a = planeA(axis), b = planeB(axis);
+        double r = Math.toRadians(degrees), c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r));
+        double na = c * d[a] + s * d[b], nb = s * d[a] + c * d[b];
+        int[] out = d.clone();
+        out[a] = Math.max(1, (int) Math.round(na - 1e-6));
+        out[b] = Math.max(1, (int) Math.round(nb - 1e-6));
+        return out;
+    }
+
+    /**
+     * Which cell of the source a cell of the turned clipboard takes: the turned box's cell (x, y, z) turned back about
+     * the centres and rounded to the nearest source cell (nearest neighbour - every turned cell asks once, so nothing
+     * is left a hole), or null if that falls outside the source. A turn is the quarter turns' sense continued: about
+     * Y east towards south, about X up towards south, about Z east towards up.
+     */
+    public static int[] freeSource(int x, int y, int z, int[] sourceSize, int[] turnedSize, RotationAxis axis, double degrees) {
+        int a = planeA(axis), b = planeB(axis);
+        double[] p = {x - (turnedSize[0] - 1) / 2.0, y - (turnedSize[1] - 1) / 2.0, z - (turnedSize[2] - 1) / 2.0};
+        double r = Math.toRadians(degrees), c = Math.cos(r), s = Math.sin(r);
+        double pa = p[a], pb = p[b];
+        double[] q = p.clone();
+        q[a] = pa * c + pb * s;      // the inverse of (a, b) -> (a cos - b sin, a sin + b cos)
+        q[b] = -pa * s + pb * c;
+        int[] src = new int[3];
+        for (int i = 0; i < 3; i++) {
+            src[i] = (int) Math.floor(q[i] + (sourceSize[i] - 1) / 2.0 + 0.5 + 1e-9);
+            if (src[i] < 0 || src[i] >= sourceSize[i]) return null;
+        }
+        return src;
+    }
+
+    /** The plane a turn about {@code axis} happens in: its first coordinate (x for Y and Z, y for X)... */
+    private static int planeA(RotationAxis axis) {
+        return axis == RotationAxis.X ? 1 : 0;
+    }
+
+    /** ...and its second (z for Y and X, y for Z). */
+    private static int planeB(RotationAxis axis) {
+        return axis == RotationAxis.Z ? 1 : 2;
+    }
+
+    /**
+     * Rotates clipboard data by any angle about {@code axis}: each cell of the turned box takes its nearest source
+     * cell ({@link #freeSource}); block states take the nearest quarter turn. A quarter turn is the exact
+     * {@link #rotate(ClipboardData, RotationAxis, Rotation, StateTransformer)}.
+     */
+    public static TransformedClipboard rotateFree(ClipboardData source, RotationAxis axis, double degrees, final StateTransformer states) {
+        if (isQuarterTurn(degrees)) return rotate(source, axis, Rotation.fromDegrees((int) Math.rint(degrees)), states);
+        int[] size = {source.getWidth(), source.getHeight(), source.getLength()};
+        int[] turned = freeRotatedSize(size[0], size[1], size[2], axis, degrees);
+        TransformedClipboard result = new TransformedClipboard(turned[0], turned[1], turned[2]);
+        Rotation stateTurn = nearestQuarter(degrees);
+        Map<String, String> stateCache = new HashMap<>();
+        for (int y = 0; y < turned[1]; y++) {
+            for (int z = 0; z < turned[2]; z++) {
+                for (int x = 0; x < turned[0]; x++) {
+                    int[] src = freeSource(x, y, z, size, turned, axis, degrees);
+                    if (src == null) continue;
+                    String blockState = source.getBlock(src[0], src[1], src[2]);
+                    if (blockState == null || isAir(blockState)) continue;
+                    String t = stateCache.get(blockState);
+                    if (t == null) {
+                        t = stateTurn == Rotation.NONE ? blockState : states.rotate(blockState, axis, stateTurn);
+                        stateCache.put(blockState, t);
+                    }
+                    result.setBlock(x, y, z, t);
+                }
+            }
+        }
+        if (source instanceof TransformedClipboard) {
+            TransformedClipboard tc = (TransformedClipboard) source;
+            result.setOrigin(tc.getOrigin()[0], tc.getOrigin()[1], tc.getOrigin()[2]);
+            result.setSelectionMin(tc.getSelectionMin()[0], tc.getSelectionMin()[1], tc.getSelectionMin()[2]);
+        }
+        return result;
+    }
+
     /**
      * A block state turned about X or Z (Minecraft has rules for turns about Y only): the six-way {@code facing} and
      * {@code axis} turn with the blocks; a half turn also turns top and bottom over ({@code half}, a slab's
