@@ -10,30 +10,20 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 우측 액티비티 바 항목 및 연관 패널 타입 정의.
+ * The right activity bar's groups: what you look at and keep - the inspector, the library, the world and its jobs,
+ * the AI. {@link LeftActivity} holds what you make with; every panel belongs to exactly one group of the two.
  */
 public enum RightActivity {
     INSPECTOR("gui.activity.inspector", GuiIconResources.CUBE, DockablePanel.PanelType.PROPERTIES,
-        DockablePanel.PanelType.PROPERTIES, DockablePanel.PanelType.BLOCK_VIEWPORT_3D,
-        DockablePanel.PanelType.BLOCK_STATE_INSPECTOR, DockablePanel.PanelType.BLOCK_HISTORY,
-        DockablePanel.PanelType.REGION_INFO, DockablePanel.PanelType.NBT_EDITOR),
-    PALETTE("gui.activity.palette", GuiIconResources.PALETTE, DockablePanel.PanelType.INVENTORY,
-        DockablePanel.PanelType.INVENTORY, DockablePanel.PanelType.CREATIVE,
-        DockablePanel.PanelType.PALETTE_MANAGER, DockablePanel.PanelType.COLOR_FILTER,
-        DockablePanel.PanelType.CUSTOM_COLLECTION, DockablePanel.PanelType.PROPERTY_FILTER),
-    STUDIO("gui.activity.studio", GuiIconResources.BRUSH, DockablePanel.PanelType.OPERATIONS,
-        DockablePanel.PanelType.OPERATIONS, DockablePanel.PanelType.BRUSH,
-        DockablePanel.PanelType.SHAPE, DockablePanel.PanelType.SELECTION,
-        DockablePanel.PanelType.GENERATE, DockablePanel.PanelType.GRADIENT_BUILDER,
-        DockablePanel.PanelType.PATTERN, DockablePanel.PanelType.MASK,
-        DockablePanel.PanelType.BIOME, DockablePanel.PanelType.ENTITY_MANAGER,
-        DockablePanel.PanelType.RECIPE_VIEWER),
-    MONITORING("gui.activity.monitoring", GuiIconResources.MONITORING, DockablePanel.PanelType.MONITORING,
-        DockablePanel.PanelType.MONITORING),
-    LIBRARY("gui.activity.library", GuiIconResources.WORLD, DockablePanel.PanelType.IO,
+        DockablePanel.PanelType.PROPERTIES, DockablePanel.PanelType.BLOCK_STATE_INSPECTOR,
+        DockablePanel.PanelType.BLOCK_VIEWPORT_3D, DockablePanel.PanelType.NBT_EDITOR,
+        DockablePanel.PanelType.REGION_INFO, DockablePanel.PanelType.BLOCK_HISTORY,
+        DockablePanel.PanelType.ENTITY_MANAGER),
+    LIBRARY("gui.activity.library", GuiIconResources.icon16("folder"), DockablePanel.PanelType.IO,
         DockablePanel.PanelType.IO, DockablePanel.PanelType.CLIPBOARD,
-        DockablePanel.PanelType.HISTORY, DockablePanel.PanelType.WORLD,
-        DockablePanel.PanelType.OBJECT, DockablePanel.PanelType.TERRAIN),
+        DockablePanel.PanelType.HISTORY, DockablePanel.PanelType.RECIPE_VIEWER),
+    WORLD_JOBS("gui.activity.world_jobs", GuiIconResources.WORLD, DockablePanel.PanelType.WORLD,
+        DockablePanel.PanelType.WORLD, DockablePanel.PanelType.MONITORING),
     AI("gui.activity.ai", GuiIconResources.AI, DockablePanel.PanelType.AI,
         DockablePanel.PanelType.AI);
 

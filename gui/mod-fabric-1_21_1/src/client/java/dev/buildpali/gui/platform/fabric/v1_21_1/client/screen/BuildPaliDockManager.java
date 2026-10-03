@@ -65,9 +65,33 @@ public class BuildPaliDockManager {
         TabManager left = tabStateManager.getTabManager("left");
         TabManager right = tabStateManager.getTabManager("right");
 
-        // left dock
+        // left dock: the quick tools, or a left panel (studio, selection, palette) under its group's dropdown header
         dropFocusIn(leftDockContainer);
         leftDockContainer.clearChildren();
+        DockablePanel.PanelType leftType = mainScreen != null ? mainScreen.getActiveLeftPanelType() : null;
+        if (leftType != null) {
+            Runnable onRebuildLeft = () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer);
+            leftDockContainer.child(BuildPaliPanelDropdownHeader.create(mainScreen, leftType, true,
+                () -> {
+                    if (mainScreen != null) mainScreen.toggleLeftDock();
+                }, onRebuildLeft));
+            FlowLayout area = Containers.verticalFlow(Sizing.fill(), Sizing.content());
+            area.surface(Surface.BLANK);
+            area.padding(Insets.of(4));
+            area.gap(3);
+            var scroll = Containers.verticalScroll(Sizing.fill(), Sizing.expand(), area);
+            scroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
+            leftDockContainer.child(scroll);
+            try {
+                BPPanelView view = PanelViews.getPanelView(leftType);
+                if (view != null) view.build(area, mainScreen, onRebuildLeft);
+                UIButtonStyler.apply(area);
+            } catch (Exception e) {
+                LOGGER.error("Failed to render left dock panel {}", leftType, e);
+            }
+            buildRightDock(tabStateManager, left, right, leftDockContainer, rightDockContainer);
+            return;
+        }
 
         // Left Header: Title + Close Button
         FlowLayout leftHeader = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
@@ -102,7 +126,11 @@ public class BuildPaliDockManager {
         leftScroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
         leftDockContainer.child(leftScroll);
         embedDockContent("left", leftContentArea, left, tabStateManager, leftDockContainer, rightDockContainer);
+        buildRightDock(tabStateManager, left, right, leftDockContainer, rightDockContainer);
+    }
 
+    private void buildRightDock(TabStateManager tabStateManager, TabManager left, TabManager right,
+                                FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
         // right dock
         dropFocusIn(rightDockContainer);
         rightDockContainer.clearChildren();
@@ -122,6 +150,7 @@ public class BuildPaliDockManager {
         FlowLayout dropdownHeader = BuildPaliPanelDropdownHeader.create(
                 mainScreen,
                 currentRightType,
+                false,
                 () -> {
                     if (mainScreen != null) mainScreen.toggleRightDock();
                 },

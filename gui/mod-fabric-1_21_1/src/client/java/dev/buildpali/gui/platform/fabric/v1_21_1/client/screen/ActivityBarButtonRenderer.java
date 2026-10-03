@@ -22,18 +22,27 @@ public final class ActivityBarButtonRenderer {
 
     private ActivityBarButtonRenderer() {}
 
-    public static void rebuildLeftBar(FlowLayout leftActivityBar, boolean isCollapsed, boolean isDockCollapsed, Runnable onToggleLeftDock) {
+    /**
+     * The left bar: the quick tools, then the {@link LeftActivity} groups (studio, selection, palette). A group's
+     * button opens its first panel in the left dock, or closes the dock when that group is showing.
+     */
+    public static void rebuildLeftBar(FlowLayout leftActivityBar, boolean isCollapsed, boolean isDockCollapsed,
+                                      BuildPaliOwoMainScreen mainScreen, Runnable onToggleLeftDock) {
         if (leftActivityBar == null) return;
         leftActivityBar.clearChildren();
         leftActivityBar.padding(isCollapsed ? Insets.of(2) : Insets.of(4, 4, 1, 1));
-        leftActivityBar.gap(isCollapsed ? 2 : 4);
+        leftActivityBar.gap(isCollapsed ? 2 : 2);
 
         if (isCollapsed) {
             return;
         }
 
-        boolean isLeftActive = !isDockCollapsed;
-        ButtonComponent btn = Components.button(Text.empty(), b -> onToggleLeftDock.run());
+        DockablePanel.PanelType leftType = mainScreen != null ? mainScreen.getActiveLeftPanelType() : null;
+        boolean isLeftActive = !isDockCollapsed && leftType == null;
+        ButtonComponent btn = Components.button(Text.empty(), b -> {
+            if (isLeftActive || mainScreen == null) onToggleLeftDock.run();
+            else mainScreen.activateLeftPanel(null);   // back to the quick tools
+        });
         size(btn, Sizing.fixed(24), Sizing.fixed(24));
         btn.textShadow(false);
         btn.renderer((context, button, delta) -> {
@@ -60,6 +69,26 @@ public final class ActivityBarButtonRenderer {
         UIButtonStyler.markCustomRenderer(btn);
         tooltip(btn, Text.translatable("gui.activity.tools"));
         leftActivityBar.child(w(btn));
+
+        for (LeftActivity activity : LeftActivity.values()) {
+            boolean isActive = !isDockCollapsed && activity.matches(leftType);
+            ButtonComponent ab = Components.button(Text.empty(), b -> {
+                if (isActive || mainScreen == null) onToggleLeftDock.run();
+                else mainScreen.activateLeftPanel(activity.primaryPanel);
+            });
+            size(ab, Sizing.fixed(24), Sizing.fixed(24));
+            ab.textShadow(false);
+            ab.renderer((context, button, delta) -> {
+                int x = button.getX(), y = button.getY(), w = button.getWidth(), h = button.getHeight();
+                int bg = isActive ? (button.isHovered() ? 0xFF2563EB : 0xFF1E3A8A) : (button.isHovered() ? 0xFF2D2D35 : 0x00000000);
+                if (bg != 0) context.fill(x, y, x + w, y + h, bg);
+                if (isActive) context.fill(x + w - 2, y + 2, x + w, y + h - 2, 0xFF60A5FA);
+                GuiIconResources.drawCentered(context, activity.icon, x, y, w, h, 0xFFE5E7EB);
+            });
+            UIButtonStyler.markCustomRenderer(ab);
+            tooltip(ab, Text.translatable(activity.titleKey));
+            leftActivityBar.child(w(ab));
+        }
     }
 
     public static void rebuildRightBar(

@@ -471,7 +471,7 @@ public final class EditorInteractionTestHarness {
 
     /** The contract checks (see {@link Level}). */
     static final String[] CONTRACT_CASES = {
-        "commands.documented_paths_parse", "ui.icons_load", "commands.gui_buttons_parse",
+        "commands.documented_paths_parse", "ui.icons_load", "ui.activities_cover_panels", "commands.gui_buttons_parse",
         "help.covers_every_command", "help.bare_equals_help"
     };
 
@@ -571,6 +571,7 @@ public final class EditorInteractionTestHarness {
         "world.tick_box_steady",
         "ui.every_panel_and_modal_opens",
         "ui.icons_load",
+        "ui.activities_cover_panels",
         "ui.side_buttons_follow_docks",
         "ui.dock_follows_active_tab",
         "commands.gui_buttons_parse",

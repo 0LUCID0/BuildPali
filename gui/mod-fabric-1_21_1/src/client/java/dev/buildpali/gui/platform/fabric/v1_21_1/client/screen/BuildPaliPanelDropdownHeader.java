@@ -84,14 +84,42 @@ public final class BuildPaliPanelDropdownHeader {
         new PanelMenuItem(DockablePanel.PanelType.MONITORING, "gui.dropdown_header.jobs.title", "gui.dropdown_header.jobs.desc", GuiIconResources.SETTINGS),
     };
 
+    /** The left dock header's dropdown, open or not (the right's is {@code dropdownOpen}). */
+    private static boolean leftDropdownOpen = false;
+
+    private static void toggleOpen(boolean left) {
+        if (left) leftDropdownOpen = !leftDropdownOpen;
+        else dropdownOpen = !dropdownOpen;
+    }
+
+    private static void closeOpen(boolean left) {
+        if (left) leftDropdownOpen = false;
+        else dropdownOpen = false;
+    }
+
+    /** Whether the left dock header's dropdown is open (for the harness). */
+    public static boolean isLeftDropdownOpen() {
+        return leftDropdownOpen;
+    }
+
     private BuildPaliPanelDropdownHeader() {}
 
     public static FlowLayout create(BuildPaliOwoMainScreen mainScreen, DockablePanel.PanelType currentType, Runnable onToggleCollapse, Runnable onRebuild) {
+        return create(mainScreen, currentType, false, onToggleCollapse, onRebuild);
+    }
+
+    /**
+     * The header of a dock's panel: its group's panels in a dropdown, its title, the dock's ✕. {@code left}: the left
+     * dock's (a {@link LeftActivity} group, its own open flag, a pick opening on the left).
+     */
+    public static FlowLayout create(BuildPaliOwoMainScreen mainScreen, DockablePanel.PanelType currentType, boolean left,
+                                    Runnable onToggleCollapse, Runnable onRebuild) {
         FlowLayout root = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         root.surface(Surface.BLANK);
         root.gap(2);
-
+        LeftActivity leftActivity = left ? LeftActivity.fromPanelType(currentType) : null;
         RightActivity currentActivity = RightActivity.fromPanelType(currentType);
+        boolean open = left ? leftDropdownOpen : dropdownOpen;
         PanelMenuItem currentItem = getItemForType(currentType);
 
         List<PanelMenuItem> activityItems = new ArrayList<>();
@@ -99,7 +127,7 @@ public final class BuildPaliPanelDropdownHeader {
             activityItems.add(currentItem);
         } else {
             for (PanelMenuItem item : MENU_ITEMS) {
-                if (currentActivity.matches(item.type())) {
+                if (leftActivity != null ? leftActivity.matches(item.type()) : currentActivity.matches(item.type())) {
                     activityItems.add(item);
                 }
             }
@@ -108,14 +136,15 @@ public final class BuildPaliPanelDropdownHeader {
 
         // 1. 헤더 상단 바 (아이콘 드롭다운 + 플로팅 라벨 + 닫기 버튼)
         FlowLayout headerBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(HEADER_H));
-        headerBar.surface(EditorStyle.panelHeaderSurface(() -> mainScreen != null && mainScreen.getActivePanelZone() == PanelZone.RIGHT_DOCK));
+        headerBar.surface(EditorStyle.panelHeaderSurface(() -> mainScreen != null
+            && mainScreen.getActivePanelZone() == (left ? PanelZone.LEFT_DOCK : PanelZone.RIGHT_DOCK)));
         headerBar.padding(Insets.of(2, 2, 4, 4));
         headerBar.verticalAlignment(VerticalAlignment.CENTER);
 
         // (1) 아이콘 드롭다운 트리거 버튼 [ Icon ▼ ]
         var iconTriggerBtn = Components.button(Text.empty(), b -> {
             if (hasMultipleSubPanels) {
-                dropdownOpen = !dropdownOpen;
+                toggleOpen(left);
                 if (onRebuild != null) onRebuild.run();
             }
         });
@@ -127,8 +156,8 @@ public final class BuildPaliPanelDropdownHeader {
             int w = button.getWidth();
             int h = button.getHeight();
 
-            int bg = (dropdownOpen && hasMultipleSubPanels) ? 0xFF2563EB : (button.isHovered() && hasMultipleSubPanels ? 0xFF383842 : 0xFF26262C);
-            int border = (dropdownOpen && hasMultipleSubPanels) ? 0xFF60A5FA : (button.isHovered() && hasMultipleSubPanels ? 0xFF52525E : 0xFF33333A);
+            int bg = (open && hasMultipleSubPanels) ? 0xFF2563EB : (button.isHovered() && hasMultipleSubPanels ? 0xFF383842 : 0xFF26262C);
+            int border = (open && hasMultipleSubPanels) ? 0xFF60A5FA : (button.isHovered() && hasMultipleSubPanels ? 0xFF52525E : 0xFF33333A);
 
             context.fill(x, y, x + w, y + h, border);
             context.fill(x + 1, y + 1, x + w - 1, y + h - 1, bg);
@@ -140,7 +169,7 @@ public final class BuildPaliPanelDropdownHeader {
             if (hasMultipleSubPanels) {
                 // 미니 드롭다운 화살표 'v'
                 context.drawText(MinecraftClient.getInstance().textRenderer,
-                        dropdownOpen ? "▲" : "▼", x + 15, y + 6, 0xFFB0B0B8, false);
+                        open ? "▲" : "▼", x + 15, y + 6, 0xFFB0B0B8, false);
             }
         });
         UIButtonStyler.markCustomRenderer(iconTriggerBtn);
@@ -164,7 +193,7 @@ public final class BuildPaliPanelDropdownHeader {
         // 플로팅 라벨 클릭 시에도 드롭다운 토글 (하위 패널 복수 개일 때)
         if (hasMultipleSubPanels) {
             floatingLabelPill.mouseDown().subscribe((clickX, clickY, btn) -> {
-                dropdownOpen = !dropdownOpen;
+                toggleOpen(left);
                 if (onRebuild != null) onRebuild.run();
                 return true;
             });
@@ -177,7 +206,7 @@ public final class BuildPaliPanelDropdownHeader {
         headerBar.child(spacer);
 
         var closeBtn = Components.button(Text.literal("✕"), b -> {
-            dropdownOpen = false;
+            closeOpen(left);
             if (onToggleCollapse != null) onToggleCollapse.run();
         });
         size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
@@ -189,7 +218,7 @@ public final class BuildPaliPanelDropdownHeader {
         root.child(headerBar);
 
         // 2. 드롭다운 팝오버 메뉴 (dropdownOpen == true 일 때 렌더링)
-        if (dropdownOpen && hasMultipleSubPanels) {
+        if (open && hasMultipleSubPanels) {
             FlowLayout popover = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
             popover.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
             popover.padding(Insets.of(4));
@@ -198,7 +227,7 @@ public final class BuildPaliPanelDropdownHeader {
             for (PanelMenuItem item : activityItems) {
                 boolean isCurrent = item.type() == currentType;
                 var itemBtn = Components.button(Text.empty(), b -> {
-                    dropdownOpen = false;
+                    closeOpen(left);
                     if (mainScreen != null) {
                         mainScreen.activateRightPanel(item.type());
                     }

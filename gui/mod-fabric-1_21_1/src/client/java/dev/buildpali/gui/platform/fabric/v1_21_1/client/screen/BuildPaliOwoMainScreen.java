@@ -289,6 +289,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     public LeftToolMenu getLeftToolMenu() { return navigationCoordinator.getLeftToolMenu(); }
     public DockContext getActiveDockContext() { return navigationCoordinator.getActiveDockContext(); }
     public DockablePanel.PanelType getActiveRightPanelType() { return navigationCoordinator.getActiveRightPanelType(); }
+    /** The left dock's panel, or null for the quick tools. */
+    public DockablePanel.PanelType getActiveLeftPanelType() { return navigationCoordinator.getActiveLeftPanelType(); }
     public int getLeftReservedWidth() {
         return activitySidebarManager != null ? activitySidebarManager.getLeftReservedWidth() : GuiLayoutConstants.LEFT_PANEL_WIDTH;
     }

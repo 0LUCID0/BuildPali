@@ -63,12 +63,39 @@ public class DockNavigationCoordinator {
         return tab != null && tab.name != null && !tab.name.isEmpty() ? tab.name : "-";
     }
 
-    public void activateLeftPanel(BuildPaliOwoMainScreen screen, DockablePanel.PanelType panelType) {
-        this.activeDockContext = DockContext.LEFT_TOOL;
-        activateDockPanel(screen, "left", panelType);
+    /** The panel the left dock shows (a {@link LeftActivity} panel), or null for the quick tools. */
+    private DockablePanel.PanelType activeLeftPanelType;
+
+    public DockablePanel.PanelType getActiveLeftPanelType() {
+        return activeLeftPanelType;
     }
 
+    /**
+     * Shows {@code panelType} in the left dock (null: the quick tools). A right panel asked for here opens on the
+     * right. The left dock's tab list keeps its single quick-tools tab; its panels are built from their type.
+     */
+    public void activateLeftPanel(BuildPaliOwoMainScreen screen, DockablePanel.PanelType panelType) {
+        if (panelType != null && !LeftActivity.isLeft(panelType)) {
+            activateRightPanel(screen, panelType);
+            return;
+        }
+        this.activeDockContext = DockContext.LEFT_TOOL;
+        this.activeLeftPanelType = panelType;
+        BuildPaliActivitySidebar sidebar = screen.getActivitySidebarManager();
+        if (sidebar != null) sidebar.ensureLeftDockVisible();
+        screen.updateBodyLayoutWidths();
+        screen.rebuildAllDockTabs();
+        BuildPaliHeaderBar header = screen.getHeaderBarManager();
+        if (header != null) header.rebuild();
+        screen.restyleButtons();
+    }
+
+    /** Shows {@code panelType} in the right dock; a left panel (brush, palette...) opens on the left instead. */
     public void activateRightPanel(BuildPaliOwoMainScreen screen, DockablePanel.PanelType panelType) {
+        if (LeftActivity.isLeft(panelType)) {
+            activateLeftPanel(screen, panelType);
+            return;
+        }
         if (panelType != null) {
             this.activeRightPanelType = panelType;
         }

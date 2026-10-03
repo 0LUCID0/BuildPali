@@ -1131,6 +1131,28 @@ final class UiCases {
                     : "FAIL blocks gone " + gone + ", ") + found;
             }, 2));
 
+
+        // 패널 묶음 — 모든 패널(설정 제외)이 왼쪽(스튜디오·선택·팔레트)이나 오른쪽(검사기·라이브러리·월드·작업·AI) 묶음
+        //     중 정확히 하나에 들어 있어야 한다: 빠지면 어느 막대로도 못 열고, 겹치면 양쪽에서 열린다.
+        CASES.add(new Case("ui.activities_cover_panels", 210,
+            () -> {},
+            () -> {},
+            () -> {
+                List<String> missing = new ArrayList<>(), twice = new ArrayList<>();
+                for (var type : dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.values()) {
+                    if (type == dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.SETTINGS) continue;
+                    int n = 0;
+                    for (var a : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.LeftActivity.values()) if (a.matches(type)) n++;
+                    for (var a : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.RightActivity.values()) if (a.matches(type)) n++;
+                    if (n == 0) missing.add(type.name());
+                    if (n > 1) twice.add(type.name());
+                }
+                int left = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.LeftActivity.values().length + 1;   // and the quick tools
+                int right = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.RightActivity.values().length;
+                return (missing.isEmpty() && twice.isEmpty() ? "PASS every panel is in exactly one group (" + left + " on the left with the quick tools, "
+                    + right + " on the right)" : "FAIL in no group " + missing + ", in two " + twice);
+            }, 0));
+
         CASES.add(new Case("ui.modals_follow_resize", 207,
             () -> {
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openExportModal();

@@ -247,7 +247,7 @@ public class BuildPaliActivitySidebar {
     }
 
     public void rebuildLeftActivityBar() {
-        ActivityBarButtonRenderer.rebuildLeftBar(leftActivityBar, isLeftSidebarCollapsed || autoLeftBar, isLeftDockCollapsed(), () -> {
+        ActivityBarButtonRenderer.rebuildLeftBar(leftActivityBar, isLeftSidebarCollapsed || autoLeftBar, isLeftDockCollapsed(), mainScreen, () -> {
             if (mainScreen != null) {
                 mainScreen.toggleLeftDock();
             } else {
