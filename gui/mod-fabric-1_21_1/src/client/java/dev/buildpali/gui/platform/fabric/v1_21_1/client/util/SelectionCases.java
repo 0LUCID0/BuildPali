@@ -802,6 +802,30 @@ final class SelectionCases {
             () -> {
                 // per structure: select it, ask for its snapshot, predict from it, send the op, move on
                 int t = ++builderAt;
+                // -PeditorTestFlag=gizmoShot: first, a selection's gizmo seen at an angle, as editor-test-gizmo.png
+                if (Boolean.getBoolean("buildpali.editorTest.gizmoShot") && builderShot > -100) {
+                    var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                    BlockPos r0 = regionMin(212);
+                    if (builderShot != -50) {
+                        if (!serverHas(r0.add(1, 1, 1), "minecraft:oak_stairs")) return t > 200;
+                        GuiEditorPackets.selectPos(1, r0.add(1, 1, 1));
+                        GuiEditorPackets.selectPos(2, r0.add(8, 3, 7));
+                        builderShotCam = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive();
+                        if (builderShotCam) dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.disable(MC);
+                        st.showGizmo = true;
+                        st.gizmoRenderStyle = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.GizmoRenderStyle.ARROW;
+                        teleportLooking(r0.add(-2, 7, -5), -60f, 30f);
+                        builderShot = -50;
+                        builderAt = 0;
+                        return false;
+                    }
+                    if (t < 40) return false;
+                    screenshot("editor-test-gizmo.png");
+                    if (builderShotCam) dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.enable(MC);
+                    builderShot = -100;
+                    builderAt = 0;
+                    return false;
+                }
                 if (builderStep >= BUILDER_GHOSTS.length * 3) return t > 20;
                 int k = builderStep / 3, phase = builderStep % 3;
                 Object[] g = BUILDER_GHOSTS[k];
@@ -977,7 +1001,7 @@ final class SelectionCases {
                 gx, gy, dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.getFovMultiplier(), err, oldErr, old[0], old[1]);
         }
         return out;
-
+
 
     }
 }
