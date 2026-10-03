@@ -15,17 +15,10 @@ import org.joml.Matrix4f;
 /**
  * 3D Selection Gizmo Renderer.
  *
- * <p>Draws visual transform handles at the corners and faces of the current
- * selection box, similar to Axiom's gizmo system:</p>
- * <ul>
- *   <li>§c Red arrow   → +X face handle</li>
- *   <li>§a Green arrow → +Y face handle</li>
- *   <li>§9 Blue arrow  → +Z face handle</li>
- *   <li>§e Yellow corners → selection corners</li>
- * </ul>
- *
- * <p>The gizmo is purely visual; use {@code /bp sel expand|shift} or
- * the GUI to interact with it. Future work: click-to-drag via mouse.</p>
+ * <p>The selection's handles, where {@link GizmoLayout} puts them (the mouse finds them there too): a plate on each
+ * face (drag to resize, or to extrude), an arrow per axis out from the face on the camera's side (move, clone, stack,
+ * flip) or, with the rotate tool, a ring per axis (turn about it; snaps every 15 degrees, free with Shift), small dots
+ * at the corners. The handle under the mouse, or grabbed, turns white. Colours: X red, Y green, Z blue.</p>
  */
 public final class SelectionGizmoRenderer {
 
@@ -76,87 +69,79 @@ public final class SelectionGizmoRenderer {
         try {
             Tessellator tess = Tessellator.getInstance();
 
-            // ── Corner markers (yellow small cubes) ──────────────────────
             BufferBuilder bb = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-            float yr = 1f, yg = 0.85f, yb = 0f, ya = 0.9f;
-            float cs = 0.2f; // corner size
-            drawCornerCube(bb, m, minX, minY, minZ, cs, yr, yg, yb, ya);
-            drawCornerCube(bb, m, maxX, minY, minZ, cs, yr, yg, yb, ya);
-            drawCornerCube(bb, m, minX, maxY, minZ, cs, yr, yg, yb, ya);
-            drawCornerCube(bb, m, maxX, maxY, minZ, cs, yr, yg, yb, ya);
-            drawCornerCube(bb, m, minX, minY, maxZ, cs, yr, yg, yb, ya);
-            drawCornerCube(bb, m, maxX, minY, maxZ, cs, yr, yg, yb, ya);
-            drawCornerCube(bb, m, minX, maxY, maxZ, cs, yr, yg, yb, ya);
-            drawCornerCube(bb, m, maxX, maxY, maxZ, cs, yr, yg, yb, ya);
+            GizmoLayout lay = GizmoLayout.of(p1, p2);
+            float[][] axisColor = {{1.0f, 0.27f, 0.27f}, {0.3f, 0.9f, 0.35f}, {0.3f, 0.45f, 1.0f}};
 
-            // ── Face handle arrows ────────────────────────────────────────
-            float hs = 0.4f; // handle size
-            // +X red
-            float xMaxBright = isFaceActive(SelectionGrabHandler.Face.X_MAX, hovered, grabbed) ? 1.3f : 1.0f;
-            float xMinBright = isFaceActive(SelectionGrabHandler.Face.X_MIN, hovered, grabbed) ? 1.3f : 1.0f;
-            float yMaxBright = isFaceActive(SelectionGrabHandler.Face.Y_MAX, hovered, grabbed) ? 1.3f : 1.0f;
-            float yMinBright = isFaceActive(SelectionGrabHandler.Face.Y_MIN, hovered, grabbed) ? 1.3f : 1.0f;
-            float zMaxBright = isFaceActive(SelectionGrabHandler.Face.Z_MAX, hovered, grabbed) ? 1.3f : 1.0f;
-            float zMinBright = isFaceActive(SelectionGrabHandler.Face.Z_MIN, hovered, grabbed) ? 1.3f : 1.0f;
-            float grabA = grabbed != SelectionGrabHandler.Face.NONE ? 1.0f : 0.85f;
-            drawArrow(bb, m, maxX, (float)cy, (float)cz, hs, 0, Math.min(1f,1f*xMaxBright), 0.1f, 0.1f, grabA);
-            drawArrow(bb, m, minX, (float)cy, (float)cz, hs, 0, Math.min(1f,0.6f*xMinBright), 0.1f, 0.1f, grabA);
-            drawArrow(bb, m, (float)cx, maxY, (float)cz, hs, 1, 0.1f, Math.min(1f,1f*yMaxBright), 0.1f, grabA);
-            drawArrow(bb, m, (float)cx, minY, (float)cz, hs, 1, 0.1f, Math.min(1f,0.6f*yMinBright), 0.1f, grabA);
-            drawArrow(bb, m, (float)cx, (float)cy, maxZ, hs, 2, 0.1f, 0.1f, Math.min(1f,1f*zMaxBright), grabA);
-            drawArrow(bb, m, (float)cx, (float)cy, minZ, hs, 2, 0.1f, 0.1f, Math.min(1f,0.6f*zMinBright), grabA);
+            // ── corners: small dots (they do nothing) ──
+            for (double x : new double[]{lay.lo[0], lay.hi[0]})
+                for (double y : new double[]{lay.lo[1], lay.hi[1]})
+                    for (double z : new double[]{lay.lo[2], lay.hi[2]})
+                        drawCornerCube(bb, m, (float) x, (float) y, (float) z, 0.07f, 1f, 0.85f, 0f, 0.9f);
 
-            float axisLenX = (float) Math.max(1.2, ((maxX - minX) / 2.0) + 0.8);
-            float axisLenY = (float) Math.max(1.2, ((maxY - minY) / 2.0) + 0.8);
-            float axisLenZ = (float) Math.max(1.2, ((maxZ - minZ) / 2.0) + 0.8);
-            float axisHandleSize = 0.22f;
-
-            // ── Axis stems (connecting center to axis handles) ───────────
-            float stemThickness = 0.035f;
-            drawStemLine(bb, m, (float)cx, (float)cy, (float)cz, (float)cx + axisLenX, (float)cy, (float)cz, stemThickness, 1.0f, 0.2f, 0.2f, 0.75f);
-            drawStemLine(bb, m, (float)cx, (float)cy, (float)cz, (float)cx, (float)cy + axisLenY, (float)cz, stemThickness, 0.2f, 1.0f, 0.2f, 0.75f);
-            drawStemLine(bb, m, (float)cx, (float)cy, (float)cz, (float)cx, (float)cy, (float)cz + axisLenZ, stemThickness, 0.2f, 0.2f, 1.0f, 0.75f);
-
-            // ── Axis handles ──────────────────────────────────────────────
-            drawAxisHandle(
-                    bb, m,
-                    (float) cx + axisLenX, (float) cy, (float) cz, axisHandleSize,
-                    1.0f, 0.2f, 0.2f,
-                    hoveredAxis == SelectionGrabHandler.Axis.X || grabbedAxis == SelectionGrabHandler.Axis.X
-            );
-            drawAxisHandle(
-                    bb, m,
-                    (float) cx, (float) cy + axisLenY, (float) cz, axisHandleSize,
-                    0.2f, 1.0f, 0.2f,
-                    hoveredAxis == SelectionGrabHandler.Axis.Y || grabbedAxis == SelectionGrabHandler.Axis.Y
-            );
-            drawAxisHandle(
-                    bb, m,
-                    (float) cx, (float) cy, (float) cz + axisLenZ, axisHandleSize,
-                    0.2f, 0.2f, 1.0f,
-                    hoveredAxis == SelectionGrabHandler.Axis.Z || grabbedAxis == SelectionGrabHandler.Axis.Z
-            );
-
-            // ── Rotation Rings (회전 모드 시 3축 링 렌더링) ────────────────
-            String bt = f.builderTool;
-            boolean showRings = "rotate".equals(bt) || "flip".equals(bt);
-            if (showRings) {
-                float ringRadius = (float) Math.max(1.8, Math.max(axisLenX, Math.max(axisLenY, axisLenZ)) * 0.75);
-                float ringThickness = 0.04f;
-                // X축 회전 링 (YZ 평면 - 빨강)
-                drawRotationRing(bb, m, (float)cx, (float)cy, (float)cz, ringRadius, ringThickness, 0,
-                        1.0f, 0.25f, 0.25f, (hoveredAxis == SelectionGrabHandler.Axis.X || grabbedAxis == SelectionGrabHandler.Axis.X) ? 1.0f : 0.65f);
-                // Y축 회전 링 (XZ 평면 - 초록)
-                drawRotationRing(bb, m, (float)cx, (float)cy, (float)cz, ringRadius, ringThickness, 1,
-                        0.25f, 1.0f, 0.25f, (hoveredAxis == SelectionGrabHandler.Axis.Y || grabbedAxis == SelectionGrabHandler.Axis.Y) ? 1.0f : 0.65f);
-                // Z축 회전 링 (XY 평면 - 파랑)
-                drawRotationRing(bb, m, (float)cx, (float)cy, (float)cz, ringRadius, ringThickness, 2,
-                        0.25f, 0.45f, 1.0f, (hoveredAxis == SelectionGrabHandler.Axis.Z || grabbedAxis == SelectionGrabHandler.Axis.Z) ? 1.0f : 0.65f);
+            // ── face plates: a square on each face's middle (resize / extrude); white under the mouse ──
+            boolean rings = SelectionGrabHandler.ringsShown();
+            for (int k = 0; k < 3; k++) {
+                int[] uv = GizmoLayout.plane(k);
+                float hs = (float) lay.plateHalf(k);
+                for (int sign : new int[]{-1, 1}) {
+                    double[] fc = lay.faceCenter(k, sign);
+                    fc[k] += sign * 0.02;
+                    SelectionGrabHandler.Face face = GizmoLayout.face(k, sign);
+                    boolean active = isFaceActive(face, hovered, grabbed);
+                    float[] c = active ? new float[]{1f, 1f, 1f} : axisColor[k];
+                    float a = active ? 0.8f : rings ? 0.18f : 0.32f;
+                    drawPlate(bb, m, fc, uv, hs, c[0], c[1], c[2], a);
+                    drawPlate(bb, m, fc, uv, hs + 0.05f, c[0] * 0.7f, c[1] * 0.7f, c[2] * 0.7f, a * 0.6f);   // its rim
+                }
             }
 
-            // ── Center marker (white) ─────────────────────────────────────
-            float ws = 0.15f;
-            drawCornerCube(bb, m, (float)cx, (float)cy, (float)cz, ws, 1f, 1f, 1f, 0.9f);
+            if (!rings) {
+                // ── axis arrows: out from the face on the camera's side, clear of its plate (move/clone/stack/flip) ──
+                for (int k = 0; k < 3; k++) {
+                    int side = lay.arrowSide(k, cam);
+                    SelectionGrabHandler.Axis ax = GizmoLayout.axisOf(k);
+                    boolean active = hoveredAxis == ax || (grabbedAxis == ax && !SelectionGrabHandler.isRingGrab());
+                    float[] c = active ? new float[]{1f, 1f, 1f} : axisColor[k];
+                    double[] a0 = lay.arrowPoint(k, side, GizmoLayout.ARROW_START);
+                    double[] a1 = lay.arrowPoint(k, side, GizmoLayout.ARROW_SHAFT_END);
+                    double[] tip = lay.arrowPoint(k, side, GizmoLayout.ARROW_TIP);
+                    drawStemLine(bb, m, (float) a0[0], (float) a0[1], (float) a0[2], (float) a1[0], (float) a1[1], (float) a1[2],
+                        0.05f, c[0], c[1], c[2], 0.95f);
+                    drawCone(bb, m, a1, tip, k, (float) GizmoLayout.CONE_RADIUS, c[0], c[1], c[2], 1f);
+                }
+            } else {
+                // ── rotation rings: one per axis round the centre; drag along one to turn about its axis ──
+                for (int k = 0; k < 3; k++) {
+                    SelectionGrabHandler.Axis ax = GizmoLayout.axisOf(k);
+                    boolean grabbedRing = SelectionGrabHandler.isRingGrab() && grabbedAxis == ax;
+                    boolean active = SelectionGrabHandler.getHoveredRing() == ax || grabbedRing;
+                    float[] c = active ? new float[]{1f, 1f, 1f} : axisColor[k];
+                    float radius = (float) lay.ringRadius(k);
+                    drawRotationRing(bb, m, (float) cx, (float) cy, (float) cz, radius, 0.09f, k, c[0], c[1], c[2], active ? 1f : 0.8f);
+                    if (grabbedRing) {   // the turn so far: an arc from where it was grabbed, snap marks every 15 degrees
+                        Vec3d[] ray = SelectionGrabRayHelper.currentRay();
+                        double now = ray == null ? Double.NaN : lay.ringAngle(k, ray[0], ray[1]);
+                        double turned = SelectionGrabDragController.builderRotateDegrees();
+                        if (!Double.isNaN(now)) {
+                            double from = now - SelectionGrabDragController.ringSweep();
+                            double sweep = turned > 180 ? turned - 360 : turned;
+                            drawArc(bb, m, (float) cx, (float) cy, (float) cz, radius - 0.3f, 0.08f, k, from, sweep, 1f, 0.85f, 0.3f, 1f);
+                            for (int q = 0; q < 24; q++) {
+                                double ang = Math.toRadians(from + q * 15);
+                                double[] pt = {cx, cy, cz};
+                                int[] uv = GizmoLayout.plane(k);
+                                pt[uv[0]] += radius * Math.cos(ang);
+                                pt[uv[1]] += radius * Math.sin(ang);
+                                drawCornerCube(bb, m, (float) pt[0], (float) pt[1], (float) pt[2], q % 6 == 0 ? 0.09f : 0.05f, 1f, 1f, 1f, 0.9f);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── the centre ──
+            drawCornerCube(bb, m, (float) cx, (float) cy, (float) cz, 0.1f, 1f, 1f, 1f, 0.9f);
 
             // 단일 드로우콜로 통합 디스패치
             BufferRenderer.drawWithGlobalProgram(bb.end());
@@ -288,34 +273,67 @@ public final class SelectionGizmoRenderer {
                                          float cx, float cy, float cz,
                                          float radius, float width, int axis,
                                          float r, float g, float b, float a) {
-        int segments = 32;
-        double step = 2.0 * Math.PI / segments;
-        float rIn = radius - width;
-        float rOut = radius + width;
+        // a band in the ring's plane, both sides (one winding was culled from below), 64 segments
+        drawArc(bb, m, cx, cy, cz, radius, width, axis, 0, 360, r, g, b, a);
+    }
 
-        for (int i = 0; i < segments; i++) {
-            double a1 = i * step;
-            double a2 = (i + 1) * step;
-
-            float cos1 = (float) Math.cos(a1), sin1 = (float) Math.sin(a1);
-            float cos2 = (float) Math.cos(a2), sin2 = (float) Math.sin(a2);
-
-            if (axis == 1) { // Y axis rotation (XZ plane)
-                bb.vertex(m, cx + cos1 * rIn, cy, cz + sin1 * rIn).color(r, g, b, a);
-                bb.vertex(m, cx + cos1 * rOut, cy, cz + sin1 * rOut).color(r, g, b, a);
-                bb.vertex(m, cx + cos2 * rOut, cy, cz + sin2 * rOut).color(r, g, b, a);
-                bb.vertex(m, cx + cos2 * rIn, cy, cz + sin2 * rIn).color(r, g, b, a);
-            } else if (axis == 0) { // X axis rotation (YZ plane)
-                bb.vertex(m, cx, cy + cos1 * rIn, cz + sin1 * rIn).color(r, g, b, a);
-                bb.vertex(m, cx, cy + cos1 * rOut, cz + sin1 * rOut).color(r, g, b, a);
-                bb.vertex(m, cx, cy + cos2 * rOut, cz + sin2 * rOut).color(r, g, b, a);
-                bb.vertex(m, cx, cy + cos2 * rIn, cz + sin2 * rIn).color(r, g, b, a);
-            } else { // Z axis rotation (XY plane)
-                bb.vertex(m, cx + cos1 * rIn, cy + sin1 * rIn, cz).color(r, g, b, a);
-                bb.vertex(m, cx + cos1 * rOut, cy + sin1 * rOut, cz).color(r, g, b, a);
-                bb.vertex(m, cx + cos2 * rOut, cy + sin2 * rOut, cz).color(r, g, b, a);
-                bb.vertex(m, cx + cos2 * rIn, cy + sin2 * rIn, cz).color(r, g, b, a);
-            }
+    /** A cone from a ring (radius {@code radius}, across axis {@code k}) at {@code base} to {@code tip}, shaded round. */
+    private static void drawCone(BufferBuilder bb, Matrix4f m, double[] base, double[] tip, int k, float radius,
+                                 float r, float g, float b, float a) {
+        int n = 16;
+        int[] uv = GizmoLayout.plane(k);
+        for (int i = 0; i < n; i++) {
+            double a0 = 2 * Math.PI * i / n, a1 = 2 * Math.PI * (i + 1) / n;
+            double[] p0 = base.clone(), p1 = base.clone();
+            p0[uv[0]] += radius * Math.cos(a0);
+            p0[uv[1]] += radius * Math.sin(a0);
+            p1[uv[0]] += radius * Math.cos(a1);
+            p1[uv[1]] += radius * Math.sin(a1);
+            float lit = (float) (0.6 + 0.4 * (0.5 + 0.5 * Math.cos((a0 + a1) / 2 - 0.8)));
+            float cr = r * lit, cg = g * lit, cb = b * lit;
+            bb.vertex(m, (float) p0[0], (float) p0[1], (float) p0[2]).color(cr, cg, cb, a);
+            bb.vertex(m, (float) p1[0], (float) p1[1], (float) p1[2]).color(cr, cg, cb, a);
+            bb.vertex(m, (float) tip[0], (float) tip[1], (float) tip[2]).color(cr, cg, cb, a);
+            bb.vertex(m, (float) tip[0], (float) tip[1], (float) tip[2]).color(cr, cg, cb, a);
+            // and its base, so it reads from behind too
+            bb.vertex(m, (float) p1[0], (float) p1[1], (float) p1[2]).color(r * 0.5f, g * 0.5f, b * 0.5f, a);
+            bb.vertex(m, (float) p0[0], (float) p0[1], (float) p0[2]).color(r * 0.5f, g * 0.5f, b * 0.5f, a);
+            bb.vertex(m, (float) base[0], (float) base[1], (float) base[2]).color(r * 0.5f, g * 0.5f, b * 0.5f, a);
+            bb.vertex(m, (float) base[0], (float) base[1], (float) base[2]).color(r * 0.5f, g * 0.5f, b * 0.5f, a);
         }
+    }
+
+    /** Part of a ring across axis {@code k}: from {@code fromDeg} through {@code sweepDeg} (either way). */
+    private static void drawArc(BufferBuilder bb, Matrix4f m, float cx, float cy, float cz, float radius, float width, int k,
+                                double fromDeg, double sweepDeg, float r, float g, float b, float a) {
+        int n = Math.max(2, (int) Math.ceil(Math.abs(sweepDeg) / 5));
+        int[] uv = GizmoLayout.plane(k);
+        double[] c = {cx, cy, cz};
+        for (int i = 0; i < n; i++) {
+            double t0 = Math.toRadians(fromDeg + sweepDeg * i / n), t1 = Math.toRadians(fromDeg + sweepDeg * (i + 1) / n);
+            double[][] q = new double[4][];
+            double[] rr = {radius - width, radius + width, radius + width, radius - width};
+            double[] tt = {t0, t0, t1, t1};
+            for (int j = 0; j < 4; j++) {
+                q[j] = c.clone();
+                q[j][uv[0]] += rr[j] * Math.cos(tt[j]);
+                q[j][uv[1]] += rr[j] * Math.sin(tt[j]);
+            }
+            for (int j = 0; j < 4; j++) bb.vertex(m, (float) q[j][0], (float) q[j][1], (float) q[j][2]).color(r, g, b, a);
+            for (int j = 3; j >= 0; j--) bb.vertex(m, (float) q[j][0], (float) q[j][1], (float) q[j][2]).color(r, g, b, a);
+        }
+    }
+
+    /** A square (half-size {@code hs}) on the plane of axes {@code uv} at {@code c}, seen from both sides. */
+    private static void drawPlate(BufferBuilder bb, Matrix4f m, double[] c, int[] uv, float hs, float r, float g, float b, float a) {
+        double[][] q = new double[4][];
+        int[][] du = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+        for (int i = 0; i < 4; i++) {
+            q[i] = c.clone();
+            q[i][uv[0]] += du[i][0] * hs;
+            q[i][uv[1]] += du[i][1] * hs;
+        }
+        for (int i = 0; i < 4; i++) bb.vertex(m, (float) q[i][0], (float) q[i][1], (float) q[i][2]).color(r, g, b, a);
+        for (int i = 3; i >= 0; i--) bb.vertex(m, (float) q[i][0], (float) q[i][1], (float) q[i][2]).color(r, g, b, a);
     }
 }

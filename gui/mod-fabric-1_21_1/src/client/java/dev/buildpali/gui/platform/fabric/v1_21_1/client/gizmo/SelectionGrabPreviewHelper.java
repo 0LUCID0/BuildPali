@@ -42,7 +42,7 @@ public final class SelectionGrabPreviewHelper {
     }
 
     /** The rotated selection's box: turned about the grabbed axis, centred where it was (as the server puts it). */
-    public static BlockPos[] builderRotatePreview(Axis grabbedAxis, int builderRotateDegrees) {
+    public static BlockPos[] builderRotatePreview(Axis grabbedAxis, double builderRotateDegrees) {
         String bt = EditorState.get().builderTool;
         if (!"rotate".equals(bt) || grabbedAxis == Axis.NONE || builderRotateDegrees == 0) return null;
         EditorState f = EditorState.get();
@@ -52,9 +52,8 @@ public final class SelectionGrabPreviewHelper {
         int[] size = {Math.abs(f.selectionPos1.getX() - f.selectionPos2.getX()) + 1,
             Math.abs(f.selectionPos1.getY() - f.selectionPos2.getY()) + 1, Math.abs(f.selectionPos1.getZ() - f.selectionPos2.getZ()) + 1};
         var axis = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.axisOf(grabbedAxis);
-        var r = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.Rotation.fromDegrees(builderRotateDegrees);
-        int[] n = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.rotatedSize(size[0], size[1], size[2], axis, r);
-        BlockPos a = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.rotatedMin(min, size, axis, r);
+        int[] n = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.freeRotatedSize(size[0], size[1], size[2], axis, builderRotateDegrees);
+        BlockPos a = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.rotatedMin(min, size, axis, builderRotateDegrees);
         return new BlockPos[]{a, a.add(n[0] - 1, n[1] - 1, n[2] - 1)};
     }
 

@@ -52,20 +52,63 @@ public final class SelectionGrabHandler {
     private static Face grabbedFace = Face.NONE;
     private static Axis hoveredAxis = Axis.NONE;
     private static Axis grabbedAxis = Axis.NONE;
+    /** A rotation ring under the mouse, or grabbed (the rotate tool shows rings in place of the axis arrows). */
+    private static Axis hoveredRing = Axis.NONE;
+    private static boolean ringGrab;
 
     private SelectionGrabHandler() {}
 
     public static void tick() {
         if (isGrabbing()) return;
         EditorState f = EditorState.get();
-        if (!f.hasSelection || f.selectionPos1 == null || f.selectionPos2 == null) {
-            hoveredFace = Face.NONE;
-            hoveredAxis = Axis.NONE;
-            return;
+        hoveredFace = Face.NONE;
+        hoveredAxis = Axis.NONE;
+        hoveredRing = Axis.NONE;
+        if (!f.hasSelection || f.selectionPos1 == null || f.selectionPos2 == null) return;
+        // the handle the ray meets first, from the same layout the gizmo is drawn with
+        Vec3d[] ray = SelectionGrabRayHelper.currentRay();
+        if (ray == null) return;
+        double reach = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.isCursorInViewport()
+            ? GizmoLayout.REACH : GizmoLayout.REACH_OUTSIDE;   // a selection far off down the ray doesn't take the click
+        GizmoLayout.Hit hit = GizmoLayout.of(f.selectionPos1, f.selectionPos2).hit(ray[0], ray[1], ringsShown(), reach);
+        if (hit == null) return;
+        switch (hit.kind()) {
+            case "face" -> hoveredFace = hit.face();
+            case "axis" -> hoveredAxis = GizmoLayout.axisOf(hit.axis());
+            case "ring" -> hoveredRing = GizmoLayout.axisOf(hit.axis());
+            default -> { }
         }
+    }
 
-        hoveredFace = SelectionGrabRayHelper.detectNearestFace(f.selectionPos1, f.selectionPos2);
-        hoveredAxis = SelectionGrabRayHelper.detectNearestAxis(f.selectionPos1, f.selectionPos2);
+    /** Whether the gizmo shows rotation rings (the rotate tool) in place of the axis arrows. */
+    public static boolean ringsShown() {
+        return "rotate".equals(EditorState.get().builderTool);
+    }
+
+    public static Axis getHoveredRing() {
+        return hoveredRing;
+    }
+
+    /** Whether the grab is a ring's. */
+    public static boolean isRingGrab() {
+        return ringGrab && grabbedAxis != Axis.NONE;
+    }
+
+    /** Grabs the hovered rotation ring: dragging along it turns the selection about its axis. */
+    public static boolean startRingGrab() {
+        EditorState f = EditorState.get();
+        if (hoveredRing == Axis.NONE || f.selectionPos1 == null || f.selectionPos2 == null) return false;
+        grabbedAxis = hoveredRing;
+        grabbedFace = Face.NONE;
+        ringGrab = true;
+        SelectionGrabDragController.initObjectPreview(f.selectionPos1, f.selectionPos2);
+        Vec3d[] ray = SelectionGrabRayHelper.currentRay();
+        double angle = ray == null ? Double.NaN
+            : GizmoLayout.of(f.selectionPos1, f.selectionPos2).ringAngle(GizmoLayout.axisIndex(grabbedAxis), ray[0], ray[1]);
+        SelectionGrabDragController.beginRing(angle);
+        snapshotFor(f.builderTool == null ? "" : f.builderTool);
+        f.showToast("§d↻ §f" + SelectionGrabPreviewHelper.axisLabel(grabbedAxis), false);
+        return true;
     }
 
     public static boolean startGrab(double mouseX, double mouseY) {
@@ -121,6 +164,7 @@ public final class SelectionGrabHandler {
     private static void resetAllState() {
         grabbedFace = Face.NONE;
         grabbedAxis = Axis.NONE;
+        ringGrab = false;
         SelectionGrabDragController.resetDragState();
         SelectionGrabRayHelper.resetLineDrag();
         SelectionGrabCollisionHandler.reset();
@@ -187,8 +231,8 @@ public final class SelectionGrabHandler {
         }
     }
 
-    /** The rotate tool's turn during a drag (0 when not rotating). */
-    public static int builderRotateDegrees() {
+    /** The rotate tool's turn during a drag, in degrees (0 when not rotating). */
+    public static double builderRotateDegrees() {
         return isObjectGrabbing() && "rotate".equals(EditorState.get().builderTool) ? SelectionGrabDragController.builderRotateDegrees() : 0;
     }
 
@@ -266,6 +310,15 @@ public final class SelectionGrabHandler {
     }
 
     public static void onMouseMove(double dx, double dy) {
+        if (isRingGrab()) {   // the angle the ray is at on the ring's plane, snapped unless Shift is held
+            EditorState f = EditorState.get();
+            Vec3d[] ray = SelectionGrabRayHelper.currentRay();
+            if (ray != null && f.selectionPos1 != null && f.selectionPos2 != null) {
+                SelectionGrabDragController.ringMove(GizmoLayout.of(f.selectionPos1, f.selectionPos2)
+                    .ringAngle(GizmoLayout.axisIndex(grabbedAxis), ray[0], ray[1]), net.minecraft.client.gui.screen.Screen.hasShiftDown());
+            }
+            return;
+        }
         SelectionGrabDragController.onMouseMove(dx, dy, grabbedFace, grabbedAxis);
     }
 }

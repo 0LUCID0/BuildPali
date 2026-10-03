@@ -24,6 +24,10 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 public class SelectionPanelView {
 
+    /** The panel's typed angle and axis for "rotate the selection" (kept across rebuilds). */
+    static String rotateAngle = "22.5";
+    static String rotateAxis = "y";
+
     public static void buildSelectionView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         EditorState est = EditorState.get();
         if ("ruler".equals(est.activeTool)) {
@@ -105,6 +109,27 @@ public class SelectionPanelView {
             est.builderTool = btKeys[Math.min(i, btKeys.length - 1)];
             est.showToast(Text.translatable("gui.panel.sel.builder.toast",
                     est.builderTool.isEmpty() ? "off" : est.builderTool).getString(), false);
+        }));
+
+        // an exact angle (any, "22.5"): the ring snaps to 15 degrees (Shift: free), this types the turn
+        content.child(infoLabel(Text.translatable("gui.panel.sel.rotate_angle").getString()));
+        var angleBox = Components.textBox(Sizing.fill(100), rotateAngle);
+        angleBox.onChanged().subscribe(t -> rotateAngle = t);
+        content.child(w(angleBox));
+        content.child(infoLabel(Text.translatable("gui.panel.sel.rotate_axis").getString()));
+        String[] axes = {"y", "x", "z"};
+        content.child(optionChips(new String[]{"Y", "X", "Z"}, i -> rotateAxis = axes[Math.min(i, 2)]));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.rotate_apply").getString(), b -> {
+            double deg;
+            try {
+                deg = Double.parseDouble(angleBox.getText().trim());
+            } catch (NumberFormatException e) {
+                est.showToast(Text.translatable("gui.panel.sel.rotate_bad", angleBox.getText()).getString(), true);
+                return;
+            }
+            if (!Double.isFinite(deg) || deg % 360 == 0) return;
+            GuiEditorPackets.op("rotate_sel", dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController.formatDegrees(deg),
+                (int) Math.round(deg), rotateAxis, "");
         }));
 
         // Lasso (Axiom's lasso select, on the ground plane)

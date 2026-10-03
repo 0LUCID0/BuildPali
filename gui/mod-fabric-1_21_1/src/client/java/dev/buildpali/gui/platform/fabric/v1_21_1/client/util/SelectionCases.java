@@ -148,7 +148,9 @@ final class SelectionCases {
         {new int[]{6, 1, 1}, "rotate_sel", 90, "z"},
         {new int[]{1, 1, 6}, "rotate_sel", 90, "y"},
         {new int[]{6, 1, 6}, "flip_sel", 1, "y"},
-        {new int[]{1, 7, 1}, "extrude_sel", 2, "east"}};
+        {new int[]{1, 7, 1}, "extrude_sel", 2, "east"},
+        {new int[]{6, 7, 6}, "rotate_sel", 30, "y"},          // any angle: resampled, cell by cell as the ghost
+        {new int[]{6, 7, 1}, "rotate_sel", 22.5, "x"}};       // and a fraction, sent as text
     static final String[][] BUILDER_BLOCKS = {
         {"0,0,0", "oak_stairs[facing=east,half=bottom]"}, {"2,0,0", "oak_log[axis=x]"},
         {"0,1,1", "observer[facing=up]"}, {"2,1,1", "stone_slab[type=bottom]"}};
@@ -160,6 +162,12 @@ final class SelectionCases {
     /** Each structure's predicted cells (world position to state) and box {min, max} after its op. */
     static final java.util.List<java.util.Map<BlockPos, net.minecraft.block.BlockState>> builderPredicted = new java.util.ArrayList<>();
     static final java.util.List<BlockPos[]> builderBox = new java.util.ArrayList<>();
+
+    /** gizmo.ring_rotate: its step, ticks in it, what it saw, the turn the ring took, the cells predicted. */
+    static int ringStep, ringAt;
+    static String ringSeen = "";
+    static double ringDegrees = Double.NaN;
+    static java.util.Map<BlockPos, net.minecraft.block.BlockState> ringPredicted = new java.util.HashMap<>();
 
     static void add(List<Case> CASES) {
         // 3) 선택영역 set (박스셀렉트 → 영역 op)
@@ -774,6 +782,105 @@ final class SelectionCases {
                 if (!rayMoved) return "FAIL the editor screen wasn't open to move the cursor in";
                 return rayResult != null ? rayResult : "FAIL the cursor ray was never measured";
             }, 0));
+
+        // 회전 링 — 회전 도구의 링을 진짜 호버 판정으로 잡고(합성 광선) 링을 따라 30° 돌려 놓으면, 15° 스냅으로 30°가
+        //     되고, 서버가 놓은 블록이 고스트의 예측(BuilderGhosts.rotatedFree)과 칸·상태까지 같아야 한다.
+        CASES.add(new Case("gizmo.ring_rotate", 213,
+            () -> {
+                String[][] blocks = {{"0,0,0", "gold_block"}, {"1,0,0", "gold_block"}, {"2,0,0", "oak_log[axis=x]"}, {"0,0,1", "oak_stairs[facing=east]"}};
+                for (String[] b : blocks) {
+                    String[] xyz = b[0].split(",");
+                    BlockPos at = regionMin(213).add(4 + Integer.parseInt(xyz[0]), 2 + Integer.parseInt(xyz[1]), 4 + Integer.parseInt(xyz[2]));
+                    GuiEditorPackets.selectPos(1, at);
+                    GuiEditorPackets.selectPos(2, at);
+                    GuiEditorPackets.op("set", b[1]);
+                }
+            },
+            () -> {
+                ringStep = 0;
+                ringAt = 0;
+                ringSeen = "";
+                ringDegrees = Double.NaN;
+                ringPredicted.clear();
+            },
+            () -> {},
+            () -> {
+                int t = ++ringAt;
+                BlockPos min = regionMin(213).add(4, 2, 4), max = min.add(2, 0, 1);
+                var st = EditorState.get();
+                if (ringStep == 0) {
+                    if (!serverHas(min.add(0, 0, 1), "minecraft:oak_stairs")) return t > 200;
+                    GuiEditorPackets.selectPos(1, min);
+                    GuiEditorPackets.selectPos(2, max);
+                    ringStep = 1;
+                    ringAt = 0;
+                } else if (ringStep == 1) {
+                    if (!min.equals(st.selectionPos1) || !max.equals(st.selectionPos2)) return t > 200;   // the selection back
+                    // the prediction: what the ghost shows for 30 degrees about Y, from the blocks as placed
+                    java.util.Map<BlockPos, Integer> cells = new java.util.HashMap<>();
+                    for (BlockPos q : BlockPos.iterate(min, max)) {
+                        BlockPos qq = q.toImmutable();
+                        var bs = onServer(sv -> sv.getOverworld().getBlockState(qq), null);
+                        if (bs != null && !bs.isAir()) cells.put(qq.subtract(min), net.minecraft.block.Block.getRawIdFromState(bs));
+                    }
+                    int[] size = {3, 1, 2};
+                    var axis = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.RotationAxis.Y;
+                    BlockPos anchor = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.rotatedMin(min, size, axis, 30.0);
+                    for (var e : dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.rotatedFree(cells, size, axis, 30.0).entrySet()) {
+                        ringPredicted.put(anchor.add(e.getKey()), e.getValue());
+                    }
+                    // the ring: grabbed where the ray meets it from above, dragged 30 degrees round, let go
+                    String toolWas = st.builderTool;
+                    st.builderTool = "rotate";
+                    var lay = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.GizmoLayout.of(min, max);
+                    double r = lay.ringRadius(1);
+                    Vec3d c = new Vec3d(lay.center[0], lay.center[1], lay.center[2]);
+                    Vec3d camera = c.add(0, 12, -6);
+                    try {
+                        Vec3d p0 = c.add(r, 0, 0);
+                        ViewportRaycastManager.setTestRay(camera, p0.subtract(camera).normalize());
+                        SelectionGrabHandler.tick();
+                        boolean found = SelectionGrabHandler.getHoveredRing() == SelectionGrabHandler.Axis.Y;
+                        boolean grabbed = found && SelectionGrabHandler.startRingGrab();
+                        ringSeen += "hovered " + SelectionGrabHandler.getHoveredRing() + ", grabbed " + grabbed + ";";
+                        if (grabbed) {
+                            for (int a = 5; a <= 32; a += 5) {   // round the ring in steps, as a mouse goes
+                                double ang = Math.toRadians(Math.min(a, 32));
+                                Vec3d pa = c.add(r * Math.cos(ang), 0, r * Math.sin(ang));
+                                ViewportRaycastManager.setTestRay(camera, pa.subtract(camera).normalize());
+                                SelectionGrabHandler.onMouseMove(0, 0);
+                            }
+                            ringDegrees = SelectionGrabHandler.builderRotateDegrees();
+                            SelectionGrabHandler.endGrab();
+                        }
+                    } finally {
+                        ViewportRaycastManager.setTestRay(null, null);
+                        st.builderTool = toolWas;
+                    }
+                    ringStep = 2;
+                    ringAt = 0;
+                } else {
+                    return t > 30;
+                }
+                return false;
+            },
+            () -> {
+                int bad = 0;
+                String first = "";
+                BlockPos lo = regionMin(213).add(2, 2, 2), hi = regionMin(213).add(8, 2, 8);
+                for (BlockPos q : BlockPos.iterate(lo, hi)) {
+                    BlockPos qq = q.toImmutable();
+                    var expect = ringPredicted.getOrDefault(qq, net.minecraft.block.Blocks.AIR.getDefaultState());
+                    var got = onServer(sv -> sv.getOverworld().getBlockState(qq), null);
+                    if (got == null || !got.equals(expect)) {
+                        if (bad++ == 0) first = qq.subtract(regionMin(213)).toShortString() + " ghost " + expect + " placed " + got;
+                    }
+                }
+                boolean ok = ringDegrees == 30.0 && bad == 0 && !ringPredicted.isEmpty();
+                return ok ? "PASS the Y ring, grabbed and dragged 30 degrees round, snapped to 30 and turned the selection as its ghost showed, cell and state"
+                    : "FAIL turn " + ringDegrees + " (want 30), " + bad + " cells differ" + (first.isEmpty() ? "" : ", first " + first) + "; " + ringSeen;
+            }, 5));
+
         // 빌더 고스트 = 실제 결과 — 회전(X·Y·Z 세 축), 뒤집기, 밀어내기를 고스트가 보여 줄 칸과 상태로 미리 계산하고
         //     (BuilderGhosts: 화면의 고스트가 쓰는 그 코드) 실제 op 를 보내 서버 결과와 칸·상태 단위로 맞춘다. 새 선택
         //     상자도 미리 본 상자와 같아야 한다. -PeditorTestFlag=builderControl: X 회전을 Y 로 예측(예전) — 실패해야 한다.
@@ -819,8 +926,14 @@ final class SelectionCases {
                         builderAt = 0;
                         return false;
                     }
-                    if (t < 40) return false;
-                    screenshot("editor-test-gizmo.png");
+                    if (t == 40) {
+                        screenshot("editor-test-gizmo.png");
+                        st.builderTool = "rotate";   // and the rotate tool's rings
+                        return false;
+                    }
+                    if (t < 70) return false;
+                    screenshot("editor-test-gizmo-rings.png");
+                    st.builderTool = "";
                     if (builderShotCam) dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.enable(MC);
                     builderShot = -100;
                     builderAt = 0;
@@ -881,10 +994,10 @@ final class SelectionCases {
                         if (Boolean.getBoolean("buildpali.editorTest.builderControl") && "x".equals(g[3])) {
                             axis = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.RotationAxis.Y;   // the old turn
                         }
-                        var r = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.Rotation.fromDegrees((int) g[2]);
-                        cells = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.rotated(drag, size, axis, r);
-                        anchor = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.rotatedMin(min, size, axis, r);
-                        int[] n = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.rotatedSize(3, 2, 2, axis, r);
+                        double deg = ((Number) g[2]).doubleValue();
+                        cells = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.rotatedFree(drag, size, axis, deg);
+                        anchor = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.rotatedMin(min, size, axis, deg);
+                        int[] n = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.freeRotatedSize(3, 2, 2, axis, deg);
                         boxMin = anchor;
                         boxMax = anchor.add(n[0] - 1, n[1] - 1, n[2] - 1);
                     } else if ("flip_sel".equals(op)) {
@@ -903,7 +1016,12 @@ final class SelectionCases {
                     for (var e : cells.entrySet()) world.put(anchor.add(e.getKey()), e.getValue());
                     builderPredicted.add(world);
                     builderBox.add(new BlockPos[]{boxMin, boxMax});
-                    GuiEditorPackets.op((String) g[1], (int) g[2], (String) g[3]);
+                    if (g[2] instanceof Double d) {   // a fraction travels as text, its whole degrees beside it
+                        GuiEditorPackets.op((String) g[1], dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController.formatDegrees(d),
+                            (int) Math.round(d), (String) g[3], "");
+                    } else {
+                        GuiEditorPackets.op((String) g[1], (int) g[2], (String) g[3]);
+                    }
                     builderStep++;
                     builderAt = 0;
                 } else {
@@ -949,7 +1067,7 @@ final class SelectionCases {
                     else wrong.append(' ').append(g[1]).append(' ').append(g[3]).append(": ").append(bad).append(" cells differ, first ").append(first).append(';');
                 }
                 return (wrong.isEmpty() && matched == BUILDER_GHOSTS.length)
-                    ? "PASS each builder ghost was what the op made, cell and state: rotate about X, Z and Y, flip Y, extrude east 2; the new boxes as previewed"
+                    ? "PASS each builder ghost was what the op made, cell and state: rotate about X, Z and Y, flip Y, extrude east 2, 30 degrees about Y, 22.5 about X; the new boxes as previewed"
                     : "FAIL " + matched + "/" + BUILDER_GHOSTS.length + " matched;" + wrong;
             }, BUILDER_GHOSTS.length * BUILDER_BLOCKS.length + BUILDER_GHOSTS.length));
     }

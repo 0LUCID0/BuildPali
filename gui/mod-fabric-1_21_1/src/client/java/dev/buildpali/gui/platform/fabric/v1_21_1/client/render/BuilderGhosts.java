@@ -60,16 +60,15 @@ public final class BuilderGhosts {
                 for (int i = 1; i <= n; i++) SELECTION.draw(matrices, cam, min.add(step[0] * i, step[1] * i, step[2] * i));
             }
             case "rotate" -> {
-                int deg = SelectionGrabHandler.builderRotateDegrees();
+                double deg = SelectionGrabHandler.builderRotateDegrees();
                 if (deg == 0) return;
                 RotationAxis axis = axisOf(SelectionGrabHandler.getGrabbedAxis());
-                Rotation r = Rotation.fromDegrees(deg);
-                Object[] key = {drag, axis, r, size[0], size[1], size[2]};
+                Object[] key = {drag, axis, deg, size[0], size[1], size[2]};
                 if (!java.util.Arrays.equals(key, transformedKey) || !TRANSFORMED.builtFor(transformedKey)) {
                     transformedKey = key;
-                    TRANSFORMED.buildBlocks(transformedKey, rotated(drag, size, axis, r), PreviewPalette.A_BLOCK);
+                    TRANSFORMED.buildBlocks(transformedKey, rotatedFree(drag, size, axis, deg), PreviewPalette.A_BLOCK);
                 }
-                TRANSFORMED.draw(matrices, cam, rotatedMin(min, size, axis, r));
+                TRANSFORMED.draw(matrices, cam, rotatedMin(min, size, axis, deg));
             }
             case "flip" -> {
                 if (!SelectionGrabHandler.builderFlipArmed()) return;
@@ -112,8 +111,39 @@ public final class BuilderGhosts {
 
     /** Where the rotated selection's min corner lands: the turned box centred where the old one was (as the server). */
     public static BlockPos rotatedMin(BlockPos min, int[] size, RotationAxis axis, Rotation r) {
-        int[] n = ClipboardTransform.rotatedSize(size[0], size[1], size[2], axis, r);
+        return rotatedMin(min, size, axis, (double) r.getDegrees());
+    }
+
+    /** {@link #rotatedMin(BlockPos, int[], RotationAxis, Rotation)} for any angle. */
+    public static BlockPos rotatedMin(BlockPos min, int[] size, RotationAxis axis, double degrees) {
+        int[] n = ClipboardTransform.freeRotatedSize(size[0], size[1], size[2], axis, degrees);
         return min.add(Math.floorDiv(size[0] - n[0], 2), Math.floorDiv(size[1] - n[1], 2), Math.floorDiv(size[2] - n[2], 2));
+    }
+
+    /**
+     * The selection's cells turned by any angle, as the server turns them: quarter turns exactly
+     * ({@link #rotated}), others each turned cell taking its nearest source cell ({@link ClipboardTransform#freeSource}),
+     * the states turned by the nearest quarter turn.
+     */
+    public static Map<BlockPos, BlockState> rotatedFree(Map<BlockPos, Integer> cells, int[] size, RotationAxis axis, double degrees) {
+        if (ClipboardTransform.isQuarterTurn(degrees)) return rotated(cells, size, axis, Rotation.fromDegrees((int) Math.rint(degrees)));
+        int[] turned = ClipboardTransform.freeRotatedSize(size[0], size[1], size[2], axis, degrees);
+        Rotation stateTurn = ClipboardTransform.nearestQuarter(degrees);
+        Map<BlockState, BlockState> statesTurned = new HashMap<>();
+        Map<BlockPos, BlockState> out = new HashMap<>();
+        for (int x = 0; x < turned[0]; x++) {
+            for (int y = 0; y < turned[1]; y++) {
+                for (int z = 0; z < turned[2]; z++) {
+                    int[] src = ClipboardTransform.freeSource(x, y, z, size, turned, axis, degrees);
+                    if (src == null) continue;
+                    Integer raw = cells.get(new BlockPos(src[0], src[1], src[2]));
+                    BlockState s = raw == null ? null : ClipboardGhostStore.resolveState(raw);
+                    if (s == null) continue;
+                    out.put(new BlockPos(x, y, z), statesTurned.computeIfAbsent(s, st -> stateTurn == Rotation.NONE ? st : rotateState(st, axis, stateTurn)));
+                }
+            }
+        }
+        return out;
     }
 
     public static Map<BlockPos, BlockState> rotated(Map<BlockPos, Integer> cells, int[] size, RotationAxis axis, Rotation r) {

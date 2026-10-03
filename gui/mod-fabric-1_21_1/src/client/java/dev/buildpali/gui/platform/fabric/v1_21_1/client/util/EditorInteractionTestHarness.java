@@ -488,7 +488,7 @@ public final class EditorInteractionTestHarness {
         "schem.browser_thumbnail", "tool.paste_place_click", "clip.history_modal",
         "settings.ai_provider_key", "settings.pages_apply", "creative.hotbar_history", "tools.click_replace",
         "tools.sculpt_mode", "settings.survives_resize", "ui.modals_follow_resize", "ui.palette_fits_small_screen",
-        "brush.stroke_follows_ground", "viewport.cursor_ray_on_cursor", "jobs.monitor_live"
+        "brush.stroke_follows_ground", "gizmo.ring_rotate", "viewport.cursor_ray_on_cursor", "jobs.monitor_live"
     };
 
     /** A case's level. */
@@ -688,6 +688,7 @@ public final class EditorInteractionTestHarness {
         "brush.stroke_follows_ground",
         "ghost.matches_placed",
         "builder.ghosts_match",
+        "gizmo.ring_rotate",
         "tool.superpickaxe_area",
         "util.placement_pos1",
         "edit.update_shapes",

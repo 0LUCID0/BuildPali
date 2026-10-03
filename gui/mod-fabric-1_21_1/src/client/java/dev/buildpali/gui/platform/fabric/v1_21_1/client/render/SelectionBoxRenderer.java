@@ -61,7 +61,9 @@ public final class SelectionBoxRenderer {
                     float boxA = grabbing ? 1.0f : SEL_A;
                     SelectionHandleRenderer.renderBox(matrices, lines, renderPos1, renderPos2,
                             PreviewPalette.selectionR(), PreviewPalette.selectionG(), PreviewPalette.selectionB(), boxA);
-                    SelectionHandleRenderer.renderFaceHandles(matrices, lines, renderPos1, renderPos2);
+                    if (f.gizmoRenderStyle != EditorState.GizmoRenderStyle.ARROW) {   // the arrow style draws plates
+                        SelectionHandleRenderer.renderFaceHandles(matrices, lines, renderPos1, renderPos2);
+                    }
                 }
             }
 

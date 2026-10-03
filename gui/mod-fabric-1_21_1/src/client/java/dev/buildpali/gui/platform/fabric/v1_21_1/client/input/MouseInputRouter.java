@@ -107,7 +107,10 @@ public final class MouseInputRouter {
 
             // 기즈모 핸들 직접 드래그 (AXIOM식): 호버 중인 축/면 핸들을 눌러 grab 시작
             if (!SelectionGrabHandler.isGrabbing()) {
-                if (SelectionGrabHandler.getHoveredAxis() != SelectionGrabHandler.Axis.NONE) {
+                SelectionGrabHandler.tick();   // what's under the cursor now, not as of the last tick
+                if (SelectionGrabHandler.getHoveredRing() != SelectionGrabHandler.Axis.NONE) {
+                    if (SelectionGrabHandler.startRingGrab()) return true;   // the rotate tool's rings
+                } else if (SelectionGrabHandler.getHoveredAxis() != SelectionGrabHandler.Axis.NONE) {
                     if (SelectionGrabHandler.startObjectGrab(mouseX, mouseY)) return true;
                 } else if (SelectionGrabHandler.getHoveredFace() != SelectionGrabHandler.Face.NONE) {
                     if (SelectionGrabHandler.startGrab(mouseX, mouseY)) return true;

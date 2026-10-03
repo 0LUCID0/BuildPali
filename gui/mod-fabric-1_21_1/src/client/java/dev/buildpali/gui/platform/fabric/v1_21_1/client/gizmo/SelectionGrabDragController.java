@@ -20,7 +20,12 @@ public final class SelectionGrabDragController {
     private static final double ROTATE_PX_PER_STEP = 40.0;
     private static final double FLIP_ARM_PX = 30.0;
     private static double rotateAccumPx = 0;
-    private static int    builderRotateDegrees = 0;
+    /** The rotate tool's turn so far, in degrees: quarter turns from an axis handle, any angle from a ring. */
+    private static double builderRotateDegrees = 0;
+    /** A ring drag: the angle it was grabbed at, the last angle seen, the turn summed (unwrapped). */
+    private static double ringLastAngle = Double.NaN, ringSum = 0;
+    /** A ring turn snaps to this many degrees unless Shift is held (then free, to a tenth of a degree). */
+    public static final double RING_SNAP = 15.0;
     private static double flipAccumPx = 0;
     private static boolean builderFlipArmed = false;
 
@@ -53,13 +58,51 @@ public final class SelectionGrabDragController {
     public static void resetRotateFlip() {
         rotateAccumPx = 0;
         builderRotateDegrees = 0;
+        ringLastAngle = Double.NaN;
+        ringSum = 0;
         flipAccumPx = 0;
         builderFlipArmed = false;
     }
 
-    /** The rotate tool's turn so far (0, 90, 180, 270). */
-    public static int builderRotateDegrees() {
+    /** The rotate tool's turn so far (degrees; any angle from a ring). */
+    public static double builderRotateDegrees() {
         return builderRotateDegrees;
+    }
+
+    /** The ring drag's summed turn before snapping, for drawing the swept arc. */
+    public static double ringSweep() {
+        return ringSum;
+    }
+
+    /** A ring is grabbed at {@code angle} (degrees about its centre). */
+    public static void beginRing(double angle) {
+        resetRotateFlip();
+        ringLastAngle = angle;
+    }
+
+    /** The ring drag: the ray's angle on the ring's plane now; the turn snapped (15 degrees) unless Shift is held. */
+    public static void ringMove(double angle, boolean free) {
+        if (Double.isNaN(angle)) return;
+        if (Double.isNaN(ringLastAngle)) {
+            ringLastAngle = angle;
+            return;
+        }
+        double d = angle - ringLastAngle;
+        while (d > 180) d -= 360;
+        while (d < -180) d += 360;
+        ringSum += d;
+        ringLastAngle = angle;
+        double deg = free ? Math.round(ringSum * 10) / 10.0 : Math.round(ringSum / RING_SNAP) * RING_SNAP;
+        deg = ((deg % 360) + 360) % 360;
+        if (deg != builderRotateDegrees) {
+            builderRotateDegrees = deg;
+            EditorState.get().showToast(deg == 0 ? "§d↻ §7cancel" : "§d↻ §f" + formatDegrees(deg) + "°", false);
+        }
+    }
+
+    /** "90", "22.5": an angle as the panel and the packet write it. */
+    public static String formatDegrees(double deg) {
+        return deg == Math.rint(deg) ? String.valueOf((long) deg) : String.valueOf(Math.round(deg * 10) / 10.0);
     }
 
     /** Whether the flip tool's drag has gone far enough to flip. */
@@ -224,8 +267,9 @@ public final class SelectionGrabDragController {
             GuiEditorPackets.op("extrude_sel", builderExtrudeBlocks, grabbedFace.expandDir());
         }
         if (grabbedAxis != Axis.NONE && "rotate".equals(bt) && builderRotateDegrees != 0) {
-            // about the axis grabbed (the server turned about Y whatever the handle)
-            GuiEditorPackets.op("rotate_sel", builderRotateDegrees, SelectionGrabPreviewHelper.axisName(grabbedAxis));
+            // about the axis grabbed (an axis handle, or a ring); the angle in the arg (any), whole degrees in amount
+            GuiEditorPackets.op("rotate_sel", formatDegrees(builderRotateDegrees), (int) Math.round(builderRotateDegrees),
+                SelectionGrabPreviewHelper.axisName(grabbedAxis), "");
         }
         if (grabbedAxis != Axis.NONE && "flip".equals(bt) && builderFlipArmed) {
             GuiEditorPackets.op("flip_sel", 1, SelectionGrabPreviewHelper.axisName(grabbedAxis));
