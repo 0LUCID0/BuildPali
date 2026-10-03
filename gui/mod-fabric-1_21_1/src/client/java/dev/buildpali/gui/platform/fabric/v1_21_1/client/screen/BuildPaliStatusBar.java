@@ -131,7 +131,13 @@ public class BuildPaliStatusBar {
         Item ai = new Item(java.util.List.of(Part.icon("ai", aiBusy ? 0xFFF472B6 : 0xFFC084FC)),
             Text.translatable(aiBusy ? "gui.statusbar.ai_busy" : "gui.statusbar.ai_idle").append("\n").append(Text.translatable(
                 "gui.statusbar.ai_status_tooltip", Text.translatable(aiBusy ? "gui.statusbar.ai_busy_desc" : "gui.statusbar.ai_idle_desc").getString())));
-        Text guide = Text.translatable("gui.status.mouse_guide_label");
+        // the mouse guide: which button does what, as the mouse with that button lit and a word
+        int grey = 0xFFA1A1AA, white = 0xFFF4F4F5;
+        Item guide = new Item(java.util.List.of(
+            Part.icon("mouse_left", grey), Part.text(Text.translatable("gui.status.guide.place").getString(), white),
+            Part.text(" ", white), Part.icon("mouse_right", grey), Part.text(Text.translatable("gui.status.guide.remove").getString(), white),
+            Part.text(" ", white), Part.icon("mouse_wheel", grey), Part.text(Text.translatable("gui.status.guide.radius").getString(), white)),
+            Text.translatable("gui.status.mouse_guide_tooltip"));
 
         int width = statusBar.width() > 0 ? statusBar.width() : client.getWindow().getScaledWidth();
         int room = width - 12;
@@ -145,7 +151,7 @@ public class BuildPaliStatusBar {
                 used += w;
             }
         }
-        boolean showGuide = used + font.getWidth(guide) + 2 * ITEM_GAP <= room;
+        boolean showGuide = used + guide.width(font) + 2 * ITEM_GAP <= room;
 
         FlowLayout leftGroup = group(HorizontalAlignment.LEFT, Sizing.content());
         leftGroup.child(itemLayout(sel));
@@ -155,11 +161,7 @@ public class BuildPaliStatusBar {
         statusBar.child(leftGroup);
 
         FlowLayout centerGroup = group(HorizontalAlignment.CENTER, Sizing.expand());
-        if (showGuide) {
-            var hintLabel = Components.label(guide);
-            tooltip(hintLabel, Text.translatable("gui.status.mouse_guide_tooltip"));
-            centerGroup.child(w(hintLabel));
-        }
+        if (showGuide) centerGroup.child(itemLayout(guide));
         statusBar.child(centerGroup);
 
         FlowLayout rightGroup = group(HorizontalAlignment.RIGHT, Sizing.content());
