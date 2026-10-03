@@ -308,6 +308,7 @@
   "gui.panel.sel.contract": "Contract",
   "gui.panel.sel.clear": "Clear Selection",
   "gui.panel.sel.builder": "§7Builder tool (drag axis handle):",
+  "gui.panel.sel.builder_hint": "Drag the handles on the selection in the viewport.",
   "gui.panel.sel.builder.off": "Off",
   "gui.panel.sel.builder.move": "Move",
   "gui.panel.sel.builder.clone": "Clone",

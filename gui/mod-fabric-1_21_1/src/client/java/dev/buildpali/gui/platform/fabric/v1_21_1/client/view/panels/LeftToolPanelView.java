@@ -54,13 +54,17 @@ public class LeftToolPanelView {
             } else if ("left_brush".equals(st.activeTool)) {
                 // a brush picked here: only that brush's options (the brush list is the studio's)
                 BrushPanelView.buildBrushOptions(content, onRebuild);
+            } else if ("shape".equals(st.activeTool)) {
+                ShapePanelView.buildShapeOptions(content);
+            } else if (SelectionPanelView.isSelectionTool(st.activeTool) || (st.builderTool != null && !st.builderTool.isBlank())) {
+                SelectionPanelView.buildSelectionToolOptions(content, onRebuild);
             } else {
                 switch (menu) {
                     case BRUSH_SCULPT -> BrushPanelView.buildBrushOptions(content, onRebuild);
-                    case SHAPE_STAMP -> ShapePanelView.buildShapeView(content, mainScreen, onRebuild);
+                    case SHAPE_STAMP -> ShapePanelView.buildShapeOptions(content);
                     case MATERIAL_PAINT -> SelectionPanelView.buildPatternView(content, mainScreen, onRebuild);
                     case GENERATE -> ShapePanelView.buildGenerateView(content, mainScreen, onRebuild);
-                    case SELECTION -> SelectionPanelView.buildSelectionView(content, mainScreen, onRebuild);
+                    case SELECTION -> SelectionPanelView.buildSelectionToolOptions(content, onRebuild);
                     case MASK -> SelectionPanelView.buildMaskView(content, mainScreen, onRebuild);
                     case TERRAIN -> TerrainPanelView.buildTerrainView(content, mainScreen, onRebuild);
                     case EDIT_CORE -> OperationsPanelView.buildOperationsView(content, mainScreen, onRebuild);

@@ -125,6 +125,8 @@ public final class LeftToolGlobalActionsView {
                     }
                     if (onRebuild != null) onRebuild.run();
                 })));
+        String[] tRow1Ids = { "box", "magic", "free", "ruler" };
+        for (int i = 0; i < tRow1.children().size() && i < tRow1Ids.length; i++) tRow1.children().get(i).id("quick.tool." + tRow1Ids[i]);
         content.child(tRow1);
 
         // Row 2: 공간 변형 & 기즈모 빌더 계열 (Extrude, Rotate, Move, Stack)
@@ -163,6 +165,8 @@ public final class LeftToolGlobalActionsView {
                     st.showToast(Text.translatable("gui.toast.builder_tool", "Flip", Text.translatable(isFlip ? "gui.toast.deactivated" : "gui.toast.activated").getString()).getString(), false);
                     if (onRebuild != null) onRebuild.run();
                 })));
+        String[] tRow2Ids = { "extrude", "rotate", "move", "flip" };
+        for (int i = 0; i < tRow2.children().size() && i < tRow2Ids.length; i++) tRow2.children().get(i).id("quick.tool." + tRow2Ids[i]);
         content.child(tRow2);
 
         // Row 3: 조각 & 지형 브러시 계열
@@ -269,6 +273,8 @@ public final class LeftToolGlobalActionsView {
                     }
                     if (onRebuild != null) onRebuild.run();
                 })));
+        String[] tRow4Ids = { "cube", "cylinder", "sphere_stamp", "tree" };
+        for (int i = 0; i < tRow4.children().size() && i < tRow4Ids.length; i++) tRow4.children().get(i).id("quick.tool." + tRow4Ids[i]);
         content.child(tRow4);
 
         // Row 5: 3D 선/곡선/복제 계열 (Line, Catenary, Path, Stack)

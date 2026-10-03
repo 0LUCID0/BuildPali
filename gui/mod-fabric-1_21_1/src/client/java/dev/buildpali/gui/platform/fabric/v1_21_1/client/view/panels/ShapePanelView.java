@@ -68,24 +68,7 @@ public class ShapePanelView {
             st.shapePreviewType = keys3[i];
             GhostPreviewRenderer.invalidateCache();
         }));
-        // 속 빈 변형: 현재 도형 앞에 "h" 를 붙였다 뗐다 한다 (서버가 hsphere 등을 해석).
-        content.child(fullWidthBtn(Text.translatable("gui.panel.shape.hollow_toggle").getString(), b -> {
-            String t = st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType;
-            st.shapePreviewType = t.startsWith("h") ? t.substring(1) : "h" + t;
-            GhostPreviewRenderer.invalidateCache();
-            st.showToast(Text.translatable("gui.panel.shape.hollow_toast", st.shapePreviewType).getString(), false);
-        }));
-        content.child(buildSliderRow(Text.translatable("gui.panel.shape.radius").getString(), 1, 50,
-                Math.max(1, st.shapePreviewRadius), v -> {
-            st.shapePreviewRadius = v;
-            GhostPreviewRenderer.invalidateCache();
-        }));
-
-        content.child(infoLabel(Text.translatable("gui.panel.brush.material").getString()));
-        var matBox = Components.textBox(Sizing.fill(100),
-                st.shapePreviewMaterial == null || st.shapePreviewMaterial.isBlank() ? "stone" : st.shapePreviewMaterial);
-        matBox.onChanged().subscribe(v -> st.shapePreviewMaterial = (v == null || v.isBlank()) ? "stone" : v.trim());
-        content.child(w(matBox));
+        buildShapeOptions(content);
 
         // AXIOM 스타일: 도구를 arm 하면 중앙 뷰포트에서 좌클릭·드래그로 도형을 연속 배치
         boolean armed = "shape".equals(st.activeTool);
@@ -112,6 +95,32 @@ public class ShapePanelView {
         BrushPanelView.pathSection(content, onRebuild);
         BrushPanelView.symmetrySection(content, onRebuild);
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
+    }
+
+    /**
+     * The shape stamp's own options - hollow or not, radius, material - without choosing the shape. The quick tools
+     * show just this under the shape you picked; the studio's shape panel puts the shape choice above it.
+     */
+    public static void buildShapeOptions(FlowLayout content) {
+        EditorState st = EditorState.get();
+        // 속 빈 변형: 현재 도형 앞에 "h" 를 붙였다 뗐다 한다 (서버가 hsphere 등을 해석).
+        content.child(fullWidthBtn(Text.translatable("gui.panel.shape.hollow_toggle").getString(), b -> {
+            String t = st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType;
+            st.shapePreviewType = t.startsWith("h") ? t.substring(1) : "h" + t;
+            GhostPreviewRenderer.invalidateCache();
+            st.showToast(Text.translatable("gui.panel.shape.hollow_toast", st.shapePreviewType).getString(), false);
+        }));
+        content.child(buildSliderRow(Text.translatable("gui.panel.shape.radius").getString(), 1, 50,
+                Math.max(1, st.shapePreviewRadius), v -> {
+            st.shapePreviewRadius = v;
+            GhostPreviewRenderer.invalidateCache();
+        }));
+
+        content.child(infoLabel(Text.translatable("gui.panel.brush.material").getString()));
+        var matBox = Components.textBox(Sizing.fill(100),
+                st.shapePreviewMaterial == null || st.shapePreviewMaterial.isBlank() ? "stone" : st.shapePreviewMaterial);
+        matBox.onChanged().subscribe(v -> st.shapePreviewMaterial = (v == null || v.isBlank()) ? "stone" : v.trim());
+        content.child(w(matBox));
     }
 
     /** "gen feature|structure <id> x y z" — on top of the block looked at, else at the player's feet. */

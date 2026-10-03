@@ -30,23 +30,8 @@ public class SelectionPanelView {
 
     public static void buildSelectionView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         EditorState est = EditorState.get();
-        if ("ruler".equals(est.activeTool)) {
-            content.child(sectionHeader(Text.translatable("gui.panel.ruler.header").getString()));
-            String readout = est.rulerReadout();
-            content.child(infoLabel(readout.isEmpty() ? Text.translatable("gui.panel.ruler.hint").getString() : "§f" + readout));
-            if (est.rulerA != null || est.rulerB != null) {
-                content.child(fullWidthBtn(Text.translatable("gui.panel.ruler.reset").getString(), b -> {
-                    est.activateRulerTool();
-                    if (onRebuild != null) onRebuild.run();
-                }));
-            }
-        } else if (est.selectionPos1 != null && est.selectionPos2 != null) {
-            int w = Math.abs(est.selectionPos2.getX() - est.selectionPos1.getX()) + 1;
-            int h = Math.abs(est.selectionPos2.getY() - est.selectionPos1.getY()) + 1;
-            int d = Math.abs(est.selectionPos2.getZ() - est.selectionPos1.getZ()) + 1;
-            long vol = (long) w * h * d;
-            content.child(infoLabel(GuiText.tr("gui.panel.sel.vol_format", w, h, d, vol).getString()));
-        }
+        if ("ruler".equals(est.activeTool)) rulerSection(content, est, onRebuild);
+        else sizeLine(content, est);
 
         // 불리언 연산 (Axiom 스타일)
         content.child(infoLabel(Text.translatable("gui.panel.sel.boolean_header").getString()));
@@ -59,17 +44,7 @@ public class SelectionPanelView {
         boolRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("chunk"), Text.translatable("gui.panel.sel.chunk").getString(), Text.translatable("gui.panel.sel.chunk.tip").getString(), false, b -> SelectionCommandHelper.sendSelChunkExpandCommand())));
         content.child(boolRow);
 
-        // 영역 빠른 조절
-        content.child(infoLabel(Text.translatable("gui.panel.sel.adjust_header").getString()));
-        FlowLayout adjRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
-        adjRow.gap(2);
-        adjRow.padding(Insets.of(1, 0, 1, 0));
-        adjRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("contract"), "-5", Text.translatable("gui.panel.sel.contract_5").getString(), false, b -> SelectionCommandHelper.sendContractCommand(5))));
-        adjRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("contract"), "-1", Text.translatable("gui.panel.sel.contract_1").getString(), false, b -> SelectionCommandHelper.sendContractCommand(1))));
-        adjRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("expand"), "+1", Text.translatable("gui.panel.sel.expand_1").getString(), false, b -> SelectionCommandHelper.sendExpandCommand(1))));
-        adjRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("expand"), "+5", Text.translatable("gui.panel.sel.expand_5").getString(), false, b -> SelectionCommandHelper.sendExpandCommand(5))));
-        content.child(adjRow);
-        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.expandvert").getString(), b -> SelectionCommandHelper.sendSelExpandVertCommand()));
+        adjustSection(content);
 
         content.child(infoLabel(Text.translatable("gui.panel.sel.mode").getString()));
         String[] selModes = { "cuboid", "sphere", "cylinder", "ellipsoid" };
@@ -111,6 +86,98 @@ public class SelectionPanelView {
                     est.builderTool.isEmpty() ? "off" : est.builderTool).getString(), false);
         }));
 
+        rotateSection(content, est);
+
+        lassoSection(content, est, onRebuild);
+        freehandSection(content, est);
+        // Filter Selection
+        content.child(sectionHeader(Text.translatable("gui.panel.sel.filter").getString()));
+        var filterBox = Components.textBox(Sizing.fill(100), "#solid");
+        content.child(w(filterBox));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.filter.apply").getString(),
+            b -> GuiEditorPackets.selFilter(filterBox.getText())));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.trim").getString(),
+            b -> GuiEditorPackets.bpCommand("sel trim " + (filterBox.getText().isBlank() ? "#existing" : filterBox.getText().trim()))));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.sel.update.shapes").getString(), b -> GuiEditorPackets.bpCommand("edit update shapes"),
+            Text.translatable("gui.panel.sel.update.physics").getString(), b -> GuiEditorPackets.bpCommand("edit update physics")));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.snowsmooth").getString(),
+            b -> GuiEditorPackets.bpCommand("edit snowsmooth 1")));
+
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.clear").getString(), b -> SelectionCommandHelper.sendClearSelectionCommand()));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
+    }
+
+    /**
+     * The quick tools' part for the selection tool in use: the ruler its readout, a builder gizmo (move, rotate,
+     * flip, stack, extrude) the selection's size and what it takes (rotate: the exact angle), the lasso its points
+     * and height, freehand its radius, box and magic the selection's size and the grow / shrink row. The whole
+     * selection panel (booleans, modes, filters...) is the studio's.
+     */
+    /** The viewport tools whose options are the selection's: box, magic, freehand, lasso, the ruler. */
+    public static boolean isSelectionTool(String tool) {
+        return "box_select".equals(tool) || "magic_select".equals(tool) || "freehand_select".equals(tool)
+            || "lasso_select".equals(tool) || "ruler".equals(tool);
+    }
+
+    public static void buildSelectionToolOptions(FlowLayout content, Runnable onRebuild) {
+        EditorState est = EditorState.get();
+        String tool = est.activeTool == null ? "" : est.activeTool;
+        String builder = est.builderTool == null ? "" : est.builderTool;
+        if ("ruler".equals(tool)) {
+            rulerSection(content, est, onRebuild);
+            return;
+        }
+        sizeLine(content, est);
+        if (!builder.isEmpty()) {
+            if ("rotate".equals(builder)) rotateSection(content, est);
+            else content.child(infoLabel(Text.translatable("gui.panel.sel.builder_hint").getString()));
+            return;
+        }
+        switch (tool) {
+            case "lasso_select" -> lassoSection(content, est, onRebuild);
+            case "freehand_select" -> freehandSection(content, est);
+            default -> adjustSection(content);
+        }
+    }
+
+    private static void rulerSection(FlowLayout content, EditorState est, Runnable onRebuild) {
+        content.child(sectionHeader(Text.translatable("gui.panel.ruler.header").getString()));
+        String readout = est.rulerReadout();
+        content.child(infoLabel(readout.isEmpty() ? Text.translatable("gui.panel.ruler.hint").getString() : "§f" + readout));
+        if (est.rulerA != null || est.rulerB != null) {
+            content.child(fullWidthBtn(Text.translatable("gui.panel.ruler.reset").getString(), b -> {
+                est.activateRulerTool();
+                if (onRebuild != null) onRebuild.run();
+            }));
+        }
+    }
+
+    /** "W x H x D (N blocks)" of the selection, when there is one. */
+    private static void sizeLine(FlowLayout content, EditorState est) {
+        if (est.selectionPos1 == null || est.selectionPos2 == null) return;
+        int w = Math.abs(est.selectionPos2.getX() - est.selectionPos1.getX()) + 1;
+        int h = Math.abs(est.selectionPos2.getY() - est.selectionPos1.getY()) + 1;
+        int d = Math.abs(est.selectionPos2.getZ() - est.selectionPos1.getZ()) + 1;
+        long vol = (long) w * h * d;
+        content.child(infoLabel(GuiText.tr("gui.panel.sel.vol_format", w, h, d, vol).getString()));
+    }
+
+    private static void adjustSection(FlowLayout content) {
+        // 영역 빠른 조절
+        content.child(infoLabel(Text.translatable("gui.panel.sel.adjust_header").getString()));
+        FlowLayout adjRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
+        adjRow.gap(2);
+        adjRow.padding(Insets.of(1, 0, 1, 0));
+        adjRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("contract"), "-5", Text.translatable("gui.panel.sel.contract_5").getString(), false, b -> SelectionCommandHelper.sendContractCommand(5))));
+        adjRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("contract"), "-1", Text.translatable("gui.panel.sel.contract_1").getString(), false, b -> SelectionCommandHelper.sendContractCommand(1))));
+        adjRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("expand"), "+1", Text.translatable("gui.panel.sel.expand_1").getString(), false, b -> SelectionCommandHelper.sendExpandCommand(1))));
+        adjRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("expand"), "+5", Text.translatable("gui.panel.sel.expand_5").getString(), false, b -> SelectionCommandHelper.sendExpandCommand(5))));
+        content.child(adjRow);
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.expandvert").getString(), b -> SelectionCommandHelper.sendSelExpandVertCommand()));
+    }
+
+    private static void rotateSection(FlowLayout content, EditorState est) {
         // an exact angle (any, "22.5"): the ring snaps to 15 degrees (Shift: free), this types the turn
         content.child(infoLabel(Text.translatable("gui.panel.sel.rotate_angle").getString()));
         var angleBox = Components.textBox(Sizing.fill(100), rotateAngle);
@@ -144,7 +211,9 @@ public class SelectionPanelView {
             GuiEditorPackets.op("rotate_display", dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController.formatDegrees(deg),
                 (int) Math.round(deg), rotateAxis, "");
         }));
+    }
 
+    private static void lassoSection(FlowLayout content, EditorState est, Runnable onRebuild) {
         // Lasso (Axiom's lasso select, on the ground plane)
         content.child(sectionHeader(Text.translatable("gui.panel.sel.lasso").getString()));
         content.child(infoLabel(Text.translatable("gui.panel.sel.lasso.points", est.lassoPoints.size()).getString()));
@@ -167,25 +236,12 @@ public class SelectionPanelView {
                 est.lassoPoints.clear();
                 if (onRebuild != null) onRebuild.run();
             }));
+    }
+
+    private static void freehandSection(FlowLayout content, EditorState est) {
         // Freehand select
         content.child(buildSliderRow(Text.translatable("gui.panel.sel.freehand_radius").getString(), 1, 16,
             Math.clamp(est.freehandRadius, 1, 16), v -> est.freehandRadius = v));
-        // Filter Selection
-        content.child(sectionHeader(Text.translatable("gui.panel.sel.filter").getString()));
-        var filterBox = Components.textBox(Sizing.fill(100), "#solid");
-        content.child(w(filterBox));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.filter.apply").getString(),
-            b -> GuiEditorPackets.selFilter(filterBox.getText())));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.trim").getString(),
-            b -> GuiEditorPackets.bpCommand("sel trim " + (filterBox.getText().isBlank() ? "#existing" : filterBox.getText().trim()))));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.sel.update.shapes").getString(), b -> GuiEditorPackets.bpCommand("edit update shapes"),
-            Text.translatable("gui.panel.sel.update.physics").getString(), b -> GuiEditorPackets.bpCommand("edit update physics")));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.snowsmooth").getString(),
-            b -> GuiEditorPackets.bpCommand("edit snowsmooth 1")));
-
-        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.clear").getString(), b -> SelectionCommandHelper.sendClearSelectionCommand()));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
     }
 
     public static void buildPatternView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {

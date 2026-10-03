@@ -428,6 +428,23 @@ final class UiCases {
         return sb.toString();
     }
 
+    /** ui.quick_tool_options_only: the quick-tool buttons it presses in turn, what the dock said after each. */
+    static final String[] QT_STEPS = { "cube", "box", "rotate" };
+    static final String[] qtTexts = new String[QT_STEPS.length];
+    static int qtStep, qtTicks;
+    static String qtMissing = "";
+
+    /** Presses the quick tools' button with id quick.tool.{@code name}; notes it when there's none. */
+    static void pressQuickTool(String name) {
+        var btn = findById(io.wispforest.owo.ui.core.Component.class, "quick.tool." + name) instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+        if (btn == null) qtMissing += " no " + name + " button";
+        else btn.onPress();
+    }
+
+    static String leftDockText() {
+        return MC.currentScreen instanceof BuildPaliOwoMainScreen scr ? allText(scr.getLeftDockContainer()) : "no editor";
+    }
+
     static void add(List<Case> CASES) {
         // 마스크 패널 — "설정" 버튼이 /bp edit mask 를 채팅 글로 보내 아무 일도 없었다(경로도 없었다).
         //     그리고 plain mask 는 생성기만 따른다: 패널은 모든 편집에 걸리는 전역 마스크(gmask)여야 한다.
@@ -1213,6 +1230,67 @@ final class UiCases {
                 if (tail.length() > 200) tail = tail.substring(0, 200);
                 return (ok ? "PASS the sphere brush armed, the dock shows its options only: " : "FAIL " + quickBrushSeen
                     + " armed " + armed + ", also shows " + extra + ": ") + tail;
+            }, 0));
+
+
+        // 빠른 도구의 도형·선택 도구 — 큐브, 상자 선택, 회전 기즈모를 차례로 누르면 도크에는 그 도구의 옵션만 나온다:
+        //     큐브는 반경·재질(도형 종류 고르기 없이), 상자는 크기 조절(불리언·선택 모드·올가미 없이), 회전은 정확한 각도.
+        CASES.add(new Case("ui.quick_tool_options_only", 210,
+            () -> {
+                qtStep = 0;
+                qtTicks = 0;
+                qtMissing = "";
+                java.util.Arrays.fill(qtTexts, "");
+            },
+            () -> {
+                EditorState.get().deactivateActiveTool();
+                EditorState.get().builderTool = "";
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
+                pressQuickTool(QT_STEPS[0]);
+            },
+            () -> screenshot("editor-test-quick-tools.png"),
+            () -> {
+                // each press rebuilds the dock: read it some ticks later, then the next press; at the end scroll the
+                // dock to its end for the picture
+                qtTicks++;
+                if (qtStep < QT_STEPS.length) {
+                    if (qtTicks < 8) return false;
+                    qtTexts[qtStep++] = leftDockText();
+                    qtTicks = 0;
+                    if (qtStep < QT_STEPS.length) pressQuickTool(QT_STEPS[qtStep]);
+                    return false;
+                }
+                if (qtTicks == 1 && MC.currentScreen instanceof BuildPaliOwoMainScreen scr && scr.getLeftDockContainer() != null) {
+                    for (var c : scr.getLeftDockContainer().children())
+                        if (c instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) sc.scrollTo(1.0);
+                }
+                return qtTicks > 25;
+            },
+            () -> {
+                EditorState st = EditorState.get();
+                st.builderTool = "";
+                st.deactivateActiveTool();
+                String[][] want = {
+                    { Text.translatable("gui.panel.shape.radius").getString(), Text.translatable("gui.panel.brush.material").getString() },
+                    { Text.translatable("gui.panel.sel.adjust_header").getString() },
+                    { Text.translatable("gui.panel.sel.rotate_angle").getString() } };
+                String[][] notWanted = {
+                    { Text.translatable("gui.panel.shape.type").getString(), Text.translatable("gui.panel.shape.dome").getString() },
+                    { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.sel.mode").getString(),
+                        Text.translatable("gui.panel.sel.lasso").getString(), Text.translatable("gui.panel.sel.filter").getString() },
+                    { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.sel.adjust_header").getString() } };
+                StringBuilder bad = new StringBuilder();
+                for (int i = 0; i < QT_STEPS.length; i++) {
+                    String t = qtTexts[i] == null ? "" : qtTexts[i];
+                    for (String w : want[i]) if (!t.contains(w)) bad.append(' ').append(QT_STEPS[i]).append(" lacks '").append(w).append('\'');
+                    for (String n : notWanted[i]) if (t.contains(n)) bad.append(' ').append(QT_STEPS[i]).append(" also shows '").append(n).append('\'');
+                }
+                boolean ok = qtMissing.isEmpty() && bad.length() == 0;
+                String rot = qtTexts[2] == null ? "" : qtTexts[2];
+                int at = rot.indexOf(Text.translatable("gui.panel.tool_options_header").getString());
+                String tail = at >= 0 ? rot.substring(at, Math.min(rot.length(), at + 160)) : "";
+                return (ok ? "PASS cube, box select and the rotate gizmo each showed only their options; rotate: "
+                    : "FAIL" + qtMissing + bad + "; rotate: ") + tail;
             }, 0));
 
         CASES.add(new Case("ui.modals_follow_resize", 207,

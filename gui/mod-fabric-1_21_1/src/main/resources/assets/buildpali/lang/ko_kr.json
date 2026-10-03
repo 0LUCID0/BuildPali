@@ -308,6 +308,7 @@
   "gui.panel.sel.contract": "축소",
   "gui.panel.sel.clear": "선택 해제",
   "gui.panel.sel.builder": "§7건축 도구 (축 핸들 드래그):",
+  "gui.panel.sel.builder_hint": "뷰포트에서 선택 영역의 핸들을 끌어 조작합니다.",
   "gui.panel.sel.builder.off": "끄기",
   "gui.panel.sel.builder.move": "이동",
   "gui.panel.sel.builder.clone": "복제",
