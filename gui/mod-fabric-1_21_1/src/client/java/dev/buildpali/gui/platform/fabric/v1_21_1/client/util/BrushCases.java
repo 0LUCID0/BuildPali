@@ -85,6 +85,76 @@ final class BrushCases {
     static int ghostStep = 0;
     static long ghostLastNanos = 0;
 
+    /** ghost.matches_placed with -PeditorTestFlag=ghostShots: the screenshot step (0 = not started). */
+    static int ghostShot = 0;
+    static boolean ghostShotCam;
+
+    /**
+     * -PeditorTestFlag=ghostShots: before the case places anything, a stone floor (outside history, taken away after),
+     * the player looking at it, and a screenshot of three ghosts under the cursor - the gold sphere brush, a diamond
+     * cylinder of height 4, an emerald dome - as editor-test-ghost-<name>.png. True once done.
+     */
+    static boolean ghostShots(long now) {
+        String[][] shots = {{"brush", "gold_block", "sphere", "2", "1"}, {"cylinder", "diamond_block", "cylinder", "2", "4"},
+            {"dome", "emerald_block", "dome", "3", "1"}};
+        BlockPos r = regionMin(211);
+        var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+        if (ghostShot == 0) {
+            onServer(sv -> {
+                for (int x = 0; x < 12; x++) for (int z = 0; z < 12; z++)
+                    sv.getOverworld().setBlockState(r.add(x, 0, z), net.minecraft.block.Blocks.STONE.getDefaultState());
+                return true;
+            }, false);
+            ghostShotCam = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive();
+            if (ghostShotCam) dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.disable(MC);
+            teleportLooking(r.add(6, 6, -4), 0f, 40f);
+            ghostShot = 1;
+            ghostLastNanos = now;
+            return false;
+        }
+        if (now - ghostLastNanos < 700_000_000L) return false;
+        int k = ghostShot - 1;
+        if (k > 0 && k <= shots.length) screenshot("editor-test-ghost-" + shots[k - 1][0] + ".png");   // the one set up last step
+        if (k < shots.length) {
+            String[] g = shots[k];
+            if ("brush".equals(g[0])) {
+                st.shapePreviewActive = false;
+                st.activeTool = "left_brush";
+                st.brushType = g[2];
+                st.brushBlock = g[1];
+                st.brushRadius = Integer.parseInt(g[3]);
+            } else {
+                st.activeTool = "shape";
+                st.shapePreviewActive = true;
+                st.shapePreviewType = g[2];
+                st.shapePreviewMaterial = g[1];
+                st.shapePreviewRadius = Integer.parseInt(g[3]);
+                st.shapePreviewHeight = Integer.parseInt(g[4]);
+            }
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer.invalidateCache();
+            net.minecraft.util.math.Vec3d eye = MC.player.getEyePos();
+            net.minecraft.util.math.Vec3d target = new net.minecraft.util.math.Vec3d(r.getX() + 6.5, r.getY() + 1.0, r.getZ() + 5.5);
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(eye, target.subtract(eye).normalize());
+            ghostShot++;
+            ghostLastNanos = now;
+            return false;
+        }
+        // done: the tools, the ray, the floor and the camera as they were
+        st.shapePreviewActive = false;
+        st.deactivateActiveTool();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(null, null);
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer.invalidateCache();
+        onServer(sv -> {
+            for (int x = 0; x < 12; x++) for (int z = 0; z < 12; z++)
+                sv.getOverworld().setBlockState(r.add(x, 0, z), net.minecraft.block.Blocks.AIR.getDefaultState());
+            return true;
+        }, false);
+        if (ghostShotCam) dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.enable(MC);
+        ghostShot = 99;
+        ghostLastNanos = now;
+        return true;
+    }
+
     /** When dabs() sent its last dab (System.nanoTime). */
     static long dabLastNanos;
 
@@ -1065,11 +1135,13 @@ final class BrushCases {
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer.invalidateCache();
                 ghostStep = 0;
                 ghostLastNanos = 0;
+                ghostShot = Boolean.getBoolean("buildpali.editorTest.ghostShots") ? 0 : 99;
             },
             () -> {},
             () -> {
                 // then the real thing, one at a time (the server drops applies under 40 ms apart)
                 long now = System.nanoTime();
+                if (ghostShot != 99 && !ghostShots(now)) return false;
                 if (now - ghostLastNanos < 150_000_000L) return false;
                 if (ghostStep < GHOST_SHAPES.length) {
                     Object[] g = GHOST_SHAPES[ghostStep];
