@@ -409,6 +409,25 @@ final class UiCases {
     /** display.rotate_selection: its ticks, the displays it found. */
     static int dispRotTicks;
 
+    /** ui.quick_brush_options_only: what the left dock said, for the verdict. */
+    static String quickBrushSeen = "";
+    static int quickBrushTicks;
+
+    /** Every label's and button's text under {@code root}, joined with " | ". */
+    static String allText(io.wispforest.owo.ui.core.Component root) {
+        StringBuilder sb = new StringBuilder();
+        java.util.ArrayDeque<io.wispforest.owo.ui.core.Component> todo = new java.util.ArrayDeque<>();
+        if (root != null) todo.add(root);
+        while (!todo.isEmpty()) {
+            var c = todo.poll();
+            String t = c instanceof io.wispforest.owo.ui.component.LabelComponent l ? l.text().getString()
+                : c instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b.getMessage().getString() : "";
+            if (!t.isBlank()) sb.append(t).append(" | ");
+            if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) todo.addAll(pc.children());
+        }
+        return sb.toString();
+    }
+
     static void add(List<Case> CASES) {
         // 마스크 패널 — "설정" 버튼이 /bp edit mask 를 채팅 글로 보내 아무 일도 없었다(경로도 없었다).
         //     그리고 plain mask 는 생성기만 따른다: 패널은 모든 편집에 걸리는 전역 마스크(gmask)여야 한다.
@@ -1151,6 +1170,49 @@ final class UiCases {
                 int right = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.RightActivity.values().length;
                 return (missing.isEmpty() && twice.isEmpty() ? "PASS every panel is in exactly one group (" + left + " on the left with the quick tools, "
                     + right + " on the right)" : "FAIL in no group " + missing + ", in two " + twice);
+            }, 0));
+
+
+        // 빠른 도구의 브러시 — 빠른 도구에서 구 브러시를 고르면 왼쪽 도크에는 그 브러시의 옵션(반경 등)만 나온다:
+        //     브러시 종류 고르기(종류 라벨, 퀵 칩, 37종 목록)와 대칭·설정은 스튜디오의 브러시 패널 몫이다.
+        CASES.add(new Case("ui.quick_brush_options_only", 210,
+            () -> {
+                quickBrushSeen = "";
+                quickBrushTicks = 0;
+            },
+            () -> {
+                EditorState.get().deactivateActiveTool();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
+                var btn = findById(io.wispforest.owo.ui.core.Component.class, "quick.brush.sphere") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                if (btn == null) quickBrushSeen = "no sphere button in the quick tools";
+                else btn.onPress();
+            },
+            () -> screenshot("editor-test-quick-brush.png"),
+            () -> {
+                // the options sit under the tool grid: scroll the dock to its end, let it settle, then the picture
+                if (++quickBrushTicks == 5 && MC.currentScreen instanceof BuildPaliOwoMainScreen scr && scr.getLeftDockContainer() != null) {
+                    for (var c : scr.getLeftDockContainer().children())
+                        if (c instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) sc.scrollTo(1.0);
+                }
+                return quickBrushTicks > 30;
+            },
+            () -> {
+                EditorState st = EditorState.get();
+                String text = MC.currentScreen instanceof BuildPaliOwoMainScreen scr ? allText(scr.getLeftDockContainer()) : "no editor";
+                boolean armed = "left_brush".equals(st.activeTool) && "sphere".equals(st.brushType);
+                String radius = Text.translatable("gui.panel.brush.radius").getString();
+                String badge = Text.translatable("gui.panel.badge.brush_named", Text.translatable("gui.panel.brush.mode.sphere")).getString();
+                String[] notWanted = { Text.translatable("gui.panel.brush.type").getString(),
+                    Text.translatable("gui.panel.brush.mode.erosion").getString(),
+                    Text.translatable("gui.panel.shape.paint_on").getString() };
+                java.util.List<String> extra = new java.util.ArrayList<>();
+                for (String n : notWanted) if (text.contains(n)) extra.add(n);
+                boolean ok = quickBrushSeen.isEmpty() && armed && text.contains(radius) && text.contains(badge) && extra.isEmpty();
+                st.deactivateActiveTool();
+                String tail = text.contains(badge) ? text.substring(text.indexOf(badge)) : text;
+                if (tail.length() > 200) tail = tail.substring(0, 200);
+                return (ok ? "PASS the sphere brush armed, the dock shows its options only: " : "FAIL " + quickBrushSeen
+                    + " armed " + armed + ", also shows " + extra + ": ") + tail;
             }, 0));
 
         CASES.add(new Case("ui.modals_follow_resize", 207,

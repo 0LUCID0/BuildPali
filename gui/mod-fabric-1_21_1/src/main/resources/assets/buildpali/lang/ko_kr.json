@@ -237,6 +237,7 @@
   "gui.panel.brush.type": "§7브러시 종류:",
   "gui.panel.badge.edit": "§b[편집] §7채우기/교체/기본 조작",
   "gui.panel.badge.brush": "§b[브러시] §73D 조각 및 페인팅",
+  "gui.panel.badge.brush_named": "§b[브러시] §f%s",
   "gui.panel.badge.shape": "§b[도형] §7기본 도형 생성",
   "gui.panel.badge.generate": "§b[생성] §7절차적 구조물 생성",
   "gui.panel.badge.selection": "§b[선택] §7선택 영역(경계 상자) 조작",

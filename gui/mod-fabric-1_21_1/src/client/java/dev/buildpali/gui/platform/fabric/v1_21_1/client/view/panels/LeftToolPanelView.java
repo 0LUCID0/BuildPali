@@ -51,9 +51,12 @@ public class LeftToolPanelView {
                 LinePanelView.buildCatenaryView(content, mainScreen, onRebuild);
             } else if ("path".equals(st.activeTool)) {
                 BrushPanelView.pathSection(content, onRebuild);
+            } else if ("left_brush".equals(st.activeTool)) {
+                // a brush picked here: only that brush's options (the brush list is the studio's)
+                BrushPanelView.buildBrushOptions(content, onRebuild);
             } else {
                 switch (menu) {
-                    case BRUSH_SCULPT -> BrushPanelView.buildBrushView(content, mainScreen, onRebuild);
+                    case BRUSH_SCULPT -> BrushPanelView.buildBrushOptions(content, onRebuild);
                     case SHAPE_STAMP -> ShapePanelView.buildShapeView(content, mainScreen, onRebuild);
                     case MATERIAL_PAINT -> SelectionPanelView.buildPatternView(content, mainScreen, onRebuild);
                     case GENERATE -> ShapePanelView.buildGenerateView(content, mainScreen, onRebuild);
@@ -78,6 +81,9 @@ public class LeftToolPanelView {
             text = Text.translatable("gui.panel.badge.catenary");
         } else if ("path".equals(st.activeTool)) {
             text = Text.translatable("gui.panel.badge.path");
+        } else if ("left_brush".equals(st.activeTool)) {
+            text = Text.translatable("gui.panel.badge.brush_named",
+                    Text.translatable("gui.panel.brush.mode." + (st.brushType == null || st.brushType.isBlank() ? "sphere" : st.brushType)));
         } else if (st.builderTool != null && !st.builderTool.isBlank()) {
             text = Text.translatable("gui.panel.badge.gizmo", st.builderTool.toUpperCase());
         } else {

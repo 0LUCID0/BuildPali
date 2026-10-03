@@ -217,6 +217,9 @@ public final class LeftToolGlobalActionsView {
                     GhostPreviewRenderer.invalidateCache();
                     if (onRebuild != null) onRebuild.run();
                 })));
+        // ids for the harness (the buttons carry only a tooltip)
+        String[] brushIds = { "sphere", "smooth", "noise", "terra" };
+        for (int i = 0; i < tRow3.children().size() && i < brushIds.length; i++) tRow3.children().get(i).id("quick.brush." + brushIds[i]);
         content.child(tRow3);
 
         // Row 4: 도형 & 식생 스탬프 계열

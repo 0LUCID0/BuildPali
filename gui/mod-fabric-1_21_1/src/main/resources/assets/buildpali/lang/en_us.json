@@ -237,6 +237,7 @@
   "gui.panel.brush.type": "§7Brush Type:",
   "gui.panel.badge.edit": "§b[Edit] §7Fill/Replace/Basic",
   "gui.panel.badge.brush": "§b[Brush] §73D Sculpting & Painting",
+  "gui.panel.badge.brush_named": "§b[Brush] §f%s",
   "gui.panel.badge.shape": "§b[Shape] §73D Primitives",
   "gui.panel.badge.generate": "§b[Generate] §7Procedural Structures",
   "gui.panel.badge.selection": "§b[Selection] §73D Bounding Box",

@@ -126,29 +126,7 @@ public class BrushPanelView {
             EditorState.get().showToast(Text.translatable("gui.panel.brush.toast", st.brushType).getString(), false);
             if (onRebuild != null) onRebuild.run();
         }));
-        content.child(buildSliderRow(Text.translatable("gui.panel.brush.radius").getString(), 1, 20,
-                Math.max(1, st.brushRadius), v -> st.brushRadius = v));
-
-        Set<String> amountBrushes = Set.of("raise", "lower", "flatten", "scatter", "splatter", "fill", "cyl", "feature", "snowsmooth", "heightmap", "shatter");
-        boolean usesAmount = amountBrushes.contains(st.brushType);
-        if ("catenary".equals(st.brushType)) {
-            content.child(buildSliderRow(Text.translatable("gui.panel.brush.slack").getString(),
-                    100, 300, Math.clamp(st.brushAmount, 100, 300), v -> st.brushAmount = v));
-        }
-        if (usesAmount) {
-            boolean isDensity = "scatter".equals(st.brushType) || "splatter".equals(st.brushType) || "feature".equals(st.brushType);
-            String amountKey = isDensity ? "gui.panel.brush.density"
-                    : "flatten".equals(st.brushType) || "fill".equals(st.brushType) ? "gui.panel.brush.depth"
-                    : "cyl".equals(st.brushType) || "heightmap".equals(st.brushType) ? "gui.panel.brush.height"
-                    : "snowsmooth".equals(st.brushType) ? "gui.panel.brush.iterations"
-                    : "shatter".equals(st.brushType) ? "gui.panel.brush.pieces"
-                    : "gui.panel.brush.amount";
-            int amountMax = isDensity ? 100 : "cyl".equals(st.brushType) ? 64 : "snowsmooth".equals(st.brushType) ? 10 : 20;
-            content.child(buildSliderRow(Text.translatable(amountKey).getString(),
-                    1, amountMax, Math.max(1, st.brushAmount), v -> st.brushAmount = v));
-        }
-
-        ModeSpecificBrushParamView.buildModeSpecificParams(content, st, onRebuild);
+        buildBrushOptions(content, onRebuild);
 
         boolean armed = "left_brush".equals(st.activeTool);
         content.child(fullWidthBtn(
@@ -161,6 +139,48 @@ public class BrushPanelView {
                 }));
         symmetrySection(content, onRebuild);
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
+    }
+
+    /**
+     * The current brush's own options - radius, its amount (depth, density, height...) and what only that brush takes -
+     * without choosing a brush. The quick tools show just this under the brush you picked; the studio's brush panel
+     * puts the brush choice above it. A change re-binds the brush when it's armed (the server keeps its settings).
+     */
+    public static void buildBrushOptions(FlowLayout content, Runnable onRebuild) {
+        EditorState st = EditorState.get();
+        if (st.brushType == null || st.brushType.isBlank()) st.brushType = "sphere";
+        content.child(buildSliderRow(Text.translatable("gui.panel.brush.radius").getString(), 1, 20,
+                Math.max(1, st.brushRadius), v -> {
+                    st.brushRadius = v;
+                    if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
+                }));
+
+        Set<String> amountBrushes = Set.of("raise", "lower", "flatten", "scatter", "splatter", "fill", "cyl", "feature", "snowsmooth", "heightmap", "shatter");
+        boolean usesAmount = amountBrushes.contains(st.brushType);
+        if ("catenary".equals(st.brushType)) {
+            content.child(buildSliderRow(Text.translatable("gui.panel.brush.slack").getString(),
+                    100, 300, Math.clamp(st.brushAmount, 100, 300), v -> {
+                        st.brushAmount = v;
+                        if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
+                    }));
+        }
+        if (usesAmount) {
+            boolean isDensity = "scatter".equals(st.brushType) || "splatter".equals(st.brushType) || "feature".equals(st.brushType);
+            String amountKey = isDensity ? "gui.panel.brush.density"
+                    : "flatten".equals(st.brushType) || "fill".equals(st.brushType) ? "gui.panel.brush.depth"
+                    : "cyl".equals(st.brushType) || "heightmap".equals(st.brushType) ? "gui.panel.brush.height"
+                    : "snowsmooth".equals(st.brushType) ? "gui.panel.brush.iterations"
+                    : "shatter".equals(st.brushType) ? "gui.panel.brush.pieces"
+                    : "gui.panel.brush.amount";
+            int amountMax = isDensity ? 100 : "cyl".equals(st.brushType) ? 64 : "snowsmooth".equals(st.brushType) ? 10 : 20;
+            content.child(buildSliderRow(Text.translatable(amountKey).getString(),
+                    1, amountMax, Math.max(1, st.brushAmount), v -> {
+                        st.brushAmount = v;
+                        if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
+                    }));
+        }
+
+        ModeSpecificBrushParamView.buildModeSpecificParams(content, st, onRebuild);
     }
 
     public static void textSection(FlowLayout content, Runnable onRebuild) {
