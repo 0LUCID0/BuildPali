@@ -65,6 +65,11 @@ final class BrushCases {
         return now - dabLastNanos >= 250_000_000L;
     }
 
+    /** brush.stroke_follows_ground: the drag's step (dabs sent), when the last went, what it saw. */
+    static int strokeStep = 0;
+    static long strokeLastNanos = 0;
+    static String strokeSeen = "";
+
     /** When dabs() sent its last dab (System.nanoTime). */
     static long dabLastNanos;
 
@@ -930,5 +935,84 @@ final class BrushCases {
                     ? "PASS dilate filled both inside corners of the floor and wall; flat floor and the wall's side stayed"
                     : "FAIL east corner " + east + " west corner " + west + " flat kept " + flat;
             }, 3));
+
+        // 브러시 스트로크가 땅을 따라간다 — 드래그하는 동안 다음 덥(dab)이 방금 놓인 블록에 맞아 플레이어 쪽으로
+        //     타고 올라가던 것. 바닥 위로 반지름 1 금 구 브러시를 화면의 진짜 press/drag/release 로 9칸 끌고
+        //     (시점은 스트로크 방향 뒤쪽 위: 앞 덥의 블록이 다음 광선을 가로막는 각도), 금이 바닥 높이를 넘지
+        //     않았는지와 9칸 모두 칠해졌는지 본다. -PeditorTestFlag=strokeControl: 누른 직후 스트로크 기억을 꺼서
+        //     예전처럼 타고 올라가야 한다(이 케이스가 실패할 수 있음을 보인다).
+        CASES.add(new Case("brush.stroke_follows_ground", 205,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(205).add(0, 1, 4));
+                GuiEditorPackets.selectPos(2, regionMin(205).add(11, 1, 8));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                // no selection: its gizmo could take the press under the cursor
+                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                GuiEditorPackets.configureBrush("sphere", "gold_block", 1, 1, "");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().activateBrushPaintTool("sphere", "gold_block", 1);
+                strokeStep = 0;
+                strokeLastNanos = 0;
+                strokeSeen = "";
+            },
+            () -> {},
+            () -> {
+                BlockPos r = regionMin(205);
+                if (!serverHas(r.add(9, 1, 6), "minecraft:stone") && strokeStep == 0) return false;   // the floor first
+                long now = System.nanoTime();
+                if (now - strokeLastNanos < 250_000_000L) return false;   // the last dab's blocks back on the client
+                double cx = MC.currentScreen.width / 2.0, cy = MC.currentScreen.height / 2.0;
+                if (strokeStep <= 8) {
+                    // the cursor on the floor's top at column 1 + step, seen from behind and above along the stroke
+                    net.minecraft.util.math.Vec3d target = new net.minecraft.util.math.Vec3d(r.getX() + 1.5 + strokeStep, r.getY() + 2.0, r.getZ() + 6.5);
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(
+                        target.add(-6, 6, 0), new net.minecraft.util.math.Vec3d(1, -1, 0).normalize());
+                    if (strokeStep == 0) {
+                        boolean took = MC.currentScreen.mouseClicked(cx, cy, 0);
+                        strokeSeen += "press " + took + ";";
+                        if (Boolean.getBoolean("buildpali.editorTest.strokeControl")) {
+                            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.StrokeSurface.end();   // the old aim
+                        }
+                    } else {
+                        MC.currentScreen.mouseDragged(cx, cy, 0, 1, 0);
+                    }
+                    strokeStep++;
+                    strokeLastNanos = now;
+                    return false;
+                }
+                if (strokeStep == 9) {
+                    strokeSeen += "remembered " + dev.buildpali.gui.platform.fabric.v1_21_1.client.input.StrokeSurface.remembered() + ";";
+                    MC.currentScreen.mouseReleased(cx, cy, 0);
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(null, null);
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().deactivateActiveTool();
+                    strokeStep++;
+                    strokeLastNanos = now;
+                    return false;
+                }
+                return true;
+            },
+            () -> {
+                BlockPos r = regionMin(205);
+                int climbed = 0, painted = 0;
+                StringBuilder high = new StringBuilder();
+                for (int x = 0; x < 12; x++) {
+                    for (int y = 3; y < 12; y++) {
+                        for (int z = 0; z < 12; z++) {
+                            if (serverHas(r.add(x, y, z), "minecraft:gold_block")) {
+                                climbed++;
+                                if (high.length() < 80) high.append(" (").append(x).append(',').append(y).append(',').append(z).append(')');
+                            }
+                        }
+                    }
+                }
+                for (int x = 1; x <= 9; x++) {
+                    if (serverHas(r.add(x, 1, 6), "minecraft:gold_block") || serverHas(r.add(x, 2, 6), "minecraft:gold_block")) painted++;
+                }
+                return (climbed == 0 && painted == 9)
+                    ? "PASS a 9-dab stroke along the floor stayed on it: gold in all 9 columns, none above the floor's height"
+                    : "FAIL climbed " + climbed + high + " painted " + painted + "/9 " + strokeSeen;
+            }, 2));
+
     }
 }

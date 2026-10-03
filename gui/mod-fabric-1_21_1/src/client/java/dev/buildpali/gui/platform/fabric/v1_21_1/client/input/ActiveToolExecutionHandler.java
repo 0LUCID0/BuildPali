@@ -144,6 +144,7 @@ public final class ActiveToolExecutionHandler {
                 BlockPos p = bhr.getBlockPos(); // 히트 블록 = 브러시 중심 (WE 방식)
                 // freehand draw puts blocks against the face it touches, not into the block
                 if ("draw".equals(state.brushType)) p = p.offset(bhr.getSide());
+                StrokeSurface.capture(p, brushReach(state));
                 GuiEditorPackets.applyBrush(p, EditorState.get().brushMask);
                 state.tryConsumeDragPaint(p.asLong());
                 return true;
@@ -158,6 +159,7 @@ public final class ActiveToolExecutionHandler {
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
 
                 BlockPos pos = bhr.getBlockPos().offset(bhr.getSide());
+                StrokeSurface.capture(pos, shapeReach(state));
                 GuiEditorPackets.applyShape(
                     state.shapePreviewType, state.shapePreviewMaterial,
                     state.shapePreviewRadius, (int) Math.round(state.shapePreviewHeight), pos);
@@ -257,7 +259,9 @@ public final class ActiveToolExecutionHandler {
         if (client == null || client.currentScreen == null) return false;
         if (!isInCenterArea(mouseX, mouseY, viewport.x, viewport.y, viewport.width, viewport.height)) return false;
 
-        BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+        // a stroke aims at the surface as it found it, not at the blocks its own dabs just placed (they pulled
+        // each next dab towards the camera)
+        BlockHitResult bhr = StrokeSurface.hit();
         if (bhr == null || bhr.getType() == HitResult.Type.MISS) {
             if (client.crosshairTarget instanceof BlockHitResult fallback) bhr = fallback;
         }
@@ -272,6 +276,7 @@ public final class ActiveToolExecutionHandler {
             case "shape": {
                 if (!state.shapePreviewActive) return true;
                 if (state.tryConsumeDragPaint(adj.asLong())) {
+                    StrokeSurface.capture(adj, shapeReach(state));
                     GuiEditorPackets.applyShape(
                         state.shapePreviewType, state.shapePreviewMaterial,
                         state.shapePreviewRadius, (int) Math.round(state.shapePreviewHeight), adj);
@@ -282,6 +287,7 @@ public final class ActiveToolExecutionHandler {
                 // 브러시 중심 = 히트 블록 (WE 방식); freehand draw 는 닿은 면 바깥 칸
                 BlockPos at = "draw".equals(state.brushType) ? adj : hit;
                 if (state.tryConsumeDragPaint(at.asLong())) {
+                    StrokeSurface.capture(at, brushReach(state));
                     GuiEditorPackets.applyBrush(at, EditorState.get().brushMask);
                 }
                 return true;
@@ -320,6 +326,16 @@ public final class ActiveToolExecutionHandler {
             default:
                 return false;
         }
+    }
+
+    /** How far from its centre a brush dab can change blocks (its radius and a margin: some brushes reach past it). */
+    private static int brushReach(EditorState state) {
+        return Math.max(3, state.brushRadius) + 2;
+    }
+
+    /** How far from where it's stamped a shape can reach (its radius or its height, whichever is more). */
+    private static int shapeReach(EditorState state) {
+        return Math.max(state.shapePreviewRadius, (int) Math.ceil(state.shapePreviewHeight)) + 2;
     }
 
     private boolean isInCenterArea(double mouseX, double mouseY, int centerX, int centerY,

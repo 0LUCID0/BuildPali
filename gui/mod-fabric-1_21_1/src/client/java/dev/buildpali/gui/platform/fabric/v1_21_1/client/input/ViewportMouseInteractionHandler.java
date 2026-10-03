@@ -63,6 +63,7 @@ public final class ViewportMouseInteractionHandler {
         ViewportBounds vp = getViewportBounds();
         if (!isInCenterArea(mouseX, mouseY, vp.x, vp.y, vp.width, vp.height)) return;
         st.strokePaintActive = true;
+        StrokeSurface.begin();
         GuiEditorPackets.strokeBegin();
     }
 
@@ -70,6 +71,7 @@ public final class ViewportMouseInteractionHandler {
         EditorState st = EditorState.get();
         if (!st.strokePaintActive) return;
         st.strokePaintActive = false;
+        StrokeSurface.end();
         GuiEditorPackets.strokeEnd();
     }
 

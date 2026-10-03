@@ -143,6 +143,13 @@ public final class ViewportRaycastManager {
         return null;
     }
 
+    /** The cursor's ray, {origin, direction}: the harness's synthetic one when set, else this frame's; null if none. */
+    public static Vec3d[] effectiveRay() {
+        if (testRayOrigin != null && testRayDirection != null) return new Vec3d[]{testRayOrigin, testRayDirection};
+        if (currentRayOrigin != null && currentRayDirection != null) return new Vec3d[]{currentRayOrigin, currentRayDirection};
+        return null;
+    }
+
     public static Vec3d getCurrentRayOrigin() {
         return testRayOrigin != null ? testRayOrigin : currentRayOrigin;
     }
