@@ -26,7 +26,8 @@ public final class BlockCatalogRegistry {
         BUILDING("gui.pattern.cat.building", "gui.pattern.cat.building.desc"),
         NATURAL("gui.pattern.cat.natural", "gui.pattern.cat.natural.desc"),
         COLORED("gui.pattern.cat.colored", "gui.pattern.cat.colored.desc"),
-        FUNCTIONAL("gui.pattern.cat.functional", "gui.pattern.cat.functional.desc");
+        FUNCTIONAL("gui.pattern.cat.functional", "gui.pattern.cat.functional.desc"),
+        FAVORITES("gui.pattern.cat.favorites", "gui.pattern.cat.favorites.desc");
 
         public final String labelKey;
         public final String descKey;
@@ -212,6 +213,15 @@ public final class BlockCatalogRegistry {
         ensureInitialized();
         Category cat = (category != null) ? category : Category.ALL;
         List<BlockCatalogEntry> list = CATEGORY_MAP.getOrDefault(cat, Collections.emptyList());
+        if (cat == Category.FAVORITES) {
+            // the favourites, in their order, as the catalog has them
+            list = new ArrayList<>();
+            List<BlockCatalogEntry> all = CATEGORY_MAP.getOrDefault(Category.ALL, Collections.emptyList());
+            for (String id : dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FavoriteBlocks.get()) {
+                String path = id.startsWith("minecraft:") ? id.substring(10) : id;
+                for (BlockCatalogEntry e : all) if (e.id().equals(path)) { list.add(e); break; }
+            }
+        }
 
         if (searchFilter == null || searchFilter.isBlank()) {
             return list;

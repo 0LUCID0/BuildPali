@@ -495,6 +495,9 @@ final class UiCases {
     static int pbStep, pbTicks;
     static String pbSeen = "";
 
+    /** palette.pick_block: ticks since it opened the palette. */
+    static int palStep;
+
     static void add(List<Case> CASES) {
         // 마스크 패널 — "설정" 버튼이 /bp edit mask 를 채팅 글로 보내 아무 일도 없었다(경로도 없었다).
         //     그리고 plain mask 는 생성기만 따른다: 패널은 모든 편집에 걸리는 전역 마스크(gmask)여야 한다.
@@ -634,49 +637,40 @@ final class UiCases {
                     : "FAIL pixelsTheNoteDrew=" + changed + " (want >150) inFile=" + inFile + " removed=" + removed;
             }, 0));
 
-        // 블록 팔레트 — Axiom 의 Inventory/Active Block. 블록 id 를 타이핑하지 않고 아이콘을 누르면
-        //     브러시·도형·글자가 쓰는 블록이 그걸로 바뀐다. 오른쪽 도크에서 "gold_block" 으로 찾아 누른다.
+        // 블록 팔레트 — 팔레트 패널은 패턴 편집기가 됐다: 팔레트를 열면 편집기가 열리고, 재질이 한 블록이면 목록의 블록을
+        //     누르는 것이 그 블록으로 바꾸기다. "gold_block" 으로 찾아 누르고 적용하면 브러시·도형·채우기 재질이 금 블록이 된다.
         CASES.add(new Case("palette.pick_block", 97,
-            () -> {},
+            () -> palStep = 0,
             () -> {
-                PanelViews.setPaletteQuery("gold_block");
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    // activateRightPanel opens the dock (also one the layout hid); flipping the user's
-                    // collapse here left it shut for the cases after
-                    worldSidebarOpened = false;
-                    scr.activateRightPanel(DockablePanel.PanelType.INVENTORY);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set("stone");
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.INVENTORY);
+            },
+            () -> { },
+            () -> {
+                palStep++;
+                if (palStep == 8) {
+                    var box = findById(io.wispforest.owo.ui.core.Component.class, "catalog.search");
+                    if (box instanceof io.wispforest.owo.ui.component.TextBoxComponent t) t.setText("gold_block");
                 }
+                if (palStep == 14) {
+                    screenshot("editor-test-palette.png");
+                    var gold = findById(io.wispforest.owo.ui.core.Component.class, "catalog.gold_block") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                    if (gold != null) gold.onPress();
+                }
+                if (palStep == 18) {
+                    var apply = findButton(Text.translatable("gui.pattern.btn.apply").getString());
+                    if (apply != null) apply.onPress();
+                }
+                return palStep > 24;
             },
             () -> {
-                screenshot("editor-test-palette.png");
                 var st = EditorState.get();
-                String brushBefore = st.brushBlock, shapeBefore = st.shapePreviewMaterial;
-                io.wispforest.owo.ui.component.ItemComponent gold = null;
-                try {
-                    var f = io.wispforest.owo.ui.base.BaseOwoScreen.class.getDeclaredField("uiAdapter");
-                    f.setAccessible(true);
-                    var adapter = (io.wispforest.owo.ui.core.OwoUIAdapter<?>) f.get(MC.currentScreen);
-                    java.util.ArrayDeque<io.wispforest.owo.ui.core.Component> todo = new java.util.ArrayDeque<>();
-                    todo.add(adapter.rootComponent);
-                    while (!todo.isEmpty() && gold == null) {
-                        var c = todo.poll();
-                        if (c instanceof io.wispforest.owo.ui.component.ItemComponent ic
-                                && ic.stack().isOf(Items.GOLD_BLOCK)) gold = ic;
-                        if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) todo.addAll(pc.children());
-                    }
-                } catch (Throwable ignored) {}
-                if (gold != null) gold.onMouseDown(1, 1, 0);
-                boolean picked = "gold_block".equals(st.brushBlock) && "gold_block".equals(st.shapePreviewMaterial);
-                st.brushBlock = brushBefore;
-                st.shapePreviewMaterial = shapeBefore;
-                PanelViews.setPaletteQuery("");
-                if (worldSidebarOpened
-                        && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    scr.toggleRightSidebarCollapse();
-                }
-                return (gold != null && picked)
-                    ? "PASS the palette showed the gold block icon; clicking it made gold_block the brush and shape material"
-                    : "FAIL icon=" + (gold != null) + " picked=" + picked;
+                String mat = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get();
+                boolean picked = "gold_block".equals(mat) && "gold_block".equals(st.brushBlock) && "gold_block".equals(st.shapePreviewMaterial);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set("stone");
+                return picked
+                    ? "PASS the palette opened the pattern editor; gold_block picked there became the brush, shape and fill material"
+                    : "FAIL material=" + mat + " brush=" + st.brushBlock + " shape=" + st.shapePreviewMaterial;
             }, 0));
 
         // 다시 짓기 애니메이션 — Axiom 의 Animated Rebuild 창. 3×4×3 돌 기둥을 선택하고 월드 패널의
@@ -1322,7 +1316,7 @@ final class UiCases {
                 st.builderTool = "";
                 st.deactivateActiveTool();
                 String[][] want = {
-                    { Text.translatable("gui.panel.shape.radius").getString(), Text.translatable("gui.panel.brush.material").getString(),
+                    { Text.translatable("gui.panel.shape.radius").getString(), Text.translatable("gui.material.label").getString(),
                         Text.translatable("gui.panel.shape.dome").getString(), Text.translatable("gui.shape.fill_selection").getString() },
                     { Text.translatable("gui.panel.sel.adjust_header").getString() },
                     { Text.translatable("gui.panel.sel.rotate_angle").getString() } };

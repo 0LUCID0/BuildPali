@@ -89,6 +89,7 @@ public final class BlockCatalogFilterBar {
             this.searchQuery = val == null ? "" : val.trim();
             if (onSearchQueryChanged != null) onSearchQueryChanged.accept(this.searchQuery);
         });
+        ((io.wispforest.owo.ui.core.Component) (Object) searchBox).id("catalog.search");
         searchRow.child(w(searchBox));
 
         var clearSearchBtn = Components.button(Text.translatable("gui.button.clear"), b -> {

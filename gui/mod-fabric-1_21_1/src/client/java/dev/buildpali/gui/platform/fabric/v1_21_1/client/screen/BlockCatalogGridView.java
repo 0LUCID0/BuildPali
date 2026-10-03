@@ -37,13 +37,22 @@ public final class BlockCatalogGridView {
         List<BlockCatalogRegistry.BlockCatalogEntry> entries =
                 BlockCatalogRegistry.query(category, searchQuery);
 
-        if (entries.isEmpty()) {
+        if (entries.isEmpty() && category != BlockCatalogRegistry.Category.FAVORITES) {
             catalogGridContainer.child(w(Components.label(Text.translatable("gui.pattern.no_match"))));
             return;
         }
 
         FlowLayout flowGrid = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         flowGrid.gap(2);
+        if (category == BlockCatalogRegistry.Category.FAVORITES) {
+            // the favourites take the block the viewport looks at
+            var addLooked = Components.button(Text.translatable("gui.panel.fav.add_target"), b -> {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FavoriteBlocks.addLookedAt();
+                populateCatalogGrid(catalogGridContainer, category, searchQuery, model, onEntryAdded);
+            });
+            size(addLooked, Sizing.content(), Sizing.fixed(18));
+            catalogGridContainer.child(w(addLooked));
+        }
 
         for (int i = 0; i < entries.size(); i++) {
             final BlockCatalogRegistry.BlockCatalogEntry entry = entries.get(i);
@@ -51,9 +60,8 @@ public final class BlockCatalogGridView {
 
             var itemBtn = Components.button(Text.empty(), b -> {
                 int sel = dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected;
-                if (BuildPaliBlockPatternModal.replaceNext && sel >= 0 && sel < model.getEntries().size()) {
+                if (BuildPaliBlockPatternModal.catalogReplace && sel >= 0 && sel < model.getEntries().size()) {
                     model.getEntries().get(sel).setBlockId(entry.id());
-                    BuildPaliBlockPatternModal.replaceNext = false;
                     model.notifyChanged();
                 } else {
                     model.addShare(entry.id());
@@ -63,6 +71,7 @@ public final class BlockCatalogGridView {
                 EditorState.get().showToast(Text.translatable("gui.pattern.toast.added", entry.displayName()).getString(), false);
             });
             size(itemBtn, Sizing.fixed(22), Sizing.fixed(22));
+            w(itemBtn).id("catalog." + entry.id());
 
             itemBtn.renderer((context, button, delta) -> {
                 int x = button.getX();

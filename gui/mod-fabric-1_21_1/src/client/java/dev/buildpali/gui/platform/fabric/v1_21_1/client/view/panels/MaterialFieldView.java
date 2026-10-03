@@ -23,7 +23,7 @@ public final class MaterialFieldView {
         FlowLayout box = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         box.gap(2);
         box.child(infoLabel(Text.translatable("gui.material.label").getString()));
-        var bar = PatternBar.readOnly(CurrentMaterial::get, 12, MaterialFieldView::openEditor);
+        var bar = PatternBar.readOnly(CurrentMaterial::get, 16, MaterialFieldView::openEditor);
         bar.id("material.bar");
         box.child(bar);
         return box;

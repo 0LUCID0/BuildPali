@@ -89,6 +89,22 @@ public final class PatternBar extends BaseComponent {
         return out;
     }
 
+    private static final java.util.Map<String, net.minecraft.item.ItemStack> STACKS = new java.util.HashMap<>();
+
+    /** The block's item for its icon (water and lava: their buckets; no item: a barrier), cached. */
+    private static net.minecraft.item.ItemStack stackOf(String blockId) {
+        return STACKS.computeIfAbsent(blockId, id -> {
+            String bare = id.contains("[") ? id.substring(0, id.indexOf('[')) : id;
+            var ident = net.minecraft.util.Identifier.tryParse(bare.contains(":") ? bare : "minecraft:" + bare);
+            if (ident == null) return new net.minecraft.item.ItemStack(net.minecraft.item.Items.BARRIER);
+            var block = net.minecraft.registry.Registries.BLOCK.get(ident);
+            if (block == net.minecraft.block.Blocks.WATER) return new net.minecraft.item.ItemStack(net.minecraft.item.Items.WATER_BUCKET);
+            if (block == net.minecraft.block.Blocks.LAVA) return new net.minecraft.item.ItemStack(net.minecraft.item.Items.LAVA_BUCKET);
+            var stack = new net.minecraft.item.ItemStack(block.asItem());
+            return stack.isEmpty() ? new net.minecraft.item.ItemStack(net.minecraft.item.Items.BARRIER) : stack;
+        });
+    }
+
     /** "60%" or "3" (whole numbers) or "33.3%": a share as the bar writes it. */
     public static String shareText(BlockPatternModel m, double weight) {
         if (BlockPatternModel.integerMode) return String.valueOf(Math.round(weight));
@@ -116,13 +132,30 @@ public final class PatternBar extends BaseComponent {
             ctx.fill(x + s[1], y + 1, x + s[2], y + height - 1, color);
             if (s[2] < width - 1) ctx.fill(x + s[2] - 1, y + 1, x + s[2], y + height - 1, 0xAA000000);
             if (mouseX >= x + s[1] && mouseX < x + s[2] && mouseY >= y && mouseY < y + height) hovered = s[0];
-            if (height >= 10) {
-                String label = (e.isLocked() ? "🔒" : "") + shareText(m, e.getWeight());
-                int tw = font.getWidth(label);
-                if (tw + 4 <= s[2] - s[1]) {
-                    int luminance = ((color >> 16 & 0xFF) * 299 + (color >> 8 & 0xFF) * 587 + (color & 0xFF) * 114) / 1000;
-                    ctx.drawText(font, label, x + (s[1] + s[2] - tw) / 2, y + (height - 8) / 2, luminance > 140 ? 0xFF111111 : 0xFFFFFFFF, false);
-                }
+            // the block's icon, its share beside it, as much as the segment fits (icon first)
+            int segW = s[2] - s[1];
+            float scale = Math.min(1f, (height - 4) / 16f);
+            int icon = Math.round(16 * scale);
+            String label = (e.isLocked() ? "🔒" : "") + shareText(m, e.getWeight());
+            int tw = font.getWidth(label);
+            boolean showIcon = icon >= 8 && segW >= icon + 4;
+            boolean showText = height >= 10 && segW >= (showIcon ? icon + 6 : 4) + tw;
+            int luminance = ((color >> 16 & 0xFF) * 299 + (color >> 8 & 0xFF) * 587 + (color & 0xFF) * 114) / 1000;
+            int used = (showIcon ? icon : 0) + (showIcon && showText ? 2 : 0) + (showText ? tw : 0);
+            int left = x + s[1] + Math.max(2, (segW - used) / 2);
+            if (showIcon) {
+                ctx.getMatrices().push();
+                ctx.getMatrices().translate(left, y + (height - icon) / 2f, 0);
+                ctx.getMatrices().scale(scale, scale, 1f);
+                ctx.drawItem(stackOf(e.getBlockId()), 0, 0);
+                ctx.getMatrices().pop();
+                left += icon + 2;
+            }
+            if (showText) {
+                ctx.getMatrices().push();
+                ctx.getMatrices().translate(0, 0, 200);   // over the items
+                ctx.drawText(font, label, left, y + (height - 8) / 2, luminance > 140 ? 0xFF111111 : 0xFFFFFFFF, false);
+                ctx.getMatrices().pop();
             }
             if (model != null && s[0] == selected) {
                 int c = 0xFFFFD84A;

@@ -41,8 +41,8 @@ public final class BuildPaliBlockPatternModal {
     private final PatternToolsAndExpressionBar toolsExprBar;
     private final PatternPresetStorageBar presetStorageBar;
 
-    /** The next catalog click replaces the picked segment's block (instead of adding one). */
-    public static boolean replaceNext;
+    /** A catalog click replaces the picked segment's block (else it adds a segment). */
+    public static boolean catalogReplace;
 
     private FlowLayout overlay;
     private FlowLayout entriesListContainer;
@@ -72,7 +72,8 @@ public final class BuildPaliBlockPatternModal {
         // the material the tools build with
         model.loadFromPatternString(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get());
         dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected = 0;
-        replaceNext = false;
+        // one block: a click in the catalog picks another (as a palette does); several: it adds one
+        catalogReplace = model.getEntries().size() == 1;
     }
 
     public FlowLayout buildModal() {
@@ -143,7 +144,7 @@ public final class BuildPaliBlockPatternModal {
 
         leftCol.child(filterBar.buildCategoryRow());
         leftCol.child(filterBar.buildSearchRow());
-        leftCol.child(w(Components.label(Text.translatable("gui.pattern.click_hint"))));
+        leftCol.child(catalogModeRow());
 
         catalogGridContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         catalogGridContainer.gap(3);
@@ -199,6 +200,7 @@ public final class BuildPaliBlockPatternModal {
 
         rightInner.child(toolsExprBar.buildToolRow());
         rightInner.child(presetStorageBar.buildStorageRow());
+        rightInner.child(builtInPresets());
         rightInner.child(toolsExprBar.buildExpressionRow());
 
         var rightScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.fill(100), rightInner);
@@ -226,6 +228,53 @@ public final class BuildPaliBlockPatternModal {
         overlay.child(card);
 
         return overlay;
+    }
+
+    private FlowLayout catalogModeHolder;
+
+    /** Over the catalog: what a click on a block does - add a segment, or replace the picked one. */
+    private FlowLayout catalogModeRow() {
+        FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        row.gap(4);
+        row.child(w(Components.label(Text.translatable("gui.pattern.catalog_click"))));
+        for (boolean replace : new boolean[]{ false, true }) {
+            boolean on = catalogReplace == replace;
+            var chip = Components.button(Text.translatable(replace ? "gui.pattern.catalog.replace" : "gui.pattern.catalog.add"), b -> {
+                catalogReplace = replace;
+                playClickSound();
+                var parent = (FlowLayout) catalogModeHolder.parent();
+                int at = parent.children().indexOf(catalogModeHolder);
+                parent.removeChild(catalogModeHolder);
+                parent.child(at, catalogModeRow());
+            });
+            size(chip, Sizing.content(), Sizing.fixed(16));
+            chip.renderer(ButtonComponent.Renderer.flat(on ? 0xFF1D4ED8 : 0xFF282830, on ? 0xFF2563EB : 0xFF3A3A42, 0xFF1A1A1E));
+            ((Component) (Object) chip).id(replace ? "catalog.mode_replace" : "catalog.mode_add");
+            row.child(w(chip));
+        }
+        catalogModeHolder = row;
+        return row;
+    }
+
+    /** Ready-made patterns: a click puts one in the bar. */
+    private FlowLayout builtInPresets() {
+        FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        row.gap(3);
+        row.child(w(Components.label(Text.translatable("gui.pattern.presets"))));
+        for (var preset : dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PalettePresetsPanelView.PALETTE_PRESETS) {
+            var chip = Components.button(Text.translatable("gui.palette_preset." + preset.key()), b -> {
+                model.loadFromPatternString(preset.formula());
+                if (BlockPatternModel.integerMode) model.toIntegerMode();
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected = 0;
+                playClickSound();
+                rebuildEntriesList();
+            });
+            size(chip, Sizing.content(), Sizing.fixed(16));
+            chip.renderer(ButtonComponent.Renderer.flat(0xFF282830, 0xFF3A3A42, 0xFF1A1A1E));
+            tooltip(chip, Text.literal(preset.formula()));
+            row.child(w(chip));
+        }
+        return row;
     }
 
     /** Under the bar: + (another of the picked block), - (the picked segment), and whole numbers / percent. */

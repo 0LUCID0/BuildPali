@@ -42,6 +42,12 @@ public class LeftToolPanelView {
             SelectionPanelView.buildSelectionWork(built, onRebuild);
             built.child(sectionHeader(Text.translatable("gui.work.fill").getString()));
             OperationsPanelView.buildOperationsView(built, mainScreen, onRebuild);
+            built.child(sectionHeader(Text.translatable("gui.work.mask").getString()));
+            SelectionPanelView.buildMaskView(built, mainScreen, onRebuild);
+            PropertyFilterPanelView.buildPropertyFilterView(built, mainScreen, onRebuild);
+            ColorFilterPanelView.buildColorFilterView(built, mainScreen, onRebuild);
+            GradientPanelView.buildGradientView(built, mainScreen, onRebuild);
+            ShapePanelView.buildObjectView(built, mainScreen, onRebuild);
             foldSections(built, content, "work", java.util.Set.of(Text.translatable("gui.work.selection").getString(),
                 Text.translatable("gui.work.fill").getString()), onRebuild);
         } else {

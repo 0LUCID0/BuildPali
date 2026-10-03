@@ -47,6 +47,11 @@ public class BPViewBuilder {
         return row;
     }
 
+    /** Opens the folded section {@code title} of {@code key} (a panel asked for that is now that section). */
+    public static void openFold(String key, String title) {
+        FOLD_OPEN.put(key + "/" + title, true);
+    }
+
     /** Which folded sections are open, by "key/title"; a section never toggled is open if its title was asked for. */
     private static final java.util.Map<String, Boolean> FOLD_OPEN = new java.util.HashMap<>();
 

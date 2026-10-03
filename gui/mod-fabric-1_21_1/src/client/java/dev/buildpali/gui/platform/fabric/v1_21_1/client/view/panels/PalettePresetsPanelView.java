@@ -23,15 +23,20 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
  */
 public class PalettePresetsPanelView {
 
-    public record PalettePreset(String name, String formula, String desc) {}
+    /** A ready-made pattern: its lang key (gui.palette_preset.KEY), the pattern, a note. */
+    public record PalettePreset(String key, String formula, String desc) {
+        public String name() {
+            return Text.translatable("gui.palette_preset." + key).getString();
+        }
+    }
 
     public static final List<PalettePreset> PALETTE_PRESETS = List.of(
-        new PalettePreset("🏰 Medieval", "50%stone_bricks,30%cobblestone,20%mossy_stone_bricks", "Castles & ruins"),
-        new PalettePreset("🏢 Modern", "60%white_concrete,25%light_gray_concrete,15%gray_concrete", "Clean architecture"),
-        new PalettePreset("🌋 Nether", "50%blackstone,30%polished_blackstone,20%crimson_planks", "Dark fortresses"),
-        new PalettePreset("🌿 Overgrowth", "40%moss_block,30%mossy_cobblestone,30%rooted_dirt", "Ancient overgrown temples"),
-        new PalettePreset("🏜 Desert", "50%sandstone,30%smooth_sandstone,20%cut_sandstone", "Desert shrines"),
-        new PalettePreset("🌆 Cyberpunk", "40%black_concrete,25%cyan_terracotta,20%sea_lantern,15%magenta_concrete", "Neon cities")
+        new PalettePreset("stone_walls", "50%stone_bricks,30%cobblestone,20%mossy_stone_bricks", "Castles & ruins"),
+        new PalettePreset("white_concrete", "60%white_concrete,25%light_gray_concrete,15%gray_concrete", "Clean architecture"),
+        new PalettePreset("blackstone", "50%blackstone,30%polished_blackstone,20%crimson_planks", "Dark fortresses"),
+        new PalettePreset("moss", "40%moss_block,30%mossy_cobblestone,30%rooted_dirt", "Ancient overgrown temples"),
+        new PalettePreset("sandstone", "50%sandstone,30%smooth_sandstone,20%cut_sandstone", "Desert shrines"),
+        new PalettePreset("neon", "40%black_concrete,25%cyan_terracotta,20%sea_lantern,15%magenta_concrete", "Neon cities")
     );
 
     public static void buildPaletteManagerView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {

@@ -124,15 +124,6 @@ public final class BlockPatternEntryListView {
             size(lockBtn, Sizing.fixed(16), Sizing.fixed(16));
             tooltip(lockBtn, Text.translatable("gui.pattern.tip.lock"));
             row.child(w(lockBtn));
-            boolean replacing = BuildPaliBlockPatternModal.replaceNext;
-            var replaceBtn = Components.button(Text.translatable("gui.pattern.btn.replace"), b -> {
-                BuildPaliBlockPatternModal.replaceNext = !BuildPaliBlockPatternModal.replaceNext;
-                if (onRebuildEntries != null) onRebuildEntries.run();
-            });
-            size(replaceBtn, Sizing.content(), Sizing.fixed(16));
-            replaceBtn.renderer(ButtonComponent.Renderer.flat(replacing ? 0xFF1D4ED8 : 0xFF2C3E50, replacing ? 0xFF2563EB : 0xFF34495E, 0xFF1A252F));
-            tooltip(replaceBtn, Text.translatable("gui.pattern.tip.replace"));
-            row.child(w(replaceBtn));
 
             // the block's state: a button opening every property with its values as chips under the row
             // (it used to put the first property's first value on and take it off again, nothing else)
