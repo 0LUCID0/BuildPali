@@ -89,6 +89,11 @@ public final class ClipboardTransformService {
     }
 
     public static int transform(ServerPlayerEntity player, int degrees, String flipAxis) {
+        return transform(player, degrees, flipAxis, ClipboardTransform.RotationAxis.Y);
+    }
+
+    /** The clipboard rotated by {@code degrees} about {@code rotAxis}, or flipped across {@code flipAxis} (not null). */
+    public static int transform(ServerPlayerEntity player, int degrees, String flipAxis, ClipboardTransform.RotationAxis rotAxis) {
         if (player == null) return ClipboardEngine.ERR_NO_SELECTION;
         Clipboard current = BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
         if (current == null || current.getBlockCount() == 0) return ClipboardEngine.ERR_NO_SELECTION;
@@ -103,7 +108,7 @@ public final class ClipboardTransformService {
             if (axis != null) {
                 result = ClipboardTransform.flip(source, axis, MinecraftStateTransformer.INSTANCE);
             } else {
-                result = ClipboardTransform.rotate(source, rotation, MinecraftStateTransformer.INSTANCE);
+                result = ClipboardTransform.rotate(source, rotAxis, rotation, MinecraftStateTransformer.INSTANCE);
             }
 
             BlockPos3i min = current.getBounds().getMin();
@@ -117,7 +122,7 @@ public final class ClipboardTransformService {
                 int z = e.position().getZ() - min.getZ();
                 int[] d = axis != null
                     ? ClipboardTransform.flippedPosition(x, y, z, w, h, l, axis)
-                    : ClipboardTransform.rotatedPosition(x, y, z, w, l, rotation);
+                    : ClipboardTransform.rotatedPosition(x, y, z, w, h, l, rotAxis, rotation);
                 dataAt.put(BlockPos3i.of(d[0], d[1], d[2]), nbt);
             });
 
@@ -149,14 +154,28 @@ public final class ClipboardTransformService {
     }
 
     public static int rotateSelectionInPlace(ServerPlayerEntity player, int degrees) {
-        return transformSelectionInPlace(player, degrees, null);
+        return transformSelectionInPlace(player, degrees, null, ClipboardTransform.RotationAxis.Y);
+    }
+
+    /** The selection turned in place by {@code degrees} about {@code axis}, about its own centre. */
+    public static int rotateSelectionInPlace(ServerPlayerEntity player, int degrees, ClipboardTransform.RotationAxis axis) {
+        return transformSelectionInPlace(player, degrees, null, axis);
     }
 
     public static int flipSelectionInPlace(ServerPlayerEntity player, String axis) {
-        return transformSelectionInPlace(player, 0, axis == null ? "x" : axis);
+        return transformSelectionInPlace(player, 0, axis == null ? "x" : axis, ClipboardTransform.RotationAxis.Y);
     }
 
     public static int transformSelectionInPlace(ServerPlayerEntity player, int degrees, String flipAxis) {
+        return transformSelectionInPlace(player, degrees, flipAxis, ClipboardTransform.RotationAxis.Y);
+    }
+
+    /**
+     * The selection rotated (about {@code rotAxis}) or flipped in the world, about its own centre: the new box is the
+     * turned size, centred where the old one was (floor), and the selection follows it.
+     */
+    public static int transformSelectionInPlace(ServerPlayerEntity player, int degrees, String flipAxis,
+                                                ClipboardTransform.RotationAxis rotAxis) {
         if (player == null) return ClipboardEngine.ERR_NO_SELECTION;
         String id = player.getUuidAsString();
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(id);
@@ -169,7 +188,7 @@ public final class ClipboardTransformService {
         try {
             int captured = ClipboardEngine.copyInternal(player, false, false);
             if (captured < 0) return captured;
-            int t = transform(player, degrees, flipAxis);
+            int t = transform(player, degrees, flipAxis, rotAxis);
             if (t < 0) return t;
             transformed = BuildPaliCoreFabricMod.getPlayerClipboard(id);
         } finally {
@@ -177,19 +196,16 @@ public final class ClipboardTransformService {
         }
         if (transformed == null) return ClipboardEngine.ERR_NO_SELECTION;
 
-        int[] ext = {0, 0, 0};
-        transformed.streamBlocks().forEach(e -> {
-            BlockPos3i p = e.position();
-            if (p == null) return;
-            ext[0] = Math.max(ext[0], p.getX());
-            ext[1] = Math.max(ext[1], p.getY());
-            ext[2] = Math.max(ext[2], p.getZ());
-        });
-        int srcW = max.getX() - min.getX(), srcL = max.getZ() - min.getZ();
+        // the turned box's size (from the selection's, not from its farthest block: a selection with air at its edges
+        // came out a different box than the gizmo's preview showed)
+        int srcW = max.getX() - min.getX() + 1, srcH = max.getY() - min.getY() + 1, srcL = max.getZ() - min.getZ() + 1;
+        int[] size = flipAxis != null ? new int[]{srcW, srcH, srcL}
+            : ClipboardTransform.rotatedSize(srcW, srcH, srcL, rotAxis, ClipboardTransform.Rotation.fromDegrees(degrees));
+        int[] ext = {size[0] - 1, size[1] - 1, size[2] - 1};
         BlockPos3i newMin = BlockPos3i.of(
-                min.getX() + Math.floorDiv(srcW - ext[0], 2),
-                min.getY(),
-                min.getZ() + Math.floorDiv(srcL - ext[2], 2));
+                min.getX() + Math.floorDiv(srcW - size[0], 2),
+                min.getY() + Math.floorDiv(srcH - size[1], 2),
+                min.getZ() + Math.floorDiv(srcL - size[2], 2));
 
         Map<BlockPos3i, Block> finalState = new LinkedHashMap<>();
         Block air = new FabricBlockImpl("minecraft:air");

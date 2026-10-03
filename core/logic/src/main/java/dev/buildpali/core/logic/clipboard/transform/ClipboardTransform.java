@@ -35,6 +35,21 @@ public final class ClipboardTransform {
     }
 
     /**
+     * The axis a rotation turns about. Y is the usual (east to south, seen from above); X turns up to south (south
+     * to down...), Z turns east to up (up to west...) - each a quarter turn of its own plane, the way the Y turn is.
+     */
+    public enum RotationAxis {
+        X, Y, Z;
+
+        /** "x", "y" or "z" (any case); anything else is Y. */
+        public static RotationAxis parse(String s) {
+            if (s == null) return Y;
+            String t = s.trim().toLowerCase(java.util.Locale.ROOT);
+            return "x".equals(t) ? X : "z".equals(t) ? Z : Y;
+        }
+    }
+
+    /**
      * Rotation angles (around Y-axis).
      */
     public enum Rotation {
@@ -92,6 +107,11 @@ public final class ClipboardTransform {
     public interface StateTransformer {
         String rotate(String blockState, Rotation rotation);
         String flip(String blockState, FlipAxis axis);
+
+        /** A turn about {@code axis}: Y as {@link #rotate(String, Rotation)}, X and Z by {@link #rotateAboutHorizontal}. */
+        default String rotate(String blockState, RotationAxis axis, Rotation rotation) {
+            return axis == RotationAxis.Y ? rotate(blockState, rotation) : rotateAboutHorizontal(blockState, axis, rotation);
+        }
     }
 
     public static final StateTransformer DEFAULT_STATES = new StateTransformer() {
@@ -225,6 +245,131 @@ public final class ClipboardTransform {
             default:
                 return new int[] { x, z };
         }
+    }
+
+    // ========================================================================
+    // Rotation about any axis
+    // ========================================================================
+
+    /** The clipboard's size {width, height, length} after {@code rotation} about {@code axis}. */
+    public static int[] rotatedSize(int width, int height, int length, RotationAxis axis, Rotation rotation) {
+        int[] d = {width, height, length};
+        for (int q = 0; q < quarters(rotation); q++) d = quarterSize(d, axis);
+        return d;
+    }
+
+    /** Where cell (x, y, z) of a width x height x length clipboard lands after {@code rotation} about {@code axis}. */
+    public static int[] rotatedPosition(int x, int y, int z, int width, int height, int length, RotationAxis axis, Rotation rotation) {
+        int[] p = {x, y, z};
+        int[] d = {width, height, length};
+        for (int q = 0; q < quarters(rotation); q++) {
+            p = quarterPosition(p, d, axis);
+            d = quarterSize(d, axis);
+        }
+        return p;
+    }
+
+    private static int quarters(Rotation rotation) {
+        return rotation.getDegrees() / 90;
+    }
+
+    private static int[] quarterSize(int[] d, RotationAxis axis) {
+        switch (axis) {
+            case X: return new int[] {d[0], d[2], d[1]};
+            case Z: return new int[] {d[1], d[0], d[2]};
+            default: return new int[] {d[2], d[1], d[0]};
+        }
+    }
+
+    /** One quarter turn: Y (x, z) -> (L-1-z, x); X (y, z) -> (L-1-z, y); Z (x, y) -> (H-1-y, x). */
+    private static int[] quarterPosition(int[] p, int[] d, RotationAxis axis) {
+        switch (axis) {
+            case X: return new int[] {p[0], d[2] - 1 - p[2], p[1]};
+            case Z: return new int[] {d[1] - 1 - p[1], p[0], p[2]};
+            default: return new int[] {d[2] - 1 - p[2], p[1], p[0]};
+        }
+    }
+
+    /** Rotates clipboard data about {@code axis} (Y: {@link #rotate(ClipboardData, Rotation, StateTransformer)}). */
+    public static TransformedClipboard rotate(ClipboardData source, RotationAxis axis, Rotation rotation, final StateTransformer states) {
+        if (axis == RotationAxis.Y || axis == null) return rotate(source, rotation, states);
+        if (rotation == Rotation.NONE) return new TransformedClipboard(source);
+        int w = source.getWidth(), h = source.getHeight(), l = source.getLength();
+        int[] size = rotatedSize(w, h, l, axis, rotation);
+        TransformedClipboard result = new TransformedClipboard(size[0], size[1], size[2]);
+        Map<String, String> stateCache = new HashMap<>();
+        for (int y = 0; y < h; y++) {
+            for (int z = 0; z < l; z++) {
+                for (int x = 0; x < w; x++) {
+                    String blockState = source.getBlock(x, y, z);
+                    if (blockState == null || isAir(blockState)) continue;
+                    int[] at = rotatedPosition(x, y, z, w, h, l, axis, rotation);
+                    String turned = stateCache.get(blockState);
+                    if (turned == null) {
+                        turned = states.rotate(blockState, axis, rotation);
+                        stateCache.put(blockState, turned);
+                    }
+                    result.setBlock(at[0], at[1], at[2], turned);
+                }
+            }
+        }
+        int[] o = source.getOffset();
+        int[] no = rotatedPosition(o[0], o[1], o[2], w, h, l, axis, rotation);
+        result.setOffset(no[0], no[1], no[2]);
+        if (source instanceof TransformedClipboard) {
+            TransformedClipboard tc = (TransformedClipboard) source;
+            result.setOrigin(tc.getOrigin()[0], tc.getOrigin()[1], tc.getOrigin()[2]);
+            result.setSelectionMin(tc.getSelectionMin()[0], tc.getSelectionMin()[1], tc.getSelectionMin()[2]);
+        }
+        return result;
+    }
+
+    /**
+     * A block state turned about X or Z (Minecraft has rules for turns about Y only): the six-way {@code facing} and
+     * {@code axis} turn with the blocks; a half turn also turns top and bottom over ({@code half}, a slab's
+     * {@code type}, {@code vertical_direction}). A value the block may not take (stairs facing up) is the platform's
+     * to refuse.
+     */
+    public static String rotateAboutHorizontal(String blockState, RotationAxis axis, Rotation rotation) {
+        int q = quarters(rotation);
+        int open = blockState.indexOf('[');
+        if (q == 0 || open < 0 || !blockState.endsWith("]")) return blockState;
+        String id = blockState.substring(0, open);
+        Map<String, String> props = ClipboardBlockStateHelper.parseProperties(blockState.substring(open + 1, blockState.length() - 1));
+        for (int i = 0; i < q; i++) {
+            String facing = props.get("facing");
+            if (facing != null) props.put("facing", quarterFacing(facing, axis));
+            String ax = props.get("axis");
+            if (ax != null) props.put("axis", quarterAxis(ax, axis));
+        }
+        if (q == 2) {
+            swap(props, "half", "top", "bottom");
+            swap(props, "type", "top", "bottom");
+            swap(props, "vertical_direction", "up", "down");
+        }
+        return id + "[" + ClipboardBlockStateHelper.serializeProperties(props) + "]";
+    }
+
+    private static void swap(Map<String, String> props, String key, String a, String b) {
+        String v = props.get(key);
+        if (a.equals(v)) props.put(key, b);
+        else if (b.equals(v)) props.put(key, a);
+    }
+
+    /** A direction a quarter turn about X (up -> south -> down -> north) or Z (east -> up -> west -> down). */
+    private static String quarterFacing(String facing, RotationAxis axis) {
+        String[] ring = axis == RotationAxis.X
+            ? new String[] {"up", "south", "down", "north"}
+            : new String[] {"east", "up", "west", "down"};
+        for (int i = 0; i < 4; i++) {
+            if (ring[i].equals(facing)) return ring[(i + 1) % 4];
+        }
+        return facing;
+    }
+
+    private static String quarterAxis(String ax, RotationAxis axis) {
+        if (axis == RotationAxis.X) return "y".equals(ax) ? "z" : "z".equals(ax) ? "y" : ax;
+        return "x".equals(ax) ? "y" : "y".equals(ax) ? "x" : ax;
     }
 
     /**

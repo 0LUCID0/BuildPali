@@ -300,6 +300,12 @@ public final class ClipboardEngine {
         return ClipboardTransformService.rotateSelectionInPlace(player, degrees);
     }
 
+    /** {@link #rotateSelectionInPlace(ServerPlayerEntity, int)} about {@code axis} ("x", "y" or "z"; anything else y). */
+    public static int rotateSelectionInPlace(ServerPlayerEntity player, int degrees, String axis) {
+        return ClipboardTransformService.rotateSelectionInPlace(player, degrees,
+            dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.RotationAxis.parse(axis));
+    }
+
     /** Mirrors the selection in place across {@code axis} ("x", "y" or "z"). */
     public static int flipSelectionInPlace(ServerPlayerEntity player, String axis) {
         return ClipboardTransformService.flipSelectionInPlace(player, axis);

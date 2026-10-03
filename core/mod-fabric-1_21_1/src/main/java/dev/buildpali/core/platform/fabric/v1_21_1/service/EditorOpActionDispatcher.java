@@ -73,8 +73,8 @@ final class EditorOpActionDispatcher {
         String node = directOpNode(action);
         if (node != null && !PermissionService.hasPermission(player.getCommandSource(), node, 2)) return;
 
-        if ("rotate_sel".equals(action)) {
-            ClipboardEngine.rotateSelectionInPlace(player, p.amount());
+        if ("rotate_sel".equals(action)) {   // about the axis in brushType ("x", "y", "z"; none: y)
+            ClipboardEngine.rotateSelectionInPlace(player, p.amount(), p.brushType());
             return;
         }
         if ("extrude_sel".equals(action)) {

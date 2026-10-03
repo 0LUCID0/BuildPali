@@ -33,6 +33,32 @@ public final class MinecraftStateTransformer implements ClipboardTransform.State
         return format(state.rotate(toMinecraft(rotation)));
     }
 
+    /**
+     * About X or Z: the turned properties ({@link ClipboardTransform#rotateAboutHorizontal}) if the block takes every one
+     * of them; otherwise the block as it was (stairs can't face up: they keep their facing, as WorldEdit leaves them).
+     */
+    @Override
+    public String rotate(String blockState, ClipboardTransform.RotationAxis axis, ClipboardTransform.Rotation rotation) {
+        if (axis == ClipboardTransform.RotationAxis.Y) return rotate(blockState, rotation);
+        String turned = ClipboardTransform.rotateAboutHorizontal(blockState, axis, rotation);
+        if (turned.equals(blockState)) return blockState;
+        BlockState state = parse(turned);
+        if (state == null) return blockState;
+        Map<String, String> wanted = new HashMap<>();
+        int open = turned.indexOf('[');
+        if (open >= 0) {
+            for (String kv : turned.substring(open + 1, turned.length() - 1).split(",")) {
+                int eq = kv.indexOf('=');
+                if (eq > 0) wanted.put(kv.substring(0, eq).trim(), kv.substring(eq + 1).trim());
+            }
+        }
+        Map<String, String> got = FabricBlockStates.propertiesOf(state);
+        for (Map.Entry<String, String> e : wanted.entrySet()) {
+            if (got.containsKey(e.getKey()) && !e.getValue().equals(got.get(e.getKey()))) return blockState;
+        }
+        return format(state);
+    }
+
     @Override
     public String flip(String blockState, ClipboardTransform.FlipAxis axis) {
         BlockState state = axis == ClipboardTransform.FlipAxis.Y ? null : parse(blockState);
