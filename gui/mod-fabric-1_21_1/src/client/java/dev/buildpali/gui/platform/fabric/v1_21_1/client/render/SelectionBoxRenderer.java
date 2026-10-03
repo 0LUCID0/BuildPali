@@ -47,9 +47,7 @@ public final class SelectionBoxRenderer {
 
         Vec3d camPos = context.camera().getPos();
 
-        boolean brushSphere = "left_brush".equals(f.activeTool)
-                && ("sphere".equals(f.brushType) || "replace".equals(f.brushType) || "pattern".equals(f.brushType));
-        if (f.ghostPreview && (f.shapePreviewActive || brushSphere)) {
+        if (f.ghostPreview && GhostPreviewRenderer.active(f)) {
             GhostPreviewRenderer.render(matrices, consumers, camPos);
         }
 
@@ -182,19 +180,13 @@ public final class SelectionBoxRenderer {
                 }
             }
 
-            // 11. Shape/Brush preview bbox and center marker
-            if (f.shapePreviewActive || brushSphere) {
-                BlockHitResult h = ViewportRaycastManager.getCurrentHit();
-                if ((h == null || h.getType() == HitResult.Type.MISS)
-                        && MinecraftClient.getInstance() != null
-                        && MinecraftClient.getInstance().crosshairTarget instanceof BlockHitResult cf) {
-                    h = cf;
-                }
-                if (h != null && h.getType() != HitResult.Type.MISS) {
-                    BlockPos center = brushSphere ? h.getBlockPos() : h.getBlockPos().offset(h.getSide());
-                    int r = brushSphere ? f.brushRadius : f.shapePreviewRadius;
+            // 11. Shape/Brush preview bbox (the cells' own bounds: a cylinder its height) and center marker
+            if (f.ghostPreview && GhostPreviewRenderer.active(f)) {
+                BlockPos center = GhostPreviewRenderer.center();
+                if (center != null) {
+                    BlockPos[] b = GhostPreviewRenderer.bounds();
                     VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-                    SelectionHandleRenderer.renderBox(matrices, lines, center.add(-r,-r,-r), center.add(r,r,r),
+                    SelectionHandleRenderer.renderBox(matrices, lines, center.add(b[0]), center.add(b[1]),
                             PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_BBOX);
                     SelectionHandleRenderer.renderBox(matrices, lines, center.add(-1,-1,-1), center.add(1,1,1),
                             PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_CENTER);
@@ -203,7 +195,7 @@ public final class SelectionBoxRenderer {
 
             // 12. Builder stack preview
             int stackN = SelectionGrabHandler.builderStackCount();
-            if (stackN > 0 && f.selectionPos1 != null && f.selectionPos2 != null) {
+            if (f.ghostPreview && stackN > 0 && f.selectionPos1 != null && f.selectionPos2 != null) {
                 int[] step = SelectionGrabHandler.builderStackStep();
                 VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                 for (int i = 1; i <= stackN; i++) {

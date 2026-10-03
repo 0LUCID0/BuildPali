@@ -686,6 +686,7 @@ public final class EditorInteractionTestHarness {
         "history.snap_select_restore",
         "brush.dilate_fills_inside_corner",
         "brush.stroke_follows_ground",
+        "ghost.matches_placed",
         "tool.superpickaxe_area",
         "util.placement_pos1",
         "edit.update_shapes",

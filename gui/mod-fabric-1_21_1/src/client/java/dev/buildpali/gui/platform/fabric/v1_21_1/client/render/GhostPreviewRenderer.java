@@ -1,207 +1,151 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.shape.EditorShapes;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.StrokeSurface;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.List;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
 
 /**
- * 도형 고스트 프리뷰 렌더러.
- *
- * <h3>구현 방식</h3>
- * <p>Axiom의 진짜 반투명 블록 렌더링 대신, 도형 표면 블록 위치마다
- * 와이어프레임 박스를 그려 동일한 시각 효과를 낸다.
- * 캐싱으로 매 프레임 재계산 없이 설정 변경 시에만 재계산.</p>
- *
- * <h3>지원 도형</h3>
- * <ul>
- *   <li>sphere — 구 (반지름 기반)</li>
- *   <li>cylinder — 원기둥 (반지름 + 높이)</li>
- *   <li>hemisphere — 반구</li>
- *   <li>dome — 돔 (반구와 유사)</li>
- *   <li>기타 — 바운딩 박스만 표시</li>
- * </ul>
+ * The shape tool's and the sphere brushes' ghost: which cells the next click fills, and where.
+ * <p>
+ * The cells come from the code that places them - the shape tool's from {@link EditorShapes} (the server's
+ * {@code applyShape} calls the same), a sphere brush's from the sphere brushes' rule (x² + y² + z² ≤ r²) - so the ghost
+ * is the shape that will be placed: a cylinder its height, a dome half a sphere, a torus a ring. It used to be drawn by
+ * hand here (a cylinder as tall as it was wide, a dome or a torus as a sphere or a box, nothing past radius 16).
+ * What's drawn is the shape's surface (the cells with a side open to the outside); where comes from
+ * {@link StrokeSurface#previewHit()}, the same aim a stroke's dabs take.
+ * <p>
+ * This draws the outline of each surface cell; {@link GhostBlockRenderer} draws them in the material, from the same
+ * {@link #surface()}.
  */
 public final class GhostPreviewRenderer {
 
-    // ── 캐시 ─────────────────────────────────────────────
-    private static BlockPos[] cachedPositions = null;
-    private static int   cachedRadius    = -1;
-    private static int   cachedHeight    = -1;
-    private static String cachedType     = "";
-    private static long  lastCacheTime   = 0;
+    /** Past this many surface cells the outlines aren't drawn (the bounding box still is). */
+    public static final int MAX_OUTLINED = 6000;
 
-    // 성능 한계: 최대 렌더링 반경
-    private static final int MAX_RADIUS = 16;
+    private static BlockPos[] surface = new BlockPos[0];
+    private static LongOpenHashSet full = new LongOpenHashSet();
+    private static BlockPos min = BlockPos.ORIGIN, max = BlockPos.ORIGIN;
+    private static String cachedKey = "";
 
-    private GhostPreviewRenderer() {}
+    private GhostPreviewRenderer() {
+    }
 
-    /**
-     * EditorState에서 설정을 읽어 도형 고스트를 렌더링한다.
-     * {@link SelectionBoxRenderer}의 WorldRenderEvent 콜백에서 호출.
-     */
-    /** 이 activeTool에 대해 sphere-표면 와이어프레임 프리뷰를 그릴지 (브러시 구/교체/패턴). */
-    private static boolean isSphereBrushTool(EditorState f) {
+    /** A sphere, replace or pattern brush: the ones previewed as a sphere of cells (the others as a circle). */
+    public static boolean isSphereBrush(EditorState f) {
         if (!"left_brush".equals(f.activeTool)) return false;
         String t = f.brushType;
         return "sphere".equals(t) || "replace".equals(t) || "pattern".equals(t);
     }
 
-    public static void render(MatrixStack matrices,
-                               VertexConsumerProvider consumers,
-                               Vec3d camPos) {
+    /** Whether the ghost is for the shape tool or a sphere brush now. */
+    public static boolean active(EditorState f) {
+        return f.shapePreviewActive || isSphereBrush(f);
+    }
+
+    /** Forget the cells (the shape or the brush changed). */
+    public static void invalidateCache() {
+        cachedKey = "";
+    }
+
+    /** The surface cells, relative to {@link #center()}. */
+    public static BlockPos[] surface() {
+        refresh(EditorState.get());
+        return surface;
+    }
+
+    /** Every cell the next click fills, relative to the centre (packed with {@link BlockPos#asLong}), for the harness. */
+    public static LongOpenHashSet cells() {
+        refresh(EditorState.get());
+        return full;
+    }
+
+    /** The cells' bounds, relative to the centre: {min, max}. */
+    public static BlockPos[] bounds() {
+        refresh(EditorState.get());
+        return new BlockPos[]{min, max};
+    }
+
+    /**
+     * Where the next click puts it: a brush on the block under the cursor (its centre), a shape against the face under
+     * it; during a stroke, under the cursor in the world as the stroke found it. Null with nothing under the cursor.
+     */
+    public static BlockPos center() {
         EditorState f = EditorState.get();
-        boolean shapeMode = f.shapePreviewActive;
-        boolean brushMode = isSphereBrushTool(f);
-        if (!shapeMode && !brushMode) return;
-
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc == null) return;
-        BlockHitResult hit = ViewportRaycastManager.getCurrentHit();
-        if (hit == null || hit.getType() == HitResult.Type.MISS) {
-            if (mc.crosshairTarget instanceof BlockHitResult fallback) hit = fallback;
-        }
-        if (hit == null || hit.getType() == HitResult.Type.MISS) return;
-
-        // 도형: 맞닿은 면 방향으로 배치. 브러시: 히트 블록이 곧 중심 (WE 방식).
-        BlockPos center = brushMode ? hit.getBlockPos() : hit.getBlockPos().offset(hit.getSide());
-
-        int radius = Math.min(brushMode ? f.brushRadius : f.shapePreviewRadius, MAX_RADIUS);
-        String type = brushMode ? "sphere" : f.shapePreviewType;
-
-        // 캐시 갱신 (파라미터 변경 시 or 1초 경과)
-        long now = System.currentTimeMillis();
-        if (cachedPositions == null || cachedRadius != radius || !type.equals(cachedType)
-                || now - lastCacheTime > 1000) {
-            cachedPositions = computeSurface(type, radius);
-            cachedRadius    = radius;
-            cachedType      = type;
-            lastCacheTime   = now;
-        }
-
-        if (cachedPositions == null || cachedPositions.length == 0) return;
-
-        matrices.push();
-        matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-        VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-
-        // 표면 블록마다 작은 와이어프레임 박스 렌더링 (통일 액센트 색)
-        for (BlockPos offset : cachedPositions) {
-            BlockPos pos = center.add(offset);
-            double x = pos.getX(), y = pos.getY(), z = pos.getZ();
-            WorldRenderer.drawBox(matrices, lines, x, y, z, x + 1, y + 1, z + 1,
-                    PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_GHOST);
-        }
-
-        matrices.pop();
+        BlockHitResult hit = StrokeSurface.previewHit();
+        if (hit == null) return null;
+        return isSphereBrush(f) ? hit.getBlockPos() : hit.getBlockPos().offset(hit.getSide());
     }
 
-    // ── 도형별 표면 블록 계산 ────────────────────────────
-
-    private static BlockPos[] computeSurface(String type, int r) {
-        return switch (type.toLowerCase()) {
-            case "sphere", "dome", "hemisphere" -> computeSphereSurface(r);
-            case "cylinder", "cyl"              -> computeCylinderSurface(r, r);
-            case "cone"                         -> computeConeSurface(r);
-            default                             -> computeBoxSurface(r);
-        };
-    }
-
-    /** 구(sphere) 표면 블록 */
-    private static BlockPos[] computeSphereSurface(int r) {
-        List<BlockPos> result = new ArrayList<>();
-        int r2 = r * r;
-        for (int x = -r; x <= r; x++) {
-            for (int y = -r; y <= r; y++) {
-                for (int z = -r; z <= r; z++) {
-                    if (x*x + y*y + z*z > r2) continue;
-                    // 표면 = 안에 있지만 인접 6방향 중 하나가 밖에 있는 블록
-                    if ((x+1)*(x+1) + y*y + z*z > r2 || (x-1)*(x-1) + y*y + z*z > r2 ||
-                        x*x + (y+1)*(y+1) + z*z > r2 || x*x + (y-1)*(y-1) + z*z > r2 ||
-                        x*x + y*y + (z+1)*(z+1) > r2 || x*x + y*y + (z-1)*(z-1) > r2) {
-                        result.add(new BlockPos(x, y, z));
+    private static void refresh(EditorState f) {
+        boolean brush = isSphereBrush(f);
+        String type = brush ? "sphere-brush" : (f.shapePreviewType == null || f.shapePreviewType.isBlank() ? "sphere" : f.shapePreviewType);
+        int r = brush ? f.brushRadius : f.shapePreviewRadius;
+        int h = (int) Math.round(f.shapePreviewHeight);
+        String key = type + "|" + r + "|" + (brush ? 0 : h);
+        if (key.equals(cachedKey)) return;
+        cachedKey = key;
+        LongOpenHashSet cells = new LongOpenHashSet();
+        if (brush) {   // SphereBrush / PatternSphereBrush: x² + y² + z² <= r², the radius clamped as the server does
+            int s = Math.max(1, Math.min(32, r));
+            int r2 = s * s;
+            for (int x = -s; x <= s; x++) {
+                for (int y = -s; y <= s; y++) {
+                    for (int z = -s; z <= s; z++) {
+                        if (x * x + y * y + z * z <= r2) cells.add(BlockPos.asLong(x, y, z));
                     }
                 }
             }
+        } else {
+            EditorShapes.at(type, r, h, BlockPos3i.ORIGIN, false).generatePositions()
+                .forEach(p -> cells.add(BlockPos.asLong(p.getX(), p.getY(), p.getZ())));
         }
-        return result.toArray(new BlockPos[0]);
-    }
-
-    /** 원기둥(cylinder) 표면 블록 */
-    private static BlockPos[] computeCylinderSurface(int r, int h) {
-        List<BlockPos> result = new ArrayList<>();
-        int r2 = r * r;
-        for (int x = -r; x <= r; x++) {
-            for (int z = -r; z <= r; z++) {
-                if (x*x + z*z > r2) continue;
-                for (int y = 0; y <= h; y++) {
-                    boolean onSide = (x+1)*(x+1) + z*z > r2 || (x-1)*(x-1) + z*z > r2 ||
-                                     x*x + (z+1)*(z+1) > r2 || x*x + (z-1)*(z-1) > r2;
-                    boolean onCap  = (y == 0 || y == h);
-                    if (onSide || onCap) result.add(new BlockPos(x, y, z));
-                }
+        List<BlockPos> outer = new ArrayList<>();
+        int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE;
+        int x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+        for (long c : cells) {
+            int x = BlockPos.unpackLongX(c), y = BlockPos.unpackLongY(c), z = BlockPos.unpackLongZ(c);
+            x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, z);
+            x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, z);
+            if (!cells.contains(BlockPos.asLong(x + 1, y, z)) || !cells.contains(BlockPos.asLong(x - 1, y, z))
+                || !cells.contains(BlockPos.asLong(x, y + 1, z)) || !cells.contains(BlockPos.asLong(x, y - 1, z))
+                || !cells.contains(BlockPos.asLong(x, y, z + 1)) || !cells.contains(BlockPos.asLong(x, y, z - 1))) {
+                outer.add(new BlockPos(x, y, z));
             }
         }
-        return result.toArray(new BlockPos[0]);
+        full = cells;
+        surface = outer.toArray(new BlockPos[0]);
+        min = cells.isEmpty() ? BlockPos.ORIGIN : new BlockPos(x0, y0, z0);
+        max = cells.isEmpty() ? BlockPos.ORIGIN : new BlockPos(x1, y1, z1);
     }
 
-    /** 원뿔(cone) 표면 블록 */
-    private static BlockPos[] computeConeSurface(int r) {
-        List<BlockPos> result = new ArrayList<>();
-        for (int y = 0; y <= r; y++) {
-            int rY = r - y;
-            int rY2 = rY * rY;
-            for (int x = -rY; x <= rY; x++) {
-                for (int z = -rY; z <= rY; z++) {
-                    if (x*x + z*z > rY2) continue;
-                    boolean onSide = (x+1)*(x+1) + z*z > rY2 || (x-1)*(x-1) + z*z > rY2 ||
-                                     x*x + (z+1)*(z+1) > rY2 || x*x + (z-1)*(z-1) > rY2
-                                     || y == r;
-                    boolean onBase = (y == 0);
-                    if (onSide || onBase) result.add(new BlockPos(x, y, z));
-                }
-            }
+    /** The outline of each surface cell at the cursor (called from {@link SelectionBoxRenderer}). */
+    public static void render(MatrixStack matrices, VertexConsumerProvider consumers, Vec3d camPos) {
+        EditorState f = EditorState.get();
+        if (!active(f)) return;
+        BlockPos center = center();
+        BlockPos[] cells = surface();
+        if (center == null || cells.length == 0 || cells.length > MAX_OUTLINED) return;
+        matrices.push();
+        matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+        VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+        for (BlockPos offset : cells) {
+            double x = center.getX() + offset.getX(), y = center.getY() + offset.getY(), z = center.getZ() + offset.getZ();
+            WorldRenderer.drawBox(matrices, lines, x, y, z, x + 1, y + 1, z + 1,
+                PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_GHOST);
         }
-        return result.toArray(new BlockPos[0]);
+        matrices.pop();
     }
-
-    /** 박스(box) 표면 블록 (기본 폴백) */
-    private static BlockPos[] computeBoxSurface(int r) {
-        List<BlockPos> result = new ArrayList<>();
-        for (int x = -r; x <= r; x++) {
-            for (int y = -r; y <= r; y++) {
-                for (int z = -r; z <= r; z++) {
-                    boolean surface = Math.abs(x) == r || Math.abs(y) == r || Math.abs(z) == r;
-                    if (surface) result.add(new BlockPos(x, y, z));
-                }
-            }
-        }
-        return result.toArray(new BlockPos[0]);
-    }
-
-    /** 캐시 무효화 (설정 변경 시 호출) */
-    public static void invalidateCache() {
-        cachedPositions = null;
-        lastCacheTime   = 0;
-    }
-
-    /** 현재 캐시된 표면 블록 오프셋 배열 반환 (null 가능) */
-    public static BlockPos[] getCachedPositions() { return cachedPositions; }
-
-    /** 마지막으로 계산에 사용된 도형 타입 */
-    public static String getCachedType() { return cachedType; }
 }
-
-

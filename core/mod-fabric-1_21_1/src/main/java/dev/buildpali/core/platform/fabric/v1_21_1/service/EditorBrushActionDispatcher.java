@@ -40,15 +40,7 @@ import dev.buildpali.core.logic.brush.SurfaceSplineBrush;
 import dev.buildpali.core.logic.brush.WeldBrush;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.logic.shape.BlockText;
-import dev.buildpali.core.logic.shape.CircleShape;
-import dev.buildpali.core.logic.shape.ConeShape;
-import dev.buildpali.core.logic.shape.CuboidShape;
-import dev.buildpali.core.logic.shape.CylinderShape;
-import dev.buildpali.core.logic.shape.DomeShape;
-import dev.buildpali.core.logic.shape.EllipsoidShape;
-import dev.buildpali.core.logic.shape.PyramidShape;
-import dev.buildpali.core.logic.shape.SphereShape;
-import dev.buildpali.core.logic.shape.TorusShape;
+import dev.buildpali.core.logic.shape.EditorShapes;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.BrushApplyExecutor;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.BrushCommandExecutor;
@@ -72,8 +64,6 @@ import java.util.concurrent.ConcurrentHashMap;
 final class EditorBrushActionDispatcher {
 
     private static final long MIN_INTERVAL_MS = 40L;
-    private static final java.util.Set<String> SHAPE_KEYS = java.util.Set.of(
-        "sphere", "dome", "cylinder", "cone", "pyramid", "ellipsoid", "torus", "cuboid", "circle");
     private static final Map<UUID, Long> LAST_MS = new ConcurrentHashMap<>();
     private static final int MAX_TEXT_BLOCKS = 250_000;
 
@@ -289,19 +279,13 @@ final class EditorBrushActionDispatcher {
     static void applyShape(ServerPlayerEntity player, EditorActionPayload p) {
         BlockPos c = p.center() != null ? p.center() : BlockPos.ORIGIN;
         BlockPos3i pos = BlockPos3i.of(c.getX(), c.getY(), c.getZ());
-        int r = Math.clamp(p.radius(), 1, 64);
-        int h = Math.clamp(p.amount(), 1, 128);
         String block = p.block() == null || p.block().isBlank() ? "stone" : p.block();
-
         String shapeType = p.brushType() == null ? "sphere" : p.brushType();
-        boolean hollow = shapeType.length() > 1
-                && shapeType.charAt(0) == 'h'
-                && SHAPE_KEYS.contains(shapeType.substring(1));
-        String base = hollow ? shapeType.substring(1) : shapeType;
 
+        // the same shapes the client's ghost previews (EditorShapes: one place for both)
         java.util.List<Shape> shapes = new java.util.ArrayList<>();
         for (SymmetryState.Center at : SymmetryState.centers(player.getUuid(), pos)) {
-            shapes.add(shapeAt(base, r, h, hollow, at.pos(), at.flippedY()));
+            shapes.add(EditorShapes.at(shapeType, p.radius(), p.amount(), at.pos(), at.flippedY()));
         }
 
         Pattern pattern;
@@ -348,19 +332,5 @@ final class EditorBrushActionDispatcher {
             return;
         }
         SessionEditRunner.apply(player, session -> at.forEach(sp -> session.setBlockWithPattern(sp, pattern)));
-    }
-
-    private static Shape shapeAt(String base, int r, int h, boolean hollow, BlockPos3i pos, boolean flippedY) {
-        return switch (base) {
-            case "dome"      -> new DomeShape(r, hollow, flippedY ? "down" : "up", pos);
-            case "cylinder"  -> new CylinderShape(r, h, hollow, pos);
-            case "cone"      -> new ConeShape(r, h, hollow, pos);
-            case "pyramid"   -> new PyramidShape(r, r, hollow, pos);
-            case "ellipsoid" -> new EllipsoidShape(r, r, r, hollow, pos);
-            case "torus"     -> new TorusShape(r, Math.max(1, r / 3.0), hollow, pos);
-            case "cuboid"    -> new CuboidShape(r * 2, h, r * 2, hollow, pos);
-            case "circle"    -> new CircleShape(r, "y", hollow, pos);
-            default          -> new SphereShape(r, hollow, pos);
-        };
     }
 }

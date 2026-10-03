@@ -47,13 +47,11 @@ public final class GhostBlockRenderer {
         EditorState f = EditorState.get();
         if (!f.ghostPreview) return;
 
-        // 1. Shape / Brush preview
-        boolean brushSphere = "left_brush".equals(f.activeTool)
-                && ("sphere".equals(f.brushType) || "replace".equals(f.brushType) || "pattern".equals(f.brushType));
-        if (f.shapePreviewActive || brushSphere) {
-            BlockPos[] positions = GhostPreviewRenderer.getCachedPositions();
-            if (positions != null && positions.length > 0) {
-                renderShapePreview(context, positions, f, brushSphere);
+        // 1. Shape / Brush preview: the cells the next click fills, in its material
+        if (GhostPreviewRenderer.active(f)) {
+            BlockPos[] positions = GhostPreviewRenderer.surface();
+            if (positions.length > 0 && positions.length <= MAX_TEXTURED) {
+                renderShapePreview(context, positions, f, GhostPreviewRenderer.isSphereBrush(f));
             }
         }
 
@@ -88,31 +86,50 @@ public final class GhostBlockRenderer {
         }
     }
 
+    /** Past this many surface cells the ghost isn't drawn in its material (its outlines and box still are). */
+    private static final int MAX_TEXTURED = 3000;
+
+    /**
+     * The block a ghost shows: the first block of {@code pattern} ("50%stone,dirt" is stone, "oak_stairs[facing=east]"
+     * is oak stairs), or null if it names none.
+     */
+    static String firstBlock(String pattern) {
+        if (pattern == null || pattern.isBlank()) return null;
+        String first = pattern.split(",")[0].trim();
+        int pct = first.indexOf('%');
+        if (pct >= 0) first = first.substring(pct + 1).trim();
+        int bracket = first.indexOf('[');
+        if (bracket >= 0) first = first.substring(0, bracket);
+        return first.isEmpty() || Identifier.tryParse(first) == null ? null : first;
+    }
+
     private static void renderShapePreview(WorldRenderContext context, BlockPos[] positions, EditorState f, boolean brushCentered) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        BlockHitResult blockHit = ViewportRaycastManager.previewHit();
-        if (mc == null || blockHit == null) return;
-        BlockPos center = brushCentered ? blockHit.getBlockPos() : blockHit.getBlockPos().offset(blockHit.getSide());
+        BlockPos center = GhostPreviewRenderer.center();
+        if (mc == null || center == null) return;
 
         MatrixStack matrices = context.matrixStack();
         if (matrices == null) return;
         Vec3d camPos = context.camera().getPos();
 
-        boolean textureSuccess = tryRenderWithTexture(mc, matrices, camPos, center, positions, f);
+        // a brush's block, not the shape panel's (a gold brush's ghost was the shape tool's stone)
+        String material = brushCentered ? f.brushBlock : f.shapePreviewMaterial;
+        boolean textureSuccess = tryRenderWithTexture(mc, matrices, camPos, center, positions, material);
         if (!textureSuccess) {
-            ColoredCubeBatchRenderer.renderColoredCubes(matrices, camPos, center, positions, f.shapePreviewMaterial);
+            ColoredCubeBatchRenderer.renderColoredCubes(matrices, camPos, center, positions, material);
         }
     }
 
     private static boolean tryRenderWithTexture(
             MinecraftClient mc, MatrixStack matrices, Vec3d camPos,
-            BlockPos center, BlockPos[] positions, EditorState f
+            BlockPos center, BlockPos[] positions, String material
     ) {
         try {
             BlockRenderManager brm = mc.getBlockRenderManager();
             if (brm == null || mc.world == null) return false;
 
-            String matId = f.shapePreviewMaterial;
+            String matId = firstBlock(material);
+            if (matId == null || !Registries.BLOCK.containsId(Identifier.of(matId))) return false;
             BlockState state = Registries.BLOCK.get(Identifier.of(matId)).getDefaultState();
 
             VertexConsumerProvider.Immediate immediate = mc.getBufferBuilders().getEntityVertexConsumers();

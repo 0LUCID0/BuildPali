@@ -56,11 +56,9 @@ public final class BrushCircleRenderer {
 
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null) return;
-        BlockHitResult blockHit = ViewportRaycastManager.getCurrentHit();
-        if (blockHit == null || blockHit.getType() == HitResult.Type.MISS) {
-            if (mc.crosshairTarget instanceof BlockHitResult fallback) blockHit = fallback;
-        }
-        if (blockHit == null || blockHit.getType() == HitResult.Type.MISS) return;
+        // the stroke's aim: where its next dab lands (not on the blocks the last one placed)
+        BlockHitResult blockHit = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.StrokeSurface.previewHit();
+        if (blockHit == null) return;
 
         VertexConsumerProvider consumers = context.consumers();
         MatrixStack matrices = context.matrixStack();

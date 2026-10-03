@@ -33,7 +33,7 @@
  *   </li>
  *   <li><strong>{@link GhostPreviewRenderer}</strong> - 도형 고스트 프리뷰 렌더러.  구현 방식   Axiom의 진짜 반투명 블록 렌더링 대신, 도형 표면 블록 위치마다 와이어프레임 박스를 그려 동일한 시각 효과를 낸다. 캐싱으로 매 프레임 재계산 없이 설정 변경 시에만 재계산.   지원 도형     sphere — 구 (반지름 기반)...
  *     <ul>
- *       <li><strong>Key Methods:</strong> <code>invalidateCache()</code>, <code>getCachedPositions()</code>, <code>getCachedType()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>invalidateCache()</code>, <code>surface()</code>, <code>cells()</code>, <code>center()</code></li>
  *     </ul>
  *   </li>
  *   <li><strong>{@link GuiRenderDispatcher}</strong> - GUI 렌더링 디스패처 책임: render() 메서드에서 각 렌더링 모듈 호출만 담당

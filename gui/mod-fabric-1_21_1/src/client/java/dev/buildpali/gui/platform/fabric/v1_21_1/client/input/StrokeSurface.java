@@ -88,6 +88,18 @@ public final class StrokeSurface {
             RaycastContext.FluidHandling.NONE, mc.player));
     }
 
+    /**
+     * The block the previews aim at: during a stroke, the one its next dab will take ({@link #hit()}); otherwise the
+     * viewport's preview hit. Never a miss (null instead).
+     */
+    public static BlockHitResult previewHit() {
+        if (active) {
+            BlockHitResult h = hit();
+            if (h != null && h.getType() != net.minecraft.util.hit.HitResult.Type.MISS) return h;
+        }
+        return ViewportRaycastManager.previewHit();
+    }
+
     /** The world with the remembered cells as they were. */
     private record Before(MinecraftClient mc) implements BlockView {
         @Override

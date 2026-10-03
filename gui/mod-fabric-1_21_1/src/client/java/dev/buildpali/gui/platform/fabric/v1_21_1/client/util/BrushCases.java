@@ -70,6 +70,21 @@ final class BrushCases {
     static long strokeLastNanos = 0;
     static String strokeSeen = "";
 
+    /**
+     * ghost.matches_placed: each shape the case places - type ("brush" for the sphere brush), radius, height, material,
+     * centre in the region - and the cells its ghost showed, relative to the centre.
+     */
+    static final Object[][] GHOST_SHAPES = {
+        {"sphere", 2, 1, "gold_block", new int[]{3, 2, 3}},
+        {"cylinder", 2, 4, "diamond_block", new int[]{8, 2, 3}},
+        {"dome", 2, 1, "emerald_block", new int[]{3, 2, 8}},
+        {"cone", 2, 4, "iron_block", new int[]{8, 2, 8}},
+        {"hsphere", 2, 1, "lapis_block", new int[]{3, 8, 3}},
+        {"brush", 2, 1, "redstone_block", new int[]{8, 8, 8}}};
+    static final java.util.List<it.unimi.dsi.fastutil.longs.LongOpenHashSet> ghostCells = new java.util.ArrayList<>();
+    static int ghostStep = 0;
+    static long ghostLastNanos = 0;
+
     /** When dabs() sent its last dab (System.nanoTime). */
     static long dabLastNanos;
 
@@ -1013,6 +1028,93 @@ final class BrushCases {
                     ? "PASS a 9-dab stroke along the floor stayed on it: gold in all 9 columns, none above the floor's height"
                     : "FAIL climbed " + climbed + high + " painted " + painted + "/9 " + strokeSeen;
             }, 2));
+
+        // 고스트 = 실제로 놓이는 것 — 도형 도구와 구 브러시의 고스트가 보여 준 칸과 서버가 실제로 놓은 칸을
+        //     칸 단위로 맞춘다. 원기둥은 높이, 돔은 반구, 원뿔, 속 빈 구, 구 브러시. 예전 고스트는 손으로 그려서
+        //     원기둥 높이가 반지름이었고 돔은 온 구였다.
+        CASES.add(new Case("ghost.matches_placed", 211,
+            () -> {},
+            () -> {
+                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                String toolWas = st.activeTool, typeWas = st.shapePreviewType, brushTypeWas = st.brushType;
+                int radiusWas = st.shapePreviewRadius, brushRadiusWas = st.brushRadius;
+                double heightWas = st.shapePreviewHeight;
+                ghostCells.clear();
+                for (Object[] g : GHOST_SHAPES) {   // what each ghost shows, read the way the renderers read it
+                    if ("brush".equals(g[0])) {
+                        st.activeTool = "left_brush";
+                        st.brushType = "sphere";
+                        st.brushRadius = (int) g[1];
+                    } else {
+                        st.activeTool = "shape";
+                        st.shapePreviewType = (String) g[0];
+                        st.shapePreviewRadius = (int) g[1];
+                        // -PeditorTestFlag=ghostControl: the old ghost's mistake (a cylinder or cone as tall as wide)
+                        st.shapePreviewHeight = Boolean.getBoolean("buildpali.editorTest.ghostControl") ? (int) g[1] : (int) g[2];
+                    }
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer.invalidateCache();
+                    ghostCells.add(new it.unimi.dsi.fastutil.longs.LongOpenHashSet(
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer.cells()));
+                }
+                st.activeTool = toolWas;
+                st.shapePreviewType = typeWas;
+                st.brushType = brushTypeWas;
+                st.shapePreviewRadius = radiusWas;
+                st.brushRadius = brushRadiusWas;
+                st.shapePreviewHeight = heightWas;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer.invalidateCache();
+                ghostStep = 0;
+                ghostLastNanos = 0;
+            },
+            () -> {},
+            () -> {
+                // then the real thing, one at a time (the server drops applies under 40 ms apart)
+                long now = System.nanoTime();
+                if (now - ghostLastNanos < 150_000_000L) return false;
+                if (ghostStep < GHOST_SHAPES.length) {
+                    Object[] g = GHOST_SHAPES[ghostStep];
+                    int[] c = (int[]) g[4];
+                    BlockPos at = regionMin(211).add(c[0], c[1], c[2]);
+                    if ("brush".equals(g[0])) {
+                        GuiEditorPackets.configureBrush("sphere", (String) g[3], (int) g[1], 1, "");
+                        GuiEditorPackets.applyBrush(at, "");
+                    } else {
+                        GuiEditorPackets.applyShape((String) g[0], (String) g[3], (int) g[1], (int) g[2], at);
+                    }
+                    ghostStep++;
+                    ghostLastNanos = now;
+                    return false;
+                }
+                return now - ghostLastNanos > 600_000_000L;
+            },
+            () -> {
+                BlockPos r = regionMin(211);
+                StringBuilder wrong = new StringBuilder();
+                int shapes = 0;
+                for (int i = 0; i < GHOST_SHAPES.length; i++) {
+                    Object[] g = GHOST_SHAPES[i];
+                    int[] c = (int[]) g[4];
+                    String id = "minecraft:" + g[3];
+                    var placed = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+                    for (int x = 0; x < 12; x++) {
+                        for (int y = 0; y < 12; y++) {
+                            for (int z = 0; z < 12; z++) {
+                                if (serverHas(r.add(x, y, z), id)) placed.add(BlockPos.asLong(x - c[0], y - c[1], z - c[2]));
+                            }
+                        }
+                    }
+                    var ghost = ghostCells.get(i);
+                    int extra = 0, missing = 0;
+                    for (long p : ghost) if (!placed.contains(p)) missing++;
+                    for (long p : placed) if (!ghost.contains(p)) extra++;
+                    if (extra == 0 && missing == 0 && !placed.isEmpty()) shapes++;
+                    else wrong.append(' ').append(g[0]).append(": ghost ").append(ghost.size()).append(" placed ").append(placed.size())
+                        .append(" (ghost-only ").append(missing).append(", placed-only ").append(extra).append(')');
+                }
+                return wrong.isEmpty()
+                    ? "PASS each ghost showed exactly the cells placed: sphere, cylinder (height 4), dome, cone, hollow sphere, sphere brush"
+                    : "FAIL " + shapes + "/" + GHOST_SHAPES.length + " matched;" + wrong;
+            }, 6));
 
     }
 }
