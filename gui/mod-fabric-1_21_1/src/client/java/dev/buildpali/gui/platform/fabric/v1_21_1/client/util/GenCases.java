@@ -68,35 +68,40 @@ final class GenCases {
     /** The way the player looked when gen.recipe_arch_wall built (arches and walls follow it). */
     static String recipeFacing = "north";
 
+    /** biome.panel_picks_biome: ticks since it opened the panel. */
+    static int biomeStep;
+
     static void add(List<Case> CASES) {
-        // 바이옴 패널 — 바이옴 도구가 늘 plains 로만 켜졌다(고를 곳이 없었다). 오른쪽 도크의 바이옴
-        //     패널에서 "사막" 을 누르면 도구가 사막으로 켜져야 한다.
+        // 바이옴 도구 — 바이옴 패널을 열면 빠른 도구의 바이옴 옵션이 열리고, "바이옴 ▾" 가 고르기 모달을 연다(스크린샷).
+        //     거기서 사막을 누르면 도구가 사막으로 켜진다.
         CASES.add(new Case("biome.panel_picks_biome", 91,
-            () -> {},
+            () -> biomeStep = 0,
             () -> {
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    // activateRightPanel opens the dock (also one the layout hid); flipping the user's
-                    // collapse here left it shut for the cases after
-                    worldSidebarOpened = false;
-                    scr.activateRightPanel(DockablePanel.PanelType.BIOME);
+                EditorState.get().deactivateActiveTool();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.BIOME);
+            },
+            () -> { },
+            () -> {
+                biomeStep++;
+                if (biomeStep == 6) {
+                    var open = findById(io.wispforest.owo.ui.core.Component.class, "biome.picker_open") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                    if (open != null) open.onPress();
                 }
+                if (biomeStep == 16) {
+                    screenshot("editor-test-biome-panel.png");
+                    var cell = findById(io.wispforest.owo.ui.core.Component.class, "picker.minecraft:desert");
+                    if (cell != null) cell.onMouseDown(5, 5, 0);
+                }
+                return biomeStep > 22;
             },
             () -> {
-                screenshot("editor-test-biome-panel.png");
                 var st = EditorState.get();
-                String desert = I18n.translate("biome.minecraft.desert");
-                var btn = findButton("§7• " + desert);
-                if (btn != null) btn.onPress();
                 boolean picked = "minecraft:desert".equals(st.biomeToolId) && "biome_paint".equals(st.activeTool);
                 st.deactivateActiveTool();
                 st.biomeToolId = "minecraft:plains";
-                if (worldSidebarOpened
-                        && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    scr.toggleRightSidebarCollapse();
-                }
-                return (btn != null && picked)
-                    ? "PASS the biome panel listed " + desert + "; pressing it armed the biome tool with minecraft:desert"
-                    : "FAIL button=" + (btn != null) + " (looked for '" + desert + "') picked=" + picked;
+                return picked
+                    ? "PASS the biome panel opened the biome tool; its picker's desert armed the tool with minecraft:desert"
+                    : "FAIL tool=" + st.activeTool + " biome=" + st.biomeToolId;
             }, 0));
 
         // WorldEdit 의 /feature — 바닐라 지형 요소(여기선 minecraft:oak)가 풀 블록 위에 실제 나무로 서고,

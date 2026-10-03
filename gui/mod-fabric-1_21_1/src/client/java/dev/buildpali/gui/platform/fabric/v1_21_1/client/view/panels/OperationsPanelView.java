@@ -129,6 +129,9 @@ public class OperationsPanelView {
 
         // ── 환경 및 생태계 (Environment & Nature) ──
         content.child(sectionHeader(Text.translatable("gui.panel.edit.nature_header").getString()));
+        content.child(fullWidthBtn("\uD83C\uDF32 " + Text.translatable("gui.scatter_modal.open_btn").getString(), b -> {
+            if (mainScreen != null) mainScreen.modals().openScatterStudioModal();
+        }));
         // percent, as /bp edit flora takes it; a forest takes a tenth of it (50 -> 5 %, forest's own default)
         final int[] floraDensity = {50};
         content.child(buildSliderRow(Text.translatable("gui.panel.edit.flora_density").getString(), 10, 100, 50, v -> floraDensity[0] = v));

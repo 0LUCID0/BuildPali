@@ -17,7 +17,7 @@ import java.util.Set;
  */
 public enum LeftActivity {
     STUDIO("gui.activity.studio", GuiIconResources.BRUSH, DockablePanel.PanelType.OPERATIONS,
-        DockablePanel.PanelType.OPERATIONS, DockablePanel.PanelType.BIOME, DockablePanel.PanelType.OBJECT),
+        DockablePanel.PanelType.OPERATIONS, DockablePanel.PanelType.OBJECT),
     SELECTION("gui.activity.selection", GuiIconResources.icon16("selection"), DockablePanel.PanelType.SELECTION,
         DockablePanel.PanelType.SELECTION, DockablePanel.PanelType.MASK),
     PALETTE("gui.activity.palette", GuiIconResources.PALETTE, DockablePanel.PanelType.INVENTORY,
@@ -66,6 +66,7 @@ public enum LeftActivity {
             case SHAPE -> BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP;
             case TERRAIN -> BuildPaliOwoMainScreen.LeftToolMenu.TERRAIN;
             case GENERATE -> BuildPaliOwoMainScreen.LeftToolMenu.GENERATE;
+            case BIOME -> BuildPaliOwoMainScreen.LeftToolMenu.BIOME;
             default -> null;
         };
     }

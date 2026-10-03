@@ -319,6 +319,36 @@ public final class LeftToolGlobalActionsView {
                     if (onRebuild != null) onRebuild.run();
                 })));
         content.child(tRow5);
+
+        // Row 6: painting the world itself - a biome, the clentaminator's spray
+        FlowLayout tRow6 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
+        tRow6.gap(2);
+        tRow6.padding(Insets.of(1, 0, 1, 0));
+        boolean isBiome = "biome_paint".equals(st.activeTool);
+        tRow6.child(w(MicroIconButton.icon(GuiIconResources.icon16("world"), Text.translatable("gui.panel.tools.biome").getString(), Text.translatable("gui.panel.tools.biome.tip").getString(),
+                isBiome, b -> {
+                    if (isBiome) { st.deactivateActiveTool(); toWork(mainScreen); }
+                    else {
+                        st.deactivateActiveTool();
+                        st.activateBiomeTool(st.biomeToolId, false);
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.BIOME);
+                    }
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        boolean isClent = "clentaminator".equals(st.activeTool);
+        tRow6.child(w(MicroIconButton.icon(GuiIconResources.icon16("magic"), Text.translatable("gui.panel.tools.clent").getString(), Text.translatable("gui.panel.tools.clent.tip").getString(),
+                isClent, b -> {
+                    if (isClent) { st.deactivateActiveTool(); toWork(mainScreen); }
+                    else {
+                        st.deactivateActiveTool();
+                        st.activateClentaminator(null);
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.CLENT);
+                    }
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        String[] tRow6Ids = { "biome", "clent" };
+        for (int i = 0; i < tRow6.children().size() && i < tRow6Ids.length; i++) tRow6.children().get(i).id("quick.tool." + tRow6Ids[i]);
+        content.child(tRow6);
     }
 
     /** A tool turned off here: the quick tools go back to the selection work. */

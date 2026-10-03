@@ -11,6 +11,10 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.registry.Registries;
+import net.minecraft.item.Items;
+import net.minecraft.item.ItemStack;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPickerModal;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.text.Text;
@@ -22,119 +26,119 @@ import java.util.List;
 import java.util.Locale;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
 
 /**
- * Panel view for biomes, vegetation scatter studio, trees, and clentaminator tools.
+ * The biome and clentaminator tools' options in the quick tools. The biome tool paints a biome (picked in the picker,
+ * every biome the world has, by climate) where you click or drag; the clentaminator sprays terrain, decorations, crops
+ * or clears. The scatter studio, which this panel also opened, is in the selection work (nature).
  */
 public final class BiomePanelView {
 
-    private static String[] scatterPalette = {"short_grass", "poppy", "dandelion", "cornflower", "oxeye_daisy"};
-    private static int[] scatterWeights = {50, 20, 15, 10, 5};
-    private static String scatterSurfaceMask = "grass_block,dirt,moss_block";
-    private static int scatterDensity = 40;
-
     private BiomePanelView() {}
 
-    public static void buildBiomeView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+    /** What kind of place {@code id} is, by its name. */
+    static String group(Identifier id) {
+        if (!"minecraft".equals(id.getNamespace())) return "mod";
+        String p = id.getPath();
+        if (p.contains("nether") || p.contains("crimson") || p.contains("warped") || p.contains("basalt") || p.contains("soul_sand")) return "nether";
+        if (p.contains("end") && !p.contains("frozen")) return "end";
+        if (p.contains("cave") || p.contains("deep_dark")) return "cave";
+        if (p.contains("ocean") || p.contains("river") || p.contains("beach") || p.contains("shore")) return "water";
+        if (p.contains("snow") || p.contains("frozen") || p.contains("ice") || p.contains("peaks") || p.contains("grove") || p.contains("taiga")) return "cold";
+        if (p.contains("desert") || p.contains("badlands") || p.contains("savanna") || p.contains("jungle") || p.contains("mangrove")) return "warm";
+        return "temperate";
+    }
+
+    private static ItemStack item(String path) {
+        var opt = Registries.ITEM.getOrEmpty(Identifier.ofVanilla(path));
+        return opt.isPresent() && opt.get() != Items.AIR ? new ItemStack(opt.get()) : ItemStack.EMPTY;
+    }
+
+    /** The block that stands for a biome: its ground or its plant. */
+    static ItemStack icon(String id) {
+        Identifier ident = Identifier.tryParse(id);
+        if (ident == null || !"minecraft".equals(ident.getNamespace())) return new ItemStack(Items.GRASS_BLOCK);
+        String p = ident.getPath();
+        String[][] looks = {
+            { "mushroom", "mycelium" }, { "deep_dark", "sculk" }, { "lush", "moss_block" }, { "dripstone", "pointed_dripstone" },
+            { "crimson", "crimson_nylium" }, { "warped", "warped_nylium" }, { "soul_sand", "soul_sand" }, { "basalt", "basalt" },
+            { "nether", "netherrack" }, { "end", "end_stone" }, { "warm_ocean", "brain_coral_block" }, { "frozen", "ice" },
+            { "ocean", "water_bucket" }, { "river", "water_bucket" }, { "beach", "sand" }, { "stony_shore", "stone" },
+            { "desert", "sand" }, { "badlands", "terracotta" }, { "savanna", "acacia_sapling" }, { "bamboo", "bamboo" },
+            { "jungle", "jungle_sapling" }, { "mangrove", "mangrove_propagule" }, { "swamp", "lily_pad" }, { "cherry", "cherry_sapling" },
+            { "dark_forest", "dark_oak_sapling" }, { "birch", "birch_sapling" }, { "taiga", "spruce_sapling" }, { "snowy", "snow_block" },
+            { "ice", "packed_ice" }, { "peaks", "snow_block" }, { "grove", "powder_snow_bucket" }, { "meadow", "poppy" },
+            { "sunflower", "sunflower" }, { "flower", "allium" }, { "forest", "oak_sapling" }, { "windswept", "gravel" },
+            { "plains", "grass_block" } };
+        for (String[] l : looks) {
+            if (p.contains(l[0])) {
+                ItemStack st = item(l[1]);
+                if (!st.isEmpty()) return st;
+            }
+        }
+        return new ItemStack(Items.GRASS_BLOCK);
+    }
+
+    static final String[] GROUPS = { "temperate", "warm", "cold", "water", "cave", "nether", "end", "mod" };
+
+    static List<BuildPaliPickerModal.Entry> entries() {
+        List<BuildPaliPickerModal.Entry> out = new ArrayList<>();
+        var mc = MinecraftClient.getInstance();
+        if (mc.world == null) return out;
+        var ids = mc.world.getRegistryManager().get(RegistryKeys.BIOME).getIds().stream().map(Identifier::toString).sorted().toList();
+        for (String id : ids) {
+            Identifier ident = Identifier.tryParse(id);
+            if (ident == null) continue;
+            out.add(new BuildPaliPickerModal.Entry(id, Text.literal(biomeName(id)), group(ident), icon(id)));
+        }
+        return out;
+    }
+
+    public static void openPicker(Runnable onRebuild) {
+        if (!(MinecraftClient.getInstance().currentScreen instanceof BuildPaliOwoMainScreen scr)) return;
+        List<BuildPaliPickerModal.Group> groups = new ArrayList<>();
+        for (String g : GROUPS) groups.add(new BuildPaliPickerModal.Group(g, Text.translatable("gui.picker.biome.group." + g)));
+        scr.modals().openPicker("biome", Text.translatable("gui.picker.biome.title"), groups, entries(), EditorState.get().biomeToolId,
+            id -> pick(id, onRebuild));
+    }
+
+    /** {@code id} becomes the biome painted, armed. */
+    public static void pick(String id, Runnable onRebuild) {
         EditorState st = EditorState.get();
-        content.child(sectionHeader(Text.translatable("gui.panel.biome.header").getString()));
-        content.child(fullWidthBtn("🌲 " + Text.translatable("gui.scatter_modal.open_btn").getString(), b -> {
-            if (mainScreen != null) mainScreen.modals().openScatterStudioModal();
-        }));
-        boolean painting = "biome_paint".equals(st.activeTool);
-        content.child(infoLabel(Text.translatable(painting ? "gui.panel.biome.painting" : "gui.panel.biome.current",
-            biomeName(st.biomeToolId)).getString()));
+        BuildPaliPickerModal.remember("biome", id);
+        st.deactivateActiveTool();
+        st.activateBiomeTool(id, false);
+        if (onRebuild != null) onRebuild.run();
+    }
+
+    /** The biome tool's options: the biome ("Desert v") with the recent ones, and the radius. */
+    public static void buildBiomeOptions(FlowLayout content, Runnable onRebuild) {
+        EditorState st = EditorState.get();
+        FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        row.gap(3);
+        var open = Components.button(Text.literal(biomeName(st.biomeToolId) + " \u25BE"), b -> openPicker(onRebuild));
+        size(open, Sizing.content(4), Sizing.fixed(18));
+        tooltip(open, Text.translatable("gui.picker.biome.open_tip"));
+        w(open).id("biome.picker_open");
+        row.child(w(open));
+        for (String id : BuildPaliPickerModal.recent("biome")) {
+            if (id.equals(st.biomeToolId)) continue;
+            var chip = Components.button(Text.literal(biomeName(id)), b -> pick(id, onRebuild));
+            size(chip, Sizing.content(3), Sizing.fixed(18));
+            row.child(w(chip));
+        }
+        content.child(row);
         content.child(buildSliderRow(Text.translatable("gui.panel.biome.radius").getString(), 0, 16,
             Math.clamp(st.biomeToolRadius, 0, 16), v -> st.biomeToolRadius = v));
-        String placeholder = Text.translatable("gui.panel.biome.search").getString();
-        var search = Components.textBox(Sizing.fill(100), "");
-        search.setSuggestion(placeholder);
-        content.child(w(search));
-        FlowLayout list = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        list.gap(2);
-        content.child(list);
-        fillBiomeList(list, "", onRebuild);
-        search.onChanged().subscribe(text -> {
-            search.setSuggestion(text == null || text.isEmpty() ? placeholder : null);
-            fillBiomeList(list, text == null ? "" : text, onRebuild);
-        });
+        content.child(infoLabel(Text.translatable("gui.biome.paint_hint").getString()));
+    }
 
-
-        // ── 절차적 식생 & 디테일 스캐터 (Inline Scatter Studio) ──
-        content.child(separator());
-        content.child(sectionHeader("🌲 " + Text.translatable("gui.scatter_modal.title").getString()));
-
-        content.child(infoLabel(Text.translatable("gui.panel.world.surface_mask_label").getString()));
-        var maskBox = Components.textBox(Sizing.fill(100), scatterSurfaceMask);
-        maskBox.onChanged().subscribe(s -> scatterSurfaceMask = s.trim());
-        content.child(w(maskBox));
-
-        content.child(buildSliderRow(Text.translatable("gui.panel.world.scatter_density_label").getString(), 5, 100, scatterDensity, "%", v -> scatterDensity = v));
-
-        content.child(infoLabel(Text.translatable("gui.panel.world.scatter_palette_label").getString()));
-        for (int i = 0; i < scatterPalette.length; i++) {
-            final int idx = i;
-            FlowLayout itemRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
-            itemRow.gap(4);
-            itemRow.verticalAlignment(VerticalAlignment.CENTER);
-            itemRow.child(Components.label(Text.literal("#" + (idx + 1) + ":")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
-            var itemBox = Components.textBox(Sizing.expand(), scatterPalette[idx]);
-            itemBox.onChanged().subscribe(s -> scatterPalette[idx] = s.trim());
-            itemRow.child(w(itemBox));
-            var weightBox = Components.textBox(Sizing.fixed(36), String.valueOf(scatterWeights[idx]));
-            weightBox.onChanged().subscribe(s -> {
-                try { scatterWeights[idx] = Integer.parseInt(s.trim()); } catch (Exception ignored) {}
-            });
-            itemRow.child(w(weightBox));
-            itemRow.child(Components.label(Text.literal("%")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
-            content.child(itemRow);
-        }
-
-        // 스캐터 프리셋
-        content.child(halfBtnRow(
-            "🌸 " + Text.translatable("gui.panel.world.preset.meadow").getString(), b -> {
-                scatterPalette = new String[]{"short_grass", "poppy", "dandelion", "cornflower", "oxeye_daisy"};
-                scatterWeights = new int[]{50, 20, 15, 10, 5};
-                maskBox.setText("grass_block,dirt,moss_block");
-                scatterSurfaceMask = "grass_block,dirt,moss_block";
-                if (onRebuild != null) onRebuild.run();
-            },
-            "🍂 " + Text.translatable("gui.panel.world.preset.forest_floor").getString(), b -> {
-                scatterPalette = new String[]{"fern", "large_fern", "red_mushroom", "brown_mushroom", "sweet_berry_bush"};
-                scatterWeights = new int[]{40, 20, 15, 15, 10};
-                maskBox.setText("podzol,coarse_dirt,dirt");
-                scatterSurfaceMask = "podzol,coarse_dirt,dirt";
-                if (onRebuild != null) onRebuild.run();
-            }
-        ));
-        content.child(halfBtnRow(
-            "🪨 " + Text.translatable("gui.panel.world.preset.rocky").getString(), b -> {
-                scatterPalette = new String[]{"stone_button", "cobblestone", "andesite", "gravel", "stone"};
-                scatterWeights = new int[]{40, 30, 20, 10, 5};
-                maskBox.setText("stone,cobblestone,gravel");
-                scatterSurfaceMask = "stone,cobblestone,gravel";
-                if (onRebuild != null) onRebuild.run();
-            },
-            "🏜️ " + Text.translatable("gui.panel.world.preset.desert").getString(), b -> {
-                scatterPalette = new String[]{"dead_bush", "cactus", "sandstone_slab", "sand", "smooth_sandstone"};
-                scatterWeights = new int[]{50, 25, 15, 5, 5};
-                maskBox.setText("sand,red_sand");
-                scatterSurfaceMask = "sand,red_sand";
-                if (onRebuild != null) onRebuild.run();
-            }
-        ));
-
-        // 스캐터 실행 버튼
-        content.child(fullWidthBtn("🌱 " + Text.translatable("gui.panel.world.btn_scatter_execute").getString(), b -> {
-            if (scatterPalette.length == 0) return;
-            List<Integer> weights = new ArrayList<>();
-            for (int w : scatterWeights) weights.add(w);
-            EditCommandHelper.sendScatterCommand(Arrays.asList(scatterPalette), weights, scatterSurfaceMask);
-        }));
-
-        // Clentaminator
-        content.child(sectionHeader(Text.translatable("gui.panel.clent.header").getString()));
+    /** The clentaminator's options: the spray (a mode chip arms it), its kind, radius and density. */
+    public static void buildClentOptions(FlowLayout content, Runnable onRebuild) {
+        EditorState st = EditorState.get();
         content.child(infoLabel(Text.translatable("gui.panel.clent.hint").getString()));
         boolean spraying = "clentaminator".equals(st.activeTool);
         FlowLayout modes = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
@@ -181,33 +185,6 @@ public final class BiomePanelView {
             Math.clamp(st.clentRadius, 1, 16), v -> st.clentRadius = v));
         content.child(buildSliderRow(Text.translatable("gui.panel.clent.density").getString(), 5, 100,
             Math.clamp(st.clentDensity, 5, 100), v -> st.clentDensity = v));
-    }
-
-    public static void fillBiomeList(FlowLayout list, String query, Runnable onRebuild) {
-        list.clearChildren();
-        var mc = MinecraftClient.getInstance();
-        if (mc.world == null) return;
-        EditorState st = EditorState.get();
-        String q = query.trim().toLowerCase(Locale.ROOT);
-        var ids = mc.world.getRegistryManager().get(RegistryKeys.BIOME).getIds().stream()
-            .map(Identifier::toString).sorted().toList();
-        int shown = 0;
-        for (String id : ids) {
-            String name = biomeName(id);
-            if (!q.isEmpty() && !id.contains(q) && !name.toLowerCase(Locale.ROOT).contains(q)) continue;
-            if (++shown > 80) {
-                list.child(infoLabel(Text.translatable("gui.panel.biome.more").getString()));
-                break;
-            }
-            boolean sel = id.equals(st.biomeToolId);
-            var btn = fullWidthBtn((sel ? "§e▸ " : "§7• ") + name, b -> {
-                st.activateBiomeTool(id, false);
-                if (onRebuild != null) onRebuild.run();
-            });
-            btn.tooltip(Text.literal(id));
-            list.child(btn);
-        }
-        if (shown == 0) list.child(infoLabel(Text.translatable("gui.panel.biome.no_match").getString()));
     }
 
     public static String biomeName(String id) {

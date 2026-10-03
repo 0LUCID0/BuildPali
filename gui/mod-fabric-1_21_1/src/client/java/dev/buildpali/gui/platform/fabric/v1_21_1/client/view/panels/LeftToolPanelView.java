@@ -59,6 +59,10 @@ public class LeftToolPanelView {
                 StructureToolView.buildOptions(content, onRebuild);
             } else if ("text_place".equals(st.activeTool)) {
                 TextToolPanelView.buildTextSection(content, onRebuild);
+            } else if ("biome_paint".equals(st.activeTool)) {
+                BiomePanelView.buildBiomeOptions(content, onRebuild);
+            } else if ("clentaminator".equals(st.activeTool)) {
+                BiomePanelView.buildClentOptions(content, onRebuild);
             } else if ("left_brush".equals(st.activeTool)) {
                 // a brush picked here: only that brush's options (the brush list is the studio's)
                 BrushPanelView.brushChoiceRow(content, onRebuild);
@@ -76,6 +80,8 @@ public class LeftToolPanelView {
                     case SHAPE_STAMP -> ShapePanelView.buildShapeOptions(content, onRebuild);
                     case MATERIAL_PAINT -> SelectionPanelView.buildPatternView(content, mainScreen, onRebuild);
                     case GENERATE -> FeatureToolView.buildOptions(content, onRebuild);
+                    case BIOME -> BiomePanelView.buildBiomeOptions(content, onRebuild);
+                    case CLENT -> BiomePanelView.buildClentOptions(content, onRebuild);
                     case SELECTION -> SelectionPanelView.buildSelectionToolOptions(content, onRebuild);
                     case MASK -> SelectionPanelView.buildMaskView(content, mainScreen, onRebuild);
                     case TERRAIN -> {
@@ -111,6 +117,10 @@ public class LeftToolPanelView {
             text = Text.translatable("gui.panel.badge.structure_named", StructureToolView.label(StructureToolView.choice()));
         } else if ("text_place".equals(st.activeTool)) {
             text = Text.translatable("gui.panel.badge.text");
+        } else if ("biome_paint".equals(st.activeTool)) {
+            text = Text.translatable("gui.panel.badge.biome_named", BiomePanelView.biomeName(st.biomeToolId));
+        } else if ("clentaminator".equals(st.activeTool)) {
+            text = Text.translatable("gui.panel.badge.clent");
         } else if ("left_brush".equals(st.activeTool)) {
             text = Text.translatable("gui.panel.badge.brush_named",
                     Text.translatable("gui.panel.brush.mode." + (st.brushType == null || st.brushType.isBlank() ? "sphere" : st.brushType)));
@@ -126,6 +136,8 @@ public class LeftToolPanelView {
                 case MATERIAL_PAINT -> Text.translatable("gui.panel.badge.pattern");
                 case MASK -> Text.translatable("gui.panel.badge.mask");
                 case TERRAIN -> Text.translatable("gui.panel.badge.terrain");
+                case BIOME -> Text.translatable("gui.panel.badge.biome");
+                case CLENT -> Text.translatable("gui.panel.badge.clent");
             };
         }
         var label = Components.label(text);

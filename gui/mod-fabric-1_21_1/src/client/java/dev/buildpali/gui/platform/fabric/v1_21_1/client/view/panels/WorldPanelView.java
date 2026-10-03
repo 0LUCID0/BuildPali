@@ -270,10 +270,6 @@ public class WorldPanelView {
 
     // ── Forwarding for full backward compatibility ──
 
-    public static void buildBiomeView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        BiomePanelView.buildBiomeView(content, mainScreen, onRebuild);
-    }
-
     public static String biomeName(String id) {
         return BiomePanelView.biomeName(id);
     }

@@ -82,7 +82,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         GENERATE,
         SELECTION,
         TERRAIN,
-        MASK
+        MASK,
+        BIOME,
+        CLENT
     }
 
     private BuildPaliHeaderBar headerBarManager;

@@ -549,8 +549,9 @@ final class ToolCases {
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     // activateRightPanel opens the right dock itself (also one the layout hid)
                     worldSidebarOpened = false;
-                    scr.activateRightPanel(DockablePanel.PanelType.BIOME);
-                    clentPrep = "prep activated, then " + firstRightRow(scr);
+                    scr.activateLeftPanel(null);
+                    scr.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.CLENT);
+                    clentPrep = "prep opened the clent options";
                 } else {
                     clentPrep = "prep saw " + (MC.currentScreen == null ? "no screen" : MC.currentScreen.getClass().getSimpleName());
                 }

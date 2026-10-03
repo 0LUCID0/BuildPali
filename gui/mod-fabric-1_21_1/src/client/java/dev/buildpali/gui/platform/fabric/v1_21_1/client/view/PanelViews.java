@@ -32,7 +32,7 @@ public class PanelViews {
             case MASK                   -> SelectionPanelView::buildMaskView;
             case REGION_INFO            -> SelectionPanelView::buildRegionInfoView;
             case WORLD                  -> WorldPanelView::buildWorldView;
-            case BIOME                  -> WorldPanelView::buildBiomeView;
+            case BIOME                  -> (c, m, r) -> BiomePanelView.buildBiomeOptions(c, r);
             case CREATIVE, INVENTORY    -> PalettePanelView::buildPaletteView;
             case MONITORING             -> MonitoringPanelView::buildJobsAndSystemView;
             case OBJECT                 -> ShapePanelView::buildObjectView;
@@ -88,10 +88,6 @@ public class PanelViews {
 
     public static void buildWorldView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         WorldPanelView.buildWorldView(content, mainScreen, onRebuild);
-    }
-
-    public static void buildBiomeView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        WorldPanelView.buildBiomeView(content, mainScreen, onRebuild);
     }
 
     public static void buildNbtView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {

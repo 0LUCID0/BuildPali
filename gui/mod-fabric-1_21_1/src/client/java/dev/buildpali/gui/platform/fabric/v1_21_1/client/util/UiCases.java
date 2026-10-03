@@ -1013,7 +1013,7 @@ final class UiCases {
         CASES.add(new Case("ui.dock_follows_active_tab", 210,
             () -> dockTabSeen = "",
             () -> {
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.MONITORING); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
             },
             () -> {
                 if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr) || scr.getTabStateManager() == null) {
@@ -1022,26 +1022,26 @@ final class UiCases {
                 }
                 var right = scr.getTabStateManager().getTabManager("right");
                 String before = ToolCases.firstRightRow(scr);
-                int biome = -1;
+                int jobs = -1;
                 for (int i = 0; right != null && i < right.getTabs().size(); i++) {
                     var t = right.getTabs().get(i);
-                    if (t.panel != null && t.panel.panelType == DockablePanel.PanelType.BIOME) biome = i;
+                    if (t.panel != null && t.panel.panelType == DockablePanel.PanelType.MONITORING) jobs = i;
                 }
-                if (biome < 0) {
-                    dockTabSeen = "no biome tab on the right";
+                if (jobs < 0) {
+                    dockTabSeen = "no jobs tab on the right";
                     return;
                 }
-                right.setActiveTab(biome);   // as a tab drag or the saved layout does: no rebuild
+                right.setActiveTab(jobs);   // as a tab drag or the saved layout does: no rebuild
                 dockTabSeen = "world panel first: " + before;
             },
             () -> {
                 String now = MC.currentScreen instanceof BuildPaliOwoMainScreen scr ? ToolCases.firstRightRow(scr) : "no editor";
-                String biomeHeader = Text.translatable("gui.panel.biome.header").getString();
+                String jobsHeader = Text.translatable("gui.panel.jobs.header").getString();
                 boolean ok = dockTabSeen.contains(Text.translatable("gui.panel.world.header").getString())
-                    && now.contains(biomeHeader);
+                    && now.contains(jobsHeader);
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 return (ok ? "PASS the tab switched without a rebuild, and the dock followed it: " : "FAIL ")
-                    + dockTabSeen + "; after the switch " + now + " (wanted '" + biomeHeader + "')";
+                    + dockTabSeen + "; after the switch " + now + " (wanted '" + jobsHeader + "')";
             }, 0));
 
         CASES.add(new Case("ui.side_buttons_follow_docks", 210,
