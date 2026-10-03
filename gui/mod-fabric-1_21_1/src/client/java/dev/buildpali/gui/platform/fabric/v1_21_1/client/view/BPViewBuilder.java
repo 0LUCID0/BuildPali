@@ -36,11 +36,48 @@ public class BPViewBuilder {
     public static final int COL_MUTED   = 0xFF888888;
     public static final int COL_BORDER  = 0xFF3A3A3A;
 
+    /** The id every {@link #sectionHeader} carries, so {@link #foldSections} can find them. */
+    public static final String SECTION_ID = "bp-section";
+
     public static FlowLayout sectionHeader(String label) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
         row.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG)).padding(Insets.of(3, 6, 3, 6));
         row.child(Components.label(Text.literal(label)).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT))));
+        row.id(SECTION_ID);
         return row;
+    }
+
+    /** Which folded sections are open, by "key/title"; a section never toggled is open if its title was asked for. */
+    private static final java.util.Map<String, Boolean> FOLD_OPEN = new java.util.HashMap<>();
+
+    /**
+     * Moves what {@code built} holds into {@code target} with each section (a {@link #sectionHeader} and what follows it
+     * up to the next) folding: its header shows ▾ or ▸ and a click opens or shuts it. For a long list of sections in a
+     * small dock. Sections whose title is in {@code openTitles} start open; the rest start shut.
+     */
+    public static void foldSections(FlowLayout built, FlowLayout target, String key, java.util.Set<String> openTitles, Runnable onRebuild) {
+        java.util.List<io.wispforest.owo.ui.core.Component> kids = new java.util.ArrayList<>(built.children());
+        built.clearChildren();
+        boolean open = true;
+        for (var c : kids) {
+            if (c instanceof FlowLayout header && SECTION_ID.equals(header.id()) && !header.children().isEmpty()
+                    && header.children().get(0) instanceof io.wispforest.owo.ui.component.LabelComponent label) {
+                String title = label.text().getString();
+                String k = key + "/" + title;
+                open = FOLD_OPEN.getOrDefault(k, openTitles.contains(title));
+                label.text(Text.literal((open ? "\u25BE " : "\u25B8 ") + title));
+                boolean now = open;
+                header.mouseDown().subscribe((x, y, b) -> {
+                    FOLD_OPEN.put(k, !now);
+                    if (onRebuild != null) onRebuild.run();
+                    return true;
+                });
+                header.id("fold:" + title);
+                target.child(header);
+                continue;
+            }
+            if (open) target.child(c);
+        }
     }
 
     public static FlowLayout separator() {

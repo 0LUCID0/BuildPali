@@ -487,6 +487,10 @@ final class UiCases {
     static int stStep, stTicks, stMark;
     static String stSeen = "";
 
+    /** ui.quick_work_when_no_tool: what the dock said before and after opening a folded section. */
+    static String wkBefore = "", wkAfter = "";
+    static int wkTicks;
+
     static void add(List<Case> CASES) {
         // 마스크 패널 — "설정" 버튼이 /bp edit mask 를 채팅 글로 보내 아무 일도 없었다(경로도 없었다).
         //     그리고 plain mask 는 생성기만 따른다: 패널은 모든 편집에 걸리는 전역 마스크(gmask)여야 한다.
@@ -1615,6 +1619,54 @@ final class UiCases {
                 boolean ok = stSeen.equals("tool text_place; dock has hint true;") && gold > 0;
                 return (ok ? "PASS text button armed the text tool, its options showed, the text was built: " : "FAIL ") + stSeen + " gold " + gold;
             }, 1));
+
+
+        // 도구가 없을 때의 빠른 도구 — 선택 영역 작업과 채우기는 펼쳐져 있고, 교체 같은 나머지 절은 접혀 있다가 머리를
+        //     누르면 펼쳐진다(스크린샷).
+        CASES.add(new Case("ui.quick_work_when_no_tool", 210,
+            () -> {
+                wkBefore = "";
+                wkAfter = "";
+                wkTicks = 0;
+            },
+            () -> {
+                EditorState.get().deactivateActiveTool();
+                EditorState.get().builderTool = "";
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    scr.activateLeftPanel(null);
+                    scr.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE);
+                }
+            },
+            () -> screenshot("editor-test-quick-work.png"),
+            () -> {
+                wkTicks++;
+                if (wkTicks == 8) {
+                    wkBefore = leftDockText();
+                    var fold = findById(io.wispforest.owo.ui.core.Component.class, "fold:" + Text.translatable("gui.panel.edit.replace").getString());
+                    if (fold != null) fold.onMouseDown(3, 3, 0);
+                }
+                if (wkTicks == 16) {
+                    wkAfter = leftDockText();
+                    // the picture: the selection work's header near the dock's top
+                    var head = findById(io.wispforest.owo.ui.core.Component.class, "fold:" + Text.translatable("gui.work.selection").getString());
+                    if (head != null) UtilCases.scrollPointIntoView(head, new int[]{ 0, 140 });
+                }
+                return wkTicks > 36;
+            },
+            () -> {
+                String sel = Text.translatable("gui.work.selection").getString(), fill = Text.translatable("gui.work.fill").getString();
+                String repl = Text.translatable("gui.panel.edit.replace").getString(), swap = Text.translatable("gui.panel.edit.btn_swap").getString();
+                String bool = Text.translatable("gui.panel.sel.boolean_header").getString();
+                boolean openOk = wkBefore.contains("\u25BE " + sel) && wkBefore.contains("\u25BE " + fill) && wkBefore.contains(bool);
+                boolean shutOk = wkBefore.contains("\u25B8 " + repl) && !wkBefore.contains(swap);
+                boolean opened = wkAfter.contains("\u25BE " + repl) && wkAfter.contains(swap);
+                // put it back shut for later runs
+                var fold = findById(io.wispforest.owo.ui.core.Component.class, "fold:" + repl);
+                if (fold != null && opened) fold.onMouseDown(3, 3, 0);
+                boolean ok = openOk && shutOk && opened;
+                return (ok ? "PASS with no tool on the dock shows the selection work and fill open, replace folded; its header opened it"
+                    : "FAIL open " + openOk + ", folded " + shutOk + ", opened " + opened + ": " + wkBefore.substring(0, Math.min(300, wkBefore.length())));
+            }, 0));
 
         CASES.add(new Case("ui.modals_follow_resize", 207,
             () -> {

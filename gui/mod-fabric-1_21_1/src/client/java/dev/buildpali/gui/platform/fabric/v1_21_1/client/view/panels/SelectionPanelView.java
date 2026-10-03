@@ -33,41 +33,11 @@ public class SelectionPanelView {
         if ("ruler".equals(est.activeTool)) rulerSection(content, est, onRebuild);
         else sizeLine(content, est);
 
-        // 불리언 연산 (Axiom 스타일)
-        content.child(infoLabel(Text.translatable("gui.panel.sel.boolean_header").getString()));
-        FlowLayout boolRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
-        boolRow.gap(2);
-        boolRow.padding(Insets.of(1, 0, 1, 0));
-        boolRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("union"), Text.translatable("gui.panel.sel.union").getString(), Text.translatable("gui.panel.sel.union.tip").getString(), false, b -> SelectionCommandHelper.sendSelUnionCommand())));
-        boolRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("intersect"), Text.translatable("gui.panel.sel.intersect").getString(), Text.translatable("gui.panel.sel.intersect.tip").getString(), false, b -> SelectionCommandHelper.sendSelIntersectCommand())));
-        boolRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("subtract"), Text.translatable("gui.panel.sel.subtract").getString(), Text.translatable("gui.panel.sel.subtract.tip").getString(), false, b -> SelectionCommandHelper.sendSelSubtractCommand())));
-        boolRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("chunk"), Text.translatable("gui.panel.sel.chunk").getString(), Text.translatable("gui.panel.sel.chunk.tip").getString(), false, b -> SelectionCommandHelper.sendSelChunkExpandCommand())));
-        content.child(boolRow);
+        booleanRow(content);
 
         adjustSection(content);
 
-        content.child(infoLabel(Text.translatable("gui.panel.sel.mode").getString()));
-        String[] selModes = { "cuboid", "sphere", "cylinder", "ellipsoid" };
-        content.child(optionChips(new String[]{
-            Text.translatable("gui.panel.sel.mode.cuboid").getString(),
-            Text.translatable("gui.panel.shape.sphere").getString(),
-            Text.translatable("gui.panel.shape.cylinder").getString(),
-            Text.translatable("gui.panel.shape.ellipsoid").getString()
-        }, i -> SelectionCommandHelper.sendSelModeCommand(selModes[Math.min(i, selModes.length - 1)])));
-        var selState = WorldEditorPanelState.get();
-        content.child(buildSliderRow(Text.translatable("gui.panel.sel.amount").getString(), 1, 16,
-            selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1,
-            v -> { if (selState != null) selState.selShiftAmount = v; }));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.sel.inset_btn").getString(), b -> {
-                int amt = selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1;
-                SelectionCommandHelper.sendSelInsetCommand(amt);
-            },
-            Text.translatable("gui.panel.sel.outset_btn").getString(), b -> {
-                int amt = selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1;
-                SelectionCommandHelper.sendSelOutsetCommand(amt);
-            }
-        ));
+        modeSection(content);
 
         // 빌더 툴: 선택 영역 축 화살표 핸들을 드래그해 블록을 이동/복제 (AXIOM Builder Tools)
         content.child(infoLabel(Text.translatable("gui.panel.sel.builder").getString()));
@@ -90,6 +60,73 @@ public class SelectionPanelView {
 
         lassoSection(content, est, onRebuild);
         freehandSection(content, est);
+        filterSection(content);
+
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.clear").getString(), b -> SelectionCommandHelper.sendClearSelectionCommand()));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
+    }
+
+    /**
+     * The quick tools' part for the selection tool in use: the ruler its readout, a builder gizmo (move, rotate,
+     * flip, stack, extrude) the selection's size and what it takes (rotate: the exact angle), the lasso its points
+     * and height, freehand its radius, box and magic the selection's size and the grow / shrink row. The whole
+     * selection panel (booleans, modes, filters...) is the studio's.
+     */
+    /**
+     * What you do to the selection with no tool on: its size, booleans, grow / shrink, mode, inset / outset, clear,
+     * filter / trim and the update and snow buttons. The quick tools show it (folding) above the operations.
+     */
+    public static void buildSelectionWork(FlowLayout content, Runnable onRebuild) {
+        EditorState est = EditorState.get();
+        content.child(sectionHeader(Text.translatable("gui.work.selection").getString()));
+        if (est.selectionPos1 == null || est.selectionPos2 == null) content.child(infoLabel(Text.translatable("gui.work.no_selection").getString()));
+        else sizeLine(content, est);
+        booleanRow(content);
+        adjustSection(content);
+        modeSection(content);
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.clear").getString(), b -> SelectionCommandHelper.sendClearSelectionCommand()));
+        filterSection(content);
+    }
+
+    private static void booleanRow(FlowLayout content) {
+        // 불리언 연산 (Axiom 스타일)
+        content.child(infoLabel(Text.translatable("gui.panel.sel.boolean_header").getString()));
+        FlowLayout boolRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
+        boolRow.gap(2);
+        boolRow.padding(Insets.of(1, 0, 1, 0));
+        boolRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("union"), Text.translatable("gui.panel.sel.union").getString(), Text.translatable("gui.panel.sel.union.tip").getString(), false, b -> SelectionCommandHelper.sendSelUnionCommand())));
+        boolRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("intersect"), Text.translatable("gui.panel.sel.intersect").getString(), Text.translatable("gui.panel.sel.intersect.tip").getString(), false, b -> SelectionCommandHelper.sendSelIntersectCommand())));
+        boolRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("subtract"), Text.translatable("gui.panel.sel.subtract").getString(), Text.translatable("gui.panel.sel.subtract.tip").getString(), false, b -> SelectionCommandHelper.sendSelSubtractCommand())));
+        boolRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("chunk"), Text.translatable("gui.panel.sel.chunk").getString(), Text.translatable("gui.panel.sel.chunk.tip").getString(), false, b -> SelectionCommandHelper.sendSelChunkExpandCommand())));
+        content.child(boolRow);
+    }
+
+    private static void modeSection(FlowLayout content) {
+        content.child(infoLabel(Text.translatable("gui.panel.sel.mode").getString()));
+        String[] selModes = { "cuboid", "sphere", "cylinder", "ellipsoid" };
+        content.child(optionChips(new String[]{
+            Text.translatable("gui.panel.sel.mode.cuboid").getString(),
+            Text.translatable("gui.panel.shape.sphere").getString(),
+            Text.translatable("gui.panel.shape.cylinder").getString(),
+            Text.translatable("gui.panel.shape.ellipsoid").getString()
+        }, i -> SelectionCommandHelper.sendSelModeCommand(selModes[Math.min(i, selModes.length - 1)])));
+        var selState = WorldEditorPanelState.get();
+        content.child(buildSliderRow(Text.translatable("gui.panel.sel.amount").getString(), 1, 16,
+            selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1,
+            v -> { if (selState != null) selState.selShiftAmount = v; }));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.sel.inset_btn").getString(), b -> {
+                int amt = selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1;
+                SelectionCommandHelper.sendSelInsetCommand(amt);
+            },
+            Text.translatable("gui.panel.sel.outset_btn").getString(), b -> {
+                int amt = selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1;
+                SelectionCommandHelper.sendSelOutsetCommand(amt);
+            }
+        ));
+    }
+
+    private static void filterSection(FlowLayout content) {
         // Filter Selection
         content.child(sectionHeader(Text.translatable("gui.panel.sel.filter").getString()));
         var filterBox = Components.textBox(Sizing.fill(100), "#solid");
@@ -103,17 +140,8 @@ public class SelectionPanelView {
             Text.translatable("gui.panel.sel.update.physics").getString(), b -> GuiEditorPackets.bpCommand("edit update physics")));
         content.child(fullWidthBtn(Text.translatable("gui.panel.sel.snowsmooth").getString(),
             b -> GuiEditorPackets.bpCommand("edit snowsmooth 1")));
-
-        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.clear").getString(), b -> SelectionCommandHelper.sendClearSelectionCommand()));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
     }
 
-    /**
-     * The quick tools' part for the selection tool in use: the ruler its readout, a builder gizmo (move, rotate,
-     * flip, stack, extrude) the selection's size and what it takes (rotate: the exact angle), the lasso its points
-     * and height, freehand its radius, box and magic the selection's size and the grow / shrink row. The whole
-     * selection panel (booleans, modes, filters...) is the studio's.
-     */
     /** The viewport tools whose options are the selection's: box, magic, freehand, lasso, the ruler. */
     public static boolean isSelectionTool(String tool) {
         return "box_select".equals(tool) || "magic_select".equals(tool) || "freehand_select".equals(tool)

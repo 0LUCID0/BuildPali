@@ -36,12 +36,14 @@ public class LeftToolPanelView {
         boolean hasActiveTool = (st.activeTool != null && !st.activeTool.isBlank())
                 || (st.builderTool != null && !st.builderTool.isBlank());
 
-        if (!hasActiveTool && menu == BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE) {
-            FlowLayout emptyPrompt = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-            emptyPrompt.padding(Insets.of(12, 6, 12, 6));
-            emptyPrompt.gap(4);
-            emptyPrompt.child(w(Components.label(Text.translatable("gui.panel.empty_prompt"))));
-            content.child(emptyPrompt);
+        if (!hasActiveTool && showsWork(menu)) {
+            // no tool on: what you do to the selection, then the operations, each section folding
+            FlowLayout built = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            SelectionPanelView.buildSelectionWork(built, onRebuild);
+            built.child(sectionHeader(Text.translatable("gui.work.fill").getString()));
+            OperationsPanelView.buildOperationsView(built, mainScreen, onRebuild);
+            foldSections(built, content, "work", java.util.Set.of(Text.translatable("gui.work.selection").getString(),
+                Text.translatable("gui.work.fill").getString()), onRebuild);
         } else {
             content.child(activeToolBadge(menu));
             content.child(sectionHeader(Text.translatable("gui.panel.tool_options_header").getString()));
@@ -85,6 +87,11 @@ public class LeftToolPanelView {
                 }
             }
         }
+    }
+
+    /** With no tool on, the menus that show the selection work (the others show their tool's options, to pick and arm). */
+    private static boolean showsWork(BuildPaliOwoMainScreen.LeftToolMenu menu) {
+        return menu == BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE || menu == BuildPaliOwoMainScreen.LeftToolMenu.SELECTION;
     }
 
     private static FlowLayout activeToolBadge(BuildPaliOwoMainScreen.LeftToolMenu menu) {
