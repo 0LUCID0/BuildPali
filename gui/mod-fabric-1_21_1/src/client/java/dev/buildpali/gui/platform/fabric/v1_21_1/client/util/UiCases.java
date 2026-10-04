@@ -487,9 +487,22 @@ final class UiCases {
     static int stStep, stTicks, stMark;
     static String stSeen = "";
 
-    /** ui.quick_work_when_no_tool: what the dock said before and after opening a folded section. */
-    static String wkBefore = "", wkAfter = "";
+    /** ui.palette_hub: what it saw, step by step, and the argument hint. */
+    static String wkSeen = "", wkHint = "";
     static int wkTicks;
+
+    /** Types {@code text} into the open command palette. */
+    static void paletteType(String text) {
+        if (findById(io.wispforest.owo.ui.core.Component.class, "palette.input") instanceof io.wispforest.owo.ui.component.TextBoxComponent box) {
+            box.setText(text);
+            box.setCursorToEnd(false);
+        }
+    }
+
+    /** The palette's hint or error line ("palette.hint", "palette.error"). */
+    static String paletteLabel(String id) {
+        return findById(io.wispforest.owo.ui.core.Component.class, id) instanceof io.wispforest.owo.ui.component.LabelComponent l ? l.text().getString() : "";
+    }
 
     /** ui.pattern_bar: step, ticks, what it saw. */
     static int pbStep, pbTicks;
@@ -1091,6 +1104,9 @@ final class UiCases {
                 EditorState.get().editorGuiScale = 3;   // the window allows 2 at most: 427x240
                 MC.onResolutionChanged();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openCommandPalette();
+                // a search, so the list has rows with their descriptions
+                if (findById(io.wispforest.owo.ui.core.Component.class, "palette.input") instanceof io.wispforest.owo.ui.component.TextBoxComponent box)
+                    box.setText(Text.translatable("gui.panel.edit.replace").getString());
             },
             () -> {
                 String out;
@@ -1100,9 +1116,10 @@ final class UiCases {
                 } else {
                     var card = overlay.children().get(0);
                     var font = MC.textRenderer;
-                    int buttons = 0, labels = 0;
+                    int buttons = 0, labels = 0, rows = 0;
                     List<String> clipped = new ArrayList<>();
                     for (var c : descendants(card)) {
+                        if (c.id() != null && c.id().startsWith("palette.row.")) rows++;
                         if (c instanceof io.wispforest.owo.ui.component.ButtonComponent b) {
                             buttons++;
                             int textW = font.getWidth(b.getMessage());
@@ -1115,8 +1132,8 @@ final class UiCases {
                         }
                     }
                     boolean cardOnScreen = card.x() >= 0 && card.x() + card.width() <= MC.currentScreen.width;
-                    out = (clipped.isEmpty() && cardOnScreen && buttons >= 8 ? "PASS " : "FAIL ") + "at GUI scale " + (int) MC.getWindow().getScaleFactor() + " (" + MC.currentScreen.width
-                        + " wide) the palette card is " + card.width() + " wide; " + buttons + " buttons and " + labels
+                    out = (clipped.isEmpty() && cardOnScreen && buttons >= 1 && rows >= 1 ? "PASS " : "FAIL ") + "at GUI scale " + (int) MC.getWindow().getScaleFactor() + " (" + MC.currentScreen.width
+                        + " wide) the palette card is " + card.width() + " wide; " + rows + " result rows, " + buttons + " buttons and " + labels
                         + " labels, clipped: " + (clipped.isEmpty() ? "none" : clipped.subList(0, Math.min(4, clipped.size())));
                 }
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.getModalCoordinator().closeCommandPaletteModal();
@@ -1627,12 +1644,13 @@ final class UiCases {
             }, 1));
 
 
-        // 도구가 없을 때의 빠른 도구 — 선택 영역 작업과 채우기는 펼쳐져 있고, 교체 같은 나머지 절은 접혀 있다가 머리를
-        //     누르면 펼쳐진다(스크린샷).
-        CASES.add(new Case("ui.quick_work_when_no_tool", 210,
+        // 명령 팔레트 — 도구가 없으면 도구 도크는 안내 한 줄만 보인다. 팔레트에 "교체"를 치면 그 작업이 나오고 Enter 로
+        //     작은 창이 열려 교체 버튼들이 보인다. 명령어는 틀린 단어에 오류가, "/bp ed" 에 자동완성이 나오고 Tab 이 그것을
+        //     넣으면 다음 인자 안내가 바뀐다(스크린샷: 명령어 모드).
+        CASES.add(new Case("ui.palette_hub", 210,
             () -> {
-                wkBefore = "";
-                wkAfter = "";
+                wkSeen = "";
+                wkHint = "";
                 wkTicks = 0;
             },
             () -> {
@@ -1643,35 +1661,62 @@ final class UiCases {
                     scr.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE);
                 }
             },
-            () -> screenshot("editor-test-quick-work.png"),
+            () -> screenshot("editor-test-palette-hub.png"),
             () -> {
                 wkTicks++;
-                if (wkTicks == 8) {
-                    wkBefore = leftDockText();
-                    var fold = findById(io.wispforest.owo.ui.core.Component.class, "fold:" + Text.translatable("gui.panel.edit.replace").getString());
-                    if (fold != null) fold.onMouseDown(3, 3, 0);
+                if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return wkTicks > 60;
+                var mc = scr.getModalCoordinator();
+                String repl = Text.translatable("gui.panel.edit.replace").getString();
+                switch (wkTicks) {
+                    case 4 -> {
+                        String dock = leftDockText();
+                        wkSeen += "hint " + dock.contains(Text.translatable("gui.tools.no_tool_hint").getString()) + "; ";
+                        scr.modals().openCommandPalette();
+                    }
+                    case 6 -> paletteType(repl);
+                    case 9 -> screenshot("editor-test-palette-search.png");
+                    case 10 -> {
+                        wkSeen += "row " + (findById(io.wispforest.owo.ui.core.Component.class, "palette.row.section:" + repl) != null) + "; ";
+                        mc.commandPaletteKey(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+                    }
+                    case 16 -> {
+                        var sec = mc.dialogs().getSectionOverlay();
+                        boolean swap = false;
+                        if (sec != null) for (var c : descendants(sec))
+                            if (c instanceof io.wispforest.owo.ui.component.ButtonComponent btn
+                                && btn.getMessage().getString().contains(Text.translatable("gui.panel.edit.btn_swap").getString())) swap = true;
+                        wkSeen += "window " + mc.dialogs().isSectionModalOpen() + " swap " + swap + "; ";
+                        mc.dialogs().closeSectionModal();
+                        scr.modals().openCommandPalette();
+                    }
+                    case 18 -> paletteType("/bp edit zzzq");
+                    case 22 -> {
+                        wkSeen += "error " + !paletteLabel("palette.error").isEmpty() + "; ";
+                        paletteType("/bp ed");
+                    }
+                    case 34 -> {
+                        int done = 0;
+                        var overlay = mc.getCommandPaletteOverlay();
+                        if (overlay != null) for (var c : descendants(overlay)) if ("palette.completion".equals(c.id())) done++;
+                        wkSeen += "completions " + (done > 0) + "; ";
+                        wkHint = paletteLabel("palette.hint");
+                        mc.commandPaletteKey(org.lwjgl.glfw.GLFW.GLFW_KEY_TAB);
+                    }
+                    case 40 -> {
+                        String typed = findById(io.wispforest.owo.ui.core.Component.class, "palette.input") instanceof io.wispforest.owo.ui.component.TextBoxComponent box ? box.getText() : "";
+                        String hint = paletteLabel("palette.hint");
+                        wkSeen += "tab " + (typed.startsWith("/bp ed") && typed.endsWith(" ") && typed.length() > 7) + " hint moved " + (!hint.isEmpty() && !hint.equals(wkHint)) + ";";
+                        wkHint = typed + " | " + hint;
+                    }
+                    default -> { }
                 }
-                if (wkTicks == 16) {
-                    wkAfter = leftDockText();
-                    // the picture: the selection work's header near the dock's top
-                    var head = findById(io.wispforest.owo.ui.core.Component.class, "fold:" + Text.translatable("gui.work.selection").getString());
-                    if (head != null) UtilCases.scrollPointIntoView(head, new int[]{ 0, 140 });
-                }
-                return wkTicks > 36;
+                return wkTicks >= 40;
             },
             () -> {
-                String sel = Text.translatable("gui.work.selection").getString(), fill = Text.translatable("gui.work.fill").getString();
-                String repl = Text.translatable("gui.panel.edit.replace").getString(), swap = Text.translatable("gui.panel.edit.btn_swap").getString();
-                String bool = Text.translatable("gui.panel.sel.boolean_header").getString();
-                boolean openOk = wkBefore.contains("\u25BE " + sel) && wkBefore.contains("\u25BE " + fill) && wkBefore.contains(bool);
-                boolean shutOk = wkBefore.contains("\u25B8 " + repl) && !wkBefore.contains(swap);
-                boolean opened = wkAfter.contains("\u25BE " + repl) && wkAfter.contains(swap);
-                // put it back shut for later runs
-                var fold = findById(io.wispforest.owo.ui.core.Component.class, "fold:" + repl);
-                if (fold != null && opened) fold.onMouseDown(3, 3, 0);
-                boolean ok = openOk && shutOk && opened;
-                return (ok ? "PASS with no tool on the dock shows the selection work and fill open, replace folded; its header opened it"
-                    : "FAIL open " + openOk + ", folded " + shutOk + ", opened " + opened + ": " + wkBefore.substring(0, Math.min(300, wkBefore.length())));
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.getModalCoordinator().closeCommandPaletteModal();
+                boolean ok = wkSeen.equals("hint true; row true; window true swap true; error true; completions true; tab true hint moved true;");
+                return (ok ? "PASS no tool shows the hint; the palette found replace and opened it in its window; a wrong word showed an error; "
+                    + "Tab took a completion and the argument hint followed: " : "FAIL " + wkSeen + " ") + wkHint;
             }, 0));
 
 

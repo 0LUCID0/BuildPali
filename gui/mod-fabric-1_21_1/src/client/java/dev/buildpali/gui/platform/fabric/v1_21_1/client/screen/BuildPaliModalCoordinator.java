@@ -132,7 +132,8 @@ public class BuildPaliModalCoordinator {
      * ("focusHandler is null", found by the layout audit opening and closing every modal in turn).
      */
     public FlowLayout getActiveDimModalOverlay() {
-        for (FlowLayout overlay : new FlowLayout[]{creative.getActiveOverlay(), tools.getActiveOverlay(),
+        // the command palette too: drawn in the editor's pass, the dock's batched text and icons came out over it
+        for (FlowLayout overlay : new FlowLayout[]{commandPaletteOverlay, creative.getActiveOverlay(), tools.getActiveOverlay(),
                 dialogs.getActiveOverlay(), settingsModalOverlay}) {
             if (overlay != null && overlay.parent() != null) return overlay;
         }
@@ -140,7 +141,7 @@ public class BuildPaliModalCoordinator {
     }
 
     public boolean isModalDimActive() {
-        return (creative.isAnyOpen() || tools.isAnyOpen() || dialogs.isAnyOpen() || isSettingsOpen())
+        return (isCommandPaletteOpen() || creative.isAnyOpen() || tools.isAnyOpen() || dialogs.isAnyOpen() || isSettingsOpen())
             && getActiveDimModalOverlay() != null;
     }
 
@@ -180,6 +181,11 @@ public class BuildPaliModalCoordinator {
         return isCommandPaletteOpen()
                 || isSettingsOpen()
                 || creative.isAnyOpen() || tools.isAnyOpen() || dialogs.isAnyOpen();
+    }
+
+    /** A key for the open palette: true when it used it (arrows, Tab, Enter, Esc). */
+    public boolean commandPaletteKey(int keyCode) {
+        return commandPaletteModal != null && commandPaletteModal.handleKey(keyCode);
     }
 
     public void runCommandPaletteQuery() {

@@ -37,19 +37,12 @@ public class LeftToolPanelView {
                 || (st.builderTool != null && !st.builderTool.isBlank());
 
         if (!hasActiveTool && showsWork(menu)) {
-            // no tool on: what you do to the selection, then the operations, each section folding
-            FlowLayout built = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-            SelectionPanelView.buildSelectionWork(built, onRebuild);
-            built.child(sectionHeader(Text.translatable("gui.work.fill").getString()));
-            OperationsPanelView.buildOperationsView(built, mainScreen, onRebuild);
-            built.child(sectionHeader(Text.translatable("gui.work.mask").getString()));
-            SelectionPanelView.buildMaskView(built, mainScreen, onRebuild);
-            PropertyFilterPanelView.buildPropertyFilterView(built, mainScreen, onRebuild);
-            ColorFilterPanelView.buildColorFilterView(built, mainScreen, onRebuild);
-            GradientPanelView.buildGradientView(built, mainScreen, onRebuild);
-            ShapePanelView.buildObjectView(built, mainScreen, onRebuild);
-            foldSections(built, content, "work", java.util.Set.of(Text.translatable("gui.work.selection").getString(),
-                Text.translatable("gui.work.fill").getString()), onRebuild);
+            // no tool on: a line saying where the work on the selection is - the command palette, each section of it
+            // in its own small window
+            FlowLayout hint = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            hint.padding(Insets.of(12, 6, 12, 6));
+            hint.child(w(Components.label(Text.translatable("gui.tools.no_tool_hint"))));
+            content.child(hint);
         } else {
             content.child(activeToolBadge(menu));
             content.child(sectionHeader(Text.translatable("gui.panel.tool_options_header").getString()));
@@ -99,6 +92,23 @@ public class LeftToolPanelView {
                 }
             }
         }
+    }
+
+    /**
+     * The work on the selection, every section under its header: the selection, fill and shape, replace, nature,
+     * terrain and fixing, the generators, mask, filters, gradient, objects. The command palette opens one section at a
+     * time in a small window (SectionModal); nothing shows them all at once.
+     */
+    public static void buildWork(FlowLayout built, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        SelectionPanelView.buildSelectionWork(built, onRebuild);
+        built.child(sectionHeader(Text.translatable("gui.work.fill").getString()));
+        OperationsPanelView.buildOperationsView(built, mainScreen, onRebuild);
+        built.child(sectionHeader(Text.translatable("gui.work.mask").getString()));
+        SelectionPanelView.buildMaskView(built, mainScreen, onRebuild);
+        PropertyFilterPanelView.buildPropertyFilterView(built, mainScreen, onRebuild);
+        ColorFilterPanelView.buildColorFilterView(built, mainScreen, onRebuild);
+        GradientPanelView.buildGradientView(built, mainScreen, onRebuild);
+        ShapePanelView.buildObjectView(built, mainScreen, onRebuild);
     }
 
     /** With no tool on, the menus that show the selection work (the others show their tool's options, to pick and arm). */

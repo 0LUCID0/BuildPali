@@ -141,7 +141,7 @@ public class BuildPaliCommandDropdownManager {
 
             List<String> recent = PaletteHistoryStore.getRecent();
             for (String cmd : recent) {
-                if (PaletteHistoryStore.isPinned(cmd)) continue;
+                if (PaletteHistoryStore.isPinned(cmd) || cmd.startsWith("entry:")) continue;   // palette items aren't commands
                 String mruLabel = Text.translatable("gui.dropdown.recent_prefix", cmd).getString();
                 currentDropdownMatches.add(DropdownItem.withShortcut(mruLabel, cmd, "Alt+↵"));
                 if (currentDropdownMatches.size() >= 8) break;

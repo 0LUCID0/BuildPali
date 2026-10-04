@@ -1,11 +1,13 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
-import io.wispforest.owo.ui.component.LabelComponent;
-import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.CommandAutoCompleteHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.CommandAssist;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteCatalog;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteEntry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.BPUI;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
+import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -16,25 +18,48 @@ import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * BuildPali 유니버셜 커맨드 팔레트 모달 (BuildPaliCommandPaletteModal)
- * VS Code / Spotlight 스타일로 상단 검색창 및 Ctrl+P 단축키와 연동되어
- * 패널 점프, 도구 활성화, 마인크래프트 명령어 즉시 실행을 완벽하게 처리한다.
+ * The command palette (Ctrl+P, the search box at the top): the way to everything that isn't a tool in hand. Typing
+ * lists what matches at once - operations on the selection (each opens its small window), selection work, tools
+ * (switched on), panels, /bp commands - by kind, best match first; ↑↓ picks, Enter runs, Esc closes. Empty, it shows
+ * the recent ones and the kinds (a kind shows only its own). A command ("/..." or "> ...") shows its arguments still
+ * to come with the next one marked, what's wrong with it so far, and the completions for the word being typed (Tab
+ * takes the picked one); Enter runs it.
  */
 public final class BuildPaliCommandPaletteModal {
 
     private static final int TOOLBAR_HEIGHT = 28;
+    private static final int ROW_HEIGHT = 17;
+    private static final double CARD_RATIO = 0.55;
+    private static final int CARD_MIN = 240, CARD_MAX = 580;
+
     private final BuildPaliOwoMainScreen mainScreen;
     private final Runnable onClose;
     private FlowLayout overlay;
     private boolean ignoreFirstBackdropClick;
     private String query;
     private TextBoxComponent queryBox;
+    private LabelComponent hintLabel, errorLabel;
+    private FlowLayout list, chips;
+    private List<PaletteEntry> entries = List.of();
+    private PaletteEntry.Kind kindFilter;
+
+    /** What the list holds now: entries, or completions of the command being typed. */
+    private final List<Runnable> rowActions = new ArrayList<>();
+    private final List<FlowLayout> rows = new ArrayList<>();
+    private final List<CommandAutoCompleteHelper.SuggestionItem> completions = new ArrayList<>();
+    private int selected;
+    private int refreshSerial;
 
     public BuildPaliCommandPaletteModal(BuildPaliOwoMainScreen mainScreen, String initialQuery, Runnable onClose) {
         this.mainScreen = mainScreen;
@@ -47,12 +72,11 @@ public final class BuildPaliCommandPaletteModal {
         // header and ran off the bottom of the screen
         overlay = AdaptiveContainer.screenOverlay();
         overlay.positioning(io.wispforest.owo.ui.core.Positioning.absolute(0, 0));
-        overlay.surface(Surface.flat(0x77000000)); // 반투명 배경
+        overlay.surface(Surface.BLANK);   // the editor behind is dimmed already (ScreenDimRenderer)
         overlay.horizontalAlignment(HorizontalAlignment.CENTER);
         overlay.verticalAlignment(VerticalAlignment.TOP);
         overlay.padding(Insets.of(TOOLBAR_HEIGHT + 10, 0, 0, 0));
         ignoreFirstBackdropClick = true;
-
         overlay.mouseDown().subscribe((x, y, btn) -> {
             if (ignoreFirstBackdropClick) {
                 ignoreFirstBackdropClick = false;
@@ -62,150 +86,380 @@ public final class BuildPaliCommandPaletteModal {
             return true;
         });
 
-        int cardW = AdaptiveContainer.resolveResponsiveWidth(0.55, 240, 580);
-        int innerW = Math.max(120, cardW - 20); // 좌우 패딩 10px씩 제외
+        try {
+            entries = mainScreen == null ? List.of() : PaletteCatalog.entries(mainScreen);
+        } catch (Throwable t) {
+            entries = List.of();
+        }
 
-        FlowLayout card = AdaptiveContainer.fluidCard(0.55, 240, 580);
+        FlowLayout card = AdaptiveContainer.fluidCard(CARD_RATIO, CARD_MIN, CARD_MAX);
         card.surface(Surface.flat(0xFA1E1E22));
-        card.padding(Insets.of(10));
-        card.gap(8);
+        card.padding(Insets.of(8));
+        card.gap(4);
         card.mouseDown().subscribe((x, y, btn) -> true);
-
-        // 1. 검색창 행 - 창 크기 및 카드 너비(innerW)에 맞춰 fill 비율 변수를 동적 갱신
-        // 고정 요소 너비: icon(~14px) + runBtn(56px) + closeBtn(20px) + 3*gap(18px) = 108px
-        int fixedElementsW = 108;
-        int queryFillPercent = AdaptiveContainer.fillRemainingPercent(innerW, fixedElementsW, 45, 80);
 
         FlowLayout inputRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         inputRow.verticalAlignment(VerticalAlignment.CENTER);
         inputRow.gap(6);
-
-        var icon = Components.label(Text.literal("🔍"));
-        icon.color(Color.ofArgb(0xFF4A9EFF));
-        inputRow.child(w(icon));
-
-        queryBox = Components.textBox(Sizing.fill(queryFillPercent), this.query);
-        size(queryBox, Sizing.fill(queryFillPercent), Sizing.fixed(20));
-        queryBox.onChanged().subscribe(value -> this.query = value == null ? "" : value.trim());
-        ((Component) (Object) queryBox).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
-            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-                runQuery();
-                return true;
-            } else if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-                closeModal();
-                return true;
-            }
-            return false;
+        queryBox = Components.textBox(Sizing.expand(), this.query);
+        size(queryBox, Sizing.expand(), Sizing.fixed(18));
+        queryBox.setMaxLength(256);
+        queryBox.setSuggestion(this.query.isEmpty() ? Text.translatable("gui.palette.search_hint").getString() : "");
+        queryBox.onChanged().subscribe(value -> {
+            this.query = value == null ? "" : value;
+            queryBox.setSuggestion(this.query.isEmpty() ? Text.translatable("gui.palette.search_hint").getString() : "");
+            selected = 0;
+            refresh();
         });
-        card.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
-            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-                runQuery();
-                return true;
-            } else if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-                closeModal();
-                return true;
-            }
-            return false;
-        });
+        ((Component) (Object) queryBox).id("palette.input");
         inputRow.child(w(queryBox));
-
-        var runBtn = Components.button(Text.translatable("gui.palette.run_btn"), b -> runQuery());
-        size(runBtn, Sizing.fixed(56), Sizing.fixed(20));
-        runBtn.renderer(ButtonComponent.Renderer.flat(0xFF2E7D32, 0xFF388E3C, 0xFF1B5E20));
-        inputRow.child(w(runBtn));
-
         var closeBtn = Components.button(Text.literal("✖"), b -> closeModal());
-        size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
+        size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
         closeBtn.renderer(ButtonComponent.Renderer.flat(0xFF2A2A2D, 0xFF3A3A3C, 0xFF141416));
         inputRow.child(w(closeBtn));
-
         card.child(inputRow);
-        card.child(BPUI.separator(0xFF333338));
 
-        // 2. 접두사 모드 안내 행 — 줄바꿈 흐름: 네 안내("> Run Command" … "# Schematic", 약 330px)가 좁은 카드에서
-        //     한 줄을 넘쳐 잘렸다. 넘치면 다음 줄로 내려간다.
-        FlowLayout modeRow = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
-        modeRow.gap(6);
-        modeRow.child(modeChip(">", Text.translatable("gui.palette.mode.command").getString(), 0xFF4CAF50));
-        modeRow.child(modeChip("@", Text.translatable("gui.palette.mode.panel").getString(), 0xFF4A9EFF));
-        modeRow.child(modeChip(":", Text.translatable("gui.palette.mode.coords").getString(), 0xFFFFD700));
-        modeRow.child(modeChip("#", Text.translatable("gui.palette.mode.schematic").getString(), 0xFFFF9800));
-        card.child(modeRow);
+        hintLabel = Components.label(Text.empty());
+        hintLabel.color(Color.ofArgb(0xFFA1A1AA));
+        hintLabel.id("palette.hint");
+        hintLabel.horizontalSizing(Sizing.fill(100));
+        card.child(w(hintLabel));
+        errorLabel = Components.label(Text.empty());
+        errorLabel.color(Color.ofArgb(0xFFF87171));
+        errorLabel.id("palette.error");
+        errorLabel.horizontalSizing(Sizing.fill(100));
+        card.child(w(errorLabel));
 
-        card.child(BPUI.separator(0xFF333338));
+        list = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        list.gap(1);
+        list.id("palette.list");
+        card.child(list);
 
-        // 3-4. 퀵 네비게이터 버튼 — 4열이 기본이지만, 가장 긴 이름("3D Shape Generator" 약 100px)이 버튼에 들어가지
-        //     않으면 2열, 1열로 줄인다. 버튼 글자는 가운데 정렬이라 넘치면 양끝이 잘렸다(작은 화면에서 4열 = 56~88px).
-        String[][] actions = {
-            {"jump:ai", "gui.palette.action.ai"}, {"jump:terrain", "gui.palette.action.terrain"},
-            {"jump:io", "gui.palette.action.io"}, {"jump:shape", "gui.palette.action.shape"},
-            {"jump:brush", "gui.palette.action.brush"}, {"jump:nbt", "gui.palette.action.nbt"},
-            {"jump:settings", "gui.palette.action.settings"}, {"tool:sculpt", "gui.palette.action.sculpt"}};
-        int cols = quickActionColumns(innerW, actions);
-        int btnFillPercent = AdaptiveContainer.fillColumnsPercent(innerW, cols, 4);
-        FlowLayout row = null;
-        for (int i = 0; i < actions.length; i++) {
-            if (i % cols == 0) {
-                row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-                row.gap(4);
-                card.child(row);
-            }
-            row.child(w(quickAction(actions[i][0], Text.translatable(actions[i][1]).getString(), btnFillPercent)));
-        }
+        chips = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        chips.gap(3);
+        card.child(chips);
 
+        LabelComponent keys = Components.label(Text.translatable("gui.palette.keys"));
+        keys.color(Color.ofArgb(0xFF71717A));
+        keys.horizontalSizing(Sizing.fill(100));
+        card.child(w(keys));
+
+        refresh();
         overlay.child(card);
+        MinecraftClient.getInstance().execute(() -> {
+            var fh = overlay.focusHandler();
+            if (fh != null) fh.focus((Component) (Object) queryBox, Component.FocusSource.MOUSE_CLICK);
+            queryBox.setCursorToEnd(false);
+        });
         return overlay;
     }
 
-    /** 4, 2 or 1: the most columns in which every quick-action name fits its button (text plus 10px of padding). */
-    static int quickActionColumns(int innerW, String[][] actions) {
-        var font = net.minecraft.client.MinecraftClient.getInstance().textRenderer;
-        int longest = 0;
-        for (String[] a : actions) longest = Math.max(longest, font.getWidth(Text.translatable(a[1])) + 10);
-        int cols = 4;
-        while (cols > 1 && (innerW - (cols - 1) * 4) / cols < longest) cols /= 2;
-        return cols;
+    // ── what the list shows ──
+
+    /** The command text the query stands for ("/bp edit set" for "> edit set"), or null when it isn't a command. */
+    private String commandText() {
+        String q = query.stripLeading();
+        if (q.startsWith(">")) return "/bp " + q.substring(1).stripLeading();
+        if (q.startsWith("/")) return q;
+        return null;
     }
 
-    private LabelComponent modeChip(String prefix, String label, int color) {
-        var chip = Components.label(
-            Text.literal(prefix + " " + label));
-        chip.color(Color.ofArgb(color));
-        return chip;
+    private void refresh() {
+        int serial = ++refreshSerial;
+        list.clearChildren();
+        rows.clear();
+        rowActions.clear();
+        completions.clear();
+        hintLabel.text(Text.empty());
+        errorLabel.text(Text.empty());
+        String cmd = commandText();
+        if (cmd != null) {
+            showCommand(cmd, serial);
+            chips.clearChildren();
+            return;
+        }
+        String q = query.trim();
+        PaletteEntry.Kind only = kindFilter;
+        if (q.startsWith("@")) {
+            only = PaletteEntry.Kind.PANEL;
+            q = q.substring(1).trim();
+        }
+        if (q.isEmpty() && only == null) {
+            showRecent();
+        } else {
+            List<PaletteEntry> hits = PaletteCatalog.search(entries, q, only, 40);
+            PaletteEntry.Kind last = null;
+            int shown = 0;
+            for (PaletteEntry e : hits) {
+                if (shown >= maxRows()) break;
+                if (e.kind() != last) {
+                    list.child(groupLabel(Text.translatable(e.kind().labelKey).getString()));
+                    last = e.kind();
+                }
+                addEntryRow(e, false);
+                shown++;
+            }
+            if (hits.isEmpty()) {
+                list.child(groupLabel(Text.translatable("gui.palette.no_match").getString()));
+                // a bare line still runs as a /bp command, as the palette did before
+                String asCommand = "/bp " + q;
+                if (!q.isEmpty()) addRow(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16("chat"),
+                    asCommand, Text.translatable("gui.palette.run_as_command").getString(), () -> runCommand(asCommand));
+            }
+        }
+        rebuildChips();
+        highlight();
     }
 
-    private ButtonComponent quickAction(String actionCommand, String label, int fillPercent) {
-        var btn = Components.button(Text.literal(label), b -> {
-            this.query = actionCommand;
-            runQuery();
+    private void showRecent() {
+        List<String> recent = PaletteHistoryStore.getRecent();
+        int shown = 0;
+        for (String r : recent) {
+            if (shown >= 5) break;
+            if (shown == 0) list.child(groupLabel(Text.translatable("gui.palette.recent").getString()));
+            if (r.startsWith("entry:")) {
+                PaletteEntry e = PaletteCatalog.byId(entries, r.substring(6));
+                if (e == null) continue;
+                addEntryRow(e, true);
+            } else {
+                String c = r.startsWith("/") ? r : "/" + r;
+                addRow(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16("chat"), c,
+                    Text.translatable("gui.palette.kind.command").getString(), () -> setQuery(c.endsWith(" ") ? c : c + " "));
+            }
+            shown++;
+        }
+        if (shown == 0) list.child(groupLabel(Text.translatable("gui.palette.empty_hint").getString()));
+    }
+
+    /** A command being typed: its arguments to come, what's wrong, and the completions for the word at the end. */
+    private void showCommand(String cmd, int serial) {
+        CommandAssist.Hint found = null;
+        try {
+            found = CommandAssist.of(cmd);
+        } catch (Throwable ignored) { }
+        final CommandAssist.Hint hint = found;
+        if (hint != null) {
+            String next = hint.next().isEmpty() ? "" : " §e" + hint.next() + "§7" + (hint.rest().isEmpty() ? "" : " " + hint.rest());
+            hintLabel.text(Text.literal("§7" + hint.typed().trim() + next));
+            if (hint.error() != null) errorLabel.text(Text.literal(hint.error()));
+        }
+        list.child(groupLabel(Text.translatable("gui.palette.completions").getString()));
+        try {
+            CommandAutoCompleteHelper.getSuggestions(cmd, cmd.length()).thenAccept(items ->
+                MinecraftClient.getInstance().execute(() -> {
+                    if (serial != refreshSerial) return;   // typed on since
+                    int shown = 0;
+                    for (var item : items) {
+                        if (shown >= maxRows()) break;
+                        if (!matchesTyped(cmd, item)) continue;   // a provider that offers all it has, typed or not
+                        completions.add(item);
+                        String text = item.displayText.startsWith("/") ? item.displayText.substring(1) : item.displayText;
+                        // on the right: what the subcommand takes after its name, else what the completion says of itself
+                        String takes = hint == null ? null : hint.choices().get(item.insertText);
+                        String right = takes != null && !takes.isEmpty() ? takes : item.tooltip == null ? "" : item.tooltip;
+                        addRow(null, text, right, () -> accept(item));
+                        rows.get(rows.size() - 1).id("palette.completion");
+                        shown++;
+                    }
+                    if (shown == 0) list.child(groupLabel(Text.translatable("gui.palette.no_completions").getString()));
+                    highlight();
+                }));
+        } catch (Throwable ignored) { }
+    }
+
+    /** Whether a completion fits the word it replaces: it starts with it, or a part after ':' or '_' does (as chat matches). */
+    private static boolean matchesTyped(String cmd, CommandAutoCompleteHelper.SuggestionItem item) {
+        int start = Math.max(0, Math.min(item.start, cmd.length())), end = Math.max(start, Math.min(item.end, cmd.length()));
+        String word = cmd.substring(start, end).toLowerCase(java.util.Locale.ROOT);
+        if (word.isEmpty()) return true;
+        String text = item.insertText.toLowerCase(java.util.Locale.ROOT);
+        return text.startsWith(word) || text.contains(":" + word) || text.contains("_" + word);
+    }
+
+    private Component groupLabel(String text) {
+        LabelComponent l = Components.label(Text.literal(text));
+        l.color(Color.ofArgb(0xFF71717A));
+        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        row.padding(Insets.of(3, 1, 2, 0));
+        row.child(w(l));
+        return row;
+    }
+
+    private void addEntryRow(PaletteEntry e, boolean withKind) {
+        String right = withKind ? Text.translatable(e.kind().labelKey).getString() : e.description();
+        addRow(e.icon(), e.label(), right, () -> runEntry(e));
+        rows.get(rows.size() - 1).id("palette.row." + e.id());
+    }
+
+    private void addRow(net.minecraft.util.Identifier icon, String label, String right, Runnable action) {
+        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+        row.verticalAlignment(VerticalAlignment.CENTER);
+        row.gap(5);
+        row.padding(Insets.of(0, 4, 0, 4));
+        if (icon != null) {
+            FlowLayout ic = Containers.horizontalFlow(Sizing.fixed(12), Sizing.fixed(12));
+            ic.surface((ctx, c) -> {
+                ctx.getMatrices().push();
+                ctx.getMatrices().translate(c.x(), c.y(), 0);
+                ctx.getMatrices().scale(0.75f, 0.75f, 1f);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.draw(ctx, icon, 0, 0, 0xFFCDD4E6);
+                ctx.getMatrices().pop();
+            });
+            row.child(ic);
+        }
+        // the text fits the card's width: the name first, what's on the right in what is left
+        var font = MinecraftClient.getInstance().textRenderer;
+        int room = rowWidth() - 8 - (icon != null ? 17 : 0);
+        String nameText = font.trimToWidth(label, room);
+        int left = room - font.getWidth(nameText) - 10;
+        LabelComponent name = Components.label(Text.literal(nameText));
+        name.color(Color.ofArgb(0xFFF4F4F5));
+        name.shadow(false);
+        row.child(w(name));
+        row.child(Containers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+        if (right != null && !right.isEmpty() && left > 24) {
+            String r = font.trimToWidth(right, left);
+            if (r.length() < right.length()) r = font.trimToWidth(right, left - font.getWidth("…")) + "…";
+            LabelComponent desc = Components.label(Text.literal(r));
+            desc.color(Color.ofArgb(0xFF8B8B95));
+            desc.shadow(false);
+            row.child(w(desc));
+        }
+        int index = rows.size();
+        row.mouseDown().subscribe((x, y, b) -> {
+            selected = index;
+            action.run();
+            return true;
         });
-        size(btn, Sizing.fill(fillPercent), Sizing.fixed(20));
-        btn.renderer(ButtonComponent.Renderer.flat(0xFF242428, 0xFF35353A, 0xFF18181A));
-        btn.textShadow(false);
-        return btn;
+        rows.add(row);
+        rowActions.add(action);
+        list.child(row);
     }
 
+    /** As many rows as fit under the input, the hint lines and the kinds (at least 4). */
+    private static int maxRows() {
+        var scr = MinecraftClient.getInstance().currentScreen;
+        int h = scr == null ? 480 : scr.height;
+        return Math.max(4, Math.min(12, (h - TOOLBAR_HEIGHT - 10 - 110) / ROW_HEIGHT));
+    }
+
+    /** The list's width: the card's less its padding. */
+    private static int rowWidth() {
+        return AdaptiveContainer.resolveResponsiveWidth(CARD_RATIO, CARD_MIN, CARD_MAX) - 16;
+    }
+
+    private void highlight() {
+        if (rows.isEmpty()) return;
+        selected = Math.max(0, Math.min(selected, rows.size() - 1));
+        for (int i = 0; i < rows.size(); i++) rows.get(i).surface(i == selected ? Surface.flat(0xFF1D4ED8) : Surface.BLANK);
+    }
+
+    private void rebuildChips() {
+        chips.clearChildren();
+        if (!query.trim().isEmpty() && kindFilter == null) return;
+        chips.child(chip(Text.translatable("gui.palette.kind.all").getString(), kindFilter == null, () -> kindFilter = null));
+        for (PaletteEntry.Kind k : PaletteEntry.Kind.values()) {
+            int n = 0;
+            for (PaletteEntry e : entries) if (e.kind() == k) n++;
+            if (n == 0) continue;
+            chips.child(chip(Text.translatable(k.labelKey).getString() + " · " + n, kindFilter == k, () -> kindFilter = k));
+        }
+    }
+
+    private Component chip(String label, boolean on, Runnable pick) {
+        var b = Components.button(Text.literal(label), btn -> {
+            pick.run();
+            selected = 0;
+            refresh();
+        });
+        size(b, Sizing.content(), Sizing.fixed(14));
+        b.renderer(ButtonComponent.Renderer.flat(on ? 0xFF1D4ED8 : 0xFF282830, on ? 0xFF2563EB : 0xFF3A3A42, 0xFF1A1A1E));
+        b.textShadow(false);
+        return w(b);
+    }
+
+    // ── keys and running (the screen hands the palette its keys first: MainScreenGlobalKeyHandler) ──
+
+    public boolean handleKey(int keyCode) {
+        switch (keyCode) {
+            case GLFW.GLFW_KEY_ESCAPE -> closeModal();
+            case GLFW.GLFW_KEY_DOWN -> {
+                selected = rows.isEmpty() ? 0 : (selected + 1) % rows.size();
+                highlight();
+            }
+            case GLFW.GLFW_KEY_UP -> {
+                selected = rows.isEmpty() ? 0 : (selected - 1 + rows.size()) % rows.size();
+                highlight();
+            }
+            case GLFW.GLFW_KEY_TAB -> {
+                if (commandText() != null && selected < completions.size()) accept(completions.get(selected));
+                else if (selected < rowActions.size()) rowActions.get(selected).run();
+            }
+            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> runQuery();
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Enter: a command runs as typed; otherwise the picked row runs. */
     public void runQuery() {
-        if (mainScreen == null) {
+        String cmd = commandText();
+        if (cmd != null) {
+            runCommand(cmd);
+            return;
+        }
+        String q = query.trim();
+        if (q.startsWith(":")) {   // coordinates: as before
             closeModal();
+            CommandCenterRouter.run(mainScreen, CommandCenterRouter.route(q));
             return;
         }
-        String input = this.query == null ? "" : this.query.trim();
-        if (!input.isEmpty()) PaletteHistoryStore.push(input);
+        if (selected < rowActions.size()) {
+            rowActions.get(selected).run();
+            return;
+        }
+        if (!q.isEmpty()) runCommand("/bp " + q);
+    }
+
+    private void runEntry(PaletteEntry e) {
+        PaletteHistoryStore.push("entry:" + e.id());
+        if (e.command() != null) {
+            setQuery(e.command());   // a command takes its arguments in the input
+            return;
+        }
         closeModal();
-        if (input.isEmpty()) {
-            mainScreen.openChatWithPrefill("/bp ");
-            return;
-        }
-        CommandCenterRouter.run(mainScreen, CommandCenterRouter.route(input));
+        if (e.run() != null) e.run().run();
+    }
+
+    private void runCommand(String cmd) {
+        String c = cmd.trim();
+        if (c.isEmpty() || c.equals("/")) return;
+        PaletteHistoryStore.push(c);
+        closeModal();
+        if (mainScreen != null) CommandCenterRouter.run(mainScreen, CommandCenterRouter.route(c));
+    }
+
+    /** The picked completion in place of the word it completes. */
+    private void accept(CommandAutoCompleteHelper.SuggestionItem item) {
+        String cmd = commandText();
+        if (cmd == null) return;
+        int start = Math.max(0, Math.min(item.start, cmd.length())), end = Math.max(start, Math.min(item.end, cmd.length()));
+        String next = cmd.substring(0, start) + item.insertText + cmd.substring(end);
+        setQuery(next.endsWith(" ") ? next : next + " ");
+    }
+
+    private void setQuery(String text) {
+        query = text;
+        queryBox.setText(text);
+        queryBox.setCursorToEnd(false);
+        selected = 0;
+        refresh();
     }
 
     public void closeModal() {
-        if (overlay != null && overlay.parent() != null) {
-            overlay.parent().removeChild(overlay);
-        }
-        if (onClose != null) {
-            onClose.run();
-        }
+        if (overlay != null && overlay.parent() != null) overlay.parent().removeChild(overlay);
+        if (onClose != null) onClose.run();
     }
 }

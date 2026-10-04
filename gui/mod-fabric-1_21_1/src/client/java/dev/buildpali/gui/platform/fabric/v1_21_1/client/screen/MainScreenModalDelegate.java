@@ -37,7 +37,7 @@ public class MainScreenModalDelegate {
     }
 
     public void openCommandPalette() {
-        openCommandPalette("bp ");
+        openCommandPalette("");
     }
 
     public void openCommandPalette(String initialQuery) {
@@ -92,6 +92,11 @@ public class MainScreenModalDelegate {
 
     public void closeSchematicBrowserModal() {
         modalCoordinator.dialogs().closeSchematicBrowserModal();
+    }
+
+    /** One section of the work on the selection (replace, fill, mask...) in a small window: {@link SectionModal}. */
+    public void openSection(String title) {
+        openModal(root -> modalCoordinator.dialogs().openSectionModal(mainScreen, root, title, modalCoordinator::closeCommandPaletteModal));
     }
 
     /** A long list to pick one thing from (a brush, a shape, a biome...): {@link BuildPaliPickerModal}. */

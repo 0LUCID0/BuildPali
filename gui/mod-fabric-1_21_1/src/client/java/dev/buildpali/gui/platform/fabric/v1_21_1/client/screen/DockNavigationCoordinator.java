@@ -79,21 +79,14 @@ public class DockNavigationCoordinator {
             activateRightPanel(screen, panelType);
             return;
         }
-        // a panel the quick tools took in opens as the quick tools, at its menu; one that became a section of the
-        // selection work opens that section (no tool on, so the work shows); the palette opens the pattern editor
+        // a panel the tools dock took in opens as the tools dock, at its menu; one that became a section of the work on
+        // the selection opens that section in its small window; the palette panels open the pattern editor
         LeftToolMenu absorbed = LeftActivity.quickToolMenu(panelType);
+        String section = absorbed != null ? LeftActivity.workSection(panelType) : null;
+        boolean editor = absorbed != null && LeftActivity.opensPatternEditor(panelType);
         if (absorbed != null) {
-            String section = LeftActivity.workSection(panelType);
-            if (section != null) {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().deactivateActiveTool();
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().builderTool = "";
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.openFold("work",
-                    net.minecraft.text.Text.translatable(section).getString());
-            }
-            boolean editor = LeftActivity.opensPatternEditor(panelType);
             this.leftToolMenu = absorbed;
             panelType = null;
-            if (editor) screen.modals().openPatternModal();
         }
         this.activeDockContext = DockContext.LEFT_TOOL;
         this.activeLeftPanelType = panelType;
@@ -104,6 +97,8 @@ public class DockNavigationCoordinator {
         BuildPaliHeaderBar header = screen.getHeaderBarManager();
         if (header != null) header.rebuild();
         screen.restyleButtons();
+        if (editor) screen.modals().openPatternModal();
+        if (section != null) screen.modals().openSection(net.minecraft.text.Text.translatable(section).getString());
     }
 
     /** Shows {@code panelType} in the right dock; a left panel (brush, palette...) opens on the left instead. */

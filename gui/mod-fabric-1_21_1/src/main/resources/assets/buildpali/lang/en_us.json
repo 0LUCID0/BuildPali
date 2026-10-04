@@ -2373,6 +2373,24 @@
   "gui.gizmo.toast.grid_snap": "Grid Snap: %s",
   "gui.gizmo.toast.overlap_policy": "On overlap: %s",
   "gui.toast.bridge.connecting": "Connecting the bridge to %s",
-  "gui.toast.bridge.disconnected": "Bridge disconnected"
+  "gui.toast.bridge.disconnected": "Bridge disconnected",
+  "gui.tools.title": "🛠 Tools",
+  "gui.tools.no_tool_hint": "No tool picked. Ctrl+P finds any operation.",
+  "gui.palette.kind.operation": "Operations",
+  "gui.palette.kind.selection": "Selection",
+  "gui.palette.kind.tool": "Tools",
+  "gui.palette.kind.panel": "Panels",
+  "gui.palette.kind.command": "Commands",
+  "gui.palette.kind.all": "All",
+  "gui.palette.opens_window": "Opens in a small window",
+  "gui.palette.section_gone": "Section \"%s\" is not available here.",
+  "gui.palette.tool.brush": "Brush",
+  "gui.palette.search_hint": "Search operations, tools, panels - / or > for commands",
+  "gui.palette.keys": "↑↓ pick  ↵ run  Tab complete  Esc close  @ panels",
+  "gui.palette.recent": "Recent",
+  "gui.palette.empty_hint": "Type to search. Nothing used yet.",
+  "gui.palette.no_match": "No match",
+  "gui.palette.run_as_command": "Run as a /bp command",
+  "gui.palette.completions": "Completions",
+  "gui.palette.no_completions": "No completions here"
 }
-

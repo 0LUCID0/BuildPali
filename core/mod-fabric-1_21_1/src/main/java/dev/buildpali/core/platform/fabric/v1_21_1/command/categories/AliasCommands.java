@@ -134,8 +134,7 @@ public final class AliasCommands {
         alias.then(literalWithUsage("unroot", "usage.alias.unroot")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests((ctx, b) -> {
-                    DynamicRootCommandManager.getRegisteredRoots().keySet().forEach(b::suggest);
-                    return b.buildFuture();
+                    return net.minecraft.command.CommandSource.suggestMatching(DynamicRootCommandManager.getRegisteredRoots().keySet(), b);
                 })
                 .executes(AliasCommands::executeRootUnmount)));
 
@@ -182,12 +181,10 @@ public final class AliasCommands {
             try {
                 String playerId = ctx.getSource().getPlayerOrThrow().getUuidAsString();
                 if (registry != null) {
-                    registry.getAliasesForOwner(playerId).keySet().stream()
-                        .filter(name -> !CommandUtils.isReservedCommandName(name))
-                        .forEach(builder::suggest);
-                    registry.getGlobalAliases().keySet().stream()
-                        .filter(name -> !CommandUtils.isReservedCommandName(name))
-                        .forEach(builder::suggest);
+                    // only the names that start with what is typed: "/bp ed" listed every alias ahead of "edit"
+                    net.minecraft.command.CommandSource.suggestMatching(java.util.stream.Stream.concat(
+                        registry.getAliasesForOwner(playerId).keySet().stream(), registry.getGlobalAliases().keySet().stream())
+                        .filter(name -> !CommandUtils.isReservedCommandName(name)), builder);
                 }
             } catch (Exception ignored) {}
             return builder.buildFuture();

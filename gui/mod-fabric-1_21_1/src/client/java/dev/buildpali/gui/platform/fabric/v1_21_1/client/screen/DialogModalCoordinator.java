@@ -157,6 +157,34 @@ public final class DialogModalCoordinator {
         return keybindCheatSheetOverlay;
     }
 
+    // ── SectionModal ──
+    private SectionModal sectionModal;
+    private FlowLayout sectionOverlay;
+
+    public void openSectionModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent, String title, Runnable onBeforeOpen) {
+        if (rootComponent == null) return;
+        if (onBeforeOpen != null) onBeforeOpen.run();
+        closeSectionModal();
+        sectionModal = new SectionModal(mainScreen, title, this::closeSectionModal);
+        sectionOverlay = sectionModal.buildModal();
+        rootComponent.child(sectionOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeSectionModal() {
+        sectionModal = null;
+        BuildPaliModalCoordinator.cleanupModalOverlay(sectionOverlay);
+        sectionOverlay = null;
+    }
+
+    public boolean isSectionModalOpen() {
+        return sectionModal != null;
+    }
+
+    public FlowLayout getSectionOverlay() {
+        return sectionOverlay;
+    }
+
     // ── PickerModal ──
     private BuildPaliPickerModal pickerModal;
     private FlowLayout pickerOverlay;
@@ -191,6 +219,7 @@ public final class DialogModalCoordinator {
     public FlowLayout getActiveOverlay() {
         if (decisionModalOverlay != null) return decisionModalOverlay;
         if (pickerOverlay != null) return pickerOverlay;
+        if (sectionOverlay != null) return sectionOverlay;
         if (keybindCheatSheetOverlay != null) return keybindCheatSheetOverlay;
         if (schematicBrowserOverlay != null) return schematicBrowserOverlay;
         if (patternModalOverlay != null) return patternModalOverlay;
@@ -200,12 +229,17 @@ public final class DialogModalCoordinator {
     public boolean isAnyOpen() {
         return isDecisionModalOpen()
                 || isPickerModalOpen()
+                || isSectionModalOpen()
                 || isKeybindCheatSheetModalOpen()
                 || isSchematicBrowserModalOpen()
                 || isPatternModalOpen();
     }
 
     public boolean closeTransient() {
+        if (sectionOverlay != null && sectionOverlay.parent() != null) {
+            closeSectionModal();
+            return true;
+        }
         if (pickerOverlay != null && pickerOverlay.parent() != null) {
             closePickerModal();
             return true;

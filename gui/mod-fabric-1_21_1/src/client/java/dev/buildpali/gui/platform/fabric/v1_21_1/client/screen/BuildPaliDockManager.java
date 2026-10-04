@@ -99,7 +99,7 @@ public class BuildPaliDockManager {
         leftHeader.padding(Insets.of(2, 2, 6, 4));
         leftHeader.verticalAlignment(VerticalAlignment.CENTER);
 
-        var leftTitle = Components.label(Text.literal("🛠 빠른 도구"));
+        var leftTitle = Components.label(Text.translatable("gui.tools.title"));
         leftTitle.color(Color.ofRgb(0xE0E0E0));
         leftHeader.child(leftTitle);
 

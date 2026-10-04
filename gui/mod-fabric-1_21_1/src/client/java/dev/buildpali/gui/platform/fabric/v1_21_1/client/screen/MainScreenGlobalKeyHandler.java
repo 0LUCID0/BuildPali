@@ -52,6 +52,11 @@ public class MainScreenGlobalKeyHandler {
             }
         }
 
+        // the palette's own keys (picking a row, taking a completion, running, closing) come before the screen's
+        if (modalCoordinator.isCommandPaletteOpen() && modalCoordinator.commandPaletteKey(keyCode)) {
+            return true;
+        }
+
         if (keyCode == GLFW.GLFW_KEY_DOWN && dropdownManager.isOpen()) {
             dropdownManager.navigate(1);
             return true;

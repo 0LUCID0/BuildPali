@@ -1,0 +1,217 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.tree.CommandNode;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.CommandCenterRouter;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.RightActivity;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.BrushPanelView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.FeatureToolView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolPanelView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.StructureToolView;
+import io.wispforest.owo.ui.component.LabelComponent;
+import io.wispforest.owo.ui.container.Containers;
+import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.core.Sizing;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.command.CommandSource;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.function.Consumer;
+
+/**
+ * Everything the command palette can find, gathered when it opens: the operations and selection work (the sections
+ * the tools dock used to fold, each now opening in its own small window), the tools, the panels, and every /bp command
+ * from the command tree the client has (with its arguments' usage and the help page's description).
+ */
+public final class PaletteCatalog {
+
+    private PaletteCatalog() {}
+
+    /** The section titles that are selection work (the rest are operations). */
+    private static final Set<String> SELECTION_SECTION_KEYS = Set.of("gui.work.selection", "gui.work.mask",
+        "gui.panel.sel.filter", "gui.panel.prop_filter.header", "gui.panel.color.header");
+
+    public static List<PaletteEntry> entries(BuildPaliOwoMainScreen screen) {
+        List<PaletteEntry> out = new ArrayList<>();
+        addSections(out, screen);
+        addTools(out, screen);
+        addPanels(out, screen);
+        addCommands(out);
+        return out;
+    }
+
+    // ── the sections (operations and selection work) ──
+
+    private static void addSections(List<PaletteEntry> out, BuildPaliOwoMainScreen screen) {
+        Set<String> selectionTitles = new java.util.HashSet<>();
+        for (String k : SELECTION_SECTION_KEYS) selectionTitles.add(Text.translatable(k).getString());
+        for (String title : sectionTitles(screen)) {
+            boolean selection = selectionTitles.contains(title);
+            out.add(new PaletteEntry(selection ? PaletteEntry.Kind.SELECTION : PaletteEntry.Kind.OPERATION, "section:" + title, title,
+                "", Text.translatable("gui.palette.opens_window").getString(),
+                GuiIconResources.icon16(selection ? "selection" : "edit"), null,
+                () -> screen.modals().openSection(title)));
+        }
+    }
+
+    /** The titles of the sections the selection work is made of, in order. */
+    public static List<String> sectionTitles(BuildPaliOwoMainScreen screen) {
+        FlowLayout built = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        LeftToolPanelView.buildWork(built, screen, () -> { });
+        List<String> titles = new ArrayList<>();
+        for (var c : built.children()) {
+            if (c instanceof FlowLayout header && BPViewBuilder.SECTION_ID.equals(header.id()) && !header.children().isEmpty()
+                    && header.children().get(0) instanceof LabelComponent label) {
+                String t = label.text().getString();
+                if (!titles.contains(t)) titles.add(t);
+            }
+        }
+        return titles;
+    }
+
+    // ── the tools ──
+
+    private record ToolDef(String id, String labelKey, String icon, BuildPaliOwoMainScreen.LeftToolMenu menu, Consumer<EditorState> arm) {}
+
+    private static final List<ToolDef> TOOLS = List.of(
+        new ToolDef("box_select", "gui.panel.tools.box.tip", "selection", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateBoxSelectTool),
+        new ToolDef("magic_select", "gui.panel.tools.magic.tip", "magic", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateMagicSelectTool),
+        new ToolDef("freehand_select", "gui.panel.tools.free.tip", "lasso", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateFreehandSelectTool),
+        new ToolDef("lasso_select", "gui.panel.quick.lasso", "lasso", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateLassoTool),
+        new ToolDef("ruler", "gui.panel.tools.ruler.tip", "ruler", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateRulerTool),
+        new ToolDef("move", "gui.panel.tools.move.tip", "move", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, st -> st.builderTool = "move"),
+        new ToolDef("rotate", "gui.panel.tools.rot.tip", "rotate", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, st -> st.builderTool = "rotate"),
+        new ToolDef("flip", "gui.panel.tools.flip.tip", "flip", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, st -> st.builderTool = "flip"),
+        new ToolDef("stack", "gui.panel.tools.stack.tip", "stack", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, st -> st.builderTool = "stack"),
+        new ToolDef("extrude", "gui.panel.tools.ext.tip", "extrude", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, st -> st.builderTool = "extrude"),
+        new ToolDef("brush", "gui.palette.tool.brush", "sphere", BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT, st -> {
+            if (!BrushPanelView.INTERACTIVE_BRUSHES.contains(st.brushType)) st.brushType = "sphere";
+            BrushPanelView.armBrushPaint(st);
+        }),
+        new ToolDef("shape", "gui.panel.tools.shape.tip", "shape", BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, st -> ShapePanelView.armShapeTool()),
+        new ToolDef("feature", "gui.panel.tools.tree.tip", "tree", BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, st -> FeatureToolView.arm()),
+        new ToolDef("structure", "gui.panel.tools.structure.tip", "package", BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, st -> StructureToolView.arm()),
+        new ToolDef("text", "gui.panel.tools.text.tip", "tag", BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, EditorState::activateTextPlaceTool),
+        new ToolDef("line", "gui.panel.tools.line.tip", "line", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, EditorState::activateLineTool),
+        new ToolDef("catenary", "gui.panel.tools.cat.tip", "catenary", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, EditorState::activateCatenaryTool),
+        new ToolDef("path", "gui.panel.tools.path.tip", "path", BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, EditorState::activatePathTool),
+        new ToolDef("biome", "gui.panel.tools.biome.tip", "world", BuildPaliOwoMainScreen.LeftToolMenu.BIOME, st -> st.activateBiomeTool(st.biomeToolId, false)),
+        new ToolDef("clentaminator", "gui.panel.tools.clent.tip", "magic", BuildPaliOwoMainScreen.LeftToolMenu.CLENT, st -> st.activateClentaminator(null)));
+
+    private static void addTools(List<PaletteEntry> out, BuildPaliOwoMainScreen screen) {
+        for (ToolDef t : TOOLS) {
+            String full = Text.translatable(t.labelKey()).getString();
+            int colon = full.indexOf(':');
+            String label = colon > 0 ? full.substring(0, colon).trim() : full;
+            String desc = colon > 0 ? full.substring(colon + 1).trim() : "";
+            out.add(new PaletteEntry(PaletteEntry.Kind.TOOL, "tool:" + t.id(), label, t.id().replace('_', ' '), desc,
+                GuiIconResources.icon16(t.icon()), null, () -> {
+                    EditorState st = EditorState.get();
+                    st.deactivateActiveTool();
+                    st.builderTool = "";
+                    t.arm().accept(st);
+                    screen.activateLeftPanel(null);
+                    screen.selectLeftToolMenu(t.menu());
+                }));
+        }
+    }
+
+    // ── the panels ──
+
+    private static void addPanels(List<PaletteEntry> out, BuildPaliOwoMainScreen screen) {
+        for (RightActivity act : RightActivity.values()) {
+            for (DockablePanel.PanelType type : act.getPanelTypes()) {
+                out.add(new PaletteEntry(PaletteEntry.Kind.PANEL, "panel:" + type.name(), type.getDisplayName(),
+                    type.name().toLowerCase(Locale.ROOT).replace('_', ' '), Text.translatable(act.titleKey).getString(), act.icon, null,
+                    () -> screen.activateRightPanel(type)));
+            }
+        }
+        // the windows and the mode the palette used to have buttons for, which no panel or tool above opens
+        String[][] extras = {{"panel:settings", "gui.palette.action.settings", "jump:settings", "settings"},
+            {"tool:sculpt", "gui.palette.action.sculpt", "tool:sculpt", "brush"}};
+        for (String[] x : extras) {
+            String label = Text.translatable(x[1]).getString().replaceFirst("^[^\\p{L}\\p{N}]+", "");
+            var route = CommandCenterRouter.route(x[2]);
+            out.add(new PaletteEntry(x[0].startsWith("tool:") ? PaletteEntry.Kind.TOOL : PaletteEntry.Kind.PANEL, x[0], label,
+                x[2].substring(x[2].indexOf(':') + 1), "", GuiIconResources.icon16(x[3]), null, () -> CommandCenterRouter.run(screen, route)));
+        }
+    }
+
+    // ── the commands ──
+
+    private static void addCommands(List<PaletteEntry> out) {
+        var handler = MinecraftClient.getInstance().getNetworkHandler();
+        if (handler == null) return;
+        CommandDispatcher<CommandSource> dispatcher = handler.getCommandDispatcher();
+        CommandSource source = handler.getCommandSource();
+        CommandNode<CommandSource> bp = dispatcher.getRoot().getChild("bp");
+        if (bp == null) return;
+        walk(dispatcher, source, bp, "bp", 1, out);
+        out.sort(Comparator.comparing(PaletteEntry::label));
+    }
+
+    private static void walk(CommandDispatcher<CommandSource> dispatcher, CommandSource source, CommandNode<CommandSource> node,
+                             String path, int depth, List<PaletteEntry> out) {
+        boolean hasArgs = false;
+        for (CommandNode<CommandSource> child : node.getChildren()) if (!(child instanceof LiteralCommandNode)) hasArgs = true;
+        if (depth > 1 && (node.getCommand() != null || hasArgs)) {
+            String[] usage = dispatcher.getAllUsage(node, source, true);
+            String args = "";
+            for (String u : usage) if (!u.isBlank() && (args.isEmpty() || u.length() < args.length())) args = u;
+            out.add(new PaletteEntry(PaletteEntry.Kind.COMMAND, "cmd:" + path, "/" + path + (args.isEmpty() ? "" : " " + args), path,
+                "", GuiIconResources.icon16("chat"), "/" + path + " ", null));
+        }
+        if (depth >= 4) return;
+        for (CommandNode<CommandSource> child : node.getChildren()) {
+            if (child instanceof LiteralCommandNode<CommandSource> lit && child.canUse(source)) {
+                walk(dispatcher, source, child, path + " " + lit.getLiteral(), depth + 1, out);
+            }
+        }
+    }
+
+    // ── searching ──
+
+    /** The entries matching {@code query} (name, alias or description), best first: name starts, name has, the rest. */
+    public static List<PaletteEntry> search(List<PaletteEntry> all, String query, PaletteEntry.Kind onlyKind, int limit) {
+        String q = query.trim().toLowerCase(Locale.ROOT);
+        List<PaletteEntry> hits = new ArrayList<>();
+        for (PaletteEntry e : all) {
+            if (onlyKind != null && e.kind() != onlyKind) continue;
+            if (q.isEmpty() || rank(e, q) < 3) hits.add(e);
+        }
+        hits.sort(Comparator.comparingInt((PaletteEntry e) -> q.isEmpty() ? 0 : rank(e, q)).thenComparing(e -> e.kind().ordinal()));
+        return hits.size() > limit ? hits.subList(0, limit) : hits;
+    }
+
+    private static int rank(PaletteEntry e, String q) {
+        String label = e.label().toLowerCase(Locale.ROOT);
+        String bare = label.startsWith("/bp ") ? label.substring(4) : label;
+        if (label.startsWith(q) || bare.startsWith(q)) return 0;
+        if (label.contains(q)) return 1;
+        if (e.alias().contains(q) || e.description().toLowerCase(Locale.ROOT).contains(q)) return 2;
+        return 3;
+    }
+
+    /** The entry with {@code id}, or null. */
+    public static PaletteEntry byId(List<PaletteEntry> all, String id) {
+        for (PaletteEntry e : all) if (e.id().equals(id)) return e;
+        return null;
+    }
+
+    static Identifier icon(String name) {
+        return GuiIconResources.icon16(name);
+    }
+}
