@@ -38,52 +38,12 @@ public class EditorToolState extends EditorToolInteractionState {
         showToast(Text.translatable("gui.tool_state.shape_inactive").getString(), false);
     }
 
-    // ── Selection Pos 지정 도구 ──────────────────────────
-    public boolean selectionPosToolActive = false;
-    public int selectionPosToolIndex = 1;
-
-    public void activateSelectionPosTool(int posIndex) {
-        this.selectionPosToolActive = true;
-        this.selectionPosToolIndex  = (posIndex == 2) ? 2 : 1;
-        this.activeTool             = "sel_pos" + this.selectionPosToolIndex;
-        showToast(GuiText.tr("gui.tool_state.pos_active", this.selectionPosToolIndex).getString(), false);
-    }
-
-    public void deactivateSelectionPosTool() {
-        this.selectionPosToolActive = false;
-        if (this.activeTool != null && this.activeTool.startsWith("sel_pos")) {
-            this.activeTool = "";
-        }
-    }
-
-    // ── Terrain Mesh Deform 도구 ────────────────────────
-    public boolean meshDeformToolActive = false;
+    // ── Terrain mesh deform settings (sculpt mode and the gen deform command read them) ──
     public String  meshDeformOp        = "raise";
     public int     meshDeformRadius    = 5;
     public double  meshDeformStrength  = 3.0;
     public String  meshDeformFalloff   = "cosine";
     public String  meshDeformMaterial  = "stone";
-
-    public void activateMeshDeformTool(String op, int radius, double strength,
-                                       String falloff, String material) {
-        this.meshDeformOp       = op == null ? "raise" : op;
-        this.meshDeformRadius   = Math.max(1, radius);
-        this.meshDeformStrength = strength;
-        this.meshDeformFalloff  = falloff == null ? "cosine" : falloff;
-        this.meshDeformMaterial = material == null ? "stone" : material;
-        this.meshDeformToolActive = true;
-        this.brushActive = true;
-        this.brushRadius = this.meshDeformRadius;
-        this.brushType   = this.meshDeformOp;
-        this.activeTool  = "mesh_deform";
-        showToast(GuiText.tr("gui.tool_state.mesh_deform", this.meshDeformOp, this.meshDeformRadius).getString(), false);
-    }
-
-    public void deactivateMeshDeformTool() {
-        this.meshDeformToolActive = false;
-        if ("mesh_deform".equals(this.activeTool)) this.activeTool = "";
-        this.brushActive = false;
-    }
 
     // ── Biome 페인트 도구 ───────────────────────────────
     public boolean biomeToolActive = false;
@@ -341,8 +301,6 @@ public class EditorToolState extends EditorToolInteractionState {
     }
 
     public void deactivateActiveTool() {
-        if (selectionPosToolActive) deactivateSelectionPosTool();
-        if (meshDeformToolActive) deactivateMeshDeformTool();
         if (biomeToolActive) deactivateBiomeTool();
         if (treePlantToolActive) deactivateTreePlantTool();
         if (clentToolActive) deactivateClentaminator();

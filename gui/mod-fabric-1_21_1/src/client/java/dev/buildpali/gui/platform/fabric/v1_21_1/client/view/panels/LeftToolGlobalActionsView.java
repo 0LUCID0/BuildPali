@@ -71,56 +71,82 @@ public final class LeftToolGlobalActionsView {
      * button: the catenary and the path tools stand for the catenary and spline brushes, the sweep brush joins them.
      */
     /** Brushes whose role a tool in the row has already (they stay in the commands and the palette). */
-    private static final java.util.Set<String> BRUSHES_LEFT_OUT = java.util.Set.of("catenary", "surfacespline", "sweep");
+    private static final java.util.Set<String> BRUSHES_LEFT_OUT = java.util.Set.of("catenary", "surfacespline", "sweep", "sphere", "cyl");
+
+    /** The brush groups' icons, set before GROUPS is built (each stands for what its brushes do, not for one of them). */
+    private static final java.util.Map<String, String> BRUSH_GROUP_ICON = java.util.Map.of(
+        "form", "g_fill", "sculpt", "g_sculpt", "terrain", "world", "paint", "brush", "scatter", "g_scatter");
 
     static final List<Group> GROUPS = buildGroups();
 
     private static List<Group> buildGroups() {
         List<Group> out = new java.util.ArrayList<>();
-        out.add(new Group("select", "selection", "gui.tools.group.select", List.of(
+        out.add(new Group("select", "g_select", "gui.tools.group.select", List.of(
             selectTool("box", "selection", "gui.panel.tools.box", "box_select", EditorState::activateBoxSelectTool),
             selectTool("magic", "magic", "gui.panel.tools.magic", "magic_select", EditorState::activateMagicSelectTool),
             // freehand paints the selection on (a brush's stroke); the lasso draws round it: two tools, two buttons
-            new Tool("quick.tool.free", "freehand", "gui.panel.tools.free", st -> "freehand_select".equals(st.activeTool),
+            new Tool("quick.tool.free", "t_freehand", "gui.panel.tools.free", st -> "freehand_select".equals(st.activeTool),
                 c -> { c.st().activateFreehandSelectTool(); c.menu(LeftToolMenu.SELECTION); }, c -> c.st().deactivateActiveTool()),
             new Tool("quick.tool.lasso", "lasso", "gui.panel.quick.lasso", st -> "lasso_select".equals(st.activeTool),
                 c -> { c.st().activateLassoTool(); c.menu(LeftToolMenu.SELECTION); }, c -> c.st().deactivateActiveTool()),
             selectTool("ruler", "ruler", "gui.panel.tools.ruler", "ruler", EditorState::activateRulerTool))));
+        // one block at a time: its kind taken as the material, its kind replaced through the selection
+        out.add(new Group("block", "g_block", "gui.tools.group.block", List.of(
+            simple("eyedropper", "t_eyedropper", "gui.tools.eyedropper", st -> "eyedropper".equals(st.activeTool),
+                st -> st.activeTool = "eyedropper", LeftToolMenu.EDIT_CORE),
+            simple("click_replace", "t_replace_one", "gui.tools.click_replace", st -> "click_replace".equals(st.activeTool),
+                st -> st.activeTool = "click_replace", LeftToolMenu.EDIT_CORE))));
         // moving and turning the selection's blocks is the viewport's: its gizmo's arrows, faces and rings, and their menu
         for (String[][] g : BrushPanelView.BRUSH_GROUPS) {
             List<Tool> brushes = new java.util.ArrayList<>();
             for (int i = 1; i < g.length; i++) if (!BRUSHES_LEFT_OUT.contains(g[i][0])) brushes.add(brush(g[i][0], g[i][1]));
-            if (!brushes.isEmpty()) out.add(new Group("brush_" + g[0][0], "item:" + g[1][1], "gui.picker.brush.group." + g[0][0], brushes));
+            if (!brushes.isEmpty()) out.add(new Group("brush_" + g[0][0], BRUSH_GROUP_ICON.getOrDefault(g[0][0], "brush"),
+                "gui.picker.brush.group." + g[0][0], brushes));
         }
-        out.add(new Group("line", "line", "gui.tools.group.line", List.of(
+        out.add(new Group("line", "g_line", "gui.tools.group.line", List.of(
             new Tool("quick.tool.line", "line", "gui.panel.tools.line", st -> "line".equals(st.activeTool),
                 c -> { c.st().activateLineTool(); c.menu(LeftToolMenu.EDIT_CORE); }, c -> c.st().deactivateActiveTool()),
-            new Tool("quick.tool.catenary", "catenary", "gui.panel.tools.cat", st -> "catenary".equals(st.activeTool),
+            new Tool("quick.tool.catenary", "t_catenary", "gui.panel.tools.cat", st -> "catenary".equals(st.activeTool),
                 c -> { c.st().activateCatenaryTool(); c.menu(LeftToolMenu.EDIT_CORE); }, c -> c.st().deactivateActiveTool()),
             new Tool("quick.tool.path", "path", "gui.panel.tools.path", st -> "path".equals(st.activeTool),
                 c -> { c.st().activatePathTool(); c.menu(LeftToolMenu.SHAPE_STAMP); }, c -> c.st().deactivateActiveTool()),
             brush("sweep", "string"))));
         List<Tool> shapes = new java.util.ArrayList<>();
         for (String t : ShapePanelView.SHAPE_TYPES) shapes.add(shape(t));
-        out.add(new Group("shape", "sphere", "gui.tools.group.shape", shapes));
-        out.add(new Group("place", "tree", "gui.tools.group.place", List.of(
-            new Tool("quick.tool.feature", "tree", "gui.panel.tools.tree", FeatureToolView::isActive,
+        out.add(new Group("shape", "g_shape", "gui.tools.group.shape", shapes));
+        out.add(new Group("place", "g_place", "gui.tools.group.place", List.of(
+            new Tool("quick.tool.feature", "t_feature", "gui.panel.tools.tree", FeatureToolView::isActive,
                 c -> { FeatureToolView.arm(); c.menu(LeftToolMenu.GENERATE); }, c -> c.st().deactivateActiveTool()),
-            new Tool("quick.tool.structure", "package", "gui.panel.tools.structure", StructureToolView::isActive,
+            new Tool("quick.tool.structure", "t_house", "gui.panel.tools.structure", StructureToolView::isActive,
                 c -> { StructureToolView.arm(); c.menu(LeftToolMenu.GENERATE); }, c -> c.st().deactivateActiveTool()),
             simple("text", "text", "gui.panel.tools.text", st -> "text_place".equals(st.activeTool),
                 EditorState::activateTextPlaceTool, LeftToolMenu.SHAPE_STAMP))));
-        out.add(new Group("world", "biome", "gui.tools.group.world", List.of(
-            simple("biome", "biome", "gui.panel.tools.biome", st -> "biome_paint".equals(st.activeTool),
+        out.add(new Group("world", "g_world", "gui.tools.group.world", List.of(
+            simple("biome", "t_biome", "gui.panel.tools.biome", st -> "biome_paint".equals(st.activeTool),
                 st -> st.activateBiomeTool(st.biomeToolId, false), LeftToolMenu.BIOME),
             simple("clent", "spray", "gui.panel.tools.clent", st -> "clentaminator".equals(st.activeTool),
                 st -> st.activateClentaminator(null), LeftToolMenu.CLENT))));
         return List.copyOf(out);
     }
 
+    /** Each brush's own icon, drawn to show what it does (the picker keeps its items). */
+    public static String brushIcon(String type) {
+        return switch (type == null ? "" : type) {
+            case "paint" -> "t_roller";
+            case "replace" -> "t_roller_replace";
+            case "draw" -> "t_pencil";
+            case "sphere" -> "sphere";
+            case "cyl" -> "cylinder";
+            case "pattern", "fill", "fluid", "layer", "recursive", "script", "smooth", "raise", "lower", "flatten", "erosion",
+                 "dilate", "melt", "roughen", "blend", "weld", "deform", "gravity", "snowsmooth", "shatter", "noise",
+                 "heightmap", "image", "surface", "snow", "scatter", "splatter", "sweep", "catenary" -> "t_" + type;
+            default -> "brush";
+        };
+    }
+
     /** One brush as a tool: on when the brush in hand is this one. */
     private static Tool brush(String type, String item) {
-        return new Tool("quick.brush." + type, "item:" + item, "gui.panel.brush.mode." + type,
+        return new Tool("quick.brush." + type, brushIcon(type), "gui.panel.brush.mode." + type,
             st -> "left_brush".equals(st.activeTool) && type.equals(st.brushType),
             c -> {
                 BrushPanelView.pickBrush(type, null);
@@ -358,8 +384,7 @@ public final class LeftToolGlobalActionsView {
         String id = switch (menu) {
             case BIOME -> "quick.tool.biome";
             case CLENT -> "quick.tool.clent";
-            case BRUSH_SCULPT -> "quick.brush." + (EditorState.get().brushType == null || EditorState.get().brushType.isBlank()
-                ? "sphere" : EditorState.get().brushType);
+            case BRUSH_SCULPT -> brushButton(EditorState.get().brushType);
             case TERRAIN -> "quick.brush.erosion";
             case SHAPE_STAMP -> "quick.shape." + ShapePanelView.bareShape(EditorState.get().shapePreviewType);
             case GENERATE -> "quick.tool.feature";
@@ -376,6 +401,13 @@ public final class LeftToolGlobalActionsView {
             turnOffAll(c);
             t.arm().accept(c);
         }
+    }
+
+    /** The row's button for brush {@code type}; a sphere or cylinder brush is the shape tool's (no brush button). */
+    private static String brushButton(String type) {
+        if (type == null || type.isBlank() || "sphere".equals(type)) return "quick.shape.sphere";
+        if ("cyl".equals(type)) return "quick.shape.cylinder";
+        return BRUSHES_LEFT_OUT.contains(type) ? "quick.shape.sphere" : "quick.brush." + type;
     }
 
     /** Whatever tool is on, off: a builder tool and an active tool can both be set. */

@@ -91,7 +91,6 @@ public final class GhostBlockRenderer {
             }
 
             // 3. the selection point's cube (AXIOM style)
-            if (f.selectionPosToolActive) renderSelectionPosPreview(context, f);
 
             // 4. the tree's silhouette (as the server will grow it)
             if (f.treePlantToolActive) TreePreviewRenderer.renderTreePreview(context, f);
@@ -176,40 +175,5 @@ public final class GhostBlockRenderer {
         int bracket = first.indexOf('[');
         if (bracket >= 0) first = first.substring(0, bracket);
         return first.isEmpty() || Identifier.tryParse(first) == null ? null : first;
-    }
-
-    private static void renderSelectionPosPreview(WorldRenderContext context, EditorState f) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        BlockHitResult bhr = ViewportRaycastManager.previewHit();
-        if (mc == null || bhr == null || bhr.getType() != HitResult.Type.BLOCK) return;
-        BlockPos target = bhr.getBlockPos();
-
-        MatrixStack matrices = context.matrixStack();
-        if (matrices == null) return;
-        Vec3d camPos = context.camera().getPos();
-
-        float r = PreviewPalette.ghostR(), g = PreviewPalette.ghostG(), b = PreviewPalette.ghostB();
-        float a = PreviewPalette.A_GHOST;
-
-        RenderSystem.depthMask(false);
-        try {
-            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        } catch (Exception e) {
-            RenderSystem.depthMask(true);
-            return;
-        }
-
-        matrices.push();
-        matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-        Matrix4f matrix = matrices.peek().getPositionMatrix();
-        try {
-            Tessellator tess = Tessellator.getInstance();
-            BufferBuilder bb = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-            ColoredCubeBatchRenderer.renderCube(bb, matrix, target.getX(), target.getY(), target.getZ(), r, g, b, a);
-            BuiltBuffer built = bb.end();
-            BufferRenderer.drawWithGlobalProgram(built);
-        } catch (Exception ignored) {}
-        matrices.pop();
-        RenderSystem.depthMask(true);
     }
 }

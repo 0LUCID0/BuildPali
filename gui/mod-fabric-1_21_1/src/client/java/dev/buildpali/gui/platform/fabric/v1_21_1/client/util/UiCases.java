@@ -1286,8 +1286,8 @@ final class UiCases {
             () -> {
                 EditorState.get().deactivateActiveTool();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
-                EditorState.get().brushType = "sphere";   // the brush button arms the kind last used
-                var btn = toolButton("quick.brush.sphere");
+                // the pattern brush (a sphere is the shape tool's now)
+                var btn = toolButton("quick.brush.pattern");
                 if (btn == null) quickBrushSeen = "no sphere button in the quick tools";
                 else btn.onPress();
             },
@@ -1303,9 +1303,9 @@ final class UiCases {
             () -> {
                 EditorState st = EditorState.get();
                 String text = MC.currentScreen instanceof BuildPaliOwoMainScreen scr ? allText(scr.getLeftDockContainer()) : "no editor";
-                boolean armed = "left_brush".equals(st.activeTool) && "sphere".equals(st.brushType);
+                boolean armed = "left_brush".equals(st.activeTool) && "pattern".equals(st.brushType);
                 String radius = Text.translatable("gui.panel.brush.radius").getString();
-                String badge = Text.translatable("gui.panel.badge.brush_named", Text.translatable("gui.panel.brush.mode.sphere")).getString();
+                String badge = Text.translatable("gui.panel.badge.brush_named", Text.translatable("gui.panel.brush.mode.pattern")).getString();
                 String[] notWanted = { Text.translatable("gui.panel.brush.type").getString(),
                     Text.translatable("gui.panel.brush.mode.erosion").getString(),
                     Text.translatable("gui.panel.shape.paint_on").getString() };
@@ -1315,7 +1315,7 @@ final class UiCases {
                 st.deactivateActiveTool();
                 String tail = text.contains(badge) ? text.substring(text.indexOf(badge)) : text;
                 if (tail.length() > 200) tail = tail.substring(0, 200);
-                return (ok ? "PASS the sphere brush armed, the dock shows its options only: " : "FAIL " + quickBrushSeen
+                return (ok ? "PASS the pattern brush armed, the dock shows its options only: " : "FAIL " + quickBrushSeen
                     + " armed " + armed + ", also shows " + extra + ": ") + tail;
             }, 0));
 
@@ -1397,7 +1397,7 @@ final class UiCases {
                 EditorState.get().builderTool = "";
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
                 pressQuickTool("box");   // anything but a brush first, then the sphere brush
-                var sph = toolButton("quick.brush.sphere");
+                var sph = toolButton("quick.brush.pattern");
                 if (sph == null) bpSeen += " no sphere button";
                 else sph.onPress();
             },
@@ -1768,14 +1768,13 @@ final class UiCases {
                     }
                     case 12 -> {
                         tgSeen += "line in view " + inToolRow("quick.tool.line") + "; ";
-                        EditorState.get().brushType = "sphere";
-                        var sph = toolButton("quick.brush.sphere");
+                        var sph = toolButton("quick.brush.pattern");
                         if (sph != null) sph.onPress();
                     }
                     case 16 -> {
                         var st = EditorState.get();
-                        tgSeen += "sphere " + ("left_brush".equals(st.activeTool) && "sphere".equals(st.brushType))
-                            + " in view " + inToolRow("quick.brush.sphere") + "; ";
+                        tgSeen += "sphere " + ("left_brush".equals(st.activeTool) && "pattern".equals(st.brushType))
+                            + " in view " + inToolRow("quick.brush.pattern") + "; ";
                     }
                     default -> { }
                 }
@@ -1783,7 +1782,7 @@ final class UiCases {
             },
             () -> {
                 // the one on, pressed again: off
-                var sph = toolButton("quick.brush.sphere");
+                var sph = toolButton("quick.brush.pattern");
                 if (sph != null) sph.onPress();
                 tgSeen += "off " + (EditorState.get().activeTool == null || EditorState.get().activeTool.isBlank()) + ";";
                 String want = "groups " + dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.groupCount()
@@ -1848,7 +1847,7 @@ final class UiCases {
                             + " brush " + st.brushBlock + " shape " + st.shapePreviewMaterial + ";";
                         if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
                         pressQuickTool("box");
-                        var sph = toolButton("quick.brush.sphere");
+                        var sph = toolButton("quick.brush.pattern");
                         if (sph != null) sph.onPress();
                     }
                     case 4 -> {
@@ -1888,7 +1887,7 @@ final class UiCases {
                 EditorState.get().deactivateActiveTool();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
                 pressQuickTool("box");
-                var sph = toolButton("quick.brush.sphere");
+                var sph = toolButton("quick.brush.pattern");
                 if (sph != null) sph.onPress();
             },
             () -> { },

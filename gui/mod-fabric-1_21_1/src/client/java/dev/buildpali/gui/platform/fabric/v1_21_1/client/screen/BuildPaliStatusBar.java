@@ -239,11 +239,8 @@ public class BuildPaliStatusBar {
         } else {
             switch (t) {
                 case "left_brush" -> {
-                    parts.add(Part.icon("brush", yellow));
-                    String bt = state.brushType == null ? "" : state.brushType;
-                    if ("sphere".equals(bt) || "replace".equals(bt) || "pattern".equals(bt)) parts.add(Part.icon("sphere", yellow));
-                    else if ("cyl".equals(bt)) parts.add(Part.icon("cylinder", yellow));
-                    else parts.add(Part.text(bt, yellow));
+                    // the brush's own icon, the one its button in the tools row has
+                    parts.add(Part.icon(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.brushIcon(state.brushType), yellow));
                     parts.add(Part.text(String.valueOf(Math.max(1, state.brushRadius)), yellow));
                 }
                 case "shape" -> {
@@ -252,16 +249,21 @@ public class BuildPaliStatusBar {
                     parts.add(Part.text(String.valueOf(Math.max(1, state.shapePreviewRadius)), yellow));
                 }
                 case "box_select" -> parts.add(Part.icon("selection", yellow));
-                case "wand", "magic_select" -> parts.add(Part.icon("magic", yellow));
-                case "freehand_select" -> parts.add(Part.icon("freehand", yellow));
+                case "magic_select" -> parts.add(Part.icon("magic", yellow));
+                case "wand" -> parts.add(Part.icon("selection", yellow));   // the in-game wand picks a box, as box select does
+                case "freehand_select" -> parts.add(Part.icon("t_freehand", yellow));
+                case "eyedropper" -> parts.add(Part.icon("t_eyedropper", yellow));
+                case "click_replace" -> parts.add(Part.icon("t_replace_one", yellow));
+                case "structure_place" -> parts.add(Part.icon("t_house", yellow));
+                case "feature_place" -> parts.add(Part.icon("t_feature", yellow));
                 case "text_place" -> parts.add(Part.icon("text", yellow));
-                case "sculpt", "mesh_deform" -> parts.add(Part.icon("smooth", yellow));
-                case "biome_paint" -> parts.add(Part.icon("biome", yellow));
-                case "tree_plant" -> parts.add(Part.icon("tree", yellow));
+                case "sculpt" -> parts.add(Part.icon("sphere", yellow));   // in-game sculpt mode paints spheres
+                case "biome_paint" -> parts.add(Part.icon("t_biome", yellow));
+                case "tree_plant" -> parts.add(Part.icon("t_feature", yellow));
                 case "lasso_select" -> parts.add(Part.icon("lasso", yellow));
                 case "path" -> parts.add(Part.icon("path", yellow));
                 case "line" -> parts.add(Part.icon("line", yellow));
-                case "catenary" -> parts.add(Part.icon("catenary", yellow));
+                case "catenary" -> parts.add(Part.icon("t_catenary", yellow));
                 case "ruler" -> parts.add(Part.icon("ruler", yellow));
                 case "clentaminator" -> {
                     parts.add(Part.icon("spray", yellow));
@@ -365,7 +367,6 @@ public class BuildPaliStatusBar {
             case "biome_paint" -> "Biome";
             case "tree_plant" -> "Tree";
             case "clentaminator" -> "Clentaminator ▸ " + state.clentMode + " r" + state.clentRadius;
-            case "mesh_deform" -> "Terrain ▸ " + state.meshDeformOp;
             default -> t.startsWith("sel_pos") ? ("Pos" + t.substring(7)) : t;
         };
     }

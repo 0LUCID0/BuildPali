@@ -65,6 +65,7 @@ public final class SelectionGrabHandler {
         hoveredAxis = Axis.NONE;
         hoveredRing = Axis.NONE;
         if (!f.hasSelection || f.selectionPos1 == null || f.selectionPos2 == null) return;
+        if (!handlesActive()) return;
         // the handle the ray meets first, from the same layout the gizmo is drawn with
         Vec3d[] ray = SelectionGrabRayHelper.currentRay();
         if (ray == null) return;
@@ -88,6 +89,7 @@ public final class SelectionGrabHandler {
      * the selection) and in the rotate mode. The selection tool's gizmo edits the box itself: no rings.
      */
     public static boolean ringsShown() {
+        if (!handlesActive()) return false;
         EditorState f = EditorState.get();
         if ("rotate".equals(f.builderTool)) return true;
         return (f.builderTool == null || f.builderTool.isBlank()) && !boxEditing();
@@ -95,7 +97,21 @@ public final class SelectionGrabHandler {
 
     /** Whether the gizmo shows its axis arrows (all but the rotate mode, whose handles are the rings). */
     public static boolean arrowsShown() {
-        return !"rotate".equals(EditorState.get().builderTool);
+        return handlesActive() && !"rotate".equals(EditorState.get().builderTool);
+    }
+
+    /** The tools the gizmo's handles work alongside: none, or one that selects. */
+    private static final java.util.Set<String> SELECTING_TOOLS =
+        java.util.Set.of("box_select", "magic_select", "freehand_select", "lasso_select", "ruler");
+
+    /**
+     * Whether the gizmo's handles show and take presses: with no tool on or a selecting one. A tool that works on blocks
+     * (a brush, a shape, click replace...) gets its clicks even where a handle is - click replace needs a selection, so
+     * its gizmo was always there, and a press on a block under a ring or an arrow grabbed the handle instead.
+     */
+    public static boolean handlesActive() {
+        String t = EditorState.get().activeTool;
+        return t == null || t.isBlank() || SELECTING_TOOLS.contains(t);
     }
 
     /** The box select tool on: the gizmo resizes and moves the selection box, not the blocks in it. */

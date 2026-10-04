@@ -168,26 +168,32 @@ public final class ActiveToolExecutionHandler {
                 return true;
             }
 
-            case "sel_pos1": {
+            case "eyedropper": {
+                // the block clicked becomes the material; the tool goes off (one pick)
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
-                if (bhr != null && bhr.getType() != HitResult.Type.MISS) {
-                    state.updatePos1(bhr.getBlockPos());
-                    GuiEditorPackets.selectPos(1, bhr.getBlockPos());
-                    state.deactivateSelectionPosTool();
-                    return true;
-                }
-                return false;
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                String id = net.minecraft.registry.Registries.BLOCK.getId(client.world.getBlockState(bhr.getBlockPos()).getBlock()).toString();
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set(id.replace("minecraft:", ""));
+                state.eyedropBlock = id;
+                state.clickReplaceMaterial = id;
+                state.showToast(net.minecraft.text.Text.translatable("gui.click.eyedropper_picked", id.replace("minecraft:", "")).getString(), false);
+                state.deactivateActiveTool();
+                return true;
             }
 
-            case "sel_pos2": {
+            case "click_replace": {
+                // every block of the clicked one's kind in the selection becomes the material
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
-                if (bhr != null && bhr.getType() != HitResult.Type.MISS) {
-                    state.updatePos2(bhr.getBlockPos());
-                    GuiEditorPackets.selectPos(2, bhr.getBlockPos());
-                    state.deactivateSelectionPosTool();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                if (!state.hasSelection) {
+                    state.showToast(net.minecraft.text.Text.translatable("gui.grab.no_selection").getString(), true);
                     return true;
                 }
-                return false;
+                String from = net.minecraft.registry.Registries.BLOCK.getId(client.world.getBlockState(bhr.getBlockPos()).getBlock()).getPath();
+                String to = state.brushBlock == null || state.brushBlock.isBlank() ? "stone" : state.brushBlock.replace("minecraft:", "");
+                dev.buildpali.gui.integration.CommandContextHelper.sendCommand("edit replace " + from + " " + to);
+                state.showToast("§c" + from + " §7→ §f" + to, false);
+                return true;
             }
 
             case "box_select": {

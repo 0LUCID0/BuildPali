@@ -82,7 +82,8 @@ public final class SelectionGizmoRenderer {
 
             // ── face plates: a square on each face's middle (resize / extrude); white under the mouse ──
             boolean rings = SelectionGrabHandler.ringsShown();
-            for (int k = 0; k < 3; k++) {
+            // with a block tool on, the box alone: its handles take no presses then
+            for (int k = 0; SelectionGrabHandler.handlesActive() && k < 3; k++) {
                 int[] uv = GizmoLayout.plane(k);
                 float hs = (float) lay.plateHalf(k);
                 for (int sign : new int[]{-1, 1}) {

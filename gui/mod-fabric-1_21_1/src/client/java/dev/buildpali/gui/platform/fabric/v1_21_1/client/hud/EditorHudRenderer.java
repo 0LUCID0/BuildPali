@@ -168,9 +168,6 @@ public final class EditorHudRenderer {
             case "brush"       -> Text.translatable("gui.hud.tool.brush").getString();
             case "shape"       -> Text.translatable("gui.hud.tool.shape").getString();
             case "sculpt"      -> Text.translatable("gui.hud.tool.sculpt").getString();
-            case "sel_pos1"    -> Text.translatable("gui.hud.tool.sel_pos1").getString();
-            case "sel_pos2"    -> Text.translatable("gui.hud.tool.sel_pos2").getString();
-            case "mesh_deform" -> Text.translatable("gui.hud.tool.mesh_deform", f.meshDeformRadius).getString();
             case "biome_paint" -> "§eBiome " + f.biomeToolId.replace("minecraft:", "")
                                   + (f.biomeToolFill ? " §7[Fill]" : " §7[Set]")
                                   + " §7(L-Click=Paint)";

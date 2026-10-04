@@ -197,6 +197,10 @@ final class MouseCases {
         // the view turned by the angle the viewport's middle is off the window's: the scene's middle lands there
         MC.player.setYaw(MC.player.getYaw() - (float) Math.toDegrees(Math.atan(ndcX * tanH)));
         MC.player.setPitch(MC.player.getPitch() - (float) Math.toDegrees(Math.atan(ndcY * tanV)));
+        // the last tick's angles too: a frame draws between them, so for the rest of the tick the picture and the cursor
+        // ray (taken from the camera) disagreed
+        MC.player.prevYaw = MC.player.getYaw();
+        MC.player.prevPitch = MC.player.getPitch();
         seen.append(String.format(java.util.Locale.ROOT, " viewport %d..%d", vb.x, vb.x + vb.width));
     }
 
@@ -209,7 +213,7 @@ final class MouseCases {
                 dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
                 EditorState.get().activateBoxSelectTool();
                 step(20, () -> { });   // the teleport and the frames after it
-                step(4, () -> aimAtViewport());
+                step(10, () -> aimAtViewport());
                 drag(0, floorTop(222, 2, 2), floorTop(222, 7, 5), 4);
             },
             () -> { },
@@ -232,7 +236,7 @@ final class MouseCases {
                 dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
                 EditorState.get().activateBoxSelectTool();
                 step(20, () -> { });
-                step(4, () -> aimAtViewport());
+                step(10, () -> aimAtViewport());
                 drag(0, floorTop(223, 1, 1), floorTop(223, 3, 3), 2);
                 step(1, () -> m1 = box(223));
                 drag(0, floorTop(223, 8, 8), floorTop(223, 11, 3), 4);
@@ -259,7 +263,7 @@ final class MouseCases {
                 GuiEditorPackets.selectPos(2, r.add(6, 4, 6));
                 EditorState.get().activateBoxSelectTool();
                 step(20, () -> { });
-                step(4, () -> aimAtViewport());
+                step(10, () -> aimAtViewport());
                 step(1, () -> {
                     GizmoLayout l = layout();
                     double[] fc = l.faceCenter(0, 1);
@@ -287,7 +291,7 @@ final class MouseCases {
             () -> {
                 begin();
                 step(20, () -> { });
-                step(4, () -> aimAtViewport());
+                step(10, () -> aimAtViewport());
                 step(1, () -> {
                     double[] fc = layout().faceCenter(0, 1);
                     drag2 = new Vec3d[]{v(fc), v(fc).add(2, 0, 0)};
@@ -314,7 +318,7 @@ final class MouseCases {
             () -> {
                 begin();
                 step(20, () -> { });
-                step(4, () -> aimAtViewport());
+                step(10, () -> aimAtViewport());
                 step(1, () -> {
                     GizmoLayout l = layout();
                     int side = l.arrowSide(0, MC.gameRenderer.getCamera().getPos());
@@ -347,7 +351,7 @@ final class MouseCases {
             () -> {
                 begin();
                 step(20, () -> { });
-                step(4, () -> aimAtViewport());
+                step(10, () -> aimAtViewport());
                 // along the Y ring, from its point toward the camera round a quarter turn
                 for (int i = 0; i <= 6; i++) {
                     final int k = i;
@@ -404,7 +408,7 @@ final class MouseCases {
             () -> {
                 begin();
                 step(20, () -> { });
-                step(4, () -> aimAtViewport());
+                step(10, () -> aimAtViewport());
                 step(1, () -> {
                     GizmoLayout l = layout();
                     int side = l.arrowSide(0, MC.gameRenderer.getCamera().getPos());
@@ -441,7 +445,7 @@ final class MouseCases {
                 GuiEditorPackets.configureBrush("sphere", "gold_block", 1, 1, "");
                 EditorState.get().activateBrushPaintTool("sphere", "gold_block", 1);
                 step(20, () -> { });
-                step(4, () -> aimAtViewport());
+                step(10, () -> aimAtViewport());
                 drag(0, floorTop(229, 2, 6), floorTop(229, 10, 6), 16);
                 step(10, () -> { });
             },
@@ -455,6 +459,62 @@ final class MouseCases {
                 return (painted == 9 ? "PASS the brush dragged (2,6)..(10,6) painted all 9 columns " : "FAIL painted " + painted + " of 9 ") + seen;
             }, 2));
 
+        // 블록 묶음 — 스포이트로 금 블록을 누르면 재질이 금이 되고 도구가 꺼진다. 클릭 교체로 흙 블록을 누르면 선택
+        //     영역 안의 흙(두 칸)만 금으로 바뀌고, 밖의 흙과 돌은 그대로다.
+        CASES.add(new Case("mouse.eyedropper_and_click_replace", 231,
+            () -> {
+                scene(231, STAND);
+                BlockPos r = regionMin(231);
+                for (int[] c : new int[][]{{6, 6, 0}, {3, 3, 1}, {9, 9, 1}, {11, 11, 1}}) {
+                    GuiEditorPackets.selectPos(1, r.add(c[0], 1, c[1]));
+                    GuiEditorPackets.selectPos(2, r.add(c[0], 1, c[1]));
+                    GuiEditorPackets.op("set", c[2] == 0 ? "gold_block" : "dirt");
+                }
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set("stone");
+            },
+            () -> {
+                begin();
+                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                step(20, () -> { });
+                step(10, () -> aimAtViewport());
+                step(2, () -> {
+                    var b = UiCases.toolButton("quick.tool.eyedropper");
+                    seen.append(" eyedropper button ").append(b != null);
+                    if (b != null) b.onPress();
+                });
+                click(0, floorTop(231, 6, 6));   // the scene's middle: an edge near the camera can fall off a narrow viewport
+                step(2, () -> {
+                    EditorState st = EditorState.get();
+                    seen.append(" material ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get())
+                        .append(" tool off ").append(st.activeTool == null || st.activeTool.isBlank());
+                    BlockPos r = regionMin(231);
+                    GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                    GuiEditorPackets.selectPos(2, r.add(10, 1, 10));   // (11,11)'s dirt stays outside
+                });
+                step(20, () -> {   // the selection back from the server first: click replace needs it
+                    seen.append(" selection ").append(EditorState.get().hasSelection);
+                    var b = UiCases.toolButton("quick.tool.click_replace");
+                    if (b != null) b.onPress();
+                });
+                step(3, () -> cursorAt(floorTop(231, 3, 3)));
+                step(1, () -> {
+                    seen.append(" on handle ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.onHandle());
+                });
+                step(2, () -> button(0, true));
+                step(4, () -> button(0, false));
+                step(12, () -> EditorState.get().deactivateActiveTool());
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                BlockPos r = regionMin(231);
+                boolean in1 = isBlock(r.add(3, 1, 3), "minecraft:gold_block"), in2 = isBlock(r.add(9, 1, 9), "minecraft:gold_block");
+                boolean outside = isBlock(r.add(11, 1, 11), "minecraft:dirt"), stone = isBlock(r.add(5, 1, 5), "minecraft:stone");
+                boolean ok = seen.toString().contains("material gold_block tool off true") && in1 && in2 && outside && stone;
+                return (ok ? "PASS the eyedropper took gold from the block clicked and went off; click replace turned the selection's dirt (2) to gold, the dirt outside and the stone kept:"
+                    : "FAIL dirt in -> gold " + in1 + "/" + in2 + ", outside kept " + outside + ", stone kept " + stone + ":") + seen;
+            }, 6));
+
         // 도형 클릭 — 금 구(반지름 2) 도형 도구로 바닥 가운데를 한 번 누르면 그 위에 구가 하나 놓인다.
         CASES.add(new Case("mouse.shape_click", 230,
             () -> scene(230, STAND),
@@ -467,7 +527,7 @@ final class MouseCases {
                 st.shapePreviewType = "sphere";
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView.armShapeTool();
                 step(20, () -> { });
-                step(4, () -> aimAtViewport());
+                step(10, () -> aimAtViewport());
                 click(0, floorTop(230, 6, 6));
                 step(10, () -> { });
             },
