@@ -97,7 +97,7 @@ public final class SelectionGizmoRenderer {
                 }
             }
 
-            if (!rings) {
+            if (SelectionGrabHandler.arrowsShown()) {
                 // ── axis arrows: out from the face on the camera's side, clear of its plate (move/clone/stack/flip) ──
                 for (int k = 0; k < 3; k++) {
                     int side = lay.arrowSide(k, cam);
@@ -111,7 +111,8 @@ public final class SelectionGizmoRenderer {
                         0.05f * sc, c[0], c[1], c[2], 0.95f);
                     drawCone(bb, m, a1, tip, k, (float) lay.coneRadius(), c[0], c[1], c[2], 1f);
                 }
-            } else {
+            }
+            if (rings) {
                 // ── rotation rings: one per axis round the centre; drag along one to turn about its axis ──
                 for (int k = 0; k < 3; k++) {
                     SelectionGrabHandler.Axis ax = GizmoLayout.axisOf(k);

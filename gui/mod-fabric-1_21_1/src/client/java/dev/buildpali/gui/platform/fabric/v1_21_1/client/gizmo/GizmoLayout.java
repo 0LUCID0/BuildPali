@@ -122,9 +122,10 @@ public final class GizmoLayout {
     }
 
     /** Ring {@code k}'s radius: the selection's half-extent in the ring's plane (its larger), and a block more. */
+    /** A rotation ring's radius: outside the box and past the arrows' tips, so a ring and an arrow are never in one place. */
     public double ringRadius(int k) {
         int[] uv = plane(k);
-        return Math.max(half[uv[0]], half[uv[1]]) + 1.0 * scale;
+        return Math.max(half[uv[0]], half[uv[1]]) + (ARROW_TIP + 0.6) * scale;
     }
 
     /** The angle (degrees) of where the ray meets ring {@code k}'s plane, about the centre; NaN if it doesn't. */
@@ -154,11 +155,16 @@ public final class GizmoLayout {
 
     /** The nearest handle along the ray (the arrows, or with {@code rings} the rings) within {@code reach}, or null. */
     public Hit hit(Vec3d o, Vec3d d, boolean rings, double reach) {
-        Hit found = hitAny(o, d, rings);
+        return hit(o, d, rings, !rings, reach);
+    }
+
+    /** The nearest of the faces and the handles shown (rings, arrows, or both) within {@code reach}, or null. */
+    public Hit hit(Vec3d o, Vec3d d, boolean rings, boolean arrows, double reach) {
+        Hit found = hitAny(o, d, rings, arrows);
         return found != null && found.t() <= reach ? found : null;
     }
 
-    private Hit hitAny(Vec3d o, Vec3d d, boolean rings) {
+    private Hit hitAny(Vec3d o, Vec3d d, boolean rings, boolean arrows) {
         Hit best = null;
         Vec3d cam = o;
         for (int k = 0; k < 3; k++) {
@@ -181,7 +187,8 @@ public final class GizmoLayout {
                     double r = Math.hypot(p[uv[0]] - center[uv[0]], p[uv[1]] - center[uv[1]]);
                     if (Math.abs(r - ringRadius(k)) <= RING_HIT * scale) best = nearer(best, new Hit("ring", k, 0, dist(o, p)));
                 }
-            } else {
+            }
+            if (arrows) {
                 int side = arrowSide(k, cam);
                 double[] a = arrowPoint(k, side, arrowStart()), b = arrowPoint(k, side, arrowTip());
                 double[] near = segmentRay(a, b, o, d);

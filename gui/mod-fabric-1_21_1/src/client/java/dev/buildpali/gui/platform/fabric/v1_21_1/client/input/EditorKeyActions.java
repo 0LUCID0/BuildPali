@@ -49,6 +49,11 @@ public final class EditorKeyActions {
                 ClipboardCommandHelper.sendRotateCommand(270);
                 return true;
             case "flip":
+                // the cursor on a gizmo arrow or ring: the selection's blocks about that axis; else the clipboard
+                if (dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.onHandle()) {
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.flip(null);
+                    return true;
+                }
                 ClipboardCommandHelper.sendFlipCommand(sidewaysAxis());
                 return true;
             case "deselect":

@@ -2394,9 +2394,19 @@
   "gui.palette.completions": "Completions",
   "gui.palette.no_completions": "No completions here",
   "gui.tools.group.select": "Select",
-  "gui.tools.group.transform": "Move and transform",
   "gui.tools.group.place": "Place: shape, feature, structure, text",
   "gui.tools.group.line": "Lines and paths",
   "gui.tools.group.world": "Biome and spray",
-  "gui.tools.group.shape": "Shapes"
+  "gui.tools.group.shape": "Shapes",
+  "gui.gizmo.menu.rotate": "Turn %s° about %s",
+  "gui.gizmo.menu.flip": "Flip along %s",
+  "gui.gizmo.menu.stack": "Stack one copy %s",
+  "gui.gizmo.menu.extrude": "Extrude 1 %s",
+  "gui.gizmo.menu.move": "Move 1 %s",
+  "gui.gizmo.dir.east": "east",
+  "gui.gizmo.dir.west": "west",
+  "gui.gizmo.dir.north": "north",
+  "gui.gizmo.dir.south": "south",
+  "gui.gizmo.dir.up": "up",
+  "gui.gizmo.dir.down": "down"
 }

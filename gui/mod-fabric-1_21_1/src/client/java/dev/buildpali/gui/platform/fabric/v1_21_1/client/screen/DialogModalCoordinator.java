@@ -185,6 +185,29 @@ public final class DialogModalCoordinator {
         return sectionOverlay;
     }
 
+    // ── GizmoMenu ──
+    private GizmoMenu gizmoMenu;
+    private FlowLayout gizmoMenuOverlay;
+
+    public void openGizmoMenu(FlowLayout rootComponent, GizmoMenu.Target target, int x, int y) {
+        if (rootComponent == null) return;
+        closeGizmoMenu();
+        gizmoMenu = new GizmoMenu(target, x, y, this::closeGizmoMenu);
+        gizmoMenuOverlay = gizmoMenu.buildModal();
+        rootComponent.child(gizmoMenuOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeGizmoMenu() {
+        gizmoMenu = null;
+        BuildPaliModalCoordinator.cleanupModalOverlay(gizmoMenuOverlay);
+        gizmoMenuOverlay = null;
+    }
+
+    public boolean isGizmoMenuOpen() {
+        return gizmoMenu != null;
+    }
+
     // ── PickerModal ──
     private BuildPaliPickerModal pickerModal;
     private FlowLayout pickerOverlay;
@@ -218,6 +241,7 @@ public final class DialogModalCoordinator {
     // ── Aggregate Helpers ──
     public FlowLayout getActiveOverlay() {
         if (decisionModalOverlay != null) return decisionModalOverlay;
+        if (gizmoMenuOverlay != null) return gizmoMenuOverlay;
         if (pickerOverlay != null) return pickerOverlay;
         if (sectionOverlay != null) return sectionOverlay;
         if (keybindCheatSheetOverlay != null) return keybindCheatSheetOverlay;
@@ -228,6 +252,7 @@ public final class DialogModalCoordinator {
 
     public boolean isAnyOpen() {
         return isDecisionModalOpen()
+                || isGizmoMenuOpen()
                 || isPickerModalOpen()
                 || isSectionModalOpen()
                 || isKeybindCheatSheetModalOpen()
@@ -236,6 +261,10 @@ public final class DialogModalCoordinator {
     }
 
     public boolean closeTransient() {
+        if (gizmoMenuOverlay != null && gizmoMenuOverlay.parent() != null) {
+            closeGizmoMenu();
+            return true;
+        }
         if (sectionOverlay != null && sectionOverlay.parent() != null) {
             closeSectionModal();
             return true;

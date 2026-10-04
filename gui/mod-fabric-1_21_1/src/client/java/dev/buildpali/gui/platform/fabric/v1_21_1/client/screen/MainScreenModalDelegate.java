@@ -95,6 +95,12 @@ public class MainScreenModalDelegate {
     }
 
     /** One section of the work on the selection (replace, fill, mask...) in a small window: {@link SectionModal}. */
+    /** The gizmo's menu at (x, y), acting along the handle right-clicked. */
+    public void openGizmoMenu(int x, int y) {
+        String[] t = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.handleTarget();
+        openModal(root -> modalCoordinator.dialogs().openGizmoMenu(root, new GizmoMenu.Target(t[0], t[1]), x, y));
+    }
+
     public void openSection(String title) {
         openModal(root -> modalCoordinator.dialogs().openSectionModal(mainScreen, root, title, modalCoordinator::closeCommandPaletteModal));
     }

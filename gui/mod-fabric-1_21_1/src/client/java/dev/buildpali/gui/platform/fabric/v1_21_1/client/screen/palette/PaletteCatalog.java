@@ -92,11 +92,6 @@ public final class PaletteCatalog {
         new ToolDef("freehand_select", "gui.panel.tools.free.tip", "lasso", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateFreehandSelectTool),
         new ToolDef("lasso_select", "gui.panel.quick.lasso", "lasso", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateLassoTool),
         new ToolDef("ruler", "gui.panel.tools.ruler.tip", "ruler", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateRulerTool),
-        new ToolDef("move", "gui.panel.tools.move.tip", "move", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, st -> st.builderTool = "move"),
-        new ToolDef("rotate", "gui.panel.tools.rot.tip", "rotate", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, st -> st.builderTool = "rotate"),
-        new ToolDef("flip", "gui.panel.tools.flip.tip", "flip", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, st -> st.builderTool = "flip"),
-        new ToolDef("stack", "gui.panel.tools.stack.tip", "stack", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, st -> st.builderTool = "stack"),
-        new ToolDef("extrude", "gui.panel.tools.ext.tip", "extrude", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, st -> st.builderTool = "extrude"),
         new ToolDef("brush", "gui.palette.tool.brush", "sphere", BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT, st -> {
             if (!BrushPanelView.INTERACTIVE_BRUSHES.contains(st.brushType)) st.brushType = "sphere";
             BrushPanelView.armBrushPaint(st);

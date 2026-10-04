@@ -71,8 +71,10 @@ public final class SelectionGrabHandler {
         double reach = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.isCursorInViewport()
             ? dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.reach()
             : GizmoLayout.REACH_OUTSIDE;   // outside the viewport a selection far off down the ray doesn't take the click
-        GizmoLayout.Hit hit = GizmoLayout.of(f.selectionPos1, f.selectionPos2, ray[0]).hit(ray[0], ray[1], ringsShown(), reach);
+        GizmoLayout.Hit hit = GizmoLayout.of(f.selectionPos1, f.selectionPos2, ray[0]).hit(ray[0], ray[1], ringsShown(), arrowsShown(), reach);
         if (hit == null) return;
+        hoveredIndex = hit.axis();
+        hoveredSign = hit.sign();
         switch (hit.kind()) {
             case "face" -> hoveredFace = hit.face();
             case "axis" -> hoveredAxis = GizmoLayout.axisOf(hit.axis());
@@ -81,9 +83,95 @@ public final class SelectionGrabHandler {
         }
     }
 
-    /** Whether the gizmo shows rotation rings (the rotate tool) in place of the axis arrows. */
+    /**
+     * Whether the gizmo shows its rotation rings: with no builder mode picked (round the arrows, a ring dragged turns
+     * the selection) and in the rotate mode. The selection tool's gizmo edits the box itself: no rings.
+     */
     public static boolean ringsShown() {
-        return "rotate".equals(EditorState.get().builderTool);
+        EditorState f = EditorState.get();
+        if ("rotate".equals(f.builderTool)) return true;
+        return (f.builderTool == null || f.builderTool.isBlank()) && !boxEditing();
+    }
+
+    /** Whether the gizmo shows its axis arrows (all but the rotate mode, whose handles are the rings). */
+    public static boolean arrowsShown() {
+        return !"rotate".equals(EditorState.get().builderTool);
+    }
+
+    /** The box select tool on: the gizmo resizes and moves the selection box, not the blocks in it. */
+    private static boolean boxEditing() {
+        return "box_select".equals(EditorState.get().activeTool);
+    }
+
+    /** Set for a harness case: the drag reads Alt as held (stack instead of move). */
+    public static boolean testAlt;
+    /** Whether this drag's mode was taken from what was dragged (put back to none when it ends). */
+    private static boolean modeFromHandle;
+
+    /**
+     * With no builder mode picked, what a drag does comes from what is dragged: a face extrudes, an arrow moves the
+     * blocks (with Alt held, stacks copies), a ring turns them. The box select tool's gizmo edits the box instead.
+     */
+    private static void modeFor(String handle) {
+        EditorState f = EditorState.get();
+        if (f.builderTool != null && !f.builderTool.isBlank()) return;
+        if (boxEditing()) return;
+        f.builderTool = switch (handle) {
+            case "face" -> "extrude";
+            case "ring" -> "rotate";
+            default -> testAlt || net.minecraft.client.gui.screen.Screen.hasAltDown() ? "stack" : "move";
+        };
+        modeFromHandle = true;
+    }
+
+    /**
+     * Flips the selection's blocks about {@code axis} ("x", "y", "z"), or with null the hovered arrow's or ring's axis,
+     * else the horizontal axis the camera looks along (the F key).
+     */
+    public static boolean flip(String axis) {
+        EditorState f = EditorState.get();
+        if (!f.hasSelection || f.selectionPos1 == null || f.selectionPos2 == null) {
+            f.showToast(Text.translatable("gui.grab.no_selection").getString(), false);
+            return false;
+        }
+        if (axis == null) {
+            tick();
+            Axis a = hoveredAxis != Axis.NONE ? hoveredAxis : hoveredRing;
+            if (a != Axis.NONE) axis = SelectionGrabPreviewHelper.axisName(a);
+            else {
+                Vec3d[] ray = SelectionGrabRayHelper.currentRay();
+                axis = ray != null && Math.abs(ray[1].z) > Math.abs(ray[1].x) ? "z" : "x";
+            }
+        }
+        GuiEditorPackets.op("flip_sel", 1, axis);
+        f.showToast("§d⇋ §fflip " + axis.toUpperCase(java.util.Locale.ROOT), false);
+        return true;
+    }
+
+    /** The hovered handle's axis (0 x, 1 y, 2 z) and side (-1, 1; 0 for a ring), as of the last {@link #tick()}. */
+    private static int hoveredIndex = 1, hoveredSign = 0;
+
+    /**
+     * What the handle under the cursor points along, for its menu: {axis, way} - "x" and "east" for the +X arrow or
+     * face; a ring's axis, and the way the camera faces.
+     */
+    public static String[] handleTarget() {
+        String axis = new String[]{"x", "y", "z"}[Math.max(0, Math.min(2, hoveredIndex))];
+        String dir;
+        if (hoveredSign == 0) {
+            var p = net.minecraft.client.MinecraftClient.getInstance().player;
+            dir = p == null ? "north" : p.getHorizontalFacing().asString();
+        } else {
+            String[][] ways = {{"west", "east"}, {"down", "up"}, {"north", "south"}};
+            dir = ways[Math.max(0, Math.min(2, hoveredIndex))][hoveredSign > 0 ? 1 : 0];
+        }
+        return new String[]{axis, dir};
+    }
+
+    /** Whether the cursor is on one of the gizmo's handles (a face, an arrow, a ring) - where its menu opens. */
+    public static boolean onHandle() {
+        tick();
+        return hoveredFace != Face.NONE || hoveredAxis != Axis.NONE || hoveredRing != Axis.NONE;
     }
 
     public static Axis getHoveredRing() {
@@ -99,6 +187,7 @@ public final class SelectionGrabHandler {
     public static boolean startRingGrab() {
         EditorState f = EditorState.get();
         if (hoveredRing == Axis.NONE || f.selectionPos1 == null || f.selectionPos2 == null) return false;
+        modeFor("ring");
         grabbedAxis = hoveredRing;
         grabbedFace = Face.NONE;
         ringGrab = true;
@@ -114,6 +203,7 @@ public final class SelectionGrabHandler {
 
     public static boolean startGrab(double mouseX, double mouseY) {
         if (hoveredFace == Face.NONE) return false;
+        modeFor("face");
         grabbedFace = hoveredFace;
         grabbedAxis = Axis.NONE;
         SelectionGrabDragController.clearObjectPreview();
@@ -132,6 +222,7 @@ public final class SelectionGrabHandler {
     public static boolean startObjectGrab(double mouseX, double mouseY) {
         EditorState f = EditorState.get();
         if (hoveredAxis == Axis.NONE || f.selectionPos1 == null || f.selectionPos2 == null) return false;
+        modeFor("axis");
         grabbedAxis = hoveredAxis;
         grabbedFace = Face.NONE;
         SelectionGrabDragController.initObjectPreview(f.selectionPos1, f.selectionPos2);
@@ -163,6 +254,10 @@ public final class SelectionGrabHandler {
     }
 
     private static void resetAllState() {
+        if (modeFromHandle) {
+            EditorState.get().builderTool = "";
+            modeFromHandle = false;
+        }
         grabbedFace = Face.NONE;
         grabbedAxis = Axis.NONE;
         ringGrab = false;

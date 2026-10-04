@@ -477,7 +477,7 @@ public final class EditorInteractionTestHarness {
 
     /** The cases that drive the UI (see {@link Level}). */
     static final String[] E2E_CASES = {
-        "gizmo.extrude_carve", "gizmo.drag_move_negative", "gizmo.drag_face_contract", "gizmo.drag_extrude",
+        "gizmo.extrude_carve", "gizmo.drag_move_negative", "gizmo.drag_face_contract", "gizmo.drag_extrude", "gizmo.no_tool_drag_moves", "gizmo.no_tool_face_extrudes", "gizmo.alt_drag_stacks", "gizmo.menu_flip",
         "clipboard.paste_at_preview", "camera.editor_cam_moves_view", "selection.magic_select_exact",
         "world.properties_panel", "world.time_field", "world.tick_box_steady", "ui.every_panel_and_modal_opens",
         "ui.side_buttons_follow_docks", "ui.dock_follows_active_tab", "ui.quick_brush_options_only", "ui.quick_tool_options_only", "ui.brush_picker", "ui.feature_tool", "ui.structure_tool", "ui.text_tool", "ui.palette_hub", "ui.tool_groups", "ui.pattern_bar", "ui.material_typed", "ui.splitter_keeps_right_bar", "camera.t_teleports_player",
@@ -532,7 +532,7 @@ public final class EditorInteractionTestHarness {
         "gizmo.extrude_carve",
         "gizmo.drag_move_negative",
         "gizmo.drag_face_contract",
-        "gizmo.drag_extrude",
+        "gizmo.drag_extrude", "gizmo.no_tool_drag_moves", "gizmo.no_tool_face_extrudes", "gizmo.alt_drag_stacks", "gizmo.menu_flip",
         "schem.worldedit_interop",
         "state.paste_keeps_facing",
         "state.undo_restores_facing",

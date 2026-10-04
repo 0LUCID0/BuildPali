@@ -429,7 +429,7 @@ final class UiCases {
     }
 
     /** ui.quick_tool_options_only: the quick-tool buttons it presses in turn, what the dock said after each. */
-    static final String[] QT_STEPS = { "quick.shape.sphere", "box", "rotate" };
+    static final String[] QT_STEPS = { "quick.shape.sphere", "box", "quick.brush.smooth" };
     static final String[] qtTexts = new String[QT_STEPS.length];
     static int qtStep, qtTicks;
     static String qtMissing = "";
@@ -1361,14 +1361,14 @@ final class UiCases {
                     { Text.translatable("gui.panel.shape.radius").getString(), Text.translatable("gui.material.label").getString(),
                         Text.translatable("gui.panel.shape.hollow_toggle").getString(), Text.translatable("gui.shape.fill_selection").getString() },
                     { Text.translatable("gui.panel.sel.adjust_header").getString() },
-                    { Text.translatable("gui.panel.sel.rotate_angle").getString() } };
+                    { Text.translatable("gui.panel.brush.radius").getString() } };
                 String[][] notWanted = {
                     // no shape to pick in the options: each shape is its own button in the row
                     { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.brush.type").getString(),
                         Text.translatable("gui.panel.shape.dome").getString() },
                     { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.sel.mode").getString(),
                         Text.translatable("gui.panel.sel.lasso").getString(), Text.translatable("gui.panel.sel.filter").getString() },
-                    { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.sel.adjust_header").getString() } };
+                    { Text.translatable("gui.panel.sel.adjust_header").getString(), Text.translatable("gui.panel.shape.hollow_toggle").getString() } };
                 StringBuilder bad = new StringBuilder();
                 for (int i = 0; i < QT_STEPS.length; i++) {
                     String t = qtTexts[i] == null ? "" : qtTexts[i];
@@ -1379,8 +1379,8 @@ final class UiCases {
                 String rot = qtTexts[2] == null ? "" : qtTexts[2];
                 int at = rot.indexOf(Text.translatable("gui.panel.tool_options_header").getString());
                 String tail = at >= 0 ? rot.substring(at, Math.min(rot.length(), at + 160)) : "";
-                return (ok ? "PASS cube, box select and the rotate gizmo each showed only their options; rotate: "
-                    : "FAIL" + qtMissing + bad + "; rotate: ") + tail;
+                return (ok ? "PASS the sphere shape, box select and the smooth brush each showed only their options; smooth: "
+                    : "FAIL" + qtMissing + bad + "; smooth: ") + tail;
             }, 0));
 
 

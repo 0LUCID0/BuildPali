@@ -94,6 +94,9 @@ final class SelectionCases {
             ViewportRaycastManager.setTestRay(null, null);
         }
     }
+    /** gizmo.no_tool_* / gizmo.menu_flip: what they saw. */
+    static boolean gizmoNoToolRings;
+    static String gizmoModeAfter = "", gizmoMenuSeen = "";
     static double camSpeedWas = 1.0;
     static int camWait;
     static float rayZoomWas = 1f;
@@ -367,10 +370,12 @@ final class SelectionCases {
                 var st = EditorState.get();
                 String prevTool = st.builderTool;
                 st.builderTool = "";
+                st.activateBoxSelectTool();   // the selection tool's gizmo edits the box (with no tool a face extrudes)
                 try {
                     simulateHandleDrag(true, handle, new Vec3d(1, 0, 0), -1, camera);
                 } finally {
                     st.builderTool = prevTool;
+                    st.deactivateActiveTool();
                 }
             },
             () -> {
@@ -408,6 +413,125 @@ final class SelectionCases {
                     ? "PASS dragging the face out 2 extruded it (45 = 27 + 9x2)"
                     : "FAIL gold=" + gold + " reached=" + reached;
             }, 2));
+
+        // 도구 없는 기즈모 — 이동·변형 도구를 고르지 않아도 뷰포트에서 바로: 화살표를 끌면 블록이 옮겨지고(선택 상자만이
+        //     아니라), 끝나면 모드가 다시 비어 있다. 고리도 보인다.
+        CASES.add(new Case("gizmo.no_tool_drag_moves", 218,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(218).add(7, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(218).add(9, 3, 3));   // x 7..9
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                double[] b = selBounds();
+                if (b == null) { LOGGER.warn("[EditorTest] no client selection for drag"); return; }
+                double cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, cz = (b[2] + b[5]) / 2;
+                double xLen = Math.max(1.2, (b[3] - b[0]) / 2 + 0.8);
+                var st = EditorState.get();
+                st.deactivateActiveTool();
+                st.builderTool = "";
+                gizmoNoToolRings = SelectionGrabHandler.ringsShown() && SelectionGrabHandler.arrowsShown();
+                simulateHandleDrag(false, new Vec3d(cx + xLen, cy, cz), new Vec3d(1, 0, 0), -4, new Vec3d(cx, cy, cz - 12));
+                gizmoModeAfter = st.builderTool;
+            },
+            () -> {
+                boolean movedWest = isBlock(regionMin(218).add(4, 2, 2), "minecraft:gold_block");
+                boolean vacated = !isBlock(regionMin(218).add(8, 2, 2), "minecraft:gold_block");
+                boolean ok = movedWest && vacated && gizmoNoToolRings && "".equals(gizmoModeAfter);
+                return (ok ? "PASS with no tool picked the arrow moved the blocks 4 west; rings and arrows both shown; the mode went back to none"
+                    : "FAIL movedWest=" + movedWest + " vacated=" + vacated + " rings+arrows=" + gizmoNoToolRings + " mode after='" + gizmoModeAfter + "'");
+            }, 2));
+
+        // 도구 없는 기즈모 — 면을 밖으로 2칸 끌면 밀어내기(선택 도구가 켜져 있을 때만 상자 크기 조절).
+        CASES.add(new Case("gizmo.no_tool_face_extrudes", 219,
+            () -> { selRegion(219, 1, 2); GuiEditorPackets.op("set", "gold_block"); },   // 3^3, x 1..3
+            () -> {
+                double[] b = selBounds();
+                if (b == null) { LOGGER.warn("[EditorTest] no client selection for drag"); return; }
+                double my = (b[1] + b[4]) / 2, mz = (b[2] + b[5]) / 2;
+                var st = EditorState.get();
+                st.deactivateActiveTool();
+                st.builderTool = "";
+                simulateHandleDrag(true, new Vec3d(b[3], my, mz), new Vec3d(1, 0, 0), 2, new Vec3d(b[3], my, mz - 12));
+            },
+            () -> {
+                int gold = countOf(MC, 219, "minecraft:gold_block");
+                boolean reached = isBlock(regionMin(219).add(5, 2, 2), "minecraft:gold_block");
+                return (gold == 45 && reached)
+                    ? "PASS with no tool picked the face dragged out 2 extruded it (45 = 27 + 9x2)"
+                    : "FAIL gold=" + gold + " reached=" + reached;
+            }, 2));
+
+        // 도구 없는 기즈모 — Alt 를 누른 채 화살표를 상자 길이만큼 끌면 한 벌 쌓인다.
+        CASES.add(new Case("gizmo.alt_drag_stacks", 220,
+            () -> { selRegion(220, 1, 2); GuiEditorPackets.op("set", "gold_block"); },   // 3^3, x 1..3
+            () -> {
+                double[] b = selBounds();
+                if (b == null) { LOGGER.warn("[EditorTest] no client selection for drag"); return; }
+                double cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, cz = (b[2] + b[5]) / 2;
+                double xLen = Math.max(1.2, (b[3] - b[0]) / 2 + 0.8);
+                var st = EditorState.get();
+                st.deactivateActiveTool();
+                st.builderTool = "";
+                SelectionGrabHandler.testAlt = true;
+                try {
+                    simulateHandleDrag(false, new Vec3d(cx + xLen, cy, cz), new Vec3d(1, 0, 0), 3, new Vec3d(cx, cy, cz - 12));
+                } finally {
+                    SelectionGrabHandler.testAlt = false;
+                }
+            },
+            () -> {
+                int gold = countOf(MC, 220, "minecraft:gold_block");
+                boolean copy = isBlock(regionMin(220).add(5, 2, 2), "minecraft:gold_block");
+                return (gold == 54 && copy)
+                    ? "PASS Alt held, the arrow dragged a box's length stacked one copy east (54 = 27 x 2)"
+                    : "FAIL gold=" + gold + " copy at +3=" + copy;
+            }, 2));
+
+        // 기즈모 메뉴 — X 화살표 위에서 우클릭한 자리에 메뉴가 열리고, "뒤집기"를 누르면 블록이 X 축으로 뒤집힌다
+        //     (금은 서쪽 끝, 흙은 동쪽 끝 → 서로 자리를 바꾼다).
+        CASES.add(new Case("gizmo.menu_flip", 221,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(221).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(221).add(1, 3, 3));
+                GuiEditorPackets.op("set", "gold_block");
+                GuiEditorPackets.selectPos(1, regionMin(221).add(3, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(221).add(3, 3, 3));
+                GuiEditorPackets.op("set", "dirt");
+                GuiEditorPackets.selectPos(1, regionMin(221).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(221).add(3, 3, 3));
+            },
+            () -> {
+                gizmoMenuSeen = "";
+                double[] b = selBounds();
+                if (b == null) { gizmoMenuSeen = "no selection"; return; }
+                double cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, cz = (b[2] + b[5]) / 2;
+                double xLen = Math.max(1.2, (b[3] - b[0]) / 2 + 0.8);
+                var st = EditorState.get();
+                st.deactivateActiveTool();
+                st.builderTool = "";
+                Vec3d camera = new Vec3d(cx, cy, cz - 12), handle = new Vec3d(cx + xLen, cy, cz);
+                try {
+                    ViewportRaycastManager.setTestRay(camera, handle.subtract(camera).normalize());
+                    boolean on = SelectionGrabHandler.onHandle();
+                    String[] t = SelectionGrabHandler.handleTarget();
+                    gizmoMenuSeen += "on handle " + on + " " + t[0] + " " + t[1] + "; ";
+                    if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openGizmoMenu(100, 80);
+                } finally {
+                    ViewportRaycastManager.setTestRay(null, null);
+                }
+                boolean open = findById(io.wispforest.owo.ui.core.Component.class, "gizmo.menu") != null;
+                gizmoMenuSeen += "menu " + open + "; ";
+                if (findById(io.wispforest.owo.ui.core.Component.class, "gizmo.menu.flip") instanceof io.wispforest.owo.ui.component.ButtonComponent btn) btn.onPress();
+                gizmoMenuSeen += "closed " + (findById(io.wispforest.owo.ui.core.Component.class, "gizmo.menu") == null);
+            },
+            () -> {
+                boolean goldEast = isBlock(regionMin(221).add(3, 2, 2), "minecraft:gold_block");
+                boolean dirtWest = isBlock(regionMin(221).add(1, 2, 2), "minecraft:dirt");
+                boolean ok = goldEast && dirtWest && gizmoMenuSeen.equals("on handle true x east; menu true; closed true");
+                return (ok ? "PASS a right click on the +X arrow opened the selection's menu; its flip swapped the gold and dirt ends: "
+                    : "FAIL goldEast=" + goldEast + " dirtWest=" + dirtWest + " ") + gizmoMenuSeen;
+            }, 3));
 
         // 자유 에디터 카메라(F4) — 켜면 "활성화" 안내가 떴지만 GUI 믹스인 설정이 등록조차 안 돼
         //     실제 화면 카메라는 그대로였다. 켜고 15칸 위로 날린 뒤: 화면 카메라가 따라가고,

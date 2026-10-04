@@ -59,20 +59,9 @@ public final class LeftToolGlobalActionsView {
             c -> { activate.accept(c.st()); c.menu(LeftToolMenu.SELECTION); }, c -> c.st().deactivateActiveTool());
     }
 
-    private static Tool builder(String id, String icon, String key, String name) {
-        return new Tool("quick.tool." + id, icon, key, st -> id.equals(st.builderTool),
-            c -> { c.st().builderTool = id; c.menu(LeftToolMenu.SELECTION); toast(c.st(), name, true); },
-            c -> { c.st().builderTool = ""; toast(c.st(), name, false); });
-    }
-
     private static Tool simple(String id, String icon, String key, Predicate<EditorState> on, Consumer<EditorState> activate, LeftToolMenu menu) {
         return new Tool("quick.tool." + id, icon, key, on,
             c -> { c.st().deactivateActiveTool(); activate.accept(c.st()); c.menu(menu); }, c -> c.st().deactivateActiveTool());
-    }
-
-    private static void toast(EditorState st, String name, boolean on) {
-        st.showToast(Text.translatable("gui.toast.builder_tool", name,
-            Text.translatable(on ? "gui.toast.activated" : "gui.toast.deactivated").getString()).getString(), false);
     }
 
     /**
@@ -95,12 +84,7 @@ public final class LeftToolGlobalActionsView {
                 st -> "freehand_select".equals(st.activeTool) || "lasso_select".equals(st.activeTool),
                 c -> { c.st().activateFreehandSelectTool(); c.menu(LeftToolMenu.SELECTION); }, c -> c.st().deactivateActiveTool()),
             selectTool("ruler", "ruler", "gui.panel.tools.ruler", "ruler", EditorState::activateRulerTool))));
-        out.add(new Group("transform", "move", "gui.tools.group.transform", List.of(
-            builder("move", "move", "gui.panel.tools.move", "Move"),
-            builder("rotate", "rotate", "gui.panel.tools.rot", "Rotate"),
-            builder("flip", "flip", "gui.panel.tools.flip", "Flip"),
-            builder("stack", "stack", "gui.panel.tools.stack", "Stack"),
-            builder("extrude", "extrude", "gui.panel.tools.ext", "Extrude"))));
+        // moving and turning the selection's blocks is the viewport's: its gizmo's arrows, faces and rings, and their menu
         for (String[][] g : BrushPanelView.BRUSH_GROUPS) {
             List<Tool> brushes = new java.util.ArrayList<>();
             for (int i = 1; i < g.length; i++) if (!BRUSHES_LEFT_OUT.contains(g[i][0])) brushes.add(brush(g[i][0], g[i][1]));

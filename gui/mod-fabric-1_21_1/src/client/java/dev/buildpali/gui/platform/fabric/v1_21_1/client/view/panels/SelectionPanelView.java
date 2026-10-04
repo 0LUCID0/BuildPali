@@ -39,22 +39,7 @@ public class SelectionPanelView {
 
         modeSection(content);
 
-        // 빌더 툴: 선택 영역 축 화살표 핸들을 드래그해 블록을 이동/복제 (AXIOM Builder Tools)
-        content.child(infoLabel(Text.translatable("gui.panel.sel.builder").getString()));
-        String[] btKeys = { "", "move", "clone", "stack", "rotate", "flip", "extrude" };
-        content.child(optionChips(new String[]{
-            Text.translatable("gui.panel.sel.builder.off").getString(),
-            Text.translatable("gui.panel.sel.builder.move").getString(),
-            Text.translatable("gui.panel.sel.builder.clone").getString(),
-            Text.translatable("gui.panel.sel.builder.stack").getString(),
-            Text.translatable("gui.panel.sel.builder.rotate").getString(),
-            Text.translatable("gui.panel.sel.builder.flip").getString(),
-            Text.translatable("gui.panel.sel.builder.extrude").getString()
-        }, i -> {
-            est.builderTool = btKeys[Math.min(i, btKeys.length - 1)];
-            est.showToast(Text.translatable("gui.panel.sel.builder.toast",
-                    est.builderTool.isEmpty() ? "off" : est.builderTool).getString(), false);
-        }));
+        // moving, turning, stacking and extruding the blocks: the gizmo's own (its handles, their right-click menu)
 
         rotateSection(content, est);
 

@@ -2394,9 +2394,19 @@
   "gui.palette.completions": "자동완성",
   "gui.palette.no_completions": "여기서 쓸 수 있는 자동완성 없음",
   "gui.tools.group.select": "선택",
-  "gui.tools.group.transform": "이동 · 변형",
   "gui.tools.group.place": "놓기: 도형 · 지형지물 · 구조물 · 글자",
   "gui.tools.group.line": "선 · 경로",
   "gui.tools.group.world": "바이옴 · 분사",
-  "gui.tools.group.shape": "도형"
+  "gui.tools.group.shape": "도형",
+  "gui.gizmo.menu.rotate": "%2$s축으로 %1$s° 회전",
+  "gui.gizmo.menu.flip": "%s축으로 뒤집기",
+  "gui.gizmo.menu.stack": "%s으로 한 번 쌓기",
+  "gui.gizmo.menu.extrude": "%s으로 1칸 밀어내기",
+  "gui.gizmo.menu.move": "%s으로 1칸 이동",
+  "gui.gizmo.dir.east": "동쪽",
+  "gui.gizmo.dir.west": "서쪽",
+  "gui.gizmo.dir.north": "북쪽",
+  "gui.gizmo.dir.south": "남쪽",
+  "gui.gizmo.dir.up": "위쪽",
+  "gui.gizmo.dir.down": "아래쪽"
 }

@@ -122,6 +122,12 @@ public final class MouseInputRouter {
             if (activeToolHandler.handleActiveToolClick(mouseX, mouseY, viewportHandler.getViewportBounds())) return true;
 
         } else if (button == 1) {
+            // on the selection gizmo's handle: the selection's menu (turn, flip, stack, extrude, move)
+            if (ViewportRaycastManager.isCursorInViewport() && SelectionGrabHandler.onHandle()
+                    && client.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                scr.modals().openGizmoMenu((int) mouseX, (int) mouseY);
+                return true;
+            }
             if (stateManager.dragStartSlotForSplit != -1 && stateManager.dragButton == 0) {
                 dragSplitHandler.cancelDragSplit();
                 return true;
