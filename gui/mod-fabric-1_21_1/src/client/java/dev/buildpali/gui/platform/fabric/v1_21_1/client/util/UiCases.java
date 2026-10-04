@@ -429,16 +429,21 @@ final class UiCases {
     }
 
     /** ui.quick_tool_options_only: the quick-tool buttons it presses in turn, what the dock said after each. */
-    static final String[] QT_STEPS = { "shape", "box", "rotate" };
+    static final String[] QT_STEPS = { "quick.shape.sphere", "box", "rotate" };
     static final String[] qtTexts = new String[QT_STEPS.length];
     static int qtStep, qtTicks;
     static String qtMissing = "";
 
     /** Presses the quick tools' button with id quick.tool.{@code name}; notes it when there's none. */
     static void pressQuickTool(String name) {
-        var btn = findById(io.wispforest.owo.ui.core.Component.class, "quick.tool." + name) instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+        var btn = toolButton(name.contains(".") ? name : "quick.tool." + name);
         if (btn == null) qtMissing += " no " + name + " button";
         else btn.onPress();
+    }
+
+    /** The tools dock's button {@code id} ("quick.tool.brush"). */
+    static io.wispforest.owo.ui.component.ButtonComponent toolButton(String id) {
+        return findById(io.wispforest.owo.ui.core.Component.class, id) instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
     }
 
     static String leftDockText() {
@@ -486,6 +491,17 @@ final class UiCases {
     /** ui.structure_tool / ui.text_tool: step, ticks, what they saw. */
     static int stStep, stTicks, stMark;
     static String stSeen = "";
+
+    /** ui.tool_groups: what it saw, step by step. */
+    static String tgSeen = "";
+    static int tgTicks;
+
+    /** Whether the tools dock's button {@code id} lies inside the shown part of its sideways row. */
+    static boolean inToolRow(String id) {
+        var b = findById(io.wispforest.owo.ui.core.Component.class, id);
+        var row = b == null || b.parent() == null ? null : b.parent().parent();
+        return row != null && b.x() >= row.x() && b.x() + b.width() <= row.x() + row.width();
+    }
 
     /** ui.palette_hub: what it saw, step by step, and the argument hint. */
     static String wkSeen = "", wkHint = "";
@@ -1270,7 +1286,8 @@ final class UiCases {
             () -> {
                 EditorState.get().deactivateActiveTool();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
-                var btn = findById(io.wispforest.owo.ui.core.Component.class, "quick.brush.sphere") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                EditorState.get().brushType = "sphere";   // the brush button arms the kind last used
+                var btn = toolButton("quick.brush.sphere");
                 if (btn == null) quickBrushSeen = "no sphere button in the quick tools";
                 else btn.onPress();
             },
@@ -1342,11 +1359,13 @@ final class UiCases {
                 st.deactivateActiveTool();
                 String[][] want = {
                     { Text.translatable("gui.panel.shape.radius").getString(), Text.translatable("gui.material.label").getString(),
-                        Text.translatable("gui.panel.shape.dome").getString(), Text.translatable("gui.shape.fill_selection").getString() },
+                        Text.translatable("gui.panel.shape.hollow_toggle").getString(), Text.translatable("gui.shape.fill_selection").getString() },
                     { Text.translatable("gui.panel.sel.adjust_header").getString() },
                     { Text.translatable("gui.panel.sel.rotate_angle").getString() } };
                 String[][] notWanted = {
-                    { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.brush.type").getString() },
+                    // no shape to pick in the options: each shape is its own button in the row
+                    { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.brush.type").getString(),
+                        Text.translatable("gui.panel.shape.dome").getString() },
                     { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.sel.mode").getString(),
                         Text.translatable("gui.panel.sel.lasso").getString(), Text.translatable("gui.panel.sel.filter").getString() },
                     { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.sel.adjust_header").getString() } };
@@ -1365,8 +1384,8 @@ final class UiCases {
             }, 0));
 
 
-        // 브러시 고르기 모달 — 빠른 도구의 "구 ▾"를 누르면 37종 브러시 모달이 열리고(스크린샷), "침"을 치면 침식만 남고
-        //     (스크린샷), 그 칸을 누르면 모달이 닫히며 침식이 켜진 브러시가 되고, 도크의 버튼과 최근 칩에 반영된다.
+        // 브러시 고르기 모달 — 37종 브러시 모달이 열리고(스크린샷), "침"을 치면 침식만 남고(스크린샷), 그 칸을 누르면
+        //     모달이 닫히며 침식이 켜진 브러시가 되고, 도구 줄의 침식 버튼이 보이는 자리에 오고, 최근 목록에 들어간다.
         CASES.add(new Case("ui.brush_picker", 210,
             () -> {
                 bpStep = 0;
@@ -1378,7 +1397,7 @@ final class UiCases {
                 EditorState.get().builderTool = "";
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
                 pressQuickTool("box");   // anything but a brush first, then the sphere brush
-                var sph = findById(io.wispforest.owo.ui.core.Component.class, "quick.brush.sphere") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                var sph = toolButton("quick.brush.sphere");
                 if (sph == null) bpSeen += " no sphere button";
                 else sph.onPress();
             },
@@ -1386,14 +1405,9 @@ final class UiCases {
             () -> {
                 bpTicks++;
                 switch (bpStep) {
-                    case 0 -> {   // the dock rebuilt with "Sphere v": open the picker
+                    case 0 -> {   // the picker (the dock has a button per brush; the picker is for the panels and search)
                         if (bpTicks < 8) return false;
-                        var open = findById(io.wispforest.owo.ui.core.Component.class, "brush.picker_open") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
-                        if (open == null) {
-                            bpSeen += " no picker button in the dock";
-                            return true;
-                        }
-                        open.onPress();
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.BrushPanelView.openBrushPicker(null);
                     }
                     case 1 -> {
                         if (bpTicks < 10) return false;
@@ -1431,15 +1445,13 @@ final class UiCases {
                 EditorState st = EditorState.get();
                 boolean closed = !pickerOpen();
                 boolean armed = "left_brush".equals(st.activeTool) && "erosion".equals(st.brushType);
-                String dock = leftDockText();
-                String ero = Text.translatable("gui.panel.brush.mode.erosion").getString();
-                boolean button = dock.contains(ero + " \u25BE");
+                boolean button = inToolRow("quick.brush.erosion");
                 boolean recent = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPickerModal.recent("brush").contains("erosion");
                 st.deactivateActiveTool();
                 st.brushType = "sphere";
                 boolean ok = bpSeen.startsWith(" opened search: erosion shown, sphere gone") && closed && armed && button && recent;
-                return (ok ? "PASS the picker opened from the dock, the search left erosion, picking it closed the picker and armed erosion;"
-                    : "FAIL") + bpSeen + "; closed " + closed + ", armed " + armed + ", dock button " + button + ", recent " + recent;
+                return (ok ? "PASS the picker opened, the search left erosion, picking it closed the picker and armed erosion;"
+                    : "FAIL") + bpSeen + "; closed " + closed + ", armed " + armed + ", erosion in the row " + button + ", recent " + recent;
             }, 0));
 
 
@@ -1720,6 +1732,70 @@ final class UiCases {
             }, 0));
 
 
+        // 도구 줄 — 도크 맨 위에 8개 동작, 그 아래 묶음 6개와 도구 22개가 한 줄(옆으로 넘김)로 있고, 도구가 없으면 안내가
+        //     나온다. 선 묶음을 누르면 선 도구가 줄 안으로 들어오고, 구 브러시를 켜면 켜진 채 줄 안에 보인다(스크린샷).
+        //     켜진 것을 다시 누르면 꺼진다.
+        CASES.add(new Case("ui.tool_groups", 210,
+            () -> {
+                tgSeen = "";
+                tgTicks = 0;
+            },
+            () -> {
+                EditorState.get().deactivateActiveTool();
+                EditorState.get().builderTool = "";
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    scr.activateLeftPanel(null);
+                    scr.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE);
+                }
+            },
+            () -> screenshot("editor-test-tool-groups.png"),
+            () -> {
+                tgTicks++;
+                if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return tgTicks > 40;
+                var root = scr.getLeftDockContainer();
+                switch (tgTicks) {
+                    case 4 -> {
+                        int groups = 0, tools = 0, actions = 0;
+                        for (var c : descendants(root)) {
+                            if (c.id() == null) continue;
+                            if (c.id().startsWith("tools.group.")) groups++;
+                            if (c.id().startsWith("quick.")) tools++;
+                            if (c.id().startsWith("action.")) actions++;
+                        }
+                        tgSeen += "groups " + groups + " tools " + tools + " actions " + actions + " hint "
+                            + leftDockText().contains(Text.translatable("gui.tools.no_tool_hint").getString()) + "; ";
+                        if (findById(io.wispforest.owo.ui.core.Component.class, "tools.group.line") instanceof io.wispforest.owo.ui.component.ButtonComponent b) b.onPress();
+                    }
+                    case 12 -> {
+                        tgSeen += "line in view " + inToolRow("quick.tool.line") + "; ";
+                        EditorState.get().brushType = "sphere";
+                        var sph = toolButton("quick.brush.sphere");
+                        if (sph != null) sph.onPress();
+                    }
+                    case 16 -> {
+                        var st = EditorState.get();
+                        tgSeen += "sphere " + ("left_brush".equals(st.activeTool) && "sphere".equals(st.brushType))
+                            + " in view " + inToolRow("quick.brush.sphere") + "; ";
+                    }
+                    default -> { }
+                }
+                return tgTicks >= 24;   // the picture with the brush on
+            },
+            () -> {
+                // the one on, pressed again: off
+                var sph = toolButton("quick.brush.sphere");
+                if (sph != null) sph.onPress();
+                tgSeen += "off " + (EditorState.get().activeTool == null || EditorState.get().activeTool.isBlank()) + ";";
+                String want = "groups " + dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.groupCount()
+                    + " tools " + dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.toolCount()
+                    + " actions 8 hint true; line in view true; sphere true in view true; off true;";
+                boolean ok = tgSeen.equals(want);
+                EditorState.get().deactivateActiveTool();
+                return (ok ? "PASS the dock has the 8 actions, every group and every tool in one row; the line group brought the line "
+                    + "tool into the row, the armed sphere stayed in view, pressed again it turned off" : "FAIL want " + want + " saw") + " " + tgSeen;
+            }, 0));
+
+
         // 재질 막대 — 재질 50% 돌 · 50% 흙으로 패턴 모달을 열면 막대가 두 칸이다. 경계를 막대 너비의 10% 만큼 끌면 60/40,
         //     정수 비율로 바꾸면 3:2(스크린샷), 적용하면 그 재질이 모든 도구(브러시 · 도형 · 채우기)에 들어가고, 브러시를
         //     켜면 도구 옵션에 같은 재질 막대가 보인다.
@@ -1772,7 +1848,7 @@ final class UiCases {
                             + " brush " + st.brushBlock + " shape " + st.shapePreviewMaterial + ";";
                         if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
                         pressQuickTool("box");
-                        var sph = findById(io.wispforest.owo.ui.core.Component.class, "quick.brush.sphere") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                        var sph = toolButton("quick.brush.sphere");
                         if (sph != null) sph.onPress();
                     }
                     case 4 -> {
@@ -1812,7 +1888,7 @@ final class UiCases {
                 EditorState.get().deactivateActiveTool();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
                 pressQuickTool("box");
-                var sph = findById(io.wispforest.owo.ui.core.Component.class, "quick.brush.sphere") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                var sph = toolButton("quick.brush.sphere");
                 if (sph != null) sph.onPress();
             },
             () -> { },

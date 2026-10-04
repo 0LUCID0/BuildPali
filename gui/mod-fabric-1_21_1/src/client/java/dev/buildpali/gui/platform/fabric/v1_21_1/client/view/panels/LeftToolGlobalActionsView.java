@@ -7,352 +7,427 @@ import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen.LeftToolMenu;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.MicroIconButton;
+import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.sectionHeader;
 
 /**
- * 퀵 액션 바 및 3D 뷰포트 활성 도구 팔레트 렌더러 (Global Actions & Viewport Tools).
+ * The tools dock's picking: a strip of six tool groups down its left edge (select, transform, brush, place, line,
+ * world), the tools of the group open beside it, and the 8 actions on the selection (undo ... deselect) that the
+ * editor's header bar shows. A group picked arms the tool last used in it; picked again, it turns the tool off.
  */
 public final class LeftToolGlobalActionsView {
 
-
     private LeftToolGlobalActionsView() {}
 
-    public static void buildGlobalActions(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild, EditorState st) {
-        // ══════════════════════════════════════════════════════
-        // [1] GLOBAL ACTIONS (글로벌 고정 액션 바 - 2줄)
-        // ══════════════════════════════════════════════════════
-        content.child(sectionHeader(Text.translatable("gui.panel.actions.header").getString()));
+    /** One tool: its button id (the harness presses it), icon, name and tip keys, whether it is on, how it goes on and off. */
+    record Tool(String id, String icon, String key, Predicate<EditorState> on, Consumer<Ctx> arm, Consumer<Ctx> off) {}
 
-        FlowLayout aRow1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
-        aRow1.gap(2);
-        aRow1.padding(Insets.of(1, 0, 1, 0));
-        // 1. 실행 취소 (Undo)
-        aRow1.child(w(MicroIconButton.icon(GuiIconResources.icon16("undo"), Text.translatable("gui.panel.actions.undo").getString(), Text.translatable("gui.panel.actions.undo.tip").getString(), false, b -> {
-            ClipboardCommandHelper.sendUndoCommand();
-        })));
-        // 2. 다시 실행 (Redo)
-        aRow1.child(w(MicroIconButton.icon(GuiIconResources.icon16("redo"), Text.translatable("gui.panel.actions.redo").getString(), Text.translatable("gui.panel.actions.redo.tip").getString(), false, b -> {
-            ClipboardCommandHelper.sendRedoCommand();
-        })));
-        // 3. 잘라내기 (Cut)
-        aRow1.child(w(MicroIconButton.icon(GuiIconResources.icon16("cut"), Text.translatable("gui.panel.actions.cut").getString(), Text.translatable("gui.panel.actions.cut.tip").getString(), false, b -> {
-            CommandContextHelper.sendCommand("clip cut");
-            st.showToast(Text.translatable("gui.toast.clip_cut").getString(), false);
-        })));
-        // 4. 붙여넣기 (Paste)
-        aRow1.child(w(MicroIconButton.icon(GuiIconResources.icon16("paste"), Text.translatable("gui.panel.actions.paste").getString(), Text.translatable("gui.panel.actions.paste.tip").getString(), false, b -> {
-            ClipboardCommandHelper.sendPasteCommand();
-        })));
-        content.child(aRow1);
+    record Group(String id, String icon, String key, List<Tool> tools) {}
 
-        FlowLayout aRow2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
-        aRow2.gap(2);
-        aRow2.padding(Insets.of(1, 0, 1, 0));
-        // 5. 복사 (Copy)
-        aRow2.child(w(MicroIconButton.icon(GuiIconResources.icon16("copy"), Text.translatable("gui.panel.actions.copy").getString(), Text.translatable("gui.panel.actions.copy.tip").getString(), false, b -> {
-            ClipboardCommandHelper.sendCopyCommandWithTracking();
-        })));
-        // 6. 채우기 (Fill)
-        aRow2.child(w(MicroIconButton.icon(GuiIconResources.icon16("fill"), Text.translatable("gui.panel.actions.fill").getString(), Text.translatable("gui.panel.actions.fill.tip").getString(), false, b -> {
-            var state = WorldEditorPanelState.get();
-            String pat = (state != null) ? state.buildPatternExpr() : "stone";
-            EditCommandHelper.sendSetCommand(pat);
-        })));
-        // 7. 비우기 (Air)
-        aRow2.child(w(MicroIconButton.icon(GuiIconResources.icon16("air"), Text.translatable("gui.panel.actions.air").getString(), Text.translatable("gui.panel.actions.air.tip").getString(), false, b -> {
-            EditCommandHelper.sendSetCommand("air");
-        })));
-        // 8. 선택 해제 (Clr)
-        aRow2.child(w(MicroIconButton.icon(GuiIconResources.icon16("deselect"), Text.translatable("gui.panel.actions.clear").getString(), Text.translatable("gui.panel.actions.clear.tip").getString(), false, b -> {
-            SelectionCommandHelper.sendClearSelectionCommand();
-        })));
-        content.child(aRow2);
-
-        // ══════════════════════════════════════════════════════
-        // [2] VIEWPORT TOOLS (3D 활성 도구 팔레트 - 5줄)
-        // ══════════════════════════════════════════════════════
-        content.child(sectionHeader(Text.translatable("gui.panel.tools.header").getString()));
-
-        // Row 1: 선택 계열
-        FlowLayout tRow1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
-        tRow1.gap(2);
-        tRow1.padding(Insets.of(1, 0, 1, 0));
-        tRow1.child(w(MicroIconButton.icon(GuiIconResources.icon16("selection"), Text.translatable("gui.panel.tools.box").getString(), Text.translatable("gui.panel.tools.box.tip").getString(),
-                "box_select".equals(st.activeTool), b -> {
-                    if ("box_select".equals(st.activeTool)) st.deactivateActiveTool();
-                    else {
-                        st.activateBoxSelectTool();
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
-                    }
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        tRow1.child(w(MicroIconButton.icon(GuiIconResources.icon16("magic"), Text.translatable("gui.panel.tools.magic").getString(), Text.translatable("gui.panel.tools.magic.tip").getString(),
-                "magic_select".equals(st.activeTool), b -> {
-                    if ("magic_select".equals(st.activeTool)) st.deactivateActiveTool();
-                    else {
-                        st.activateMagicSelectTool();
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
-                    }
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        boolean isFree = "freehand_select".equals(st.activeTool) || "lasso_select".equals(st.activeTool);
-        tRow1.child(w(MicroIconButton.icon(GuiIconResources.icon16("lasso"), Text.translatable("gui.panel.tools.free").getString(), Text.translatable("gui.panel.tools.free.tip").getString(),
-                isFree, b -> {
-                    if (isFree) { st.deactivateActiveTool(); toWork(mainScreen); }
-                    else {
-                        st.activateFreehandSelectTool();
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
-                    }
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        boolean isRuler = "ruler".equals(st.activeTool);
-        tRow1.child(w(MicroIconButton.icon(GuiIconResources.icon16("ruler"), Text.translatable("gui.panel.tools.ruler").getString(), Text.translatable("gui.panel.tools.ruler.tip").getString(),
-                isRuler, b -> {
-                    if (isRuler) { st.deactivateActiveTool(); toWork(mainScreen); }
-                    else {
-                        st.activateRulerTool();
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
-                    }
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        String[] tRow1Ids = { "box", "magic", "free", "ruler" };
-        for (int i = 0; i < tRow1.children().size() && i < tRow1Ids.length; i++) tRow1.children().get(i).id("quick.tool." + tRow1Ids[i]);
-        content.child(tRow1);
-
-        // Row 2: 공간 변형 & 기즈모 빌더 계열 (Extrude, Rotate, Move, Stack)
-        FlowLayout tRow2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
-        tRow2.gap(2);
-        tRow2.padding(Insets.of(1, 0, 1, 0));
-        boolean isExtrude = "extrude".equals(st.builderTool);
-        tRow2.child(w(MicroIconButton.icon(GuiIconResources.icon16("extrude"), Text.translatable("gui.panel.tools.ext").getString(), Text.translatable("gui.panel.tools.ext.tip").getString(),
-                isExtrude, b -> {
-                    st.builderTool = isExtrude ? "" : "extrude";
-                    if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
-                    st.showToast(Text.translatable("gui.toast.builder_tool", "Extrude", Text.translatable(isExtrude ? "gui.toast.deactivated" : "gui.toast.activated").getString()).getString(), false);
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        boolean isRotate = "rotate".equals(st.builderTool);
-        tRow2.child(w(MicroIconButton.icon(GuiIconResources.icon16("rotate"), Text.translatable("gui.panel.tools.rot").getString(), Text.translatable("gui.panel.tools.rot.tip").getString(),
-                isRotate, b -> {
-                    st.builderTool = isRotate ? "" : "rotate";
-                    if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
-                    st.showToast(Text.translatable("gui.toast.builder_tool", "Rotate", Text.translatable(isRotate ? "gui.toast.deactivated" : "gui.toast.activated").getString()).getString(), false);
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        boolean isMove = "move".equals(st.builderTool);
-        tRow2.child(w(MicroIconButton.icon(GuiIconResources.icon16("move"), Text.translatable("gui.panel.tools.move").getString(), Text.translatable("gui.panel.tools.move.tip").getString(),
-                isMove, b -> {
-                    st.builderTool = isMove ? "" : "move";
-                    if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
-                    st.showToast(Text.translatable("gui.toast.builder_tool", "Move", Text.translatable(isMove ? "gui.toast.deactivated" : "gui.toast.activated").getString()).getString(), false);
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        boolean isFlip = "flip".equals(st.builderTool);
-        tRow2.child(w(MicroIconButton.icon(GuiIconResources.icon16("flip"), Text.translatable("gui.panel.tools.flip").getString(), Text.translatable("gui.panel.tools.flip.tip").getString(),
-                isFlip, b -> {
-                    st.builderTool = isFlip ? "" : "flip";
-                    if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
-                    st.showToast(Text.translatable("gui.toast.builder_tool", "Flip", Text.translatable(isFlip ? "gui.toast.deactivated" : "gui.toast.activated").getString()).getString(), false);
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        String[] tRow2Ids = { "extrude", "rotate", "move", "flip" };
-        for (int i = 0; i < tRow2.children().size() && i < tRow2Ids.length; i++) tRow2.children().get(i).id("quick.tool." + tRow2Ids[i]);
-        content.child(tRow2);
-
-        // Row 3: 조각 & 지형 브러시 계열
-        FlowLayout tRow3 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
-        tRow3.gap(2);
-        tRow3.padding(Insets.of(1, 0, 1, 0));
-        boolean isSph = "left_brush".equals(st.activeTool) && "sphere".equals(st.brushType);
-        tRow3.child(w(MicroIconButton.icon(GuiIconResources.icon16("sphere"), Text.translatable("gui.panel.tools.sph").getString(), Text.translatable("gui.panel.tools.sph.tip").getString(),
-                isSph, b -> {
-                    if (isSph) { st.deactivateActiveTool(); toWork(mainScreen); }
-                    else {
-                        st.brushType = "sphere";
-                        BrushPanelView.armBrushPaint(st);
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT);
-                    }
-                    GhostPreviewRenderer.invalidateCache();
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        boolean isSmooth = "left_brush".equals(st.activeTool) && "smooth".equals(st.brushType);
-        tRow3.child(w(MicroIconButton.icon(GuiIconResources.icon16("smooth"), Text.translatable("gui.panel.tools.smooth").getString(), Text.translatable("gui.panel.tools.smooth.tip").getString(),
-                isSmooth, b -> {
-                    if (isSmooth) { st.deactivateActiveTool(); toWork(mainScreen); }
-                    else {
-                        st.brushType = "smooth";
-                        BrushPanelView.armBrushPaint(st);
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT);
-                    }
-                    GhostPreviewRenderer.invalidateCache();
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        boolean isNoise = "left_brush".equals(st.activeTool) && "noise".equals(st.brushType);
-        tRow3.child(w(MicroIconButton.icon(GuiIconResources.icon16("noise"), Text.translatable("gui.panel.tools.noise").getString(), Text.translatable("gui.panel.tools.noise.tip").getString(),
-                isNoise, b -> {
-                    if (isNoise) { st.deactivateActiveTool(); toWork(mainScreen); }
-                    else {
-                        st.brushType = "noise";
-                        BrushPanelView.armBrushPaint(st);
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT);
-                    }
-                    GhostPreviewRenderer.invalidateCache();
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        boolean isTerra = "left_brush".equals(st.activeTool) && ("erosion".equals(st.brushType) || "flatten".equals(st.brushType));
-        tRow3.child(w(MicroIconButton.icon(GuiIconResources.icon16("world"), Text.translatable("gui.panel.tools.terra").getString(), Text.translatable("gui.panel.tools.terra.tip").getString(),
-                isTerra, b -> {
-                    if (isTerra) { st.deactivateActiveTool(); toWork(mainScreen); }
-                    else {
-                        st.brushType = "erosion";
-                        BrushPanelView.armBrushPaint(st);
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.TERRAIN);
-                    }
-                    GhostPreviewRenderer.invalidateCache();
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        // ids for the harness (the buttons carry only a tooltip)
-        String[] brushIds = { "sphere", "smooth", "noise", "terra" };
-        for (int i = 0; i < tRow3.children().size() && i < brushIds.length; i++) tRow3.children().get(i).id("quick.brush." + brushIds[i]);
-        content.child(tRow3);
-
-        // Row 4: what you put down - a shape, a feature, a structure, text (each picks its kind in its options)
-        FlowLayout tRow4 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
-        tRow4.gap(2);
-        tRow4.padding(Insets.of(1, 0, 1, 0));
-        boolean isShape = "shape".equals(st.activeTool);
-        tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon16("shape"), Text.translatable("gui.panel.tools.shape").getString(), Text.translatable("gui.panel.tools.shape.tip").getString(),
-                isShape, b -> {
-                    if (isShape) { st.deactivateShapeTool(); toWork(mainScreen); }
-                    else {
-                        st.deactivateActiveTool();
-                        ShapePanelView.armShapeTool();
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP);
-                    }
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        boolean isTree = FeatureToolView.isActive(st);
-        tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon16("tree"), Text.translatable("gui.panel.tools.tree").getString(), Text.translatable("gui.panel.tools.tree.tip").getString(),
-                isTree, b -> {
-                    if (isTree) { st.deactivateActiveTool(); toWork(mainScreen); }
-                    else {
-                        FeatureToolView.arm();
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.GENERATE);
-                    }
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        boolean isStructure = StructureToolView.isActive(st);
-        tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon16("package"), Text.translatable("gui.panel.tools.structure").getString(), Text.translatable("gui.panel.tools.structure.tip").getString(),
-                isStructure, b -> {
-                    if (isStructure) { st.deactivateActiveTool(); toWork(mainScreen); }
-                    else {
-                        StructureToolView.arm();
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.GENERATE);
-                    }
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        boolean isText = "text_place".equals(st.activeTool);
-        tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon16("tag"), Text.translatable("gui.panel.tools.text").getString(), Text.translatable("gui.panel.tools.text.tip").getString(),
-                isText, b -> {
-                    if (isText) { st.deactivateActiveTool(); toWork(mainScreen); }
-                    else {
-                        st.deactivateActiveTool();
-                        st.activateTextPlaceTool();
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP);
-                    }
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        String[] tRow4Ids = { "shape", "feature", "structure", "text" };
-        for (int i = 0; i < tRow4.children().size() && i < tRow4Ids.length; i++) tRow4.children().get(i).id("quick.tool." + tRow4Ids[i]);
-        content.child(tRow4);
-
-        // Row 5: 3D 선/곡선/복제 계열 (Line, Catenary, Path, Stack)
-        FlowLayout tRow5 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
-        tRow5.gap(2);
-        tRow5.padding(Insets.of(1, 0, 1, 0));
-        boolean isLine = "line".equals(st.activeTool);
-        tRow5.child(w(MicroIconButton.icon(GuiIconResources.icon16("line"), Text.translatable("gui.panel.tools.line").getString(), Text.translatable("gui.panel.tools.line.tip").getString(),
-                isLine, b -> {
-                    if (isLine) { st.deactivateActiveTool(); toWork(mainScreen); }
-                    else {
-                        st.activateLineTool();
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE);
-                    }
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        boolean isCatenary = "catenary".equals(st.activeTool);
-        tRow5.child(w(MicroIconButton.icon(GuiIconResources.icon16("catenary"), Text.translatable("gui.panel.tools.cat").getString(), Text.translatable("gui.panel.tools.cat.tip").getString(),
-                isCatenary, b -> {
-                    if (isCatenary) { st.deactivateActiveTool(); toWork(mainScreen); }
-                    else {
-                        st.activateCatenaryTool();
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE);
-                    }
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        boolean isPath = "path".equals(st.activeTool);
-        tRow5.child(w(MicroIconButton.icon(GuiIconResources.icon16("path"), Text.translatable("gui.panel.tools.path").getString(), Text.translatable("gui.panel.tools.path.tip").getString(),
-                isPath, b -> {
-                    if (isPath) { st.deactivateActiveTool(); toWork(mainScreen); }
-                    else {
-                        st.activatePathTool();
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP);
-                    }
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        boolean isStack = "stack".equals(st.builderTool);
-        tRow5.child(w(MicroIconButton.icon(GuiIconResources.icon16("stack"), Text.translatable("gui.panel.tools.stack").getString(), Text.translatable("gui.panel.tools.stack.tip").getString(),
-                isStack, b -> {
-                    st.builderTool = isStack ? "" : "stack";
-                    if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
-                    st.showToast(Text.translatable("gui.toast.builder_tool", "Stack", Text.translatable(isStack ? "gui.toast.deactivated" : "gui.toast.activated").getString()).getString(), false);
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        content.child(tRow5);
-
-        // Row 6: painting the world itself - a biome, the clentaminator's spray
-        FlowLayout tRow6 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
-        tRow6.gap(2);
-        tRow6.padding(Insets.of(1, 0, 1, 0));
-        boolean isBiome = "biome_paint".equals(st.activeTool);
-        tRow6.child(w(MicroIconButton.icon(GuiIconResources.icon16("world"), Text.translatable("gui.panel.tools.biome").getString(), Text.translatable("gui.panel.tools.biome.tip").getString(),
-                isBiome, b -> {
-                    if (isBiome) { st.deactivateActiveTool(); toWork(mainScreen); }
-                    else {
-                        st.deactivateActiveTool();
-                        st.activateBiomeTool(st.biomeToolId, false);
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.BIOME);
-                    }
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        boolean isClent = "clentaminator".equals(st.activeTool);
-        tRow6.child(w(MicroIconButton.icon(GuiIconResources.icon16("magic"), Text.translatable("gui.panel.tools.clent").getString(), Text.translatable("gui.panel.tools.clent.tip").getString(),
-                isClent, b -> {
-                    if (isClent) { st.deactivateActiveTool(); toWork(mainScreen); }
-                    else {
-                        st.deactivateActiveTool();
-                        st.activateClentaminator(null);
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.CLENT);
-                    }
-                    if (onRebuild != null) onRebuild.run();
-                })));
-        String[] tRow6Ids = { "biome", "clent" };
-        for (int i = 0; i < tRow6.children().size() && i < tRow6Ids.length; i++) tRow6.children().get(i).id("quick.tool." + tRow6Ids[i]);
-        content.child(tRow6);
+    /** What arming a tool needs: the state and the screen (null in a test). */
+    record Ctx(EditorState st, BuildPaliOwoMainScreen screen) {
+        void menu(LeftToolMenu m) {
+            if (screen != null) screen.selectLeftToolMenu(m);
+        }
     }
 
-    /** A tool turned off here: the quick tools go back to the selection work. */
+    /** How far the tool row was scrolled, kept across the dock's rebuilds (it is built again on every pick). */
+    private static double rowOffset;
+    /** The tool that was on when the row was last built: a newly armed one is scrolled into view, once. */
+    private static String lastShown;
+
+    private static Tool selectTool(String id, String icon, String key, String active, Consumer<EditorState> activate) {
+        return new Tool("quick.tool." + id, icon, key, st -> active.equals(st.activeTool),
+            c -> { activate.accept(c.st()); c.menu(LeftToolMenu.SELECTION); }, c -> c.st().deactivateActiveTool());
+    }
+
+    private static Tool builder(String id, String icon, String key, String name) {
+        return new Tool("quick.tool." + id, icon, key, st -> id.equals(st.builderTool),
+            c -> { c.st().builderTool = id; c.menu(LeftToolMenu.SELECTION); toast(c.st(), name, true); },
+            c -> { c.st().builderTool = ""; toast(c.st(), name, false); });
+    }
+
+    private static Tool simple(String id, String icon, String key, Predicate<EditorState> on, Consumer<EditorState> activate, LeftToolMenu menu) {
+        return new Tool("quick.tool." + id, icon, key, on,
+            c -> { c.st().deactivateActiveTool(); activate.accept(c.st()); c.menu(menu); }, c -> c.st().deactivateActiveTool());
+    }
+
+    private static void toast(EditorState st, String name, boolean on) {
+        st.showToast(Text.translatable("gui.toast.builder_tool", name,
+            Text.translatable(on ? "gui.toast.activated" : "gui.toast.deactivated").getString()).getString(), false);
+    }
+
+    /**
+     * The groups, in the row's order. A brush or a shape is a tool of its own (no kind to pick in the options after it);
+     * the brushes come in the picker's groups, each button showing the brush's item. What a tool places - a material, a
+     * feature, a structure - is picked in its options, from lists too long for a row. A role two tools shared has one
+     * button: the catenary and the path tools stand for the catenary and spline brushes, the sweep brush joins them.
+     */
+    /** Brushes whose role a tool in the row has already (they stay in the commands and the palette). */
+    private static final java.util.Set<String> BRUSHES_LEFT_OUT = java.util.Set.of("catenary", "surfacespline", "sweep");
+
+    static final List<Group> GROUPS = buildGroups();
+
+    private static List<Group> buildGroups() {
+        List<Group> out = new java.util.ArrayList<>();
+        out.add(new Group("select", "selection", "gui.tools.group.select", List.of(
+            selectTool("box", "selection", "gui.panel.tools.box", "box_select", EditorState::activateBoxSelectTool),
+            selectTool("magic", "magic", "gui.panel.tools.magic", "magic_select", EditorState::activateMagicSelectTool),
+            new Tool("quick.tool.free", "lasso", "gui.panel.tools.free",
+                st -> "freehand_select".equals(st.activeTool) || "lasso_select".equals(st.activeTool),
+                c -> { c.st().activateFreehandSelectTool(); c.menu(LeftToolMenu.SELECTION); }, c -> c.st().deactivateActiveTool()),
+            selectTool("ruler", "ruler", "gui.panel.tools.ruler", "ruler", EditorState::activateRulerTool))));
+        out.add(new Group("transform", "move", "gui.tools.group.transform", List.of(
+            builder("move", "move", "gui.panel.tools.move", "Move"),
+            builder("rotate", "rotate", "gui.panel.tools.rot", "Rotate"),
+            builder("flip", "flip", "gui.panel.tools.flip", "Flip"),
+            builder("stack", "stack", "gui.panel.tools.stack", "Stack"),
+            builder("extrude", "extrude", "gui.panel.tools.ext", "Extrude"))));
+        for (String[][] g : BrushPanelView.BRUSH_GROUPS) {
+            List<Tool> brushes = new java.util.ArrayList<>();
+            for (int i = 1; i < g.length; i++) if (!BRUSHES_LEFT_OUT.contains(g[i][0])) brushes.add(brush(g[i][0], g[i][1]));
+            if (!brushes.isEmpty()) out.add(new Group("brush_" + g[0][0], "item:" + g[1][1], "gui.picker.brush.group." + g[0][0], brushes));
+        }
+        out.add(new Group("line", "line", "gui.tools.group.line", List.of(
+            new Tool("quick.tool.line", "line", "gui.panel.tools.line", st -> "line".equals(st.activeTool),
+                c -> { c.st().activateLineTool(); c.menu(LeftToolMenu.EDIT_CORE); }, c -> c.st().deactivateActiveTool()),
+            new Tool("quick.tool.catenary", "catenary", "gui.panel.tools.cat", st -> "catenary".equals(st.activeTool),
+                c -> { c.st().activateCatenaryTool(); c.menu(LeftToolMenu.EDIT_CORE); }, c -> c.st().deactivateActiveTool()),
+            new Tool("quick.tool.path", "path", "gui.panel.tools.path", st -> "path".equals(st.activeTool),
+                c -> { c.st().activatePathTool(); c.menu(LeftToolMenu.SHAPE_STAMP); }, c -> c.st().deactivateActiveTool()),
+            brush("sweep", "string"))));
+        List<Tool> shapes = new java.util.ArrayList<>();
+        for (String t : ShapePanelView.SHAPE_TYPES) shapes.add(shape(t));
+        out.add(new Group("shape", "shape", "gui.tools.group.shape", shapes));
+        out.add(new Group("place", "tree", "gui.tools.group.place", List.of(
+            new Tool("quick.tool.feature", "tree", "gui.panel.tools.tree", FeatureToolView::isActive,
+                c -> { FeatureToolView.arm(); c.menu(LeftToolMenu.GENERATE); }, c -> c.st().deactivateActiveTool()),
+            new Tool("quick.tool.structure", "package", "gui.panel.tools.structure", StructureToolView::isActive,
+                c -> { StructureToolView.arm(); c.menu(LeftToolMenu.GENERATE); }, c -> c.st().deactivateActiveTool()),
+            simple("text", "tag", "gui.panel.tools.text", st -> "text_place".equals(st.activeTool),
+                EditorState::activateTextPlaceTool, LeftToolMenu.SHAPE_STAMP))));
+        out.add(new Group("world", "world", "gui.tools.group.world", List.of(
+            simple("biome", "world", "gui.panel.tools.biome", st -> "biome_paint".equals(st.activeTool),
+                st -> st.activateBiomeTool(st.biomeToolId, false), LeftToolMenu.BIOME),
+            simple("clent", "magic", "gui.panel.tools.clent", st -> "clentaminator".equals(st.activeTool),
+                st -> st.activateClentaminator(null), LeftToolMenu.CLENT))));
+        return List.copyOf(out);
+    }
+
+    /** One brush as a tool: on when the brush in hand is this one. */
+    private static Tool brush(String type, String item) {
+        return new Tool("quick.brush." + type, "item:" + item, "gui.panel.brush.mode." + type,
+            st -> "left_brush".equals(st.activeTool) && type.equals(st.brushType),
+            c -> {
+                BrushPanelView.pickBrush(type, null);
+                c.menu(LeftToolMenu.BRUSH_SCULPT);
+            },
+            c -> { c.st().deactivateActiveTool(); GhostPreviewRenderer.invalidateCache(); });
+    }
+
+    /** The icon for a shape: its own where the GUI has one, else the general shape icon. */
+    private static String shapeIcon(String type) {
+        return switch (type) {
+            case "sphere" -> "sphere";
+            case "cylinder" -> "cylinder";
+            case "cuboid" -> "cube";
+            default -> "shape";
+        };
+    }
+
+    /** One shape as a tool: the shape stamp with that shape, hollow or not as it was. */
+    private static Tool shape(String type) {
+        return new Tool("quick.shape." + type, shapeIcon(type), "gui.panel.shape." + type,
+            st -> "shape".equals(st.activeTool) && type.equals(ShapePanelView.bareShape(st.shapePreviewType)),
+            c -> {
+                c.st().deactivateActiveTool();
+                boolean hollow = c.st().shapePreviewType != null && c.st().shapePreviewType.startsWith("h")
+                    && !c.st().shapePreviewType.equals("hollow");
+                c.st().shapePreviewType = hollow ? "h" + type : type;
+                ShapePanelView.armShapeTool();
+                c.menu(LeftToolMenu.SHAPE_STAMP);
+            },
+            c -> c.st().deactivateShapeTool());
+    }
+
+    /** The counts the harness checks the dock against. */
+    public static int groupCount() {
+        return GROUPS.size();
+    }
+
+    public static int toolCount() {
+        int n = 0;
+        for (Group g : GROUPS) n += g.tools().size();
+        return n;
+    }
+
+    /** The tool that is on, or null. */
+    static Tool activeTool(EditorState st) {
+        for (Group g : GROUPS) for (Tool t : g.tools()) if (t.on().test(st)) return t;
+        return null;
+    }
+
+    /**
+     * The tool picking: a row of the six groups, and under it every tool in one row scrolled sideways, a line between
+     * the groups. A group pressed brings its tools to the row's start; the arrows page the row; the wheel stays with the
+     * dock (a sideways row inside a scrolling dock would take the wheel from it).
+     */
+    public static void toolPicker(FlowLayout content, BuildPaliOwoMainScreen screen, Runnable onRebuild, EditorState st) {
+        FlowLayout tools = Containers.horizontalFlow(Sizing.content(), Sizing.fixed(28));
+        tools.gap(2);
+        tools.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+        ToolRow row = new ToolRow(tools);
+        Tool on = activeTool(st);
+        Map<String, io.wispforest.owo.ui.core.Component> firstOf = new HashMap<>();
+        io.wispforest.owo.ui.core.Component onButton = null;
+        for (int gi = 0; gi < GROUPS.size(); gi++) {
+            Group g = GROUPS.get(gi);
+            if (gi > 0) {
+                FlowLayout line = Containers.horizontalFlow(Sizing.fixed(1), Sizing.fixed(18));
+                line.surface(io.wispforest.owo.ui.core.Surface.flat(0xFF3A3A44));
+                line.margins(Insets.horizontal(2));
+                tools.child(line);
+            }
+            for (Tool t : g.tools()) {
+                boolean isOn = t == on;
+                ButtonComponent b = iconButton(t.icon(), tip(t.key()), isOn, btn -> {
+                    rowOffset = row.offset();
+                    Ctx c = new Ctx(st, screen);
+                    if (isOn) {
+                        t.off().accept(c);
+                        toWork(screen);
+                    } else {
+                        turnOffAll(c);
+                        t.arm().accept(c);
+                    }
+                    if (onRebuild != null) onRebuild.run();
+                });
+                size(b, Sizing.fixed(22), Sizing.fixed(22));
+                tools.child(w(b).id(t.id()));
+                firstOf.putIfAbsent(g.id(), w(b));
+                if (isOn) onButton = w(b);
+            }
+        }
+
+        FlowLayout groups = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        groups.gap(2);
+        groups.padding(Insets.of(2, 2, 1, 0));
+        Group onGroup = null;
+        for (Group g : GROUPS) for (Tool t : g.tools()) if (t == on) onGroup = g;
+        for (Group g : GROUPS) {
+            ButtonComponent b = iconButton(g.icon(), Text.translatable(g.key()).getString(), g == onGroup, btn -> {
+                    row.bring(firstOf.get(g.id()));
+                    rowOffset = row.offset();
+                });
+            size(b, Sizing.fixed(20), Sizing.fixed(20));   // six in a row in the narrowest dock
+            groups.child(w(b).id("tools.group." + g.id()));
+        }
+        content.child(groups);
+
+        FlowLayout line = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        line.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+        line.child(pageButton("‹", row, -1));
+        line.child(row);
+        line.child(pageButton("›", row, 1));
+        content.child(line);
+
+        // where the row was; a tool just armed (by a key, the palette, a button) is brought into view
+        String onId = on == null ? null : on.id();
+        io.wispforest.owo.ui.core.Component bringOn = onId != null && !onId.equals(lastShown) ? onButton : null;
+        if (onId == null) lastShown = null;
+        row.restore(rowOffset, bringOn, onId);
+    }
+
+    /** A row button: an icon of the GUI's own ("rotate") or an item's ("item:gravel"), no label (the tooltip has it). */
+    private static ButtonComponent iconButton(String icon, String tip, boolean on, Consumer<ButtonComponent> press) {
+        return icon.startsWith("item:")
+            ? MicroIconButton.item(new net.minecraft.item.ItemStack(net.minecraft.registry.Registries.ITEM.get(
+                Identifier.ofVanilla(icon.substring(5)))), "", tip, on, press)
+            : MicroIconButton.icon(GuiIconResources.icon16(icon), "", tip, on, press);
+    }
+
+    /** "Name - what it does", the second part only when the lang files have it. */
+    private static String tip(String key) {
+        String name = Text.translatable(key).getString();
+        return net.minecraft.client.resource.language.I18n.hasTranslation(key + ".tip")
+            ? name + " - " + Text.translatable(key + ".tip").getString() : name;
+    }
+
+    private static io.wispforest.owo.ui.core.Component pageButton(String arrow, ToolRow row, int dir) {
+        var b = io.wispforest.owo.ui.component.Components.button(Text.literal(arrow), btn -> {
+            row.page(dir);
+            rowOffset = row.offset();
+        });
+        size(b, Sizing.fixed(10), Sizing.fixed(22));
+        b.renderer(ButtonComponent.Renderer.flat(0x00000000, 0xFF35353E, 0x00000000));
+        return w(b);
+    }
+
+    /** The tools in one row, scrolled sideways by the arrows and the groups only (the wheel goes on to the dock). */
+    static final class ToolRow extends io.wispforest.owo.ui.container.ScrollContainer<FlowLayout> {
+        ToolRow(FlowLayout tools) {
+            super(ScrollDirection.HORIZONTAL, Sizing.expand(), Sizing.fixed(30), tools);
+            scrollbarThiccness(2);
+        }
+
+        @Override
+        public boolean onMouseScroll(double mouseX, double mouseY, double amount) {
+            return false;
+        }
+
+        /** Only the buttons wholly in view are drawn: one cut by the row's edge looked like a different, broken icon. */
+        @Override
+        protected void drawChildren(io.wispforest.owo.ui.core.OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks,
+                                    float delta, List<? extends io.wispforest.owo.ui.core.Component> children) {
+            int from = Integer.MAX_VALUE, to = Integer.MIN_VALUE;
+            for (var c : child.children()) {
+                if (c.id() == null) continue;   // the lines between the groups
+                if (c.x() >= x && c.x() + c.width() <= x + width) {
+                    from = Math.min(from, c.x());
+                    to = Math.max(to, c.x() + c.width());
+                }
+            }
+            if (from > to) {
+                super.drawChildren(context, mouseX, mouseY, partialTicks, delta, children);
+                return;
+            }
+            context.enableScissor(from, y, to, y + height);
+            super.drawChildren(context, mouseX, mouseY, partialTicks, delta, children);
+            context.disableScissor();
+        }
+
+        double offset() {
+            return scrollOffset;
+        }
+
+        /** About a row's worth of tools: what the row shows, less one button. */
+        void page(int dir) {
+            scrollOffset = net.minecraft.util.math.MathHelper.clamp(scrollOffset + dir * Math.max(24, width - 24), 0, maxScroll);
+        }
+
+        /** A group's first tool to the row's start, at once (sliding there across fifty tools took seconds at low frame rates). */
+        void bring(io.wispforest.owo.ui.core.Component c) {
+            if (c == null) return;
+            scrollTo(c);
+            currentScrollPosition = scrollOffset;
+        }
+
+        private double pendingOffset = -1;
+        private io.wispforest.owo.ui.core.Component pendingBring;
+        private String pendingId;
+
+        /** At the first draw (positions are laid out then): the offset kept, or the tool just armed brought into view. */
+        void restore(double offset, io.wispforest.owo.ui.core.Component bringIn, String id) {
+            pendingOffset = offset;
+            pendingBring = bringIn;
+            pendingId = id;
+        }
+
+        @Override
+        public void draw(io.wispforest.owo.ui.core.OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+            if (pendingOffset >= 0) {
+                scrollOffset = net.minecraft.util.math.MathHelper.clamp(pendingOffset, 0, maxScroll);
+                currentScrollPosition = scrollOffset;
+                pendingOffset = -1;
+                var c = pendingBring;
+                pendingBring = null;
+                if (c != null) {
+                    // where it sits with the offset applied: in view, or brought to the row's start
+                    double at = c.x() - child.x();
+                    if (at < scrollOffset || at + c.width() > scrollOffset + width) {
+                        scrollOffset = net.minecraft.util.math.MathHelper.clamp(at, 0, maxScroll);
+                        currentScrollPosition = scrollOffset;
+                    }
+                    rowOffset = scrollOffset;
+                    // shown only once it is drawn: the dock is often built twice in a tick, the first never drawn
+                    lastShown = pendingId;
+                }
+            }
+            super.draw(context, mouseX, mouseY, partialTicks, delta);
+        }
+    }
+
+    /**
+     * A panel asked for that the tools dock took in (the biome panel, the brush panel...): its tool goes on, so the dock
+     * shows that tool's options, unless a tool of that kind is on already.
+     */
+    public static void armForMenu(LeftToolMenu menu, BuildPaliOwoMainScreen screen) {
+        String id = switch (menu) {
+            case BIOME -> "quick.tool.biome";
+            case CLENT -> "quick.tool.clent";
+            case BRUSH_SCULPT -> "quick.brush." + (EditorState.get().brushType == null || EditorState.get().brushType.isBlank()
+                ? "sphere" : EditorState.get().brushType);
+            case TERRAIN -> "quick.brush.erosion";
+            case SHAPE_STAMP -> "quick.shape." + ShapePanelView.bareShape(EditorState.get().shapePreviewType);
+            case GENERATE -> "quick.tool.feature";
+            case SELECTION -> "quick.tool.box";
+            default -> null;
+        };
+        if (id == null) return;
+        EditorState st = EditorState.get();
+        for (Group g : GROUPS) for (Tool t : g.tools()) {
+            if (!t.id().equals(id)) continue;
+            Tool on = activeTool(st);
+            if (on != null && g.tools().contains(on)) return;
+            Ctx c = new Ctx(st, screen);
+            turnOffAll(c);
+            t.arm().accept(c);
+        }
+    }
+
+    /** Whatever tool is on, off: a builder tool and an active tool can both be set. */
+    private static void turnOffAll(Ctx c) {
+        if (c.st().builderTool != null && !c.st().builderTool.isBlank()) c.st().builderTool = "";
+        if (c.st().activeTool != null && !c.st().activeTool.isBlank()) c.st().deactivateActiveTool();
+    }
+
+    /**
+     * The 8 actions on the selection and the clipboard, as small icon buttons of {@code px} (the header bar shows them):
+     * undo, redo, cut, copy, paste, fill with the material, empty, deselect.
+     */
+    public static void actions(FlowLayout row, int px) {
+        action(row, px, "undo", "undo", b -> ClipboardCommandHelper.sendUndoCommand());
+        action(row, px, "redo", "redo", b -> ClipboardCommandHelper.sendRedoCommand());
+        action(row, px, "cut", "cut", b -> {
+            CommandContextHelper.sendCommand("clip cut");
+            EditorState.get().showToast(Text.translatable("gui.toast.clip_cut").getString(), false);
+        });
+        action(row, px, "copy", "copy", b -> ClipboardCommandHelper.sendCopyCommandWithTracking());
+        action(row, px, "paste", "paste", b -> ClipboardCommandHelper.sendPasteCommand());
+        action(row, px, "fill", "fill", b -> {
+            var state = WorldEditorPanelState.get();
+            EditCommandHelper.sendSetCommand(state != null ? state.buildPatternExpr() : "stone");
+        });
+        action(row, px, "air", "air", b -> EditCommandHelper.sendSetCommand("air"));
+        action(row, px, "deselect", "clear", b -> SelectionCommandHelper.sendClearSelectionCommand());
+    }
+
+    private static void action(FlowLayout row, int px, String icon, String key, Consumer<ButtonComponent> press) {
+        String tip = Text.translatable("gui.panel.actions." + key).getString() + " - " + Text.translatable("gui.panel.actions." + key + ".tip").getString();
+        Identifier id = GuiIconResources.icon16(icon);
+        row.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIImageButtonFactory.create(id, px, tip, press).id("action." + key));
+    }
+
+    /** A tool turned off: the dock goes back to its hint. */
     private static void toWork(BuildPaliOwoMainScreen mainScreen) {
-        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE);
+        if (mainScreen != null) mainScreen.selectLeftToolMenu(LeftToolMenu.EDIT_CORE);
     }
 }

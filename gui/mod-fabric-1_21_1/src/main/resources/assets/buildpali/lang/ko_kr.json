@@ -2375,7 +2375,7 @@
   "gui.toast.bridge.connecting": "브리지를 %s에 연결하는 중",
   "gui.toast.bridge.disconnected": "브리지 연결을 끊었습니다",
   "gui.tools.title": "🛠 도구",
-  "gui.tools.no_tool_hint": "고른 도구가 없습니다. Ctrl+P로 작업을 찾으세요.",
+  "gui.tools.no_tool_hint": "왼쪽에서 도구 묶음을 고르거나 Ctrl+P로 작업을 찾으세요.",
   "gui.palette.kind.operation": "작업",
   "gui.palette.kind.selection": "선택",
   "gui.palette.kind.tool": "도구",
@@ -2392,5 +2392,11 @@
   "gui.palette.no_match": "일치하는 항목 없음",
   "gui.palette.run_as_command": "/bp 명령으로 실행",
   "gui.palette.completions": "자동완성",
-  "gui.palette.no_completions": "여기서 쓸 수 있는 자동완성 없음"
+  "gui.palette.no_completions": "여기서 쓸 수 있는 자동완성 없음",
+  "gui.tools.group.select": "선택",
+  "gui.tools.group.transform": "이동 · 변형",
+  "gui.tools.group.place": "놓기: 도형 · 지형지물 · 구조물 · 글자",
+  "gui.tools.group.line": "선 · 경로",
+  "gui.tools.group.world": "바이옴 · 분사",
+  "gui.tools.group.shape": "도형"
 }

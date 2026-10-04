@@ -87,6 +87,9 @@ public class DockNavigationCoordinator {
         if (absorbed != null) {
             this.leftToolMenu = absorbed;
             panelType = null;
+            // a tool's panel (biome, brush, shape...) puts that tool on, so the dock shows its options
+            if (!editor && section == null)
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.armForMenu(absorbed, screen);
         }
         this.activeDockContext = DockContext.LEFT_TOOL;
         this.activeLeftPanelType = panelType;

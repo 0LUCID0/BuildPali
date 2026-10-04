@@ -20,77 +20,60 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
 
 public class LeftToolPanelView {
 
-    /** 왼쪽 도구 도크: '도구 종류 선택 -> 그 도구의 세부 옵션'. (AXIOM 모델) */
+    /**
+     * The tools dock: down its left edge the six tool groups; beside them the tools of the group picked and the options of
+     * the tool that is on - nothing else. With no tool on, a line saying the work on the selection is in the command
+     * palette.
+     */
     public static void buildLeftToolView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         BuildPaliOwoMainScreen.LeftToolMenu menu = mainScreen != null ? mainScreen.getLeftToolMenu() : BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE;
         EditorState st = EditorState.get();
 
-        // ══════════════════════════════════════════════════════
-        // [1] GLOBAL ACTIONS & VIEWPORT TOOLS (글로벌 액션 & 도구 팔레트)
-        // ══════════════════════════════════════════════════════
-        LeftToolGlobalActionsView.buildGlobalActions(content, mainScreen, onRebuild, st);
-
-        // ══════════════════════════════════════════════════════
-        // [2] CONTEXTUAL INSPECTOR (상황별 동적 옵션)
-        // ══════════════════════════════════════════════════════
+        // the 8 actions on the selection and the clipboard, then the tool picking, then the options of the tool on
+        FlowLayout col = content;
+        FlowLayout actions = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        actions.gap(3);
+        actions.padding(Insets.of(2, 2, 1, 0));
+        LeftToolGlobalActionsView.actions(actions, 14);
+        col.child(actions);
+        LeftToolGlobalActionsView.toolPicker(col, mainScreen, onRebuild, st);
         boolean hasActiveTool = (st.activeTool != null && !st.activeTool.isBlank())
                 || (st.builderTool != null && !st.builderTool.isBlank());
-
-        if (!hasActiveTool && showsWork(menu)) {
-            // no tool on: a line saying where the work on the selection is - the command palette, each section of it
-            // in its own small window
+        if (!hasActiveTool) {
             FlowLayout hint = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-            hint.padding(Insets.of(12, 6, 12, 6));
-            hint.child(w(Components.label(Text.translatable("gui.tools.no_tool_hint"))));
-            content.child(hint);
+            hint.padding(Insets.of(8, 4, 4, 4));
+            var label = Components.label(Text.translatable("gui.tools.no_tool_hint"));
+            label.horizontalSizing(Sizing.fill(100));
+            hint.child(w(label));
+            col.child(hint);
+            return;
+        }
+        col.child(activeToolBadge(menu));
+        col.child(sectionHeader(Text.translatable("gui.panel.tool_options_header").getString()));
+        if ("line".equals(st.activeTool)) {
+            LinePanelView.buildLineView(col, mainScreen, onRebuild);
+        } else if ("catenary".equals(st.activeTool)) {
+            LinePanelView.buildCatenaryView(col, mainScreen, onRebuild);
+        } else if ("path".equals(st.activeTool)) {
+            BrushPanelView.pathSection(col, onRebuild);
+        } else if (FeatureToolView.isActive(st)) {
+            FeatureToolView.buildOptions(col, onRebuild);
+        } else if (StructureToolView.isActive(st)) {
+            StructureToolView.buildOptions(col, onRebuild);
+        } else if ("text_place".equals(st.activeTool)) {
+            TextToolPanelView.buildTextSection(col, onRebuild);
+        } else if ("biome_paint".equals(st.activeTool)) {
+            BiomePanelView.buildBiomeOptions(col, onRebuild);
+        } else if ("clentaminator".equals(st.activeTool)) {
+            BiomePanelView.buildClentOptions(col, onRebuild);
+        } else if ("left_brush".equals(st.activeTool)) {
+            // the brush's own values: the brush itself is a button in the row above
+            BrushPanelView.buildBrushOptions(col, onRebuild);
+        } else if ("shape".equals(st.activeTool)) {
+            ShapePanelView.buildShapeOptions(col, onRebuild);
         } else {
-            content.child(activeToolBadge(menu));
-            content.child(sectionHeader(Text.translatable("gui.panel.tool_options_header").getString()));
-            if ("line".equals(st.activeTool)) {
-                LinePanelView.buildLineView(content, mainScreen, onRebuild);
-            } else if ("catenary".equals(st.activeTool)) {
-                LinePanelView.buildCatenaryView(content, mainScreen, onRebuild);
-            } else if ("path".equals(st.activeTool)) {
-                BrushPanelView.pathSection(content, onRebuild);
-            } else if (FeatureToolView.isActive(st)) {
-                FeatureToolView.buildOptions(content, onRebuild);
-            } else if (StructureToolView.isActive(st)) {
-                StructureToolView.buildOptions(content, onRebuild);
-            } else if ("text_place".equals(st.activeTool)) {
-                TextToolPanelView.buildTextSection(content, onRebuild);
-            } else if ("biome_paint".equals(st.activeTool)) {
-                BiomePanelView.buildBiomeOptions(content, onRebuild);
-            } else if ("clentaminator".equals(st.activeTool)) {
-                BiomePanelView.buildClentOptions(content, onRebuild);
-            } else if ("left_brush".equals(st.activeTool)) {
-                // a brush picked here: only that brush's options (the brush list is the studio's)
-                BrushPanelView.brushChoiceRow(content, onRebuild);
-                BrushPanelView.buildBrushOptions(content, onRebuild);
-            } else if ("shape".equals(st.activeTool)) {
-                ShapePanelView.buildShapeOptions(content, onRebuild);
-            } else if (SelectionPanelView.isSelectionTool(st.activeTool) || (st.builderTool != null && !st.builderTool.isBlank())) {
-                SelectionPanelView.buildSelectionToolOptions(content, onRebuild);
-            } else {
-                switch (menu) {
-                    case BRUSH_SCULPT -> {
-                        BrushPanelView.brushChoiceRow(content, onRebuild);
-                        BrushPanelView.buildBrushOptions(content, onRebuild);
-                    }
-                    case SHAPE_STAMP -> ShapePanelView.buildShapeOptions(content, onRebuild);
-                    case MATERIAL_PAINT -> SelectionPanelView.buildPatternView(content, mainScreen, onRebuild);
-                    case GENERATE -> FeatureToolView.buildOptions(content, onRebuild);
-                    case BIOME -> BiomePanelView.buildBiomeOptions(content, onRebuild);
-                    case CLENT -> BiomePanelView.buildClentOptions(content, onRebuild);
-                    case SELECTION -> SelectionPanelView.buildSelectionToolOptions(content, onRebuild);
-                    case MASK -> SelectionPanelView.buildMaskView(content, mainScreen, onRebuild);
-                    case TERRAIN -> {
-                        BrushPanelView.brushChoiceRow(content, onRebuild);
-                        BrushPanelView.buildBrushOptions(content, onRebuild);
-                    }
-                    case EDIT_CORE -> OperationsPanelView.buildOperationsView(content, mainScreen, onRebuild);
-                    default -> OperationsPanelView.buildOperationsView(content, mainScreen, onRebuild);
-                }
-            }
+            // a selection or builder tool, or one armed some other way (a key, a command)
+            SelectionPanelView.buildSelectionToolOptions(col, onRebuild);
         }
     }
 
@@ -109,11 +92,6 @@ public class LeftToolPanelView {
         ColorFilterPanelView.buildColorFilterView(built, mainScreen, onRebuild);
         GradientPanelView.buildGradientView(built, mainScreen, onRebuild);
         ShapePanelView.buildObjectView(built, mainScreen, onRebuild);
-    }
-
-    /** With no tool on, the menus that show the selection work (the others show their tool's options, to pick and arm). */
-    private static boolean showsWork(BuildPaliOwoMainScreen.LeftToolMenu menu) {
-        return menu == BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE || menu == BuildPaliOwoMainScreen.LeftToolMenu.SELECTION;
     }
 
     private static FlowLayout activeToolBadge(BuildPaliOwoMainScreen.LeftToolMenu menu) {

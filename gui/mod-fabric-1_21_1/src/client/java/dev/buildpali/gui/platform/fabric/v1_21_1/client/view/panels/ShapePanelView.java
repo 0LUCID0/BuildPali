@@ -38,7 +38,19 @@ public class ShapePanelView {
      */
     public static void buildShapeOptions(FlowLayout content, Runnable onRebuild) {
         EditorState st = EditorState.get();
-        // the shape: nine, all shown (a list this short stays in the panel)
+        // the hollow variant: an "h" before the shape's name, on and off (the server reads hsphere and the like)
+        content.child(fullWidthBtn(Text.translatable("gui.panel.shape.hollow_toggle").getString(), b -> {
+            String t = st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType;
+            st.shapePreviewType = t.startsWith("h") ? t.substring(1) : "h" + t;
+            GhostPreviewRenderer.invalidateCache();
+            st.showToast(Text.translatable("gui.panel.shape.hollow_toast", st.shapePreviewType).getString(), false);
+        }));
+        shapeOptionsRest(content, onRebuild);
+    }
+
+    /** The nine shapes as chips, for the panels that pick the shape themselves (the tools dock has a button for each). */
+    public static void shapeChoice(FlowLayout content, Runnable onRebuild) {
+        EditorState st = EditorState.get();
         String cur = st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType;
         String bare = cur.startsWith("h") && !cur.equals("hollow") ? cur.substring(1) : cur;
         FlowLayout types = io.wispforest.owo.ui.container.Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
@@ -53,13 +65,10 @@ public class ShapePanelView {
             })));
         }
         content.child(types);
-        // 속 빈 변형: 현재 도형 앞에 "h" 를 붙였다 뗐다 한다 (서버가 hsphere 등을 해석).
-        content.child(fullWidthBtn(Text.translatable("gui.panel.shape.hollow_toggle").getString(), b -> {
-            String t = st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType;
-            st.shapePreviewType = t.startsWith("h") ? t.substring(1) : "h" + t;
-            GhostPreviewRenderer.invalidateCache();
-            st.showToast(Text.translatable("gui.panel.shape.hollow_toast", st.shapePreviewType).getString(), false);
-        }));
+    }
+
+    private static void shapeOptionsRest(FlowLayout content, Runnable onRebuild) {
+        EditorState st = EditorState.get();
         content.child(buildSliderRow(Text.translatable("gui.panel.shape.radius").getString(), 1, 50,
                 Math.max(1, st.shapePreviewRadius), v -> {
             st.shapePreviewRadius = v;
@@ -76,6 +85,12 @@ public class ShapePanelView {
                 b -> ShapeCommandHelper.sendHollowShapeCommand(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, 1)
         ));
         BrushPanelView.symmetrySection(content, onRebuild);
+    }
+
+    /** The shape without its hollow "h" ("hsphere" -> "sphere"); sphere when none is set. */
+    public static String bareShape(String type) {
+        String cur = type == null || type.isBlank() ? "sphere" : type;
+        return cur.startsWith("h") && !cur.equals("hollow") ? cur.substring(1) : cur;
     }
 
     static final String[] SHAPE_TYPES = { "sphere", "dome", "cylinder", "cone", "pyramid", "ellipsoid", "torus", "cuboid", "circle" };

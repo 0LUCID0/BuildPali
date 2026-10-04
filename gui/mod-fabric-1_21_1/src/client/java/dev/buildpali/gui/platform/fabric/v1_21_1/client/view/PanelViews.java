@@ -23,7 +23,7 @@ public class PanelViews {
             case TERRAIN, BRUSH         -> (c, m, r) -> { BrushPanelView.brushChoiceRow(c, r); BrushPanelView.buildBrushOptions(c, r); };
             case IO                     -> IoPanelView::buildIoView;
             case SELECTION              -> SelectionPanelView::buildSelectionView;
-            case SHAPE                  -> (c, m, r) -> ShapePanelView.buildShapeOptions(c, r);
+            case SHAPE                  -> (c, m, r) -> { ShapePanelView.shapeChoice(c, r); ShapePanelView.buildShapeOptions(c, r); };
             case NBT_EDITOR, PROPERTIES, BLOCK_STATE_INSPECTOR -> NbtPanelView::buildNbtView;
             case HISTORY                -> HistoryClipboardPanelView::buildHistoryView;
             case CLIPBOARD              -> HistoryClipboardPanelView::buildClipboardView;

@@ -29,7 +29,7 @@ public class BrushPanelView {
     );
 
     /** The brushes by what they do, each with the item that stands for it in the picker. */
-    private static final String[][][] BRUSH_GROUPS = {
+    static final String[][][] BRUSH_GROUPS = {
         { { "form" }, { "sphere", "stone" }, { "cyl", "stone_brick_wall" }, { "pattern", "white_glazed_terracotta" },
             { "fill", "dirt" }, { "fluid", "water_bucket" }, { "layer", "snow" }, { "recursive", "chain" }, { "script", "command_block" } },
         { { "sculpt" }, { "smooth", "smooth_stone" }, { "raise", "piston" }, { "lower", "hopper" }, { "flatten", "smooth_stone_slab" },
@@ -73,6 +73,8 @@ public class BrushPanelView {
         armBrushPaint(st);
         GhostPreviewRenderer.invalidateCache();
         if (onRebuild != null) onRebuild.run();
+        // picked from the picker (the palette, a panel): the tools dock shows the brush now on
+        else if (net.minecraft.client.MinecraftClient.getInstance().currentScreen instanceof BuildPaliOwoMainScreen scr) scr.rebuildAllDockTabs();
     }
 
     /** The brush in use as a button that opens the picker ("Sphere v"), then the last few picked as chips. */

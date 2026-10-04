@@ -30,8 +30,28 @@ public final class OwoCompat {
         return widget;
     }
 
+    /**
+     * A hover label, wrapped to under half the screen's width: one long line ran past the screen's edge, and the
+     * vanilla placement can only move a label to the cursor's other side, not shorten it. A "\n" or " - " starts a line
+     * (the name, then what it does).
+     */
     public static <T> T tooltip(T widget, Text text) {
-        w(widget).tooltip(text);
+        if (text == null) {
+            w(widget).tooltip((java.util.List<net.minecraft.client.gui.tooltip.TooltipComponent>) null);
+            return widget;
+        }
+        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        if (mc == null || mc.textRenderer == null || mc.getWindow() == null) {
+            w(widget).tooltip(text);
+            return widget;
+        }
+        int maxW = Math.max(100, Math.min(240, mc.getWindow().getScaledWidth() * 45 / 100));
+        java.util.List<net.minecraft.client.gui.tooltip.TooltipComponent> lines = new java.util.ArrayList<>();
+        for (String part : text.getString().replace(" - ", "\n").split("\n")) {
+            for (var line : mc.textRenderer.wrapLines(Text.literal(part).setStyle(text.getStyle()), maxW))
+                lines.add(net.minecraft.client.gui.tooltip.TooltipComponent.of(line));
+        }
+        w(widget).tooltip(lines);
         return widget;
     }
 }

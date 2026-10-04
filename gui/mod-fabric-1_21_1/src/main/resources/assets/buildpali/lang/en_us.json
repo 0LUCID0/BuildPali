@@ -2375,7 +2375,7 @@
   "gui.toast.bridge.connecting": "Connecting the bridge to %s",
   "gui.toast.bridge.disconnected": "Bridge disconnected",
   "gui.tools.title": "🛠 Tools",
-  "gui.tools.no_tool_hint": "No tool picked. Ctrl+P finds any operation.",
+  "gui.tools.no_tool_hint": "Pick a tool group on the left, or find any operation with Ctrl+P.",
   "gui.palette.kind.operation": "Operations",
   "gui.palette.kind.selection": "Selection",
   "gui.palette.kind.tool": "Tools",
@@ -2392,5 +2392,11 @@
   "gui.palette.no_match": "No match",
   "gui.palette.run_as_command": "Run as a /bp command",
   "gui.palette.completions": "Completions",
-  "gui.palette.no_completions": "No completions here"
+  "gui.palette.no_completions": "No completions here",
+  "gui.tools.group.select": "Select",
+  "gui.tools.group.transform": "Move and transform",
+  "gui.tools.group.place": "Place: shape, feature, structure, text",
+  "gui.tools.group.line": "Lines and paths",
+  "gui.tools.group.world": "Biome and spray",
+  "gui.tools.group.shape": "Shapes"
 }

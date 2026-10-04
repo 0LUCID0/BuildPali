@@ -550,8 +550,10 @@ final class ToolCases {
                     // activateRightPanel opens the right dock itself (also one the layout hid)
                     worldSidebarOpened = false;
                     scr.activateLeftPanel(null);
-                    scr.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.CLENT);
-                    clentPrep = "prep opened the clent options";
+                    // the clentaminator's button in the tools dock's row puts it on and shows its options
+                    var clent = UiCases.toolButton("quick.tool.clent");
+                    if (clent != null) clent.onPress();
+                    clentPrep = clent != null ? "prep opened the clent options" : "prep found no clentaminator button";
                 } else {
                     clentPrep = "prep saw " + (MC.currentScreen == null ? "no screen" : MC.currentScreen.getClass().getSimpleName());
                 }
