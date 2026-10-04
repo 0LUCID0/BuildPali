@@ -71,6 +71,9 @@ public class MainScreenMouseHandler {
         }
 
         if (splitterHandler.handleMouseDrag(mouseX, mouseY, button, screenWidth, sidebarSupplier.get())) {
+            // the viewport takes what the dock gives up (or gives what it takes): left at its old width, it pushed
+            // the right dock and its activity bar along with the drag
+            screen.updateBodyLayoutWidths();
             return true;
         }
 

@@ -264,5 +264,6 @@ public class BuildPaliActivitySidebar {
     }
 
     public FlowLayout getLeftDockContainer() { return leftDockContainer; }
+    public FlowLayout getRightActivityBar() { return rightActivityBar; }
     public FlowLayout getRightDockContainer() { return rightDockContainer; }
 }

@@ -502,6 +502,10 @@ final class UiCases {
     static int mtStep, mtTicks;
     static String mtSeen = "";
 
+    /** ui.splitter_keeps_right_bar: ticks, the left dock's width and the right bar's right edge before, what it saw. */
+    static int spTicks, spLeftWas, spBarRightWas, spScaleWas;
+    static String spSeen = "";
+
     static void add(List<Case> CASES) {
         // 마스크 패널 — "설정" 버튼이 /bp edit mask 를 채팅 글로 보내 아무 일도 없었다(경로도 없었다).
         //     그리고 plain mask 는 생성기만 따른다: 패널은 모든 편집에 걸리는 전역 마스크(gmask)여야 한다.
@@ -1819,6 +1823,61 @@ final class UiCases {
                 boolean ok = mtSeen.equals("input; typo kept true material stone; typed: material 70%gold_block,30%stone brush 70%gold_block,30%stone bar back true");
                 return (ok ? "PASS the bar became a text box; a typo stayed there and changed nothing; the typed pattern went to every tool: "
                     : "FAIL ") + mtSeen;
+            }, 0));
+
+        // 도크 폭 조절 — 왼쪽 도크의 경계를 40픽셀 끌면 왼쪽 도크가 넓어지고 뷰포트가 그만큼 줄며, 오른쪽 액티비티 바는
+        //     화면 오른쪽 끝에 그대로 있다(전에는 뷰포트 폭이 그대로라 오른쪽 도크와 바가 같이 밀려났다).
+        CASES.add(new Case("ui.splitter_keeps_right_bar", 210,
+            () -> {
+                spTicks = 0;
+                spSeen = "";
+            },
+            () -> {
+                // room for both docks: the harness window at GUI scale 2 is too narrow, and the layout hides them
+                spScaleWas = EditorState.get().editorGuiScale;
+                EditorState.get().editorGuiScale = 1;
+                MC.onResolutionChanged();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr && scr.getActivitySidebarManager() != null) {
+                    scr.getActivitySidebarManager().ensureLeftDockVisible();
+                    scr.getActivitySidebarManager().ensureRightDockVisible();
+                    scr.updateBodyLayoutWidths();
+                }
+            },
+            () -> { },
+            () -> {
+                spTicks++;
+                if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr) || scr.getActivitySidebarManager() == null) {
+                    spSeen = "no editor";
+                    return true;
+                }
+                var side = scr.getActivitySidebarManager();
+                var bar = side.getRightActivityBar();
+                int w = MC.getWindow().getScaledWidth();
+                if (spTicks == 8) {
+                    spLeftWas = side.getLeftDockWidth();
+                    spBarRightWas = bar.x() + bar.width();
+                    int sx = side.getLeftReservedWidth();
+                    scr.mouseClicked(sx, 120, 0);
+                    scr.mouseDragged(sx + 40, 120, 0, 40, 0);
+                    scr.mouseReleased(sx + 40, 120, 0);
+                }
+                if (spTicks == 16) {
+                    int barRight = bar.x() + bar.width();
+                    spSeen = "screen " + w + ", left dock " + spLeftWas + " -> " + side.getLeftDockWidth()
+                        + ", right bar's right edge " + spBarRightWas + " -> " + barRight;
+                    side.setLeftDockWidth(spLeftWas);   // as it was
+                    scr.updateBodyLayoutWidths();
+                    EditorState.get().editorGuiScale = spScaleWas;
+                    MC.onResolutionChanged();
+                    return true;
+                }
+                return false;
+            },
+            () -> {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("screen (\\d+), left dock (\\d+) -> (\\d+), right bar's right edge (\\d+) -> (\\d+)").matcher(spSeen);
+                boolean ok = m.find() && Integer.parseInt(m.group(3)) - Integer.parseInt(m.group(2)) >= 30
+                    && Math.abs(Integer.parseInt(m.group(5)) - Integer.parseInt(m.group(1))) <= 1;
+                return (ok ? "PASS the left dock widened and the right activity bar stayed at the screen's right edge: " : "FAIL ") + spSeen;
             }, 0));
 
         CASES.add(new Case("ui.modals_follow_resize", 207,
