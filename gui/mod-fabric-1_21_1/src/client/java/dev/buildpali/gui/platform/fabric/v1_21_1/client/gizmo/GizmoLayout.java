@@ -166,6 +166,9 @@ public final class GizmoLayout {
 
     private Hit hitAny(Vec3d o, Vec3d d, boolean rings, boolean arrows) {
         Hit best = null;
+        // a plate hit on its square: it wins over an arrow seen across it (each arrow starts at its face's middle, so
+        // from an angle it lies over the plate, and being nearer the eye it took every press meant for the plate)
+        Hit plate = null;
         Vec3d cam = o;
         for (int k = 0; k < 3; k++) {
             int[] uv = plane(k);
@@ -175,6 +178,7 @@ public final class GizmoLayout {
                 double[] p = planeHit(k, fc[k], o, d);
                 if (p != null && Math.abs(p[uv[0]] - fc[uv[0]]) <= s && Math.abs(p[uv[1]] - fc[uv[1]]) <= s) {
                     best = nearer(best, new Hit("face", k, sign, dist(o, p)));
+                    plate = nearer(plate, new Hit("face", k, sign, dist(o, p)));
                 } else {
                     // a plate seen (nearly) edge-on can't be hit on its square: a ray close by its middle takes it
                     double[] near = segmentRay(fc, fc, o, d);
@@ -195,7 +199,7 @@ public final class GizmoLayout {
                 if (near != null && near[0] <= ARROW_HIT * scale) best = nearer(best, new Hit("axis", k, side, near[1]));
             }
         }
-        return best;
+        return plate != null && best != null && "axis".equals(best.kind()) ? plate : best;
     }
 
     private static Hit nearer(Hit a, Hit b) {

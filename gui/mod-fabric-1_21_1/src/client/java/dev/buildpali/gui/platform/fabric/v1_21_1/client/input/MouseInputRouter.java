@@ -52,6 +52,7 @@ public final class MouseInputRouter {
     }
 
     public boolean handleMouseClick(double mouseX, double mouseY, int button, List<TabManager> tabManagers) {
+        ViewportRaycastManager.refreshNow();   // the block under the cursor now, not as of the last frame
         stateManager.lastMouseX = mouseX;
         stateManager.lastMouseY = mouseY;
 
@@ -160,6 +161,7 @@ public final class MouseInputRouter {
     }
 
     public boolean handleMouseDrag(double mouseX, double mouseY, int button, List<TabManager> tabManagers) {
+        ViewportRaycastManager.refreshNow();
         // 기즈모 grab 중이면 화면 델타를 그랩 핸들러로 (카메라 회전보다 우선)
         if (button == 0 && SelectionGrabHandler.isGrabbing()) {
             SelectionGrabHandler.onMouseMove(mouseX - stateManager.lastMouseX, mouseY - stateManager.lastMouseY);
@@ -219,9 +221,15 @@ public final class MouseInputRouter {
     }
 
     public boolean handleMouseRelease(double mouseX, double mouseY, int button, List<TabManager> tabManagers) {
+        ViewportRaycastManager.refreshNow();
         if (button == 0 && SelectionGrabHandler.isGrabbing()) {
+            SelectionGrabHandler.onMouseMove(0, 0);   // where the cursor was let go, not the move before it
             SelectionGrabHandler.endGrab();
             return true;
+        }
+        // the box ends where the button was let go
+        if (button == 0 && "box_select".equals(EditorState.get().activeTool)) {
+            activeToolHandler.handleActiveToolDrag(mouseX, mouseY, viewportHandler.getViewportBounds());
         }
         if (button == 1 && SelectionGrabHandler.isGrabbing()) {
             SelectionGrabHandler.cancelGrab();

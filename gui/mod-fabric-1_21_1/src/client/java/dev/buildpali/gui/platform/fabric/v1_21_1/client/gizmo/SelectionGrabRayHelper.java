@@ -141,8 +141,9 @@ public final class SelectionGrabRayHelper {
     public static Vec3d[] currentRay() {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null || mc.player == null) return null;
-        boolean inViewport = ViewportRaycastManager.isCursorInViewport();
-        Vec3d o = (inViewport && ViewportRaycastManager.getCurrentRayOrigin() != null)
+        // a held handle follows the cursor past the viewport's edge (the player's look there sent a ring back to its start)
+        boolean inViewport = ViewportRaycastManager.isCursorInViewport() || SelectionGrabHandler.isGrabbing();
+        Vec3d o =(inViewport && ViewportRaycastManager.getCurrentRayOrigin() != null)
                 ? ViewportRaycastManager.getCurrentRayOrigin() : mc.player.getCameraPosVec(1.0f);
         Vec3d d = (inViewport && ViewportRaycastManager.getCurrentRayDirection() != null)
                 ? ViewportRaycastManager.getCurrentRayDirection() : mc.player.getRotationVec(1.0f);

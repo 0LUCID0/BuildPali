@@ -80,9 +80,11 @@ public final class LeftToolGlobalActionsView {
         out.add(new Group("select", "selection", "gui.tools.group.select", List.of(
             selectTool("box", "selection", "gui.panel.tools.box", "box_select", EditorState::activateBoxSelectTool),
             selectTool("magic", "magic", "gui.panel.tools.magic", "magic_select", EditorState::activateMagicSelectTool),
-            new Tool("quick.tool.free", "lasso", "gui.panel.tools.free",
-                st -> "freehand_select".equals(st.activeTool) || "lasso_select".equals(st.activeTool),
+            // freehand paints the selection on (a brush's stroke); the lasso draws round it: two tools, two buttons
+            new Tool("quick.tool.free", "freehand", "gui.panel.tools.free", st -> "freehand_select".equals(st.activeTool),
                 c -> { c.st().activateFreehandSelectTool(); c.menu(LeftToolMenu.SELECTION); }, c -> c.st().deactivateActiveTool()),
+            new Tool("quick.tool.lasso", "lasso", "gui.panel.quick.lasso", st -> "lasso_select".equals(st.activeTool),
+                c -> { c.st().activateLassoTool(); c.menu(LeftToolMenu.SELECTION); }, c -> c.st().deactivateActiveTool()),
             selectTool("ruler", "ruler", "gui.panel.tools.ruler", "ruler", EditorState::activateRulerTool))));
         // moving and turning the selection's blocks is the viewport's: its gizmo's arrows, faces and rings, and their menu
         for (String[][] g : BrushPanelView.BRUSH_GROUPS) {
@@ -100,18 +102,18 @@ public final class LeftToolGlobalActionsView {
             brush("sweep", "string"))));
         List<Tool> shapes = new java.util.ArrayList<>();
         for (String t : ShapePanelView.SHAPE_TYPES) shapes.add(shape(t));
-        out.add(new Group("shape", "shape", "gui.tools.group.shape", shapes));
+        out.add(new Group("shape", "sphere", "gui.tools.group.shape", shapes));
         out.add(new Group("place", "tree", "gui.tools.group.place", List.of(
             new Tool("quick.tool.feature", "tree", "gui.panel.tools.tree", FeatureToolView::isActive,
                 c -> { FeatureToolView.arm(); c.menu(LeftToolMenu.GENERATE); }, c -> c.st().deactivateActiveTool()),
             new Tool("quick.tool.structure", "package", "gui.panel.tools.structure", StructureToolView::isActive,
                 c -> { StructureToolView.arm(); c.menu(LeftToolMenu.GENERATE); }, c -> c.st().deactivateActiveTool()),
-            simple("text", "tag", "gui.panel.tools.text", st -> "text_place".equals(st.activeTool),
+            simple("text", "text", "gui.panel.tools.text", st -> "text_place".equals(st.activeTool),
                 EditorState::activateTextPlaceTool, LeftToolMenu.SHAPE_STAMP))));
-        out.add(new Group("world", "world", "gui.tools.group.world", List.of(
-            simple("biome", "world", "gui.panel.tools.biome", st -> "biome_paint".equals(st.activeTool),
+        out.add(new Group("world", "biome", "gui.tools.group.world", List.of(
+            simple("biome", "biome", "gui.panel.tools.biome", st -> "biome_paint".equals(st.activeTool),
                 st -> st.activateBiomeTool(st.biomeToolId, false), LeftToolMenu.BIOME),
-            simple("clent", "magic", "gui.panel.tools.clent", st -> "clentaminator".equals(st.activeTool),
+            simple("clent", "spray", "gui.panel.tools.clent", st -> "clentaminator".equals(st.activeTool),
                 st -> st.activateClentaminator(null), LeftToolMenu.CLENT))));
         return List.copyOf(out);
     }
@@ -127,12 +129,11 @@ public final class LeftToolGlobalActionsView {
             c -> { c.st().deactivateActiveTool(); GhostPreviewRenderer.invalidateCache(); });
     }
 
-    /** The icon for a shape: its own where the GUI has one, else the general shape icon. */
-    private static String shapeIcon(String type) {
-        return switch (type) {
-            case "sphere" -> "sphere";
-            case "cylinder" -> "cylinder";
+    /** A shape's own icon (the status bar shows the same one for the shape in hand). */
+    public static String shapeIcon(String type) {
+        return switch (ShapePanelView.bareShape(type)) {
             case "cuboid" -> "cube";
+            case "sphere", "dome", "cylinder", "cone", "pyramid", "ellipsoid", "torus", "circle" -> ShapePanelView.bareShape(type);
             default -> "shape";
         };
     }

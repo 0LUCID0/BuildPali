@@ -89,7 +89,7 @@ public final class PaletteCatalog {
     private static final List<ToolDef> TOOLS = List.of(
         new ToolDef("box_select", "gui.panel.tools.box.tip", "selection", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateBoxSelectTool),
         new ToolDef("magic_select", "gui.panel.tools.magic.tip", "magic", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateMagicSelectTool),
-        new ToolDef("freehand_select", "gui.panel.tools.free.tip", "lasso", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateFreehandSelectTool),
+        new ToolDef("freehand_select", "gui.panel.tools.free.tip", "freehand", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateFreehandSelectTool),
         new ToolDef("lasso_select", "gui.panel.quick.lasso", "lasso", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateLassoTool),
         new ToolDef("ruler", "gui.panel.tools.ruler.tip", "ruler", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateRulerTool),
         new ToolDef("brush", "gui.palette.tool.brush", "sphere", BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT, st -> {
@@ -99,12 +99,12 @@ public final class PaletteCatalog {
         new ToolDef("shape", "gui.panel.tools.shape.tip", "shape", BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, st -> ShapePanelView.armShapeTool()),
         new ToolDef("feature", "gui.panel.tools.tree.tip", "tree", BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, st -> FeatureToolView.arm()),
         new ToolDef("structure", "gui.panel.tools.structure.tip", "package", BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, st -> StructureToolView.arm()),
-        new ToolDef("text", "gui.panel.tools.text.tip", "tag", BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, EditorState::activateTextPlaceTool),
+        new ToolDef("text", "gui.panel.tools.text.tip", "text", BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, EditorState::activateTextPlaceTool),
         new ToolDef("line", "gui.panel.tools.line.tip", "line", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, EditorState::activateLineTool),
         new ToolDef("catenary", "gui.panel.tools.cat.tip", "catenary", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, EditorState::activateCatenaryTool),
         new ToolDef("path", "gui.panel.tools.path.tip", "path", BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, EditorState::activatePathTool),
-        new ToolDef("biome", "gui.panel.tools.biome.tip", "world", BuildPaliOwoMainScreen.LeftToolMenu.BIOME, st -> st.activateBiomeTool(st.biomeToolId, false)),
-        new ToolDef("clentaminator", "gui.panel.tools.clent.tip", "magic", BuildPaliOwoMainScreen.LeftToolMenu.CLENT, st -> st.activateClentaminator(null)));
+        new ToolDef("biome", "gui.panel.tools.biome.tip", "biome", BuildPaliOwoMainScreen.LeftToolMenu.BIOME, st -> st.activateBiomeTool(st.biomeToolId, false)),
+        new ToolDef("clentaminator", "gui.panel.tools.clent.tip", "spray", BuildPaliOwoMainScreen.LeftToolMenu.CLENT, st -> st.activateClentaminator(null)));
 
     private static void addTools(List<PaletteEntry> out, BuildPaliOwoMainScreen screen) {
         for (ToolDef t : TOOLS) {

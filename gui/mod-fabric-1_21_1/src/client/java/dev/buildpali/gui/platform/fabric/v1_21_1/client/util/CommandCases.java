@@ -678,7 +678,9 @@ final class CommandCases {
                 runCommand("sel clear");
                 runCommand("edit green");
                 runCommand("sys job status");
-                runCommand("sys job pause 1");
+                // a number no job has: "1" paused whatever job was running then (a 1.4M-block one once), and every edit
+                // after it waited behind it for the rest of the run
+                runCommand("sys job pause 99999");
                 runCommand("sys config tickTimeBudgetMs");
                 runCommand("sys info");
                 runCommand("history clip list");

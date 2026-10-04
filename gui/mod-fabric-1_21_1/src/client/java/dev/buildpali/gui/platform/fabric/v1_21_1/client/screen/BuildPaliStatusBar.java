@@ -248,13 +248,15 @@ public class BuildPaliStatusBar {
                 }
                 case "shape" -> {
                     String st = state.shapePreviewType == null ? "" : state.shapePreviewType;
-                    parts.add(Part.icon(st.contains("sphere") || st.contains("dome") ? "sphere" : st.contains("cylinder") ? "cylinder" : "shape", yellow));
+                    parts.add(Part.icon(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.shapeIcon(st), yellow));
                     parts.add(Part.text(String.valueOf(Math.max(1, state.shapePreviewRadius)), yellow));
                 }
                 case "box_select" -> parts.add(Part.icon("selection", yellow));
-                case "wand" -> parts.add(Part.icon("magic", yellow));
+                case "wand", "magic_select" -> parts.add(Part.icon("magic", yellow));
+                case "freehand_select" -> parts.add(Part.icon("freehand", yellow));
+                case "text_place" -> parts.add(Part.icon("text", yellow));
                 case "sculpt", "mesh_deform" -> parts.add(Part.icon("smooth", yellow));
-                case "biome_paint" -> parts.add(Part.icon("world", yellow));
+                case "biome_paint" -> parts.add(Part.icon("biome", yellow));
                 case "tree_plant" -> parts.add(Part.icon("tree", yellow));
                 case "lasso_select" -> parts.add(Part.icon("lasso", yellow));
                 case "path" -> parts.add(Part.icon("path", yellow));
@@ -262,7 +264,7 @@ public class BuildPaliStatusBar {
                 case "catenary" -> parts.add(Part.icon("catenary", yellow));
                 case "ruler" -> parts.add(Part.icon("ruler", yellow));
                 case "clentaminator" -> {
-                    parts.add(Part.icon("noise", yellow));
+                    parts.add(Part.icon("spray", yellow));
                     parts.add(Part.text(String.valueOf(state.clentRadius), yellow));
                 }
                 default -> parts.add(Part.text(summary, yellow));

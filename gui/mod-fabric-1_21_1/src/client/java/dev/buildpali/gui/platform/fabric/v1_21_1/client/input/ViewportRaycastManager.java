@@ -37,8 +37,28 @@ public final class ViewportRaycastManager {
 
     private ViewportRaycastManager() {}
 
+    /** The screen size and viewport the last frame's update used, for {@link #refreshNow()}. */
+    private static int lastScreenWidth, lastScreenHeight;
+    private static ViewportBounds lastBounds;
+
+    /**
+     * The ray and the block under the cursor again, from where the cursor is now. The frame's update runs at draw time,
+     * but a press, a drag step and a release arrive between frames: read as of the frame before, a drag's last move was
+     * lost - a box ended a block short of the release, an arrow moved one step too few.
+     */
+    public static void refreshNow() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null || lastBounds == null || lastScreenWidth <= 0 || mc.getWindow().getWidth() <= 0 || mc.getWindow().getHeight() <= 0) return;
+        double mx = mc.mouse.getX() * lastScreenWidth / mc.getWindow().getWidth();
+        double my = mc.mouse.getY() * lastScreenHeight / mc.getWindow().getHeight();
+        update(mc, mx, my, lastScreenWidth, lastScreenHeight, lastBounds);
+    }
+
     public static void update(MinecraftClient client, double mouseX, double mouseY,
                               int screenWidth, int screenHeight, ViewportBounds bounds) {
+        lastScreenWidth = screenWidth;
+        lastScreenHeight = screenHeight;
+        lastBounds = bounds;
         if (client == null || client.world == null || client.player == null) {
             cursorInViewport = false;
             currentHit = null;
@@ -59,7 +79,10 @@ public final class ViewportRaycastManager {
         Vec3d camPos = camera.getPos();
         currentRayOrigin = camPos;
 
-        if (!cursorInViewport || screenWidth <= 0 || screenHeight <= 0) {
+        // a gizmo handle held keeps following the cursor past the viewport's edge: the player's look in its place made a
+        // ring's angle jump back to where the drag began (a big ring runs off a narrow viewport)
+        boolean grabbing = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.isGrabbing();
+        if ((!cursorInViewport && !grabbing) || screenWidth <= 0 || screenHeight <= 0) {
             // 뷰포트 외부이거나 유효하지 않은 경우, 플레이어 기본 크로스헤어 타겟으로 폴백
             if (client.crosshairTarget instanceof BlockHitResult bhr) {
                 currentHit = bhr;
