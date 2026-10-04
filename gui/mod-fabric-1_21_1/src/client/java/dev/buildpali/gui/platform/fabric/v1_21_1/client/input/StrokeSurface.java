@@ -25,7 +25,6 @@ public final class StrokeSurface {
 
     /** The largest reach of a dab remembered around its centre (a bigger brush past this still climbs at its edge). */
     private static final int MAX_REACH = 32;
-    private static final double MAX_DISTANCE = 160.0;
 
     private static final Long2ObjectOpenHashMap<BlockState> BEFORE = new Long2ObjectOpenHashMap<>();
     private static boolean active;
@@ -83,7 +82,7 @@ public final class StrokeSurface {
         MinecraftClient mc = MinecraftClient.getInstance();
         Vec3d[] ray = ViewportRaycastManager.effectiveRay();
         if (!active || BEFORE.isEmpty() || mc.world == null || mc.player == null || ray == null) return now;
-        Vec3d from = ray[0], to = from.add(ray[1].normalize().multiply(MAX_DISTANCE));
+        Vec3d from = ray[0], to = from.add(ray[1].normalize().multiply(InteractionReach.reach()));
         return new Before(mc).raycast(new RaycastContext(from, to, RaycastContext.ShapeType.OUTLINE,
             RaycastContext.FluidHandling.NONE, mc.player));
     }

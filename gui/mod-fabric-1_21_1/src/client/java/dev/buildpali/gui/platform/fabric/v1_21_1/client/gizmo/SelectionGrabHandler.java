@@ -69,8 +69,9 @@ public final class SelectionGrabHandler {
         Vec3d[] ray = SelectionGrabRayHelper.currentRay();
         if (ray == null) return;
         double reach = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.isCursorInViewport()
-            ? GizmoLayout.REACH : GizmoLayout.REACH_OUTSIDE;   // a selection far off down the ray doesn't take the click
-        GizmoLayout.Hit hit = GizmoLayout.of(f.selectionPos1, f.selectionPos2).hit(ray[0], ray[1], ringsShown(), reach);
+            ? dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.reach()
+            : GizmoLayout.REACH_OUTSIDE;   // outside the viewport a selection far off down the ray doesn't take the click
+        GizmoLayout.Hit hit = GizmoLayout.of(f.selectionPos1, f.selectionPos2, ray[0]).hit(ray[0], ray[1], ringsShown(), reach);
         if (hit == null) return;
         switch (hit.kind()) {
             case "face" -> hoveredFace = hit.face();

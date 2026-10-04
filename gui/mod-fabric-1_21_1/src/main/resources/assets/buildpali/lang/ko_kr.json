@@ -869,6 +869,7 @@
   "gui.key.cut": "선택 영역 잘라내기",
   "gui.key.paste": "미리 보기 위치에 붙여넣기",
   "gui.key.noclip": "벽 통과 비행 켜기/끄기",
+  "gui.key.precision_zoom": "정밀 줌 (누르고 있기)",
   "gui.settings.keys.preset_switcher": "단축키 프리셋",
   "gui.settings.keys.default_preset": "기본값",
   "gui.settings.keys.mapping_header": "⌨ 단축키 (클릭한 뒤 새 키 조합 입력 · 충돌하면 빨간색)",

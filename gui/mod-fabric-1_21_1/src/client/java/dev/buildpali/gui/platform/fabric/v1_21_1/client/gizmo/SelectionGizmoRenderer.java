@@ -70,14 +70,15 @@ public final class SelectionGizmoRenderer {
             Tessellator tess = Tessellator.getInstance();
 
             BufferBuilder bb = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-            GizmoLayout lay = GizmoLayout.of(p1, p2);
+            GizmoLayout lay = GizmoLayout.of(p1, p2, cam);
+            float sc = (float) lay.scale;
             float[][] axisColor = {{1.0f, 0.27f, 0.27f}, {0.3f, 0.9f, 0.35f}, {0.3f, 0.45f, 1.0f}};
 
             // ── corners: small dots (they do nothing) ──
             for (double x : new double[]{lay.lo[0], lay.hi[0]})
                 for (double y : new double[]{lay.lo[1], lay.hi[1]})
                     for (double z : new double[]{lay.lo[2], lay.hi[2]})
-                        drawCornerCube(bb, m, (float) x, (float) y, (float) z, 0.07f, 1f, 0.85f, 0f, 0.9f);
+                        drawCornerCube(bb, m, (float) x, (float) y, (float) z, 0.07f * sc, 1f, 0.85f, 0f, 0.9f);
 
             // ── face plates: a square on each face's middle (resize / extrude); white under the mouse ──
             boolean rings = SelectionGrabHandler.ringsShown();
@@ -103,12 +104,12 @@ public final class SelectionGizmoRenderer {
                     SelectionGrabHandler.Axis ax = GizmoLayout.axisOf(k);
                     boolean active = hoveredAxis == ax || (grabbedAxis == ax && !SelectionGrabHandler.isRingGrab());
                     float[] c = active ? new float[]{1f, 1f, 1f} : axisColor[k];
-                    double[] a0 = lay.arrowPoint(k, side, GizmoLayout.ARROW_START);
-                    double[] a1 = lay.arrowPoint(k, side, GizmoLayout.ARROW_SHAFT_END);
-                    double[] tip = lay.arrowPoint(k, side, GizmoLayout.ARROW_TIP);
+                    double[] a0 = lay.arrowPoint(k, side, lay.arrowStart());
+                    double[] a1 = lay.arrowPoint(k, side, lay.arrowShaftEnd());
+                    double[] tip = lay.arrowPoint(k, side, lay.arrowTip());
                     drawStemLine(bb, m, (float) a0[0], (float) a0[1], (float) a0[2], (float) a1[0], (float) a1[1], (float) a1[2],
-                        0.05f, c[0], c[1], c[2], 0.95f);
-                    drawCone(bb, m, a1, tip, k, (float) GizmoLayout.CONE_RADIUS, c[0], c[1], c[2], 1f);
+                        0.05f * sc, c[0], c[1], c[2], 0.95f);
+                    drawCone(bb, m, a1, tip, k, (float) lay.coneRadius(), c[0], c[1], c[2], 1f);
                 }
             } else {
                 // ── rotation rings: one per axis round the centre; drag along one to turn about its axis ──
@@ -118,7 +119,7 @@ public final class SelectionGizmoRenderer {
                     boolean active = SelectionGrabHandler.getHoveredRing() == ax || grabbedRing;
                     float[] c = active ? new float[]{1f, 1f, 1f} : axisColor[k];
                     float radius = (float) lay.ringRadius(k);
-                    drawRotationRing(bb, m, (float) cx, (float) cy, (float) cz, radius, 0.09f, k, c[0], c[1], c[2], active ? 1f : 0.8f);
+                    drawRotationRing(bb, m, (float) cx, (float) cy, (float) cz, radius, 0.09f * sc, k, c[0], c[1], c[2], active ? 1f : 0.8f);
                     if (grabbedRing) {   // the turn so far: an arc from where it was grabbed, snap marks every 15 degrees
                         Vec3d[] ray = SelectionGrabRayHelper.currentRay();
                         double now = ray == null ? Double.NaN : lay.ringAngle(k, ray[0], ray[1]);

@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "dev.buildpali.gui.platform.fabric.v1_21_1.client.mixin",
+  "plugin": "dev.buildpali.gui.platform.fabric.v1_21_1.client.mixin.GuiMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "client": [
     "InGameHudMixin",

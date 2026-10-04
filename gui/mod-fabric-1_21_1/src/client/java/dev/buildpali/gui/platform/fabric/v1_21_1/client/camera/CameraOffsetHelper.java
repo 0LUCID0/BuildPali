@@ -30,6 +30,17 @@ public class CameraOffsetHelper {
         lastWorldFov = fov;
     }
 
+    /** The world's field of view before the zoom (the setting after the dynamic FOV), from the last frame. */
+    private static double lastBaseFov = 0;
+
+    public static void recordBaseFov(double fov) {
+        lastBaseFov = fov;
+    }
+
+    public static double baseFov() {
+        return lastBaseFov > 0 ? lastBaseFov : 70.0;
+    }
+
     public static void reset() {
         fovMultiplier = 1.0f;
     }

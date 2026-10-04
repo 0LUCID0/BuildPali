@@ -23,8 +23,15 @@ public final class GizmoLayout {
     private static final double ARROW_HIT = 0.45, RING_HIT = 0.35;
 
     public final double[] lo, hi, center, half;
+    /** How much the handles (arrows, rings, their hit margins) are scaled: 1 is their size in blocks. */
+    public final double scale;
 
     private GizmoLayout(BlockPos p1, BlockPos p2) {
+        this(p1, p2, 1.0);
+    }
+
+    private GizmoLayout(BlockPos p1, BlockPos p2, double scale) {
+        this.scale = scale;
         lo = new double[]{Math.min(p1.getX(), p2.getX()), Math.min(p1.getY(), p2.getY()), Math.min(p1.getZ(), p2.getZ())};
         hi = new double[]{Math.max(p1.getX(), p2.getX()) + 1, Math.max(p1.getY(), p2.getY()) + 1, Math.max(p1.getZ(), p2.getZ()) + 1};
         center = new double[]{(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2};
@@ -34,6 +41,27 @@ public final class GizmoLayout {
     public static GizmoLayout of(BlockPos p1, BlockPos p2) {
         return new GizmoLayout(p1, p2);
     }
+
+    /**
+     * The layout seen from {@code cam}: its handles scaled by the distance to the selection's nearest point and the
+     * field of view (zoom included), so they keep their size on screen, near or far
+     * ({@link dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach#gizmoScale}).
+     */
+    public static GizmoLayout of(BlockPos p1, BlockPos p2, Vec3d cam) {
+        GizmoLayout plain = new GizmoLayout(p1, p2);
+        if (cam == null) return plain;
+        double dx = Math.max(Math.max(plain.lo[0] - cam.x, 0), cam.x - plain.hi[0]);
+        double dy = Math.max(Math.max(plain.lo[1] - cam.y, 0), cam.y - plain.hi[1]);
+        double dz = Math.max(Math.max(plain.lo[2] - cam.z, 0), cam.z - plain.hi[2]);
+        double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return new GizmoLayout(p1, p2, dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.gizmoScale(d));
+    }
+
+    /** The arrow's start, shaft end, tip (blocks past the face) and cone radius at this layout's scale. */
+    public double arrowStart() { return ARROW_START * scale; }
+    public double arrowShaftEnd() { return ARROW_SHAFT_END * scale; }
+    public double arrowTip() { return ARROW_TIP * scale; }
+    public double coneRadius() { return CONE_RADIUS * scale; }
 
     public static int axisIndex(SelectionGrabHandler.Axis a) {
         return a == SelectionGrabHandler.Axis.X ? 0 : a == SelectionGrabHandler.Axis.Y ? 1 : 2;
@@ -96,7 +124,7 @@ public final class GizmoLayout {
     /** Ring {@code k}'s radius: the selection's half-extent in the ring's plane (its larger), and a block more. */
     public double ringRadius(int k) {
         int[] uv = plane(k);
-        return Math.max(half[uv[0]], half[uv[1]]) + 1.0;
+        return Math.max(half[uv[0]], half[uv[1]]) + 1.0 * scale;
     }
 
     /** The angle (degrees) of where the ray meets ring {@code k}'s plane, about the centre; NaN if it doesn't. */
@@ -116,13 +144,12 @@ public final class GizmoLayout {
         }
     }
 
-    /** How far along the ray a handle still counts (as the old hover did): in the viewport, and outside it. */
-    public static final double REACH = 64.0, REACH_OUTSIDE = 12.0;
+    /** How far along the ray a handle still counts outside the viewport (inside it: the viewport's reach). */
+    public static final double REACH_OUTSIDE = 12.0;
 
-    /** The nearest handle along the ray within {@link #REACH}, or null. */
+    /** The nearest handle along the ray within the viewport's reach, or null. */
     public Hit hit(Vec3d o, Vec3d d, boolean rings) {
-        Hit h = hit(o, d, rings, REACH);
-        return h;
+        return hit(o, d, rings, dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.reach());
     }
 
     /** The nearest handle along the ray (the arrows, or with {@code rings} the rings) within {@code reach}, or null. */
@@ -145,20 +172,20 @@ public final class GizmoLayout {
                 } else {
                     // a plate seen (nearly) edge-on can't be hit on its square: a ray close by its middle takes it
                     double[] near = segmentRay(fc, fc, o, d);
-                    if (near != null && near[0] <= Math.max(0.3, s * 0.6)) best = nearer(best, new Hit("face", k, sign, near[1]));
+                    if (near != null && near[0] <= Math.max(0.3 * scale, s * 0.6)) best = nearer(best, new Hit("face", k, sign, near[1]));
                 }
             }
             if (rings) {
                 double[] p = planeHit(k, center[k], o, d);
                 if (p != null) {
                     double r = Math.hypot(p[uv[0]] - center[uv[0]], p[uv[1]] - center[uv[1]]);
-                    if (Math.abs(r - ringRadius(k)) <= RING_HIT) best = nearer(best, new Hit("ring", k, 0, dist(o, p)));
+                    if (Math.abs(r - ringRadius(k)) <= RING_HIT * scale) best = nearer(best, new Hit("ring", k, 0, dist(o, p)));
                 }
             } else {
                 int side = arrowSide(k, cam);
-                double[] a = arrowPoint(k, side, ARROW_START), b = arrowPoint(k, side, ARROW_TIP);
+                double[] a = arrowPoint(k, side, arrowStart()), b = arrowPoint(k, side, arrowTip());
                 double[] near = segmentRay(a, b, o, d);
-                if (near != null && near[0] <= ARROW_HIT) best = nearer(best, new Hit("axis", k, side, near[1]));
+                if (near != null && near[0] <= ARROW_HIT * scale) best = nearer(best, new Hit("axis", k, side, near[1]));
             }
         }
         return best;

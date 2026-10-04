@@ -869,6 +869,7 @@
   "gui.key.cut": "Cut Selection",
   "gui.key.paste": "Paste at Preview",
   "gui.key.noclip": "Toggle Fly-Through (noclip)",
+  "gui.key.precision_zoom": "Precision zoom (hold)",
   "gui.settings.keys.preset_switcher": "Keymap presets",
   "gui.settings.keys.default_preset": "Default",
   "gui.settings.keys.mapping_header": "⌨ Key Mappings (Click then press new combo · Red on conflict)",

@@ -34,7 +34,6 @@ public final class ViewportRaycastManager {
         testRayOrigin = origin;
         testRayDirection = direction;
     }
-    private static final double MAX_RAYCAST_DISTANCE = 160.0;
 
     private ViewportRaycastManager() {}
 
@@ -72,6 +71,7 @@ public final class ViewportRaycastManager {
         // 1. Normalized Device Coordinates (NDC: [-1, 1])
         double ndcX = (2.0 * mouseX / screenWidth) - 1.0;
         double ndcY = 1.0 - (2.0 * mouseY / screenHeight);
+        lastNdc = new double[]{ ndcX, ndcY };
 
         // 2. Camera Field of View (FOV) & Aspect Ratio
         // the FOV the frame was drawn with, not the setting: zoom and dynamic FOV change it
@@ -95,7 +95,7 @@ public final class ViewportRaycastManager {
 
         // 5. 3D Block Raycast in World
         Vec3d rayStart = camPos;
-        Vec3d rayEnd = rayStart.add(currentRayDirection.multiply(MAX_RAYCAST_DISTANCE));
+        Vec3d rayEnd = rayStart.add(currentRayDirection.multiply(InteractionReach.reach()));
 
         RaycastContext context = new RaycastContext(
                 rayStart,
@@ -115,7 +115,7 @@ public final class ViewportRaycastManager {
             MinecraftClient client = MinecraftClient.getInstance();
             if (client != null && client.world != null && client.player != null) {
                 return client.world.raycast(new RaycastContext(testRayOrigin,
-                        testRayOrigin.add(testRayDirection.normalize().multiply(MAX_RAYCAST_DISTANCE)),
+                        testRayOrigin.add(testRayDirection.normalize().multiply(InteractionReach.reach())),
                         RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, client.player));
             }
         }
@@ -152,6 +152,18 @@ public final class ViewportRaycastManager {
 
     public static Vec3d getCurrentRayOrigin() {
         return testRayOrigin != null ? testRayOrigin : currentRayOrigin;
+    }
+
+    /** The cursor's place on screen (-1..1 each way) at the last update in the viewport, or null. */
+    private static double[] lastNdc;
+
+    public static double[] lastNdc() {
+        return lastNdc;
+    }
+
+    /** The cursor ray's direction (the test ray when one is set). */
+    public static Vec3d getRayDirection() {
+        return getCurrentRayDirection();
     }
 
     public static Vec3d getCurrentRayDirection() {

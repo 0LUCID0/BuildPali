@@ -165,6 +165,8 @@ public class GuiEventHandler {
         EditorCameraManager.tick();
         // the chunks the server sends follow the camera while it is away from the player
         dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraChunkSync.tick(client);
+        // precision zoom: held, the view narrows toward the cursor
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.PrecisionZoom.tick(client);
 
         if (editorCameraBinding.wasPressed()) {
             EditorCameraManager.toggle(client);

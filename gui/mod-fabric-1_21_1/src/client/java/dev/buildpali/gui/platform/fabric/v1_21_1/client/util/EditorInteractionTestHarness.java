@@ -566,6 +566,7 @@ public final class EditorInteractionTestHarness {
         "edit.paste_waits_for_set",
         "camera.editor_cam_moves_view",
         "camera.chunks_follow_camera",
+        "viewport.reach_and_zoom",
         "selection.magic_select_exact",
         "world.properties_panel",
         "world.time_field",

@@ -174,6 +174,13 @@ final class SelectionCases {
     static net.minecraft.util.math.ChunkPos ccCam, ccPlayer;
     static String ccSeen = "";
 
+    /** viewport.reach_and_zoom: step, ticks, what it saw, the block under the cursor before the zoom. */
+    static int rzStep, rzTicks;
+    static String rzSeen = "";
+    static BlockPos rzBefore;
+    static double[] rzMouse;
+    static Vec3d rzBeforeDir;
+
     static void add(List<Case> CASES) {
         // 3) 선택영역 set (박스셀렉트 → 영역 op)
         CASES.add(new Case("selection.set", 3,
@@ -408,6 +415,88 @@ final class SelectionCases {
         // 카메라를 따라오는 청크 — 에디터 카메라를 플레이어에게서 700블록 떨어진 곳으로 옮기면 그곳 청크가 클라이언트에
         //     와서(뷰포트가 비지 않는다, 스크린샷) 플레이어의 청크는 서버에 남아 있고, 카메라를 끄면 청크가 플레이어에게
         //     돌아온다(카메라 쪽은 내려간다).
+        // 뷰포트 거리와 정밀 줌 — 닿는 거리는 렌더 거리와 "블록이 1.5픽셀" 거리 중 짧은 쪽이고, 줌(3배)이면 늘어난다. 기즈모 손잡이는
+        //     거리에 비례해 커져 화면 크기가 같다. 에디터 카메라에서 정밀 줌을 누르고 있으면 커서 밑 블록이 커서 밑에 남고, 떼면 원래대로.
+        CASES.add(new Case("viewport.reach_and_zoom", 80,
+            () -> {
+                rzStep = 0;
+                rzTicks = 0;
+                rzSeen = "";
+            },
+            () -> {
+                var in = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.class;
+                double reach = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.reach();
+                double render = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.renderBlocks();
+                double px = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.pixelReach();
+                rzSeen += String.format(java.util.Locale.ROOT, "reach %.0f = min(render %.0f, 1.5px %.0f (at least 160));", reach, render, px);
+                BlockPos p1 = new BlockPos(0, 100, 0), p2 = new BlockPos(2, 102, 2);
+                double nearTip = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.GizmoLayout.of(p1, p2, new Vec3d(1.5, 101.5, -10)).arrowTip();
+                double farTip = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.GizmoLayout.of(p1, p2, new Vec3d(1.5, 101.5, -100)).arrowTip();
+                rzSeen += String.format(java.util.Locale.ROOT, " arrow %.2f at 10, %.2f at 100;", nearTip, farTip);
+                EditorCameraManager.enable(MC);
+                EditorCameraManager.setView(MC.player.getEyePos().add(0, 6, 0), -90f, 60f);
+            },
+            () -> { },
+            () -> {
+                rzTicks++;
+                switch (rzStep) {
+                    case 0 -> {   // the cursor off the middle, on the ground below: what it is on
+                        if (rzTicks < 10) return false;
+                        var bounds = MC.currentScreen instanceof BuildPaliOwoMainScreen scr ? scr.getViewportBounds() : null;
+                        int w = MC.getWindow().getScaledWidth(), h = MC.getWindow().getScaledHeight();
+                        double mx = bounds != null ? bounds.x + bounds.width * 0.7 : w * 0.7, my = bounds != null ? bounds.y + bounds.height * 0.65 : h * 0.65;
+                        ViewportRaycastManager.update(MC, mx, my, w, h, bounds);
+                        var hit = ViewportRaycastManager.getCurrentHit();
+                        rzBefore = hit == null ? null : hit.getBlockPos();
+                        Vec3d rd = ViewportRaycastManager.getCurrentRayDirection();
+                        rzBeforeDir = rd;
+                        rzSeen += " before " + (hit == null ? "none" : hit.getType()) + ";";
+                        rzSeen += " before " + rzBefore + String.format(java.util.Locale.ROOT, " ray %.1f/%.1f cam %.1f/%.1f;",
+                            Math.toDegrees(Math.atan2(-rd.x, rd.z)), Math.toDegrees(-Math.asin(rd.y)), EditorCameraManager.getYaw(1f), EditorCameraManager.getPitch(1f));
+                        rzMouse = new double[]{ mx, my, w, h };
+                        // the real cursor overwrites a synthetic one every frame: the zoom is told where it is
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.PrecisionZoom.setHeldForTest(true, 2.0 * mx / w - 1.0, 1.0 - 2.0 * my / h);
+                    }
+                    case 1 -> {   // zoomed: the reach grew, the same block under the cursor
+                        if (rzTicks < 20) return false;
+                        var bounds = MC.currentScreen instanceof BuildPaliOwoMainScreen scr ? scr.getViewportBounds() : null;
+                        ViewportRaycastManager.update(MC, rzMouse[0], rzMouse[1], (int) rzMouse[2], (int) rzMouse[3], bounds);
+                        var hit = ViewportRaycastManager.getCurrentHit();
+                        BlockPos now = hit == null ? null : hit.getBlockPos();
+                        double px = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.pixelReach();
+                        // the same direction under the cursor (the block may differ: zoomed, the ray reaches further)
+                        Vec3d after = ViewportRaycastManager.getCurrentRayDirection();
+                        double turned = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, after.normalize().dotProduct(rzBeforeDir.normalize())))));
+                        rzSeen += String.format(java.util.Locale.ROOT, " zoomed: fov %.1f, 1.5px reach %.0f, under the cursor %s, %s (%.2f degrees off);",
+                            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.fov(), px, now,
+                            turned < 0.5 ? "same direction" : "moved", turned);
+                        screenshot("editor-test-precision-zoom.png");
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.PrecisionZoom.setHeldForTest(false);
+                    }
+                    case 2 -> {
+                        if (rzTicks < 15) return false;
+                        rzSeen += " released: zoom " + dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.getFovMultiplier()
+                            + ", pitch " + Math.round(EditorCameraManager.getPitch(1f));
+                        return true;
+                    }
+                    default -> { return true; }
+                }
+                rzStep++;
+                rzTicks = 0;
+                return false;
+            },
+            () -> {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.PrecisionZoom.setHeldForTest(false);
+                if (EditorCameraManager.isActive()) EditorCameraManager.disable(MC);
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("reach (\\d+) = min\\(render (\\d+), 1.5px (\\d+) \\(at least 160\\)\\);").matcher(rzSeen);
+                boolean reachOk = m.find() && Integer.parseInt(m.group(1)) == Math.min(Integer.parseInt(m.group(2)), Math.max(160, Integer.parseInt(m.group(3))));
+                java.util.regex.Matcher a = java.util.regex.Pattern.compile("arrow ([0-9.]+) at 10, ([0-9.]+) at 100").matcher(rzSeen);
+                boolean arrowOk = a.find() && Double.parseDouble(a.group(2)) > Double.parseDouble(a.group(1)) * 5;
+                boolean zoomOk = rzSeen.contains("same direction") && rzSeen.contains("released: zoom 1.0, pitch 60");
+                return (reachOk && arrowOk && zoomOk ? "PASS reach is the shorter of render and 1.5 px, the gizmo grows with distance, the zoom kept the cursor on the same spot: "
+                    : "FAIL reach " + reachOk + " arrow " + arrowOk + " zoom " + zoomOk + ": ") + rzSeen;
+            }, 0));
+
         CASES.add(new Case("camera.chunks_follow_camera", 80,
             () -> {
                 ccStep = 0;
@@ -902,10 +991,12 @@ final class SelectionCases {
                     // the ring: grabbed where the ray meets it from above, dragged 30 degrees round, let go
                     String toolWas = st.builderTool;
                     st.builderTool = "rotate";
-                    var lay = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.GizmoLayout.of(min, max);
-                    double r = lay.ringRadius(1);
-                    Vec3d c = new Vec3d(lay.center[0], lay.center[1], lay.center[2]);
+                    var plain = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.GizmoLayout.of(min, max);
+                    Vec3d c = new Vec3d(plain.center[0], plain.center[1], plain.center[2]);
                     Vec3d camera = c.add(0, 12, -6);
+                    // the ring as drawn from there (the handles keep their size on screen: scaled by the distance)
+                    var lay = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.GizmoLayout.of(min, max, camera);
+                    double r = lay.ringRadius(1);
                     try {
                         Vec3d p0 = c.add(r, 0, 0);
                         ViewportRaycastManager.setTestRay(camera, p0.subtract(camera).normalize());

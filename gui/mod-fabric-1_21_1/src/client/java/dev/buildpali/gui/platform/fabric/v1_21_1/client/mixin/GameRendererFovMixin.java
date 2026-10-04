@@ -19,6 +19,7 @@ public class GameRendererFovMixin {
      */
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     private void modifyFov(Camera camera, float tickDelta, boolean changingFov, CallbackInfoReturnable<Double> cir) {
+        if (changingFov) CameraOffsetHelper.recordBaseFov(cir.getReturnValue());
         float fovMultiplier = CameraOffsetHelper.getFovMultiplier();
         if (fovMultiplier > 0.0f) {
             cir.setReturnValue(cir.getReturnValue() / fovMultiplier);
