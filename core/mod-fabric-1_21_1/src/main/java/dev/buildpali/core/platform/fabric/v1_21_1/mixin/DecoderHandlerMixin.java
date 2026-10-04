@@ -18,8 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
 /**
  * Universal safety net for {@link DecoderHandler} — see
- * {@code docs/packet_networking_documentation.md} §5 and
- * {@code docs/minecraft_1_21_1_full_packet_catalog.md}.
+ * {@code docs/guides/networking/PACKET_SPECIFICATION.md} §5.
  *
  * <p>Certain third-party mods or extended client protocols append trailing metadata/bytes to standard
  * packets (e.g. extended capabilities, registry remainders, or custom protocol headers). Vanilla's
