@@ -1,6 +1,6 @@
 // terrain 전체 빌드 파일 - 3dio 기반으로 재작성 (Loom 1.6.12→1.8.+ 마이그레이션 완전 수행)
 plugins {
-    id("fabric-loom") version "1.8.+"
+    id("fabric-loom") version "1.9.+"
     id("maven-publish")
 }
 
@@ -48,6 +48,7 @@ dependencies {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")
     }
+    include(project(":terrain:logic"))   // nested in the release jar; api and core's logic come with core
     implementation(project(":terrain:logic")) {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")

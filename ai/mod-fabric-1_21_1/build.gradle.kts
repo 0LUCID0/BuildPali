@@ -1,5 +1,5 @@
 plugins {
-    id("fabric-loom") version "1.8.+"
+    id("fabric-loom") version "1.9.+"
     id("maven-publish")
 }
 
@@ -125,13 +125,7 @@ tasks.withType<Jar> {
 }
 
 tasks.named<Jar>("jar") {
-    // Include api + ai:logic classes directly so Fabric classloading can resolve all types at startup
-    val apiMainOutput = project(":api")
-        .extensions
-        .getByType(org.gradle.api.tasks.SourceSetContainer::class.java)
-        .named("main")
-    from(apiMainOutput.map { it.output })
-
+    // ai:logic's classes go into this jar; the api comes nested in core (its copy here would be a second one)
     val aiLogicMainOutput = project(":ai:logic")
         .extensions
         .getByType(org.gradle.api.tasks.SourceSetContainer::class.java)

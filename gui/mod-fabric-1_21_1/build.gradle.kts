@@ -6,7 +6,7 @@ import java.io.ByteArrayInputStream
 import java.io.FileOutputStream
 
 plugins {
-    id("fabric-loom") version "1.8.+"
+    id("fabric-loom") version "1.9.+"
     `java-library`
     id("maven-publish")
 }
@@ -159,6 +159,7 @@ dependencies {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")
     }
+    include(project(":gui:common"))   // nested in the release jar; api and core's logic come with core
     implementation(project(":gui:common")) {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")

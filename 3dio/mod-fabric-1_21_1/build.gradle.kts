@@ -1,5 +1,5 @@
 plugins {
-    id("fabric-loom") version "1.8.+"
+    id("fabric-loom") version "1.9.+"
     id("maven-publish")
 }
 
@@ -47,6 +47,7 @@ dependencies {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")
     }
+    include(project(":3dio:logic"))   // nested in the release jar; api and core's logic come with core
     implementation(project(":3dio:logic")) {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")

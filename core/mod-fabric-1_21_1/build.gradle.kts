@@ -1,6 +1,6 @@
 plugins {
     // Pin fabric-loom to a specific major version for reproducible builds
-    id("fabric-loom") version "1.8.+"
+    id("fabric-loom") version "1.9.+"
     id("maven-publish")
 }
 
@@ -121,6 +121,11 @@ dependencies {
         exclude(group = "org.spongepowered")
     }
     implementation("org.java-websocket:Java-WebSocket:1.5.4")
+    // nested in the release jar (a normal install has no project classpath): the api and core's logic, which every
+    // BuildPali module uses through core, and Java-WebSocket (the game ships gson and fastutil, not this)
+    include(project(":api"))
+    include(project(":core:logic"))
+    include("org.java-websocket:Java-WebSocket:1.5.4")
     // NOTE: core must NOT depend on 3dio, ai, terrain, or gui.
     // Those modules depend on core — not the other way around.
 
