@@ -416,6 +416,12 @@ public final class GuiEditorPackets {
         send("biome", "apply", "sphere", biomeId, Math.max(0, radius), 1, center, "");
     }
 
+    /** The editor camera is in {@code chunkCorner}'s chunk (null: it is off): the chunks sent follow it. */
+    public static void editorCamera(BlockPos chunkCorner) {
+        if (chunkCorner == null) send("camera", "off", "sphere", "", 1, 1, BlockPos.ORIGIN, "");
+        else send("camera", "pos", "sphere", "", 1, 1, chunkCorner, "");
+    }
+
     /** Asks the server for every id of a registry the client lacks ("feature", "structure"): a registry_ids reply. */
     public static void registryList(String kind) {
         send("registry", "list", "sphere", kind == null ? "" : kind, 1, 1, BlockPos.ORIGIN, "");

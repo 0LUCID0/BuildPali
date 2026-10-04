@@ -169,6 +169,11 @@ final class SelectionCases {
     static double ringDegrees = Double.NaN;
     static java.util.Map<BlockPos, net.minecraft.block.BlockState> ringPredicted = new java.util.HashMap<>();
 
+    /** camera.chunks_follow_camera: step, ticks, the camera's chunk, the player's, what it saw. */
+    static int ccStep, ccTicks;
+    static net.minecraft.util.math.ChunkPos ccCam, ccPlayer;
+    static String ccSeen = "";
+
     static void add(List<Case> CASES) {
         // 3) 선택영역 set (박스셀렉트 → 영역 op)
         CASES.add(new Case("selection.set", 3,
@@ -400,6 +405,71 @@ final class SelectionCases {
         // 자유 에디터 카메라(F4) — 켜면 "활성화" 안내가 떴지만 GUI 믹스인 설정이 등록조차 안 돼
         //     실제 화면 카메라는 그대로였다. 켜고 15칸 위로 날린 뒤: 화면 카메라가 따라가고,
         //     플레이어 몸은 제자리여야 한다.
+        // 카메라를 따라오는 청크 — 에디터 카메라를 플레이어에게서 700블록 떨어진 곳으로 옮기면 그곳 청크가 클라이언트에
+        //     와서(뷰포트가 비지 않는다, 스크린샷) 플레이어의 청크는 서버에 남아 있고, 카메라를 끄면 청크가 플레이어에게
+        //     돌아온다(카메라 쪽은 내려간다).
+        CASES.add(new Case("camera.chunks_follow_camera", 80,
+            () -> {
+                ccStep = 0;
+                ccTicks = 0;
+                ccSeen = "";
+            },
+            () -> {
+                EditorCameraManager.enable(MC);
+                EditorCameraManager.setView(MC.player.getEyePos(), -90f, 50f);
+            },
+            () -> { },
+            () -> {
+                ccTicks++;
+                var cm = MC.world.getChunkManager();
+                switch (ccStep) {
+                    case 0 -> {   // the control: the camera at the player draws the grid; then 700 blocks off
+                        if (ccTicks < 20) return false;
+                        ccSeen += "near: " + MC.worldRenderer.getChunksDebugString().split(" \\(")[0] + ";";
+                        screenshot("editor-test-camera-near.png");
+                        Vec3d eye = MC.player.getEyePos().add(700, 0, 0);
+                        EditorCameraManager.setView(eye, -90f, 50f);
+                        ccCam = new net.minecraft.util.math.ChunkPos(BlockPos.ofFloored(eye));
+                        ccPlayer = MC.player.getChunkPos();
+                    }
+                    case 1 -> {   // the camera's chunk arrives; the camera comes down over the ground there
+                        if (!cm.isChunkLoaded(ccCam.x, ccCam.z) && ccTicks < 300) return false;
+                        boolean kept = onServer(sv -> sv.getOverworld().isChunkLoaded(ccPlayer.x, ccPlayer.z), false);
+                        ccSeen += " camera chunk " + cm.isChunkLoaded(ccCam.x, ccCam.z) + " after " + ccTicks + " ticks, player chunk kept on the server " + kept + ";";
+                        Vec3d eye = EditorCameraManager.getPos();
+                        int gx = (int) Math.floor(eye.x), gz = (int) Math.floor(eye.z);
+                        int ground = onServer(sv -> sv.getOverworld().getTopY(net.minecraft.world.Heightmap.Type.WORLD_SURFACE, gx, gz), 80);
+                        EditorCameraManager.setView(new Vec3d(eye.x, ground + 25, eye.z), -90f, 50f);
+                    }
+                    case 2 -> {
+                        if (ccTicks < 60) return false;   // the meshes built
+                        ccSeen += " far: " + MC.worldRenderer.getChunksDebugString().split(" \\(")[0] + ";";
+                        screenshot("editor-test-camera-chunks.png");
+                        EditorCameraManager.disable(MC);
+                    }
+                    case 3 -> {   // back to the player
+                        boolean back = cm.isChunkLoaded(ccPlayer.x, ccPlayer.z) && !cm.isChunkLoaded(ccCam.x, ccCam.z);
+                        if (!back && ccTicks < 300) return false;
+                        ccSeen += " off: player chunk " + cm.isChunkLoaded(ccPlayer.x, ccPlayer.z) + ", camera chunk dropped " + !cm.isChunkLoaded(ccCam.x, ccCam.z);
+                        return true;
+                    }
+                    default -> { return true; }
+                }
+                ccStep++;
+                ccTicks = 0;
+                return false;
+            },
+            () -> {
+                if (EditorCameraManager.isActive()) EditorCameraManager.disable(MC);
+                // drawn: "C: 4899/101400" - the sections drawn of all, near and far
+                java.util.regex.Matcher far = java.util.regex.Pattern.compile("far: C: (\\d+)/").matcher(ccSeen);
+                int farDrawn = far.find() ? Integer.parseInt(far.group(1)) : 0;
+                boolean ok = ccSeen.contains(" camera chunk true") && ccSeen.contains("player chunk kept on the server true;")
+                    && farDrawn > 0 && ccSeen.endsWith(" off: player chunk true, camera chunk dropped true");
+                return (ok ? "PASS the camera 700 blocks off got its chunks and drew them, the player's stayed loaded, turning it off brought them back: "
+                    : "FAIL ") + ccSeen;
+            }, 0));
+
         CASES.add(new Case("camera.editor_cam_moves_view", 80,
             () -> {},
             () -> {

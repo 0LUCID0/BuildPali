@@ -57,6 +57,7 @@ public final class Capabilities {
             NO_CLIP.remove(id);
             PHANTOM.remove(id);
             NO_UPDATES.remove(id);
+            EditorCameraChunks.forget(handler.getPlayer());
         });
         // a scope an exception left open ends with the tick
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.START_SERVER_TICK.register(server -> {

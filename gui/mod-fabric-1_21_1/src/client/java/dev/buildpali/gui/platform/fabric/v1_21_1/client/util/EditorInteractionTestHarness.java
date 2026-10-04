@@ -565,6 +565,7 @@ public final class EditorInteractionTestHarness {
         "wand.far_pos1",
         "edit.paste_waits_for_set",
         "camera.editor_cam_moves_view",
+        "camera.chunks_follow_camera",
         "selection.magic_select_exact",
         "world.properties_panel",
         "world.time_field",

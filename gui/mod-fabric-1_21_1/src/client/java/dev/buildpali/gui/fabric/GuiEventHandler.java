@@ -163,6 +163,8 @@ public class GuiEventHandler {
 
         // 에디터 카메라 물리 틱
         EditorCameraManager.tick();
+        // the chunks the server sends follow the camera while it is away from the player
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraChunkSync.tick(client);
 
         if (editorCameraBinding.wasPressed()) {
             EditorCameraManager.toggle(client);

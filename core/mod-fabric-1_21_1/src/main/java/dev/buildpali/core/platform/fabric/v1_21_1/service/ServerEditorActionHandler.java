@@ -43,6 +43,13 @@ public final class ServerEditorActionHandler {
                 EditorOpActionDispatcher.handleWorld(player, p.action(), p.block());
                 return;
             }
+            if ("camera".equals(p.tool())) {
+                // the editor camera: the chunks this player is sent follow it while it is away from them
+                if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.edit", 2)) return;
+                BlockPos at = p.center() != null ? p.center() : BlockPos.ORIGIN;
+                EditorCameraChunks.set(player, "pos".equals(p.action()) ? new net.minecraft.util.math.ChunkPos(at) : null);
+                return;
+            }
             if ("registry".equals(p.tool()) && "list".equals(p.action())) {
                 // the ids a picker lists: read-only, so no permission beyond being in the editor
                 String kind = p.block() == null ? "" : p.block().trim();

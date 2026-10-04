@@ -23,7 +23,8 @@
     "ScrollSlotMixin",
     "ChunkHolderLookupInvoker",
     "ChunkUnloadStallDebugMixin",
-    "ChunkLoadRefDebugMixin"
+    "ChunkLoadRefDebugMixin",
+    "ServerChunkLoadingManagerCameraMixin"
   ],
   "injectors": {
     "defaultRequire": 0

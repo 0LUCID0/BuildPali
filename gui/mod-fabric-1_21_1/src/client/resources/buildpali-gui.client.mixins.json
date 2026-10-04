@@ -11,7 +11,8 @@
     "BulldozerMixin",
     "ClientNoClipMixin",
     "OwoButtonTextFitMixin",
-    "MinecraftClientGuiScaleMixin"
+    "MinecraftClientGuiScaleMixin",
+    "WorldRendererCameraCentreMixin"
   ],
   "injectors": {
     "defaultRequire": 1
