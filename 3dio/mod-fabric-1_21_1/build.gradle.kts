@@ -61,7 +61,12 @@ dependencies {
 
     // Fabric + Minecraft dependencies (using version-specific SSOT)
     minecraft("com.mojang:minecraft:$mcVersion")
-    mappings("net.fabricmc:yarn:$yarnMappings:v2")
+    // yarn with BakedQuad.getColorIndex() named getTintIndex, as in every module: the dev runs share one mods folder
+    // with Sodium in it, and under the plain yarn name Sodium's mixin refuses to load (see the gui module's build file)
+    mappings(loom.layered {
+        mappings("net.fabricmc:yarn:$yarnMappings:v2")
+        mappings(rootProject.file("sodium-dev-mappings.tiny"))
+    })
     modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
 }

@@ -73,7 +73,12 @@ dependencies {
 
     // Fabric + Minecraft
     minecraft("com.mojang:minecraft:$mcVersion")
-    mappings("net.fabricmc:yarn:$yarnMappings:v2")
+    // yarn with BakedQuad.getColorIndex() named getTintIndex, as in every module: the dev runs share one mods folder
+    // with Sodium in it, and under the plain yarn name Sodium's mixin refuses to load (see the gui module's build file)
+    mappings(loom.layered {
+        mappings("net.fabricmc:yarn:$yarnMappings:v2")
+        mappings(rootProject.file("sodium-dev-mappings.tiny"))
+    })
     // modImplementation lets Loom manage fabric-loader's classloader isolation correctly.
     // Do NOT use runtimeOnly/compileOnly for fabric-loader — that puts it on the app classpath
     // and causes sponge-mixin ClassCastException (IMixinConfigPlugin loaded from two classloaders).

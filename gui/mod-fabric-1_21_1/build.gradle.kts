@@ -182,7 +182,7 @@ dependencies {
     // dev runs could not have Sodium. Only the dev names change; the release jars are remapped to intermediary.
     mappings(loom.layered {
         mappings("net.fabricmc:yarn:$yarnMappings:v2")
-        mappings(file("sodium-dev-mappings.tiny"))
+        mappings(rootProject.file("sodium-dev-mappings.tiny"))
     })
     // Use Loom-standard loader wiring to avoid app classloader conflicts.
     modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
