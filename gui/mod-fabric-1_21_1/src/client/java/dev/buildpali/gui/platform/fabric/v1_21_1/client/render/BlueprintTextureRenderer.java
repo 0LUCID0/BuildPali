@@ -159,7 +159,7 @@ public final class BlueprintTextureRenderer {
             if (image == null) return null;
             int tint = -1;
             if (quad != null && quad.hasColor()) {
-                tint = mc.getBlockColors().getColor(state, null, null, quad.getColorIndex());
+                tint = mc.getBlockColors().getColor(state, null, null, quad.getTintIndex());
                 if (tint == -1 && !state.getFluidState().isEmpty()) tint = 0x3F76E4;   // water without a biome
             }
             return new FaceTexture(image, sprite.getContents().getWidth(), sprite.getContents().getHeight(), tint);

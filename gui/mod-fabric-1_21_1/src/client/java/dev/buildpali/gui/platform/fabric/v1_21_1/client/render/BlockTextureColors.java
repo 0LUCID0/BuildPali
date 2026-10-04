@@ -125,7 +125,7 @@ public final class BlockTextureColors {
             if (n == 0) return -1;
             int rr = (int) (r / n), gg = (int) (g / n), bb = (int) (b / n);
             if (quad != null && quad.hasColor()) {
-                int tint = mc.getBlockColors().getColor(state, null, null, quad.getColorIndex());
+                int tint = mc.getBlockColors().getColor(state, null, null, quad.getTintIndex());
                 if (tint != -1) {
                     rr = rr * ((tint >> 16) & 0xFF) / 255;
                     gg = gg * ((tint >> 8) & 0xFF) / 255;

@@ -177,7 +177,13 @@ dependencies {
 
     // 3. Fabric + Minecraft
     minecraft("com.mojang:minecraft:$mcVersion")
-    mappings("net.fabricmc:yarn:$yarnMappings:v2")
+    // yarn, with BakedQuad.getColorIndex() (method_3359) named getTintIndex: Sodium adds its own getColorIndex() to
+    // BakedQuad (same value), and under the yarn name its mixin met a method already there and refused to load, so the
+    // dev runs could not have Sodium. Only the dev names change; the release jars are remapped to intermediary.
+    mappings(loom.layered {
+        mappings("net.fabricmc:yarn:$yarnMappings:v2")
+        mappings(file("sodium-dev-mappings.tiny"))
+    })
     // Use Loom-standard loader wiring to avoid app classloader conflicts.
     modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
     // Fabric API
@@ -336,6 +342,14 @@ tasks.register("prepareModsFolder") {
         if (weLib.exists()) {
             weLib.copyTo(modsDir.resolve("worldedit-mod-7.3.8.jar"), overwrite = true)
             println("✅ Copied worldedit-mod-7.3.8.jar -> mods folder")
+        }
+
+        // Sodium - the dev runs and the harness draw the way most players' games do (the frame rate at long view
+        // distances is Sodium's); it loads here since the getColorIndex rename above. Kept out of git in libs/.
+        val sodiumLib = rootProject.file("libs/sodium-fabric-0.8.13+mc1.21.1.jar")
+        if (sodiumLib.exists()) {
+            sodiumLib.copyTo(modsDir.resolve(sodiumLib.name), overwrite = true)
+            println("✅ Copied ${sodiumLib.name} -> mods folder")
         }
     }
 }
