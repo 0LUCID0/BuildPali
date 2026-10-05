@@ -240,7 +240,10 @@ final class ChunkLoadCases {
     /** Frames drawn (the world's, drawn with the editor open and shut alike), counted from the first case that asks. */
     static volatile long frames;
     static boolean framesHooked;
-    static final java.util.List<Double> FPS_OPEN = new java.util.ArrayList<>(), FPS_SHUT = new java.util.ArrayList<>();
+    static final java.util.List<Double> FPS_OPEN = new java.util.ArrayList<>(), FPS_SHUT = new java.util.ArrayList<>(),
+        GAME_OPEN = new java.util.ArrayList<>(), GAME_SHUT = new java.util.ArrayList<>();
+    static long gameFpsSum, nextSample;
+    static int gameFpsN;
     static int settledDrawn;
     static long settledSince, f0;
     static String fpsScene = "";
@@ -261,10 +264,16 @@ final class ChunkLoadCases {
         });
         stepUntil(1, 1_000_000, () -> System.currentTimeMillis() - t0 >= 3_000);
         step(1, () -> { f0 = frames; t0 = System.currentTimeMillis(); });
+        step(1, () -> { gameFpsSum = 0; gameFpsN = 0; nextSample = t0 + 1_100; });
         stepUntil(1, 1_000_000, () -> {
-            long took = System.currentTimeMillis() - t0;
+            long now = System.currentTimeMillis(), took = now - t0;
+            if (now >= nextSample) { gameFpsSum += MC.getCurrentFps(); gameFpsN++; nextSample += 1_000; }
             if (took < 5_000) return false;
             (open ? FPS_OPEN : FPS_SHUT).add((frames - f0) * 1000.0 / took);
+            (open ? GAME_OPEN : GAME_SHUT).add(gameFpsN == 0 ? 0.0 : gameFpsSum / (double) gameFpsN);
+            if (open) try {
+                shot().writeTo(MC.runDirectory.toPath().resolve("fps-open.png"));
+            } catch (Exception ignored) { }
             return true;
         });
     }
@@ -395,7 +404,7 @@ final class ChunkLoadCases {
             }, 0));
 
         // the frame rate with the editor open and shut, where the terrain in view is all drawn (just after a teleport
-        // there is next to nothing to draw: the rate read then was far above what anyone sees), looking at the horizon,
+        // there is next to nothing to draw: the rate read then was far above what anyone sees), near the ground looking down,
         // in turn three times each, frames counted over 5 s
         CASES.add(new Case("fps.ui_open_vs_shut", 243,
             () -> { },
@@ -403,9 +412,17 @@ final class ChunkLoadCases {
                 begin();
                 step(2, () -> {
                     hookFrames();
-                    FPS_OPEN.clear(); FPS_SHUT.clear();
+                    FPS_OPEN.clear(); FPS_SHUT.clear(); GAME_OPEN.clear(); GAME_SHUT.clear();
                     MC.setScreen(null);
                     HarnessPlayer.teleportLooking(regionMin(243).add(6, 40, -8), 0, 0);
+                });
+                stepUntil(2, 100000, () -> MC.player.getBlockPos().isWithinDistance(regionMin(243).add(6, 40, -8), 8) && clientHas(regionMin(243)));
+                step(2, () -> {
+                    // 20 above the ground, looking 25 down: terrain fills the view (from high up, looking level, the
+                    // view was mostly sky - 430 fps where the editor in use shows about 100)
+                    BlockPos at = regionMin(243).add(6, 0, -8);
+                    int top = MC.world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, at.getX(), at.getZ());
+                    HarnessPlayer.teleportLooking(new BlockPos(at.getX(), top + 20, at.getZ()), 0, 25);
                     t0 = System.currentTimeMillis();
                     settledDrawn = -1; settledSince = t0;
                 });
@@ -413,7 +430,7 @@ final class ChunkLoadCases {
                 stepUntil(2, 1_000_000, () -> {
                     long now = System.currentTimeMillis();
                     if (now - t0 > 120_000) return true;
-                    if (!MC.player.getBlockPos().isWithinDistance(regionMin(243), 64)) return false;
+                    if (!MC.player.getBlockPos().isWithinDistance(regionMin(243), 400)) return false;
                     if ((now - t0) % 1000 > 100) return false;
                     int[] c = coverage(MC.player.getBlockPos());
                     lastCoverage = c[1] + "/" + c[2] + " of " + c[0];
@@ -435,8 +452,8 @@ final class ChunkLoadCases {
                 double open = medianD(FPS_OPEN), shut = medianD(FPS_SHUT);
                 var w = MC.getWindow();
                 String s = String.format(java.util.Locale.ROOT,
-                    "fps open %.0f shut %.0f (each open %s shut %s) | window %dx%d, fps cap %s, vsync %s, view %d | terrain %s",
-                    open, shut, roundAll(FPS_OPEN), roundAll(FPS_SHUT), w.getFramebufferWidth(), w.getFramebufferHeight(),
+                    "fps open %.0f shut %.0f (each open %s shut %s) | the game's own count (the status bar's) open %s shut %s | window %dx%d, fps cap %s, vsync %s, view %d | terrain %s",
+                    open, shut, roundAll(FPS_OPEN), roundAll(FPS_SHUT), roundAll(GAME_OPEN), roundAll(GAME_SHUT), w.getFramebufferWidth(), w.getFramebufferHeight(),
                     MC.options.getMaxFps().getValue() >= 260 ? "none" : MC.options.getMaxFps().getValue(),
                     MC.options.getEnableVsync().getValue(), MC.options.getClampedViewDistance(), fpsScene);
                 // the editor open costs at most a fifth of the frame rate
