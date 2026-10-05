@@ -1363,12 +1363,41 @@ final class SelectionCases {
     static String rayResult;
     static boolean rayInterfered;
 
+    interface Send { void run() throws ReflectiveOperationException; }
+
+    /** Harness cursor moves that did not take (for failure lines), and the last one. */
+    static int cursorMisses;
+    static String lastMiss = "";
+
+    static String gateDiag() {
+        return " [gate blocked " + dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate.blocked + " passed "
+            + dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate.passed + " cursor misses " + cursorMisses + " " + lastMiss
+            + " focused " + MC.isWindowFocused() + "]";
+    }
+
+    /** The harness's own input event: let through while the real mouse and keyboard are left out (InputGate). */
+    static void injectInput(Send send) throws ReflectiveOperationException {
+        ReflectiveOperationException[] err = new ReflectiveOperationException[1];
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate.inject(() -> {
+            try {
+                send.run();
+            } catch (ReflectiveOperationException e) {
+                err[0] = e;
+            }
+        });
+        if (err[0] != null) throw err[0];
+    }
+
     /** Moves the cursor the way a real mouse event does (Minecraft's own handler), and starts the frame count. */
     static void moveCursor(double px, double py) {
         try {
             var m = net.minecraft.client.Mouse.class.getDeclaredMethod("onCursorPos", long.class, double.class, double.class);
             m.setAccessible(true);
-            m.invoke(MC.mouse, MC.getWindow().getHandle(), px, py);
+            injectInput(() -> m.invoke(MC.mouse, MC.getWindow().getHandle(), px, py));
+            if (Math.abs(MC.mouse.getX() - px) > 0.5 || Math.abs(MC.mouse.getY() - py) > 0.5) {
+                cursorMisses++;
+                lastMiss = String.format(java.util.Locale.ROOT, "%.0f,%.0f->%.0f,%.0f", px, py, MC.mouse.getX(), MC.mouse.getY());
+            }
         } catch (ReflectiveOperationException e) {
             throw new RuntimeException(e);
         }

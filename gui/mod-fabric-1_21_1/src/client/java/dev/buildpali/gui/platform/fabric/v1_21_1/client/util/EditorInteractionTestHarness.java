@@ -168,11 +168,19 @@ public final class EditorInteractionTestHarness {
     public static void register() {
         if (!Boolean.getBoolean("buildpali.editorTest")) return;
         LOGGER.info("[EditorTest] Editor Interaction Regression Harness ENABLED (-Dbuildpali.editorTest=true)");
+        // the real mouse and keyboard left out for the run: someone at the computer does not move its cursor, press
+        // its buttons or hold its keys
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate.harness = true;
         // A run goes on with the window in the background: focus lost opened the pause menu, and a paused integrated
         // server stops ticking — an edit mid-way stopped where it was (the bench's 4M set "froze" for minutes).
         // Set in memory each tick, for the harness's run.
         ClientTickEvents.END_CLIENT_TICK.register(c -> {
             if (c.options != null) c.options.pauseOnLostFocus = false;
+            // the game hands mouse moves (drags) to a screen only while its window has focus: with another window in
+            // front during a long run, every drag case got a press and a release and nothing between
+            // (the flag only: the focus-change handler also lays the editor out again, every tick)
+            if (!c.isWindowFocused()) markFocused(c);
+            holdWindow(c);
         });
         ClientTickEvents.END_CLIENT_TICK.register(EditorInteractionTestHarness::tick);
         // the matrices the world was really drawn with, for viewport.cursor_ray_on_cursor
@@ -198,7 +206,33 @@ public final class EditorInteractionTestHarness {
     }
 
     // ---------------------------------------------------------------- main loop
+    static boolean windowHeld;
+
+    /**
+     * The window's size held for the run: not resizable (no border to drag, no maximize). A size changed mid-run lays
+     * the editor out again, and every case aims and clicks by that layout. Moving it, covering it with other windows
+     * and minimizing it stay free (minimized, the game draws fewer frames: the run is slower, not different).
+     */
+    static void holdWindow(MinecraftClient c) {
+        if (windowHeld || c.getWindow() == null) return;
+        org.lwjgl.glfw.GLFW.glfwSetWindowAttrib(c.getWindow().getHandle(), org.lwjgl.glfw.GLFW.GLFW_RESIZABLE,
+            org.lwjgl.glfw.GLFW.GLFW_FALSE);
+        windowHeld = true;
+    }
+
+    static void markFocused(MinecraftClient c) {
+        try {
+            var f = MinecraftClient.class.getDeclaredField("windowFocused");
+            f.setAccessible(true);
+            f.setBoolean(c, true);
+        } catch (ReflectiveOperationException ignored) { }
+    }
+
     static void tick(MinecraftClient client) {
+        // minimized: paused until it is up again (its size goes to nothing and back, laying the editor out each time;
+        // a case running then aimed and clicked by the wrong layout)
+        if (client.getWindow() != null && org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(client.getWindow().getHandle(),
+                org.lwjgl.glfw.GLFW.GLFW_ICONIFIED) == org.lwjgl.glfw.GLFW.GLFW_TRUE) return;
         try {
             timer++;
             if (waitTicks > 0) { waitTicks--; return; }
@@ -479,7 +513,7 @@ public final class EditorInteractionTestHarness {
 
     /** The cases that drive the UI (see {@link Level}). */
     static final String[] E2E_CASES = {
-        "gizmo.extrude_carve", "gizmo.drag_move_negative", "gizmo.drag_face_contract", "gizmo.drag_extrude", "gizmo.no_tool_drag_moves", "gizmo.no_tool_face_extrudes", "gizmo.alt_drag_stacks", "gizmo.menu_flip", "mouse.box_select_drag", "mouse.box_select_second", "mouse.box_face_resize", "mouse.face_extrudes", "mouse.arrow_moves", "mouse.arrow_moves_up_over_itself", "mouse.ring_turns", "mouse.ring_turn_keeps_round_it", "mouse.handle_menu_and_click", "mouse.brush_stroke", "mouse.shape_click", "mouse.eyedropper_and_click_replace",
+        "gizmo.extrude_carve", "gizmo.drag_move_negative", "gizmo.drag_face_contract", "gizmo.drag_extrude", "gizmo.no_tool_drag_moves", "gizmo.no_tool_face_extrudes", "gizmo.alt_drag_stacks", "gizmo.menu_flip", "mouse.box_select_drag", "mouse.box_select_second", "mouse.box_face_resize", "mouse.face_extrudes", "mouse.arrow_moves", "mouse.arrow_moves_up_over_itself", "mouse.ring_turns", "mouse.ring_turn_keeps_round_it", "mouse.undo_puts_selection_back", "mouse.handle_menu_and_click", "mouse.brush_stroke", "mouse.shape_click", "mouse.eyedropper_and_click_replace",
         "clipboard.paste_at_preview", "camera.editor_cam_moves_view", "selection.magic_select_exact",
         "world.properties_panel", "world.time_field", "world.tick_box_steady", "ui.every_panel_and_modal_opens",
         "ui.side_buttons_follow_docks", "ui.dock_follows_active_tab", "ui.quick_brush_options_only", "ui.quick_tool_options_only", "ui.brush_picker", "ui.feature_tool", "ui.structure_tool", "ui.text_tool", "ui.palette_hub", "ui.tool_groups", "ui.pattern_bar", "ui.material_typed", "ui.splitter_keeps_right_bar", "camera.t_teleports_player",
@@ -534,7 +568,7 @@ public final class EditorInteractionTestHarness {
         "gizmo.extrude_carve",
         "gizmo.drag_move_negative",
         "gizmo.drag_face_contract",
-        "gizmo.drag_extrude", "gizmo.no_tool_drag_moves", "gizmo.no_tool_face_extrudes", "gizmo.alt_drag_stacks", "gizmo.menu_flip", "mouse.box_select_drag", "mouse.box_select_second", "mouse.box_face_resize", "mouse.face_extrudes", "mouse.arrow_moves", "mouse.arrow_moves_up_over_itself", "mouse.ring_turns", "mouse.ring_turn_keeps_round_it", "mouse.handle_menu_and_click", "mouse.brush_stroke", "mouse.shape_click", "mouse.eyedropper_and_click_replace",
+        "gizmo.drag_extrude", "gizmo.no_tool_drag_moves", "gizmo.no_tool_face_extrudes", "gizmo.alt_drag_stacks", "gizmo.menu_flip", "mouse.box_select_drag", "mouse.box_select_second", "mouse.box_face_resize", "mouse.face_extrudes", "mouse.arrow_moves", "mouse.arrow_moves_up_over_itself", "mouse.ring_turns", "mouse.ring_turn_keeps_round_it", "mouse.undo_puts_selection_back", "mouse.handle_menu_and_click", "mouse.brush_stroke", "mouse.shape_click", "mouse.eyedropper_and_click_replace",
         "schem.worldedit_interop",
         "state.paste_keeps_facing",
         "state.undo_restores_facing",

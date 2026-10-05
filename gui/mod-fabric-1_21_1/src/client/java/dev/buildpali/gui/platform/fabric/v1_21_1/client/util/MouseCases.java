@@ -98,7 +98,7 @@ final class MouseCases {
         try {
             var m = net.minecraft.client.Mouse.class.getDeclaredMethod("onMouseButton", long.class, int.class, int.class, int.class);
             m.setAccessible(true);
-            m.invoke(MC.mouse, MC.getWindow().getHandle(), button, press ? GLFW.GLFW_PRESS : GLFW.GLFW_RELEASE, 0);
+            SelectionCases.injectInput(() -> m.invoke(MC.mouse, MC.getWindow().getHandle(), button, press ? GLFW.GLFW_PRESS : GLFW.GLFW_RELEASE, 0));
         } catch (ReflectiveOperationException e) {
             throw new RuntimeException(e);
         }
@@ -323,6 +323,55 @@ final class MouseCases {
                 int gold = countOf(MC, 225, "minecraft:gold_block");
                 return (gold == 45 ? "PASS with no tool the +X face dragged out 2 extruded the gold (45) " : "FAIL gold " + gold + " ") + seen;
             }, 3));
+
+        // undo puts the selection back with the blocks: the +X face of a gold 3x3x3 dragged out 2 (the selection grows
+        // to x 4..8 with the gold), Ctrl+Z: the gold back to 27 and the selection back to x 4..6; the Y arrow dragged
+        // up 2 (the selection goes with it), Ctrl+Z: the gold back at y 2..4 and the selection with it
+        CASES.add(new Case("mouse.undo_puts_selection_back", 238,
+            () -> {
+                scene(238, STAND);
+                BlockPos r = regionMin(238);
+                GuiEditorPackets.selectPos(1, r.add(4, 2, 4));
+                GuiEditorPackets.selectPos(2, r.add(6, 4, 6));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                begin();
+                step(20, () -> { });
+                step(10, () -> aimAtViewport());
+                step(1, () -> {
+                    double[] fc = layout().faceCenter(0, 1);
+                    drag2 = new Vec3d[]{v(fc), v(fc).add(2, 0, 0)};
+                });
+                stepDrag(0, 4);
+                ToolSweepCases.waitMs(1500);
+                step(1, () -> seen.append(" extruded ").append(countOf(MC, 238, "minecraft:gold_block")).append(" box ").append(selBox(238)));
+                KeyCases.key(org.lwjgl.glfw.GLFW.GLFW_KEY_Z, KeyCases.CTRL);
+                ToolSweepCases.waitMs(1500);
+                step(1, () -> seen.append(" undone ").append(countOf(MC, 238, "minecraft:gold_block")).append(" box ").append(selBox(238)));
+                step(1, () -> {
+                    GizmoLayout l = layout();
+                    int side = l.arrowSide(1, MC.gameRenderer.getCamera().getPos());
+                    double[] p = l.arrowPoint(1, side, (l.arrowStart() + l.arrowShaftEnd()) / 2);
+                    drag2 = new Vec3d[]{v(p), v(p).add(0, 2, 0)};
+                });
+                stepDrag(0, 4);
+                ToolSweepCases.waitMs(1500);
+                step(1, () -> seen.append(" moved box ").append(selBox(238)));
+                KeyCases.key(org.lwjgl.glfw.GLFW.GLFW_KEY_Z, KeyCases.CTRL);
+                ToolSweepCases.waitMs(1500);
+                step(1, () -> seen.append(" back ").append(isBlock(regionMin(238).add(5, 2, 5), "minecraft:gold_block"))
+                    .append(" box ").append(selBox(238)));
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                String s = seen.toString();
+                boolean ok = s.contains(" extruded 45 box 4,2,4..8,4,6") && s.contains(" undone 27 box 4,2,4..6,4,6")
+                    && s.contains(" moved box 4,4,4..6,6,6") && s.contains(" back true box 4,2,4..6,4,6");
+                return (ok ? "PASS extruded (45, box to x 8) and undone: 27 and the box back to x 6; moved up 2 and undone: the gold and the box back at y 2..4"
+                    : "FAIL") + s;
+            }, 6));
 
         // 도구 없이 화살표 끌기 — 금 3x3x3 의 X 화살표를 3칸 -X 로 끌면 블록이 서쪽으로 3칸 옮겨진다.
         CASES.add(new Case("mouse.arrow_moves", 226,
@@ -671,6 +720,15 @@ final class MouseCases {
     static Vec3d[] drag2 = new Vec3d[2];
 
     /** A drag between {@link #drag2}'s points, read when its steps run. */
+    /** The client's selection box in region {@code idx}'s cells, "x,y,z..x,y,z" (min..max), or "none". */
+    static String selBox(int idx) {
+        EditorState st = EditorState.get();
+        if (st.selectionPos1 == null || st.selectionPos2 == null) return "none";
+        BlockPos r = regionMin(idx), a = st.selectionPos1, b = st.selectionPos2;
+        return (Math.min(a.getX(), b.getX()) - r.getX()) + "," + (Math.min(a.getY(), b.getY()) - r.getY()) + "," + (Math.min(a.getZ(), b.getZ()) - r.getZ())
+            + ".." + (Math.max(a.getX(), b.getX()) - r.getX()) + "," + (Math.max(a.getY(), b.getY()) - r.getY()) + "," + (Math.max(a.getZ(), b.getZ()) - r.getZ());
+    }
+
     static void stepDrag(int button, int moves) {
         step(3, () -> cursorAt(drag2[0]));
         step(2, () -> button(button, true));

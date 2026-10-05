@@ -39,7 +39,7 @@ final class KeyCases {
             var m = net.minecraft.client.Keyboard.class.getDeclaredMethod("onKey", long.class, int.class, int.class, int.class, int.class);
             m.setAccessible(true);
             int scancode = GLFW.glfwGetKeyScancode(key);
-            m.invoke(MC.keyboard, MC.getWindow().getHandle(), key, Math.max(0, scancode), action, mods);
+            SelectionCases.injectInput(() -> m.invoke(MC.keyboard, MC.getWindow().getHandle(), key, Math.max(0, scancode), action, mods));
         } catch (ReflectiveOperationException e) {
             throw new RuntimeException(e);
         }

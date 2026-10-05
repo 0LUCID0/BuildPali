@@ -153,7 +153,7 @@ final class ToolSweepCases {
         step(4, () -> button(0, false));
         stepUntil(3, 10, () -> LeftToolGlobalActionsView.isOn(toolId));
         step(1, () -> {
-            if (!LeftToolGlobalActionsView.isOn(toolId)) seen.append(" ").append(toolId).append(" not on")
+            if (!LeftToolGlobalActionsView.isOn(toolId)) seen.append(" ").append(toolId).append(" not on").append(SelectionCases.gateDiag())
                 .append(String.format(java.util.Locale.ROOT, " (screen %s, button %s)",
                     MC.currentScreen == null ? "none" : MC.currentScreen.getClass().getSimpleName(),
                     findById(io.wispforest.owo.ui.core.Component.class, toolId) == null ? "gone" : "there"));
@@ -378,8 +378,11 @@ final class ToolSweepCases {
             final Vec3d p = path.get(i);
             step(1, () -> cursorAt(p));
         }
-        step(1, () -> seen.append(" loop ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso.points().size())
-            .append(" tool ").append(EditorState.get().activeTool));
+        step(1, () -> {
+            var pv = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso.preview();
+            seen.append(" loop ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso.points().size())
+                .append(" tool ").append(EditorState.get().activeTool).append(" preview ").append(pv == null ? 0 : pv.size());
+        });
         step(2, () -> button(0, false));
         step(2, () -> seen.append(" -> ").append(EditorState.get().toastMessage));
     }
@@ -589,6 +592,18 @@ final class ToolSweepCases {
                 step(25, () -> { });
                 step(10, () -> aimAtViewport());
                 pickTool("quick.tool.box");
+                // held: the options' size line follows the box being dragged (it showed the size from when the tool
+                // was picked)
+                step(3, () -> cursorAt(floorTop(C, 2, 2)));
+                step(2, () -> button(0, true));
+                for (int i = 1; i <= 4; i++) {
+                    final double t = i / 4.0;
+                    step(2, () -> cursorAt(floorTop(C, 2, 2).add(floorTop(C, 4, 6).subtract(floorTop(C, 2, 2)).multiply(t))));
+                }
+                step(6, () -> seen.append(" held ").append(UiCases.leftDockText().contains(
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.SelectionPanelView.sizeText(EditorState.get()))
+                    && EditorState.get().selectionPos2 != null && EditorState.get().selectionPos2.getZ() - regionMin(C).getZ() == 6));
+                step(4, () -> button(0, false));
                 drag(0, floorTop(C, 2, 2), floorTop(C, 7, 9), 4);
                 step(4, () -> { });
                 // let go, the cursor moved on: no second box following it
@@ -599,8 +614,9 @@ final class ToolSweepCases {
             () -> {
                 String b = box(C);
                 EditorState.get().deactivateActiveTool();
-                return ("2,1,2..7,1,9".equals(b) && !boxHeld ? "PASS the box ran from the press (2,2) to the release (7,9) on the floor; let go, no box followed the cursor"
-                    : "FAIL box " + b + " still following " + boxHeld + seen);
+                boolean live = seen.toString().contains(" held true");
+                return ("2,1,2..7,1,9".equals(b) && !boxHeld && live ? "PASS the box ran from the press (2,2) to the release (7,9) on the floor; let go, no box followed the cursor; while held the size line showed the box being dragged"
+                    : "FAIL box " + b + " still following " + boxHeld + " size line live " + live + seen);
             }, 2));
 
         // the dock: a group pressed shows pressed; a tool button cut by the row's edge (not drawn) does nothing pressed
@@ -803,6 +819,38 @@ final class ToolSweepCases {
                     : "FAIL" + s);
             }, 4));
 
+        // the lasso's overlaps: one stroke round (1.6..9.4, 5.6..10.4) and on round (4.8..7.2, 7.8..9.2) - the middle
+        // gone round twice is out, the ring round it once is in (even-odd); while drawing, the selection to come shows
+        CASES.add(new Case("row.select.lasso_twice_round", C,
+            () -> {
+                terrain(C, "flat");
+                stage(C);
+                EditorState.get().selToolMode = "new";
+            },
+            () -> {
+                begin();
+                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                step(25, () -> { });
+                step(10, () -> aimAtViewport());
+                pickTool("quick.tool.lasso");
+                // (the inner round wholly over the tops of (5,8) and (6,8): a block is in if any of it seen is)
+                loop(new double[][]{{1.6, 5.6}, {9.4, 5.6}, {9.4, 10.4}, {1.6, 10.4}, {1.6, 5.6},
+                    {4.8, 7.8}, {7.2, 7.8}, {7.2, 9.2}, {4.8, 9.2}, {4.8, 7.8}});
+                waitMs(2500);
+            },
+            () -> { }, MouseCases::run,
+            () -> {
+                BlockPos r = regionMin(C);
+                String s = seen.toString();
+                boolean middleOut = !SelectionShapeStore.contains(r.add(5, 1, 8)) && !SelectionShapeStore.contains(r.add(6, 1, 8));
+                boolean ringIn = SelectionShapeStore.contains(r.add(3, 1, 8)) && SelectionShapeStore.contains(r.add(8, 1, 7))
+                    && SelectionShapeStore.contains(r.add(5, 1, 10));
+                boolean previewed = s.contains(" preview ") && !s.contains(" preview 0");
+                EditorState.get().deactivateActiveTool();
+                return (middleOut && ringIn && previewed ? "PASS the middle the stroke went round twice is out, the ring round it once in; the selection showed while drawing"
+                    : "FAIL middle out " + middleOut + " ring in " + ringIn + " previewed " + previewed + s);
+            }, 2));
+
         // ruler: from (2,9) to (9,9): its ends are the blocks clicked, 7 apart
         CASES.add(new Case("row.select.ruler", C,
             () -> { terrain(C, "flat"); stage(C); },
@@ -812,6 +860,8 @@ final class ToolSweepCases {
                 step(10, () -> aimAtViewport());
                 pickTool("quick.tool.ruler");
                 clickTop(C, 2, 1, 9);
+                step(3, () -> cursorAt(floorTop(C, 6, 9)));
+                step(6, () -> seen.append(" live ").append(UiCases.leftDockText().contains("dx 4")));
                 clickTop(C, 9, 1, 9);
                 step(4, () -> { });
             },
@@ -822,7 +872,8 @@ final class ToolSweepCases {
                 boolean ends = r.add(2, 1, 9).equals(st.rulerA) && r.add(9, 1, 9).equals(st.rulerB);
                 String readout = st.rulerReadout();
                 st.deactivateActiveTool();
-                return (ends && readout.contains("7.0") ? "PASS the ruler's ends are the two blocks clicked; it reads " + readout
+                boolean live = seen.toString().contains(" live true");
+                return (ends && live && readout.contains("7.0") ? "PASS the options read the length to the cursor (dx 4) after the first click; the ends are the two blocks clicked; it reads " + readout
                     : "FAIL ends " + ends + " (" + st.rulerA + " " + st.rulerB + ") readout " + readout + seen);
             }, 2));
     }
@@ -942,21 +993,27 @@ final class ToolSweepCases {
 
         // structure: the default structure placed on the clicked block: blocks above the floor, none below it
         // (the default, an igloo, sometimes has a basement: it goes under the floor, the igloo stands on it). Its snow
-        // floor is set into the clicked floor layer (y 1), its dome over it no higher than its own height (y 2..6), round
-        // the click
+        // floor is set into the clicked floor layer (y 1) - or on it (y 2), where the ground it was generated on had a
+        // snow layer, which the igloo fits to - its dome over it no higher than its own height (5), round the click
         single(CASES, "row.structure", "quick.tool.structure", () -> { }, () -> clickTop(C, 6, 1, 6), d -> {
-            int floorLayer = 0, dome = 0, tooHigh = 0, far = 0;
+            int[] layer = new int[12];
+            int far = 0;
             for (var e : d.entrySet()) {
                 int[] p = xyz(e.getKey());
-                if (p[1] == 1) floorLayer++;
-                else if (p[1] >= 2 && p[1] <= 6) dome++;
-                else if (p[1] > 6) tooHigh++;
+                if (p[1] >= 0 && p[1] < 12) layer[p[1]]++;
                 if (Math.abs(p[0] - 6) > 5 || Math.abs(p[2] - 6) > 5) far++;
             }
-            return floorLayer >= 30 && dome > 20 && tooHigh == 0 && far == 0
-                ? "PASS the igloo stands at the click: " + floorLayer + " floor blocks set into the clicked layer, " + dome
-                    + " of its dome over them, none higher than its height, none off its footprint (" + d.size() + " in the region)"
-                : "FAIL floor " + floorLayer + " dome " + dome + " too high " + tooHigh + " far " + far + " " + sample(d);
+            int floorY = layer[1] >= 30 ? 1 : layer[2] >= 30 ? 2 : -1;
+            int dome = 0, tooHigh = 0;
+            for (int y = floorY + 1; floorY > 0 && y < 12; y++) {
+                if (y <= floorY + 4) dome += layer[y];
+                else tooHigh += layer[y];
+            }
+            return floorY > 0 && dome > 20 && tooHigh == 0 && far == 0
+                ? "PASS the igloo stands at the click: " + layer[floorY] + " floor blocks " + (floorY == 1 ? "set into" : "on")
+                    + " the clicked layer, " + dome + " of its dome over them, none higher than its height, none off its footprint ("
+                    + d.size() + " in the region)"
+                : "FAIL floor y1 " + layer[1] + " y2 " + layer[2] + " dome " + dome + " too high " + tooHigh + " far " + far + " " + sample(d);
         }, 2);
 
         // nature spray (terrain: sand): only near the click, the ground turned sand
