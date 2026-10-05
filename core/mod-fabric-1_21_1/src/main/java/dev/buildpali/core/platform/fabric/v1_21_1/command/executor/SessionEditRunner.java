@@ -104,10 +104,15 @@ public final class SessionEditRunner {
         if (player == null || edit == null) return false;
         var server = player.getServer();
         java.util.concurrent.atomic.AtomicBoolean ran = new java.util.concurrent.atomic.AtomicBoolean(false);
-        PlayerWorkQueue.getOrCreate(player.getUuidAsString())
+        // the selection as the edit is issued: the caller may move it right after (a turn, an extrude), and the
+        // edit's undo puts it back
+        String pid = player.getUuidAsString();
+        var before = dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService.snapshot(pid);
+        PlayerWorkQueue.getOrCreate(pid)
             .startJob(slot -> {
                 Runnable run = () -> {
                     ran.set(true);
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService.jobStarting(pid, before);
                     try {
                         java.util.concurrent.CompletableFuture<?> done = edit.get();
                         if (done == null) slot.release();

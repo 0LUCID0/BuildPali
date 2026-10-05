@@ -33,6 +33,8 @@ public abstract class MinecraftClientGuiScaleMixin {
     /** The window lost focus: the keys held go too (their releases go to another window), as the game's own do. */
     @Inject(method = "onWindowFocusChanged", at = @At("HEAD"))
     private void buildpali$releaseHeldKeys(boolean focused, CallbackInfo ci) {
-        if (!focused) dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.clear();
+        // (not during a harness run: its keys are its own events, the window going to the back takes none of them)
+        if (!focused && !dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate.harness)
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.clear();
     }
 }

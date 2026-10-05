@@ -32,17 +32,27 @@ public final class SelectionShapeStore {
         }
         Set<Long> set = new HashSet<>(packed.length * 2);
         for (long p : packed) set.add(p);
+        blocks = Collections.unmodifiableSet(set);
+        faces = Collections.unmodifiableList(facesOf(set));
+    }
+
+    /** The faces of {@code set}'s blocks that border a block not in it (what the overlay draws). */
+    public static List<Face> facesOf(Set<Long> set) {
         List<Face> out = new ArrayList<>();
         BlockPos.Mutable n = new BlockPos.Mutable();
-        for (long p : packed) {
+        for (long p : set) {
             int x = BlockPos.unpackLongX(p), y = BlockPos.unpackLongY(p), z = BlockPos.unpackLongZ(p);
             for (Direction d : Direction.values()) {
                 n.set(x + d.getOffsetX(), y + d.getOffsetY(), z + d.getOffsetZ());
                 if (!set.contains(n.asLong())) out.add(new Face(x, y, z, d));
             }
         }
-        blocks = Collections.unmodifiableSet(set);
-        faces = Collections.unmodifiableList(out);
+        return out;
+    }
+
+    /** The selected blocks (packed), for a preview combining them with what a tool is about to select. */
+    public static Set<Long> blocks() {
+        return blocks;
     }
 
     public static void clear() {

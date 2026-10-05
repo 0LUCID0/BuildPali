@@ -2429,5 +2429,6 @@
   "gui.sel_tool.mode": "결과",
   "gui.sel_tool.mode.new": "새로",
   "gui.sel_tool.mode.add": "더하기",
-  "gui.sel_tool.mode.sub": "빼기"
+  "gui.sel_tool.mode.sub": "빼기",
+  "gui.panel.sel.set_count": "블록 %s개"
 }

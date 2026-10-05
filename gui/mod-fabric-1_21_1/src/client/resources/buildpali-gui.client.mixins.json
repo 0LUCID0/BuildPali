@@ -9,6 +9,8 @@
     "GameRendererFovMixin",
     "MouseGizmoMixin",
     "KeyboardHeldKeysMixin",
+    "MouseInputGateMixin",
+    "InputUtilGateMixin",
     "CameraMixin",
     "BulldozerMixin",
     "ClientNoClipMixin",

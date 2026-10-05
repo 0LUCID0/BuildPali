@@ -2429,5 +2429,6 @@
   "gui.sel_tool.mode": "Result",
   "gui.sel_tool.mode.new": "New",
   "gui.sel_tool.mode.add": "Add",
-  "gui.sel_tool.mode.sub": "Subtract"
+  "gui.sel_tool.mode.sub": "Subtract",
+  "gui.panel.sel.set_count": "%s blocks"
 }

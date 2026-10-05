@@ -51,6 +51,11 @@ public final class HeldKeys {
             || key == GLFW.GLFW_KEY_SPACE || key == GLFW.GLFW_KEY_LEFT_CONTROL;
     }
 
+    /** Whether {@code key}'s last event was a press (the events alone, not the keyboard's state). */
+    public static boolean heldByEvents(int key) {
+        return HELD.contains(key);
+    }
+
     /** Whether {@code key} is down: its last event was a press, or the keyboard says so. */
     public static boolean isDown(long window, int key) {
         return HELD.contains(key) || InputUtil.isKeyPressed(window, key);

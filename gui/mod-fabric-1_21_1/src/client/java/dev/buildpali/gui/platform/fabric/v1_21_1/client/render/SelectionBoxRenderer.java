@@ -67,9 +67,10 @@ public final class SelectionBoxRenderer {
                 }
             }
 
-            // 2. Complex non-box selection shape faces
-            var shapeFaces = SelectionShapeStore.faces();
-            if (f.showGizmo && f.hasSelection && !shapeFaces.isEmpty()) {
+            // 2. Complex non-box selection shape faces (while a lasso loop is drawn: the selection it would make)
+            var lassoPreview = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso.preview();
+            var shapeFaces = lassoPreview != null ? lassoPreview : SelectionShapeStore.faces();
+            if (f.showGizmo && (f.hasSelection || lassoPreview != null) && !shapeFaces.isEmpty()) {
                 VertexConsumer quads = consumers.getBuffer(RenderLayer.getDebugQuads());
                 org.joml.Matrix4f m = matrices.peek().getPositionMatrix();
                 for (var face : shapeFaces) {

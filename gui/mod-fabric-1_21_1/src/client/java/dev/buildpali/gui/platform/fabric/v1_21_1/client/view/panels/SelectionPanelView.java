@@ -63,8 +63,7 @@ public class SelectionPanelView {
     public static void buildSelectionWork(FlowLayout content, Runnable onRebuild) {
         EditorState est = EditorState.get();
         content.child(sectionHeader(Text.translatable("gui.work.selection").getString()));
-        if (est.selectionPos1 == null || est.selectionPos2 == null) content.child(infoLabel(Text.translatable("gui.work.no_selection").getString()));
-        else sizeLine(content, est);
+        sizeLine(content, est);   // live, "no selection" included
         booleanRow(content);
         adjustSection(content);
         modeSection(content);
@@ -195,8 +194,12 @@ public class SelectionPanelView {
 
     private static void rulerSection(FlowLayout content, EditorState est, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.ruler.header").getString()));
-        String readout = est.rulerReadout();
-        content.child(infoLabel(readout.isEmpty() ? Text.translatable("gui.panel.ruler.hint").getString() : "§f" + readout));
+        // live: the length to the block under the cursor after the first click, between the two after the second
+        content.child(liveInfoLabel(() -> {
+            if (est.rulerA == null) return Text.translatable("gui.panel.ruler.hint").getString();
+            var b = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.RulerLabelRenderer.otherEnd(est);
+            return b == null ? Text.translatable("gui.panel.ruler.hint").getString() : "§f" + EditorState.rulerReadout(est.rulerA, b);
+        }));
         if (est.rulerA != null || est.rulerB != null) {
             content.child(fullWidthBtn(Text.translatable("gui.panel.ruler.reset").getString(), b -> {
                 est.activateRulerTool();
@@ -205,14 +208,21 @@ public class SelectionPanelView {
         }
     }
 
-    /** "W x H x D (N blocks)" of the selection, when there is one. */
+    /** "W x H x D (N blocks)" of the selection, read as it is drawn (it follows a box being dragged). */
     private static void sizeLine(FlowLayout content, EditorState est) {
-        if (est.selectionPos1 == null || est.selectionPos2 == null) return;
+        content.child(liveInfoLabel(() -> sizeText(est)));
+    }
+
+    public static String sizeText(EditorState est) {
+        if (est.selectionPos1 == null || est.selectionPos2 == null) return Text.translatable("gui.work.no_selection").getString();
         int w = Math.abs(est.selectionPos2.getX() - est.selectionPos1.getX()) + 1;
         int h = Math.abs(est.selectionPos2.getY() - est.selectionPos1.getY()) + 1;
         int d = Math.abs(est.selectionPos2.getZ() - est.selectionPos1.getZ()) + 1;
         long vol = (long) w * h * d;
-        content.child(infoLabel(GuiText.tr("gui.panel.sel.vol_format", w, h, d, vol).getString()));
+        String s = GuiText.tr("gui.panel.sel.vol_format", w, h, d, vol).getString();
+        // a block set (painted, lassoed, magic) has its own count, not its box's
+        int n = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.size();
+        return n > 0 ? s + "  ·  " + GuiText.tr("gui.panel.sel.set_count", n).getString() : s;
     }
 
     private static void adjustSection(FlowLayout content) {

@@ -101,6 +101,35 @@ public class BPViewBuilder {
         return row;
     }
 
+    /**
+     * {@link #infoLabel(String)} that reads {@code text} as it is drawn: a value that changes while the panel stands
+     * (the selection's size while a box is dragged, the ruler's length) shows as it is, not as it was when the panel
+     * was built (it changed only when the panel happened to rebuild - a window resize, another tool).
+     */
+    public static FlowLayout liveInfoLabel(java.util.function.Supplier<String> source) {
+        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        row.padding(Insets.of(1, 0, 3, 2));
+        String first = source.get();
+        var label = new io.wispforest.owo.ui.component.LabelComponent(Text.literal(first == null ? "" : first)) {
+            private String shown = first;
+
+            @Override
+            public void draw(io.wispforest.owo.ui.core.OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+                String now = source.get();   // ("text" is the label's own field here)
+                if (now == null) now = "";
+                if (!now.equals(shown)) {
+                    shown = now;
+                    text(Text.literal(now));
+                }
+                super.draw(context, mouseX, mouseY, partialTicks, delta);
+            }
+        };
+        label.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+        label.horizontalSizing(Sizing.fill(100));
+        row.child(label);
+        return row;
+    }
+
     public static FlowLayout fullWidthBtn(String label, Consumer<ButtonComponent> onPress) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
         row.padding(Insets.of(0, 0, 2, 0));

@@ -30,6 +30,8 @@ public final class UnifiedHistoryService {
 
         private final Type type;
         private final SelectionState selectionState;  // null for block edits
+        /** A block edit's selection as it was when the edit was issued (put back by its undo), and as undo found it. */
+        SelSnapshot before, after;
 
         private HistoryEntry(Type type, SelectionState selectionState) {
             this.type = type;
@@ -61,7 +63,42 @@ public final class UnifiedHistoryService {
      */
     public static void recordBlockEdit(String playerId) {
         UnifiedHistory history = playerHistories.computeIfAbsent(playerId, k -> new UnifiedHistory());
-        history.push(HistoryEntry.createBlockEdit());
+        HistoryEntry entry = HistoryEntry.createBlockEdit();
+        entry.before = jobSelection.remove(playerId);
+        history.push(entry);
+    }
+
+    /**
+     * A selection - its corners and its shape (a painted or lassoed block set, a polygon...) - to put back. An edit
+     * that moves, turns or extrudes the selection changes it with the blocks: its undo puts the blocks back and, with
+     * this, the selection (it stayed moved / grown).
+     */
+    public record SelSnapshot(BlockPos3i pos1, BlockPos3i pos2, Object region) {}
+
+    /** The selection the player's running edit was issued on (each player's edits run one at a time). */
+    private static final Map<String, SelSnapshot> jobSelection = new ConcurrentHashMap<>();
+
+    /** The player's selection now. */
+    public static SelSnapshot snapshot(String playerId) {
+        SelectionService s = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (s == null) return null;
+        return new SelSnapshot(s.getPos1(), s.getPos2(), s.getActiveRegion());
+    }
+
+    /** An edit issued on {@code before} starts: the history it writes is undone back to that selection. */
+    public static void jobStarting(String playerId, SelSnapshot before) {
+        if (before == null) jobSelection.remove(playerId);
+        else jobSelection.put(playerId, before);
+    }
+
+    /** {@code s} as the player's selection again. */
+    public static void restore(String playerId, SelSnapshot s) {
+        if (s == null) return;
+        SelectionService sel = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel == null) return;
+        dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.setPlayerPos1(playerId, s.pos1());
+        dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.setPlayerPos2(playerId, s.pos2());
+        sel.setActiveRegion(s.region() instanceof dev.buildpali.api.region.Region r ? r : null);
     }
 
     /**
@@ -112,7 +149,13 @@ public final class UnifiedHistoryService {
         if (history == null) return;
         for (int i = 0; i < times && !history.undoStack.isEmpty()
                 && history.undoStack.peek().type == HistoryEntry.Type.BLOCK_EDIT; i++) {
-            history.redoStack.push(history.undoStack.pop());
+            HistoryEntry e = history.undoStack.pop();
+            // the selection back to what the edit was issued on, kept as undo found it for the redo
+            if (e.before != null) {
+                e.after = snapshot(playerId);
+                restore(playerId, e.before);
+            }
+            history.redoStack.push(e);
         }
     }
 
@@ -122,7 +165,9 @@ public final class UnifiedHistoryService {
         if (history == null) return;
         for (int i = 0; i < times && !history.redoStack.isEmpty()
                 && history.redoStack.peek().type == HistoryEntry.Type.BLOCK_EDIT; i++) {
-            history.undoStack.push(history.redoStack.pop());
+            HistoryEntry e = history.redoStack.pop();
+            if (e.after != null) restore(playerId, e.after);
+            history.undoStack.push(e);
         }
     }
 

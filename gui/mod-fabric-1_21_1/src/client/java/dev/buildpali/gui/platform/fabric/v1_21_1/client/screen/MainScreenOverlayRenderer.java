@@ -67,6 +67,7 @@ public class MainScreenOverlayRenderer {
             dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso.render(context);   // the loop being drawn
         }
 
+        if (screen.getRootComponent() instanceof EditorRootLayout root) root.drawHeldTooltip(context);   // over everything
         WidgetTooltipManager.renderFloatingTooltip(context, screen.getTextRenderer(), screen.width, screen.height);
         ToastNotificationManager.getInstance().render(context, screen.getTextRenderer(), screen.width, screen.height);
     }

@@ -102,6 +102,8 @@ public final class ShapeCommandExecutor {
             // moved the selection for the next edit. Like WorldEdit, each command applies to
             // the selection it was issued on.
             final IssuedSelection issued = IssuedSelection.capture(BuildPaliCoreFabricMod.getPlayerSelection(playerId));
+            // and as a whole, to put back when the edit is undone (a move -s, an extrude moves it with the blocks)
+            final var selectionBefore = dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService.snapshot(playerId);
             // where a command without coordinates places: the player, or //placement's choice
             final BlockPos3i issuedPos = Placement.resolve(player);
             final Direction issuedFacing = player.getHorizontalFacing();
@@ -110,8 +112,11 @@ public final class ShapeCommandExecutor {
             String word = sp >= 0 ? finalCmd.substring(0, sp) : finalCmd;
             JobFootprint footprint = footprint(word, finalCoords, issued, world, playerId);
             long volume = footprint.known() ? issued.volume() : -1;
-            workQueue.startJob(footprint, word, volume, slot -> executeAsync(source, player, world, playerId, finalCmd, finalCoords, slot,
-                    issued, issuedPos, issuedFacing, workQueue, onComplete));
+            workQueue.startJob(footprint, word, volume, slot -> {
+                dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService.jobStarting(playerId, selectionBefore);
+                executeAsync(source, player, world, playerId, finalCmd, finalCoords, slot,
+                    issued, issuedPos, issuedFacing, workQueue, onComplete);
+            });
 
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {

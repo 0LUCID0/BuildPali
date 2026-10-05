@@ -38,25 +38,58 @@ public final class ScreenLasso {
         return POINTS;
     }
 
+    /** What the selection becomes if let go now (the loop so far, the tool's mode), its faces; null when none. */
+    private static volatile List<dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.Face> preview;
+    private static long previewAt;
+    /** Rays for a preview while drawing (fewer than the final selection's, it is redone as the loop grows). */
+    private static final int PREVIEW_SAMPLES = 5_000;
+
     public static void begin(double x, double y) {
         POINTS.clear();
         POINTS.add(new double[]{x, y});
+        preview = null;
     }
 
     public static void add(double x, double y) {
         if (POINTS.isEmpty()) return;
         double[] last = POINTS.get(POINTS.size() - 1);
         if (Math.hypot(x - last[0], y - last[1]) >= 2) POINTS.add(new double[]{x, y});
+        long now = System.currentTimeMillis();
+        if (POINTS.size() >= 3 && now - previewAt >= 100) {   // the selection shown as the loop is drawn
+            previewAt = now;
+            updatePreview();
+        }
     }
 
     public static void cancel() {
         POINTS.clear();
+        preview = null;
+    }
+
+    /** The preview's faces while a loop is drawn, else null. */
+    public static List<dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.Face> preview() {
+        return POINTS.isEmpty() ? null : preview;
+    }
+
+    private static void updatePreview() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        Set<BlockPos> seen = visibleInside(new ArrayList<>(POINTS), mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight(),
+            PREVIEW_SAMPLES);
+        String mode = EditorState.get().selToolMode;
+        java.util.Set<Long> result = new java.util.HashSet<>();
+        if (!"new".equals(mode)) result.addAll(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.blocks());
+        for (BlockPos p : seen) {
+            if ("sub".equals(mode)) result.remove(p.asLong());
+            else result.add(p.asLong());
+        }
+        preview = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.facesOf(result);
     }
 
     /** Let go: the blocks seen inside the loop sent as the selection (a loop of under 3 points, or no area, nothing). */
     public static int finish(int screenW, int screenH) {
         List<double[]> poly = new ArrayList<>(POINTS);
         POINTS.clear();
+        preview = null;
         if (poly.size() < 3 || screenW <= 0 || screenH <= 0) return 0;
         Set<BlockPos> seen = visibleInside(poly, screenW, screenH);
         if (seen.isEmpty()) return 0;
@@ -66,6 +99,15 @@ public final class ScreenLasso {
 
     /** The first block each ray meets, through points spread over the loop's inside. */
     public static Set<BlockPos> visibleInside(List<double[]> poly, int screenW, int screenH) {
+        return visibleInside(poly, screenW, screenH, MAX_SAMPLES);
+    }
+
+    /**
+     * The first block each ray meets, through points spread over the loop's inside - inside by the even-odd rule: a
+     * part the loop goes round once is in, twice out, three times in again (a stroke drawn twice round its middle
+     * leaves the middle out).
+     */
+    public static Set<BlockPos> visibleInside(List<double[]> poly, int screenW, int screenH, int maxSamples) {
         Set<BlockPos> out = new LinkedHashSet<>();
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.world == null || mc.player == null || mc.gameRenderer == null) return out;
@@ -75,7 +117,7 @@ public final class ScreenLasso {
             minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]);
         }
         double area = Math.max(1, (maxX - minX) * (maxY - minY));
-        double step = Math.max(0.5, Math.sqrt(area / MAX_SAMPLES));
+        double step = Math.max(0.5, Math.sqrt(area / maxSamples));
         var camera = mc.gameRenderer.getCamera();
         Vec3d eye = camera.getPos();
         double fov = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.worldFov(mc.options.getFov().getValue());
