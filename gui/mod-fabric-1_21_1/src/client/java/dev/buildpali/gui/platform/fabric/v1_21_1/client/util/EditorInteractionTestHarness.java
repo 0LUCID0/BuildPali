@@ -802,6 +802,7 @@ public final class EditorInteractionTestHarness {
         List<Case> sweep = new ArrayList<>();
         ToolSweepCases.add(sweep);
         KeyCases.add(sweep);
+        ChunkLoadCases.add(sweep);
         defined.addAll(sweep);
         java.util.Map<String, Case> byName = new java.util.HashMap<>();
         for (Case c : defined) {
