@@ -192,7 +192,7 @@ public class EventBatcher {
         LOGGER.info("Total events: {}", totalEvents);
         LOGGER.info("Batched events: {}", batchedEvents);
         LOGGER.info("Deduplicated: {}", deduplicatedEvents);
-        LOGGER.info("Efficiency: {:.1f}%", getBatchingEfficiency());
+        LOGGER.info(String.format(java.util.Locale.ROOT, "Efficiency: %.1f%%", getBatchingEfficiency()));
         LOGGER.info("Queue size: {}", getQueueSize());
     }
 

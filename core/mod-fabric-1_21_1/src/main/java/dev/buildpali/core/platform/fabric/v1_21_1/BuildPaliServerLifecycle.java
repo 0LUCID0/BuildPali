@@ -37,7 +37,7 @@ final class BuildPaliServerLifecycle {
             logger.info("Bridge started: {}", bridgeUrl);
             return true;
         } catch (Throwable t) {
-            logger.error("Failed to start bridge: {}", t.getMessage());
+            logger.error("Failed to start bridge", t);
             return false;
         }
     }
@@ -65,6 +65,7 @@ final class BuildPaliServerLifecycle {
     }
 
     static void onServerStarted(MinecraftServer server, Logger logger) {
+        LogLevels.apply();   // again: for *, the loggers made since launch
         try {
             serverInstance = server;
             FabricBlockInfo.setServer(server);
@@ -78,15 +79,15 @@ final class BuildPaliServerLifecycle {
                     bridge.connect(bridgeUrl, "Minecraft_BuildPali", "");
                 }
             } catch (Throwable t) {
-                logger.error("Failed to start BuildPaliBridge: {}", t.getMessage());
+                logger.error("Failed to start BuildPaliBridge", t);
             }
             try {
                 SelectionPersistenceService.onServerStarted(server);
             } catch (Throwable t) {
-                logger.error("Failed SelectionPersistenceService onServerStarted: {}", t.getMessage());
+                logger.error("Failed SelectionPersistenceService onServerStarted", t);
             }
         } catch (Throwable t) {
-            logger.error("Error in onServerStarted: {}", t.getMessage());
+            logger.error("Error in onServerStarted", t);
         }
     }
 
@@ -106,7 +107,7 @@ final class BuildPaliServerLifecycle {
             try {
                 SelectionPersistenceService.onServerStopping(server);
             } catch (Throwable t) {
-                logger.error("Failed SelectionPersistenceService onServerStopping: {}", t.getMessage());
+                logger.error("Failed SelectionPersistenceService onServerStopping", t);
             }
             try {
                 String dir = System.getProperty("bp.legacy.mappings.dir");
@@ -118,10 +119,10 @@ final class BuildPaliServerLifecycle {
                     if (written > 0) logger.info("Dumped {} unmapped legacy keys to {}", written, out);
                 }
             } catch (Throwable t) {
-                logger.warn("Failed to dump unmapped legacy keys: {}", t.getMessage());
+                logger.warn("Failed to dump unmapped legacy keys", t);
             }
         } catch (Throwable t) {
-            logger.error("Error in onServerStopping: {}", t.getMessage());
+            logger.error("Error in onServerStopping", t);
         }
     }
 }

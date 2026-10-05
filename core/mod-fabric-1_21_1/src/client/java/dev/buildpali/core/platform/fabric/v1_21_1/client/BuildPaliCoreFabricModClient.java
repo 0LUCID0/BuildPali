@@ -46,9 +46,6 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        LOGGER.info("================================");
-        LOGGER.info("BuildPali Core Client Initializing");
-        LOGGER.info("================================");
 
         // Note: All custom payload types (C2S, S2C, play, configuration) are already registered
         // in BuildPaliCoreFabricMod's common initializer which runs on both client and server.
@@ -67,11 +64,13 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore");
                         storeClass.getMethod("setBlocks", Map.class, boolean.class)
                             .invoke(null, blocks, payload.clipboard());
-                    } catch (Exception ignored) {}
+                    } catch (Exception failure) {
+                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
+                    }
                 }
             );
         } catch (Exception e) {
-            LOGGER.warn("Could not register ghost-block receiver: {}", e.getMessage());
+            LOGGER.warn("Could not register ghost-block receiver", e);
         }
 
         // ── Register selection S2C receiver ──
@@ -95,11 +94,13 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                             .invoke(instance, p1);
                         stateClass.getMethod("updatePos2", BlockPos.class)
                             .invoke(instance, p2);
-                    } catch (Exception ignored) {}
+                    } catch (Exception failure) {
+                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
+                    }
                 }
             );
         } catch (Exception e) {
-            LOGGER.warn("Could not register selection receiver: {}", e.getMessage());
+            LOGGER.warn("Could not register selection receiver", e);
         }
 
         // ── Registry ids (features, structures) for the pickers ──
@@ -111,11 +112,13 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                         Class<?> storeClass = Class.forName(
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore");
                         storeClass.getMethod("set", String.class, java.util.List.class).invoke(null, payload.kind(), payload.ids());
-                    } catch (Exception ignored) {}
+                    } catch (Exception failure) {
+                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
+                    }
                 }
             );
         } catch (Exception e) {
-            LOGGER.warn("Could not register registry-ids receiver: {}", e.getMessage());
+            LOGGER.warn("Could not register registry-ids receiver", e);
         }
 
         // ── Register schematic (blueprint) list S2C receiver ──
@@ -128,11 +131,13 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                         Class<?> storeClass = Class.forName(
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore");
                         storeClass.getMethod("setEntries", java.util.List.class).invoke(null, entries);
-                    } catch (Exception ignored) {}
+                    } catch (Exception failure) {
+                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
+                    }
                 }
             );
         } catch (Exception e) {
-            LOGGER.warn("Could not register schematic-list receiver: {}", e.getMessage());
+            LOGGER.warn("Could not register schematic-list receiver", e);
         }
 
         // ── History timeline S2C receiver ──
@@ -145,11 +150,13 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore");
                         storeClass.getMethod("set", java.util.List.class, int.class)
                             .invoke(null, payload.entries(), payload.undoCount());
-                    } catch (Exception ignored) {}
+                    } catch (Exception failure) {
+                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
+                    }
                 }
             );
         } catch (Exception e) {
-            LOGGER.warn("Could not register history-list receiver: {}", e.getMessage());
+            LOGGER.warn("Could not register history-list receiver", e);
         }
 
         // ── NBT view S2C receiver (the NBT editor) ──
@@ -162,11 +169,13 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.NbtViewStore");
                         storeClass.getMethod("set", String.class, String.class)
                             .invoke(null, payload.target(), payload.snbt());
-                    } catch (Exception ignored) {}
+                    } catch (Exception failure) {
+                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
+                    }
                 }
             );
         } catch (Exception e) {
-            LOGGER.warn("Could not register nbt-view receiver: {}", e.getMessage());
+            LOGGER.warn("Could not register nbt-view receiver", e);
         }
 
         // ── Clipboard history S2C receiver ──
@@ -179,11 +188,13 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardHistoryStore");
                         storeClass.getMethod("set", java.util.List.class, int.class)
                             .invoke(null, payload.rows(), payload.cursor());
-                    } catch (Exception ignored) {}
+                    } catch (Exception failure) {
+                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
+                    }
                 }
             );
         } catch (Exception e) {
-            LOGGER.warn("Could not register clipboard-history receiver: {}", e.getMessage());
+            LOGGER.warn("Could not register clipboard-history receiver", e);
         }
 
         // ── Jobs S2C receiver (the job monitor) ──
@@ -196,11 +207,13 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore");
                         storeClass.getMethod("set", java.util.List.class, int.class, int.class, java.util.List.class)
                             .invoke(null, payload.rows(), payload.waiting(), payload.msptHundredths(), payload.queued());
-                    } catch (Exception ignored) {}
+                    } catch (Exception failure) {
+                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
+                    }
                 }
             );
         } catch (Exception e) {
-            LOGGER.warn("Could not register jobs receiver: {}", e.getMessage());
+            LOGGER.warn("Could not register jobs receiver", e);
         }
 
         // ── World rules S2C receiver (the world panel's levers) ──
@@ -212,11 +225,13 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                         Class<?> storeClass = Class.forName(
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore");
                         storeClass.getMethod("set", java.util.List.class).invoke(null, payload.rules());
-                    } catch (Exception ignored) {}
+                    } catch (Exception failure) {
+                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
+                    }
                 }
             );
         } catch (Exception e) {
-            LOGGER.warn("Could not register world-rules receiver: {}", e.getMessage());
+            LOGGER.warn("Could not register world-rules receiver", e);
         }
 
         // ── Selection shape S2C receiver (a selection that is not a plain box) ──
@@ -228,11 +243,13 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                         Class<?> storeClass = Class.forName(
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore");
                         storeClass.getMethod("set", long[].class).invoke(null, (Object) payload.packed());
-                    } catch (Exception ignored) {}
+                    } catch (Exception failure) {
+                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
+                    }
                 }
             );
         } catch (Exception e) {
-            LOGGER.warn("Could not register selection-shape receiver: {}", e.getMessage());
+            LOGGER.warn("Could not register selection-shape receiver", e);
         }
 
         // ── Blueprint thumbnail S2C receiver ──
@@ -245,11 +262,13 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore");
                         storeClass.getMethod("setThumbnail", String.class, int.class, int[].class, boolean.class)
                             .invoke(null, payload.name(), payload.size(), payload.pixels(), payload.previewComplete());
-                    } catch (Exception ignored) {}
+                    } catch (Exception failure) {
+                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
+                    }
                 }
             );
         } catch (Exception e) {
-            LOGGER.warn("Could not register blueprint-thumbnail receiver: {}", e.getMessage());
+            LOGGER.warn("Could not register blueprint-thumbnail receiver", e);
         }
 
         // ── Register schematic verification S2C receiver ──
@@ -263,7 +282,9 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                             Class<?> storeClass = Class.forName(
                                 "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.VerificationStore");
                             storeClass.getMethod("clear").invoke(null);
-                        } catch (Exception ignored) {}
+                        } catch (Exception failure) {
+                            LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
+                        }
                     } else {
                         // Set verification data
                         try {
@@ -272,12 +293,14 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                             storeClass.getMethod("setVerification",
                                 BlockPos.class, Map.class)
                                 .invoke(null, payload.anchor(), payload.blocks());
-                        } catch (Exception ignored) {}
+                        } catch (Exception failure) {
+                            LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
+                        }
                     }
                 }
             );
         } catch (Exception e) {
-            LOGGER.warn("Could not register verification receiver: {}", e.getMessage());
+            LOGGER.warn("Could not register verification receiver", e);
         }
 
         // Register client-side attack block callback for Shift+Left click
@@ -289,7 +312,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         // Register wand input handler for air clicks (tick-based for edge cases)
         ClientTickEvents.END_CLIENT_TICK.register(BuildPaliCoreFabricModClient::onClientTick);
 
-        LOGGER.info("BuildPali Core Client initialized successfully!");
+        LOGGER.info("BuildPali Core client ready");
     }
 
     /**

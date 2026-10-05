@@ -113,14 +113,14 @@ public class DockingSystem {
     public void setDockedPanel(int dockMode, TabManager tabManager) {
         if (dockMode >= DOCK_LEFT && dockMode <= DOCK_SPLIT_RIGHT_BOTTOM) {
             dockedPanels.put(dockMode, tabManager);
-            LOGGER.info("Panel docked to mode: {}", MODE_NAMES[dockMode]);
+            LOGGER.debug("Panel docked to mode: {}", MODE_NAMES[dockMode]);
         }
     }
 
     public void removeDockedPanel(int dockMode) {
         if (dockMode >= DOCK_LEFT && dockMode <= DOCK_SPLIT_RIGHT_BOTTOM) {
             dockedPanels.put(dockMode, null);
-            LOGGER.info("Panel removed from dock mode: {}", MODE_NAMES[dockMode]);
+            LOGGER.debug("Panel removed from dock mode: {}", MODE_NAMES[dockMode]);
         }
     }
 
@@ -139,13 +139,13 @@ public class DockingSystem {
         FloatingPanelState state = new FloatingPanelState(panelId, tabManager, x, y, width, height);
         floatingPanels.add(state);
         state.updateLastInteraction();
-        LOGGER.info("Floating panel added: {} at ({}, {})", panelId, x, y);
+        LOGGER.debug("Floating panel added: {} at ({}, {})", panelId, x, y);
     }
 
     public void removeFloatingPanel(String panelId) {
         boolean removed = floatingPanels.removeIf(p -> p.panelId.equals(panelId));
         if (removed) {
-            LOGGER.info("Floating panel removed: {}", panelId);
+            LOGGER.debug("Floating panel removed: {}", panelId);
         }
     }
 

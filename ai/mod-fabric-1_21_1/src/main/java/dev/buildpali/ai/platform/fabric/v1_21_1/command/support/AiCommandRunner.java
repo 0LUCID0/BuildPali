@@ -289,7 +289,7 @@ public final class AiCommandRunner {
                             LOG.warn("Async command timeout after 30s, marking as completed: {}", cleanCmd);
                             executor.markCompleted();
                         } catch (InterruptedException e) {
-                            LOG.warn("Wait thread interrupted: {}", e.getMessage());
+                            LOG.warn("Wait thread interrupted", e);
                             executor.markCompleted();
                         }
                     });
@@ -348,7 +348,7 @@ public final class AiCommandRunner {
                 }
             } catch (Exception ignored) {}
         } catch (Exception e) {
-            LOG.warn("Failed to apply final updates: {}", e.getMessage());
+            LOG.warn("Failed to apply final updates", e);
         }
     }
 
@@ -359,7 +359,7 @@ public final class AiCommandRunner {
                 LOG.debug("Command recorded to history service: {}", cmd);
             }
         } catch (Exception e) {
-            LOG.warn("Failed to record command to history: {}", e.getMessage());
+            LOG.warn("Failed to record command to history", e);
         }
     }
 

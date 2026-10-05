@@ -7,8 +7,8 @@ import dev.buildpali.api.io.WorldAccess;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Tree-based undo/redo history that supports branching.
@@ -75,7 +75,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
     private final Map<String, SourceHistory> histories = new ConcurrentHashMap<>();
     private final int maxDepth;
 
-    private static final Logger LOGGER = Logger.getLogger(HistoryServiceImpl.class.getSimpleName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-history");
     private static final boolean DEBUG =
             Boolean.parseBoolean(System.getProperty("buildpali.history.debug", "false"));
 
@@ -105,7 +105,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
             h.cursor = newNode;
             h.redoBranchIndex = -1;
             pruneOldBranches(h);
-            if (DEBUG) LOGGER.log(Level.FINE, "record: depth=" + currentDepth(h));
+            if (DEBUG) LOGGER.debug("record: depth=" + currentDepth(h));
         }
     }
 
@@ -143,7 +143,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
                 h.cursor = newNode;
                 h.redoBranchIndex = -1;
                 pruneOldBranches(h);
-                if (DEBUG) LOGGER.log(Level.FINE, "endCompound: depth=" + currentDepth(h) + ", items=" + session.items.size());
+                if (DEBUG) LOGGER.debug("endCompound: depth=" + currentDepth(h) + ", items=" + session.items.size());
             }
         }
     }

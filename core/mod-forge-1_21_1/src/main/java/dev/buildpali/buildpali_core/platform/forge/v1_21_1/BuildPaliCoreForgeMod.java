@@ -56,15 +56,15 @@ public class BuildPaliCoreForgeMod {
         // Safe time to register to event bus - object fully constructed
         MinecraftForge.EVENT_BUS.register(this);
          // Some common setup code
-        LOGGER.info("HELLO FROM COMMON SETUP");
-        LOGGER.info("DIRT BLOCK >> {}", ForgeRegistries.BLOCKS.getKey(Blocks.DIRT));
+        LOGGER.debug("HELLO FROM COMMON SETUP");
+        LOGGER.debug("DIRT BLOCK >> {}", ForgeRegistries.BLOCKS.getKey(Blocks.DIRT));
 
         if (Config.logDirtBlock)
-            LOGGER.info("DIRT BLOCK >> {}", ForgeRegistries.BLOCKS.getKey(Blocks.DIRT));
+            LOGGER.debug("DIRT BLOCK >> {}", ForgeRegistries.BLOCKS.getKey(Blocks.DIRT));
 
-        LOGGER.info(Config.magicNumberIntroduction + Config.magicNumber);
+        LOGGER.debug(Config.magicNumberIntroduction + Config.magicNumber);
 
-        Config.items.forEach((item) -> LOGGER.info("ITEM >> {}", item.toString()));
+        Config.items.forEach((item) -> LOGGER.debug("ITEM >> {}", item.toString()));
 
         // Use the event parameter to schedule any lightweight common work (prevents 'unused parameter' warning)
         event.enqueueWork(() -> {
@@ -77,7 +77,7 @@ public class BuildPaliCoreForgeMod {
     @SubscribeEvent
     public void onServerStarting(ServerStartingEvent event) {
         // Do something when the server starts
-        LOGGER.info("HELLO from server starting");
+        LOGGER.debug("HELLO from server starting");
     }
 
     // You can use EventBusSubscriber to automatically register all static methods in the class annotated with @SubscribeEvent
@@ -88,8 +88,8 @@ public class BuildPaliCoreForgeMod {
         public static void onClientSetup(FMLClientSetupEvent event)
         {
             // Some client setup code
-            LOGGER.info("HELLO FROM CLIENT SETUP");
-            LOGGER.info("MINECRAFT NAME >> {}", Minecraft.getInstance().getUser().getName());
+            LOGGER.debug("HELLO FROM CLIENT SETUP");
+            LOGGER.debug("MINECRAFT NAME >> {}", Minecraft.getInstance().getUser().getName());
         }
     }
 }

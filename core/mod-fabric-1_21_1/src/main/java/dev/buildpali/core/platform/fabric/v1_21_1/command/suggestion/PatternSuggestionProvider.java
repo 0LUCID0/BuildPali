@@ -17,8 +17,8 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.List;
 import java.util.ArrayList;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * WorldEdit-style pattern suggestion provider.
@@ -30,7 +30,7 @@ import java.util.logging.Logger;
  */
 public class PatternSuggestionProvider {
 
-    private static final Logger LOGGER = Logger.getLogger(PatternSuggestionProvider.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
     private static final java.util.regex.Pattern PERCENT_DIGITS_PATTERN = java.util.regex.Pattern.compile("^%?\\d+$");
 
     // Cached list of block ids (string form). Populated once when registry is available.
@@ -82,16 +82,13 @@ public class PatternSuggestionProvider {
             SuggestionsBuilder builder) {
 
         String input = builder.getRemaining().toLowerCase(java.util.Locale.ROOT);
-        LOGGER.fine(() -> "PatternSuggestionProvider.suggestPattern input='" + input + "'");
-        // Also print to stdout so it's visible in environments where JUL/FINE is not shown
-        try { System.out.println("PatternSuggestionProvider.suggestPattern input='" + input + "'"); } catch (Throwable ignore) {}
+        if (LOGGER.isDebugEnabled()) LOGGER.debug("PatternSuggestionProvider.suggestPattern input='" + input + "'");
 
         // Populate cache if possible; use cached ids for suggestions. If cache remains empty,
         // fall back to a small curated list so the user still gets suggestions.
         ensureCachePopulated();
         if (CACHED_BLOCK_IDS.isEmpty()) {
-            LOGGER.fine("Block registry not populated yet (cache empty); returning curated fallback suggestions");
-            System.out.println("PatternSuggestionProvider: registry not ready, using fallback");
+            LOGGER.debug("Block registry not populated yet (cache empty); returning curated fallback suggestions");
             String prefix = "";
             int lastComma = input.lastIndexOf(',');
             if (lastComma >= 0) prefix = input.substring(0, lastComma + 1);
@@ -125,7 +122,7 @@ public class PatternSuggestionProvider {
 
         // Step 1: Empty input - show percentage templates and common full block IDs
         if (currentPart.isEmpty()) {
-            LOGGER.fine("PatternSuggestionProvider: empty currentPart, registries size approx computing");
+            LOGGER.debug("PatternSuggestionProvider: empty currentPart, registries size approx computing");
             // Suggest percentage templates using SmartCompletionService (format '70%')
             List<String> perc = getPercentageSuggestions(finalPrefix + finalCurrentPart);
             for (String s : perc) builder.suggest(finalPrefix + s);
@@ -145,9 +142,9 @@ public class PatternSuggestionProvider {
                     }
                 });
             } catch (Throwable t) {
-                LOGGER.log(Level.WARNING, "Exception iterating Registries.BLOCK", t);
+                LOGGER.warn("Exception iterating Registries.BLOCK", t);
             }
-            LOGGER.fine(() -> "Registries.BLOCK approx count=" + regCount.get() + " discovered namespaces=" + seenNamespaces.size());
+            if (LOGGER.isDebugEnabled()) LOGGER.debug("Registries.BLOCK approx count=" + regCount.get() + " discovered namespaces=" + seenNamespaces.size());
             int nsCount = 0;
             for (String ns : seenNamespaces) {
                 if (nsCount++ >= 20) break; // cap
@@ -236,7 +233,7 @@ public class PatternSuggestionProvider {
                     }
                 });
             } catch (Throwable t) {
-                LOGGER.log(Level.WARNING, "Exception iterating Registries.BLOCK for namespaces", t);
+                LOGGER.warn("Exception iterating Registries.BLOCK for namespaces", t);
             }
             int nsCount = 0;
             for (String ns : seenNamespaces) {

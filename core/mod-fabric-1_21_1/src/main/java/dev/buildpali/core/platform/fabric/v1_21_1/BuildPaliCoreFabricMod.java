@@ -289,9 +289,8 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info("================================");
-        LOGGER.info("BuildPali Core Initializing");
-        LOGGER.info("================================");
+        LogLevels.apply();
+        LOGGER.info("BuildPali Core starting");
 
         BuildPaliConfigLoader configLoader = new BuildPaliConfigLoader(FabricLoader.getInstance().getConfigDir());
         this.config = configLoader.load();
@@ -302,7 +301,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             Path lmDir = cfg.resolve("buildpali").resolve("legacy-mappings");
             Files.createDirectories(lmDir);
             System.setProperty("bp.legacy.mappings.dir", lmDir.toString());
-            LOGGER.info("Legacy mapping directory set to: {}", lmDir);
+            LOGGER.debug("Legacy mapping directory set to: {}", lmDir);
         } catch (Throwable t) {
             LOGGER.debug("Could not initialize legacy mapping dir: {}", t.getMessage());
         }
@@ -329,7 +328,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         try {
             TransformRegistryBootstrap.init();
         } catch (Throwable t) {
-            LOGGER.warn("Failed to initialize TransformRegistry: {}", t.getMessage());
+            LOGGER.warn("Failed to initialize TransformRegistry", t);
         }
 
         CoreLifecycleBootstrap.registerCommands(() -> this.config, this.historyService);

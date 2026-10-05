@@ -10,8 +10,8 @@ import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -46,7 +46,7 @@ public final class WorldEditLegacyHandler {
             Matcher undoMatcher = UNDO_PATTERN.matcher(cmd);
             if (undoMatcher.matches()) {
                 int times = undoMatcher.group(1) != null ? Integer.parseInt(undoMatcher.group(1)) : 1;
-                Logger.getLogger(WorldEditLegacyHandler.class.getSimpleName()).log(Level.FINE, "Executing undo command with times=" + times);
+                LoggerFactory.getLogger("buildpali-command").debug("Executing undo command with times=" + times);
                 return executeUndo(session, blockProvider, worldAccess, sourceId, currentPosition, historyService, times);
             }
 
@@ -54,14 +54,14 @@ public final class WorldEditLegacyHandler {
             Matcher redoMatcher = REDO_PATTERN.matcher(cmd);
             if (redoMatcher.matches()) {
                 int times = redoMatcher.group(1) != null ? Integer.parseInt(redoMatcher.group(1)) : 1;
-                Logger.getLogger(WorldEditLegacyHandler.class.getSimpleName()).log(Level.FINE, "Executing redo command with times=" + times);
+                LoggerFactory.getLogger("buildpali-command").debug("Executing redo command with times=" + times);
                 return executeRedo(session, blockProvider, worldAccess, sourceId, currentPosition, historyService, times);
             }
 
             // Clear history command
             Matcher clearMatcher = CLEARHISTORY_PATTERN.matcher(cmd);
             if (clearMatcher.matches()) {
-                Logger.getLogger(WorldEditLegacyHandler.class.getSimpleName()).log(Level.FINE, "Executing clearhistory command");
+                LoggerFactory.getLogger("buildpali-command").debug("Executing clearhistory command");
                 return executeClearHistory(session, blockProvider, worldAccess, sourceId, currentPosition, historyService);
             }
 

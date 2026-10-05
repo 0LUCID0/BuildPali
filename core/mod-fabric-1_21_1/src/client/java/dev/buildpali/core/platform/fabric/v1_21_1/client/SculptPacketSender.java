@@ -36,6 +36,8 @@ import net.minecraft.util.math.BlockPos;
  */
 public final class SculptPacketSender {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-client");
+
     private SculptPacketSender() {}
 
     /**
@@ -63,8 +65,8 @@ public final class SculptPacketSender {
             ClientPlayNetworking.send(
                 new SculptActionPayload(
                     op, falloff, center, radius, strength, material, shape, mask));
-        } catch (Exception e) {
-            // Packet not yet registered or connection not active — silently ignore
+        } catch (Exception failure) {
+            LOG.debug("Could not send the sculpt action", failure);
         }
     }
 }

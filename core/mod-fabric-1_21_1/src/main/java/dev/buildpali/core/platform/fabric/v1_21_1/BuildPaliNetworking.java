@@ -24,11 +24,11 @@ final class BuildPaliNetworking {
                 );
                 ServerConfigurationNetworking.registerGlobalReceiver(
                     VisualizerHandshakePayload.ID,
-                    (payload, context) -> logger.info("Visualizer configuration handshake received (v{}, ts={}, flags={})",
+                    (payload, context) -> logger.debug("Visualizer configuration handshake received (v{}, ts={}, flags={})",
                         payload.version(), payload.timestamp(), payload.flags())
                 );
             } catch (Throwable t) {
-                logger.warn("Failed to register configuration phase handshake: {}", t.getMessage());
+                logger.warn("Failed to register configuration phase handshake", t);
             }
 
             PayloadTypeRegistry.playC2S().register(
@@ -45,10 +45,10 @@ final class BuildPaliNetworking {
                     srv.execute(() -> {
                         try {
                             VisualizerNetworkHandler.markPlayerAsMod(player.getUuid());
-                            logger.info("Visualizer handshake from {} (v{}, ts={}, flags={})",
+                            logger.debug("Visualizer handshake from {} (v{}, ts={}, flags={})",
                                 player.getName().getString(), payload.version(), payload.timestamp(), payload.flags());
                         } catch (Exception e) {
-                            logger.warn("Error handling visualizer handshake: {}", e.getMessage());
+                            logger.warn("Error handling visualizer handshake", e);
                         }
                     });
                 }
@@ -127,7 +127,7 @@ final class BuildPaliNetworking {
                 srv.execute(() -> ServerWandActionHandler.handleWandAction(player, action));
             });
         } catch (Throwable t) {
-            logger.warn("Visualizer networking registration failed: {}", t.getMessage());
+            logger.warn("Visualizer networking registration failed", t);
         }
     }
 }

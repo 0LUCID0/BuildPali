@@ -11,8 +11,8 @@ import dev.buildpali.api.world.BlockPos3i;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dev.buildpali.api.edit.pattern.PatternContext;
 
 /**
@@ -24,7 +24,7 @@ import dev.buildpali.api.edit.pattern.PatternContext;
  */
 public class AsyncEditSession {
 
-    private static final Logger LOGGER = Logger.getLogger(AsyncEditSession.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-edit");
 
     private final String sourceId;
     private final BatchQueue batchQueue;
@@ -210,7 +210,7 @@ public class AsyncEditSession {
      */
     public CompletableFuture<Void> flush() {
         synchronized (buffer) {
-            LOGGER.log(Level.INFO, "AsyncEditSession.flush() - buffer size: " + buffer.size());
+            LOGGER.trace("AsyncEditSession.flush() - buffer size: " + buffer.size());
             return flushInternal();
         }
     }
@@ -221,11 +221,11 @@ public class AsyncEditSession {
      * @return future that completes when all batches finish
      */
     public CompletableFuture<EditResult> commit() {
-        LOGGER.log(Level.INFO, "AsyncEditSession.commit() called - pending batches: " + pendingBatches.size());
+        LOGGER.trace("AsyncEditSession.commit() called - pending batches: " + pendingBatches.size());
         // Don't clear pendingBatches - they may already contain batches from auto-flush
 
         return flush().thenCompose(v -> {
-            LOGGER.log(Level.INFO, "AsyncEditSession flush complete, waiting for " + pendingBatches.size() + " batches");
+            LOGGER.trace("AsyncEditSession flush complete, waiting for " + pendingBatches.size() + " batches");
             // its progress counts to what was handed over, not the command's guess (a replace writes what matched)
             if (batchQueue instanceof BatchQueueImpl) {
                 ((BatchQueueImpl) batchQueue).markSubmissionComplete();
@@ -241,10 +241,10 @@ public class AsyncEditSession {
             pendingBatches.clear(); // Clear after copying
 
             int batchCount = batchesCopy.size();
-            LOGGER.log(Level.FINE, "AsyncEditSession.commit() - {0} batches to wait for", batchCount);
+            LOGGER.debug("AsyncEditSession.commit() - {} batches to wait for", batchCount);
 
             if (batchCount == 0) {
-                LOGGER.fine("AsyncEditSession.commit() - no batches");
+                LOGGER.debug("AsyncEditSession.commit() - no batches");
                 return CompletableFuture.completedFuture(new EditResult(0, 0, 0));
             }
 
@@ -252,11 +252,11 @@ public class AsyncEditSession {
 
             return CompletableFuture.allOf(futures)
                 .thenApply(ignored -> {
-                    LOGGER.log(Level.FINE, "AsyncEditSession - all {0} batches completed", batchCount);
+                    LOGGER.debug("AsyncEditSession - all {} batches completed", batchCount);
                     return EditSessionBatchCollector.collectResults(batchesCopy);
                 })
                 .exceptionally(ex -> {
-                    LOGGER.log(Level.SEVERE, "Exception in AsyncEditSession.commit: {0}", ex.getMessage());
+                    LOGGER.error("Exception in AsyncEditSession.commit", ex);
                     return EditSessionBatchCollector.collectResults(batchesCopy);
                 });
         });

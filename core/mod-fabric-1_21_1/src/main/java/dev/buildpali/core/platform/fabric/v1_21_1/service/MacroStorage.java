@@ -11,15 +11,15 @@ import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * File-based persistence for player and global macros.
  * Saves/loads macro sequences to config/buildpali_macros.json across server restarts.
  */
 public final class MacroStorage {
-    private static final Logger LOGGER = Logger.getLogger(MacroStorage.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-macro");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     public static class MacroFileFormat {
@@ -45,9 +45,9 @@ public final class MacroStorage {
             try (Writer writer = Files.newBufferedWriter(file)) {
                 GSON.toJson(data, writer);
             }
-            LOGGER.fine(() -> "Saved macros to " + file);
+            if (LOGGER.isDebugEnabled()) LOGGER.debug("Saved macros to " + file);
         } catch (IOException e) {
-            LOGGER.log(Level.SEVERE, "Failed to save macros to " + file + ": " + e.getMessage(), e);
+            LOGGER.error("Failed to save macros to " + file, e);
         }
     }
 
@@ -62,10 +62,10 @@ public final class MacroStorage {
                 if (data.globalMacros != null) {
                     service.loadGlobalMacros(data.globalMacros);
                 }
-                LOGGER.info("Loaded macros from " + file);
+                LOGGER.debug("Loaded macros from " + file);
             }
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Failed to load macros from " + file + ": " + e.getMessage(), e);
+            LOGGER.error("Failed to load macros from " + file, e);
         }
     }
 }

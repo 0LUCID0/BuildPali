@@ -415,3 +415,30 @@ tasks.register("unitTest") {
     description = "Runs every module's JUnit tests: the unit level, no game"
     dependsOn(provider { rootProject.subprojects.mapNotNull { it.tasks.findByName("test") } })
 }
+
+// Logging rule: main sources log through SLF4J (the game's log setup, levels by area: -Dbuildpali.log=area:level).
+// System.out/err, printStackTrace and java.util.logging bypass it (no level, no source; JUL's FINE never showed).
+// LauncherWrapper runs before the game's logging exists and keeps stdout.
+tasks.register("checkLogging") {
+    group = "verification"
+    description = "Fails on System.out/err, printStackTrace or java.util.logging in main sources"
+    val roots = rootProject.subprojects.flatMap { p ->
+        listOf("src/main/java", "src/client/java").map { p.file(it) }
+    }.filter { it.isDirectory }
+    inputs.files(roots.map { fileTree(it) { include("**/*.java") } })
+    doLast {
+        val bad = Regex("""System\.(out|err)\.print|\.printStackTrace\(|java\.util\.logging""")
+        val hits = mutableListOf<String>()
+        roots.forEach { root ->
+            root.walkTopDown().filter { it.isFile && it.name.endsWith(".java") && it.name != "LauncherWrapper.java" }.forEach { f ->
+                f.readLines().forEachIndexed { i, line ->
+                    val code = line.trim()
+                    if (code.startsWith("*") || code.startsWith("//")) return@forEachIndexed
+                    if (bad.containsMatchIn(line)) hits += "${f.relativeTo(rootDir)}:${i + 1}: ${code}"
+                }
+            }
+        }
+        if (hits.isNotEmpty()) throw GradleException("Log through SLF4J instead (${hits.size}):\n" + hits.joinToString("\n"))
+    }
+}
+tasks.named("check") { dependsOn("checkLogging") }

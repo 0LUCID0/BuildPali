@@ -38,7 +38,7 @@ public class InventorySyncManager {
             lastSyncedState.put(i, stack.isEmpty() ? ItemStack.EMPTY : stack.copy());
         }
 
-        LOGGER.info("Inventory sync initialized for player {}", player.getName().getString());
+        LOGGER.debug("Inventory sync initialized for player {}", player.getName().getString());
     }
 
 
@@ -65,7 +65,7 @@ public class InventorySyncManager {
             }
         }
 
-        LOGGER.info("Inventory synced after drag operation");
+        LOGGER.debug("Inventory synced after drag operation");
     }
 
     /**
@@ -83,7 +83,7 @@ public class InventorySyncManager {
             ItemStack lastStack = lastSyncedState.getOrDefault(i, ItemStack.EMPTY);
 
             if (!ItemStack.areEqual(currentStack, lastStack)) {
-                LOGGER.info("External change detected at slot {}: {} -> {}", i,
+                LOGGER.trace("External change detected at slot {}: {} -> {}", i,
                            lastStack.isEmpty() ? "EMPTY" : lastStack.getItem(),
                            currentStack.isEmpty() ? "EMPTY" : currentStack.getItem());
 
@@ -99,7 +99,7 @@ public class InventorySyncManager {
         }
 
         if (changed) {
-            LOGGER.info("External inventory changes detected and synced");
+            LOGGER.debug("External inventory changes detected and synced");
         }
     }
 }

@@ -9,8 +9,8 @@ import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.core.logic.command.worldedit.BlockProvider;
 import java.util.concurrent.CompletableFuture;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  * These commands modify the terrain appearance in the selection.
  */
 public class EnvironmentCommandHandler extends BaseCommandHandler {
-    private static final Logger LOGGER = Logger.getLogger(EnvironmentCommandHandler.class.getSimpleName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
 
     private static final Pattern THAW_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?thaw$");
     private static final Pattern NATURALIZE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?naturalize$");

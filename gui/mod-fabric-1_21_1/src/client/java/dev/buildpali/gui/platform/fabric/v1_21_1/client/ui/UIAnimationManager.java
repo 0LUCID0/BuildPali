@@ -291,7 +291,7 @@ public class UIAnimationManager {
     public static void debugPrintAnimations() {
         LOGGER.info("=== Active Animations ===");
         activeAnimations.forEach((key, state) -> {
-            LOGGER.info("{}: {} - {:.1f}%", key, state.type, state.getProgress() * 100);
+            LOGGER.info(String.format(java.util.Locale.ROOT, "%s: %s - %.1f%%", key, state.type, state.getProgress() * 100));
         });
     }
 }

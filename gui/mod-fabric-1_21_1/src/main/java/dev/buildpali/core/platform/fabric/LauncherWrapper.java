@@ -9,16 +9,24 @@ import java.util.jar.JarFile;
 import java.util.jar.Manifest;
 
 public class LauncherWrapper {
+
+    /** Runs before the game's logging is set up (stdout only); its classpath details shown with -Dbuildpali.launcher.debug=true. */
+    private static final boolean DEBUG = Boolean.getBoolean("buildpali.launcher.debug");
+
+    private static void debug(String line) {
+        if (DEBUG) System.out.println(line);
+    }
+
     public static void main(String[] args) throws Throwable {
         // Diagnose FabricLauncherBase CodeSource
         try {
             Class<?> flbClass = Class.forName("net.fabricmc.loader.impl.launch.FabricLauncherBase");
             java.security.CodeSource cs = flbClass.getProtectionDomain().getCodeSource();
-            System.out.println("[LauncherWrapper] FabricLauncherBase CodeSource: " + (cs != null ? cs.getLocation() : "null"));
+            debug("[LauncherWrapper] FabricLauncherBase CodeSource: " + (cs != null ? cs.getLocation() : "null"));
             if (cs != null) {
                 File csFile = new File(cs.getLocation().toURI());
-                System.out.println("[LauncherWrapper] FabricLauncherBase File: " + csFile.getAbsolutePath());
-                System.out.println("[LauncherWrapper] FabricLauncherBase Canonical: " + csFile.getCanonicalPath());
+                debug("[LauncherWrapper] FabricLauncherBase File: " + csFile.getAbsolutePath());
+                debug("[LauncherWrapper] FabricLauncherBase Canonical: " + csFile.getCanonicalPath());
             }
         } catch (Exception e) {
             System.err.println("[LauncherWrapper] Failed to diagnose FabricLauncherBase CodeSource:");
@@ -26,19 +34,19 @@ public class LauncherWrapper {
         }
 
         String classpath = System.getProperty("java.class.path");
-        System.out.println("[LauncherWrapper] Original java.class.path: " + classpath);
+        debug("[LauncherWrapper] Original java.class.path: " + classpath);
         if (classpath != null) {
             String[] entries = classpath.split(File.pathSeparator);
             List<String> expandedEntries = new ArrayList<>();
             for (String entry : entries) {
                 File file = new File(entry);
                 if (file.isFile() && file.getName().endsWith(".jar") && file.getName().startsWith("gradle-javaexec-classpath")) {
-                    System.out.println("[LauncherWrapper] Found pathing JAR: " + entry);
+                    debug("[LauncherWrapper] Found pathing JAR: " + entry);
                     try (JarFile jar = new JarFile(file)) {
                         Manifest manifest = jar.getManifest();
                         if (manifest != null) {
                             String classPathAttr = manifest.getMainAttributes().getValue(Attributes.Name.CLASS_PATH);
-                            System.out.println("[LauncherWrapper] Class-Path attribute: " + classPathAttr);
+                            debug("[LauncherWrapper] Class-Path attribute: " + classPathAttr);
                             if (classPathAttr != null) {
                                 String[] urlEntries = classPathAttr.split(" ");
                                 for (String urlEntry : urlEntries) {
@@ -62,7 +70,7 @@ public class LauncherWrapper {
                 }
             }
             String newClasspath = String.join(File.pathSeparator, expandedEntries);
-            System.out.println("[LauncherWrapper] New java.class.path: " + newClasspath);
+            debug("[LauncherWrapper] New java.class.path: " + newClasspath);
             System.setProperty("java.class.path", newClasspath);
         }
 

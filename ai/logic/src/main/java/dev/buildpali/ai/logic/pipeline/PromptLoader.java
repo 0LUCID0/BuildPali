@@ -28,6 +28,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class PromptLoader {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-ai");
+
     private static final Map<String, String> CACHE = new ConcurrentHashMap<>();
     private static final Map<String, String> OVERRIDES = new HashMap<>();
     private static volatile Path overrideDir = null;
@@ -84,7 +86,8 @@ public final class PromptLoader {
                     CACHE.put(moduleId, text);
                     return text;
                 }
-            } catch (Exception ignored) {
+            } catch (Exception failure) {
+                LOG.debug("Prompt override not read", failure);
             }
         }
 
@@ -103,7 +106,8 @@ public final class PromptLoader {
                 CACHE.put(moduleId, text);
                 return text;
             }
-        } catch (Exception ignored) {
+        } catch (Exception failure) {
+            LOG.debug("Bundled prompt not read", failure);
         }
 
         // 3) 인라인 fallback
@@ -124,7 +128,8 @@ public final class PromptLoader {
                     ids.add(name.substring(0, name.length() - 3));
                 }
             });
-        } catch (Exception ignored) {
+        } catch (Exception failure) {
+            LOG.debug("Prompt list not read", failure);
         }
         Collections.sort(ids);
         return ids;

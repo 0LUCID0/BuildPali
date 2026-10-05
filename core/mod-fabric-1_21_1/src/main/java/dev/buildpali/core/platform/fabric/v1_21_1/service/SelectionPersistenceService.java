@@ -65,7 +65,7 @@ public final class SelectionPersistenceService {
                                     SelectionStorage.applyToService(ps, BuildPaliCoreFabricMod.getPlayerSelection(pid));
                                     LOGGER.debug("Restored selection for player {} from in-memory cache", pid);
                                 } catch (Throwable t) {
-                                    LOGGER.warn("Failed to apply persisted selection for {}: {}", pid, t.getMessage());
+                                    LOGGER.warn("Failed to apply persisted selection for {}", pid, t);
                                 }
                             }
                         } catch (Throwable ignored) {}
@@ -104,7 +104,7 @@ public final class SelectionPersistenceService {
                                         saveWithRetry(file, toSaveNow);
                                         LOGGER.debug("Performed immediate flush of selection for player {} on disconnect", pid);
                                     } catch (Throwable t) {
-                                        LOGGER.warn("Immediate flush on disconnect failed: {}", t.getMessage());
+                                        LOGGER.warn("Immediate flush on disconnect failed", t);
                                     }
                                 }
                             } catch (Throwable ignored) {}
@@ -135,7 +135,7 @@ public final class SelectionPersistenceService {
                 } catch (Throwable ignored) {}
             }
             if (!enabled) {
-                LOGGER.info("Selection persistence disabled by config");
+                LOGGER.debug("Selection persistence disabled by config");
                 return;
             }
             if (persistenceFuture != null && !persistenceFuture.isCancelled()) persistenceFuture.cancel(false);
@@ -166,7 +166,7 @@ public final class SelectionPersistenceService {
                     saveWithRetry(file, toSave);
                     LOGGER.debug("Autosaved {} persisted selections to {}", toSave.size(), file);
                 } catch (Throwable t) {
-                    LOGGER.warn("Autosave failed: {}", t.getMessage());
+                    LOGGER.warn("Autosave failed", t);
                 }
             }, intervalSeconds, intervalSeconds, TimeUnit.SECONDS);
         } catch (Throwable ignored) {}
@@ -207,9 +207,13 @@ public final class SelectionPersistenceService {
                     try {
                         if (e.getValue() == null) continue;
                         toSave.put(e.getKey(), SelectionStorage.fromService(e.getValue()));
-                    } catch (Throwable ignored) {}
+                    } catch (Throwable failure) {
+                        LOGGER.debug("Selection of {} not saved", e.getKey(), failure);
+                    }
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable failure) {
+                LOGGER.debug("Could not gather the selections to save", failure);
+            }
             SelectionStorage.save(file, toSave);
             if (persistenceFuture != null) {
                 persistenceFuture.cancel(false);
@@ -221,7 +225,7 @@ public final class SelectionPersistenceService {
                 }
             } catch (Throwable ignored) {}
         } catch (Throwable t) {
-            LOGGER.warn("Failed to persist selections: {}", t.getMessage());
+            LOGGER.warn("Failed to persist selections", t);
         }
     }
 
@@ -251,10 +255,10 @@ public final class SelectionPersistenceService {
                     int a = attempt.getAndIncrement();
                     if (a < maxRetries) {
                         long delay = initialDelayMs * (1L << a);
-                        LOGGER.warn("Selection save threw exception, scheduling retry #{} in {}ms: {}", a + 1, delay, t.getMessage());
+                        LOGGER.warn("Selection save threw exception, scheduling retry #{} in {}ms", a + 1, delay, t);
                         getScheduler().schedule(this, delay, TimeUnit.MILLISECONDS);
                     } else {
-                        LOGGER.error("Selection save threw exception after {} attempts: {}", maxRetries + 1, t.getMessage());
+                        LOGGER.error("Selection save threw exception after {} attempts", maxRetries + 1, t);
                     }
                 }
             }
@@ -262,7 +266,7 @@ public final class SelectionPersistenceService {
         try {
             getScheduler().execute(trySave);
         } catch (Throwable t) {
-            LOGGER.warn("Failed to execute saveWithRetry task: {}", t.getMessage());
+            LOGGER.warn("Failed to execute saveWithRetry task", t);
         }
     }
 }

@@ -125,7 +125,7 @@ public final class ToastNotificationManager {
         if (message == null || message.trim().isEmpty()) return;
         ToastType resolvedType = type != null ? type : ToastType.INFO;
         ToastQueue.ToastItem item = queue.push(message.trim(), resolvedType.toLevel(), durationMs);
-        LOGGER.info("Toast queued [#{}] [{}] {}", item.id(), resolvedType, item.message());
+        LOGGER.debug("Toast queued [#{}] [{}] {}", item.id(), resolvedType, item.message());
     }
 
     public void clear() {

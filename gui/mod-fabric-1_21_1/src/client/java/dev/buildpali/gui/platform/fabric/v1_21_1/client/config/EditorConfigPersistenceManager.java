@@ -100,7 +100,7 @@ public final class EditorConfigPersistenceManager {
     public static synchronized void loadSettings(EditorSettingsState target) {
         if (target == null) return;
         if (!Files.exists(CONFIG_PATH)) {
-            LOGGER.info("Editor settings config not found, using defaults: {}", CONFIG_PATH);
+            LOGGER.debug("Editor settings config not found, using defaults: {}", CONFIG_PATH);
             target.aiApiKey = readAiApiKey();
             return;
         }
@@ -131,7 +131,7 @@ public final class EditorConfigPersistenceManager {
             // 4. 커스텀 패턴 프리셋 복원
             EditorSettingsDtoMapper.restorePatternPresets(dto, USER_PATTERN_PRESETS);
 
-            LOGGER.info("Successfully loaded editor settings from {}", CONFIG_PATH);
+            LOGGER.debug("Successfully loaded editor settings from {}", CONFIG_PATH);
         } catch (Exception e) {
             LOGGER.error("Failed to load editor settings config", e);
         }
@@ -159,7 +159,7 @@ public final class EditorConfigPersistenceManager {
             syncWithCoreBackend(EditorState.get());
             applyPendingReloads();
 
-            LOGGER.info("Successfully saved editor settings to {}", CONFIG_PATH);
+            LOGGER.debug("Successfully saved editor settings to {}", CONFIG_PATH);
         } catch (Exception e) {
             LOGGER.error("Failed to save editor settings config", e);
         }
@@ -197,7 +197,7 @@ public final class EditorConfigPersistenceManager {
         BuildPaliKeybindingManager.get().resetAllDefaults();
         java.util.Arrays.fill(USER_PATTERN_PRESETS, null);
         saveSettings();
-        LOGGER.info("Editor settings reset to defaults and saved.");
+        LOGGER.debug("Editor settings reset to defaults and saved.");
     }
 
     public static String readAiApiKey() {

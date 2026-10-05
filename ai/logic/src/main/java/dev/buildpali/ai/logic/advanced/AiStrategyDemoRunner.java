@@ -6,6 +6,8 @@ import java.util.Map;
  * Tiny runner to smoke-test policy learning outside Minecraft runtime.
  */
 public final class AiStrategyDemoRunner {
+
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-ai");
     private AiStrategyDemoRunner() {
     }
 
@@ -24,16 +26,16 @@ public final class AiStrategyDemoRunner {
             orchestrator.ingestOutcome(event);
         }
 
-        System.out.println("=== Phase 10 Demo Result ===");
-        System.out.println("Recommended best strategy: " + orchestrator.recommendNextStrategy());
-        System.out.printf("Rolling success rate: %.2f%%%n", orchestrator.rollingSuccessRate() * 100.0);
+        LOG.info("=== Phase 10 Demo Result ===");
+        LOG.info("{}", "Recommended best strategy: " + orchestrator.recommendNextStrategy());
+        LOG.info("{}", String.format("Rolling success rate: %.2f%%", orchestrator.rollingSuccessRate() * 100.0));
         for (Map.Entry<String, PolicyBanditOptimizer.StrategyStatsSnapshot> entry : optimizer.snapshot().entrySet()) {
             PolicyBanditOptimizer.StrategyStatsSnapshot stats = entry.getValue();
-            System.out.printf("%s -> impressions=%d success=%d avgReward=%.4f%n",
+            LOG.info("{}", String.format("%s -> impressions=%d success=%d avgReward=%.4f",
                     entry.getKey(),
                     stats.getImpressions(),
                     stats.getSuccessCount(),
-                    stats.getAverageReward());
+                    stats.getAverageReward()));
         }
     }
 

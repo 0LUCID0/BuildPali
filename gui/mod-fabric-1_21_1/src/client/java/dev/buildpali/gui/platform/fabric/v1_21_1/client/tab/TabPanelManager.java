@@ -32,7 +32,7 @@ public class TabPanelManager {
         for (int i = 0; i < rightTabManager.getTabs().size(); i++) {
             if (rightTabManager.getTabs().get(i).panel != null && rightTabManager.getTabs().get(i).panel.panelType == DockablePanel.PanelType.INVENTORY) {
                 rightTabManager.setActiveTab(i);
-                LOGGER.info("Activated existing Inventory tab in rightTabManager");
+                LOGGER.debug("Activated existing Inventory tab in rightTabManager");
                 return;
             }
         }
@@ -43,7 +43,7 @@ public class TabPanelManager {
             TOOLBAR_HEIGHT + TAB_BAR_HEIGHT, DOCK_RIGHT, DockablePanel.PanelType.INVENTORY);
         rightTabManager.addTab(DockablePanel.PanelType.INVENTORY.getDisplayName(), inventoryPanel, true);
         rightTabManager.setActiveTab(rightTabManager.getTabs().size() - 1);
-        LOGGER.info("Created new Inventory tab in rightTabManager");
+        LOGGER.debug("Created new Inventory tab in rightTabManager");
     }
 
     /**
@@ -61,7 +61,7 @@ public class TabPanelManager {
         for (int i = 0; i < rightTabManager.getTabs().size(); i++) {
             if (rightTabManager.getTabs().get(i).panel.panelType == DockablePanel.PanelType.PROPERTIES) {
                 rightTabManager.setActiveTab(i);
-                LOGGER.info("Activated existing Properties tab in rightTabManager");
+                LOGGER.debug("Activated existing Properties tab in rightTabManager");
                 return;
             }
         }
@@ -72,7 +72,7 @@ public class TabPanelManager {
             TOOLBAR_HEIGHT + TAB_BAR_HEIGHT, DOCK_RIGHT, DockablePanel.PanelType.PROPERTIES);
         rightTabManager.addTab(DockablePanel.PanelType.PROPERTIES.getDisplayName(), propertiesPanel, true);
         rightTabManager.setActiveTab(rightTabManager.getTabs().size() - 1);
-        LOGGER.info("Created new Properties tab in rightTabManager");
+        LOGGER.debug("Created new Properties tab in rightTabManager");
     }
 
     /**
@@ -90,7 +90,7 @@ public class TabPanelManager {
         for (int i = 0; i < leftTabManager.getTabs().size(); i++) {
             if (leftTabManager.getTabs().get(i).panel != null && leftTabManager.getTabs().get(i).panel.panelType == DockablePanel.PanelType.CREATIVE) {
                 leftTabManager.setActiveTab(i);
-                LOGGER.info("Activated existing Creative tab in leftTabManager");
+                LOGGER.debug("Activated existing Creative tab in leftTabManager");
                 return;
             }
         }
@@ -101,7 +101,7 @@ public class TabPanelManager {
             TOOLBAR_HEIGHT + TAB_BAR_HEIGHT, DOCK_LEFT, DockablePanel.PanelType.CREATIVE);
         leftTabManager.addTab(DockablePanel.PanelType.CREATIVE.getDisplayName(), creativePanel, true);
         leftTabManager.setActiveTab(leftTabManager.getTabs().size() - 1);
-        LOGGER.info("Created new Creative tab in leftTabManager");
+        LOGGER.debug("Created new Creative tab in leftTabManager");
     }
 
     /**
@@ -122,7 +122,7 @@ public class TabPanelManager {
                 rightTabManager.setActiveTab(i);
                 // 아이템 정보 업데이트
                 rightTabManager.getTabs().get(i).panel.setPropertiesItem(itemStack, slotIndex);
-                LOGGER.info("Activated existing item properties tab for slot {}", slotIndex);
+                LOGGER.debug("Activated existing item properties tab for slot {}", slotIndex);
                 return;
             }
         }
@@ -134,7 +134,7 @@ public class TabPanelManager {
         itemPropertiesPanel.setPropertiesItem(itemStack, slotIndex);
         rightTabManager.addTab(DockablePanel.PanelType.PROPERTIES.getDisplayName(), itemPropertiesPanel, true);
         rightTabManager.setActiveTab(rightTabManager.getTabs().size() - 1);
-        LOGGER.info("Created new item properties tab for slot {}", slotIndex);
+        LOGGER.debug("Created new item properties tab for slot {}", slotIndex);
     }
 
     /**
@@ -154,7 +154,7 @@ public class TabPanelManager {
             TabManager.Tab tab = rightTabManager.getTabs().get(i);
             if (tab.panel != null && tab.panel.panelType == panelType) {
                 rightTabManager.setActiveTab(i);
-                LOGGER.info("Activated existing {} tab in rightTabManager", title);
+                LOGGER.debug("Activated existing {} tab in rightTabManager", title);
                 return;
             }
         }
@@ -164,7 +164,7 @@ public class TabPanelManager {
             TOOLBAR_HEIGHT + TAB_BAR_HEIGHT, DOCK_RIGHT, panelType);
         rightTabManager.addTab(title, panel, true);
         rightTabManager.setActiveTab(rightTabManager.getTabs().size() - 1);
-        LOGGER.info("Created new {} tab in rightTabManager", title);
+        LOGGER.debug("Created new {} tab in rightTabManager", title);
     }
 
     /**

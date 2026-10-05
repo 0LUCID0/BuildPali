@@ -30,17 +30,23 @@ public final class BuildPaliExtensionLoader {
             try {
                 Method mHist = coreServicesClass.getMethod("setHistoryProvider", Supplier.class);
                 mHist.invoke(coreServices, (Supplier<?>) () -> historyService);
-            } catch (Throwable ignored) {}
+            } catch (Throwable failure) {
+                LOGGER.debug("Extensions get no history provider", failure);
+            }
 
             try {
                 Method mClip = coreServicesClass.getMethod("setClipboardProvider", Function.class);
                 mClip.invoke(coreServices, (Function<String, Object>) (playerId) -> null);
-            } catch (Throwable ignored) {}
+            } catch (Throwable failure) {
+                LOGGER.debug("Extensions get no clipboard provider", failure);
+            }
 
             try {
                 Method mSel = coreServicesClass.getMethod("setSelectionProvider", Function.class);
                 mSel.invoke(coreServices, (Function<String, Object>) (playerId) -> null);
-            } catch (Throwable ignored) {}
+            } catch (Throwable failure) {
+                LOGGER.debug("Extensions get no selection provider", failure);
+            }
 
             try {
                 Class<?> extLoaderClass = Class.forName("dev.buildpali.core.logic.extension.ExtensionLoader");
@@ -52,7 +58,9 @@ public final class BuildPaliExtensionLoader {
                 try {
                     Object res = loadExt.invoke(loader, coreServices);
                     if (res instanceof Integer) count = (Integer) res;
-                } catch (Throwable ignored) {}
+                } catch (Throwable failure) {
+                    LOGGER.error("Extensions failed to load", failure);
+                }
 
                 if (count > 0) {
                     LOGGER.info("Loaded {} extension(s):", count);
@@ -76,7 +84,7 @@ public final class BuildPaliExtensionLoader {
         } catch (ClassNotFoundException cnfe) {
             LOGGER.debug("CoreServicesImpl not found in core.logic; skipping extension load");
         } catch (Throwable t) {
-            LOGGER.warn("Failed to load extensions reflectively: {}", t.getMessage());
+            LOGGER.warn("Failed to load extensions reflectively", t);
         }
     }
 }

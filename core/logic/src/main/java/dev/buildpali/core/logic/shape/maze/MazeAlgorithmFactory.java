@@ -1,6 +1,6 @@
 package dev.buildpali.core.logic.shape.maze;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 
 /**
@@ -143,10 +143,10 @@ public class MazeAlgorithmFactory {
     }
 
     private static final Logger LOGGER =
-        Logger.getLogger(MazeAlgorithmFactory.class.getSimpleName());
+        LoggerFactory.getLogger("buildpali-shape");
 
     private static void logInfo(String message) {
-        LOGGER.log(Level.FINE, message);
+        LOGGER.debug(message);
     }
 }
 

@@ -173,7 +173,7 @@ public final class InventoryCollectHandler {
             }
         }
 
-        LOGGER.info("Consolidated same items with priority slot {}: {}", prioritySlot, referenceItem.getItem());
+        LOGGER.debug("Consolidated same items with priority slot {}: {}", prioritySlot, referenceItem.getItem());
     }
 
     /**

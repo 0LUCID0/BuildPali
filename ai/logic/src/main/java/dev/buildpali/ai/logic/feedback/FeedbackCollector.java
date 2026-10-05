@@ -17,6 +17,8 @@ import java.util.stream.Collectors;
  */
 public class FeedbackCollector {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-ai");
+
     private final List<UserFeedback> feedbacks = new CopyOnWriteArrayList<>();
     private final Map<String, List<UserFeedback>> playerFeedbacks = new ConcurrentHashMap<>();
     private final Map<String, List<UserFeedback>> commandFeedbacks = new ConcurrentHashMap<>();
@@ -45,7 +47,7 @@ public class FeedbackCollector {
         commandFeedbacks.computeIfAbsent(feedback.getCommandId(), k -> new CopyOnWriteArrayList<>())
             .add(feedback);
 
-        System.out.println(String.format(
+        LOG.info("{}", String.format(
             "✅ Feedback collected: [%s] %s session - %d/5",
             feedback.getFeedbackId(),
             feedback.getPlayerId(),

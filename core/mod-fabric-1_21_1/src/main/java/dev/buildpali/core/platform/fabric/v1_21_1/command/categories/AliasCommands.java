@@ -16,8 +16,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.alias.AliasSh
 import dev.buildpali.core.logic.command.alias.CommandAliasRegistry;
 
 import java.util.Map;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dev.buildpali.core.logic.command.alias.AliasParameterParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes;
@@ -27,7 +27,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes;
  */
 public final class AliasCommands {
     private AliasCommands() {}
-    private static final Logger LOGGER = Logger.getLogger(AliasCommands.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
     private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
@@ -298,7 +298,7 @@ public final class AliasCommands {
             try {
                 return BrushRecipes.dispatch(ctx.getSource(), full);
             } catch (Exception e) {
-                LOGGER.log(Level.SEVERE, "Failed to execute alias '" + aliasName + "'", e);
+                LOGGER.error("Failed to execute alias '" + aliasName + "'", e);
                 ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
                 return 0;
             }

@@ -22,12 +22,12 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
 import java.util.Map;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 final class EditorOpActionDispatcher {
 
-    private static final Logger LOGGER = Logger.getLogger(EditorOpActionDispatcher.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-editor-actions");
 
     /**
      * Every game rule the world has (vanilla's and BuildPali's own), by name, read from GameRules once: the world
@@ -374,7 +374,7 @@ final class EditorOpActionDispatcher {
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
                 new SelectionCustomPayloads.ClipHistoryPayload(rows, ClipboardHistory.cursor(id)));
         } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "clipboard history send failed", e);
+            LOGGER.warn("clipboard history send failed", e);
         }
     }
 
@@ -404,7 +404,7 @@ final class EditorOpActionDispatcher {
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
                 new SelectionCustomPayloads.JobsPayload(rows, queue.getQueuedCount(), mspt, queued));
         } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "job list send failed", e);
+            LOGGER.warn("job list send failed", e);
         }
     }
 
@@ -422,7 +422,7 @@ final class EditorOpActionDispatcher {
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
                 new SelectionCustomPayloads.WorldRulesPayload(out));
         } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "world rules send failed", e);
+            LOGGER.warn("world rules send failed", e);
         }
     }
 
@@ -446,7 +446,7 @@ final class EditorOpActionDispatcher {
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
                 new SelectionCustomPayloads.HistoryListPayload(rows, undo.size()));
         } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "history list send failed", e);
+            LOGGER.warn("history list send failed", e);
         }
     }
 

@@ -8,8 +8,8 @@ import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.core.logic.command.worldedit.BlockProvider;
 import java.util.concurrent.CompletableFuture;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  * Manages command history and allows reverting/reapplying changes.
  */
 public class HistoryCommandHandler extends BaseCommandHandler {
-    private static final Logger LOGGER = Logger.getLogger(HistoryCommandHandler.class.getSimpleName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-history");
 
     private static final Pattern UNDO_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?undo(?:\\s+(\\d+))?$");
     private static final Pattern REDO_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?redo(?:\\s+(\\d+))?$");
@@ -84,13 +84,13 @@ public class HistoryCommandHandler extends BaseCommandHandler {
     private CompletableFuture<CommandResult> executeUndo(int times) {
         if (historyService == null || sourceId == null) {
             String msg = "History service not available (historyService=" + (historyService != null) + ", sourceId=" + sourceId + ")";
-            LOGGER.log(Level.WARNING, msg);
+            LOGGER.warn(msg);
             return CompletableFuture.completedFuture(new CommandResult(false, msg));
         }
 
         try {
             int undone = historyService.undo(sourceId, times, worldAccess);
-            LOGGER.log(Level.INFO, "Undo completed: " + undone + " operation(s)");
+            LOGGER.debug("Undo completed: " + undone + " operation(s)");
 
             if (undone == 0) {
                 return CompletableFuture.completedFuture(new CommandResult(false, "No history to undo"));
@@ -98,7 +98,7 @@ public class HistoryCommandHandler extends BaseCommandHandler {
 
             return CompletableFuture.completedFuture(new CommandResult(true, "Undone " + undone + " operation(s)"));
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in undo: " + e.getMessage(), e);
+            LOGGER.error("Error in undo", e);
             return CompletableFuture.completedFuture(new CommandResult(false, "Undo failed: " + e.getMessage()));
         }
     }
@@ -109,13 +109,13 @@ public class HistoryCommandHandler extends BaseCommandHandler {
     private CompletableFuture<CommandResult> executeRedo(int times) {
         if (historyService == null || sourceId == null) {
             String msg = "History service not available (historyService=" + (historyService != null) + ", sourceId=" + sourceId + ")";
-            LOGGER.log(Level.WARNING, msg);
+            LOGGER.warn(msg);
             return CompletableFuture.completedFuture(new CommandResult(false, msg));
         }
 
         try {
             int redone = historyService.redo(sourceId, times, worldAccess);
-            LOGGER.log(Level.INFO, "Redo completed: " + redone + " operation(s)");
+            LOGGER.debug("Redo completed: " + redone + " operation(s)");
 
             if (redone == 0) {
                 return CompletableFuture.completedFuture(new CommandResult(false, "No history to redo"));
@@ -123,7 +123,7 @@ public class HistoryCommandHandler extends BaseCommandHandler {
 
             return CompletableFuture.completedFuture(new CommandResult(true, "Redone " + redone + " operation(s)"));
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in redo: " + e.getMessage(), e);
+            LOGGER.error("Error in redo", e);
             return CompletableFuture.completedFuture(new CommandResult(false, "Redo failed: " + e.getMessage()));
         }
     }
@@ -138,10 +138,10 @@ public class HistoryCommandHandler extends BaseCommandHandler {
 
         try {
             historyService.clearHistory(sourceId);
-            LOGGER.log(Level.INFO, "History cleared for sourceId=" + sourceId);
+            LOGGER.debug("History cleared for sourceId=" + sourceId);
             return CompletableFuture.completedFuture(new CommandResult(true, "History cleared"));
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error clearing history: " + e.getMessage(), e);
+            LOGGER.error("Error clearing history", e);
             return CompletableFuture.completedFuture(new CommandResult(false, "Clear history failed: " + e.getMessage()));
         }
     }

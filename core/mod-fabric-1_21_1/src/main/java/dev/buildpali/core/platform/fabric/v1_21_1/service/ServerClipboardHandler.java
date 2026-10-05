@@ -91,7 +91,7 @@ public final class ServerClipboardHandler {
 
             Runnable doPaste = () -> {
                 try {
-                    LOGGER.info("Executing paste of {} blocks for {}", blocks, player.getUuidAsString());
+                    LOGGER.debug("Executing paste of {} blocks for {}", blocks, player.getUuidAsString());
                 } catch (Throwable ignored) {}
             };
 

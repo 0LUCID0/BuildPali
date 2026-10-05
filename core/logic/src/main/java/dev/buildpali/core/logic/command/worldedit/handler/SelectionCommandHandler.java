@@ -9,8 +9,8 @@ import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.core.logic.command.worldedit.BlockProvider;
 import java.util.concurrent.CompletableFuture;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  * These commands operate on a selection region rather than generating shapes.
  */
 public class SelectionCommandHandler extends BaseCommandHandler {
-    private static final Logger LOGGER = Logger.getLogger(SelectionCommandHandler.class.getSimpleName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
 
     private static final Pattern SET_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?set\\s+(\\S+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
     private static final Pattern REPLACE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?replace\\s+(\\S+)\\s+(\\S+)$");
@@ -148,7 +148,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
             );
         }
 
-        LOGGER.log(Level.FINE, "Set: filling selection with " + blockPattern);
+        LOGGER.debug("Set: filling selection with " + blockPattern);
 
         int minX = Math.min(selectionPos1.getX(), selectionPos2.getX());
         int maxX = Math.max(selectionPos1.getX(), selectionPos2.getX());
@@ -198,7 +198,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
             );
         }
 
-        LOGGER.log(Level.FINE, "Replace: " + fromBlock + " -> " + toBlock);
+        LOGGER.debug("Replace: " + fromBlock + " -> " + toBlock);
 
         int minX = Math.min(selectionPos1.getX(), selectionPos2.getX());
         int maxX = Math.max(selectionPos1.getX(), selectionPos2.getX());
@@ -229,7 +229,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
         }
 
         int finalThickness = Math.max(1, thickness);
-        LOGGER.log(Level.FINE, "Hollow: removing interior blocks (thickness=" + finalThickness + ")");
+        LOGGER.debug("Hollow: removing interior blocks (thickness=" + finalThickness + ")");
 
         int minX = Math.min(selectionPos1.getX(), selectionPos2.getX());
         int maxX = Math.max(selectionPos1.getX(), selectionPos2.getX());
@@ -270,7 +270,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
             );
         }
 
-        LOGGER.log(Level.FINE, "Swap: swapping " + block1 + " <-> " + block2);
+        LOGGER.debug("Swap: swapping " + block1 + " <-> " + block2);
 
         // For now, implement as a simple approach
         return session.commit().thenApply(result ->
@@ -286,7 +286,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
             return CompletableFuture.completedFuture(new CommandResult(false, "No selection made"));
         }
 
-        LOGGER.log(Level.FINE, "Remap: " + fromMaterial + " -> " + toMaterial);
+        LOGGER.debug("Remap: " + fromMaterial + " -> " + toMaterial);
 
         // Note: Full remap implementation requires material variant mapping
         return session.commit().thenApply(result ->
@@ -314,7 +314,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
             );
         }
 
-        LOGGER.log(Level.FINE, "Walls: placing walls with " + blockPattern);
+        LOGGER.debug("Walls: placing walls with " + blockPattern);
 
         int minX = Math.min(selectionPos1.getX(), selectionPos2.getX());
         int maxX = Math.max(selectionPos1.getX(), selectionPos2.getX());
@@ -359,7 +359,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
             );
         }
 
-        LOGGER.log(Level.FINE, "Faces: placing on faces with " + blockPattern);
+        LOGGER.debug("Faces: placing on faces with " + blockPattern);
 
         int minX = Math.min(selectionPos1.getX(), selectionPos2.getX());
         int maxX = Math.max(selectionPos1.getX(), selectionPos2.getX());

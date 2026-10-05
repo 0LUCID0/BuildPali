@@ -9,15 +9,15 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtOps;
 
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Bridges legacy NBT (pre-1.13, 1.13-1.20.4) into modern 1.21.1 schemas
  * using Mojang's native DataFixerUpper (DFU).
  */
 public final class LegacyNbtFixer {
-    private static final Logger LOGGER = Logger.getLogger(LegacyNbtFixer.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-nbt");
 
     /** DataVersion for MC 1.12.2 (pre-flattening). */
     public static final int VERSION_1_12_2 = 1343;
@@ -80,7 +80,7 @@ public final class LegacyNbtFixer {
                 return fixedComp;
             }
         } catch (Throwable t) {
-            LOGGER.log(Level.WARNING, "Failed to migrate legacy BlockEntity NBT with DFU: " + t.getMessage(), t);
+            LOGGER.warn("Failed to migrate legacy BlockEntity NBT with DFU", t);
         }
 
         return working;
@@ -111,7 +111,7 @@ public final class LegacyNbtFixer {
                 return fixedComp;
             }
         } catch (Throwable t) {
-            LOGGER.log(Level.WARNING, "Failed to migrate legacy ItemStack NBT with DFU: " + t.getMessage(), t);
+            LOGGER.warn("Failed to migrate legacy ItemStack NBT with DFU", t);
         }
 
         return working;

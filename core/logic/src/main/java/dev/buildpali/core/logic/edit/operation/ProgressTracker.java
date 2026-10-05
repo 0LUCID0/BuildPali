@@ -4,6 +4,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public class ProgressTracker {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-edit");
+
     private static final double EMA_ALPHA = 0.25;
     private final AtomicReference<Double> emaBps = new AtomicReference<>(0.0);
 
@@ -15,6 +17,6 @@ public class ProgressTracker {
         emaBps.set(next);
 
         int percent = totalBlocks > 0 ? (int) ((processed * 100L) / totalBlocks) : 0;
-        System.out.println("Progress: " + percent + "%");
+        LOG.trace("Progress: {}%", percent);
     }
 }

@@ -83,14 +83,14 @@ public class BatchQueueImpl implements BatchQueue {
         workerLifecycle.ensureWorker();
     }
 
-    private static final BatchQueueLogger LOG = new BatchQueueLogger();
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-edit");
 
     @Override
     public CompletableFuture<BatchResult> submit(BatchOperation batch) {
         Objects.requireNonNull(batch, "batch");
         BatchDataPacker.PackedBatchData packedData = BatchDataPacker.pack(batch);
 
-        LOG.info("Submitting batch with ID: " + batch.getBatchId() + ", Total blocks: " + packedData.total);
+        LOG.trace("Submitting batch {}, {} blocks", batch.getBatchId(), packedData.total);
         blocksSubmitted.addAndGet(packedData.total);
 
         CompletableFuture<BatchResult> result = packedData.total <= MICRO_BATCH_SIZE
@@ -174,7 +174,7 @@ public class BatchQueueImpl implements BatchQueue {
     }
 
     protected void onBlockChange(String batchId, BlockPos3i pos, Block before, Block after) {
-        if (LOG.debugEnabled) LOG.debug("Block changed in batch: " + batchId + ", Position: " + pos + ", From: " + before + ", To: " + after);
+        if (LOG.isTraceEnabled()) LOG.trace("Block changed in batch {} at {}: {} -> {}", batchId, pos, before, after);
     }
 
     /** Where a bulk write of {@code batchId}'s blocks says what it changed: null, no one keeps them here. */

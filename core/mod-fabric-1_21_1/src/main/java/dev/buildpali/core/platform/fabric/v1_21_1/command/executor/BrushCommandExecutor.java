@@ -15,8 +15,8 @@ import net.minecraft.registry.Registries;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.PaintBrush;
 
@@ -24,7 +24,7 @@ import dev.buildpali.core.logic.brush.PaintBrush;
  * Executes brush commands and coordinates player tool bindings.
  */
 public final class BrushCommandExecutor {
-    private static final Logger LOGGER = Logger.getLogger(BrushCommandExecutor.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
 
     private BrushCommandExecutor() {}
 
@@ -91,7 +91,7 @@ public final class BrushCommandExecutor {
                 return 0;
             }
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeBrushSphere", e);
+            LOGGER.error("Error in executeBrushSphere", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -123,7 +123,7 @@ public final class BrushCommandExecutor {
                 return 0;
             }
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeBrushCylinder", e);
+            LOGGER.error("Error in executeBrushCylinder", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -151,7 +151,7 @@ public final class BrushCommandExecutor {
                 return 0;
             }
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeBrushSmooth", e);
+            LOGGER.error("Error in executeBrushSmooth", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -183,7 +183,7 @@ public final class BrushCommandExecutor {
                 return 0;
             }
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeBrushClipboard", e);
+            LOGGER.error("Error in executeBrushClipboard", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -317,7 +317,7 @@ public final class BrushCommandExecutor {
             int placed = BrushApplyExecutor.applyAt(player, brush, target);
             return placed >= 0 ? Command.SINGLE_SUCCESS : 0;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeBrushApply", e);
+            LOGGER.error("Error in executeBrushApply", e);
             return 0;
         }
     }

@@ -13,6 +13,8 @@ import java.util.Map;
  */
 public class OfflineSimulationEngine {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-ai");
+
     private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
 
     private final Map<String, VirtualWorldContext> simulationContexts = new HashMap<>();
@@ -78,7 +80,7 @@ public class OfflineSimulationEngine {
 
         } catch (Exception e) {
             metrics.recordFailure();
-            System.err.println("Command execution failed: " + e.getMessage());
+            LOG.warn("Command execution failed", e);
         }
     }
 

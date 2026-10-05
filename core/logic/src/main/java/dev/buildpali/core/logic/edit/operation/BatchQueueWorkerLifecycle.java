@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 class BatchQueueWorkerLifecycle {
 
     private static final long IDLE_EXIT_MS = 10_000L;
-    private static final BatchQueueLogger LOG = new BatchQueueLogger();
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-edit");
 
     private final BlockingQueue<QueuedBatch> queue;
     private final AtomicInteger activeCount;

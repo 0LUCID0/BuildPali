@@ -53,7 +53,7 @@ public class UIResponsiveManager {
 
         if (newSize != currentScreenSize) {
             currentScreenSize = newSize;
-            LOGGER.info("Screen size changed to: {} ({}x{})", newSize, width, height);
+            LOGGER.debug("Screen size changed to: {} ({}x{})", newSize, width, height);
         }
     }
 
@@ -90,7 +90,7 @@ public class UIResponsiveManager {
      */
     public static void setFontScale(FontScale scale) {
         currentFontScale = scale;
-        LOGGER.info("Font scale changed to: {}", scale);
+        LOGGER.debug("Font scale changed to: {}", scale);
     }
 
     /**
@@ -340,7 +340,7 @@ public class UIResponsiveManager {
      */
     public static void setShortcutsEnabled(boolean enabled) {
         shortcutsEnabled = enabled;
-        LOGGER.info("Shortcuts {}", enabled ? "enabled" : "disabled");
+        LOGGER.debug("Shortcuts {}", enabled ? "enabled" : "disabled");
     }
 
     /**

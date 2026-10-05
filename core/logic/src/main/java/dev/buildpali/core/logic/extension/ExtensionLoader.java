@@ -31,6 +31,8 @@ import java.util.function.Consumer;
  */
 public final class ExtensionLoader {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-extensions");
+
     private static volatile ExtensionLoader instance;
 
     private final List<BuildPaliExtension> loadedExtensions = new CopyOnWriteArrayList<>();
@@ -92,14 +94,13 @@ public final class ExtensionLoader {
                     for (Consumer<BuildPaliExtension> listener : loadListeners) {
                         try {
                             listener.accept(extension);
-                        } catch (Exception e) {
-                            // 리스너 오류는 무시
+                        } catch (Exception failure) {
+                            LOG.debug("An extension load listener failed", failure);
                         }
                     }
                 } catch (Exception e) {
                     // 개별 확장 로드 실패는 다른 확장에 영향을 주지 않음
-                    System.err.println("[BuildPali] Failed to load extension: "
-                        + extension.getModuleId() + " - " + e.getMessage());
+                    LOG.error("Failed to load extension {}", extension.getModuleId(), e);
                 }
             }
 
@@ -117,8 +118,7 @@ public final class ExtensionLoader {
                 try {
                     extension.onDisable();
                 } catch (Exception e) {
-                    System.err.println("[BuildPali] Failed to unload extension: "
-                        + extension.getModuleId() + " - " + e.getMessage());
+                    LOG.warn("Failed to unload extension {}", extension.getModuleId(), e);
                 }
             }
             loadedExtensions.clear();

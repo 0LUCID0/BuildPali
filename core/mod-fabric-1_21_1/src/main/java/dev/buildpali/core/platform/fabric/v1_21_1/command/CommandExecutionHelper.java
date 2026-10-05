@@ -13,6 +13,8 @@ import net.minecraft.server.command.ServerCommandSource;
  */
 public final class CommandExecutionHelper {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-command");
+
     private CommandExecutionHelper() {}
 
     public static String prepareCommand(ServerCommandSource source, String command) {
@@ -27,7 +29,9 @@ public final class CommandExecutionHelper {
                 var argsService = ArgsService.getInstance();
                 return argsService.resolveArgs(playerId, command);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception failure) {
+            LOG.debug("Macro recording or argument resolving failed", failure);
+        }
         return command;
     }
 
@@ -41,7 +45,9 @@ public final class CommandExecutionHelper {
                     macroService.recordCommand(playerId, command);
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception failure) {
+            LOG.debug("Macro recording failed", failure);
+        }
     }
 
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs) {

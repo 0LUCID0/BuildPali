@@ -256,7 +256,7 @@ public class ComponentEditor {
                     field.value = "true".equalsIgnoreCase(field.value) ? "false" : "true";
                     field.isFocused = false;
                     focusedField = null;
-                    LOGGER.info("Toggled boolean field {}: {}", field.name, field.value);
+                    LOGGER.debug("Toggled boolean field {}: {}", field.name, field.value);
                 }
 
                 // Combo 필드 드롭다운에서 옵션 선택
@@ -267,7 +267,7 @@ public class ComponentEditor {
                         field.value = field.options.get(optionIndex);
                         field.isFocused = false;
                         focusedField = null;
-                        LOGGER.info("Selected combo option {}: {}", field.name, field.value);
+                        LOGGER.debug("Selected combo option {}: {}", field.name, field.value);
                     }
                 }
 
@@ -304,7 +304,7 @@ public class ComponentEditor {
                 String after = focusedField.value.substring(focusedField.cursorPos);
                 focusedField.value = before + after;
                 focusedField.cursorPos--;
-                LOGGER.info("Backspace in field {}", focusedField.name);
+                LOGGER.trace("Backspace in field {}", focusedField.name);
             }
             return true;
         }
@@ -360,7 +360,7 @@ public class ComponentEditor {
             String after = focusedField.value.substring(focusedField.cursorPos);
             focusedField.value = before + character + after;
             focusedField.cursorPos++;
-            LOGGER.info("Input character '{}' in field {}", character, focusedField.name);
+            LOGGER.trace("Input character '{}' in field {}", character, focusedField.name);
             return true;
         }
 

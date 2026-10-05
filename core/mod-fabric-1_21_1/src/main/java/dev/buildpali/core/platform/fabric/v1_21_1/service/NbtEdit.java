@@ -25,6 +25,8 @@ import java.util.UUID;
  */
 public final class NbtEdit {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-editor-actions");
+
     private NbtEdit() {}
 
     public static void handle(ServerPlayerEntity player, String target, String snbt) {
@@ -97,8 +99,8 @@ public final class NbtEdit {
     private static void reply(ServerPlayerEntity player, String target, String snbt) {
         try {
             ServerPlayNetworking.send(player, new NbtViewPayload(target, snbt));
-        } catch (Exception ignored) {
-            // not connected any more
+        } catch (Exception failure) {
+            LOG.debug("Could not send the NBT view", failure);
         }
     }
 }

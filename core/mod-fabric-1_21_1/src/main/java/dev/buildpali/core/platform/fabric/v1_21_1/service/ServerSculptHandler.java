@@ -319,7 +319,7 @@ public final class ServerSculptHandler {
             }
 
         } catch (Exception e) {
-            LOGGER.warn("handleSculptAction error for {}: {}", player.getName().getString(), e.getMessage());
+            LOGGER.warn("handleSculptAction error for {}", player.getName().getString(), e);
         }
     }
 

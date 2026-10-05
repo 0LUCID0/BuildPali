@@ -13,7 +13,7 @@ public class BuildPaliTerrainModClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        LOGGER.info("BuildPali Terrain client initialized");
+        LOGGER.debug("BuildPali Terrain client initialized");
         // 클라이언트 전용 기능 (렌더링 등)
     }
 }

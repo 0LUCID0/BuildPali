@@ -98,7 +98,7 @@ public class InputLatencyMonitor {
         sampleCount = 0;
         minLatency = Long.MAX_VALUE;
         maxLatency = 0;
-        LOGGER.info("Input latency statistics reset");
+        LOGGER.debug("Input latency statistics reset");
     }
 
     /**
@@ -106,7 +106,7 @@ public class InputLatencyMonitor {
      */
     public static void setEnabled(boolean enable) {
         enabled = enable;
-        LOGGER.info("Input latency monitoring {}", enable ? "enabled" : "disabled");
+        LOGGER.debug("Input latency monitoring {}", enable ? "enabled" : "disabled");
     }
 
     /**
@@ -120,7 +120,7 @@ public class InputLatencyMonitor {
 
         LOGGER.info("=== Input Latency Statistics ===");
         LOGGER.info("Samples: {}", sampleCount);
-        LOGGER.info("Average: {:.1f}ms", getAverageLatency());
+        LOGGER.info(String.format(java.util.Locale.ROOT, "Average: %.1fms", getAverageLatency()));
         LOGGER.info("Min: {}ms", getMinLatency());
         LOGGER.info("Max: {}ms", getMaxLatency());
         LOGGER.info("Target: < 16ms (60 FPS)");

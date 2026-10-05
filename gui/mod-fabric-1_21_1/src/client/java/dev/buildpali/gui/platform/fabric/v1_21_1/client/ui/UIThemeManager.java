@@ -128,7 +128,7 @@ public class UIThemeManager {
      */
     public static void setTheme(Theme theme) {
         currentTheme = theme;
-        LOGGER.info("Theme changed to: {}", theme);
+        LOGGER.debug("Theme changed to: {}", theme);
     }
 
     /**
@@ -143,7 +143,7 @@ public class UIThemeManager {
      */
     public static void toggleTheme() {
         currentTheme = currentTheme == Theme.DARK ? Theme.LIGHT : Theme.DARK;
-        LOGGER.info("Theme toggled to: {}", currentTheme);
+        LOGGER.debug("Theme toggled to: {}", currentTheme);
     }
 
     /**
@@ -210,7 +210,7 @@ public class UIThemeManager {
         String themeString = currentTheme == Theme.DARK ? "DARK" : "LIGHT";
         try {
             // 나중에 실제 저장소로 구현 (예: config file)
-            LOGGER.info("Theme preference saved: {}", themeString);
+            LOGGER.debug("Theme preference saved: {}", themeString);
         } catch (Exception e) {
             LOGGER.error("Failed to save theme preference", e);
         }
@@ -224,7 +224,7 @@ public class UIThemeManager {
             // 나중에 실제 저장소에서 로드 (예: config file)
             // 기본값: Dark
             currentTheme = Theme.DARK;
-            LOGGER.info("Theme preference loaded: {}", currentTheme);
+            LOGGER.debug("Theme preference loaded: {}", currentTheme);
         } catch (Exception e) {
             LOGGER.error("Failed to load theme preference", e);
             currentTheme = Theme.DARK; // 기본값으로 폴백
@@ -291,7 +291,7 @@ public class UIThemeManager {
         currentTheme = theme;
         saveThemePreference();
         notifyThemeChange();
-        LOGGER.info("Theme changed to: {} (notified)", theme);
+        LOGGER.debug("Theme changed to: {} (notified)", theme);
     }
 
     /**
@@ -301,6 +301,6 @@ public class UIThemeManager {
         currentTheme = currentTheme == Theme.DARK ? Theme.LIGHT : Theme.DARK;
         saveThemePreference();
         notifyThemeChange();
-        LOGGER.info("Theme toggled to: {} (notified)", currentTheme);
+        LOGGER.debug("Theme toggled to: {} (notified)", currentTheme);
     }
 }

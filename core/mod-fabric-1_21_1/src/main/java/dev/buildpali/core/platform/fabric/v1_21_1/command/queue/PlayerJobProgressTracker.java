@@ -10,14 +10,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Tracks job progress, scoreboard notifications, and multi-line progress formatting.
  */
 public final class PlayerJobProgressTracker {
-    private static final Logger LOGGER = Logger.getLogger(PlayerJobProgressTracker.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-jobs");
 
     private static final String[] PROGRESS_BARS = new String[11];
     static {
@@ -60,7 +60,7 @@ public final class PlayerJobProgressTracker {
                 progressDisplay.updateJob(playerId, jobId, 0, 0, 0);
             }
         } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "Error registering job on scoreboard: " + e.getMessage(), e);
+            LOGGER.warn("Error registering job on scoreboard", e);
         }
     }
 
@@ -89,7 +89,7 @@ public final class PlayerJobProgressTracker {
                 progressDisplay.removeJob(playerId, jobId);
             }
         } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "Error removing job from scoreboard: " + e.getMessage(), e);
+            LOGGER.warn("Error removing job from scoreboard", e);
         }
     }
 

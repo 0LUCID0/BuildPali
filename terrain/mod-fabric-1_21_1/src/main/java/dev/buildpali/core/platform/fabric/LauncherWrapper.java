@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.jar.Attributes;
 import java.util.jar.JarFile;
 import java.util.jar.Manifest;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.regex.Pattern;
 
 public class LauncherWrapper {
@@ -19,25 +19,25 @@ public class LauncherWrapper {
     private static final Pattern PATH_SEPARATOR_PATTERN = Pattern.compile(Pattern.quote(File.pathSeparator));
     private static final Pattern SPACE_PATTERN = Pattern.compile(" ");
 
-    // 자바 내장 로깅 프레임워크 사용 (추가 의존성 불필요)
-    private static final Logger LOGGER = Logger.getLogger(LauncherWrapper.class.getName());
+    // the classpath and launch details: debug (they were printed on every launch)
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-terrain");
 
     public static void main(String[] args) throws Throwable {
         // 1. FabricLauncherBase 진단
         try {
             Class<?> flbClass = Class.forName("net.fabricmc.loader.impl.launch.FabricLauncherBase");
             CodeSource cs = flbClass.getProtectionDomain().getCodeSource();
-            LOGGER.info("FabricLauncherBase CodeSource: " + (cs != null ? cs.getLocation() : "null"));
+            LOGGER.debug("FabricLauncherBase CodeSource: " + (cs != null ? cs.getLocation() : "null"));
             if (cs != null) {
                 File csFile = new File(cs.getLocation().toURI());
-                LOGGER.info("FabricLauncherBase File: " + csFile.getAbsolutePath());
-                LOGGER.info("FabricLauncherBase Canonical: " + csFile.getCanonicalPath());
+                LOGGER.debug("FabricLauncherBase File: " + csFile.getAbsolutePath());
+                LOGGER.debug("FabricLauncherBase Canonical: " + csFile.getCanonicalPath());
             }
         } catch (ClassNotFoundException e) {
-            LOGGER.log(Level.SEVERE, "FabricLauncherBase not found in classpath", e);
+            LOGGER.error("FabricLauncherBase not found in classpath", e);
             throw e;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error diagnosing FabricLauncherBase", e);
+            LOGGER.error("Error diagnosing FabricLauncherBase", e);
         }
 
         // 2. Classpath 확장 로직
@@ -49,7 +49,7 @@ public class LauncherWrapper {
             for (String entry : entries) {
                 File file = new File(entry);
                 if (file.isFile() && file.getName().endsWith(".jar") && file.getName().startsWith("gradle-javaexec-classpath")) {
-                    LOGGER.info("Pathing JAR found: " + entry);
+                    LOGGER.debug("Pathing JAR found: " + entry);
                     try (JarFile jar = new JarFile(file)) {
                         Manifest manifest = jar.getManifest();
                         if (manifest != null) {
@@ -67,7 +67,7 @@ public class LauncherWrapper {
                             }
                         }
                     } catch (Exception e) {
-                        LOGGER.log(Level.WARNING, "Failed to parse Pathing JAR manifest: " + entry, e);
+                        LOGGER.warn("Failed to parse Pathing JAR manifest: " + entry, e);
                     }
                 } else {
                     expandedEntries.add(entry);
@@ -85,10 +85,10 @@ public class LauncherWrapper {
         try {
             Class<?> mainClass = Class.forName(targetClass);
             Method mainMethod = mainClass.getMethod("main", String[].class);
-            LOGGER.info("Delegating to target class: " + targetClass);
+            LOGGER.debug("Delegating to target class: " + targetClass);
             mainMethod.invoke(null, (Object) args);
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Failed to delegate to target class (" + targetClass + ")", e);
+            LOGGER.error("Failed to delegate to target class (" + targetClass + ")", e);
             throw e;
         }
     }

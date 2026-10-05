@@ -20,6 +20,9 @@ java {
 dependencies {
     // API 모듈 의존
     api(project(":api"))
+    // logging: the game's SLF4J at run time (not bundled); tests get its no-op default
+    compileOnly("org.slf4j:slf4j-api:${rootProject.property("slf4j_version")}")
+    testImplementation("org.slf4j:slf4j-api:${rootProject.property("slf4j_version")}")
 
 
     // GSON for JSON-based formats

@@ -21,7 +21,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.BlockEntity;
@@ -38,7 +39,7 @@ import net.minecraft.util.math.BlockPos;
 public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
     private final ServerWorld world;
     private final SideEffects.Settings effects;
-    private static final Logger LOGGER = Logger.getLogger(FabricWorldAccess.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-world-io");
 
     private static final Set<FabricWorldAccess> WITH_WRITES = ConcurrentHashMap.newKeySet();
     private static boolean drainRegistered = false;
@@ -215,7 +216,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
             int bottomY = world.getBottomY();
             int topY = world.getTopY();
             if (pos.getY() < bottomY || pos.getY() >= topY) {
-                LOGGER.warning("setBlock out of world bounds: " + pos + " (worldY=" + bottomY + ".." + (topY - 1) + ")");
+                LOGGER.warn("setBlock out of world bounds: " + pos + " (worldY=" + bottomY + ".." + (topY - 1) + ")");
                 return;
             }
             String idStr = block.getId();
@@ -303,14 +304,14 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
         String idStr = block.getId();
         Identifier id = Identifier.tryParse(idStr);
         if (id == null) {
-            LOGGER.warning("Invalid block id: " + idStr + " at " + pos);
+            LOGGER.warn("Invalid block id: " + idStr + " at " + pos);
         }
         net.minecraft.block.Block mcBlock = null;
         if (id != null) {
             mcBlock = Registries.BLOCK.get(id);
         }
         if (mcBlock == null) {
-            LOGGER.warning("Block not found in registry: " + idStr + " at " + pos + " (placing air)");
+            LOGGER.warn("Block not found in registry: " + idStr + " at " + pos + " (placing air)");
             mcBlock = Blocks.AIR;
         }
         return FabricBlockStates.withProperties(mcBlock.getDefaultState(), block.getProperties());
@@ -413,7 +414,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
                 last = now;
                 stalledSince = System.nanoTime();
             } else if (System.nanoTime() - stalledSince > 30_000_000_000L) {
-                LOGGER.warning("flush: " + now + " writes haven't moved in 30 s, not waiting for them");
+                LOGGER.warn("flush: " + now + " writes haven't moved in 30 s, not waiting for them");
                 return;
             }
         }

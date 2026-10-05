@@ -7,8 +7,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Server-side handler for {@link EditorActionPayload} — the editor GUI's
@@ -18,7 +18,7 @@ import java.util.logging.Logger;
  */
 public final class ServerEditorActionHandler {
 
-    private static final Logger LOGGER = Logger.getLogger(ServerEditorActionHandler.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-editor-actions");
 
     private ServerEditorActionHandler() {}
 
@@ -91,7 +91,7 @@ public final class ServerEditorActionHandler {
             if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.brush", 2)) return;
             EditorBrushActionDispatcher.handleBrush(player, p);
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "editor action failed", e);
+            LOGGER.error("editor action failed", e);
         }
     }
 

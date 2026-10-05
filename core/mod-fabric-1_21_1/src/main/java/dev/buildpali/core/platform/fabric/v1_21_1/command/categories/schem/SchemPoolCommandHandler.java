@@ -18,6 +18,8 @@ import java.util.Map;
  * Handles multi-schematic clipboard pool commands: loadall, unload, clear.
  */
 public final class SchemPoolCommandHandler {
+
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-command");
     public static final int MAX_POOL = 64;
 
     private SchemPoolCommandHandler() {}
@@ -71,8 +73,8 @@ public final class SchemPoolCommandHandler {
                 try {
                     var clipboard = manager.load(n);
                     if (clipboard != null && clipboard.getBlockCount() > 0) loaded.put(n, clipboard);
-                } catch (Exception ignored) {
-                    // one that won't read leaves the rest
+                } catch (Exception failure) {
+                    LOG.debug("Schematic {} not loaded into the pool", n, failure);
                 }
             }
             if (loaded.isEmpty()) {

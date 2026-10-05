@@ -27,6 +27,8 @@ import net.minecraft.util.math.BlockPos;
  */
 public final class BiomeEdits {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-editor-actions");
+
     private BiomeEdits() {}
 
     /** One cell: quart coordinates (block >> 2) and its biome before and after. */
@@ -110,7 +112,9 @@ public final class BiomeEdits {
     private static void resync(ServerWorld world, java.util.Collection<Chunk> chunks) {
         try {
             world.getChunkManager().chunkLoadingManager.sendChunkBiomePackets(new ArrayList<>(chunks));
-        } catch (Throwable ignored) { }
+        } catch (Throwable failure) {
+            LOG.debug("Could not resend the biomes of edited chunks", failure);
+        }
     }
 
     /** The recorded paint: revert writes each cell's old biome, apply its new one. */

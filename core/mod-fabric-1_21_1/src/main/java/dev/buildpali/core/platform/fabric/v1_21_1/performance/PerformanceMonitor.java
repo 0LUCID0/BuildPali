@@ -217,7 +217,7 @@ public final class PerformanceMonitor {
                     config.setTickTimeBudgetMs(maxAllowedMs);
                     String msg = String.format("[BuildPali] Auto-reduced tick budget ms: %d -> %d (TPS: %.1f, Memory: %.1f%%)",
                         currentTickMs, maxAllowedMs, tps, memoryPercent);
-                    LOGGER.info(msg);
+                    LOGGER.warn(msg);
                 }
 
             } catch (InterruptedException e) {

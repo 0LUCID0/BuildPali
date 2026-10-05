@@ -109,7 +109,7 @@ public class CustomCollectionManager {
             Files.createDirectories(collectionsDirectory);
             loadCollections();
         } catch (IOException e) {
-            LOGGER.error("Failed to initialize collections directory: {}", e.getMessage(), e);
+            LOGGER.error("Failed to initialize collections directory", e);
         }
     }
 
@@ -154,7 +154,7 @@ public class CustomCollectionManager {
                 Files.deleteIfExists(file);
                 return true;
             } catch (IOException e) {
-                LOGGER.error("Failed to delete collection file: {}", e.getMessage(), e);
+                LOGGER.error("Failed to delete collection file", e);
                 return false;
             }
         }
@@ -221,7 +221,7 @@ public class CustomCollectionManager {
 
             return true;
         } catch (IOException e) {
-            LOGGER.error("Failed to save collection {}: {}", collection.name, e.getMessage(), e);
+            LOGGER.error("Failed to save collection {}", collection.name, e);
             return false;
         }
     }
@@ -241,13 +241,13 @@ public class CustomCollectionManager {
                         try {
                             loadCollectionFromFile(path);
                         } catch (IOException e) {
-                            LOGGER.error("Failed to load collection from {}: {}", path, e.getMessage(), e);
+                            LOGGER.error("Failed to load collection from {}", path, e);
                         }
                     });
             }
 
         } catch (IOException e) {
-            LOGGER.error("Failed to load collections: {}", e.getMessage(), e);
+            LOGGER.error("Failed to load collections", e);
         }
     }
 
@@ -316,7 +316,8 @@ public class CustomCollectionManager {
         try {
             Path oldFile = collectionsDirectory.resolve(sanitizeFileName(oldName) + ".collection");
             Files.deleteIfExists(oldFile);
-        } catch (IOException ignored) {
+        } catch (IOException failure) {
+            LOGGER.debug("Could not delete the old collection file", failure);
         }
 
         // 새 이름으로 저장

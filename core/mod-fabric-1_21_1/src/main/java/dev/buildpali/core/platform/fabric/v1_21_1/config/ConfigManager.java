@@ -69,7 +69,7 @@ public class ConfigManager {
                         serverConfig = new ServerConfig();
                     }
                 }
-                LOGGER.info("Loaded server config from: {}", serverConfigPath);
+                LOGGER.debug("Loaded server config from: {}", serverConfigPath);
             }
         } catch (IOException e) {
             LOGGER.error("Failed to load server config, using defaults", e);
@@ -183,7 +183,7 @@ public class ConfigManager {
         for (UUID playerId : playerConfigs.keySet()) {
             savePlayerConfig(playerId);
         }
-        LOGGER.info("Saved all configurations");
+        LOGGER.debug("Saved all configurations");
     }
 }
 

@@ -16,8 +16,8 @@ import java.lang.reflect.Field;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.buildpali.core.logic.command.alias.AliasParameterParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes;
@@ -27,7 +27,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes;
  * Commands registered here require zero server reloads and sync dynamically across all clients.
  */
 public final class DynamicRootCommandManager {
-    private static final Logger LOGGER = Logger.getLogger(DynamicRootCommandManager.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
 
     public record RootCommandEntry(String name, String targetCommand, String creatorId, boolean isMacro) {}
 
@@ -62,7 +62,7 @@ public final class DynamicRootCommandManager {
         // Check collision with existing non-dynamic command
         CommandNode<ServerCommandSource> existing = dispatcher.getRoot().getChild(cleanName);
         if (existing != null && !REGISTERED_ROOTS.containsKey(cleanName)) {
-            LOGGER.warning("Cannot register root command '" + cleanName + "': already taken by server or vanilla.");
+            LOGGER.debug("Root command /{} not registered: another mod or the game has it", cleanName);   // WorldEdit's own names, expected
             return false;
         }
 
@@ -178,7 +178,7 @@ public final class DynamicRootCommandManager {
                 (Map<String, LiteralCommandNode<ServerCommandSource>>) literalsField.get(root);
             literals.remove(literalName);
         } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "Failed to remove root literal '" + literalName + "' via reflection: " + e.getMessage());
+            LOGGER.warn("Failed to remove root literal '" + literalName + "' via reflection", e);
         }
     }
 

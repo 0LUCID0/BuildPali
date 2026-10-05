@@ -15,6 +15,8 @@ import java.util.concurrent.Executors;
  */
 public class DeploymentPipeline {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-ai");
+
     /**
      * 배포 단계
      */
@@ -122,7 +124,7 @@ public class DeploymentPipeline {
         DeploymentJob job = new DeploymentJob(version);
         job.status = DeploymentStatus.RUNNING;
 
-        System.out.println(String.format(
+        LOG.info("{}", String.format(
             "🚀 Deployment starting: %s [%s]\n", version, job.jobId
         ));
 
@@ -168,11 +170,11 @@ public class DeploymentPipeline {
             runStage(job, DeploymentStage.MONITORING);
 
             job.status = DeploymentStatus.SUCCESS;
-            System.out.println("\n✅ Deployment successful!");
+            LOG.info("\n✅ Deployment successful!");
 
         } catch (Exception e) {
             job.status = DeploymentStatus.FAILED;
-            System.err.println("❌ Deployment failed: " + e.getMessage());
+            LOG.error("Deployment failed", e);
         }
 
         jobHistory.add(job);
@@ -198,7 +200,7 @@ public class DeploymentPipeline {
 
             if (stageResult.success) {
                 result.status = StageStatus.SUCCESS;
-                System.out.println(String.format(
+                LOG.info("{}", String.format(
                     "✅ %s: Success (%.1fs)",
                     stage.displayName,
                     result.durationMs / 1000.0
@@ -206,7 +208,7 @@ public class DeploymentPipeline {
                 return true;
             } else {
                 result.status = StageStatus.FAILED;
-                System.out.println(String.format(
+                LOG.info("{}", String.format(
                     "❌ %s: Failed - %s",
                     stage.displayName,
                     result.message
@@ -216,7 +218,7 @@ public class DeploymentPipeline {
         } catch (Exception e) {
             result.status = StageStatus.FAILED;
             result.message = e.getMessage();
-            System.out.println(String.format(
+            LOG.info("{}", String.format(
                 "❌ %s: Error - %s",
                 stage.displayName,
                 e.getMessage()

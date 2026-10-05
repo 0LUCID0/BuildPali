@@ -207,17 +207,17 @@ public class RenderingPerformanceMonitor {
      */
     public static void logPerformanceStats() {
         LOGGER.info("=== Rendering Performance ===");
-        LOGGER.info("FPS: Current={:.1f}, Avg={:.1f}, Min={:.1f}, Max={:.1f}",
-            currentFPS, averageFPS, minFPS, maxFPS);
-        LOGGER.info("Frame Time: Current={:.2f}ms, Avg={:.2f}ms",
-            frameTimeMs, averageFrameTimeMs);
+        LOGGER.info(String.format(java.util.Locale.ROOT, "FPS: Current=%.1f, Avg=%.1f, Min=%.1f, Max=%.1f",
+            currentFPS, averageFPS, minFPS, maxFPS));
+        LOGGER.info(String.format(java.util.Locale.ROOT, "Frame Time: Current=%.2fms, Avg=%.2fms",
+            frameTimeMs, averageFrameTimeMs));
         LOGGER.info("Draw Calls: Current={}, Avg={}",
             drawCallsThisFrame, averageDrawCalls);
 
         if (!sectionTimings.isEmpty()) {
             LOGGER.info("Section Timings:");
             sectionTimings.forEach((name, time) -> {
-                LOGGER.info("  {}: {:.2f}ms", name, time / 1_000_000.0f);
+                LOGGER.info(String.format(java.util.Locale.ROOT, "  %s: %.2fms", name, time / 1_000_000.0f));
             });
         }
     }
@@ -234,7 +234,7 @@ public class RenderingPerformanceMonitor {
         frameTimes.clear();
         sectionTimings.clear();
         sectionStartTimes.clear();
-        LOGGER.info("Performance stats reset");
+        LOGGER.debug("Performance stats reset");
     }
 
     /**
@@ -242,7 +242,7 @@ public class RenderingPerformanceMonitor {
      */
     public static void setEnabled(boolean enable) {
         enabled = enable;
-        LOGGER.info("Performance monitoring {}", enable ? "enabled" : "disabled");
+        LOGGER.debug("Performance monitoring {}", enable ? "enabled" : "disabled");
     }
 
     /**
@@ -250,7 +250,7 @@ public class RenderingPerformanceMonitor {
      */
     public static void setDetailedLogging(boolean enable) {
         detailedLogging = enable;
-        LOGGER.info("Detailed logging {}", enable ? "enabled" : "disabled");
+        LOGGER.debug("Detailed logging {}", enable ? "enabled" : "disabled");
     }
 
     /**

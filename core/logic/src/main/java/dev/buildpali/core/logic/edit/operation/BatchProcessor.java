@@ -11,6 +11,8 @@ import java.util.concurrent.CompletableFuture;
 
 public class BatchProcessor {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-edit");
+
     private final Scheduler scheduler;
     private final WorldAccess worldAccess;
 
@@ -25,6 +27,6 @@ public class BatchProcessor {
     }
 
     protected void onBlockChange(String batchId, BlockPos3i pos, Block before, Block after) {
-        System.out.println("Block changed in batch: " + batchId + ", Position: " + pos + ", From: " + before + ", To: " + after);
+        if (LOG.isTraceEnabled()) LOG.trace("Block changed in batch {} at {}: {} -> {}", batchId, pos, before, after);
     }
 }

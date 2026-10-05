@@ -15,6 +15,8 @@ import net.minecraft.text.Text;
  */
 public class BlockPatternModel {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-gui");
+
     private static final Pattern PATTERN_TOKEN = Pattern.compile("(?:([0-9]+(?:\\.[0-9]+)?)%)?([a-zA-Z0-9_:#\\[\\]=,]+)");
     private static final Pattern COMMA_PATTERN = Pattern.compile(",");
 
@@ -388,7 +390,9 @@ public class BlockPatternModel {
         for (Runnable l : listeners) {
             try {
                 l.run();
-            } catch (Exception ignored) {}
+            } catch (Exception failure) {
+                LOG.debug("A pattern listener failed", failure);
+            }
         }
     }
 }

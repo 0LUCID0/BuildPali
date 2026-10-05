@@ -11,8 +11,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dev.buildpali.core.logic.brush.ButcherBrush;
 import dev.buildpali.core.logic.brush.ClipboardBrush;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
@@ -35,7 +35,7 @@ import net.minecraft.util.math.Vec3d;
  */
 public final class BrushApplyExecutor {
 
-    private static final Logger LOGGER = Logger.getLogger(BrushApplyExecutor.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
 
     private BrushApplyExecutor() {}
 
@@ -154,7 +154,7 @@ public final class BrushApplyExecutor {
             });
             return placed.get();   // 0 while it waits its turn
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "brush apply failed", e);
+            LOGGER.error("brush apply failed", e);
             return -1;
         }
     }

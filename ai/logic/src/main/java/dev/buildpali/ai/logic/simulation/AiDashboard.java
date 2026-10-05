@@ -14,6 +14,8 @@ import java.util.stream.Collectors;
  */
 public class AiDashboard {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-ai");
+
     private static final java.util.regex.Pattern NEWLINE_PATTERN = java.util.regex.Pattern.compile("\\n");
 
     /**
@@ -289,8 +291,7 @@ public class AiDashboard {
         isRunning = true;
 
         scheduler.scheduleAtFixedRate(() -> {
-            System.out.println("\u001b[H\u001b[2J");  // 화면 지우기
-            System.out.println(render());
+            LOG.info("{}", render());
         }, 0, interval, unit);
     }
 

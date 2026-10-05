@@ -23,7 +23,7 @@ class BatchQueuePumpController {
     private static final Object BUDGET_LOCK = new Object();
     private static int budgetTick = Integer.MIN_VALUE;
     private static long budgetUsedNanos;
-    private static final BatchQueueLogger LOG = new BatchQueueLogger();
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-edit");
 
     private final Scheduler scheduler;
     private final WorldAccess worldAccess;

@@ -16,14 +16,15 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.RaycastContext;
 
 import java.util.Arrays;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 벽 관통(Thru) 광선 추적 및 안전 에어 포켓 탐색 전담 핸들러.
  */
 public final class NavThruHandler {
 
-    private static final Logger LOGGER = Logger.getLogger(NavThruHandler.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
 
     private NavThruHandler() {}
 
@@ -64,7 +65,7 @@ public final class NavThruHandler {
                 startDist = eye.distanceTo(hit.getPos());
             }
 
-            if (debug) LOGGER.info("[Nav] Thru start at dist=" + startDist + " target=" + target.toShortString() + " step=" + step);
+            if (debug) LOGGER.debug("[Nav] Thru start at dist=" + startDist + " target=" + target.toShortString() + " step=" + step);
 
             float pWidth = player.getWidth();
             float pHeight = player.getHeight();
@@ -106,13 +107,13 @@ public final class NavThruHandler {
                 Direction side = player.getHorizontalFacing();
                 BlockPos forward = target.offset(side, 1).up(1);
                 safe = NavSafetyHelper.findSafeTeleportPositionForPlayer(world, forward, player, NavConfig.getMinSafeRadius());
-                if (debug) LOGGER.info("[Nav] thru fallback forward -> " + forward.toShortString());
+                if (debug) LOGGER.debug("[Nav] thru fallback forward -> " + forward.toShortString());
             }
             if (safe == null) {
                 Direction side = player.getHorizontalFacing();
                 BlockPos fallback = target.offset(side, 2).up(1);
                 safe = NavSafetyHelper.findSafeTeleportPositionForPlayer(world, fallback, player, NavConfig.getMinSafeRadius());
-                if (debug) LOGGER.info("[Nav] thru fallback forward2 -> " + fallback.toShortString());
+                if (debug) LOGGER.debug("[Nav] thru fallback forward2 -> " + fallback.toShortString());
             }
 
             if (safe == null) {
@@ -130,7 +131,7 @@ public final class NavThruHandler {
                 final int tsy = safe.getY();
                 final int tsz = safe.getZ();
                 src.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.compass.debug", "action", "thru", "x", String.valueOf(tsx), "y", String.valueOf(tsy), "z", String.valueOf(tsz)), false);
-                LOGGER.info("[Nav] thru -> " + safe.toShortString());
+                LOGGER.debug("[Nav] thru -> " + safe.toShortString());
             }
             return 1;
         } catch (Exception e) {
@@ -218,7 +219,7 @@ public final class NavThruHandler {
             }
 
             if (debug) {
-                LOGGER.finer("[Nav:coarse] d=" + d + " pos=" + mutPos.toShortString() + " coarseSolid=" + coarseSolid);
+                LOGGER.trace("[Nav:coarse] d=" + d + " pos=" + mutPos.toShortString() + " coarseSolid=" + coarseSolid);
             }
 
             if (wasInsideSolid && !coarseSolid) {
@@ -241,14 +242,14 @@ public final class NavThruHandler {
                     try {
                         VoxelShape shape = world.getBlockState(fineMutPos).getCollisionShape(world, fineMutPos);
                         boolean preciseSolid = shape != null && !shape.isEmpty();
-                        if (debug) LOGGER.finer("[Nav:fine] fd=" + fd + " pos=" + fineMutPos.toShortString() + " preciseSolid=" + preciseSolid);
+                        if (debug) LOGGER.trace("[Nav:fine] fd=" + fd + " pos=" + fineMutPos.toShortString() + " preciseSolid=" + preciseSolid);
 
                         if (!preciseSolid) {
                             BlockPos candidate = tryFindSafeNearby(world, fineMutPos, playerWidth, playerHeight, debug, dir);
                             if (candidate != null) {
                                 if (benchmark) {
                                     long tEnd = System.nanoTime();
-                                    LOGGER.info(String.format("[Nav:bench] coords=%s coarse=%d fine=%d time_ms=%.3f", candidate.toShortString(), coarseChecked, fineChecked, (tEnd - tStart) / 1e6));
+                                    LOGGER.debug(String.format("[Nav:bench] coords=%s coarse=%d fine=%d time_ms=%.3f", candidate.toShortString(), coarseChecked, fineChecked, (tEnd - tStart) / 1e6));
                                 }
                                 return candidate;
                             }
@@ -263,7 +264,7 @@ public final class NavThruHandler {
 
         if (benchmark) {
             long tEnd = System.nanoTime();
-            LOGGER.info(String.format("[Nav:bench] none found coarse=%d fine=%d time_ms=%.3f", coarseChecked, fineChecked, (tEnd - tStart) / 1e6));
+            LOGGER.debug(String.format("[Nav:bench] none found coarse=%d fine=%d time_ms=%.3f", coarseChecked, fineChecked, (tEnd - tStart) / 1e6));
         }
         return null;
     }
@@ -290,7 +291,7 @@ public final class NavThruHandler {
                 int i = order[idx];
                 BlockPos p = center.add(ox[i], yi, oz[i]);
                 if (NavSafetyHelper.isSafeForPlayer(world, p, playerWidth, playerHeight)) {
-                    if (debug) LOGGER.fine("[Nav:tryFind] found safe at " + p.toShortString());
+                    if (debug) LOGGER.debug("[Nav:tryFind] found safe at " + p.toShortString());
                     return p;
                 }
             }

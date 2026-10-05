@@ -19,7 +19,7 @@ public class BuildPaliTerrainFabricMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info("[BuildPali Terrain] Initializing...");
+        LOGGER.debug("[BuildPali Terrain] Initializing...");
 
         // Register commands
         TerrainCommands.register();
@@ -27,7 +27,7 @@ public class BuildPaliTerrainFabricMod implements ModInitializer {
         // Register help dynamically via reflection (no compile-time dependency on core:mod-fabric)
         registerHelpCategory();
 
-        LOGGER.info("[BuildPali Terrain] Loaded successfully!");
+        LOGGER.debug("[BuildPali Terrain] Loaded successfully!");
     }
 
     private void registerHelpCategory() {
@@ -57,9 +57,9 @@ public class BuildPaliTerrainFabricMod implements ModInitializer {
             hrClass.getMethod("registerCategory", String.class, chClass, boolean.class)
                 .invoke(null, "terrain", categoryHelp, true);
 
-            LOGGER.info("[BuildPali Terrain] Help category registered.");
+            LOGGER.debug("[BuildPali Terrain] Help category registered.");
         } catch (Throwable t) {
-            LOGGER.warn("[BuildPali Terrain] Help registration skipped (core not available): {}", t.getMessage());
+            LOGGER.debug("[BuildPali Terrain] Help registration skipped (core not available): {}", t.toString());
         }
     }
 }

@@ -25,6 +25,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
  */
 public class BuildPaliAiFabricMod implements ModInitializer {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-ai");
+
     private static final String DIR_BUILDPALI = "buildpali";
     private static final String DIR_AI = "ai";
     private static final String DIR_PROMPTS = "prompts";
@@ -49,7 +51,7 @@ public class BuildPaliAiFabricMod implements ModInitializer {
                         "setOverrideDir", Path.class);
                 setOverrideDir.invoke(null, promptsDir);
             } catch (ClassNotFoundException | NoClassDefFoundError e) {
-                System.err.println("[BuildPali AI] PromptLoader not found. Prompt override disabled.");
+                LOG.debug("PromptLoader not found; prompt override off");
             }
         } catch (Exception ignored) {
         }
@@ -58,9 +60,8 @@ public class BuildPaliAiFabricMod implements ModInitializer {
         try {
             Path configDir = FabricLoader.getInstance().getConfigDir();
             aiRuntime = new AiRuntime(configDir);
-            System.out.println("[BuildPali AI] AiRuntime initialized.");
         } catch (Throwable e) {
-            System.err.println("[BuildPali AI] Failed to initialize AiRuntime: " + e.getMessage());
+            LOG.error("AI runtime failed to start; /bp ai is off", e);
             aiRuntime = null;
         }
 
@@ -69,12 +70,11 @@ public class BuildPaliAiFabricMod implements ModInitializer {
             CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
                 AiCommands.register(dispatcher);
             });
-            System.out.println("[BuildPali AI] Commands registered.");
 
             // 4. Register help dynamically via reflection (no compile-time dependency on core:mod-fabric)
             registerHelpCategory();
         } else {
-            System.err.println("[BuildPali AI] Skipping command registration (runtime unavailable).");
+            LOG.debug("/bp ai not registered (no runtime)");
         }
 
         // 4. 플레이어 접속 시 가이드 메시지 (로컬 LLM 목록 포함 - 예외 완전 차단)
@@ -124,7 +124,7 @@ public class BuildPaliAiFabricMod implements ModInitializer {
         );
         AiAuditBridgeHandler.register();
 
-        System.out.println("[BuildPali AI] Initialized.");
+        LOG.info("BuildPali AI ready (runtime {})", aiRuntime != null ? "on" : "off");
     }
 
     private void registerHelpCategory() {
@@ -186,9 +186,8 @@ public class BuildPaliAiFabricMod implements ModInitializer {
             hrClass.getMethod("registerCategory", String.class, chClass, boolean.class)
                 .invoke(null, "ai", categoryHelp, true);
 
-            System.out.println("[BuildPali AI] Help category registered.");
         } catch (Throwable t) {
-            System.err.println("[BuildPali AI] Help registration skipped (core not available): " + t.getMessage());
+            LOG.debug("AI help not registered (core not available): {}", t.toString());
         }
     }
 }

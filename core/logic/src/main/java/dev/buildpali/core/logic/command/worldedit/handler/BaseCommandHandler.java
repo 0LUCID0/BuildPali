@@ -5,7 +5,8 @@ import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.core.logic.command.worldedit.BlockProvider;
 import java.util.regex.Matcher;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Base class for command handlers with common utilities.

@@ -120,7 +120,7 @@ public class PanelConfig {
         Path configPath = getConfigPath();
 
         if (!Files.exists(configPath)) {
-            LOGGER.info("Config file not found, using defaults");
+            LOGGER.debug("Config file not found, using defaults");
             return new Config();
         }
 
@@ -140,7 +140,7 @@ public class PanelConfig {
             migrateBySchemaVersion(config, sourceSchemaVersion);
             config.schemaVersion = CURRENT_SCHEMA_VERSION;
 
-            LOGGER.info("Loaded panel config: {} panels, {} left tabs",
+            LOGGER.debug("Loaded panel config: {} panels, {} left tabs",
                 config.panels.size(), config.leftTabs.tabs.size());
             return config;
         } catch (Exception e) {
@@ -168,7 +168,7 @@ public class PanelConfig {
             // JSON 저장
             try (Writer writer = Files.newBufferedWriter(configPath)) {
                 GSON.toJson(config, writer);
-                LOGGER.info("Saved panel config: {} panels, {} left tabs",
+                LOGGER.debug("Saved panel config: {} panels, {} left tabs",
                     config.panels.size(), config.leftTabs.tabs.size());
             }
         } catch (Exception e) {

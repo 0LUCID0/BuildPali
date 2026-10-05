@@ -37,7 +37,7 @@ public final class AiConfigLoader {
                 return cfg == null ? new AiConfig() : cfg;
             }
         } catch (IOException e) {
-            LOGGER.warn("Failed to load AI config, using defaults: {}", e.getMessage());
+            LOGGER.warn("Failed to load AI config, using defaults", e);
             return new AiConfig();
         }
     }
@@ -47,7 +47,7 @@ public final class AiConfigLoader {
             Files.createDirectories(configPath.getParent());
             Files.writeString(configPath, GSON.toJson(config));
         } catch (IOException e) {
-            LOGGER.warn("Failed to save AI config: {}", e.getMessage());
+            LOGGER.warn("Failed to save AI config", e);
         }
     }
 

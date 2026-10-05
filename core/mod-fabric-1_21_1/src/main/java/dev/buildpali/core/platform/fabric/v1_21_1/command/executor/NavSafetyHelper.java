@@ -8,14 +8,15 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 네비게이션 텔레포트 시 안전 착지 위치 및 충돌체 검사 전담 유틸리티.
  */
 public final class NavSafetyHelper {
 
-    private static final Logger LOGGER = Logger.getLogger(NavSafetyHelper.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
 
     private NavSafetyHelper() {}
 

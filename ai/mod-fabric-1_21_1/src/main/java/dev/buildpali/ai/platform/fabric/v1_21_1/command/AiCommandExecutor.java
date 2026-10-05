@@ -46,7 +46,7 @@ public class AiCommandExecutor {
         this.isExecuting = false;
         this.isCompleted = false;
         this.lastError = error;
-        LOG.warn("Command execution failed: {}", error.getMessage());
+        LOG.warn("Command execution failed", error);
     }
 
     /**
@@ -61,7 +61,7 @@ public class AiCommandExecutor {
                 return true;
             }
             if (lastError != null) {
-                LOG.warn("Command failed: {}", lastError.getMessage());
+                LOG.warn("Command failed", lastError);
                 return false;
             }
             try {

@@ -27,7 +27,7 @@ public final class AiStrategySnapshotWriter {
                 Files.createDirectories(parent);
             }
         } catch (IOException e) {
-            LOG.warn("Failed to create snapshot directory: {}", e.getMessage());
+            LOG.warn("Failed to create snapshot directory", e);
         }
     }
 
@@ -58,7 +58,7 @@ public final class AiStrategySnapshotWriter {
                     StandardOpenOption.WRITE
             );
         } catch (IOException e) {
-            LOG.warn("Failed to append Strategy snapshot: {}", e.getMessage());
+            LOG.warn("Failed to append Strategy snapshot", e);
         }
     }
 

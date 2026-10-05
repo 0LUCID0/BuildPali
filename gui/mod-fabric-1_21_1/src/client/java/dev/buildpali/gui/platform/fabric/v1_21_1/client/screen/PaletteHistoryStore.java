@@ -23,6 +23,8 @@ import java.util.List;
  */
 public final class PaletteHistoryStore {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-gui");
+
     private static final int MAX_SIZE = 8;
     private static final int MAX_PINNED = 10;
     private static final String FILE_NAME = "palette_history.json";
@@ -167,8 +169,8 @@ public final class PaletteHistoryStore {
             try (Writer writer = Files.newBufferedWriter(path)) {
                 GSON.toJson(data, writer);
             }
-        } catch (IOException ignored) {
-            // non-fatal: persistence failure should not break GUI
+        } catch (IOException failure) {
+            LOG.warn("Could not save the palette history to {}", path, failure);
         }
     }
 

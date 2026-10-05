@@ -82,7 +82,7 @@ public class MouseClickHandler {
             } else {
                 ItemStack draggedStack = stateManager.dragState.getStack();
                 if (!draggedStack.isEmpty()) {
-                    LOGGER.info("Deleted all dragged items: {} x{}",
+                    LOGGER.debug("Deleted all dragged items: {} x{}",
                         draggedStack.getItem(), draggedStack.getCount());
                     stateManager.dragState.clear();
                 }
@@ -121,7 +121,7 @@ public class MouseClickHandler {
             // 3단계: 남은 슬롯들도 병합 (더블클릭한 슬롯이 우선적으로 최대값을 채움!)
             InventoryClickHandler.consolidateSameItems(client.player, cursorItem, clickedSlot);
 
-            LOGGER.info("Left double-click collected items: {} x{} → placed in slot {} and consolidated",
+            LOGGER.debug("Left double-click collected items: {} x{} → placed in slot {} and consolidated",
                        cursorItem.getItem(), cursorItem.getCount(), clickedSlot);
 
             // 더블클릭 상태를 장시간 리셋하여 연속 더블클릭 방지 (500ms)
@@ -145,7 +145,7 @@ public class MouseClickHandler {
                 stateManager.dragStartSlot = clickedSlot;
                 // 기본값을 전체 개수의 반으로 설정 (최소 1개)
                 stateManager.selectedCount = Math.max(1, slotStack.getCount() / 2);
-                LOGGER.info("Started count selection: {} items (half of {}), use scroll to adjust",
+                LOGGER.debug("Started count selection: {} items (half of {}), use scroll to adjust",
                            stateManager.selectedCount, slotStack.getCount());
                 return true;
             }
@@ -186,7 +186,7 @@ public class MouseClickHandler {
             if (lockMouseCallback != null) {
                 lockMouseCallback.run();
             }
-            LOGGER.info("Started dragging mannequin at position ({}, {})", mannequinX, mannequinY);
+            LOGGER.debug("Started dragging mannequin at position ({}, {})", mannequinX, mannequinY);
             return true;
         }
 
@@ -203,7 +203,7 @@ public class MouseClickHandler {
             if (draggedStack.isEmpty()) {
                 stateManager.dragState.clear();
             }
-            LOGGER.info("Deleted 1 item via right-click");
+            LOGGER.debug("Deleted 1 item via right-click");
         }
     }
 }

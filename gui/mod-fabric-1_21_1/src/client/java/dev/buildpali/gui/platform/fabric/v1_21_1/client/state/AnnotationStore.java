@@ -24,6 +24,8 @@ import java.util.Map;
  */
 public final class AnnotationStore {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-gui");
+
     /** A note at a block, in a dimension. */
     public record Annotation(String text, int x, int y, int z, String dimension) {}
 
@@ -99,7 +101,9 @@ public final class AnnotationStore {
                     if (m != null) return m;
                 }
             }
-        } catch (Exception ignored) { }
+        } catch (Exception failure) {
+            LOG.warn("Could not read the annotations; starting empty", failure);
+        }
         return new LinkedHashMap<>();
     }
 
@@ -109,6 +113,8 @@ public final class AnnotationStore {
             try (Writer w = Files.newBufferedWriter(file(), StandardCharsets.UTF_8)) {
                 GSON.toJson(byWorld, w);
             }
-        } catch (Exception ignored) { }
+        } catch (Exception failure) {
+            LOG.warn("Could not save the annotations", failure);
+        }
     }
 }

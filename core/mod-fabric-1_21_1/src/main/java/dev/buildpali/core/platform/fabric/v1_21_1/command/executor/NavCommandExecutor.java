@@ -13,7 +13,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 플레이어 내비게이션(Jumpto, Thru, Ascend, Descend, Up, Ceil, Unstuck) 명령어 실행기.
@@ -22,7 +23,7 @@ import java.util.logging.Logger;
  */
 public final class NavCommandExecutor {
 
-    private static final Logger LOGGER = Logger.getLogger(NavCommandExecutor.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
 
     private NavCommandExecutor() {}
 
@@ -65,7 +66,7 @@ public final class NavCommandExecutor {
                 final int dsy = safe.getY();
                 final int dsz = safe.getZ();
                 src.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.compass.debug", "action", "jumpto", "x", String.valueOf(dsx), "y", String.valueOf(dsy), "z", String.valueOf(dsz)), false);
-                LOGGER.info("[Nav] jumpto -> " + safe.toShortString());
+                LOGGER.debug("[Nav] jumpto -> " + safe.toShortString());
             }
             return 1;
         } catch (Exception e) {

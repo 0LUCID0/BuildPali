@@ -19,7 +19,7 @@ public class BuildPali3dioFabricMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info("[BuildPali 3D I/O] Initializing...");
+        LOGGER.debug("[BuildPali 3D I/O] Initializing...");
 
         // Register commands
         SchematicCommands.register();
@@ -27,7 +27,7 @@ public class BuildPali3dioFabricMod implements ModInitializer {
         // Register help dynamically via reflection (no compile-time dependency on core:mod-fabric)
         registerHelpCategory();
 
-        LOGGER.info("[BuildPali 3D I/O] Loaded successfully!");
+        LOGGER.debug("[BuildPali 3D I/O] Loaded successfully!");
     }
 
     private void registerHelpCategory() {
@@ -65,9 +65,9 @@ public class BuildPali3dioFabricMod implements ModInitializer {
             hrClass.getMethod("registerCategory", String.class, chClass, boolean.class)
                 .invoke(null, "schem", categoryHelp, true);
 
-            LOGGER.info("[BuildPali 3D I/O] Help category registered.");
+            LOGGER.debug("[BuildPali 3D I/O] Help category registered.");
         } catch (Throwable t) {
-            LOGGER.warn("[BuildPali 3D I/O] Help registration skipped (core not available): {}", t.getMessage());
+            LOGGER.debug("[BuildPali 3D I/O] Help registration skipped (core not available): {}", t.toString());
         }
     }
 }

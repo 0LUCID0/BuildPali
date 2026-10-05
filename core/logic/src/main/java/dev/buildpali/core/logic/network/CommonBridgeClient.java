@@ -10,7 +10,8 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 플랫폼 독립적인 외부 웹소켓 서버 연동용 브리지 클라이언트 구현체 (Java 8 기준).
@@ -18,7 +19,7 @@ import java.util.logging.Logger;
  * 플랫폼 독립적으로 소켓 연결을 직접 관리할 수 있습니다.
  */
 public final class CommonBridgeClient extends WebSocketClient implements BridgeConnection {
-    private static final Logger LOG = Logger.getLogger(CommonBridgeClient.class.getName());
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-network");
     
     private static CommonBridgeClient instance;
     private final Gson gson = new Gson();
@@ -53,7 +54,7 @@ public final class CommonBridgeClient extends WebSocketClient implements BridgeC
             BridgeClientRegistry.setConnection(instance);
             instance.connect();
         } catch (Exception e) {
-            LOG.warning("Failed to start WebSocket client: " + e.getMessage());
+            LOG.warn("Failed to start WebSocket client", e);
         }
     }
 
@@ -104,11 +105,11 @@ public final class CommonBridgeClient extends WebSocketClient implements BridgeC
 
     @Override
     public void onClose(int code, String reason, boolean remote) {
-        LOG.fine("Editor connection closed: " + reason);
+        LOG.debug("Editor connection closed: " + reason);
     }
 
     @Override
     public void onError(Exception ex) {
-        LOG.fine("Editor connection error: " + ex.getMessage());
+        LOG.debug("Editor connection error: " + ex.getMessage());
     }
 }

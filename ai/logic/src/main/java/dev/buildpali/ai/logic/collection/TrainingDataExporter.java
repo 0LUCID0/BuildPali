@@ -15,6 +15,8 @@ import java.util.stream.Collectors;
  */
 public final class TrainingDataExporter {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-ai");
+
     private final Path exportDir;
 
     private static void writeFile(Path path, String content) throws IOException {
@@ -272,18 +274,18 @@ public final class TrainingDataExporter {
             ))
             .collect(Collectors.toList());
 
-        System.out.println(exportToJsonL(trainingData, "training_data.jsonl"));
-        System.out.println(exportToCsv(samples, "all_samples.csv"));
-        System.out.println(generateDatasetSummary(samples));
-        System.out.println(generateLearnableList(samples));
+        LOG.info("{}", exportToJsonL(trainingData, "training_data.jsonl"));
+        LOG.info("{}", exportToCsv(samples, "all_samples.csv"));
+        LOG.info("{}", generateDatasetSummary(samples));
+        LOG.info("{}", generateLearnableList(samples));
 
         List<BuildSampleCollector.BuildSample> unverified = samples.stream()
             .filter(s -> !s.verified)
             .collect(Collectors.toList());
         if (!unverified.isEmpty()) {
-            System.out.println(generateVerificationPrompt(unverified, 5));
+            LOG.info("{}", generateVerificationPrompt(unverified, 5));
         }
 
-        System.out.println(generateTrainingGuide(samples, classifications));
+        LOG.info("{}", generateTrainingGuide(samples, classifications));
     }
 }

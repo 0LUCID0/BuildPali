@@ -12,15 +12,15 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.Map;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dev.buildpali.core.platform.fabric.v1_21_1.event.BrushEventHandler;
 
 /**
  * Handles brush lifecycle: binding inspection, listing, parameter tuning (size/mask), unbinding, undo/redo history, and direct application.
  */
 public final class BrushLifecycleHandler {
-    private static final Logger LOGGER = Logger.getLogger(BrushLifecycleHandler.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
 
     private BrushLifecycleHandler() {}
 
@@ -45,7 +45,7 @@ public final class BrushLifecycleHandler {
 
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeBrushUnbind", e);
+            LOGGER.error("Error in executeBrushUnbind", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -72,7 +72,7 @@ public final class BrushLifecycleHandler {
 
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeBrushInfo", e);
+            LOGGER.error("Error in executeBrushInfo", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -98,7 +98,7 @@ public final class BrushLifecycleHandler {
 
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeBrushList", e);
+            LOGGER.error("Error in executeBrushList", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -126,7 +126,7 @@ public final class BrushLifecycleHandler {
 
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeBrushMask", e);
+            LOGGER.error("Error in executeBrushMask", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -151,7 +151,7 @@ public final class BrushLifecycleHandler {
 
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeBrushSize", e);
+            LOGGER.error("Error in executeBrushSize", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -267,7 +267,7 @@ public final class BrushLifecycleHandler {
                 "z", String.valueOf(target.getZ())), false);
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeBrushApply", e);
+            LOGGER.error("Error in executeBrushApply", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }

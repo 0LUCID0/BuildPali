@@ -37,8 +37,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dev.buildpali.api.region.Region;
 import dev.buildpali.core.logic.expression.ExpressionBudget;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras;
@@ -50,7 +50,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
  * Extracted from BuildPaliCommandRegistry for modularity.
  */
 public final class ShapeCommandExecutor {
-    private static final Logger LOGGER = Logger.getLogger(ShapeCommandExecutor.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
     private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
     private static final java.util.regex.Pattern ME_WORD_PATTERN = java.util.regex.Pattern.compile("\\bme\\b");
 
@@ -120,7 +120,7 @@ public final class ShapeCommandExecutor {
 
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error: " + e.getMessage());
+            LOGGER.error("Error", e);
             if (onComplete != null) onComplete.run();
             return 0;
         }
@@ -145,9 +145,8 @@ public final class ShapeCommandExecutor {
             // numbered: two quick jobs started in the same millisecond had one id (and one entry in the job list)
             String sessionId = "shape-" + SESSION_SEQUENCE.incrementAndGet() + "-" + System.currentTimeMillis() + "-" + player.getName().getString();
 
-            LOGGER.log(Level.INFO, "=== Shape Command Started ===");
-            LOGGER.log(Level.INFO, "Command: " + command);
-            LOGGER.log(Level.INFO, "Player: " + player.getName().getString());
+            LOGGER.debug("Command: " + command);
+            LOGGER.debug("Player: " + player.getName().getString());
 
             try {
                 Scheduler scheduler = new FabricScheduler(source.getServer());
@@ -271,7 +270,7 @@ public final class ShapeCommandExecutor {
                     return;
                 }
 
-                LOGGER.log(Level.INFO, "Executing WorldEditCommands: /bp " + cmdWithCoords);
+                LOGGER.debug("Executing WorldEditCommands: /bp " + cmdWithCoords);
                 final String resolvedCmdSnapshot = resolvedCommand;
                 // generate / deform stop when they run past the player's //timeout
                 ExpressionBudget.begin(
@@ -285,7 +284,7 @@ public final class ShapeCommandExecutor {
                 }
                 executionFuture
                     .thenAccept(result -> {
-                        LOGGER.log(Level.INFO, "Command execution result: success=" + result.isSuccess() + ", message=" + result.getMessage());
+                        LOGGER.debug("Command execution result: success=" + result.isSuccess() + ", message=" + result.getMessage());
 
                         if (result.hasSelectionUpdate() && sel != null) {
                             int[] np1 = result.getNewPos1();
@@ -329,7 +328,7 @@ public final class ShapeCommandExecutor {
                         runQuietly(onComplete);   // the job has ended: nothing here may end it again
                     })
                     .exceptionally(ex -> {
-                        LOGGER.log(Level.SEVERE, "Command execution exception: " + ex.getMessage(), ex);
+                        LOGGER.error("Command execution exception", ex);
                         ShapeProgressCoordinator.handleError(source, player, workQueue, slot::release, sessionId, isRunning,
                             isCancelled, speedFutureRef, scheduler, ex);
 
@@ -338,7 +337,7 @@ public final class ShapeCommandExecutor {
                     });
 
             } catch (Throwable e) {   // an Error too: a job that never released its slot froze the queue
-                LOGGER.log(Level.SEVERE, "Error executing command (outer)", e);
+                LOGGER.error("Error executing command (outer)", e);
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
                 workQueue.unregisterCancellationFlag(sessionId);
                 source.getServer().execute(() -> workQueue.removeJob(sessionId));
@@ -369,7 +368,7 @@ public final class ShapeCommandExecutor {
         try {
             r.run();
         } catch (Throwable t) {
-            LOGGER.log(Level.WARNING, "onComplete failed", t);
+            LOGGER.warn("onComplete failed", t);
         }
     }
 

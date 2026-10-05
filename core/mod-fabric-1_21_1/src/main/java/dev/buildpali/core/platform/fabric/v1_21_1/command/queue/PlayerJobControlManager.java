@@ -10,13 +10,14 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Handles pause, resume, cancel, and stop controls for a player's active and waiting jobs.
  */
 public final class PlayerJobControlManager {
-    private static final Logger LOGGER = Logger.getLogger(PlayerJobControlManager.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-jobs");
     private static final long FORCE_RELEASE_MS = 15_000L;
 
     public static class JobRecord {
@@ -206,7 +207,7 @@ public final class PlayerJobControlManager {
         scheduler.schedule(() -> {
             for (PlayerWorkQueue.Slot slot : stuck) {
                 if (runningSlots.contains(slot)) {
-                    LOGGER.warning("Job for " + playerId + " did not end after cancel/stop; releasing its slot");
+                    LOGGER.warn("Job for " + playerId + " did not end after cancel/stop; releasing its slot");
                     slot.release();
                 }
             }

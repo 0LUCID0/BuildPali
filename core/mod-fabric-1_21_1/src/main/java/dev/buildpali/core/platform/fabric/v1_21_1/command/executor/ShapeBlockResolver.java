@@ -12,8 +12,8 @@ import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 
 import java.util.function.Supplier;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import net.minecraft.state.property.Property;
 
 import net.minecraft.nbt.NbtCompound;
@@ -24,7 +24,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
  * Resolves block names and legacy ID:meta notations into Fabric Block implementations.
  */
 public final class ShapeBlockResolver {
-    private static final Logger LOGGER = Logger.getLogger(ShapeBlockResolver.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
     private static final java.util.regex.Pattern NUMERIC_LEGACY_PATTERN = java.util.regex.Pattern.compile("^\\d+(?::\\d+)?$");
 
     private static Boolean registryAvailableCache = null;
@@ -151,7 +151,7 @@ public final class ShapeBlockResolver {
             try {
                 String mapped = mapper.mapLegacyToCanonical(spec);
                 if (mapped != null) {
-                    LOGGER.log(Level.FINE, "Resolved legacy ID: " + spec + " -> " + mapped);
+                    LOGGER.debug("Resolved legacy ID: " + spec + " -> " + mapped);
                     spec = mapped;
                 } else {
                     throw new IllegalArgumentException("Cannot map legacy block ID: " + spec);

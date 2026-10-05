@@ -10,14 +10,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Persistent storage for command aliases.
  * Saves aliases to JSON file so they persist across server restarts.
  */
 public class AliasStorage {
-    private static final Logger LOGGER = Logger.getLogger(AliasStorage.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Type ALIAS_MAP_TYPE = new TypeToken<Map<String, AliasData>>() {}.getType();
 
@@ -68,11 +69,10 @@ public class AliasStorage {
                 GSON.toJson(aliasDataMap, writer);
             }
 
-            LOGGER.info("Saved " + aliasDataMap.size() + " aliases to " + file);
+            LOGGER.debug("Saved {} aliases to {}", aliasDataMap.size(), file);
 
         } catch (IOException e) {
-            LOGGER.severe("Failed to save aliases: " + e.getMessage());
-            e.printStackTrace();
+            LOGGER.error("Failed to save aliases to {}", file, e);
         }
     }
 
@@ -81,7 +81,7 @@ public class AliasStorage {
      */
     public static void load(Path file, CommandAliasRegistry registry) {
         if (!Files.exists(file)) {
-            LOGGER.info("No alias file found at " + file + ", starting fresh");
+            LOGGER.debug("No alias file at {}, starting fresh", file);
             return;
         }
 
@@ -89,7 +89,7 @@ public class AliasStorage {
             Map<String, AliasData> aliasDataMap = GSON.fromJson(reader, ALIAS_MAP_TYPE);
 
             if (aliasDataMap == null || aliasDataMap.isEmpty()) {
-                LOGGER.info("No aliases to load");
+                LOGGER.debug("No aliases to load");
                 return;
             }
 
@@ -103,11 +103,10 @@ public class AliasStorage {
                 }
             }
 
-            LOGGER.info("Loaded " + loaded + " aliases from " + file);
+            LOGGER.info("Loaded {} aliases from {}", loaded, file);
 
         } catch (IOException e) {
-            LOGGER.severe("Failed to load aliases: " + e.getMessage());
-            e.printStackTrace();
+            LOGGER.error("Failed to load aliases from {}", file, e);
         }
     }
 
@@ -115,7 +114,7 @@ public class AliasStorage {
      * Reloads aliases by clearing and loading from file
      */
     public static void reload(Path file, CommandAliasRegistry registry) {
-        LOGGER.info("Reloading aliases...");
+        LOGGER.debug("Reloading aliases...");
 
         // Clear existing aliases
         // Note: We can't clear the registry directly, so we create a new one

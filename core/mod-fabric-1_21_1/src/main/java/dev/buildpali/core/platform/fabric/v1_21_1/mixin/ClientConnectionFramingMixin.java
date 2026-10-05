@@ -44,7 +44,7 @@ public class ClientConnectionFramingMixin {
     private static void buildpali$logOnce() {
         if (!loggedOnce) {
             loggedOnce = true;
-            LOGGER.info("Forcing length-prefix packet framing on local connections "
+            LOGGER.debug("Forcing length-prefix packet framing on local connections "
                 + "(NoopOutboundHandler/no-split replaced with SizePrepender/SplitterHandler).");
         }
     }

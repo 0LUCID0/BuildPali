@@ -71,7 +71,7 @@ public class PalettePresetManager {
             Files.createDirectories(presetsDirectory);
             loadPresets();
         } catch (IOException e) {
-            LOGGER.error("Failed to initialize palette preset directory: {}", e.getMessage(), e);
+            LOGGER.error("Failed to initialize palette preset directory", e);
         }
     }
 
@@ -154,7 +154,7 @@ public class PalettePresetManager {
 
             return true;
         } catch (IOException e) {
-            LOGGER.error("Failed to save preset {}: {}", preset.name, e.getMessage(), e);
+            LOGGER.error("Failed to save preset {}", preset.name, e);
             return false;
         }
     }
@@ -174,13 +174,13 @@ public class PalettePresetManager {
                         try {
                             loadPresetFromFile(path);
                         } catch (IOException e) {
-                            LOGGER.error("Failed to load preset from {}: {}", path, e.getMessage(), e);
+                            LOGGER.error("Failed to load preset from {}", path, e);
                         }
                     });
             }
 
         } catch (IOException e) {
-            LOGGER.error("Failed to load presets: {}", e.getMessage(), e);
+            LOGGER.error("Failed to load presets", e);
         }
     }
 

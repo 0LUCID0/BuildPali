@@ -12,7 +12,8 @@ import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.mob.MobEntity;
@@ -38,7 +39,7 @@ import net.minecraft.world.poi.PointOfInterestTypes;
  * Low-level bulk block mutation, section filling, and fast placement engine.
  */
 class FabricBulkPlacementHelper {
-    private static final Logger LOGGER = Logger.getLogger(FabricBulkPlacementHelper.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-world-io");
 
     private static final Heightmap.Type[] HEIGHTMAPS = {
         Heightmap.Type.MOTION_BLOCKING, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
@@ -484,7 +485,7 @@ class FabricBulkPlacementHelper {
         try {
             Clearable.clear(world.getBlockEntity(bp));
             if (!world.setBlockState(bp, state, flags)) {
-                LOGGER.warning("setBlockState returned false at " + bp + " for " + idStr);
+                LOGGER.warn("setBlockState returned false at " + bp + " for " + idStr);
             }
             if (beData != null && !beData.isEmpty()) {
                 BlockEntity be = world.getBlockEntity(bp);
@@ -496,7 +497,7 @@ class FabricBulkPlacementHelper {
                 }
             }
         } catch (Throwable t) {
-            LOGGER.warning("setBlock failed at " + bp + " for " + idStr + ": " + t.getMessage());
+            LOGGER.warn("setBlock failed at " + bp + " for " + idStr, t);
         }
     }
 }

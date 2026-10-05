@@ -13,8 +13,8 @@ import dev.buildpali.core.logic.command.worldedit.BlockProvider;
 import dev.buildpali.core.logic.shape.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.IntFunction;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
  * Implements actual shape generation logic.
  */
 public class ShapeCommandHandler extends BaseCommandHandler {
-    private static final Logger LOGGER = Logger.getLogger(ShapeCommandHandler.class.getSimpleName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
 
     // Complete shape patterns with hollow variants
     private static final Pattern SPHERE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?sphere\\s+(\\S+)\\s+([\\d.]+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
@@ -289,33 +289,33 @@ public class ShapeCommandHandler extends BaseCommandHandler {
 
     private CompletableFuture<CommandResult> applyShape(Shape shape, String blockPattern, IntFunction<String> messageBuilder) {
         try {
-            LOGGER.log(Level.FINE, "Parsing pattern: " + blockPattern);
+            LOGGER.debug("Parsing pattern: " + blockPattern);
 
             dev.buildpali.api.edit.pattern.Pattern pattern = PatternParser.parse(
                 blockPattern,
                 blockProvider::getBlock
             );
 
-            LOGGER.log(Level.FINE, "Applying shape: " + shape.getShapeType());
+            LOGGER.debug("Applying shape: " + shape.getShapeType());
 
             List<BlockPos3i> positions = shape.generatePositions()
                 .collect(Collectors.toList());
 
-            LOGGER.log(Level.INFO, "Generated " + positions.size() + " positions for " + shape.getShapeType());
+            LOGGER.trace("Generated " + positions.size() + " positions for " + shape.getShapeType());
 
             for (BlockPos3i pos : positions) {
                 session.setBlockWithPattern(pos, pattern);
             }
 
             return session.commit().thenApply(result -> {
-                LOGGER.log(Level.INFO, shape.getShapeType() + " completed: " + result.getSuccessCount() + " blocks placed");
+                LOGGER.debug(shape.getShapeType() + " completed: " + result.getSuccessCount() + " blocks placed");
                 return new CommandResult(true, messageBuilder.apply(result.getSuccessCount()));
             });
         } catch (IllegalArgumentException e) {
-            LOGGER.log(Level.WARNING, "Pattern parsing failed: " + blockPattern + " - " + e.getMessage());
+            LOGGER.warn("Pattern parsing failed: " + blockPattern, e);
             return CompletableFuture.completedFuture(new CommandResult(false, "Invalid pattern: " + e.getMessage()));
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in applyShape: " + e.getMessage(), e);
+            LOGGER.error("Error in applyShape", e);
             CompletableFuture<CommandResult> failed = new CompletableFuture<>();
             failed.completeExceptionally(e);
             return failed;

@@ -14,6 +14,8 @@ import java.util.Map;
  */
 final class HistoryStore {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-history");
+
     private final int maxInMemory;
     private final Path diskPath;
     private final ChangeSetSerializer serializer;
@@ -73,7 +75,8 @@ final class HistoryStore {
         try {
             Files.createDirectories(diskPath);
             serializer.append(diskFile(sourceId), changeSet, undo);
-        } catch (IOException ignored) {
+        } catch (IOException failure) {
+            LOG.error("Could not write the undo history of {} to disk; those steps cannot be undone", sourceId, failure);
         }
     }
 
@@ -83,7 +86,8 @@ final class HistoryStore {
             if (Files.exists(file)) {
                 return serializer.poll(file, undo);
             }
-        } catch (IOException ignored) {
+        } catch (IOException failure) {
+            LOG.error("Could not read the undo history of {} from disk", sourceId, failure);
         }
         return null;
     }
@@ -112,7 +116,8 @@ final class HistoryStore {
     private void deleteDiskFile(String sourceId) {
         try {
             Files.deleteIfExists(diskFile(sourceId));
-        } catch (IOException ignored) {
+        } catch (IOException failure) {
+            LOG.debug("Could not delete the history file of {}", sourceId, failure);
         }
     }
 

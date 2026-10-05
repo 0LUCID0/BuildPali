@@ -88,7 +88,7 @@ public final class EditorCameraManager {
         // 동기화된 기본 비행 속도 적용
         flightSpeed = (float) Math.max(0.2, EditorState.get().flightSpeed);
 
-        LOGGER.info("Editor Camera Mode activated at {}", pos);
+        LOGGER.debug("Editor Camera Mode activated at {}", pos);
         if (!silent) {
             showFeedback(client, Text.translatable("gui.editor_cam.activated", String.format("%.1f", flightSpeed)).getString());
         }
@@ -104,7 +104,7 @@ public final class EditorCameraManager {
         active = false;
         orbitPivot = null;
 
-        LOGGER.info("Editor Camera Mode deactivated");
+        LOGGER.debug("Editor Camera Mode deactivated");
         if (client != null && !silent) {
             showFeedback(client, Text.translatable("gui.editor_cam.deactivated").getString());
         }

@@ -120,8 +120,8 @@ public class ObjectPool<T> {
      * 통계 로깅
      */
     public void logStatistics() {
-        LOGGER.info("Pool Stats - Size: {}/{}, Created: {}, Reused: {} ({:.1f}%), Returned: {}",
-            pool.size(), maxSize, totalCreated, totalReused, getReuseRate(), totalReturned);
+        LOGGER.info(String.format(java.util.Locale.ROOT, "Pool Stats - Size: %s/%s, Created: %s, Reused: %s (%.1f%%), Returned: %s",
+            pool.size(), maxSize, totalCreated, totalReused, getReuseRate(), totalReturned));
     }
 
     /**

@@ -74,10 +74,10 @@ public class EnhancedCreativeTabManager {
             CustomCollectionManager.createDefaultCollections();
 
             initialized = true;
-            LOGGER.info("Enhanced Creative Tab initialized with 10 features!");
+            LOGGER.debug("Enhanced Creative Tab initialized with 10 features!");
 
         } catch (Exception e) {
-            LOGGER.error("Failed to initialize Enhanced Creative Tab: {}", e.getMessage(), e);
+            LOGGER.error("Failed to initialize Enhanced Creative Tab", e);
         }
     }
 

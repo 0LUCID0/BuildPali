@@ -58,7 +58,7 @@ public final class InventoryQuickMoveHandler {
         // 방어구는 최우선으로 입기 시도
         if (slotStack.getItem() instanceof ArmorItem) {
             if (moveToArmorSlots(player, slotIndex, slotStack)) {
-                LOGGER.info("Quick moved armor to armor slot");
+                LOGGER.debug("Quick moved armor to armor slot");
                 return;
             }
         }
@@ -69,25 +69,25 @@ public final class InventoryQuickMoveHandler {
             if (!moveToInventoryWithMerge(player, slotIndex, slotStack)) {
                 moveToOffhandSlot(player, slotIndex, slotStack);
             }
-            LOGGER.info("Quick moved item from hotbar");
+            LOGGER.debug("Quick moved item from hotbar");
         } else if (slotIndex < 36) {
             // 인벤토리 → 핫바로 이동
             if (!moveToHotbarWithMerge(player, slotIndex, slotStack)) {
                 moveToOffhandSlot(player, slotIndex, slotStack);
             }
-            LOGGER.info("Quick moved item from inventory");
+            LOGGER.debug("Quick moved item from inventory");
         } else {
             // 방어구 (슬롯 36-39) & 왼손 (슬롯 40) → 인벤토리로
             if (slotIndex >= 36 && slotIndex < 40) {
                 if (slotStack.getItem() instanceof ArmorItem) {
                     moveToInventory(player, slotIndex, slotStack);
-                    LOGGER.info("Quick moved armor to inventory");
+                    LOGGER.debug("Quick moved armor to inventory");
                 } else {
-                    LOGGER.info("Cannot move non-armor item from armor slot {}", slotIndex);
+                    LOGGER.debug("Cannot move non-armor item from armor slot {}", slotIndex);
                 }
             } else if (slotIndex == 40) {
                 moveToInventory(player, slotIndex, slotStack);
-                LOGGER.info("Quick moved offhand item to inventory");
+                LOGGER.debug("Quick moved offhand item to inventory");
             }
         }
     }
@@ -177,13 +177,13 @@ public final class InventoryQuickMoveHandler {
                 ItemStack temp = targetSlot.copy();
                 player.getInventory().setStack(armorSlot, slotStack.copy());
                 player.getInventory().setStack(slotIndex, temp);
-                LOGGER.info("Swapped {} in armor slot {}", slotStack.getItem(), armorSlot);
+                LOGGER.debug("Swapped {} in armor slot {}", slotStack.getItem(), armorSlot);
                 return true;
             } else {
                 moveToInventory(player, armorSlot, targetSlot);
                 player.getInventory().setStack(armorSlot, slotStack.copy());
                 player.getInventory().setStack(slotIndex, ItemStack.EMPTY);
-                LOGGER.info("Unequipped {} from armor slot {}", targetSlot.getItem(), armorSlot);
+                LOGGER.debug("Unequipped {} from armor slot {}", targetSlot.getItem(), armorSlot);
                 return true;
             }
         }
@@ -191,13 +191,13 @@ public final class InventoryQuickMoveHandler {
         if (targetSlot.isEmpty()) {
             player.getInventory().setStack(armorSlot, slotStack.copy());
             player.getInventory().setStack(slotIndex, ItemStack.EMPTY);
-            LOGGER.info("Equipped {} to armor slot {}", slotStack.getItem(), armorSlot);
+            LOGGER.debug("Equipped {} to armor slot {}", slotStack.getItem(), armorSlot);
             return true;
         } else {
             ItemStack temp = targetSlot.copy();
             player.getInventory().setStack(armorSlot, slotStack.copy());
             player.getInventory().setStack(slotIndex, temp);
-            LOGGER.info("Swapped {} in armor slot {}", slotStack.getItem(), armorSlot);
+            LOGGER.debug("Swapped {} in armor slot {}", slotStack.getItem(), armorSlot);
             return true;
         }
     }
@@ -207,7 +207,7 @@ public final class InventoryQuickMoveHandler {
         if (offhandSlot.isEmpty()) {
             player.getInventory().setStack(40, slotStack.copy());
             player.getInventory().setStack(slotIndex, ItemStack.EMPTY);
-            LOGGER.info("Moved {} to offhand slot", slotStack.getItem());
+            LOGGER.debug("Moved {} to offhand slot", slotStack.getItem());
         } else if (ItemStack.areItemsAndComponentsEqual(offhandSlot, slotStack)) {
             int spaceLeft = offhandSlot.getMaxCount() - offhandSlot.getCount();
             if (spaceLeft > 0) {
@@ -217,7 +217,7 @@ public final class InventoryQuickMoveHandler {
                 if (slotStack.isEmpty()) {
                     player.getInventory().setStack(slotIndex, ItemStack.EMPTY);
                 }
-                LOGGER.info("Merged {} to offhand slot", slotStack.getItem());
+                LOGGER.debug("Merged {} to offhand slot", slotStack.getItem());
             }
         }
     }

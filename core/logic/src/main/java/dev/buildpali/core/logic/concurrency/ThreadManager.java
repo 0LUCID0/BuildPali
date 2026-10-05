@@ -2,8 +2,8 @@ package dev.buildpali.core.logic.concurrency;
 
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.TimeUnit;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dev.buildpali.api.math.MathUtil;
 
 
@@ -12,7 +12,7 @@ import dev.buildpali.api.math.MathUtil;
  * Singleton.
  */
 public final class ThreadManager {
-    private static final Logger LOGGER = Logger.getLogger(ThreadManager.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-concurrency");
 
     private static final ThreadManager INSTANCE = new ThreadManager();
 
@@ -24,7 +24,7 @@ public final class ThreadManager {
         int initThreads = Math.max(1, hardware - 2);
         this.currentThreads = initThreads;
         this.pool = new ForkJoinPool(this.currentThreads);
-        LOGGER.log(Level.INFO, "ThreadManager initialized with {0} threads (hardware={1})", new Object[]{this.currentThreads, hardware});
+        LOGGER.debug("ThreadManager initialized with {} threads (hardware={})", this.currentThreads, hardware);
     }
 
     public static ThreadManager getInstance() {
@@ -61,12 +61,12 @@ public final class ThreadManager {
         int hardware = Runtime.getRuntime().availableProcessors();
         int clamped = MathUtil.clamp(newSize, 1, hardware);
         if (clamped == this.currentThreads) {
-            LOGGER.log(Level.INFO, "Requested thread count {0} equals current threads; no-op", clamped);
+            LOGGER.debug("Requested thread count {} equals current threads; no-op", clamped);
             return;
         }
 
         ForkJoinPool old = this.pool;
-        LOGGER.log(Level.INFO, "Resizing ThreadManager pool: {0} -> {1}", new Object[]{this.currentThreads, clamped});
+        LOGGER.debug("Resizing ThreadManager pool: {} -> {}", this.currentThreads, clamped);
         // create new pool first to reduce downtime
         ForkJoinPool createdPool = new ForkJoinPool(clamped);
         this.pool = createdPool;
@@ -87,10 +87,10 @@ public final class ThreadManager {
                 Thread.currentThread().interrupt();
                 try { old.shutdownNow(); } catch (Throwable ignored) {}
             } catch (Throwable t) {
-                LOGGER.log(Level.WARNING, "Error while shutting down old pool: {0}", t.getMessage());
+                LOGGER.warn("Error while shutting down old pool", t);
             }
         }
 
-        LOGGER.log(Level.INFO, "ThreadManager pool resized to {0} threads", clamped);
+        LOGGER.info("ThreadManager pool resized to {} threads", clamped);
     }
 }

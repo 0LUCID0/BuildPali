@@ -12,15 +12,15 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Handles listing and inspecting aliases.
  */
 public final class AliasQueryCommandHandler {
 
-    private static final Logger LOGGER = Logger.getLogger(AliasQueryCommandHandler.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
 
     private AliasQueryCommandHandler() {}
 
@@ -47,7 +47,7 @@ public final class AliasQueryCommandHandler {
 
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeAliasList", e);
+            LOGGER.error("Error in executeAliasList", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -84,7 +84,7 @@ public final class AliasQueryCommandHandler {
 
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeAliasListAll", e);
+            LOGGER.error("Error in executeAliasListAll", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -107,7 +107,7 @@ public final class AliasQueryCommandHandler {
             }
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeAliasListGlobal", e);
+            LOGGER.error("Error in executeAliasListGlobal", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -148,7 +148,7 @@ public final class AliasQueryCommandHandler {
             source.sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", name));
             return 0;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeAliasInfo", e);
+            LOGGER.error("Error in executeAliasInfo", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }

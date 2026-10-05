@@ -7,6 +7,8 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
 public final class ModCommandRegister {
+
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-command");
     private ModCommandRegister() {}
 
     public static void register(CommandDispatcher<ServerCommandSource> dispatcher) {
@@ -65,8 +67,8 @@ public final class ModCommandRegister {
         // Root-level aliases dynamically mounted (/alias and //alias)
         RootAliasCommands.register(dispatcher);
 
-        // Log the bp command tree for debugging tab-completion / suggestion issues
-        try {
+        // the bp command tree, for tab-completion issues (debug)
+        if (LOG.isDebugEnabled()) try {
             CommandNode<ServerCommandSource> bpNode = dispatcher.getRoot().getChildren().stream()
                 .filter(n -> "bp".equalsIgnoreCase(n.getName())).findFirst().orElse(null);
             if (bpNode != null) {
@@ -82,12 +84,12 @@ public final class ModCommandRegister {
                     }
                     sb.append("\n");
                 }
-                System.out.println(sb);
+                LOG.debug("{}", sb);
             } else {
-                System.out.println("/bp node not found after registration");
+                LOG.warn("/bp node not found after registration");
             }
         } catch (Throwable t) {
-            System.out.println("Failed to dump /bp command tree: " + t.getMessage());
+            LOG.debug("Failed to dump the /bp command tree", t);
         }
 
         // Legacy aliases registration removed - now handled by AliasCommands

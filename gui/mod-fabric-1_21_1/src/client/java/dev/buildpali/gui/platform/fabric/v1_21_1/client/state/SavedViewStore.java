@@ -27,6 +27,8 @@ import java.util.Map;
  */
 public final class SavedViewStore {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-gui");
+
     /** A camera spot: the eye's position, where it looked, in which dimension. */
     public record View(String name, double x, double y, double z, float yaw, float pitch, String dimension) {}
 
@@ -108,7 +110,9 @@ public final class SavedViewStore {
                     if (m != null) return m;
                 }
             }
-        } catch (Exception ignored) { }
+        } catch (Exception failure) {
+            LOG.warn("Could not read the saved views; starting empty", failure);
+        }
         return new LinkedHashMap<>();
     }
 
@@ -118,6 +122,8 @@ public final class SavedViewStore {
             try (Writer w = Files.newBufferedWriter(file(), StandardCharsets.UTF_8)) {
                 GSON.toJson(byWorld, w);
             }
-        } catch (Exception ignored) { }
+        } catch (Exception failure) {
+            LOG.warn("Could not save the saved views", failure);
+        }
     }
 }

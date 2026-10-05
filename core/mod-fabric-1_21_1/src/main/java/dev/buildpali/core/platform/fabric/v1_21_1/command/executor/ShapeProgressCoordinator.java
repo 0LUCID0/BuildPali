@@ -14,8 +14,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dev.buildpali.core.logic.edit.operation.BatchQueueImpl;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService;
 
@@ -23,7 +23,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService;
  * Coordinates asynchronous job progress, rate-limiting adaptation, actionbar updates, and completion/cancellation lifecycle.
  */
 public final class ShapeProgressCoordinator {
-    private static final Logger LOGGER = Logger.getLogger(ShapeProgressCoordinator.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
 
     private ShapeProgressCoordinator() {}
 
@@ -145,15 +145,15 @@ public final class ShapeProgressCoordinator {
             AtomicInteger totalBlocksRef,
             long startTime) {
 
-        LOGGER.log(Level.INFO, "[IDLE] ========== COMPLETION START ==========");
-        LOGGER.log(Level.INFO, "[IDLE] Job: " + jobName);
-        LOGGER.log(Level.INFO, "[IDLE] isRunning.set(false)");
+        LOGGER.trace("[IDLE] ========== COMPLETION START ==========");
+        LOGGER.trace("[IDLE] Job: " + jobName);
+        LOGGER.trace("[IDLE] isRunning.set(false)");
         isRunning.set(false);
         cancelSpeedFuture(speedFutureRef);
         workQueue.unregisterCancellationFlag(sessionId);
 
         if (isCancelled.get()) {
-            LOGGER.log(Level.INFO, "[IDLE] Job was cancelled");
+            LOGGER.trace("[IDLE] Job was cancelled");
             scheduler.runSync(() -> {
                 workQueue.removeJob(sessionId);
                 player.sendMessage(BuildPaliCoreFabricMod.msg("job.cancelled", "count", "1"), true);
@@ -163,14 +163,14 @@ public final class ShapeProgressCoordinator {
                     player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.clear"), true);
                 }
             }, 40);
-            LOGGER.log(Level.INFO, "[IDLE] Releasing the job's slot (cancelled)");
+            LOGGER.trace("[IDLE] Releasing the job's slot (cancelled)");
             releaseSlot.run();
-            LOGGER.log(Level.INFO, "[IDLE] ========== COMPLETION END (CANCELLED) ==========");
+            LOGGER.trace("[IDLE] ========== COMPLETION END (CANCELLED) ==========");
             return;
         }
 
         int finalTotal = totalBlocksRef.get();
-        LOGGER.log(Level.INFO, "[IDLE] Total blocks placed: " + finalTotal);
+        LOGGER.debug("[IDLE] Total blocks placed: " + finalTotal);
         if (finalTotal > 0) {
             scheduler.runSync(() -> player.sendMessage(
                 BuildPaliCoreFabricMod.msg("actionbar.complete", "job", jobName,
@@ -180,18 +180,18 @@ public final class ShapeProgressCoordinator {
 
         scheduler.runSync(() -> {
             try {
-                LOGGER.log(Level.INFO, "[IDLE] Removing job from work queue: " + sessionId);
+                LOGGER.trace("[IDLE] Removing job from work queue: " + sessionId);
                 workQueue.removeJob(sessionId);
             } catch (Exception e) {
-                LOGGER.log(Level.WARNING, "Scoreboard error (ignored): " + e.getMessage(), e);
+                LOGGER.warn("Scoreboard error (ignored)", e);
             }
         });
 
         scheduler.runLater(() -> {
             int activeCount = workQueue.getActiveCount();
-            LOGGER.log(Level.INFO, "[IDLE] Active jobs remaining: " + activeCount);
+            LOGGER.trace("[IDLE] Active jobs remaining: " + activeCount);
             if (activeCount == 0) {
-                LOGGER.log(Level.INFO, "[IDLE] Clearing action bar - SYSTEM IDLE");
+                LOGGER.trace("[IDLE] Clearing action bar - SYSTEM IDLE");
                 player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.clear"), true);
             }
         }, 40);
@@ -199,7 +199,7 @@ public final class ShapeProgressCoordinator {
         long elapsedMs = System.currentTimeMillis() - startTime;
         double elapsedSeconds = elapsedMs / 1000.0;
         int totalBlocks = totalBlocksRef.get();
-        LOGGER.log(Level.INFO, "[IDLE] Elapsed time: " + String.format("%.2f", elapsedSeconds) + "s");
+        LOGGER.debug("[IDLE] Elapsed time: " + String.format("%.2f", elapsedSeconds) + "s");
 
         // every job said "set N": a replace, a walls, an undo (an undo's end read like a set)
         CompassService.flushHeld(player);   // a click made meanwhile first
@@ -208,18 +208,18 @@ public final class ShapeProgressCoordinator {
             "count", String.valueOf(totalBlocks),
             "time", String.format("%.2f", elapsedSeconds)), false);
 
-        LOGGER.log(Level.INFO, "[IDLE] Releasing the job's slot");
+        LOGGER.trace("[IDLE] Releasing the job's slot");
         releaseSlot.run();
-        LOGGER.log(Level.INFO, "[IDLE] Slot released - JOB MARKED AS FINISHED");
+        LOGGER.trace("[IDLE] Slot released - JOB MARKED AS FINISHED");
 
         int remainingQueued = workQueue.getQueuedCount();
-        LOGGER.log(Level.INFO, "[IDLE] Queued jobs remaining: " + remainingQueued);
+        LOGGER.trace("[IDLE] Queued jobs remaining: " + remainingQueued);
         if (remainingQueued > 0) {
-            LOGGER.log(Level.INFO, "[IDLE] Processing next queued job");
+            LOGGER.trace("[IDLE] Processing next queued job");
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.next_from_queue",
                 "remaining", String.valueOf(remainingQueued)), false);
         } else {
-            LOGGER.log(Level.INFO, "[IDLE] ========== COMPLETION END - SYSTEM IDLE ==========");
+            LOGGER.trace("[IDLE] ========== COMPLETION END - SYSTEM IDLE ==========");
         }
     }
 
@@ -235,11 +235,11 @@ public final class ShapeProgressCoordinator {
             Scheduler scheduler,
             Throwable ex) {
 
-        LOGGER.log(Level.INFO, "[IDLE] ========== ERROR HANDLING START ==========");
-        LOGGER.log(Level.INFO, "[IDLE] Error: " + ex.getMessage());
+        LOGGER.trace("[IDLE] ========== ERROR HANDLING START ==========");
+        LOGGER.debug("[IDLE] Error: " + ex.getMessage());
         endFailed(source, player, workQueue, releaseSlot, sessionId, isRunning, isCancelled, speedFutureRef, scheduler,
             String.valueOf(ex.getMessage()));
-        if (!isCancelled.get()) LOGGER.log(Level.SEVERE, "Error during command execution (async)", ex);
+        if (!isCancelled.get()) LOGGER.error("Error during command execution (async)", ex);
     }
 
     /**
@@ -257,7 +257,7 @@ public final class ShapeProgressCoordinator {
             AtomicReference<ScheduledFuture<?>> speedFutureRef,
             Scheduler scheduler,
             String message) {
-        LOGGER.log(Level.INFO, "[IDLE] Command refused: " + message);
+        LOGGER.debug("[IDLE] Command refused: " + message);
         endFailed(source, player, workQueue, releaseSlot, sessionId, isRunning, isCancelled, speedFutureRef, scheduler, message);
     }
 
@@ -277,12 +277,12 @@ public final class ShapeProgressCoordinator {
         workQueue.unregisterCancellationFlag(sessionId);
 
         scheduler.runSync(() -> {
-            LOGGER.log(Level.INFO, "[IDLE] Removing job from work queue due to error");
+            LOGGER.trace("[IDLE] Removing job from work queue due to error");
             workQueue.removeJob(sessionId);
             int activeCount = workQueue.getActiveCount();
-            LOGGER.log(Level.INFO, "[IDLE] Active jobs remaining: " + activeCount);
+            LOGGER.trace("[IDLE] Active jobs remaining: " + activeCount);
             if (activeCount == 0) {
-                LOGGER.log(Level.INFO, "[IDLE] Clearing action bar - SYSTEM IDLE (ERROR)");
+                LOGGER.trace("[IDLE] Clearing action bar - SYSTEM IDLE (ERROR)");
                 player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.clear"), true);
             }
         });
@@ -292,9 +292,9 @@ public final class ShapeProgressCoordinator {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", message));
         }
 
-        LOGGER.log(Level.INFO, "[IDLE] Releasing the job's slot (error)");
+        LOGGER.trace("[IDLE] Releasing the job's slot (error)");
         releaseSlot.run();
-        LOGGER.log(Level.INFO, "[IDLE] ========== ERROR HANDLING END - SYSTEM IDLE ==========");
+        LOGGER.trace("[IDLE] ========== ERROR HANDLING END - SYSTEM IDLE ==========");
     }
 
     public static void cancelSpeedFuture(AtomicReference<ScheduledFuture<?>> speedFutureRef) {

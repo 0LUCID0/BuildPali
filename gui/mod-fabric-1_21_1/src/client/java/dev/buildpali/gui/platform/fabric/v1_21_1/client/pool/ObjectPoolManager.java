@@ -135,7 +135,7 @@ public class ObjectPoolManager {
         arrayListPool.resetStatistics();
         hashMapPool.resetStatistics();
         hashSetPool.resetStatistics();
-        LOGGER.info("All pool statistics reset");
+        LOGGER.debug("All pool statistics reset");
     }
 
     /**
@@ -146,7 +146,7 @@ public class ObjectPoolManager {
         arrayListPool.clear();
         hashMapPool.clear();
         hashSetPool.clear();
-        LOGGER.info("All pools cleared");
+        LOGGER.debug("All pools cleared");
     }
 
     /**

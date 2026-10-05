@@ -9,14 +9,15 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 수직 이동(Ascend, Descend, Up, Ceil) 및 층/천장 탐색 전담 핸들러.
  */
 public final class NavVerticalHandler {
 
-    private static final Logger LOGGER = Logger.getLogger(NavVerticalHandler.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
 
     private NavVerticalHandler() {}
 
@@ -141,7 +142,7 @@ public final class NavVerticalHandler {
             player.fallDistance = 0.0f;
             src.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.nav.ceil", "clearance", String.valueOf(clearance)), false);
             if (NavSafetyHelper.getDebugEnabled()) {
-                LOGGER.info("[Nav] ceil -> ceiling=" + ceiling.toShortString() + " foot=" + foot.toShortString());
+                LOGGER.debug("[Nav] ceil -> ceiling=" + ceiling.toShortString() + " foot=" + foot.toShortString());
             }
             return 1;
         } catch (Exception e) {
@@ -169,7 +170,7 @@ public final class NavVerticalHandler {
                         if (found >= n) return candidateFoot;
                     } else if (NavSafetyHelper.getDebugEnabled()) {
                         String reason = NavSafetyHelper.checkSafeReason(world, candidateFoot, player);
-                        LOGGER.fine(String.format("[Nav:debug] floorAbove candidate %s rejected: %s; block=%s", candidateFoot.toShortString(), reason, world.getBlockState(bMut).toString()));
+                        LOGGER.debug(String.format("[Nav:debug] floorAbove candidate %s rejected: %s; block=%s", candidateFoot.toShortString(), reason, world.getBlockState(bMut).toString()));
                         lastRejected = candidateFoot;
                         lastReason = reason;
                     }
@@ -177,7 +178,7 @@ public final class NavVerticalHandler {
             } catch (Throwable ignored) {}
         }
         if (lastRejected != null && lastReason != null) {
-            LOGGER.info(String.format("[Nav:diagnose] findNthFloorAbove none found; last rejected=%s reason=%s", lastRejected.toShortString(), lastReason));
+            LOGGER.debug(String.format("[Nav:diagnose] findNthFloorAbove none found; last rejected=%s reason=%s", lastRejected.toShortString(), lastReason));
         }
         return null;
     }
@@ -199,7 +200,7 @@ public final class NavVerticalHandler {
                         if (found >= n) return candidateFoot;
                     } else if (NavSafetyHelper.getDebugEnabled()) {
                         String reason = NavSafetyHelper.checkSafeReason(world, candidateFoot, player);
-                        LOGGER.fine(String.format("[Nav:debug] floorBelow candidate %s rejected: %s; block=%s", candidateFoot.toShortString(), reason, world.getBlockState(bMut).toString()));
+                        LOGGER.debug(String.format("[Nav:debug] floorBelow candidate %s rejected: %s; block=%s", candidateFoot.toShortString(), reason, world.getBlockState(bMut).toString()));
                         lastRejected = candidateFoot;
                         lastReason = reason;
                     }
@@ -207,7 +208,7 @@ public final class NavVerticalHandler {
             } catch (Throwable ignored) {}
         }
         if (lastRejected != null && lastReason != null) {
-            LOGGER.info(String.format("[Nav:diagnose] findNthFloorBelow none found; last rejected=%s reason=%s", lastRejected.toShortString(), lastReason));
+            LOGGER.debug(String.format("[Nav:diagnose] findNthFloorBelow none found; last rejected=%s reason=%s", lastRejected.toShortString(), lastReason));
         }
         return null;
     }
@@ -256,7 +257,7 @@ public final class NavVerticalHandler {
             } catch (Throwable ignored) {}
         }
         if (lastRejected != null && lastReason != null) {
-            LOGGER.info(String.format("[Nav:diagnose] findClosestCeilingFoot none found; lastRejected=%s reason=%s", lastRejected.toShortString(), lastReason));
+            LOGGER.debug(String.format("[Nav:diagnose] findClosestCeilingFoot none found; lastRejected=%s reason=%s", lastRejected.toShortString(), lastReason));
         }
         return null;
     }

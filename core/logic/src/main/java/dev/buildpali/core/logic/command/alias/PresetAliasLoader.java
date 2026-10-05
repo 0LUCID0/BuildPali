@@ -9,8 +9,8 @@ import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Generic data-driven loader for command alias presets.
@@ -18,7 +18,7 @@ import java.util.logging.Logger;
  * Loads mappings from JSON files or classpath resources.
  */
 public final class PresetAliasLoader {
-    private static final Logger LOGGER = Logger.getLogger(PresetAliasLoader.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Type MAP_TYPE = new TypeToken<Map<String, String>>() {}.getType();
 
@@ -35,7 +35,7 @@ public final class PresetAliasLoader {
             Map<String, String> map = GSON.fromJson(reader, MAP_TYPE);
             return map != null ? new LinkedHashMap<>(map) : Collections.emptyMap();
         } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "Failed to parse alias preset JSON: " + e.getMessage(), e);
+            LOGGER.warn("Failed to parse alias preset JSON", e);
             return Collections.emptyMap();
         }
     }
@@ -48,7 +48,7 @@ public final class PresetAliasLoader {
         try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             return loadFromJson(reader);
         } catch (IOException e) {
-            LOGGER.log(Level.WARNING, "Failed to read preset file " + file + ": " + e.getMessage(), e);
+            LOGGER.warn("Failed to read preset file " + file, e);
             return Collections.emptyMap();
         }
     }
@@ -60,14 +60,14 @@ public final class PresetAliasLoader {
         if (cl == null || resourcePath == null) return Collections.emptyMap();
         try (InputStream in = cl.getResourceAsStream(resourcePath)) {
             if (in == null) {
-                LOGGER.warning("Preset resource not found on classpath: " + resourcePath);
+                LOGGER.warn("Preset resource not found on classpath: " + resourcePath);
                 return Collections.emptyMap();
             }
             try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
                 return loadFromJson(reader);
             }
         } catch (IOException e) {
-            LOGGER.log(Level.WARNING, "Failed to load preset resource " + resourcePath + ": " + e.getMessage(), e);
+            LOGGER.warn("Failed to load preset resource " + resourcePath, e);
             return Collections.emptyMap();
         }
     }
@@ -96,10 +96,10 @@ public final class PresetAliasLoader {
                         try (InputStream in = cl.getResourceAsStream(defaultResourcePath)) {
                             if (in != null) {
                                 Files.copy(in, defaultFile);
-                                LOGGER.info("Extracted default preset to " + defaultFile);
+                                LOGGER.debug("Extracted default preset to " + defaultFile);
                             }
                         } catch (Exception e) {
-                            LOGGER.warning("Could not extract default preset: " + e.getMessage());
+                            LOGGER.warn("Could not extract default preset", e);
                         }
                     }
                 }
@@ -108,13 +108,13 @@ public final class PresetAliasLoader {
                 try (DirectoryStream<Path> stream = Files.newDirectoryStream(presetDir, "*.json")) {
                     for (Path file : stream) {
                         Map<String, String> fileMappings = loadFromFile(file);
-                        LOGGER.info("Loaded " + fileMappings.size() + " preset aliases from " + file.getFileName());
+                        LOGGER.debug("Loaded " + fileMappings.size() + " preset aliases from " + file.getFileName());
                         combined.putAll(fileMappings);
                     }
                 }
             }
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Failed to scan preset directory " + presetDir + ": " + e.getMessage(), e);
+            LOGGER.error("Failed to scan preset directory " + presetDir, e);
         }
 
         // Fallback to resource if directory was empty or failed

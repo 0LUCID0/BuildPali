@@ -11,6 +11,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class GlobalDeploymentManager {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-ai");
+
     /**
      * 배포 결과
      */
@@ -94,7 +96,7 @@ public class GlobalDeploymentManager {
     public void addRegion(String regionId, RegionConfig config) {
         regions.put(regionId, config);
         router.addRegion(config);
-        System.out.println(String.format("✅ Region added: %s", config.getDisplayName()));
+        LOG.info("{}", String.format("✅ Region added: %s", config.getDisplayName()));
     }
 
     /**
@@ -103,7 +105,7 @@ public class GlobalDeploymentManager {
     public DeploymentResult deployToAllRegions(String version) {
         DeploymentResult result = new DeploymentResult(version);
 
-        System.out.println(String.format("\n🚀 Global deployment starting: %s\n", version));
+        LOG.info("{}", String.format("\n🚀 Global deployment starting: %s\n", version));
 
         double totalLatency = 0;
         int successCount = 0;
@@ -125,7 +127,7 @@ public class GlobalDeploymentManager {
 
         result.averageLatency = successCount > 0 ? totalLatency / successCount : 0;
 
-        System.out.println(result);
+        LOG.info("{}", result);
         deploymentHistory.add(result);
 
         return result;
@@ -168,7 +170,7 @@ public class GlobalDeploymentManager {
             status.latency = System.currentTimeMillis() - startTime;
             status.message = String.format("Deployment complete (%.0fms)", status.latency);
 
-            System.out.println(String.format(
+            LOG.info("{}", String.format(
                 "  ✅ %s: Deployment successful (%.0fms)",
                 region.getDisplayName(),
                 status.latency
@@ -176,7 +178,7 @@ public class GlobalDeploymentManager {
 
         } catch (Exception e) {
             status.message = "Deployment failed: " + e.getMessage();
-            System.out.println(String.format(
+            LOG.info("{}", String.format(
                 "  ❌ %s: Deployment failed - %s",
                 region.getDisplayName(),
                 e.getMessage()

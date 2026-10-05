@@ -13,6 +13,8 @@ import dev.buildpali.api.spi.CoreServices;
  */
 public class BuildPali3dioExtension implements BuildPaliExtension {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-io");
+
     private static final String MODULE_ID = "3dio";
     private static final String DISPLAY_NAME = "BuildPali 3D I/O";
     private static final String VERSION = "0.2.0";
@@ -42,13 +44,13 @@ public class BuildPali3dioExtension implements BuildPaliExtension {
         // 1. ClipboardIO 포맷 등록 (schematic)
         // 2. 추가 포맷 지원 (litematic, nbt)
 
-        System.out.println("[BuildPali 3D I/O] Extension enabled!");
+        LOG.debug("3D I/O extension enabled");
     }
 
     @Override
     public void onDisable() {
         this.coreServices = null;
-        System.out.println("[BuildPali 3D I/O] Extension disabled!");
+        LOG.debug("3D I/O extension disabled");
     }
 
     /**

@@ -9,8 +9,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dev.buildpali.api.region.Region;
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -18,7 +18,7 @@ import dev.buildpali.api.world.BlockPos3i;
  * Server-side network helper for Visualizer protocol using CustomPayload API.
  */
 public final class VisualizerNetworkHandler {
-    private static final Logger LOGGER = Logger.getLogger(VisualizerNetworkHandler.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-network");
 
     // Track which players completed handshake (handshake must be registered elsewhere by platform receiver)
     private static final Set<UUID> modUsers = ConcurrentHashMap.newKeySet();
@@ -33,7 +33,8 @@ public final class VisualizerNetworkHandler {
         try {
             var server = BuildPaliCoreFabricMod.getServer();
             if (server == null) return;
-            UUID uuid = UUID.fromString(playerUuidStr);
+            UUID uuid = playerUuid(playerUuidStr);
+            if (uuid == null) return;   // not a player (the selection store's own "__storage__" entry): no client to send to
             ServerPlayerEntity player = server.getPlayerManager().getPlayer(uuid);
             if (player == null) return;
 
@@ -42,7 +43,7 @@ public final class VisualizerNetworkHandler {
             SelectionCustomPayloads.SelectionPacketPayload payload = new SelectionCustomPayloads.SelectionPacketPayload(p1, p2, type);
             ServerPlayNetworking.send(player, payload);
         } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "Failed to send selection packet", e);
+            LOGGER.warn("Failed to send selection packet", e);
         }
     }
 
@@ -54,7 +55,8 @@ public final class VisualizerNetworkHandler {
         try {
             var server = BuildPaliCoreFabricMod.getServer();
             if (server == null) return;
-            UUID uuid = UUID.fromString(playerUuidStr);
+            UUID uuid = playerUuid(playerUuidStr);
+            if (uuid == null) return;   // not a player (the selection store's own "__storage__" entry): no client to send to
             ServerPlayerEntity player = server.getPlayerManager().getPlayer(uuid);
             if (player == null || !modUsers.contains(uuid)) return;
             long[] packed = new long[0];
@@ -68,7 +70,7 @@ public final class VisualizerNetworkHandler {
             }
             ServerPlayNetworking.send(player, new SelectionCustomPayloads.SelectionShapePayload(packed));
         } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "Failed to send selection shape", e);
+            LOGGER.warn("Failed to send selection shape", e);
         }
     }
 
@@ -83,7 +85,7 @@ public final class VisualizerNetworkHandler {
             SelectionCustomPayloads.GhostPacketPayload payload = new SelectionCustomPayloads.GhostPacketPayload(map, clipboard);
             ServerPlayNetworking.send(player, payload);
         } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "Failed to send ghost packet", e);
+            LOGGER.warn("Failed to send ghost packet", e);
         }
     }
 
@@ -102,7 +104,7 @@ public final class VisualizerNetworkHandler {
             ServerPlayNetworking.send(player,
                 new SelectionCustomPayloads.VerifyPayload(anchor, blocks, false));
         } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "Failed to send verification packet", e);
+            LOGGER.warn("Failed to send verification packet", e);
         }
     }
 
@@ -115,7 +117,15 @@ public final class VisualizerNetworkHandler {
             ServerPlayNetworking.send(player,
                 new SelectionCustomPayloads.VerifyPayload(null, null, true));
         } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "Failed to send verification-clear packet", e);
+            LOGGER.warn("Failed to send verification-clear packet", e);
+        }
+    }
+
+    private static UUID playerUuid(String id) {
+        try {
+            return UUID.fromString(id);
+        } catch (IllegalArgumentException notAPlayer) {
+            return null;
         }
     }
 }

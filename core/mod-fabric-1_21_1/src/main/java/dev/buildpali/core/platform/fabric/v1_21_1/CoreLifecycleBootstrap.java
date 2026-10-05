@@ -23,22 +23,26 @@ import java.util.function.Supplier;
  */
 final class CoreLifecycleBootstrap {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-core");
+
     private CoreLifecycleBootstrap() {}
 
     static void registerEventHandlers(Logger logger) {
         BrushEventHandler.register();
-        logger.info("Brush event handlers registered");
+        logger.debug("Brush event handlers registered");
 
         WandEventHandler.register();
         try {
             CompassEventHandler.register();
-            logger.info("Compass event handlers registered");
-        } catch (Throwable ignored) {}
-        logger.info("Wand event handlers registered");
+            logger.debug("Compass event handlers registered");
+        } catch (Throwable failure) {
+            LOG.warn("Compass handlers not registered", failure);
+        }
+        logger.debug("Wand event handlers registered");
 
         ToolEventHandler.register();
         LongRangeClickHandler.register();
-        logger.info("Tool event handlers registered");
+        logger.debug("Tool event handlers registered");
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> BuildPaliServerLifecycle.onServerStarted(server, logger));
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> BuildPaliServerLifecycle.onServerStopping(server, logger));
@@ -68,7 +72,9 @@ final class CoreLifecycleBootstrap {
 
         try {
             PermissionMapper.loadFrom(configDir);
-        } catch (Throwable ignored) {}
+        } catch (Throwable failure) {
+            LOG.warn("Could not load the permission mapping from {}; defaults apply", configDir, failure);
+        }
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> ModCommandRegister.register(dispatcher));
     }

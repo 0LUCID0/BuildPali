@@ -17,6 +17,8 @@ import java.util.Map;
  * Loads legacy mappings from classpath resources under `legacy-mappings/`.
  */
 public class ClasspathLegacyMappingStore implements LegacyMappingStore {
+
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-materials");
     @Override
     public Map<String, String> loadLegacyMappings() throws IOException {
         Map<String, String> out = new HashMap<>();
@@ -32,7 +34,7 @@ public class ClasspathLegacyMappingStore implements LegacyMappingStore {
 
                     InputStream is = ClasspathLegacyMappingStore.class.getClassLoader().getResourceAsStream(resourcePath);
                     if (is == null) {
-                        System.err.println("Resource not found: " + resourcePath);
+                        LOG.warn("Legacy mapping resource not found: {}", resourcePath);
                         continue;
                     }
 
@@ -42,8 +44,7 @@ public class ClasspathLegacyMappingStore implements LegacyMappingStore {
                         Map<String, String> loaded = g.fromJson(r, type);
                         if (loaded != null) out.putAll(loaded);
                     } catch (Exception e) {
-                        System.err.println("Failed to load resource: " + resourcePath);
-                        e.printStackTrace();
+                        LOG.error("Failed to load legacy mapping resource {}", resourcePath, e);
                     }
                 }
             }
@@ -57,11 +58,10 @@ public class ClasspathLegacyMappingStore implements LegacyMappingStore {
                     Map<String, String> loaded = g.fromJson(r, type);
                     if (loaded != null) out.putAll(loaded);
                 } catch (Exception e) {
-                    System.err.println("Failed to load fallback resource: legacy-mappings/legacy_1_7.json");
-                    e.printStackTrace();
+                    LOG.error("Failed to load the fallback legacy mappings (legacy-mappings/legacy_1_7.json)", e);
                 }
             } else {
-                System.err.println("Fallback resource not found: legacy-mappings/legacy_1_7.json");
+                LOG.warn("No legacy mappings found (legacy-mappings/index.txt nor legacy_1_7.json)");
             }
         }
 

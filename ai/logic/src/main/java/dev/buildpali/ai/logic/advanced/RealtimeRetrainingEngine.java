@@ -12,6 +12,8 @@ import java.util.UUID;
  */
 public class RealtimeRetrainingEngine {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-ai");
+
     /**
      * 재학습 결과
      */
@@ -115,7 +117,7 @@ public class RealtimeRetrainingEngine {
             result.endTime = LocalDateTime.now();
             result.durationMs = System.currentTimeMillis() - trainingStart;
 
-            System.out.println(String.format(
+            LOG.info("{}", String.format(
                 "✅ Retraining complete: %dms\n%s",
                 result.durationMs,
                 result
@@ -123,7 +125,7 @@ public class RealtimeRetrainingEngine {
 
         } catch (Exception e) {
             result.status = RetrainingResult.Status.FAILED;
-            System.err.println("❌ Retraining failed: " + e.getMessage());
+            LOG.error("Retraining failed", e);
         }
 
         jobHistory.add(result);

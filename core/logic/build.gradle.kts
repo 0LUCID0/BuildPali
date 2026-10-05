@@ -25,6 +25,9 @@ java {
 dependencies {
     // Core logic depends on the API module
     api(project(":api"))
+    // logging: the game's SLF4J at run time (not bundled); tests get its no-op default
+    compileOnly("org.slf4j:slf4j-api:${rootProject.property("slf4j_version")}")
+    testImplementation("org.slf4j:slf4j-api:${rootProject.property("slf4j_version")}")
 
     // Use SSOT version from root gradle.properties
     implementation("com.google.code.gson:gson:${rootProject.property("gson_version")}")
@@ -71,6 +74,7 @@ dependencies {
 
     // Ensure packed tests can compile against the project's API module
     add("packedTestImplementation", project(":api"))
+    add("packedTestImplementation", "org.slf4j:slf4j-api:${rootProject.property("slf4j_version")}")
 }
 
 // Register a test task that runs the packedTest source set using JUnit Platform

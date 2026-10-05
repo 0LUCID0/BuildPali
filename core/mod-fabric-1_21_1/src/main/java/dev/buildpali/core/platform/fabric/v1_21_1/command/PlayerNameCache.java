@@ -21,6 +21,8 @@ import java.util.Map;
  * Stored as JSON in the server config directory.
  */
 public final class PlayerNameCache {
+
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-command");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Type MAP_TYPE = new TypeToken<Map<String, PlayerEntry>>(){}.getType();
 
@@ -88,7 +90,7 @@ public final class PlayerNameCache {
                 }
             }
         } catch (Exception e) {
-            System.err.println("[PlayerNameCache] Failed to load cache: " + e.getMessage());
+            LOG.warn("Could not read the player name cache {}", storageFile, e);
         }
     }
 
@@ -100,7 +102,7 @@ public final class PlayerNameCache {
                 GSON.toJson(map, MAP_TYPE, fw);
             }
         } catch (Exception e) {
-            System.err.println("[PlayerNameCache] Failed to save cache: " + e.getMessage());
+            LOG.warn("Could not save the player name cache {}", storageFile, e);
         }
     }
 

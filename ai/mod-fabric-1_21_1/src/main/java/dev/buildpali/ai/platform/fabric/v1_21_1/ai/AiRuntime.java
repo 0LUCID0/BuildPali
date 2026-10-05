@@ -61,7 +61,7 @@ public final class AiRuntime {
                 .resolve(DIR_LOGS)
                 .resolve(STRATEGY_SNAPSHOT_FILE_NAME);
         this.snapshotWriter = new AiStrategySnapshotWriter(snapshotPath);
-        LOG.info("[Strategy] Snapshot sink initialized: {}", snapshotPath);
+        LOG.debug("[Strategy] Snapshot sink initialized: {}", snapshotPath);
     }
 
     public AiConfig getConfig() {
@@ -248,7 +248,7 @@ public final class AiRuntime {
         String bestId = best == null ? "n/a" : best.strategyId;
         double bestReward = best == null ? 0.0 : best.averageReward;
 
-        LOG.info(String.format(
+        LOG.debug(String.format(
                 "[Strategy][Snapshot] outcomes=%d strategies=%d success=%.1f%% avgReward=%.3f p95=%.1fms best=%s(%.3f) last=%s reward=%.3f success=%s",
                 strategyOutcomeCounter,
                 report.size(),
@@ -286,7 +286,7 @@ public final class AiRuntime {
                 if (anomaly.severity == AiPerformanceAnomalyDetector.Severity.HIGH) {
                     LOG.warn("[Strategy][Anomaly] {}", anomaly);
                 } else {
-                    LOG.info("[Strategy][Anomaly] {}", anomaly);
+                    LOG.debug("[Strategy][Anomaly] {}", anomaly);
                 }
             }
         }

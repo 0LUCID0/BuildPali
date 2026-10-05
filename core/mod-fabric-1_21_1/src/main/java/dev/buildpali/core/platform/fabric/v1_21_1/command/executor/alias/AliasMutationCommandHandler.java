@@ -11,8 +11,8 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.ArrayList;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.regex.Pattern;
 
 /**
@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
  */
 public final class AliasMutationCommandHandler {
 
-    private static final Logger LOGGER = Logger.getLogger(AliasMutationCommandHandler.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
     private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
 
     private AliasMutationCommandHandler() {}
@@ -50,7 +50,7 @@ public final class AliasMutationCommandHandler {
 
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeAliasAdd", e);
+            LOGGER.error("Error in executeAliasAdd", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -78,7 +78,7 @@ public final class AliasMutationCommandHandler {
 
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeAliasRemove", e);
+            LOGGER.error("Error in executeAliasRemove", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -119,7 +119,7 @@ public final class AliasMutationCommandHandler {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.renamed", "old", oldName, "new", newName), false);
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeAliasRename", e);
+            LOGGER.error("Error in executeAliasRename", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -149,7 +149,7 @@ public final class AliasMutationCommandHandler {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.clear.done", "count", String.valueOf(count)), false);
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeAliasClear", e);
+            LOGGER.error("Error in executeAliasClear", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -180,7 +180,7 @@ public final class AliasMutationCommandHandler {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.executing", "alias", aliasName, "command", "/bp " + finalCommand), false);
             return BrushRecipes.dispatch(source, "bp " + finalCommand);
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeRunAlias", e);
+            LOGGER.error("Error in executeRunAlias", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }

@@ -16,6 +16,8 @@ import java.util.Arrays;
  */
 public final class CommandPresetStore {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-gui");
+
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String FILE_NAME = "buildpali-axiom-presets.json";
 
@@ -52,8 +54,8 @@ public final class CommandPresetStore {
             try (Writer writer = Files.newBufferedWriter(path)) {
                 GSON.toJson(normalize(data), writer);
             }
-        } catch (IOException ignored) {
-            // Intentionally non-fatal: GUI should remain usable even if persistence fails.
+        } catch (IOException failure) {
+            LOG.warn("Could not save the command presets to {}", path, failure);
         }
     }
 

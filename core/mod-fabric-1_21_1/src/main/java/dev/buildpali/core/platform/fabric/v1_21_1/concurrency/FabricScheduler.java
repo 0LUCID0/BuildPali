@@ -19,6 +19,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class FabricScheduler implements Scheduler {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-scheduler");
+
     private final MinecraftServer server;
     private final ForkJoinPool cpuExecutor;
 
@@ -117,8 +119,7 @@ public class FabricScheduler implements Scheduler {
                         task.run();
                         future.complete(null);
                     } catch (Throwable t) {
-                        System.err.println("[FabricScheduler] Error executing delayed task: " + t.getMessage());
-                        t.printStackTrace();
+                        LOG.error("A delayed task failed", t);
                         future.completeExceptionally(t);
                     }
                 });

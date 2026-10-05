@@ -10,15 +10,15 @@ import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.Locale;
 import java.util.Map;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Handles sharing, unsharing, and global publishing of aliases.
  */
 public final class AliasSharingCommandHandler {
 
-    private static final Logger LOGGER = Logger.getLogger(AliasSharingCommandHandler.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
 
     private AliasSharingCommandHandler() {}
 
@@ -56,7 +56,7 @@ public final class AliasSharingCommandHandler {
 
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeAliasShareWithPlayer", e);
+            LOGGER.error("Error in executeAliasShareWithPlayer", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -88,7 +88,7 @@ public final class AliasSharingCommandHandler {
 
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeAliasUnshareFromPlayer", e);
+            LOGGER.error("Error in executeAliasUnshareFromPlayer", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -112,7 +112,7 @@ public final class AliasSharingCommandHandler {
 
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeAliasGlobal", e);
+            LOGGER.error("Error in executeAliasGlobal", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }
@@ -136,7 +136,7 @@ public final class AliasSharingCommandHandler {
 
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeAliasUnglobal", e);
+            LOGGER.error("Error in executeAliasUnglobal", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
         }

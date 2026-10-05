@@ -41,7 +41,7 @@ public class TabStateManager {
         try {
             EnhancedCreativeTabManager.getInstance().initialize();
         } catch (Exception e) {
-            LOGGER.error("Failed to initialize Enhanced Creative Tab: {}", e.getMessage(), e);
+            LOGGER.error("Failed to initialize Enhanced Creative Tab", e);
         }
     }
 

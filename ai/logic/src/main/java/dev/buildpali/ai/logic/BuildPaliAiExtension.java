@@ -9,6 +9,8 @@ import dev.buildpali.api.spi.CoreServices;
  */
 public class BuildPaliAiExtension implements BuildPaliExtension {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-ai");
+
     private static final String MODULE_ID = "ai";
     private static final String DISPLAY_NAME = "BuildPali AI";
     private static final String VERSION = "0.2.0";
@@ -31,11 +33,11 @@ public class BuildPaliAiExtension implements BuildPaliExtension {
     @Override
     public void onEnable(CoreServices services) {
         // No-op: platform mods handle /bp ai registration.
-        System.out.println("[BuildPali AI] Logic extension enabled (no-op).");
+        LOG.debug("AI logic extension enabled (no-op)");
     }
 
     @Override
     public void onDisable() {
-        System.out.println("[BuildPali AI] Logic extension disabled.");
+        LOG.debug("AI logic extension disabled");
     }
 }

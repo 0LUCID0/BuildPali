@@ -4,10 +4,11 @@ import net.minecraft.util.math.BlockPos;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class VisualizerClientInit implements ClientModInitializer {
-    private static final Logger LOGGER = Logger.getLogger(VisualizerClientInit.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-visualizer");
 
     // Shared state for renderer (kept for compatibility)
     public static final SelectionRendererState STATE = new SelectionRendererState();
@@ -20,11 +21,11 @@ public class VisualizerClientInit implements ClientModInitializer {
                 try {
                     SelectionRenderer.render(context, STATE);
                 } catch (Exception e) {
-                    LOGGER.warning("SelectionRenderer error: " + e.getMessage());
+                    LOGGER.warn("SelectionRenderer error", e);
                 }
             });
         } catch (Throwable t) {
-            LOGGER.warning("Visualizer client init failed: " + t.getMessage());
+            LOGGER.warn("Visualizer client init failed", t);
         }
     }
 

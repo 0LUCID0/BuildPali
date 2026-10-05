@@ -17,8 +17,8 @@ import net.minecraft.server.world.ServerWorld;
 
 import java.util.List;
 import java.util.function.Consumer;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings;
@@ -39,7 +39,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings;
  */
 public final class SessionEditRunner {
 
-    private static final Logger LOGGER = Logger.getLogger(SessionEditRunner.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
 
     private SessionEditRunner() {}
 
@@ -118,7 +118,7 @@ public final class SessionEditRunner {
                         if (done == null) slot.release();
                         else done.whenComplete((r, e) -> slot.release());
                     } catch (Throwable t) {
-                        LOGGER.log(Level.SEVERE, "session edit failed", t);
+                        LOGGER.error("session edit failed", t);
                         slot.release();
                     }
                 };

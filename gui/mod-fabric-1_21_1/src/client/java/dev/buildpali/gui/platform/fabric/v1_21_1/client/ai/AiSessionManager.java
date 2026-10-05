@@ -15,6 +15,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public final class AiSessionManager {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-ai");
+
     private static final AiSessionManager INSTANCE = new AiSessionManager();
     private static final int MAX_HISTORY_TURNS = 20;
 
@@ -68,7 +70,9 @@ public final class AiSessionManager {
         for (Runnable r : changeListeners) {
             try {
                 r.run();
-            } catch (Exception ignored) {}
+            } catch (Exception failure) {
+                LOG.debug("An AI session listener failed", failure);
+            }
         }
     }
 

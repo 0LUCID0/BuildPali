@@ -24,8 +24,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 
 import java.util.*;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Geometric transformations and shape operations on clipboards and world selections
@@ -33,7 +33,7 @@ import java.util.logging.Logger;
  */
 public final class ClipboardTransformService {
 
-    private static final Logger LOGGER = Logger.getLogger(ClipboardTransformService.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-clipboard");
     public static final int MAX_SCALED_BLOCKS = 2_000_000;
 
     private ClipboardTransformService() {}
@@ -170,7 +170,7 @@ public final class ClipboardTransformService {
             BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), out);
             return n;
         } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "clipboard transform failed", e);
+            LOGGER.warn("clipboard transform failed", e);
             return ClipboardEngine.ERR_NO_SELECTION;
         }
     }

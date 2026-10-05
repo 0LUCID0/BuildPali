@@ -19,8 +19,8 @@ import dev.buildpali.api.materials.UnknownMappingPolicy;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Simple legacy id:meta -> canonical mapper template for older platforms (e.g., MC 1.7)
@@ -31,7 +31,7 @@ import java.util.logging.Logger;
  * from JSON or other authoritative sources.
  */
 public class LegacyIdMetaMapper implements MaterialMapper {
-    private static final Logger LOGGER = Logger.getLogger(LegacyIdMetaMapper.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-materials");
     private static final java.util.regex.Pattern NUMERIC_LEGACY_PATTERN = java.util.regex.Pattern.compile("^\\d+:\\d+$");
 
     private final Map<String, String> table = new HashMap<>();
@@ -69,7 +69,9 @@ public class LegacyIdMetaMapper implements MaterialMapper {
                 try {
                     Map<String,String> m = s.loadLegacyMappings();
                     if (m != null && !m.isEmpty()) { table.putAll(m); break; }
-                } catch (Throwable ignored) {}
+                } catch (Throwable failure) {
+                    LOGGER.warn("A legacy mapping source failed to load", failure);
+                }
             }
         } catch (Throwable ignored) {}
         // If still empty, fallback to classpath resource
@@ -146,7 +148,7 @@ public class LegacyIdMetaMapper implements MaterialMapper {
                 return "minecraft:air";
             case WARN_AND_FALLBACK:
             default:
-                LOGGER.log(Level.WARNING, "Unknown legacy material '{0}', falling back to {1}", new Object[]{legacy, fallback});
+                LOGGER.warn("Unknown legacy material '{}', falling back to {}", legacy, fallback);
                 try { UnmappedLegacyCollector.registerUnknown(norm); } catch (Throwable ignored) {}
                 return fallback;
         }

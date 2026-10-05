@@ -17,7 +17,7 @@ public class BuildPaliCoreInitializer {
             return;
         }
 
-        LOGGER.info("Initializing BuildPali Core for Fabric 1.21.1...");
+        LOGGER.debug("Initializing BuildPali Core for Fabric 1.21.1...");
 
         try {
             // Register Fabric implementations as service providers
@@ -26,7 +26,7 @@ public class BuildPaliCoreInitializer {
             initializePlayerMessenger();
 
             initialized = true;
-            LOGGER.info("BuildPali Core initialization complete!");
+            LOGGER.debug("BuildPali Core initialization complete!");
         } catch (Exception e) {
             LOGGER.error("Failed to initialize BuildPali Core", e);
             throw new RuntimeException("BuildPali Core initialization failed", e);

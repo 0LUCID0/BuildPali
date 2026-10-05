@@ -239,7 +239,7 @@ public class EnhancedFeaturePanelManager {
                             String.format("%.1f%%", similarity * 100));
                     }
                 } catch (Exception e) {
-                    LOGGER.error("Color filter error: {}", e.getMessage(), e);
+                    LOGGER.error("Color filter error", e);
                 }
 
                 return true;
@@ -269,7 +269,7 @@ public class EnhancedFeaturePanelManager {
             String collectionName = "Collection_" + System.currentTimeMillis();
             CustomCollectionManager
                 .createCollection(collectionName, "New Collection", "#808080");
-            LOGGER.info("Created collection: {}", collectionName);
+            LOGGER.debug("Created collection: {}", collectionName);
             return true;
         }
 
@@ -296,9 +296,9 @@ public class EnhancedFeaturePanelManager {
                 if (!handStack.isEmpty() && handStack.getItem() instanceof BlockItem) {
                     Block block = ((BlockItem)handStack.getItem()).getBlock();
                     gradientStartBlock = block;
-                    LOGGER.info("Set start block: {}", block.getName().getString());
+                    LOGGER.debug("Set start block: {}", block.getName().getString());
                 } else {
-                    LOGGER.info("Please hold a block item in main hand!");
+                    LOGGER.debug("Please hold a block item in main hand!");
                 }
             }
             return true;
@@ -315,9 +315,9 @@ public class EnhancedFeaturePanelManager {
                 if (!handStack.isEmpty() && handStack.getItem() instanceof BlockItem) {
                     Block block = ((BlockItem)handStack.getItem()).getBlock();
                     gradientEndBlock = block;
-                    LOGGER.info("Set end block: {}", block.getName().getString());
+                    LOGGER.debug("Set end block: {}", block.getName().getString());
                 } else {
-                    LOGGER.info("Please hold a block item in main hand!");
+                    LOGGER.debug("Please hold a block item in main hand!");
                 }
             }
             return true;
@@ -338,7 +338,7 @@ public class EnhancedFeaturePanelManager {
                 return true;
             }
 
-            LOGGER.info("Starting gradient generation... Start: {}, End: {}",
+            LOGGER.debug("Starting gradient generation... Start: {}, End: {}",
                     gradientStartBlock.getName().getString(), gradientEndBlock.getName().getString());
 
             try {
@@ -346,7 +346,7 @@ public class EnhancedFeaturePanelManager {
                     GradientBuilder.buildGradient(
                         gradientStartBlock, gradientEndBlock, 9, null);
 
-                LOGGER.info("Gradient generation complete! Block count: {}", result.blocks.size());
+                LOGGER.debug("Gradient generation complete! Block count: {}", result.blocks.size());
 
                 MinecraftClient client = MinecraftClient.getInstance();
                 if (client.player != null) {
@@ -357,10 +357,10 @@ public class EnhancedFeaturePanelManager {
                         client.player.getInventory().setStack(i, stack);
                         LOGGER.debug("  Slot {}: {}", i, block.getName().getString());
                     }
-                    LOGGER.info("Gradient blocks placed in hotbar!");
+                    LOGGER.debug("Gradient blocks placed in hotbar!");
                 }
             } catch (Exception e) {
-                LOGGER.error("Gradient generation failed: {}", e.getMessage(), e);
+                LOGGER.error("Gradient generation failed", e);
             }
 
             return true;
@@ -404,7 +404,7 @@ public class EnhancedFeaturePanelManager {
 
                 client.keyboard.setClipboard(base64);
 
-                LOGGER.info("Palette code copied to clipboard: {}... (Block count: {})",
+                LOGGER.debug("Palette code copied to clipboard: {}... (Block count: {})",
                         base64.substring(0, Math.min(50, base64.length())), blockIds.size());
             }
 

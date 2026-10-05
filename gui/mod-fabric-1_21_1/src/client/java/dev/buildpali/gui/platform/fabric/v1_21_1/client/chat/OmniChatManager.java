@@ -13,6 +13,8 @@ import java.util.regex.Pattern;
  */
 public final class OmniChatManager {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-gui");
+
     private static final OmniChatManager INSTANCE = new OmniChatManager();
 
     public enum Channel {
@@ -186,7 +188,9 @@ public final class OmniChatManager {
         for (Runnable r : listeners) {
             try {
                 r.run();
-            } catch (Exception ignored) {}
+            } catch (Exception failure) {
+                LOG.debug("A chat listener failed", failure);
+            }
         }
     }
 

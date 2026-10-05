@@ -11,6 +11,8 @@ import java.util.zip.GZIPOutputStream;
  */
 public class ClipboardDiskSwap {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-clipboard");
+
     private final Path swapDirectory;
 
     public ClipboardDiskSwap(Path swapDirectory) {
@@ -18,7 +20,7 @@ public class ClipboardDiskSwap {
         try {
             Files.createDirectories(swapDirectory);
         } catch (IOException e) {
-            e.printStackTrace();
+            LOG.error("Could not create the clipboard swap folder {}", swapDirectory, e);
         }
     }
 
@@ -46,7 +48,7 @@ public class ClipboardDiskSwap {
             data.blockCount = data.positions.length;
 
         } catch (IOException e) {
-            e.printStackTrace();
+            LOG.error("Could not write the clipboard of {} to disk", playerId, e);
         }
     }
 
@@ -74,13 +76,15 @@ public class ClipboardDiskSwap {
             }
 
         } catch (IOException e) {
-            e.printStackTrace();
+            LOG.error("Could not read the clipboard of {} from disk", playerId, e);
         }
     }
 
     public void deleteSwapFile(String playerId) {
         try {
             Files.deleteIfExists(getSwapFile(playerId));
-        } catch (IOException ignored) {}
+        } catch (IOException failure) {
+            LOG.debug("Could not delete the clipboard swap file of {}", playerId, failure);
+        }
     }
 }

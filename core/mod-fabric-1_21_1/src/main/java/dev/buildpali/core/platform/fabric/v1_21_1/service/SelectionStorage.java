@@ -35,7 +35,7 @@ public final class SelectionStorage {
             Map<String, PersistedSelection> parsed = GSON.fromJson(reader, MAP_TYPE);
             return parsed != null ? parsed : new HashMap<>();
         } catch (IOException ex) {
-            LOGGER.warn("Failed to load selection storage {}: {}", file, ex.getMessage());
+            LOGGER.warn("Failed to load selection storage {}", file, ex);
             return new HashMap<>();
         }
     }
@@ -65,7 +65,7 @@ public final class SelectionStorage {
                 try {
                     fos.getFD().sync();
                 } catch (IOException syncEx) {
-                    LOGGER.warn("Failed to fsync temp selection file {}: {}", tmp, syncEx.getMessage());
+                    LOGGER.warn("Failed to fsync temp selection file {}", tmp, syncEx);
                 }
             }
 
@@ -77,7 +77,7 @@ public final class SelectionStorage {
                     Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
                 }
             } catch (IOException copyEx) {
-                LOGGER.warn("Failed to create backup of selection file {}: {}", file, copyEx.getMessage());
+                LOGGER.warn("Failed to create backup of selection file {}", file, copyEx);
             }
 
             // Try atomic move first
@@ -90,14 +90,14 @@ public final class SelectionStorage {
                     Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
                     return true;
                 } catch (IOException moveErr) {
-                    LOGGER.error("Failed to move temp selection file {} -> {}: {}", tmp, file, moveErr.getMessage());
+                    LOGGER.error("Failed to move temp selection file {} -> {}", tmp, file, moveErr);
                     // Attempt to restore backup if available
                     if (backup != null && Files.exists(backup)) {
                         try {
                             Files.copy(backup, file, StandardCopyOption.REPLACE_EXISTING);
                             LOGGER.warn("Restored selection file from backup {}", backup);
                         } catch (IOException restoreEx) {
-                            LOGGER.error("Failed to restore selection file from backup {}: {}", backup, restoreEx.getMessage());
+                            LOGGER.error("Failed to restore selection file from backup {}", backup, restoreEx);
                         }
                     }
                     // Cleanup tmp if still exists
@@ -106,7 +106,7 @@ public final class SelectionStorage {
                 }
             }
         } catch (IOException ex) {
-            LOGGER.error("Failed to save selection storage {}: {}", file, ex.getMessage());
+            LOGGER.error("Failed to save selection storage {}", file, ex);
             return false;
         }
     }

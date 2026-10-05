@@ -8,15 +8,15 @@ import dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 /**
  * Handles schematic actions from the editor GUI (list, load, save, delete).
  */
 final class EditorSchemActionHandler {
-    private static final Logger LOGGER = Logger.getLogger(EditorSchemActionHandler.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-editor-actions");
 
     private EditorSchemActionHandler() {}
 
@@ -33,13 +33,13 @@ final class EditorSchemActionHandler {
                         entries.add(info.getName() + " " + (info.getFormattedSize() == null ? "" : info.getFormattedSize()));
                     }
                 } catch (Exception e) {
-                    LOGGER.log(Level.WARNING, "schem list failed", e);
+                    LOGGER.warn("schem list failed", e);
                 }
                 try {
                     net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
                         new SelectionCustomPayloads.SchemListPayload(entries));
                 } catch (Exception e) {
-                    LOGGER.log(Level.WARNING, "schem list send failed", e);
+                    LOGGER.warn("schem list send failed", e);
                 }
             }
             case "load" -> {
@@ -56,7 +56,7 @@ final class EditorSchemActionHandler {
                             name, 64, BlueprintThumbnail.render(clipboard, 64),
                             clipboard.getBlockCount() <= ShapeBiomeGhostHelper.MAX_GHOST_BLOCKS));
                 } catch (Exception e) {
-                    LOGGER.log(Level.WARNING, "schem load failed: " + name, e);
+                    LOGGER.warn("schem load failed: " + name, e);
                 }
             }
             case "save" -> {
@@ -67,7 +67,7 @@ final class EditorSchemActionHandler {
                     if (clipboard == null) return;
                     mgr.save(clipboard, name);
                 } catch (Exception e) {
-                    LOGGER.log(Level.WARNING, "schem save failed: " + name, e);
+                    LOGGER.warn("schem save failed: " + name, e);
                 }
             }
             case "save_selection" -> {
@@ -78,7 +78,7 @@ final class EditorSchemActionHandler {
                 try {
                     mgr.save(captured, name);
                 } catch (Exception e) {
-                    LOGGER.log(Level.WARNING, "schem save failed: " + name, e);
+                    LOGGER.warn("schem save failed: " + name, e);
                 }
             }
             case "delete" -> {
@@ -87,7 +87,7 @@ final class EditorSchemActionHandler {
                 try {
                     mgr.delete(name);
                 } catch (Exception e) {
-                    LOGGER.log(Level.WARNING, "schem delete failed: " + name, e);
+                    LOGGER.warn("schem delete failed: " + name, e);
                 }
             }
             default -> { /* ignore */ }

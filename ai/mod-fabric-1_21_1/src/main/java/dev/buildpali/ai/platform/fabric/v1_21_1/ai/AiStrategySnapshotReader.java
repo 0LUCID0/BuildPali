@@ -29,7 +29,7 @@ public final class AiStrategySnapshotReader {
         try {
             lines = Files.readAllLines(file, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            LOG.warn("Failed to read snapshot file: {}", e.getMessage());
+            LOG.warn("Failed to read snapshot file", e);
             return RecentTrend.empty();
         }
 

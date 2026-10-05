@@ -47,7 +47,7 @@ public class BuildPaliBridge implements BridgeConnection {
                 });
             }
         } catch (Exception e) {
-            LOG.warn("Core Bridge message handle error: {}", e.getMessage());
+            LOG.warn("Core Bridge message handle error", e);
         }
     }
 
@@ -102,7 +102,7 @@ public class BuildPaliBridge implements BridgeConnection {
                 break;
             }
         } catch (Exception e) {
-            LOG.warn("Sync error: {}", e.getMessage());
+            LOG.warn("Sync error", e);
         }
     }
 

@@ -23,8 +23,8 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.BiomeEdits;
@@ -37,7 +37,7 @@ import net.minecraft.text.Text;
  * Handles Minecraft-specific biome generation operations and clipboard ghost-block network syncing.
  */
 public final class ShapeBiomeGhostHelper {
-    private static final Logger LOGGER = Logger.getLogger(ShapeBiomeGhostHelper.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
     /** Blocks a preview carries at most (air included in the count). */
     public static final int MAX_GHOST_BLOCKS = 5000;
 
@@ -88,7 +88,7 @@ public final class ShapeBiomeGhostHelper {
             }
             VisualizerNetworkHandler.sendGhostBlockMap(player, ghostMap, clipboard);
         } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "sendClipboardGhostMap failed: " + e.getMessage());
+            LOGGER.warn("sendClipboardGhostMap failed", e);
         }
     }
 
@@ -137,7 +137,7 @@ public final class ShapeBiomeGhostHelper {
             }
             VisualizerNetworkHandler.sendGhostBlockMap(player, ghostMap);
         } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "sendClipboardGhostMapFromClipboard failed: " + e.getMessage());
+            LOGGER.warn("sendClipboardGhostMapFromClipboard failed", e);
         }
     }
 
@@ -253,7 +253,7 @@ public final class ShapeBiomeGhostHelper {
                 end.accept(null);
 
             } catch (Throwable e) {
-                LOGGER.log(Level.SEVERE, "handleGenerateBiome error: " + e.getMessage(), e);
+                LOGGER.error("handleGenerateBiome error", e);
                 end.accept(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
             }
         });

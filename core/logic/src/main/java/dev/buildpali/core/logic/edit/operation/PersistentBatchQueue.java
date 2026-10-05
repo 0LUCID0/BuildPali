@@ -15,7 +15,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Provides persistence for batch queue state across server restarts.
@@ -23,7 +24,7 @@ import java.util.logging.Logger;
  */
 public class PersistentBatchQueue extends BatchQueueImpl {
 
-    private static final Logger LOGGER = Logger.getLogger(PersistentBatchQueue.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-edit");
 
     private final Path persistencePath;
     private final boolean persistenceEnabled;
@@ -50,7 +51,7 @@ public class PersistentBatchQueue extends BatchQueueImpl {
             try {
                 persistBatch(batch);
             } catch (IOException e) {
-                LOGGER.warning("Failed to persist batch " + batch.getBatchId() + ": " + e.getMessage());
+                LOGGER.warn("Failed to persist batch " + batch.getBatchId(), e);
             }
         }
 
@@ -60,7 +61,7 @@ public class PersistentBatchQueue extends BatchQueueImpl {
                 try {
                     removePersisted(batch.getBatchId());
                 } catch (IOException e) {
-                    LOGGER.warning("Failed to remove persisted batch: " + e.getMessage());
+                    LOGGER.warn("Failed to remove persisted batch", e);
                 }
             }
         });
@@ -89,7 +90,7 @@ public class PersistentBatchQueue extends BatchQueueImpl {
 
         // Atomic rename
         Files.move(tempFile, indexFile, StandardCopyOption.REPLACE_EXISTING);
-        LOGGER.info("Saved " + pendingBatches.size() + " pending batches to disk");
+        LOGGER.debug("Saved " + pendingBatches.size() + " pending batches to disk");
     }
 
     /**
@@ -102,7 +103,7 @@ public class PersistentBatchQueue extends BatchQueueImpl {
 
         Path indexFile = persistencePath.resolve("queue-index.dat");
         if (!Files.exists(indexFile)) {
-            LOGGER.info("No persisted queue found");
+            LOGGER.debug("No persisted queue found");
             return;
         }
 
@@ -117,13 +118,13 @@ public class PersistentBatchQueue extends BatchQueueImpl {
                 SimpleBatchOperation restored = batch.toBatchOperation();
                 submit(restored);
 
-                LOGGER.info("Restored batch: " + batch.batchId);
+                LOGGER.trace("Restored batch: " + batch.batchId);
             }
 
             LOGGER.info("Restored " + count + " batches from disk");
 
         } catch (IOException | ClassNotFoundException e) {
-            LOGGER.severe("Failed to restore queue: " + e.getMessage());
+            LOGGER.error("Failed to restore queue", e);
         }
     }
 
@@ -143,7 +144,7 @@ public class PersistentBatchQueue extends BatchQueueImpl {
         }
 
         pendingBatches.clear();
-        LOGGER.info("Cleared all persisted batches");
+        LOGGER.debug("Cleared all persisted batches");
     }
 
     private void persistBatch(BatchOperation batch) throws IOException {
@@ -247,9 +248,9 @@ public class PersistentBatchQueue extends BatchQueueImpl {
 
         try {
             saveQueue();
-            LOGGER.info("Successfully saved queue state on shutdown");
+            LOGGER.debug("Successfully saved queue state on shutdown");
         } catch (IOException e) {
-            LOGGER.severe("Failed to save queue on shutdown: " + e.getMessage());
+            LOGGER.error("Failed to save queue on shutdown", e);
         }
     }
 

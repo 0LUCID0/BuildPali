@@ -233,7 +233,7 @@ public class MemoryProfiler {
         for (int i = 0; i < SAMPLE_SIZE; i++) {
             memoryHistory[i] = 0;
         }
-        LOGGER.info("Memory statistics reset");
+        LOGGER.debug("Memory statistics reset");
     }
 
     /**
@@ -241,7 +241,7 @@ public class MemoryProfiler {
      */
     public static void setEnabled(boolean enable) {
         enabled = enable;
-        LOGGER.info("Memory profiling {}", enable ? "enabled" : "disabled");
+        LOGGER.debug("Memory profiling {}", enable ? "enabled" : "disabled");
     }
 
     /**

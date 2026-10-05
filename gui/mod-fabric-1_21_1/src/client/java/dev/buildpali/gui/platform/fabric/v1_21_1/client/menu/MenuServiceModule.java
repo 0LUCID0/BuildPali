@@ -114,7 +114,7 @@ public class MenuServiceModule {
                     types[itemIndex], panelTitle,
                     RIGHT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, height, width);
             }
-            LOGGER.info("Opened creative tool panel: {}", types[itemIndex].name());
+            LOGGER.debug("Opened creative tool panel: {}", types[itemIndex].name());
         }
     }
 
@@ -156,7 +156,7 @@ public class MenuServiceModule {
                     ? Text.translatable("gui.section.theme.dark").getString()
                     : Text.translatable("gui.section.theme.light").getString();
                 RenderingModule.showToast(Text.translatable("gui.settings.theme_changed", newTheme).getString(), "success");
-                LOGGER.info("Theme changed to: {}", newTheme);
+                LOGGER.debug("Theme changed to: {}", newTheme);
                 break;
         }
     }

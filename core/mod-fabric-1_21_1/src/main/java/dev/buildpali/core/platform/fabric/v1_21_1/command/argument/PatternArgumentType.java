@@ -24,6 +24,8 @@ import java.util.concurrent.CompletableFuture;
  */
 public class PatternArgumentType implements ArgumentType<String> {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-command");
+
     private static final Collection<String> EXAMPLES = Arrays.asList(
         "stone",
         "minecraft:oak_log",
@@ -64,9 +66,7 @@ public class PatternArgumentType implements ArgumentType<String> {
             return PatternSuggestionProvider.suggestPattern((ServerCommandSource) null, builder);
         } catch (Throwable t) {
             // If anything goes wrong, log minimally and return empty suggestions so tab doesn't hang.
-            try {
-                System.err.println("PatternArgumentType.listSuggestions error: " + t.getMessage());
-            } catch (Throwable ignore) {}
+            LOG.debug("Pattern suggestions failed", t);
             return Suggestions.empty();
         }
     }

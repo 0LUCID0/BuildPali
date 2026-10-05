@@ -28,7 +28,7 @@ public final class InventorySlotClipboard {
         if (!slotStack.isEmpty()) {
             clipboard = slotStack.copy();
             player.getInventory().setStack(slotIndex, ItemStack.EMPTY);
-            LOGGER.info("Cut item: {} x{}", clipboard.getItem(), clipboard.getCount());
+            LOGGER.debug("Cut item: {} x{}", clipboard.getItem(), clipboard.getCount());
         }
     }
 
@@ -37,7 +37,7 @@ public final class InventorySlotClipboard {
         ItemStack slotStack = player.getInventory().getStack(slotIndex);
         if (!slotStack.isEmpty()) {
             clipboard = slotStack.copy();
-            LOGGER.info("Copied item: {} x{}", clipboard.getItem(), clipboard.getCount());
+            LOGGER.debug("Copied item: {} x{}", clipboard.getItem(), clipboard.getCount());
         }
     }
 
@@ -56,15 +56,15 @@ public final class InventorySlotClipboard {
             stack.setCount(toPlace);
             player.getInventory().setStack(slotIndex, stack);
             remainingItems -= toPlace;
-            LOGGER.info("Pasted item to slot {}: {} x{}", slotIndex, clipboard.getItem(), toPlace);
+            LOGGER.debug("Pasted item to slot {}: {} x{}", slotIndex, clipboard.getItem(), toPlace);
         } else if (ItemStack.areItemsAndComponentsEqual(targetStack, clipboard)) {
             int spaceLeft = targetStack.getMaxCount() - targetStack.getCount();
             int toAdd = Math.min(spaceLeft, remainingItems);
             targetStack.increment(toAdd);
             remainingItems -= toAdd;
-            LOGGER.info("Added {} items to slot {}", toAdd, slotIndex);
+            LOGGER.debug("Added {} items to slot {}", toAdd, slotIndex);
         } else {
-            LOGGER.info("Cannot paste: different item in slot {}", slotIndex);
+            LOGGER.debug("Cannot paste: different item in slot {}", slotIndex);
             return;
         }
 
@@ -80,14 +80,14 @@ public final class InventorySlotClipboard {
                 stack.setCount(toPlace);
                 player.getInventory().setStack(i, stack);
                 remainingItems -= toPlace;
-                LOGGER.info("Pasted overflow to slot {}: {} x{}", i, clipboard.getItem(), toPlace);
+                LOGGER.debug("Pasted overflow to slot {}: {} x{}", i, clipboard.getItem(), toPlace);
             } else if (ItemStack.areItemsAndComponentsEqual(slot, clipboard)) {
                 int spaceLeft = slot.getMaxCount() - slot.getCount();
                 if (spaceLeft > 0) {
                     int toAdd = Math.min(spaceLeft, remainingItems);
                     slot.increment(toAdd);
                     remainingItems -= toAdd;
-                    LOGGER.info("Added {} items to slot {}", toAdd, i);
+                    LOGGER.debug("Added {} items to slot {}", toAdd, i);
                 }
             }
         }
@@ -97,9 +97,9 @@ public final class InventorySlotClipboard {
             ItemStack dropped = clipboard.copy();
             dropped.setCount(remainingItems);
             player.dropItem(dropped, true);
-            LOGGER.info("Dropped {} items (no space): {} x{}", remainingItems, clipboard.getItem(), remainingItems);
+            LOGGER.debug("Dropped {} items (no space): {} x{}", remainingItems, clipboard.getItem(), remainingItems);
         } else {
-            LOGGER.info("Successfully pasted all {} items", clipboard.getCount());
+            LOGGER.debug("Successfully pasted all {} items", clipboard.getCount());
         }
     }
 
@@ -114,7 +114,7 @@ public final class InventorySlotClipboard {
             if (targetSlot.isEmpty()) {
                 ItemStack duplicated = slotStack.copy();
                 player.getInventory().setStack(i, duplicated);
-                LOGGER.info("Duplicated item to slot {}: {} x{}", i, duplicated.getItem(), duplicated.getCount());
+                LOGGER.debug("Duplicated item to slot {}: {} x{}", i, duplicated.getItem(), duplicated.getCount());
                 return;
             }
         }
@@ -124,7 +124,7 @@ public final class InventorySlotClipboard {
         if (player == null) return;
         ItemStack slotStack = player.getInventory().getStack(slotIndex);
         if (!slotStack.isEmpty()) {
-            LOGGER.info("Deleted item: {} x{}", slotStack.getItem(), slotStack.getCount());
+            LOGGER.debug("Deleted item: {} x{}", slotStack.getItem(), slotStack.getCount());
             player.getInventory().setStack(slotIndex, ItemStack.EMPTY);
         }
     }

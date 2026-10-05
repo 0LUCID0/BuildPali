@@ -14,6 +14,9 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * 히스토리 추적 기능을 제공하는 BatchQueue 확장 클래스.
  * 블록 변경 사항을 자동으로 기록하여 undo/redo 기능을 지원한다.
@@ -22,6 +25,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * 이를 통해 취소 시 해당 명령어의 모든 변경 사항을 되돌릴 수 있다.
  */
 public class HistoryAwareBatchQueue extends BatchQueueImpl {
+
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-history");
 
     private final HistoryService historyService;
     private final WorldAccess worldAccess;
@@ -47,20 +52,17 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
         }
 
         String sourceId = batch.getSourceId();
-        System.out.println("[HISTORY DEBUG] Batch submitted: batchId=" + batch.getBatchId() +
-                         ", sourceId=" + sourceId);
+        LOG.trace("Batch submitted: {} for {}", batch.getBatchId(), sourceId);
 
         SourceChangeTracker tracker = sourceTrackers.computeIfAbsent(
             sourceId, k -> new SourceChangeTracker(sourceId));
         tracker.registerBatch(batch.getBatchId());
-        System.out.println("[HISTORY DEBUG] Batch registered, total batches for " + sourceId + ": " + tracker.registeredBatches.size());
+        LOG.trace("Batch registered, {} for {}", tracker.registeredBatches.size(), sourceId);
 
         return super.submit(batch).thenApply(result -> {
-            System.out.println("[HISTORY DEBUG] Batch completed: batchId=" + batch.getBatchId() +
-                             ", cancelled=" + result.wasCancelled());
+            LOG.trace("Batch completed: {}, cancelled {}", batch.getBatchId(), result.wasCancelled());
             tracker.completeBatch(batch.getBatchId(), result.wasCancelled());
             if (tracker.isAllComplete()) {
-                System.out.println("[HISTORY DEBUG] All batches complete after batch completion, processing tracker");
                 processCompletedTracker(sourceId, tracker);
             }
             return result;
@@ -108,18 +110,12 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
      */
     public void markRegistrationComplete(String sourceId) {
         SourceChangeTracker tracker = sourceTrackers.get(sourceId);
-        System.out.println("[HISTORY DEBUG] markRegistrationComplete called for sourceId=" + sourceId +
-                         ", tracker=" + (tracker != null ? "found" : "NULL"));
+        LOG.trace("Registration complete for {} (tracker {})", sourceId, tracker != null ? "found" : "missing");
         if (tracker != null) {
             tracker.markRegistrationComplete();
-            System.out.println("[HISTORY DEBUG] Registration marked complete, isAllComplete=" + tracker.isAllComplete() +
-                             ", registeredBatches=" + tracker.registeredBatches.size() +
-                             ", completedBatches=" + tracker.completedBatches.size());
+            LOG.trace("{} of {} batches done for {}", tracker.completedBatches.size(), tracker.registeredBatches.size(), sourceId);
             if (tracker.isAllComplete()) {
-                System.out.println("[HISTORY DEBUG] All batches complete, processing tracker now");
                 processCompletedTracker(sourceId, tracker);
-            } else {
-                System.out.println("[HISTORY DEBUG] Not all batches complete yet, waiting...");
             }
         }
     }
@@ -159,7 +155,9 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
         if (changeSet.size() > 0) {
             try {
                 changeSet.revert(worldAccess);
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                LOG.error("Could not revert the cancelled edit {}", sourceId, e);
+            }
         }
     }
 
@@ -172,7 +170,9 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
         if (blocksChanged > 0) {
             try {
                 historyService.record(sourceId, changeSet);
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                LOG.error("Could not record the stopped edit {} ({} blocks) for undo", sourceId, blocksChanged, e);
+            }
         }
         return blocksChanged;
     }
@@ -182,23 +182,19 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
 
         try {
             ChangeSet changeSet = tracker.getChangeSet();
-            System.out.println("[HISTORY DEBUG] Processing completed tracker for sourceId=" + sourceId +
-                             ", blocks=" + changeSet.size() +
-                             ", cancelled=" + tracker.wasAnyCancelled());
+            LOG.trace("Edit {} done: {} blocks, cancelled {}", sourceId, changeSet.size(), tracker.wasAnyCancelled());
 
             if (tracker.wasAnyCancelled() && changeSet.size() > 0) {
-                System.out.println("[HISTORY DEBUG] Reverting cancelled changes for " + sourceId);
+                LOG.debug("Reverting the cancelled edit {}", sourceId);
                 changeSet.revert(worldAccess);
             } else if (changeSet.size() > 0) {
-                System.out.println("[HISTORY DEBUG] Recording " + changeSet.size() + " blocks to history for " + sourceId);
+                LOG.trace("Recording {} blocks to history for {}", changeSet.size(), sourceId);
                 historyService.record(sourceId, changeSet);
-                System.out.println("[HISTORY DEBUG] ✅ History recorded successfully for " + sourceId);
             } else {
-                System.out.println("[HISTORY DEBUG] ⚠️ No blocks to record for " + sourceId);
+                LOG.trace("No blocks to record for {}", sourceId);
             }
         } catch (Exception e) {
-            System.err.println("[HISTORY ERROR] Failed to process tracker for " + sourceId + ": " + e.getMessage());
-            e.printStackTrace();
+            LOG.error("Could not record or revert the edit {}", sourceId, e);
         }
     }
 

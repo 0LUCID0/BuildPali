@@ -14,6 +14,8 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 class BatchBlockWriter {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-edit");
+
     @FunctionalInterface
     interface BlockChangeCallback {
         void onBlockChange(String batchId, BlockPos3i pos, Block before, Block after);
@@ -55,7 +57,7 @@ class BatchBlockWriter {
                 successCount = ((BulkBlockWriter) worldAccess).writeBulk(positions, blockIds, paletteFor(blockIds, start, end),
                     start, end, changeSink);
             } catch (Exception e) {
-                System.err.println("ERROR: Bulk write failed: " + e.getMessage());
+                LOG.error("Bulk write of {} blocks failed", end - start, e);
             }
             failureCount = (end - start) - successCount;
             success.addAndGet(successCount);

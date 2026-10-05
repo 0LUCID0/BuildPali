@@ -31,7 +31,7 @@ public final class ArgumentTypeRegistration {
                 PatternArgumentType.class,
                 ConstantArgumentSerializer.of(PatternArgumentType::pattern)
             );
-            LOGGER.info("Registered PatternArgumentType");
+            LOGGER.debug("Registered PatternArgumentType");
 
             // Register BlockIdArgumentType
             ArgumentTypeRegistry.registerArgumentType(
@@ -39,10 +39,10 @@ public final class ArgumentTypeRegistration {
                 BlockIdArgumentType.class,
                 ConstantArgumentSerializer.of(BlockIdArgumentType::blockId)
             );
-            LOGGER.info("Registered BlockIdArgumentType");
+            LOGGER.debug("Registered BlockIdArgumentType");
 
         } catch (Exception e) {
-            LOGGER.error("Failed to register custom argument types: {}", e.getMessage());
+            LOGGER.error("Failed to register custom argument types", e);
         }
     }
 }

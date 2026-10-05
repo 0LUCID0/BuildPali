@@ -108,7 +108,7 @@ public final class ItemComponentBindingHelper {
         rarityField.options.add("EPIC");
         fields.add(rarityField);
 
-        LOGGER.info("Loaded {} component fields from item", fields.size());
+        LOGGER.debug("Loaded {} component fields from item", fields.size());
     }
 
     public static void applyToItem(ItemStack itemStack, List<ComponentField> fields) {
@@ -120,11 +120,11 @@ public final class ItemComponentBindingHelper {
             try {
                 applyFieldToItem(itemStack, field);
             } catch (Exception e) {
-                LOGGER.error("Failed to apply field {}: {}", field.name, e.getMessage());
+                LOGGER.error("Failed to apply field {}", field.name, e);
             }
         }
 
-        LOGGER.info("Applied {} component changes to item", fields.size());
+        LOGGER.debug("Applied {} component changes to item", fields.size());
     }
 
     @SuppressWarnings("unchecked")

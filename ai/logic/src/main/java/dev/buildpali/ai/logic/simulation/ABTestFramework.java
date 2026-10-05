@@ -14,6 +14,8 @@ import java.util.stream.Collectors;
  */
 public class ABTestFramework {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-ai");
+
     /**
      * 테스트 변수(Variant) - 테스트할 전략 하나
      */
@@ -270,18 +272,17 @@ public class ABTestFramework {
      * A/B 테스트 실행
      */
     public ABTestResult runTest(ABTestConfig config, Variant variantA, Variant variantB) {
-        System.out.println(String.format("🧪 A/B test starting: %s", config.testName));
-        System.out.println(String.format("  Variant A: %s", variantA.name));
-        System.out.println(String.format("  Variant B: %s", variantB.name));
-        System.out.println(String.format("  Sample size: %d", config.sampleSize));
-        System.out.println();
+        LOG.info("{}", String.format("🧪 A/B test starting: %s", config.testName));
+        LOG.info("{}", String.format("  Variant A: %s", variantA.name));
+        LOG.info("{}", String.format("  Variant B: %s", variantB.name));
+        LOG.info("{}", String.format("  Sample size: %d", config.sampleSize));
 
         VariantResult resultA = executeVariant(variantA, config);
         VariantResult resultB = executeVariant(variantB, config);
 
         ABTestResult result = new ABTestResult(config.testId, config.testName, resultA, resultB);
 
-        System.out.println(result.generateReport());
+        LOG.info("{}", result.generateReport());
 
         return result;
     }
@@ -321,15 +322,13 @@ public class ABTestFramework {
             try {
                 TestRunResult runResult = future.get(30, TimeUnit.SECONDS);
                 result.addRun(runResult);
-                System.out.print("."); // 진행 상황 표시
             } catch (TimeoutException e) {
-                System.out.println("⚠️  Timeout: " + e.getMessage());
+                LOG.warn("Timeout", e);
             } catch (Exception e) {
-                System.out.println("❌ Error: " + e.getMessage());
+                LOG.warn("A sample failed", e);
             }
         }
 
-        System.out.println();
         return result;
     }
 

@@ -12,13 +12,14 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * AI 감사 리포트 요청(BUILDPALI_AUDIT_REQ)을 구독하고 처리하는 플랫폼 독립적인 브리지 핸들러.
  */
 public final class AiAuditBridgeHandler {
-    private static final Logger LOG = Logger.getLogger(AiAuditBridgeHandler.class.getName());
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-ai");
     private static final Gson gson = new Gson();
 
     public static void register() {
@@ -122,7 +123,7 @@ public final class AiAuditBridgeHandler {
                 conn.sendMessage(gson.toJson(response));
             }
         } catch (Exception e) {
-            LOG.warning("Failed to process and send dynamic build audit report: " + e.getMessage());
+            LOG.warn("Failed to process and send dynamic build audit report", e);
         }
     }
 }

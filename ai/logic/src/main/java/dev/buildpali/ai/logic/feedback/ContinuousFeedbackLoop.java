@@ -12,6 +12,8 @@ import java.util.List;
  */
 public class ContinuousFeedbackLoop {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-ai");
+
     /**
      * 개선 사이클 결과
      */
@@ -124,21 +126,21 @@ public class ContinuousFeedbackLoop {
      */
     public ImprovementCycleResult runImprovementCycle() {
         LocalDateTime cycleStart = LocalDateTime.now();
-        System.out.println(String.format(
+        LOG.info("{}", String.format(
             "🔄 Improvement cycle starting: %s\n", cycleStart
         ));
 
         // 1. 피드백 수집
         List<UserFeedback> feedbacks = collector.getAllFeedback();
-        System.out.println(String.format("📝 Feedback collected: %d\n", feedbacks.size()));
+        LOG.info("{}", String.format("📝 Feedback collected: %d\n", feedbacks.size()));
 
         // 2. 피드백 분석
         FeedbackAnalyzer.FeedbackInsights insights = analyzer.analyze(feedbacks);
-        System.out.println("🔍 Feedback analysis complete");
+        LOG.info("🔍 Feedback analysis complete");
 
         // 3. 학습
         FeedbackLearner.LearningResult learningResult = learner.learnFromFeedback(feedbacks);
-        System.out.println("🧠 Learning complete: " + learningResult.improvements.size() + " improvement(s)");
+        LOG.info("{}", "🧠 Learning complete: " + learningResult.improvements.size() + " improvement(s)");
 
         // 4. 개선 요약 생성
         ImprovementSummary summary = generateImprovementSummary(insights, learningResult);
@@ -157,7 +159,7 @@ public class ContinuousFeedbackLoop {
 
         cycleHistory.add(result);
 
-        System.out.println(String.format(
+        LOG.info("{}", String.format(
             "✅ Improvement cycle complete: %ds\n",
             ChronoUnit.SECONDS.between(cycleStart, cycleEnd)
         ));

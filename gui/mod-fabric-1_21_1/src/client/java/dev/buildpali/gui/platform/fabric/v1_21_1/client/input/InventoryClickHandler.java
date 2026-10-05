@@ -39,7 +39,7 @@ public class InventoryClickHandler {
 
     public static void setFocusedSlot(int slot) {
         focusedSlot = slot;
-        LOGGER.info("Focused slot: {}", slot);
+        LOGGER.debug("Focused slot: {}", slot);
     }
 
     public static void clearFocus() {
@@ -108,7 +108,7 @@ public class InventoryClickHandler {
         if (slotIndex == 41) {
             if (!dragState.isEmpty()) {
                 ItemStack itemToDelete = dragState.getStack();
-                LOGGER.info("Deleted dragged item: {} x{}", itemToDelete.getItem(), itemToDelete.getCount());
+                LOGGER.debug("Deleted dragged item: {} x{}", itemToDelete.getItem(), itemToDelete.getCount());
                 dragState.clear();
             }
             return;
@@ -131,7 +131,7 @@ public class InventoryClickHandler {
                 int count = slotStack.getCount();
                 int halfCount = (count + 1) / 2;
                 dragState.set(slotStack.split(halfCount));
-                LOGGER.info("Picked up half stack: {} x{}", dragState.getStack().getItem(), dragState.getStack().getCount());
+                LOGGER.debug("Picked up half stack: {} x{}", dragState.getStack().getItem(), dragState.getStack().getCount());
             }
         } else {
             // 드래그 중이면 하나씩 놓기
@@ -144,7 +144,7 @@ public class InventoryClickHandler {
                 }
                 if (draggedStack.isEmpty()) {
                     dragState.clear();
-                    LOGGER.info("Finished placing items one by one");
+                    LOGGER.debug("Finished placing items one by one");
                 }
             }
         }
@@ -157,7 +157,7 @@ public class InventoryClickHandler {
             if (!slotStack.isEmpty()) {
                 dragState.set(slotStack.copy());
                 player.getInventory().setStack(slotIndex, ItemStack.EMPTY);
-                LOGGER.info("Picked up item: {} x{}", dragState.getStack().getItem(), dragState.getStack().getCount());
+                LOGGER.debug("Picked up item: {} x{}", dragState.getStack().getItem(), dragState.getStack().getCount());
             }
         } else {
             // 드래그 중이면 슬롯에 놓기
@@ -165,7 +165,7 @@ public class InventoryClickHandler {
                 // 빈 슬롯에 놓기
                 player.getInventory().setStack(slotIndex, draggedStack.copy());
                 dragState.clear();
-                LOGGER.info("Placed item in empty slot");
+                LOGGER.debug("Placed item in empty slot");
             } else if (ItemStack.areItemsAndComponentsEqual(slotStack, draggedStack)) {
                 // 같은 아이템이면 스택 합치기
                 int spaceLeft = slotStack.getMaxCount() - slotStack.getCount();
@@ -175,13 +175,13 @@ public class InventoryClickHandler {
                 if (draggedStack.isEmpty()) {
                     dragState.clear();
                 }
-                LOGGER.info("Combined stacks, {} remaining", draggedStack.getCount());
+                LOGGER.debug("Combined stacks, {} remaining", draggedStack.getCount());
             } else {
                 // 다른 아이템이면 교환
                 ItemStack temp = slotStack.copy();
                 player.getInventory().setStack(slotIndex, draggedStack.copy());
                 dragState.set(temp);
-                LOGGER.info("Swapped items");
+                LOGGER.debug("Swapped items");
             }
         }
     }

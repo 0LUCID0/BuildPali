@@ -1,5 +1,4 @@
 package dev.buildpali.terrain.logic;
-import java.util.logging.Level;
 
 
 import dev.buildpali.api.spi.BrushRegistry;
@@ -14,7 +13,8 @@ import dev.buildpali.terrain.logic.brush.TerrainBrushAdapter;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * BuildPali Terrain 확장 모듈.
@@ -34,7 +34,7 @@ import java.util.logging.Logger;
  */
 public class BuildPaliTerrainExtension implements BuildPaliExtension {
 
-    private static final Logger LOGGER = Logger.getLogger(BuildPaliTerrainExtension.class.getSimpleName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-terrain");
 
     private static final String MODULE_ID = "terrain";
     private static final String DISPLAY_NAME = "BuildPali Terrain";
@@ -83,12 +83,12 @@ public class BuildPaliTerrainExtension implements BuildPaliExtension {
                     TerrainBrushAdapter adapter = new TerrainBrushAdapter(brush);
                     registry.register(adapter.getId(), adapter);
                 }
-                LOGGER.log(Level.INFO, "Registered " + terrainBrushes.length
+                LOGGER.debug("Registered " + terrainBrushes.length
                     + " brushes to Core BrushRegistry");
             }
         }
 
-        LOGGER.log(Level.INFO, "Extension enabled with " + brushes.size() + " brushes!");
+        LOGGER.debug("Extension enabled with " + brushes.size() + " brushes!");
     }
 
     @Override
@@ -105,7 +105,7 @@ public class BuildPaliTerrainExtension implements BuildPaliExtension {
 
         brushes.clear();
         this.coreServices = null;
-        LOGGER.log(Level.INFO, "Extension disabled!");
+        LOGGER.debug("Extension disabled!");
     }
 
     /**

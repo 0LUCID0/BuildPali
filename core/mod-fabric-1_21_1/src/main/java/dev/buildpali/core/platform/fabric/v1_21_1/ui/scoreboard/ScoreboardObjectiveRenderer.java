@@ -19,6 +19,8 @@ import java.util.concurrent.locks.ReentrantLock;
  * Handles rendering and clearing Minecraft scoreboard objectives for build progress.
  */
 public final class ScoreboardObjectiveRenderer {
+
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-progress");
     public static final String OBJECTIVE_NAME = "bp_progress";
     public static final String DISPLAY_NAME = "§e§lBuildPali";
     public static final int MAX_DISPLAY_JOBS = 3;
@@ -178,7 +180,7 @@ public final class ScoreboardObjectiveRenderer {
             playerJobExtras.remove(playerId);
 
         } catch (Exception e) {
-            System.err.println("[ScoreboardProgressDisplay] Error clearing progress: " + e.getMessage());
+            LOG.warn("Could not clear the progress display", e);
         } finally {
             lock.unlock();
         }

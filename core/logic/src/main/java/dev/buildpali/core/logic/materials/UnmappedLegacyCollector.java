@@ -8,15 +8,15 @@ import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Collects unknown legacy mapping keys seen at runtime so server operators can
  * review and add missing mappings incrementally.
  */
 public final class UnmappedLegacyCollector {
-    private static final Logger LOGGER = Logger.getLogger(UnmappedLegacyCollector.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-materials");
     private static final Set<String> unknown = ConcurrentHashMap.newKeySet();
 
     private UnmappedLegacyCollector() {}
@@ -29,7 +29,7 @@ public final class UnmappedLegacyCollector {
         String k = legacyKey.trim();
         if (k.isEmpty()) return false;
         boolean added = unknown.add(k);
-        if (added) LOGGER.log(Level.WARNING, "Unmapped legacy key observed: {0}", k);
+        if (added) LOGGER.warn("Unmapped legacy key observed: {}", k);
         return added;
     }
 
@@ -51,7 +51,7 @@ public final class UnmappedLegacyCollector {
         if (s.isEmpty()) return 0;
         Files.createDirectories(file.getParent());
         Files.write(file, s, StandardCharsets.UTF_8);
-        LOGGER.log(Level.INFO, "Wrote {0} unmapped legacy keys to {1}", new Object[]{s.size(), file});
+        LOGGER.info("Wrote {} unmapped legacy keys to {}", s.size(), file);
         return s.size();
     }
 

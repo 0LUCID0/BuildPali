@@ -11,6 +11,8 @@ import java.util.concurrent.Executor;
  */
 public class CommandHandlerExecutor {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-command");
+
     private final CommandRegistryImpl registry;
     private final Executor asyncExecutor;
 
@@ -73,8 +75,7 @@ public class CommandHandlerExecutor {
     }
 
     private void logAsyncFailure(String commandName, Throwable ex) {
-        System.err.println("Error executing command asynchronously: " + commandName + " - " + ex.getMessage());
-        ex.printStackTrace(System.err);
+        LOG.error("Command {} failed", commandName, ex);
     }
 
     private static CompletableFuture<Void> failedFuture(Throwable ex) {

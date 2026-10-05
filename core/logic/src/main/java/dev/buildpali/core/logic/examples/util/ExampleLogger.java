@@ -6,6 +6,8 @@ package dev.buildpali.core.logic.examples.util;
  */
 public final class ExampleLogger {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-examples");
+
     private static final boolean ENABLED = Boolean.parseBoolean(
         System.getProperty("buildpali.examples", "true")
     );
@@ -14,13 +16,13 @@ public final class ExampleLogger {
 
     public static void info(String message) {
         if (ENABLED) {
-            System.out.println(message);
+            LOG.info(message);
         }
     }
 
     public static void error(String message) {
         if (ENABLED) {
-            System.err.println(message);
+            LOG.error(message);
         }
     }
 }

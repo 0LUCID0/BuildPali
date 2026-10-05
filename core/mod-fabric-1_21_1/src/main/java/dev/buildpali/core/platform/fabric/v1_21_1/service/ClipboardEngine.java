@@ -15,8 +15,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
 import dev.buildpali.api.clipboard.ClipboardBounds;
 import dev.buildpali.api.clipboard.ClipboardMetadata;
@@ -50,7 +50,7 @@ import net.minecraft.nbt.NbtCompound;
  */
 public final class ClipboardEngine {
 
-    private static final Logger LOGGER = Logger.getLogger(ClipboardEngine.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-clipboard");
     private static final int DEFAULT_MAX_VOLUME = 200_000;
 
     private ClipboardEngine() {}
@@ -374,7 +374,7 @@ public final class ClipboardEngine {
             var cfg = BuildPaliCoreFabricMod.getConfig();
             if (cfg != null) return cfg.getMaxSelectionVolume();
         } catch (Exception e) {
-            LOGGER.log(Level.FINE, "config unavailable, using default clipboard cap");
+            LOGGER.debug("config unavailable, using default clipboard cap");
         }
         return DEFAULT_MAX_VOLUME;
     }
