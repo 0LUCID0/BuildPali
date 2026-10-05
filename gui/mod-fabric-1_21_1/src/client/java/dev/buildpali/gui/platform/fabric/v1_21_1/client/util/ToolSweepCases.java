@@ -115,6 +115,10 @@ final class ToolSweepCases {
             lineChat = "";
             lastButtonY = Integer.MIN_VALUE;
             stillLooks = 0;
+            // the dock scrolled the tools out of sight (an earlier case scrolled it to its end): back into view
+            var g = findById(io.wispforest.owo.ui.core.Component.class, "tools.group." + group);
+            if (g != null && (g.y() < 20 || g.y() > MC.getWindow().getScaledHeight() - 40))
+                UtilCases.scrollPointIntoView(g, new int[]{0, g.height() / 2});
         });
         // the dock in place first (a run's first case: the editor just opened, the dock still being laid out)
         stepUntil(3, 60, () -> {
@@ -156,7 +160,8 @@ final class ToolSweepCases {
             if (!LeftToolGlobalActionsView.isOn(toolId)) seen.append(" ").append(toolId).append(" not on").append(SelectionCases.gateDiag())
                 .append(String.format(java.util.Locale.ROOT, " (screen %s, button %s)",
                     MC.currentScreen == null ? "none" : MC.currentScreen.getClass().getSimpleName(),
-                    findById(io.wispforest.owo.ui.core.Component.class, toolId) == null ? "gone" : "there"));
+                    findById(io.wispforest.owo.ui.core.Component.class, toolId) == null ? "gone" : "there"))
+                    .append(rowDiag(toolId));
         });
     }
 
@@ -352,7 +357,7 @@ final class ToolSweepCases {
     // ── the cases ──
 
     static Map<String, String> beforeA, beforeB, afterA, afterB;
-    static String lineChat = "", clickedAt = "", cutId;
+    static String lineChat = "", clickedAt = "", cutId, cutId2;
     static boolean boxHeld;
     static int lassoFirst;
 
@@ -389,6 +394,17 @@ final class ToolSweepCases {
     static int groupTry;
     static io.wispforest.owo.ui.core.Component textButton;
     static int lastButtonY, stillLooks;
+
+    static String rowDiag(String id) {
+        var c = findById(io.wispforest.owo.ui.core.Component.class, id);
+        if (c == null || c.parent() == null || c.parent().parent() == null) return " no row";
+        var row = c.parent().parent();
+        var g = findById(io.wispforest.owo.ui.core.Component.class, "tools.group.select");
+        return " [btn " + c.x() + "," + c.y() + " " + c.width() + " row " + row.x() + "," + row.y() + " " + row.width() + "x" + row.height()
+            + " child " + c.parent().x() + " group " + (g == null ? "none" : g.x() + "," + g.y())
+            + " mouse " + String.format(java.util.Locale.ROOT, "%.0f,%.0f", MC.mouse.getX() * MC.getWindow().getScaledWidth() / MC.getWindow().getWidth(),
+                MC.mouse.getY() * MC.getWindow().getScaledHeight() / MC.getWindow().getHeight()) + "]";
+    }
     static final Map<String, String> notes = new TreeMap<>();
 
     /** The brushes drawn at random: checked for their kind, not cell by cell. */
@@ -661,12 +677,30 @@ final class ToolSweepCases {
                 step(2, () -> button(0, true));
                 step(4, () -> button(0, false));
                 step(4, () -> seen.append(" on ").append(cutId != null && LeftToolGlobalActionsView.isOn(cutId)));
+                // just after the arrow, the row still sliding: a button cut by its edge where it was drawn takes no press
+                clickId("tools.page.next");
+                step(1, () -> {
+                    cutId2 = null;
+                    for (String id : LeftToolGlobalActionsView.toolIds()) {
+                        var c = findById(io.wispforest.owo.ui.core.Component.class, id);
+                        if (c == null || c.parent() == null || c.parent().parent() == null) continue;
+                        var row = c.parent().parent();
+                        int right = row.x() + row.width();
+                        if (c.x() < right - 2 && c.x() + c.width() > right + 1) {
+                            cutId2 = id;
+                            cursorAtGui((c.x() + right) / 2.0, c.y() + c.height() / 2.0);
+                        }
+                    }
+                });
+                step(1, () -> button(0, true));
+                step(2, () -> button(0, false));
+                step(3, () -> seen.append(" sliding cut ").append(cutId2).append(" on ").append(cutId2 != null && LeftToolGlobalActionsView.isOn(cutId2)));
             },
             () -> { }, MouseCases::run,
             () -> {
                 String s = seen.toString();
                 boolean groups = s.contains(" pressed shape") && s.contains(" then select");
-                boolean dead = cutId != null && s.contains(" on false");
+                boolean dead = cutId != null && s.contains(" on false") && !s.matches(".*sliding cut \\S+ on true.*");
                 EditorState.get().deactivateActiveTool();
                 return (groups && dead ? "PASS the shape, then the select group showed pressed; " + cutId + ", cut by the row's edge, did nothing pressed"
                     : "FAIL groups " + groups + " cut button dead " + dead + s);

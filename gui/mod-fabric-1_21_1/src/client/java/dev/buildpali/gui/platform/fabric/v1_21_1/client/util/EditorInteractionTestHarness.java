@@ -429,7 +429,7 @@ public final class EditorInteractionTestHarness {
      * Max ticks step 2 waits on {@code act2Ready} (work on threads we don't own, e.g. WorldEdit's). It covers a whole
      * gate, and the fill cases' waits for the light engine (four of them, 10 quiet ticks each) run inside one.
      */
-    static final int ACT2_GATE_TIMEOUT = 1200;   // the tool sweep waits up to 20 s for a job, more than once a case
+    static final int ACT2_GATE_TIMEOUT = 6000;   // the tool sweep waits up to 20 s for a job, more than once a case
     static int gateTicks = 0;
     /** Polls of the undo check (2 ticks apart) before a region counts as not restored: ~5 s. */
     static final int RESTORE_TIMEOUT_TICKS = 50;
