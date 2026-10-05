@@ -8,7 +8,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Move selection command.
- * Usage: move <count> [direction] [-s]
+ * Usage: move <count> [direction] [-s] [-a]  (-s: the selection follows; -a: the selection's air stays behind, as
+ * WorldEdit's //move -a)
  */
 public class MoveSelectionCommand implements SelectionCommand {
 
@@ -19,7 +20,7 @@ public class MoveSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^move\\s+(\\d+)(?:\\s+(\\w+))?(?:\\s+(-s))?$";
+        return "^move\\s+(\\d+)(?:\\s+(\\w+))?((?:\\s+-[sa])*)$";
     }
 
     @Override
@@ -31,7 +32,9 @@ public class MoveSelectionCommand implements SelectionCommand {
 
         int count = Integer.parseInt(context.getGroup(1));
         String direction = context.getGroup(2) != null ? context.getGroup(2) : "me";
-        boolean moveSelection = context.getGroup(3) != null;
+        String flags = context.getGroup(3) == null ? "" : context.getGroup(3);
+        boolean moveSelection = flags.contains("-s");
+        boolean skipAir = flags.contains("-a");
 
         int[] dv = directionVector(direction);
         if (dv == null) {
@@ -56,31 +59,30 @@ public class MoveSelectionCommand implements SelectionCommand {
             }
         }
 
+        // 2. Each cell once, decided here: the source cells air, then the moved blocks over them. Written as a clear
+        // and then a place, a short move (up one, over its own cells) could come out as air where the two overlapped -
+        // the session flushes by section, not in order. With -a the selection's air does not move (it would clear what
+        // stands at the destination).
         Block air = context.getBlockProvider().getBlock("minecraft:air");
-        // 2. Clear source
-        for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
-            for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
-                for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
-                    if (air != null) {
-                        context.getSession().setBlock(BlockPos3i.of(x, y, z), air);
-                    }
-                }
-            }
+        java.util.Map<BlockPos3i, Block> finalState = new java.util.LinkedHashMap<BlockPos3i, Block>();
+        if (air != null) {
+            for (int x = bounds.minX(); x <= bounds.maxX(); x++)
+                for (int y = bounds.minY(); y <= bounds.maxY(); y++)
+                    for (int z = bounds.minZ(); z <= bounds.maxZ(); z++)
+                        finalState.put(BlockPos3i.of(x, y, z), air);
         }
-
-        // 3. Place at destination
         int placed = 0;
         for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
             for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
                 for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
                     Block b = snap[x - bounds.minX()][y - bounds.minY()][z - bounds.minZ()];
-                    if (b != null) {
-                        context.getSession().setBlock(BlockPos3i.of(x + dx, y + dy, z + dz), b);
-                        placed++;
-                    }
+                    if (b == null || (skipAir && (b.getId() == null || Block.isAirId(b.getId())))) continue;
+                    finalState.put(BlockPos3i.of(x + dx, y + dy, z + dz), b);
+                    placed++;
                 }
             }
         }
+        for (java.util.Map.Entry<BlockPos3i, Block> e : finalState.entrySet()) context.getSession().setBlock(e.getKey(), e.getValue());
 
         final int movedCount = placed;
         final int[] np1 = moveSelection ? new int[]{context.getSelectionPos1().getX() + dx, context.getSelectionPos1().getY() + dy, context.getSelectionPos1().getZ() + dz} : null;
@@ -108,6 +110,6 @@ public class MoveSelectionCommand implements SelectionCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: move <count> [direction] [-s]\nExample: move 5 up -s";
+        return "Usage: move <count> [direction] [-s] [-a]\nExample: move 5 up -s";
     }
 }

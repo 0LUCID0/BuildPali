@@ -110,10 +110,13 @@ public final class SelectionBoxRenderer {
             if (f.rulerA != null && "ruler".equals(f.activeTool)) {
                 VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                 SelectionHandleRenderer.renderBox(matrices, lines, f.rulerA, f.rulerA, 0.3f, 1f, 1f, 1f);
-                if (f.rulerB != null) {
-                    SelectionHandleRenderer.renderBox(matrices, lines, f.rulerB, f.rulerB, 0.3f, 1f, 1f, 1f);
+                // to the second click, or until there is one, to the block under the cursor (its length on the label)
+                BlockPos rb = RulerLabelRenderer.otherEnd(f);
+                if (rb != null) {
+                    float a = f.rulerB != null ? 1f : 0.6f;
+                    SelectionHandleRenderer.renderBox(matrices, lines, rb, rb, 0.3f, 1f, 1f, a);
                     SelectionHandleRenderer.segment(matrices, lines, f.rulerA.getX() + 0.5, f.rulerA.getY() + 0.5, f.rulerA.getZ() + 0.5,
-                        f.rulerB.getX() + 0.5, f.rulerB.getY() + 0.5, f.rulerB.getZ() + 0.5, 0.3f, 1f, 1f, 1f);
+                        rb.getX() + 0.5, rb.getY() + 0.5, rb.getZ() + 0.5, 0.3f, 1f, 1f, a);
                 }
             }
 
@@ -231,8 +234,9 @@ public final class SelectionBoxRenderer {
                         PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_BBOX);
             }
 
-            // 16. Box select drag preview
-            if ("box_select".equals(f.activeTool) && f.selectionPos1 != null) {
+            // 16. Box select drag preview: while the corner is held (it went on following the cursor after the drag, a
+            //     second box beside the one selected)
+            if ("box_select".equals(f.activeTool) && f.boxDragging && f.selectionPos1 != null) {
                 BlockHitResult h = ViewportRaycastManager.getCurrentHit();
                 if (h != null && h.getType() != HitResult.Type.MISS) {
                     VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);

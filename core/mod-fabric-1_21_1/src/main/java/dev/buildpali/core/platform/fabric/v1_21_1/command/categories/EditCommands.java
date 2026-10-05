@@ -182,17 +182,23 @@ public final class EditCommands {
         edit.then(CommandManager.literal("move")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "move"))
             .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
-                .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", false))
+                .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", false, false))
                 .then(CommandManager.argument("direction", StringArgumentType.word())
                     .suggests((ctx, builder) -> {
                         for (String dir : DIRECTIONS) builder.suggest(dir);
                         return builder.buildFuture();
                     })
                     .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"),
-                        StringArgumentType.getString(ctx, "direction"), false))
+                        StringArgumentType.getString(ctx, "direction"), false, false))
                     .then(CommandManager.literal("-s")
                         .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"),
-                            StringArgumentType.getString(ctx, "direction"), true))))));
+                            StringArgumentType.getString(ctx, "direction"), true, false))
+                        .then(CommandManager.literal("-a")   // the selection's air stays behind
+                            .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"),
+                                StringArgumentType.getString(ctx, "direction"), true, true))))
+                    .then(CommandManager.literal("-a")
+                        .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"),
+                            StringArgumentType.getString(ctx, "direction"), false, true))))));
 
         // /bp edit stack <count> [direction] [-s]
         edit.then(CommandManager.literal("stack")

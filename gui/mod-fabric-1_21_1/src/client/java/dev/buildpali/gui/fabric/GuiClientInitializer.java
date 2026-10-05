@@ -34,6 +34,7 @@ public class GuiClientInitializer implements ClientModInitializer {
             mc -> AnimatedRebuild.tick());
         // notes pinned to blocks (the World panel's Annotations)
         AnnotationRenderer.register();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.RulerLabelRenderer.register();
         GhostBlockRenderer.register();
         // 브러시 반경 원형 HUD
         BrushCircleRenderer.register();

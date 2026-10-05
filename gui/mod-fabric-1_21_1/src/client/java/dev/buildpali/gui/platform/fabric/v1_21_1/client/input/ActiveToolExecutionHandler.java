@@ -36,7 +36,8 @@ public final class ActiveToolExecutionHandler {
             case "magic_select": {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
-                GuiEditorPackets.magicSelect(bhr.getBlockPos());
+                GuiEditorPackets.magicSelect(bhr.getBlockPos(), state.magicAnyBlock, state.magicEdges,
+                    Math.clamp(state.magicLimitK, 1, 500) * 1000, state.selToolMode);
                 return true;
             }
 
@@ -44,8 +45,9 @@ public final class ActiveToolExecutionHandler {
                 // a new stroke starts a new painted selection; the drag adds to it
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
-                GuiEditorPackets.selPaint(bhr.getBlockPos(), state.freehandRadius, true);
+                GuiEditorPackets.selPaint(bhr.getBlockPos(), state.freehandRadius, true, state.selToolMode);
                 state.tryConsumeDragPaint(bhr.getBlockPos().asLong());
+                state.freehandLast = bhr.getBlockPos();
                 return true;
             }
 
@@ -60,12 +62,8 @@ public final class ActiveToolExecutionHandler {
             }
 
             case "lasso_select": {
-                // each click adds a corner; the selection panel's "finish" sends the polygon
-                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
-                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
-                if (state.lassoPoints.size() < 28) state.lassoPoints.add(bhr.getBlockPos());
-                state.showToast(Text.translatable("gui.tool_state.lasso_points",
-                    state.lassoPoints.size()).getString(), false);
+                // the press starts a loop on the viewport; the drag draws it; letting go selects what is seen in it
+                ScreenLasso.begin(mouseX, mouseY);
                 return true;
             }
 
@@ -211,6 +209,7 @@ public final class ActiveToolExecutionHandler {
                 GuiEditorPackets.selectPos(1, p);
                 GuiEditorPackets.selectPos(2, p);
                 state.tryConsumeDragPaint(p.asLong());
+                state.boxDragging = true;
                 return true;
             }
 
@@ -290,6 +289,11 @@ public final class ActiveToolExecutionHandler {
         if (client == null || client.currentScreen == null) return false;
         if (!isInCenterArea(mouseX, mouseY, viewport.x, viewport.y, viewport.width, viewport.height)) return false;
 
+        if ("lasso_select".equals(state.activeTool)) {   // the loop follows the mouse, whatever is under it
+            ScreenLasso.add(mouseX, mouseY);
+            return true;
+        }
+
         // a stroke aims at the surface as it found it, not at the blocks its own dabs just placed (they pulled
         // each next dab towards the camera)
         BlockHitResult bhr = StrokeSurface.hit();
@@ -331,9 +335,23 @@ public final class ActiveToolExecutionHandler {
                 return true;
             }
             case "freehand_select": {
-                if (state.tryConsumeDragPaint(hit.asLong())) {
-                    GuiEditorPackets.selPaint(hit, state.freehandRadius, false);
+                // every block the stroke passes, however fast: dabs along the line from the last one, a radius apart
+                // (one dab per 110 ms, a quick stroke selected where it began and little else)
+                BlockPos last = state.freehandLast;
+                if (last == null || last.equals(hit)) {
+                    if (last == null) GuiEditorPackets.selPaint(hit, state.freehandRadius, false, state.selToolMode);
+                    state.freehandLast = hit;
+                    return true;
                 }
+                double d = Math.sqrt(last.getSquaredDistance(hit));
+                int n = Math.max(1, (int) Math.ceil(d / Math.max(1, state.freehandRadius)));
+                for (int i = 1; i <= n; i++) {
+                    BlockPos p = BlockPos.ofFloored(last.getX() + (hit.getX() - last.getX()) * (double) i / n + 0.5,
+                        last.getY() + (hit.getY() - last.getY()) * (double) i / n + 0.5,
+                        last.getZ() + (hit.getZ() - last.getZ()) * (double) i / n + 0.5);
+                    GuiEditorPackets.selPaint(p, state.freehandRadius, false, state.selToolMode);
+                }
+                state.freehandLast = hit;
                 return true;
             }
             case "biome_paint": {

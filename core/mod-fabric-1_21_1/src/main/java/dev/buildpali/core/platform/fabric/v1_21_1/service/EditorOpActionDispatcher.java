@@ -8,6 +8,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.SchematicManagerState;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.CurveCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelLassoHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelMaskFilterHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper;
@@ -16,6 +17,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
@@ -208,8 +210,24 @@ final class EditorOpActionDispatcher {
         }
         if ("sel_paint".equals(action)) {
             if (p.center() != null) {
-                SelTransformHandler.paintSelection(player,
-                    BlockPos3i.of(p.center().getX(), p.center().getY(), p.center().getZ()), p.radius(), p.amount() == 1);
+                BlockPos3i at = BlockPos3i.of(p.center().getX(), p.center().getY(), p.center().getZ());
+                String mode = p.brushType() == null ? "" : p.brushType();
+                if (mode.equals("add") || mode.equals("sub") || mode.equals("new")) {
+                    // the freehand tool's mode: each dab's sphere of blocks joins / leaves the selection; a stroke's
+                    // first dab in "new" starts it over
+                    java.util.List<BlockPos3i> dab = SelMaskFilterHandler.sphereBlocks(player, at, p.radius());
+                    SelMaskFilterHandler.combineSelection(player, dab, p.amount() == 1 ? mode : (mode.equals("new") ? "add" : mode),
+                        p.amount() == 1);
+                } else {
+                    SelTransformHandler.paintSelection(player, at, p.radius(), p.amount() == 1);
+                }
+            }
+            return;
+        }
+        if ("sel_set".equals(action)) {   // the lasso: runs of blocks; amount 1 on the first packet of a set
+            if (p.center() != null) {
+                SelMaskFilterHandler.selectionFromRuns(player, BlockPos3i.of(p.center().getX(), p.center().getY(), p.center().getZ()),
+                    (p.block() == null ? "" : p.block()) + (p.mask() == null ? "" : p.mask()), p.brushType(), p.amount() == 1);
             }
             return;
         }
@@ -276,8 +294,23 @@ final class EditorOpActionDispatcher {
         if ("magic_select".equals(action)) {
             if (p.center() == null) return;
             int max = p.amount() > 0 ? Math.min(p.amount(), 500_000) : 50_000;
-            SelTransformHandler.fuzzySelectAt(
-                player, BlockPos3i.of(p.center().getX(), p.center().getY(), p.center().getZ()), max);
+            BlockPos3i at = BlockPos3i.of(p.center().getX(), p.center().getY(), p.center().getZ());
+            // the editor's options in brushType: "any" (every non-air block joined, not only the clicked kind), "edges"
+            // (joined at an edge or corner too), and the mode "add" / "sub" (else a new selection)
+            String o = p.brushType() == null ? "" : p.brushType();
+            if (o.isEmpty() || "sphere".equals(o)) {
+                SelTransformHandler.fuzzySelectAt(player, at, max);
+            } else {
+                var world = player.getServerWorld();
+                var r = dev.buildpali.core.logic.edit.FuzzySelector.selectWithResult(at,
+                    q -> net.minecraft.registry.Registries.BLOCK.getId(world.getBlockState(
+                        new net.minecraft.util.math.BlockPos(q.getX(), q.getY(), q.getZ())).getBlock()).toString(),
+                    max, o.contains("any"), o.contains("edges"));
+                if (r.positions.isEmpty()) return;
+                SelMaskFilterHandler.combineSelection(player, r.positions,
+                    o.contains("add") ? "add" : o.contains("sub") ? "sub" : "new", true);
+                if (r.limitHit) player.sendMessage(Text.literal("§eMagic select stopped at " + max + " blocks"), true);
+            }
             return;
         }
         runOp(player, action, p);
@@ -427,7 +460,7 @@ final class EditorOpActionDispatcher {
             case "paste_at" -> "buildpali.clip";
             case "text" -> "buildpali.shape";
             case "path", "surface" -> "buildpali.gen";
-            case "magic_select", "lasso", "sel_filter", "sel_paint" -> "buildpali.sel";
+            case "magic_select", "lasso", "sel_filter", "sel_paint", "sel_set" -> "buildpali.sel";
             case "history_list" -> "buildpali.history";
             case "cliphist_list" -> "buildpali.clip";
             default -> null;
@@ -459,7 +492,9 @@ final class EditorOpActionDispatcher {
             case "smooth"         -> "edit smooth " + amt;
             case "deform"         -> block.isEmpty() ? null : "edit deform " + block;
             case "stack"          -> "edit stack " + amt + " " + (dir.isEmpty() ? "up" : dir);
-            case "move"           -> "edit move " + amt + " " + (dir.isEmpty() ? "up" : dir);
+            // the selection goes with the blocks (it stayed behind on the emptied cells, as if they had been deleted);
+            // its air stays behind (moved, it cleared what stood where the blocks went)
+            case "move"           -> "edit move " + amt + " " + (dir.isEmpty() ? "up" : dir) + " -s -a";
             case "clone"          -> "edit clone " + amt + " " + (dir.isEmpty() ? "up" : dir);
             case "count"          -> block.isEmpty() ? null : "util count " + block;
             case "distr"          -> "util distr";

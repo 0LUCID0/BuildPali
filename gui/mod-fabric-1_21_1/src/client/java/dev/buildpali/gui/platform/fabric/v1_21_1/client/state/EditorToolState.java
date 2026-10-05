@@ -192,7 +192,7 @@ public class EditorToolState extends EditorToolInteractionState {
     public boolean isDragPaintTool() {
         return "shape".equals(activeTool) || "left_brush".equals(activeTool) || "box_select".equals(activeTool)
             || "biome_paint".equals(activeTool) || "tree_plant".equals(activeTool) || "freehand_select".equals(activeTool)
-            || "clentaminator".equals(activeTool);
+            || "clentaminator".equals(activeTool) || "lasso_select".equals(activeTool);
     }
 
     /** 실제 월드를 편집하는 드래그 도구인지 (undo 스트로크 그룹화 대상). */
@@ -249,6 +249,13 @@ public class EditorToolState extends EditorToolInteractionState {
 
     /** Freehand select: the selection brush's radius. */
     public int freehandRadius = 3;
+    /** The freehand stroke's last dab (the next fills the line from it). */
+    public BlockPos freehandLast;
+    /** The selection tools' (magic, freehand, lasso) mode: "new", "add" or "sub". */
+    public String selToolMode = "new";
+    /** Magic select: join any non-air block (not only the clicked kind); join at edges and corners too; its limit. */
+    public boolean magicAnyBlock = false, magicEdges = false;
+    public int magicLimitK = 50;
 
     public void activateFreehandSelectTool() {
         deactivateActiveTool();

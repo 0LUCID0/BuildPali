@@ -64,6 +64,7 @@ public class MainScreenOverlayRenderer {
                     screen.getAllTabManagers(), screen.getInventoryPanel(), sidebar);
         } else {
             screen.renderRootComponentDirect(context, mouseX, mouseY, delta);
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso.render(context);   // the loop being drawn
         }
 
         WidgetTooltipManager.renderFloatingTooltip(context, screen.getTextRenderer(), screen.width, screen.height);

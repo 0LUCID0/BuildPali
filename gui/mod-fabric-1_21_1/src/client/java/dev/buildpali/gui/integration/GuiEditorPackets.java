@@ -374,6 +374,58 @@ public final class GuiEditorPackets {
         send("op", "magic_select", "", "", 1, 50_000, clicked, "");
     }
 
+    /**
+     * Magic select with the tool's options: {@code anyBlock} joins every non-air block, {@code edges} joins at edges and
+     * corners too, at most {@code limit} blocks, the result new / added / taken out ({@code mode}).
+     */
+    public static void magicSelect(BlockPos clicked, boolean anyBlock, boolean edges, int limit, String mode) {
+        String opts = "m" + (anyBlock ? "|any" : "") + (edges ? "|edges" : "")
+            + ("add".equals(mode) ? "|add" : "sub".equals(mode) ? "|sub" : "");
+        send("op", "magic_select", opts, "", 1, Math.max(1, limit), clicked, "");
+    }
+
+    /** One freehand dab with the tool's mode ("new" starts over on a stroke's first dab). */
+    public static void selPaint(BlockPos center, int radius, boolean fresh, String mode) {
+        send("op", "sel_paint", mode == null ? "new" : mode, "", radius, fresh ? 1 : 0, center, "");
+    }
+
+    /**
+     * A set of blocks as the selection (the lasso's), new / added / taken out: runs along +x from the set's first
+     * block, as big-endian shorts (dx, dy, dz, length) in base64, as many as fit a packet; the first packet carries
+     * the mode, the rest add to it (or take out, for "sub").
+     */
+    public static void selSet(java.util.Collection<BlockPos> blocks, String mode) {
+        if (blocks.isEmpty()) return;
+        java.util.List<BlockPos> sorted = new java.util.ArrayList<>(blocks);
+        sorted.sort(java.util.Comparator.comparingInt(BlockPos::getY).thenComparingInt(BlockPos::getZ).thenComparingInt(BlockPos::getX));
+        BlockPos origin = sorted.get(0);
+        java.util.List<int[]> runs = new java.util.ArrayList<>();
+        for (BlockPos p : sorted) {
+            int[] last = runs.isEmpty() ? null : runs.get(runs.size() - 1);
+            if (last != null && last[1] == p.getY() - origin.getY() && last[2] == p.getZ() - origin.getZ()
+                    && last[0] + last[3] == p.getX() - origin.getX() && last[3] < 4096) {
+                last[3]++;
+            } else {
+                int dx = p.getX() - origin.getX(), dy = p.getY() - origin.getY(), dz = p.getZ() - origin.getZ();
+                if (Math.abs(dx) > 32000 || Math.abs(dy) > 32000 || Math.abs(dz) > 32000) continue;
+                runs.add(new int[]{dx, dy, dz, 1});
+            }
+        }
+        // 288 bytes (36 runs) a packet: 384 base64 characters, the block (256) and mask (128) fields together
+        String m = mode == null ? "new" : mode;
+        for (int i = 0; i < runs.size(); i += 36) {
+            java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocate(Math.min(36, runs.size() - i) * 8);
+            for (int k = i; k < Math.min(i + 36, runs.size()); k++) {
+                int[] r = runs.get(k);
+                buf.putShort((short) r[0]).putShort((short) r[1]).putShort((short) r[2]).putShort((short) r[3]);
+            }
+            String b64 = java.util.Base64.getEncoder().encodeToString(buf.array());
+            String head = b64.length() > 256 ? b64.substring(0, 256) : b64, tail = b64.substring(head.length());
+            boolean first = i == 0;
+            send("op", "sel_set", first ? m : ("new".equals(m) ? "add" : m), head, 1, first ? 1 : 0, origin, tail);
+        }
+    }
+
     /** Paste the clipboard with its min corner at {@code target}. */
     public static void pasteAt(BlockPos target) {
         send("op", "paste_at", "", "", 1, 1, target, "");

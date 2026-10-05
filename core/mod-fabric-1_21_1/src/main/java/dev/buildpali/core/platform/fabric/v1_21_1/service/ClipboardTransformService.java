@@ -237,7 +237,9 @@ public final class ClipboardTransformService {
                     finalState.put(BlockPos3i.of(x, y, z), air);
         transformed.streamBlocks().forEach(e -> {
             BlockPos3i rel = e.position();
-            if (rel == null || e.block() == null) return;
+            // the turned blocks only: the selection's air, turned, came out past the old box (a tall box laid down)
+            // and cleared what stood there
+            if (rel == null || e.block() == null || ClipboardEngine.isAir(e.block())) return;
             finalState.put(BlockPos3i.of(newMin.getX() + rel.getX(),
                                          newMin.getY() + rel.getY(),
                                          newMin.getZ() + rel.getZ()), e.block());

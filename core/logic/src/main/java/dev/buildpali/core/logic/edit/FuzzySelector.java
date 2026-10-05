@@ -35,7 +35,53 @@ public final class FuzzySelector {
         { 0, 0, 1}, { 0, 0,-1}
     };
 
+    /** Faces, edges and corners: the 26 round a block (blocks touching only at an edge count as joined). */
+    private static final int[][] ALL26 = all26();
+
+    private static int[][] all26() {
+        int[][] out = new int[26][];
+        int n = 0;
+        for (int x = -1; x <= 1; x++)
+            for (int y = -1; y <= 1; y++)
+                for (int z = -1; z <= 1; z++)
+                    if (x != 0 || y != 0 || z != 0) out[n++] = new int[]{x, y, z};
+        return out;
+    }
+
     private FuzzySelector() {}
+
+    /**
+     * {@link #selectWithResult(BlockPos3i, Function, int)} with the editor's magic select options: {@code anyBlock}
+     * joins any non-air block (a whole build, whatever it is made of) instead of the seed's kind only; {@code edges}
+     * joins blocks touching at an edge or a corner too, not only at a face.
+     */
+    public static Result selectWithResult(BlockPos3i seed, Function<BlockPos3i, String> blockAccessor, int maxBlocks,
+                                          boolean anyBlock, boolean edges) {
+        String targetId = blockAccessor.apply(seed);
+        if (targetId == null || isAir(targetId)) return new Result(Collections.<BlockPos3i>emptySet(), targetId, false);
+        String normTarget = stripNamespace(targetId);
+        int[][] dirs = edges ? ALL26 : FACES;
+        Set<BlockPos3i> visited = new LinkedHashSet<BlockPos3i>();
+        Deque<BlockPos3i> queue = new ArrayDeque<BlockPos3i>();
+        queue.add(seed);
+        visited.add(seed);
+        BlockPos3i.Mutable q = new BlockPos3i.Mutable();
+        while (!queue.isEmpty() && visited.size() < maxBlocks) {
+            BlockPos3i c = queue.poll();
+            for (int[] d : dirs) {
+                q.set(c.getX() + d[0], c.getY() + d[1], c.getZ() + d[2]);
+                if (visited.contains(q)) continue;
+                String id = blockAccessor.apply(q);
+                if (anyBlock ? !isAir(id) : matchesTarget(id, normTarget)) {
+                    BlockPos3i n = new BlockPos3i(q.getX(), q.getY(), q.getZ());
+                    visited.add(n);
+                    queue.add(n);
+                    if (visited.size() >= maxBlocks) break;
+                }
+            }
+        }
+        return new Result(visited, targetId, visited.size() >= maxBlocks);
+    }
 
     /**
      * Performs a 6-connected flood-fill from {@code seed}, collecting all

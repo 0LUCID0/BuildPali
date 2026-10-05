@@ -65,6 +65,8 @@ public class EditorToolInteractionState extends EditorSelectionState {
     public long    dragPaintMinIntervalMs = 110L;
     /** 드래그 스트로크 진행 중 (stroke_begin 패킷을 보냈고 stroke_end 는 아직 안 보냄). */
     public boolean strokePaintActive = false;
+    /** The box select tool's corner held down: its box follows the cursor only until the button is let go. */
+    public boolean boxDragging = false;
 
     /** 드래그 스트로크 시작/종료 시 호출 — 다음 적용이 즉시 일어나도록 상태 리셋. */
     public void resetDragPaint() {
@@ -93,9 +95,14 @@ public class EditorToolInteractionState extends EditorSelectionState {
     /** "dx 3  dy 0  dz 4  = 5.0 blocks" for the ruler's two ends (inclusive block counts too). */
     public String rulerReadout() {
         if (rulerA == null || rulerB == null) return "";
-        int dx = Math.abs(rulerB.getX() - rulerA.getX());
-        int dy = Math.abs(rulerB.getY() - rulerA.getY());
-        int dz = Math.abs(rulerB.getZ() - rulerA.getZ());
+        return rulerReadout(rulerA, rulerB);
+    }
+
+    /** "dx dy dz = length blocks (w×h×d)" from {@code a} to {@code b}. */
+    public static String rulerReadout(BlockPos a, BlockPos b) {
+        int dx = Math.abs(b.getX() - a.getX());
+        int dy = Math.abs(b.getY() - a.getY());
+        int dz = Math.abs(b.getZ() - a.getZ());
         double len = Math.sqrt((double) dx * dx + (double) dy * dy + (double) dz * dz);
         return net.minecraft.text.Text.translatable("gui.tool_state.ruler_readout", dx, dy, dz,
             String.format(java.util.Locale.ROOT, "%.1f", len), dx + 1, dy + 1, dz + 1).getString();

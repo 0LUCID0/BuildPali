@@ -134,6 +134,91 @@ public final class SelMaskFilterHandler {
         return 1;
     }
 
+    /**
+     * The selection tools' "new / add / subtract": {@code blocks} becomes the selection ("new"), joins it ("add") or
+     * comes out of it ("sub"). What there is to add to or take from: a block set selection as it is, a box its
+     * non-air blocks. {@code history}: the selection before is kept for undo (a tool's first step, not each piece).
+     */
+    public static void combineSelection(ServerPlayerEntity player, java.util.Collection<BlockPos3i> blocks, String mode,
+                                        boolean history) {
+        String playerId = player.getUuidAsString();
+        var selection = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (selection == null) return;
+        String m = mode == null ? "new" : mode;
+        java.util.Set<BlockPos3i> result = new java.util.HashSet<>();
+        if (!"new".equals(m)) result.addAll(currentBlocks(player, selection));
+        if ("sub".equals(m)) result.removeAll(new java.util.HashSet<>(blocks));
+        else result.addAll(blocks);
+        if (result.size() > MAX_PAINTED) {
+            player.sendMessage(Text.literal("§cSelection too big (at most " + MAX_PAINTED + " blocks)"), true);
+            return;
+        }
+        if (history) SelCommandExecutor.recordSelectionHistory(playerId);
+        if (result.isEmpty()) {   // all of it taken out: no selection, as clearing it
+            var server = player.getServer();
+            if (server != null) server.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp sel clear");
+            return;
+        }
+        var region = new BlockSetRegion(result);
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId, region.getMinimumPoint());
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId, region.getMaximumPoint());
+        selection.setActiveRegion(region);
+    }
+
+    /** The selection's blocks: a block set's, or a box's non-air ones (none for a box over {@link #MAX_PAINTED}). */
+    private static java.util.Set<BlockPos3i> currentBlocks(ServerPlayerEntity player, dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService selection) {
+        java.util.Set<BlockPos3i> out = new java.util.HashSet<>();
+        if (selection.getActiveRegion() instanceof BlockSetRegion set) {
+            for (BlockPos3i p : set.positions()) out.add(p);
+            return out;
+        }
+        if (!selection.isComplete()) return out;
+        BlockPos3i a = selection.getMin(), b = selection.getMax();
+        long vol = (long) (b.getX() - a.getX() + 1) * (b.getY() - a.getY() + 1) * (b.getZ() - a.getZ() + 1);
+        if (vol > MAX_PAINTED) return out;
+        ServerWorld world = player.getServerWorld();
+        BlockPos.Mutable bp = new BlockPos.Mutable();
+        for (int x = a.getX(); x <= b.getX(); x++) for (int y = a.getY(); y <= b.getY(); y++) for (int z = a.getZ(); z <= b.getZ(); z++) {
+            if (!world.getBlockState(bp.set(x, y, z)).isAir()) out.add(BlockPos3i.of(x, y, z));
+        }
+        return out;
+    }
+
+    /**
+     * The editor's lasso (and any client-chosen block set): {@code runs} is base64 of big-endian shorts, four a run -
+     * dx, dy, dz from {@code origin} and the run's length along +x.
+     */
+    public static void selectionFromRuns(ServerPlayerEntity player, BlockPos3i origin, String runs, String mode, boolean first) {
+        byte[] bytes;
+        try {
+            bytes = java.util.Base64.getDecoder().decode(runs == null ? "" : runs.trim());
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        java.nio.ByteBuffer buf = java.nio.ByteBuffer.wrap(bytes);
+        java.util.List<BlockPos3i> blocks = new java.util.ArrayList<>();
+        while (buf.remaining() >= 8) {
+            int dx = buf.getShort(), dy = buf.getShort(), dz = buf.getShort(), len = buf.getShort();
+            if (len <= 0 || len > 4096) continue;
+            for (int i = 0; i < len; i++) blocks.add(BlockPos3i.of(origin.getX() + dx + i, origin.getY() + dy, origin.getZ() + dz));
+        }
+        combineSelection(player, blocks, mode, first);
+    }
+
+    /** The non-air blocks in a sphere of {@code radius} (1..16) round {@code center}. */
+    public static java.util.List<BlockPos3i> sphereBlocks(ServerPlayerEntity player, BlockPos3i center, int radius) {
+        java.util.List<BlockPos3i> out = new java.util.ArrayList<>();
+        ServerWorld world = player.getServerWorld();
+        int r = Math.clamp(radius, 1, 16);
+        BlockPos.Mutable bp = new BlockPos.Mutable();
+        for (int x = -r; x <= r; x++) for (int y = -r; y <= r; y++) for (int z = -r; z <= r; z++) {
+            if (x * x + y * y + z * z > r * r) continue;
+            if (!world.getBlockState(bp.set(center.getX() + x, center.getY() + y, center.getZ() + z)).isAir())
+                out.add(BlockPos3i.of(bp.getX(), bp.getY(), bp.getZ()));
+        }
+        return out;
+    }
+
     public static void paintSelection(ServerPlayerEntity player, BlockPos3i center, int radius, boolean fresh) {
         String playerId = player.getUuidAsString();
         var selection = BuildPaliCoreFabricMod.getPlayerSelection(playerId);

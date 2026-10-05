@@ -53,6 +53,8 @@ public final class LeftToolGlobalActionsView {
     private static double rowOffset;
     /** The tool that was on when the row was last built: a newly armed one is scrolled into view, once. */
     private static String lastShown;
+    /** The group whose tools the row was last brought or paged to: its button shows pressed. */
+    private static String shownGroup;
 
     private static Tool selectTool(String id, String icon, String key, String active, Consumer<EditorState> activate) {
         return new Tool("quick.tool." + id, icon, key, st -> active.equals(st.activeTool),
@@ -185,6 +187,20 @@ public final class LeftToolGlobalActionsView {
         return null;
     }
 
+    private static java.lang.ref.WeakReference<ToolRow> lastRow = new java.lang.ref.WeakReference<>(null);
+
+    /** The row scrolled so button {@code toolId} is wholly in view (the harness presses buttons it has not paged to). */
+    public static void reveal(String toolId) {
+        ToolRow row = lastRow.get();
+        if (row == null) return;
+        for (var c : row.child().children()) if (toolId.equals(c.id())) row.reveal(c);
+    }
+
+    /** The group whose button shows pressed (last brought or paged to), or null. */
+    public static String shownGroup() {
+        return shownGroup;
+    }
+
     /** Whether the tool behind button {@code toolId} is on. */
     public static boolean isOn(String toolId) {
         for (Group g : GROUPS) for (Tool t : g.tools()) if (t.id().equals(toolId)) return t.on().test(EditorState.get());
@@ -225,6 +241,7 @@ public final class LeftToolGlobalActionsView {
         tools.gap(2);
         tools.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
         ToolRow row = new ToolRow(tools);
+        lastRow = new java.lang.ref.WeakReference<>(row);
         Tool on = activeTool(st);
         Map<String, io.wispforest.owo.ui.core.Component> firstOf = new HashMap<>();
         io.wispforest.owo.ui.core.Component onButton = null;
@@ -239,7 +256,10 @@ public final class LeftToolGlobalActionsView {
             for (Tool t : g.tools()) {
                 boolean isOn = t == on;
                 ButtonComponent b = iconButton(t.icon(), tip(t.key()), isOn, btn -> {
+                    // the row draws only the buttons wholly in it: one cut by its edge is not there to press
+                    if (!row.wholly(w(btn))) return;
                     rowOffset = row.offset();
+                    shownGroup = g.id();
                     Ctx c = new Ctx(st, screen);
                     if (isOn) {
                         t.off().accept(c);
@@ -262,10 +282,14 @@ public final class LeftToolGlobalActionsView {
         groups.padding(Insets.of(2, 2, 1, 0));
         Group onGroup = null;
         for (Group g : GROUPS) for (Tool t : g.tools()) if (t == on) onGroup = g;
+        // pressed: the group last brought or paged to, else the one whose tool is on
+        String pressed = shownGroup != null ? shownGroup : onGroup == null ? null : onGroup.id();
         for (Group g : GROUPS) {
-            ButtonComponent b = iconButton(g.icon(), Text.translatable(g.key()).getString(), g == onGroup, btn -> {
+            ButtonComponent b = iconButton(g.icon(), Text.translatable(g.key()).getString(), g.id().equals(pressed), btn -> {
                     row.bring(firstOf.get(g.id()));
                     rowOffset = row.offset();
+                    shownGroup = g.id();
+                    if (onRebuild != null) onRebuild.run();   // its button shows pressed
                 });
             size(b, Sizing.fixed(20), Sizing.fixed(20));   // six in a row in the narrowest dock
             groups.child(w(b).id("tools.group." + g.id()));
@@ -346,6 +370,25 @@ public final class LeftToolGlobalActionsView {
 
         double offset() {
             return scrollOffset;
+        }
+
+        /**
+         * Whether {@code c} is wholly inside the row as drawn (only those are drawn): by its place in the row and the
+         * row's scroll, which holds between layouts too.
+         */
+        boolean wholly(io.wispforest.owo.ui.core.Component c) {
+            if (width <= 0) return true;   // not laid out (a shut dock): nothing is drawn cut, nothing to refuse
+            double at = c.x() - child.x();
+            return at >= currentScrollPosition - 0.5 && at + c.width() <= currentScrollPosition + width + 0.5;
+        }
+
+        /** Scrolled at once so {@code c} is wholly in view (to the row's start, or its end if the row ends sooner). */
+        void reveal(io.wispforest.owo.ui.core.Component c) {
+            if (wholly(c)) return;
+            double at = c.x() - child.x();
+            scrollOffset = net.minecraft.util.math.MathHelper.clamp(at, 0, maxScroll);
+            currentScrollPosition = scrollOffset;
+            rowOffset = scrollOffset;
         }
 
         /** Done sliding: the row is where the arrows sent it (its buttons are where they are drawn). */

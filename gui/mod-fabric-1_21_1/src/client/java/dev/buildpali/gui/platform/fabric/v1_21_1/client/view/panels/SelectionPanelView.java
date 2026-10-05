@@ -43,7 +43,6 @@ public class SelectionPanelView {
 
         rotateSection(content, est);
 
-        lassoSection(content, est, onRebuild);
         freehandSection(content, est);
         filterSection(content);
 
@@ -147,11 +146,51 @@ public class SelectionPanelView {
             else content.child(infoLabel(Text.translatable("gui.panel.sel.builder_hint").getString()));
             return;
         }
+        // each tool: how it is used, then its values only (growing, shrinking, clearing are the selection's own,
+        // with no tool on: not repeated here)
         switch (tool) {
-            case "lasso_select" -> lassoSection(content, est, onRebuild);
-            case "freehand_select" -> freehandSection(content, est);
-            default -> adjustSection(content);
+            case "box_select" -> content.child(infoLabel(Text.translatable("gui.sel_tool.hint.box").getString()));
+            case "magic_select" -> {
+                content.child(infoLabel(Text.translatable("gui.sel_tool.hint.magic").getString()));
+                content.child(infoLabel(Text.translatable("gui.sel_tool.magic.match").getString()));
+                content.child(optionChips(new String[]{Text.translatable("gui.sel_tool.magic.same").getString(),
+                    Text.translatable("gui.sel_tool.magic.any").getString()}, est.magicAnyBlock ? 1 : 0, i -> {
+                        est.magicAnyBlock = i == 1;
+                        if (onRebuild != null) onRebuild.run();
+                    }));
+                content.child(infoLabel(Text.translatable("gui.sel_tool.magic.joined").getString()));
+                content.child(optionChips(new String[]{Text.translatable("gui.sel_tool.magic.faces").getString(),
+                    Text.translatable("gui.sel_tool.magic.edges").getString()}, est.magicEdges ? 1 : 0, i -> {
+                        est.magicEdges = i == 1;
+                        if (onRebuild != null) onRebuild.run();
+                    }));
+                content.child(buildSliderRow(Text.translatable("gui.sel_tool.magic.limit").getString(), 1, 500,
+                    Math.clamp(est.magicLimitK, 1, 500), v -> est.magicLimitK = v));
+                modeChips(content, est, onRebuild);
+            }
+            case "freehand_select" -> {
+                content.child(infoLabel(Text.translatable("gui.sel_tool.hint.freehand").getString()));
+                freehandSection(content, est);
+                modeChips(content, est, onRebuild);
+            }
+            case "lasso_select" -> {
+                content.child(infoLabel(Text.translatable("gui.sel_tool.hint.lasso").getString()));
+                modeChips(content, est, onRebuild);
+            }
+            default -> { }
         }
+    }
+
+    /** New / add / subtract: what the tool's result does to the selection there is. */
+    private static void modeChips(FlowLayout content, EditorState est, Runnable onRebuild) {
+        content.child(infoLabel(Text.translatable("gui.sel_tool.mode").getString()));
+        String[] modes = {"new", "add", "sub"};
+        int at = "add".equals(est.selToolMode) ? 1 : "sub".equals(est.selToolMode) ? 2 : 0;
+        content.child(optionChips(new String[]{Text.translatable("gui.sel_tool.mode.new").getString(),
+            Text.translatable("gui.sel_tool.mode.add").getString(), Text.translatable("gui.sel_tool.mode.sub").getString()}, at, i -> {
+                est.selToolMode = modes[Math.clamp(i, 0, 2)];
+                if (onRebuild != null) onRebuild.run();
+            }));
     }
 
     private static void rulerSection(FlowLayout content, EditorState est, Runnable onRebuild) {
@@ -224,31 +263,6 @@ public class SelectionPanelView {
             GuiEditorPackets.op("rotate_display", dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController.formatDegrees(deg),
                 (int) Math.round(deg), rotateAxis, "");
         }));
-    }
-
-    private static void lassoSection(FlowLayout content, EditorState est, Runnable onRebuild) {
-        // Lasso (Axiom's lasso select, on the ground plane)
-        content.child(sectionHeader(Text.translatable("gui.panel.sel.lasso").getString()));
-        content.child(infoLabel(Text.translatable("gui.panel.sel.lasso.points", est.lassoPoints.size()).getString()));
-        content.child(buildSliderRow(Text.translatable("gui.panel.sel.lasso.height").getString(), 1, 64,
-            Math.clamp(est.lassoHeight, 1, 64), v -> est.lassoHeight = v));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.sel.lasso.finish").getString(), b -> {
-                if (est.lassoPoints.size() < 3) {
-                    est.showToast(Text.translatable("gui.panel.sel.lasso.need3").getString(), true);
-                    return;
-                }
-                int lo = Integer.MAX_VALUE;
-                for (var p : est.lassoPoints) lo = Math.min(lo, p.getY());
-                GuiEditorPackets.lasso(est.lassoPoints, lo, lo + est.lassoHeight - 1);
-                est.lassoPoints.clear();
-                if ("lasso_select".equals(est.activeTool)) est.deactivateActiveTool();
-                if (onRebuild != null) onRebuild.run();
-            },
-            Text.translatable("gui.panel.sel.lasso.clear").getString(), b -> {
-                est.lassoPoints.clear();
-                if (onRebuild != null) onRebuild.run();
-            }));
     }
 
     private static void freehandSection(FlowLayout content, EditorState est) {

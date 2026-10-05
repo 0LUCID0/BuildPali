@@ -227,6 +227,14 @@ public final class MouseInputRouter {
             SelectionGrabHandler.endGrab();
             return true;
         }
+        // the lasso's loop let go: what is seen inside it is selected
+        if (button == 0 && ScreenLasso.active()) {
+            ScreenLasso.add(mouseX, mouseY);
+            var mc = net.minecraft.client.MinecraftClient.getInstance();
+            int n = ScreenLasso.finish(mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
+            EditorState.get().showToast(net.minecraft.text.Text.translatable("gui.tool_state.lasso_done", n).getString(), false);
+            return true;
+        }
         // the box ends where the button was let go
         if (button == 0 && "box_select".equals(EditorState.get().activeTool)) {
             activeToolHandler.handleActiveToolDrag(mouseX, mouseY, viewportHandler.getViewportBounds());
@@ -268,6 +276,7 @@ public final class MouseInputRouter {
 
         if (button == 0) {
             EditorState.get().resetDragPaint();
+            EditorState.get().boxDragging = false;
             viewportHandler.endStrokeIfActive();
         }
 

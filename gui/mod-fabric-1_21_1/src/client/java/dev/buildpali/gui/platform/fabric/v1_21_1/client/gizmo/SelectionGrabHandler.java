@@ -100,12 +100,15 @@ public final class SelectionGrabHandler {
         return handlesActive() && !"rotate".equals(EditorState.get().builderTool);
     }
 
-    /** The tools the gizmo's handles work alongside: none, or one that selects. */
-    private static final java.util.Set<String> SELECTING_TOOLS =
-        java.util.Set.of("box_select", "magic_select", "freehand_select", "lasso_select", "ruler");
+    /**
+     * The tools the gizmo's handles work alongside: none, or the box select tool (its handles edit the box). Magic,
+     * freehand, lasso and the ruler press on the blocks inside a selection: a handle there took the press (a second
+     * lasso loop drawn over the first selection grabbed its face).
+     */
+    private static final java.util.Set<String> SELECTING_TOOLS = java.util.Set.of("box_select");
 
     /**
-     * Whether the gizmo's handles show and take presses: with no tool on or a selecting one. A tool that works on blocks
+     * Whether the gizmo's handles show and take presses: with no tool on or the box tool. A tool that works on blocks
      * (a brush, a shape, click replace...) gets its clicks even where a handle is - click replace needs a selection, so
      * its gizmo was always there, and a press on a block under a ring or an arrow grabbed the handle instead.
      */

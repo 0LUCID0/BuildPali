@@ -1,0 +1,126 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
+
+import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The lasso: a loop drawn on the viewport with the mouse; let go, the blocks seen inside it are selected (new, added
+ * or taken out, as the tool's mode says). "Seen": a ray through each of many points inside the loop, the first block
+ * it meets - the surfaces facing the camera, not what is behind them.
+ */
+public final class ScreenLasso {
+
+    /** The loop's points so far, in GUI units. */
+    private static final List<double[]> POINTS = new ArrayList<>();
+    /** Rays cast at most for one loop (a viewport-sized loop samples every pixel or two). */
+    private static final int MAX_SAMPLES = 40_000;
+
+    private ScreenLasso() {}
+
+    public static boolean active() {
+        return !POINTS.isEmpty();
+    }
+
+    public static List<double[]> points() {
+        return POINTS;
+    }
+
+    public static void begin(double x, double y) {
+        POINTS.clear();
+        POINTS.add(new double[]{x, y});
+    }
+
+    public static void add(double x, double y) {
+        if (POINTS.isEmpty()) return;
+        double[] last = POINTS.get(POINTS.size() - 1);
+        if (Math.hypot(x - last[0], y - last[1]) >= 2) POINTS.add(new double[]{x, y});
+    }
+
+    public static void cancel() {
+        POINTS.clear();
+    }
+
+    /** Let go: the blocks seen inside the loop sent as the selection (a loop of under 3 points, or no area, nothing). */
+    public static int finish(int screenW, int screenH) {
+        List<double[]> poly = new ArrayList<>(POINTS);
+        POINTS.clear();
+        if (poly.size() < 3 || screenW <= 0 || screenH <= 0) return 0;
+        Set<BlockPos> seen = visibleInside(poly, screenW, screenH);
+        if (seen.isEmpty()) return 0;
+        GuiEditorPackets.selSet(seen, EditorState.get().selToolMode);
+        return seen.size();
+    }
+
+    /** The first block each ray meets, through points spread over the loop's inside. */
+    public static Set<BlockPos> visibleInside(List<double[]> poly, int screenW, int screenH) {
+        Set<BlockPos> out = new LinkedHashSet<>();
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.world == null || mc.player == null || mc.gameRenderer == null) return out;
+        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+        for (double[] p : poly) {
+            minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]);
+            minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]);
+        }
+        double area = Math.max(1, (maxX - minX) * (maxY - minY));
+        double step = Math.max(0.5, Math.sqrt(area / MAX_SAMPLES));
+        var camera = mc.gameRenderer.getCamera();
+        Vec3d eye = camera.getPos();
+        double fov = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.worldFov(mc.options.getFov().getValue());
+        double tan = Math.tan(Math.toRadians(fov * 0.5)), aspect = (double) screenW / screenH;
+        double reach = InteractionReach.reach();
+        for (double y = minY + step / 2; y < maxY; y += step) {
+            for (double x = minX + step / 2; x < maxX; x += step) {
+                if (!inside(poly, x, y)) continue;
+                double ndcX = 2.0 * x / screenW - 1.0, ndcY = 1.0 - 2.0 * y / screenH;
+                Vector3f d = new Vector3f((float) (ndcX * tan * aspect), (float) (ndcY * tan), -1f);
+                camera.getRotation().transform(d);
+                d.normalize();
+                Vec3d end = eye.add(d.x * reach, d.y * reach, d.z * reach);
+                BlockHitResult hit = mc.world.raycast(new RaycastContext(eye, end, RaycastContext.ShapeType.OUTLINE,
+                    RaycastContext.FluidHandling.NONE, mc.player));
+                if (hit != null && hit.getType() == HitResult.Type.BLOCK) out.add(hit.getBlockPos().toImmutable());
+            }
+        }
+        return out;
+    }
+
+    /** Point in polygon (even-odd). */
+    static boolean inside(List<double[]> poly, double x, double y) {
+        boolean in = false;
+        for (int i = 0, j = poly.size() - 1; i < poly.size(); j = i++) {
+            double[] a = poly.get(i), b = poly.get(j);
+            if ((a[1] > y) != (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) in = !in;
+        }
+        return in;
+    }
+
+    /** The loop as it is being drawn, closed back to its start with a fainter line. */
+    public static void render(DrawContext ctx) {
+        if (POINTS.size() < 2) return;
+        int col = 0xFF66E0FF, faint = 0x8866E0FF;
+        for (int i = 1; i < POINTS.size(); i++) line(ctx, POINTS.get(i - 1), POINTS.get(i), col);
+        line(ctx, POINTS.get(POINTS.size() - 1), POINTS.get(0), faint);
+    }
+
+    private static void line(DrawContext ctx, double[] a, double[] b, int col) {
+        double len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        int n = Math.max(1, (int) Math.ceil(len));
+        for (int i = 0; i <= n; i++) {
+            int x = (int) Math.round(a[0] + (b[0] - a[0]) * i / n), y = (int) Math.round(a[1] + (b[1] - a[1]) * i / n);
+            ctx.fill(x, y, x + 1, y + 1, col);
+        }
+    }
+}

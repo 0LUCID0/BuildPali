@@ -154,9 +154,11 @@ final class EditCommandExecutors {
         return executeCommand(ctx, "thaw");
     }
 
-    static int executeMove(CommandContext<ServerCommandSource> ctx, int count, String direction, boolean moveSelection) {
+    static int executeMove(CommandContext<ServerCommandSource> ctx, int count, String direction, boolean moveSelection,
+                           boolean skipAir) {
         String cmd = "move " + count + " " + direction;
         if (moveSelection) cmd += " -s";
+        if (skipAir) cmd += " -a";
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
     }
 
