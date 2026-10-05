@@ -49,7 +49,7 @@ public final class StructureBrush implements BrushTool {
             ctx.sendMessage("§e" + structureId + (run.failure().equals("too_big") ? " would cover " + run.chunks() + " chunks" : " didn't generate here"));
             return;
         }
-        VanillaGeneration.writeChanges(run.overlay(), world, ctx::setBlock);
+        VanillaGeneration.writeChanges(run.overlay(), world, ctx::setBlock, run.shift());
     }
 
     @Override

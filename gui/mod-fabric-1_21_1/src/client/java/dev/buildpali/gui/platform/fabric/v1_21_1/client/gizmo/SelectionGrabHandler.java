@@ -306,6 +306,8 @@ public final class SelectionGrabHandler {
             return false;
         }
 
+        // the keys take a drag's mode as the mouse does: E a face (extrude), G an arrow (move the blocks)
+        modeFor(extrude ? "face" : "axis");
         if (extrude) {
             Face targetFace = (hoveredFace != Face.NONE) ? hoveredFace
                     : SelectionGrabRayHelper.detectNearestFace(f.selectionPos1, f.selectionPos2);

@@ -10,9 +10,11 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** While the editor screen is open, the window's GUI scale is the editor's own ({@link EditorGuiScale}). */
+/** While the editor screen is open, the window's GUI scale is the editor's own ({@link EditorGuiScale}); held keys let go on focus loss. */
 @Mixin(MinecraftClient.class)
 public abstract class MinecraftClientGuiScaleMixin {
 
@@ -26,5 +28,11 @@ public abstract class MinecraftClientGuiScaleMixin {
     private double buildpali$editorGuiScale(double gameScale) {
         if (currentScreen instanceof BuildPaliOwoMainScreen) return EditorGuiScale.forWindow(window, forcesUnicodeFont());
         return gameScale;
+    }
+
+    /** The window lost focus: the keys held go too (their releases go to another window), as the game's own do. */
+    @Inject(method = "onWindowFocusChanged", at = @At("HEAD"))
+    private void buildpali$releaseHeldKeys(boolean focused, CallbackInfo ci) {
+        if (!focused) dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.clear();
     }
 }

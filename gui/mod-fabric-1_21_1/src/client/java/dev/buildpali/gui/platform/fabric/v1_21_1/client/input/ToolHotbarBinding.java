@@ -52,15 +52,15 @@ public final class ToolHotbarBinding {
         if (mc.player == null || mc.currentScreen != null) return;
 
         long window = mc.getWindow().getHandle();
-        boolean altHeld = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_ALT)
-                       || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_RIGHT_ALT);
+        boolean altHeld = HeldKeys.isDown(window, GLFW.GLFW_KEY_LEFT_ALT)
+                       || HeldKeys.isDown(window, GLFW.GLFW_KEY_RIGHT_ALT);
         if (!altHeld) {
             Arrays.fill(WAS_PRESSED, false);
             return;
         }
 
         for (int i = 0; i < 9; i++) {
-            boolean pressed = InputUtil.isKeyPressed(window, KEYS[i]);
+            boolean pressed = HeldKeys.isDown(window, KEYS[i]);
             if (pressed && !WAS_PRESSED[i]) activateTool(mc, i);
             WAS_PRESSED[i] = pressed;
         }

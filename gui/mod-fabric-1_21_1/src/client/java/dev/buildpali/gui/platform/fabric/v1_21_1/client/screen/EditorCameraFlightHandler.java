@@ -15,6 +15,20 @@ public final class EditorCameraFlightHandler {
 
     private EditorCameraFlightHandler() {}
 
+    private static long lastFrameNanos;
+
+    /**
+     * Seconds since the last frame that flew, by the clock (at most a tenth: a stall does not jump the view). The
+     * render's delta is how far the game is into its tick, not the frame's length: flying by it went at the frame rate.
+     */
+    private static float frameSeconds() {
+        long now = System.nanoTime();
+        long last = lastFrameNanos;
+        lastFrameNanos = now;
+        if (last == 0 || now - last > 250_000_000L) return 0.0f;   // the first frame of a flight
+        return (float) Math.min(0.1, (now - last) / 1e9);
+    }
+
     public static void handleFlight(
             MinecraftClient client,
             BuildPaliOwoMainScreen mainScreen,
@@ -31,16 +45,16 @@ public final class EditorCameraFlightHandler {
                     || AiChatView.isChatInputFocused()
                     || (mainScreen != null && mainScreen.getInputCoordinator().textInputFocused());
             if (!inputFocused) {
-                boolean fwd = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_W);
-                boolean bwd = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_S);
-                boolean left = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_A);
-                boolean right = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_D);
-                boolean up = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_SPACE);
-                boolean down = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_SHIFT);
-                boolean boost = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_CONTROL);
+                boolean fwd = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_W);
+                boolean bwd = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_S);
+                boolean left = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_A);
+                boolean right = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_D);
+                boolean up = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_SPACE);
+                boolean down = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.fliesDown(window);
+                boolean boost = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.isDown(window, GLFW.GLFW_KEY_LEFT_CONTROL);
 
                 if (fwd || bwd || left || right || up || down) {
-                    float frameDeltaSeconds = Math.min(delta, 2.0f) * 0.05f;
+                    float frameDeltaSeconds = frameSeconds();
                     EditorCameraManager.moveFlight(fwd, bwd, left, right, up, down, boost, frameDeltaSeconds);
                 }
             }
@@ -51,16 +65,19 @@ public final class EditorCameraFlightHandler {
                 && !AiChatView.isChatInputFocused()) {
             // 에디터 자유 비행: 커서가 중앙 뷰포트 위에 있을 때만 WASD/Space/Shift 로 본체(=시점) 이동
             long window = client.getWindow().getHandle();
-            boolean fwd = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_W);
-            boolean bwd = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_S);
-            boolean left = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_A);
-            boolean right = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_D);
-            boolean up = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_SPACE);
-            boolean down = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_SHIFT);
-            boolean boost = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_CONTROL);
+            boolean fwd = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_W);
+            boolean bwd = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_S);
+            boolean left = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_A);
+            boolean right = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_D);
+            boolean up = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_SPACE);
+            boolean down = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.fliesDown(window);
+            boolean boost = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.isDown(window, GLFW.GLFW_KEY_LEFT_CONTROL);
             var cameraController = inputDispatcher.getCameraController();
             if (cameraController != null) {
-                cameraController.handleKeyboardFlight(client, fwd, bwd, left, right, up, down, boost, delta);
+                // the frame's seconds by the clock: the render's delta (how far into the tick) went in, and the player
+                // flew many times too fast (a Shift+R's moment of Shift dropped them 150 blocks)
+                float frameDeltaSeconds = frameSeconds();
+                cameraController.handleKeyboardFlight(client, fwd, bwd, left, right, up, down, boost, frameDeltaSeconds);
             }
         }
     }

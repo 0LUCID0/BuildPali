@@ -230,6 +230,13 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     }
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        // Esc shuts what is open first - a grab, the palette, a modal, the tool in hand - and leaves the editor only when
+        // nothing is: the game's own Esc ran first and shut the whole editor from inside the palette or a modal
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+            if (getInputCoordinator().handleKeyPressed(keyCode, scanCode, modifiers, false)) return true;
+            if (getModalCoordinator().isAnyModalOpen() && this.uiAdapter != null
+                && this.uiAdapter.keyPressed(keyCode, scanCode, modifiers)) return true;
+        }
         return getInputCoordinator().handleKeyPressed(keyCode, scanCode, modifiers, super.keyPressed(keyCode, scanCode, modifiers));
     }
     @Override

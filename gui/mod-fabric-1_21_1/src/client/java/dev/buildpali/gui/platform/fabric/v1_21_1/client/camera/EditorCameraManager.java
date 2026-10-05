@@ -285,6 +285,24 @@ public final class EditorCameraManager {
         showFeedback(client, Text.translatable("gui.editor_cam.returned").getString());
     }
 
+    /**
+     * Frames a box of {@code size} blocks round {@code centre}: the free camera on (if it wasn't), still looking the way
+     * it did, backed off from the centre until the box fits the view, and orbiting the centre from then on.
+     */
+    public static void focusOn(MinecraftClient client, Vec3d centre, double size) {
+        if (centre == null) return;
+        if (!active) enable(client, true);
+        if (!active) return;
+        double fov = Math.toRadians(client.options.getFov().getValue());
+        double distance = Math.max(4.0, size * 0.75 / Math.tan(fov / 2) + size / 2);
+        float yawRad = (float) Math.toRadians(yaw), pitchRad = (float) Math.toRadians(pitch);
+        Vec3d look = new Vec3d(-MathHelper.sin(yawRad) * MathHelper.cos(pitchRad), -MathHelper.sin(pitchRad),
+            MathHelper.cos(yawRad) * MathHelper.cos(pitchRad));
+        setView(centre.subtract(look.multiply(distance)), yaw, pitch);
+        orbitPivot = centre;
+        orbitDistance = distance;
+    }
+
     /** Puts the free camera at {@code eye}, looking along yaw/pitch (saved views). */
     public static void setView(Vec3d eye, float newYaw, float newPitch) {
         if (!active || eye == null) return;

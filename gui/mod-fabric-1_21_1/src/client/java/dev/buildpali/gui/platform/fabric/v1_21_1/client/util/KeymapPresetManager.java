@@ -51,7 +51,7 @@ public final class KeymapPresetManager {
                 km.rebind("redo", true, false, false, GLFW.GLFW_KEY_Y);             // Ctrl + Y
                 km.rebind("rotate", false, false, false, GLFW.GLFW_KEY_R);          // R
                 km.rebind("flip", false, false, false, GLFW.GLFW_KEY_F);            // F
-                km.rebind("pivot_focus", false, false, false, GLFW.GLFW_KEY_G);     // G
+                km.rebind("pivot_focus", false, false, false, GLFW.GLFW_KEY_PERIOD);     // G
                 km.rebind("deselect", true, false, false, GLFW.GLFW_KEY_D);         // Ctrl + D
                 km.rebind("noclip", false, false, false, GLFW.GLFW_KEY_N);          // N
             }
@@ -61,7 +61,7 @@ public final class KeymapPresetManager {
                 km.rebind("redo", true, true, false, GLFW.GLFW_KEY_Z);              // Ctrl + Shift + Z
                 km.rebind("rotate", false, false, false, GLFW.GLFW_KEY_R);          // R
                 km.rebind("flip", false, false, false, GLFW.GLFW_KEY_F);            // F
-                km.rebind("pivot_focus", false, false, false, GLFW.GLFW_KEY_G);     // G
+                km.rebind("pivot_focus", false, false, false, GLFW.GLFW_KEY_PERIOD);     // G
                 km.rebind("deselect", true, false, false, GLFW.GLFW_KEY_D);         // Ctrl + D
                 km.rebind("noclip", false, false, false, GLFW.GLFW_KEY_N);          // N
             }
@@ -71,7 +71,7 @@ public final class KeymapPresetManager {
                 km.rebind("redo", true, false, false, GLFW.GLFW_KEY_Y);             // Ctrl + Y
                 km.rebind("rotate", false, false, false, GLFW.GLFW_KEY_R);          // R
                 km.rebind("flip", false, false, false, GLFW.GLFW_KEY_F);            // F
-                km.rebind("pivot_focus", false, false, false, GLFW.GLFW_KEY_G);     // G
+                km.rebind("pivot_focus", false, false, false, GLFW.GLFW_KEY_PERIOD);     // G
                 km.rebind("deselect", true, false, false, GLFW.GLFW_KEY_D);         // Ctrl + D
                 km.rebind("noclip", false, false, false, GLFW.GLFW_KEY_N);          // N
             }

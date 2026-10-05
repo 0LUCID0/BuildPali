@@ -100,8 +100,8 @@ public final class VanillaGeneration {
                     : BuildPaliCoreFabricMod.msg("msg.gen.structure.failed", "id", id.toString()), false);
                 return;
             }
-            BlockBox box = run.box();
-            int written = copyInto(session, run.overlay(), world);
+            BlockBox box = run.box().offset(run.shift().getX(), run.shift().getY(), run.shift().getZ());
+            int written = writeChanges(run.overlay(), world, session::setBlock, run.shift());
             player.sendMessage(written > 0
                 ? BuildPaliCoreFabricMod.msg("msg.gen.structure.done", "id", id.toString(), "count", String.valueOf(written),
                     "min", box.getMinX() + " " + box.getMinY() + " " + box.getMinZ(),
@@ -111,8 +111,16 @@ public final class VanillaGeneration {
         return 1;
     }
 
-    /** A structure generated into an overlay; {@code failure} is null, "failed" or "too_big". */
-    public record StructureRun(OverlayStructureWorld overlay, BlockBox box, int chunks, String failure) {}
+    /**
+     * A structure generated into an overlay; {@code failure} is null, "failed" or "too_big". {@code shift} moves it from
+     * where the generator put it to the click: the generator picks its own spot in the chunk, on the terrain there (an
+     * igloo asked for at a block in the air came out beside it, eighty blocks down).
+     */
+    public record StructureRun(OverlayStructureWorld overlay, BlockBox box, int chunks, String failure, BlockPos shift) {
+        public StructureRun(OverlayStructureWorld overlay, BlockBox box, int chunks, String failure) {
+            this(overlay, box, chunks, failure, BlockPos.ORIGIN);
+        }
+    }
 
     /**
      * {@code structure} as it would start in {@code origin}'s chunk — what /place structure does,
@@ -148,7 +156,45 @@ public final class VanillaGeneration {
             LOGGER.warn("structure {} failed while placing at {}", id, origin, e);
             return new StructureRun(null, box, chunks, "failed");
         }
-        return new StructureRun(overlay, box, chunks, null);
+        // where its pieces ended up (an igloo moves its own to the ground as it places them: the start's box is from
+        // before), centred on the click, and the layer where it meets the ground it was built on - its floor, its
+        // paths, set into that ground's top - in the clicked block (the click's face is one above it). Neither the
+        // generator's terrain height (not where the pieces went) nor a piece's box (an igloo's first is its basement)
+        // said where the ground was.
+        int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE;
+        int x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+        for (var piece : start.getChildren()) {   // (BlockBox.encompass changes the box it is called on: a piece's own)
+            BlockBox b = piece.getBoundingBox();
+            x0 = Math.min(x0, b.getMinX()); y0 = Math.min(y0, b.getMinY()); z0 = Math.min(z0, b.getMinZ());
+            x1 = Math.max(x1, b.getMaxX()); y1 = Math.max(y1, b.getMaxY()); z1 = Math.max(z1, b.getMaxZ());
+        }
+        BlockBox placed = new BlockBox(x0, y0, z0, x1, y1, z1);
+        int cx = (placed.getMinX() + placed.getMaxX()) / 2, cz = (placed.getMinZ() + placed.getMaxZ()) / 2;
+        int floor = groundLayer(overlay, world, start.getChildren().get(0).getBoundingBox().getMinY());
+        BlockPos shift = new BlockPos(origin.getX() - cx, origin.getY() - 1 - floor, origin.getZ() - cz);
+        return new StructureRun(overlay, placed, chunks, null, shift);
+    }
+
+    /**
+     * The height at which a structure generated into {@code overlay} meets the ground: the commonest height of its
+     * blocks written over the top of the ground there (a block that stays when built over, with one that goes above it -
+     * air, a snow layer, grass - in the world as it was: a snow layer on the ground set an igloo one too high).
+     * {@code fallback} for one that touches no ground.
+     */
+    static int groundLayer(OverlayStructureWorld overlay, ServerWorld world, int fallback) {
+        Map<Integer, Integer> count = new java.util.HashMap<>();
+        for (BlockPos pos : overlay.states().keySet()) {
+            if (!world.getBlockState(pos).isReplaceable() && world.getBlockState(pos.up()).isReplaceable())
+                count.merge(pos.getY(), 1, Integer::sum);
+        }
+        int best = fallback, most = 0;
+        for (var e : count.entrySet()) {
+            if (e.getValue() > most || (e.getValue() == most && e.getKey() > best)) {
+                best = e.getKey();
+                most = e.getValue();
+            }
+        }
+        return best;
     }
 
     /** The structure called {@code id}, or null. */
@@ -163,13 +209,19 @@ public final class VanillaGeneration {
     /** Hands {@code sink} the overlay's cells that differ from the world; returns how many. */
     public static int writeChanges(OverlayStructureWorld overlay, ServerWorld world,
                                    java.util.function.BiConsumer<BlockPos3i, Block> sink) {
+        return writeChanges(overlay, world, sink, BlockPos.ORIGIN);
+    }
+
+    /** As {@link #writeChanges(OverlayStructureWorld, ServerWorld, java.util.function.BiConsumer)}, each cell moved by {@code shift}. */
+    public static int writeChanges(OverlayStructureWorld overlay, ServerWorld world,
+                                   java.util.function.BiConsumer<BlockPos3i, Block> sink, BlockPos shift) {
         Map<BlockState, Map<String, String>> props = new java.util.HashMap<>();
         int written = 0;
         for (Map.Entry<BlockPos, BlockState> e : overlay.states().entrySet()) {
-            BlockPos pos = e.getKey();
+            BlockPos pos = e.getKey().add(shift);
             BlockState state = e.getValue();
-            NbtCompound nbt = overlay.blockEntityNbt(pos);
-            if (nbt == null && world.getBlockState(pos) == state) continue;   // written back unchanged
+            NbtCompound nbt = overlay.blockEntityNbt(e.getKey());
+            if (nbt == null && world.getBlockState(pos) == state) continue;   // there already
             sink.accept(BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ()),
                 new PlatformBlock(Registries.BLOCK.getId(state.getBlock()).toString(),
                     props.computeIfAbsent(state, FabricBlockStates::propertiesOf), nbt));

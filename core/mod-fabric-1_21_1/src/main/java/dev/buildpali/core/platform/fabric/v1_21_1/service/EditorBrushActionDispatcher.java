@@ -115,7 +115,11 @@ final class EditorBrushActionDispatcher {
                 "msg.error", "message", "Draw brush: bad pattern " + p.block()), true);
         }
         if (brush != null) {
-            brush.setMask(p.mask() == null || p.mask().isBlank() ? null : p.mask());
+            String mask = p.mask() == null || p.mask().isBlank() ? null : p.mask();
+            // the replace brush changes blocks that are there: with no mask of its own, the blocks that exist. It was a
+            // plain sphere without one, filling the air too - painting with "replace" built a ball.
+            if (mask == null && "replace".equals(p.brushType())) mask = "#existing";
+            brush.setMask(mask);
             mgr.bindBrush(player.getUuidAsString(), BrushCommandExecutor.GUI_BRUSH_ITEM, brush);
         }
     }
@@ -135,9 +139,18 @@ final class EditorBrushActionDispatcher {
             case "splatter" -> new SplatterBrush(r, new FabricBlockImpl(block), Math.clamp(p.amount(), 1, 100) / 100.0);
             case "fill"     -> new FillBrush(r, new FabricBlockImpl(block), Math.clamp(p.amount(), 1, 32));
             case "cyl"      -> new CylinderBrush(r, Math.clamp(p.amount(), 1, 64), new FabricBlockImpl(block), false);
-            case "snow"     -> new SnowBrush(r);
+            case "snow"     -> {   // a layer of snow on what is open to the sky (it had no snow block: it placed nothing)
+                SnowBrush b = new SnowBrush(r);
+                b.setMaterial(new FabricBlockImpl("minecraft:snow"));
+                yield b;
+            }
             case "gravity"  -> new GravityBrush(r);
-            case "noise"    -> new NoiseBrush(r);
+            case "noise"    -> {   // the amount is how high (and deep) the bumps go; a bump about the radius wide (at the
+                // command's 10-block bumps a small brush only lifted or sank its patch whole)
+                NoiseBrush b = new NoiseBrush(r, "perlin", 10.0 / r);
+                b.setHeight(amt);
+                yield b;
+            }
             case "layer"    -> new LayerBrush(r, new FabricBlockImpl(block));
             case "blend" -> new BlendBrush(r);
             case "weld" -> new WeldBrush(r);

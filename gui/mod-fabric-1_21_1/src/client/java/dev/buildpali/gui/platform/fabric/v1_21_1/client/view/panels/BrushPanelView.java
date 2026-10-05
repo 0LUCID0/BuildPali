@@ -100,8 +100,13 @@ public class BrushPanelView {
     public static void reconfigureBrush(EditorState st) {
         int r = Math.max(1, st.brushRadius);
         int amt = Math.max(1, st.brushAmount);
-        String block = st.brushBlock == null || st.brushBlock.isBlank() ? "stone" : st.brushBlock;
         String mask = st.brushMask == null ? "" : st.brushMask.trim();
+        GuiEditorPackets.configureBrush(st.brushType, brushBlockSpec(st), r, amt, mask);
+    }
+
+    /** What the server is sent as the brush's block: the material, or what only that brush takes in its place. */
+    public static String brushBlockSpec(EditorState st) {
+        String block = st.brushBlock == null || st.brushBlock.isBlank() ? "stone" : st.brushBlock;
         // the script brush carries its expression after the pattern: "pattern|expression"
         if ("script".equals(st.brushType)) block = block + "|" + (st.brushScript == null ? "" : st.brushScript);
         // roughen: "add:3:50" (mode, min faces, ratio %); fluid ball: water / lava / drain
@@ -114,7 +119,7 @@ public class BrushPanelView {
         if ("image".equals(st.brushType)) block = st.heightmapImage == null ? "" : st.heightmapImage;
         if ("heightmap".equals(st.brushType)) block = (st.heightmapImage == null ? "" : st.heightmapImage) + "|"
             + (st.heightmapMode == null ? "raise" : st.heightmapMode) + (st.heightmapRotate ? "|rotate" : "");
-        GuiEditorPackets.configureBrush(st.brushType, block, r, amt, mask);
+        return block;
     }
 
     /** 브러시를 바인딩하고 뷰포트 드래그 페인트 도구를 arm 한다. */
@@ -139,7 +144,7 @@ public class BrushPanelView {
                     if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
                 }));
 
-        Set<String> amountBrushes = Set.of("raise", "lower", "flatten", "scatter", "splatter", "fill", "cyl", "feature", "snowsmooth", "heightmap", "shatter");
+        Set<String> amountBrushes = Set.of("raise", "lower", "flatten", "scatter", "splatter", "fill", "cyl", "feature", "snowsmooth", "heightmap", "shatter", "noise");
         boolean usesAmount = amountBrushes.contains(st.brushType);
         if ("catenary".equals(st.brushType)) {
             content.child(buildSliderRow(Text.translatable("gui.panel.brush.slack").getString(),
@@ -152,7 +157,7 @@ public class BrushPanelView {
             boolean isDensity = "scatter".equals(st.brushType) || "splatter".equals(st.brushType) || "feature".equals(st.brushType);
             String amountKey = isDensity ? "gui.panel.brush.density"
                     : "flatten".equals(st.brushType) || "fill".equals(st.brushType) ? "gui.panel.brush.depth"
-                    : "cyl".equals(st.brushType) || "heightmap".equals(st.brushType) ? "gui.panel.brush.height"
+                    : "cyl".equals(st.brushType) || "heightmap".equals(st.brushType) || "noise".equals(st.brushType) ? "gui.panel.brush.height"
                     : "snowsmooth".equals(st.brushType) ? "gui.panel.brush.iterations"
                     : "shatter".equals(st.brushType) ? "gui.panel.brush.pieces"
                     : "gui.panel.brush.amount";

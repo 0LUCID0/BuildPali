@@ -60,9 +60,9 @@ public final class PrecisionZoom {
         var entry = BuildPaliKeybindingManager.get().getEntry("precision_zoom");
         if (entry == null || entry.useCtrl || entry.useShift || entry.useAlt) return false;
         long window = client.getWindow().getHandle();
-        if (InputUtil.isKeyPressed(window, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL)
-            || InputUtil.isKeyPressed(window, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL)) return false;   // Ctrl+C is copy
-        return InputUtil.isKeyPressed(window, entry.keyCode);
+        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.isDown(window, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL)
+            || dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.isDown(window, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL)) return false;   // Ctrl+C is copy
+        return dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.isDown(window, entry.keyCode);
     }
 
     public static void tick(MinecraftClient client) {

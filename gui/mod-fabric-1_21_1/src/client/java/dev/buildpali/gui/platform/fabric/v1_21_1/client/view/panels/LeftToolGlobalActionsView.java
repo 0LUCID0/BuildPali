@@ -179,6 +179,25 @@ public final class LeftToolGlobalActionsView {
             c -> c.st().deactivateShapeTool());
     }
 
+    /** The group holding the button {@code toolId} ("quick.brush.smooth" -> "brush_sculpt"), or null. */
+    public static String groupOf(String toolId) {
+        for (Group g : GROUPS) for (Tool t : g.tools()) if (t.id().equals(toolId)) return g.id();
+        return null;
+    }
+
+    /** Whether the tool behind button {@code toolId} is on. */
+    public static boolean isOn(String toolId) {
+        for (Group g : GROUPS) for (Tool t : g.tools()) if (t.id().equals(toolId)) return t.on().test(EditorState.get());
+        return false;
+    }
+
+    /** Every button id in the row, in order (the harness presses each). */
+    public static List<String> toolIds() {
+        List<String> ids = new java.util.ArrayList<>();
+        for (Group g : GROUPS) for (Tool t : g.tools()) ids.add(t.id());
+        return ids;
+    }
+
     /** The counts the harness checks the dock against. */
     public static int groupCount() {
         return GROUPS.size();
@@ -255,9 +274,9 @@ public final class LeftToolGlobalActionsView {
 
         FlowLayout line = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         line.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
-        line.child(pageButton("‹", row, -1));
+        line.child(pageButton("‹", row, -1).id("tools.page.prev"));
         line.child(row);
-        line.child(pageButton("›", row, 1));
+        line.child(pageButton("›", row, 1).id("tools.page.next"));
         content.child(line);
 
         // where the row was; a tool just armed (by a key, the palette, a button) is brought into view
@@ -293,7 +312,7 @@ public final class LeftToolGlobalActionsView {
     }
 
     /** The tools in one row, scrolled sideways by the arrows and the groups only (the wheel goes on to the dock). */
-    static final class ToolRow extends io.wispforest.owo.ui.container.ScrollContainer<FlowLayout> {
+    public static final class ToolRow extends io.wispforest.owo.ui.container.ScrollContainer<FlowLayout> {
         ToolRow(FlowLayout tools) {
             super(ScrollDirection.HORIZONTAL, Sizing.expand(), Sizing.fixed(30), tools);
             scrollbarThiccness(2);
@@ -327,6 +346,11 @@ public final class LeftToolGlobalActionsView {
 
         double offset() {
             return scrollOffset;
+        }
+
+        /** Done sliding: the row is where the arrows sent it (its buttons are where they are drawn). */
+        public boolean settled() {
+            return Math.abs(currentScrollPosition - scrollOffset) < 0.5;
         }
 
         /** About a row's worth of tools: what the row shows, less one button. */

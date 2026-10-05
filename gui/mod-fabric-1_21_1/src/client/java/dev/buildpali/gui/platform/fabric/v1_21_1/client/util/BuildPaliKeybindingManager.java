@@ -98,7 +98,7 @@ public final class BuildPaliKeybindingManager {
         register("rotate", "gui.key.rotate", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_R);
         register("rotate_rev", "gui.key.rotate_rev", KeyScope.EDITOR, false, true, false, GLFW.GLFW_KEY_R);
         register("flip", "gui.key.flip", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_F);
-        register("pivot_focus", "gui.key.pivot_focus", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_G);
+        register("pivot_focus", "gui.key.pivot_focus", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_PERIOD);   // G grabs the gizmo
         register("deselect", "gui.key.deselect", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_D);
         register("copy", "gui.key.copy", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_C);
         register("cut", "gui.key.cut", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_X);

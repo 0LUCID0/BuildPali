@@ -8,6 +8,7 @@
     "InGameHudMixin",
     "GameRendererFovMixin",
     "MouseGizmoMixin",
+    "KeyboardHeldKeysMixin",
     "CameraMixin",
     "BulldozerMixin",
     "ClientNoClipMixin",

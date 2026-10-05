@@ -47,6 +47,9 @@ public final class WorldEditRegistryInitializer {
         registry.register(new HollowSelectionCommand());
         registry.register(new WallsSelectionCommand());
         registry.register(new FacesSelectionCommand());
+        registry.register(new OutlineSelectionCommand());
+        registry.register(new LineSelectionCommand());
+        registry.register(new CenterSelectionCommand());
         registry.register(new SwapSelectionCommand());
         registry.register(new RemapSelectionCommand());
 

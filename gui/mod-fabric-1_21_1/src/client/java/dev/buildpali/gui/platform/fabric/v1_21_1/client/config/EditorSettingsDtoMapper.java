@@ -109,6 +109,12 @@ public final class EditorSettingsDtoMapper {
         for (Map.Entry<String, KeyConfigDto> entry : dto.keybindings.entrySet()) {
             KeyConfigDto k = entry.getValue();
             if (k != null) {
+                // the frame-the-selection key was G, which the gizmo's grab takes: a saved plain G moves to "."
+                if ("pivot_focus".equals(entry.getKey()) && k.keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_G
+                    && !k.useCtrl && !k.useShift && !k.useAlt) {
+                    keyManager.rebind(entry.getKey(), false, false, false, org.lwjgl.glfw.GLFW.GLFW_KEY_PERIOD);
+                    continue;
+                }
                 keyManager.rebind(entry.getKey(), k.useCtrl, k.useShift, k.useAlt, k.keyCode);
             }
         }

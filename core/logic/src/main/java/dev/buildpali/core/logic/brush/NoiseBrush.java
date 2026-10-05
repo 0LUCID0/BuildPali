@@ -23,6 +23,10 @@ public class NoiseBrush extends AbstractBrush implements BrushTool {
     private Block material;
     private String mask;
     private final long seed = System.nanoTime();
+    private int height;   // 0: half the radius
+
+    /** How many blocks the most a column goes up or down (0: half the radius). */
+    public void setHeight(int blocks) { this.height = Math.max(0, blocks); }
 
     public NoiseBrush(int radius, String type, double scale) {
         this.size  = Math.max(1, radius);
@@ -43,7 +47,7 @@ public class NoiseBrush extends AbstractBrush implements BrushTool {
     public void apply(BrushContext ctx) {
         BlockPos3i center = ctx.getTargetPos();
         int cx = center.getX(), cy = center.getY(), cz = center.getZ();
-        int amplitude = Math.max(1, (int)(size * 0.5 * intensity));
+        int amplitude = height > 0 ? height : Math.max(1, (int)(size * 0.5 * intensity));
 
         int radiusSq = size * size;
         double scaleFactor = scale * 0.1;
@@ -57,7 +61,8 @@ public class NoiseBrush extends AbstractBrush implements BrushTool {
                 int pz = cz + z;
                 double nz = pz * scaleFactor;
                 double raw = sampleNoise(nx, nz);
-                int delta = (int)(raw * amplitude);
+                // rounded: truncated, a small brush (amplitude 1) only moved where the noise reached exactly +-1, i.e. nowhere
+                int delta = (int) Math.round(raw * amplitude);
                 if (delta == 0) continue;
 
                 // Find surface
@@ -128,6 +133,6 @@ public class NoiseBrush extends AbstractBrush implements BrushTool {
     private static double lerp(double t, double a, double b) { return a + t*(b-a); }
 
     @Override public int getEstimatedBlockCount() { return (int)(Math.PI * size * size); }
-    @Override public BrushTool copy() { return new NoiseBrush(size, type, scale); }
+    @Override public BrushTool copy() { NoiseBrush c = new NoiseBrush(size, type, scale); c.height = height; return c; }
 }
 

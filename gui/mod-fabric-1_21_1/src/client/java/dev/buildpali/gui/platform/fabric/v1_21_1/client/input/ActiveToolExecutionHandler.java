@@ -108,13 +108,15 @@ public final class ActiveToolExecutionHandler {
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 if (state.catenaryStart == null) {
                     state.catenaryStart = bhr.getBlockPos();
+                    // the rope's brush, holding this end: the pattern, the slack as the amount in hundredths (it went
+                    // into the pattern's text, "chain 1.20", which is no pattern: no rope brush, the last brush painted)
+                    String pat = state.catenaryPattern == null || state.catenaryPattern.isBlank() ? "chain" : state.catenaryPattern.trim();
+                    GuiEditorPackets.configureBrush("catenary", pat, state.catenaryThickness, (int) Math.round(state.catenarySlack * 100), "");
+                    GuiEditorPackets.applyBrush(state.catenaryStart, "");
                     state.showToast(GuiText.tr("gui.toast.catenary_start", state.catenaryStart.getX(), state.catenaryStart.getY(), state.catenaryStart.getZ()).getString(), false);
                 } else {
+                    // the other end, on its own click (both sent at the second click, the server's apply limit dropped one)
                     BlockPos end = bhr.getBlockPos();
-                    String pat = state.catenaryPattern == null || state.catenaryPattern.isBlank() ? "chain" : state.catenaryPattern.trim();
-                    // Catenary 브러시 설정 및 2회 적용 흐름
-                    GuiEditorPackets.configureBrush("catenary", pat + " " + String.format(java.util.Locale.ROOT, "%.2f", state.catenarySlack), state.catenaryThickness, 1, "");
-                    GuiEditorPackets.applyBrush(state.catenaryStart, "");
                     GuiEditorPackets.applyBrush(end, "");
                     state.showToast(GuiText.tr("gui.toast.catenary_done", state.catenarySlack).getString(), false);
                     state.catenaryStart = null;

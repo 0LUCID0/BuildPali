@@ -68,12 +68,37 @@ public final class EditorKeyActions {
             case "paste":
                 ClipboardCommandHelper.sendPasteCommand();          // at the preview, like the button
                 return true;
+            case "noclip":
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.setNoClip(
+                    !dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.noClip);
+                return true;
+            case "pivot_focus":
+                return focusSelection();
             default:
-                return false;   // pivot_focus, noclip: not keyboard actions here yet
+                return false;
         }
     }
 
     /** Left-right as the viewer sees it: looking along Z mirrors X, and vice versa. */
+    /** The free camera framing the selection: backed off along the way it looks until the box fits, orbiting its centre. */
+    private static boolean focusSelection() {
+        var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+        if (!st.hasSelection || st.selectionPos1 == null || st.selectionPos2 == null) {
+            st.showToast(net.minecraft.text.Text.translatable("gui.grab.no_selection").getString(), true);
+            return true;
+        }
+        var a = st.selectionPos1;
+        var b = st.selectionPos2;
+        net.minecraft.util.math.Vec3d centre = new net.minecraft.util.math.Vec3d(
+            (Math.min(a.getX(), b.getX()) + Math.max(a.getX(), b.getX()) + 1) / 2.0,
+            (Math.min(a.getY(), b.getY()) + Math.max(a.getY(), b.getY()) + 1) / 2.0,
+            (Math.min(a.getZ(), b.getZ()) + Math.max(a.getZ(), b.getZ()) + 1) / 2.0);
+        double size = Math.max(Math.abs(a.getX() - b.getX()), Math.max(Math.abs(a.getY() - b.getY()), Math.abs(a.getZ() - b.getZ()))) + 1;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.focusOn(
+            net.minecraft.client.MinecraftClient.getInstance(), centre, size);
+        return true;
+    }
+
     private static String sidewaysAxis() {
         MinecraftClient mc = MinecraftClient.getInstance();
         Direction facing = mc != null && mc.gameRenderer != null
