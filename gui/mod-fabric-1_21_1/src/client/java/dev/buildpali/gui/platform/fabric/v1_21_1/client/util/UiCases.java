@@ -443,6 +443,8 @@ final class UiCases {
 
     /** The tools dock's button {@code id} ("quick.tool.brush"). */
     static io.wispforest.owo.ui.component.ButtonComponent toolButton(String id) {
+        // scrolled into view first: a press on a button the row does not show is not taken
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.reveal(id);
         return findById(io.wispforest.owo.ui.core.Component.class, id) instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
     }
 
@@ -1360,14 +1362,16 @@ final class UiCases {
                 String[][] want = {
                     { Text.translatable("gui.panel.shape.radius").getString(), Text.translatable("gui.material.label").getString(),
                         Text.translatable("gui.panel.shape.hollow_toggle").getString(), Text.translatable("gui.shape.fill_selection").getString() },
-                    { Text.translatable("gui.panel.sel.adjust_header").getString() },
+                    // box select: how it is used (its grow / shrink are the selection's own, with no tool on)
+                    { Text.translatable("gui.sel_tool.hint.box").getString() },
                     { Text.translatable("gui.panel.brush.radius").getString() } };
                 String[][] notWanted = {
                     // no shape to pick in the options: each shape is its own button in the row
                     { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.brush.type").getString(),
                         Text.translatable("gui.panel.shape.dome").getString() },
                     { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.sel.mode").getString(),
-                        Text.translatable("gui.panel.sel.lasso").getString(), Text.translatable("gui.panel.sel.filter").getString() },
+                        Text.translatable("gui.panel.sel.lasso").getString(), Text.translatable("gui.panel.sel.filter").getString(),
+                        Text.translatable("gui.panel.sel.adjust_header").getString() },
                     { Text.translatable("gui.panel.sel.adjust_header").getString(), Text.translatable("gui.panel.shape.hollow_toggle").getString() } };
                 StringBuilder bad = new StringBuilder();
                 for (int i = 0; i < QT_STEPS.length; i++) {

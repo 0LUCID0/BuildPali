@@ -352,7 +352,38 @@ final class ToolSweepCases {
     // ── the cases ──
 
     static Map<String, String> beforeA, beforeB, afterA, afterB;
-    static String lineChat = "", clickedAt = "";
+    static String lineChat = "", clickedAt = "", cutId;
+    static boolean boxHeld;
+    static int lassoFirst;
+
+    /**
+     * The lasso's loop dragged with the mouse through the floor tops of region C at {@code xz} (cell coordinates,
+     * fractions allowed), in many small steps, back to the start, then let go.
+     */
+    static void loop(double[][] xz) {
+        java.util.List<Vec3d> path = new java.util.ArrayList<>();
+        BlockPos r = regionMin(C);
+        for (int i = 0; i <= xz.length; i++) {
+            double[] a = xz[i % xz.length], b = xz[(i + 1) % xz.length];
+            if (i == xz.length) break;
+            for (int k = 0; k < 6; k++) {
+                double t = k / 6.0;
+                path.add(new Vec3d(r.getX() + a[0] + (b[0] - a[0]) * t, r.getY() + 1.98, r.getZ() + a[1] + (b[1] - a[1]) * t));
+            }
+        }
+        path.add(path.get(0));
+        step(3, () -> cursorAt(path.get(0)));
+        step(2, () -> button(0, true));
+        for (int i = 1; i < path.size(); i++) {
+            final Vec3d p = path.get(i);
+            step(1, () -> cursorAt(p));
+        }
+        step(1, () -> seen.append(" loop ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso.points().size())
+            .append(" tool ").append(EditorState.get().activeTool));
+        step(2, () -> button(0, false));
+        step(2, () -> seen.append(" -> ").append(EditorState.get().toastMessage));
+    }
+    static int groupTry;
     static io.wispforest.owo.ui.core.Component textButton;
     static int lastButtonY, stillLooks;
     static final Map<String, String> notes = new TreeMap<>();
@@ -560,13 +591,70 @@ final class ToolSweepCases {
                 pickTool("quick.tool.box");
                 drag(0, floorTop(C, 2, 2), floorTop(C, 7, 9), 4);
                 step(4, () -> { });
+                // let go, the cursor moved on: no second box following it
+                step(3, () -> cursorAt(floorTop(C, 10, 4)));
+                step(3, () -> boxHeld = EditorState.get().boxDragging);
             },
             () -> { }, MouseCases::run,
             () -> {
                 String b = box(C);
                 EditorState.get().deactivateActiveTool();
-                return ("2,1,2..7,1,9".equals(b) ? "PASS the box ran from the press (2,2) to the release (7,9) on the floor" : "FAIL box " + b + seen);
+                return ("2,1,2..7,1,9".equals(b) && !boxHeld ? "PASS the box ran from the press (2,2) to the release (7,9) on the floor; let go, no box followed the cursor"
+                    : "FAIL box " + b + " still following " + boxHeld + seen);
             }, 2));
+
+        // the dock: a group pressed shows pressed; a tool button cut by the row's edge (not drawn) does nothing pressed
+        CASES.add(new Case("row.ui.group_shows_cut_button_dead", C,
+            () -> stage(C),
+            () -> {
+                begin();
+                step(25, () -> { });
+                clickId("tools.group.shape");
+                step(4, () -> seen.append(" pressed ").append(LeftToolGlobalActionsView.shownGroup()));
+                clickId("tools.group.select");
+                step(4, () -> {
+                    seen.append(" then ").append(LeftToolGlobalActionsView.shownGroup());
+                    cutId = null;
+                    groupTry = 0;
+                });
+                // a button the row's right edge cuts (the row brought to each group in turn till one is): pressed on
+                // the part inside the row
+                stepUntil(4, 12, () -> {
+                    for (String id : LeftToolGlobalActionsView.toolIds()) {
+                        var c = findById(io.wispforest.owo.ui.core.Component.class, id);
+                        if (c == null || c.parent() == null || c.parent().parent() == null) continue;
+                        var row = c.parent().parent();
+                        int right = row.x() + row.width();
+                        if (c.x() < right - 2 && c.x() + c.width() > right + 1) {
+                            cutId = id;
+                            cursorAtGui((c.x() + right) / 2.0, c.y() + c.height() / 2.0);
+                            return true;
+                        }
+                    }
+                    List<String> gs = groups();
+                    if (groupTry >= gs.size()) return true;
+                    var g = findById(io.wispforest.owo.ui.core.Component.class, "tools.group." + gs.get(groupTry++));
+                    if (g != null) {
+                        cursorAtGui(g.x() + g.width() / 2.0, g.y() + g.height() / 2.0);
+                        button(0, true);
+                        button(0, false);
+                    }
+                    return false;
+                });
+                step(1, () -> seen.append(" cut ").append(cutId));
+                step(2, () -> button(0, true));
+                step(4, () -> button(0, false));
+                step(4, () -> seen.append(" on ").append(cutId != null && LeftToolGlobalActionsView.isOn(cutId)));
+            },
+            () -> { }, MouseCases::run,
+            () -> {
+                String s = seen.toString();
+                boolean groups = s.contains(" pressed shape") && s.contains(" then select");
+                boolean dead = cutId != null && s.contains(" on false");
+                EditorState.get().deactivateActiveTool();
+                return (groups && dead ? "PASS the shape, then the select group showed pressed; " + cutId + ", cut by the row's edge, did nothing pressed"
+                    : "FAIL groups " + groups + " cut button dead " + dead + s);
+            }, 0));
 
         // magic: three connected gold blocks and one apart; a click on one selects exactly the three
         CASES.add(new Case("row.select.magic", C,
@@ -607,7 +695,7 @@ final class ToolSweepCases {
                 step(10, () -> aimAtViewport());
                 pickTool("quick.tool.free");
                 drag(0, floorTop(C, 2, 9), floorTop(C, 9, 9), 8);
-                step(20, () -> { });
+                waitMs(1500);
             },
             () -> { }, MouseCases::run,
             () -> {
@@ -621,35 +709,99 @@ final class ToolSweepCases {
                     : "FAIL on the stroke " + on + "/8, far corners clear " + far + " (size " + SelectionShapeStore.size() + ")" + seen);
             }, 2));
 
-        // lasso: four corners and its finish button: the inside is selected, the outside not
+        // lasso: a loop dragged round the floor cells (2..9, 6..10) selects the floor seen inside it - not the stone
+        // hidden under the floor at (5,0,8), not the floor outside the loop; a second, smaller loop round (5..6, 8)
+        // with the tool on "subtract" takes those cells out again, the rest staying
         CASES.add(new Case("row.select.lasso", C,
-            () -> { terrain(C, "flat"); stage(C); EditorState.get().lassoHeight = 1; },
+            () -> {
+                terrain(C, "flat");
+                set(C, 5, 0, 8, 5, 0, 8, "stone");
+                stage(C);
+                EditorState.get().selToolMode = "new";
+            },
             () -> {
                 begin();
                 dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
                 step(25, () -> { });
                 step(10, () -> aimAtViewport());
                 pickTool("quick.tool.lasso");
-                clickTop(C, 2, 1, 7);
-                clickTop(C, 9, 1, 7);
-                clickTop(C, 9, 1, 11);
-                clickTop(C, 2, 1, 11);
-                step(3, () -> seen.append(" points ").append(EditorState.get().lassoPoints.size()));
-                clickButtonText("gui.panel.sel.lasso.finish");
-                step(2, () -> seen.append(" after finish points ").append(EditorState.get().lassoPoints.size()).append(" button at ").append(clickedAt));
-                waitMs(2000);
-                step(1, () -> seen.append(" shape ").append(SelectionShapeStore.size()).append(" sel ")
-                    .append(EditorState.get().selectionPos1).append("..").append(EditorState.get().selectionPos2));
+                loop(new double[][]{{1.6, 5.6}, {9.4, 5.6}, {9.4, 10.4}, {1.6, 10.4}});
+                waitMs(2500);
+                step(1, () -> {
+                    BlockPos r = regionMin(C);
+                    lassoFirst = SelectionShapeStore.size();
+                    boolean inner = true;
+                    for (int x = 3; x <= 8; x++) for (int z = 7; z <= 9; z++) inner &= SelectionShapeStore.contains(r.add(x, 1, z));
+                    seen.append(" first ").append(lassoFirst).append(" inner ").append(inner)
+                        .append(" hidden ").append(SelectionShapeStore.contains(r.add(5, 0, 8)))
+                        .append(" outside ").append(SelectionShapeStore.contains(r.add(5, 1, 3)) || SelectionShapeStore.contains(r.add(11, 1, 8)));
+                    EditorState.get().selToolMode = "sub";
+                });
+                loop(new double[][]{{4.7, 7.7}, {6.3, 7.7}, {6.3, 8.3}, {4.7, 8.3}});
+                waitMs(2500);
+                step(1, () -> EditorState.get().selToolMode = "new");
             },
             () -> { }, MouseCases::run,
             () -> {
                 BlockPos r = regionMin(C);
-                boolean inside = SelectionShapeStore.contains(r.add(5, 1, 9)) && SelectionShapeStore.contains(r.add(8, 1, 10));
-                boolean outside = !SelectionShapeStore.contains(r.add(5, 1, 3)) && !SelectionShapeStore.contains(r.add(11, 1, 9));
+                String s = seen.toString();
+                boolean first = s.contains(" inner true hidden false outside false");
+                boolean taken = !SelectionShapeStore.contains(r.add(5, 1, 8)) && !SelectionShapeStore.contains(r.add(6, 1, 8));
+                boolean kept = SelectionShapeStore.contains(r.add(3, 1, 8)) && SelectionShapeStore.contains(r.add(8, 1, 9));
                 EditorState.get().deactivateActiveTool();
-                return (inside && outside && seen.toString().contains(" points 4") ? "PASS four corners and Finish: the inside selected, the outside not (size "
-                    + SelectionShapeStore.size() + ")" : "FAIL inside " + inside + " outside clear " + outside + seen);
-            }, 2));
+                return (first && taken && kept ? "PASS the loop selected the " + lassoFirst + " floor cells seen inside it, not the stone under the floor or the floor outside; the subtract loop took (5,8) and (6,8) out, the rest kept"
+                    : "FAIL first " + first + " taken out " + taken + " rest kept " + kept + s);
+            }, 3));
+
+        // magic's options: floating over the floor, gold (2,3,2)(3,3,2), dirt (3,3,3) against it, gold (4,4,4) touching
+        // the dirt only at a corner. A click on (2,3,2): same block, faces - the 2 gold; any block - and the dirt, 3;
+        // faces and edges - and the corner gold, 4
+        CASES.add(new Case("row.select.magic_options", C,
+            () -> {
+                terrain(C, "flat");
+                set(C, 2, 3, 2, 3, 3, 2, "gold_block");
+                set(C, 3, 3, 3, 3, 3, 3, "dirt");
+                set(C, 4, 4, 4, 4, 4, 4, "gold_block");
+                stage(C);
+                EditorState st = EditorState.get();
+                st.magicAnyBlock = false;
+                st.magicEdges = false;
+                st.selToolMode = "new";
+            },
+            () -> {
+                begin();
+                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                step(25, () -> { });
+                step(10, () -> aimAtViewport());
+                pickTool("quick.tool.magic");
+                clickTop(C, 2, 3, 2);
+                waitMs(1500);
+                step(1, () -> {
+                    seen.append(" same ").append(SelectionShapeStore.size());
+                    EditorState.get().magicAnyBlock = true;
+                });
+                clickTop(C, 2, 3, 2);
+                waitMs(1500);
+                step(1, () -> {
+                    seen.append(" any ").append(SelectionShapeStore.size());
+                    EditorState.get().magicEdges = true;
+                });
+                clickTop(C, 2, 3, 2);
+                waitMs(1500);
+                step(1, () -> {
+                    seen.append(" edges ").append(SelectionShapeStore.size());
+                    EditorState st = EditorState.get();
+                    st.magicAnyBlock = false;
+                    st.magicEdges = false;
+                });
+            },
+            () -> { }, MouseCases::run,
+            () -> {
+                String s = seen.toString();
+                EditorState.get().deactivateActiveTool();
+                return (s.contains(" same 2 any 3 edges 4") ? "PASS same block, faces: the 2 gold; any block: and the dirt (3); faces and edges: and the corner gold (4)"
+                    : "FAIL" + s);
+            }, 4));
 
         // ruler: from (2,9) to (9,9): its ends are the blocks clicked, 7 apart
         CASES.add(new Case("row.select.ruler", C,

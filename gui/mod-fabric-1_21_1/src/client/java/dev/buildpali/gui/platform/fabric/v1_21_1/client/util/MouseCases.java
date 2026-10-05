@@ -212,6 +212,7 @@ final class MouseCases {
         double tanV = Math.tan(Math.toRadians(fov / 2)), tanH = tanV * sw / sh;
         double ndcX = (vb.x + vb.width / 2.0 - sw / 2.0) / (sw / 2.0), ndcY = (vb.y + vb.height / 2.0 - sh / 2.0) / (sh / 2.0);
         // the view turned by the angle the viewport's middle is off the window's: the scene's middle lands there
+        // (a turn from the current look: called once a case, after anything that opens a dock)
         MC.player.setYaw(MC.player.getYaw() - (float) Math.toDegrees(Math.atan(ndcX * tanH)));
         MC.player.setPitch(MC.player.getPitch() - (float) Math.toDegrees(Math.atan(ndcY * tanV)));
         // the last tick's angles too: a frame draws between them, so for the rest of the tick the picture and the cursor
@@ -354,6 +355,47 @@ final class MouseCases {
                     + isBlock(r.add(2, 3, 5), "minecraft:gold_block") + " still at x7 " + isBlock(r.add(7, 3, 5), "minecraft:gold_block") + " ") + seen;
             }, 3));
 
+        // up its own height's worth less one: a 3-high gold cube's Y arrow dragged up 2 - the moved cube over its own cells.
+        // All 27 arrive at y 4..6, the two layers below are emptied, and the selection goes with them (a short move
+        // came out as air where it overlapped itself, and the box stayed on the emptied cells)
+        CASES.add(new Case("mouse.arrow_moves_up_over_itself", 236,
+            () -> {
+                scene(236, STAND);
+                BlockPos r = regionMin(236);
+                GuiEditorPackets.selectPos(1, r.add(5, 2, 4));
+                GuiEditorPackets.selectPos(2, r.add(7, 4, 6));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                begin();
+                step(20, () -> { });
+                step(10, () -> aimAtViewport());
+                step(1, () -> {
+                    GizmoLayout l = layout();
+                    int side = l.arrowSide(1, MC.gameRenderer.getCamera().getPos());
+                    double[] p = l.arrowPoint(1, side, (l.arrowStart() + l.arrowShaftEnd()) / 2);
+                    drag2 = new Vec3d[]{v(p), v(p).add(0, 2, 0)};
+                });
+                stepDrag(0, 4);
+                step(25, () -> { });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                BlockPos r = regionMin(236);
+                int at = 0, below = 0;
+                for (int x = 5; x <= 7; x++) for (int z = 4; z <= 6; z++) {
+                    for (int y = 4; y <= 6; y++) if (isBlock(r.add(x, y, z), "minecraft:gold_block")) at++;
+                    for (int y = 2; y <= 3; y++) if (isBlock(r.add(x, y, z), "minecraft:gold_block")) below++;
+                }
+                EditorState st = EditorState.get();
+                boolean followed = st.selectionPos1 != null && st.selectionPos2 != null
+                    && Math.min(st.selectionPos1.getY(), st.selectionPos2.getY()) == r.getY() + 4
+                    && Math.max(st.selectionPos1.getY(), st.selectionPos2.getY()) == r.getY() + 6;
+                return (at == 27 && below == 0 && followed ? "PASS the Y arrow dragged up 2 moved all 27 to y 4..6 over their own cells, emptied the 2 layers below, the selection with them "
+                    : "FAIL at y4..6 " + at + "/27, left below " + below + ", selection followed " + followed + " ") + seen;
+            }, 3));
+
         // 고리 끌기 — 가운데를 지나는 x 방향 금 줄(3칸)을 Y 고리를 따라 90° 돌리면 z 방향 줄이 된다.
         CASES.add(new Case("mouse.ring_turns", 227,
             () -> {
@@ -412,6 +454,59 @@ final class MouseCases {
                 return (zLine && xGone ? "PASS the Y ring dragged a quarter round turned the x line to a z line " : "FAIL z line " + zLine
                     + " x ends gone " + xGone + " ") + seen;
             }, 4));
+
+        // turned out past its own box: a 3x2x1 selection (gold on its bottom row, air above) turned a quarter on the Y ring
+        // comes out 1x2x3 - its air row lands on (6,3,5) and (6,3,7), outside the old box, where stone stands. The gold
+        // makes a z line; the stone stays (the turned selection's air cleared what stood there)
+        CASES.add(new Case("mouse.ring_turn_keeps_round_it", 237,
+            () -> {
+                scene(237, STAND);
+                BlockPos r = regionMin(237);
+                GuiEditorPackets.selectPos(1, r.add(5, 2, 6));
+                GuiEditorPackets.selectPos(2, r.add(7, 2, 6));
+                GuiEditorPackets.op("set", "gold_block");
+                for (int z : new int[]{5, 7}) {
+                    GuiEditorPackets.selectPos(1, r.add(6, 3, z));
+                    GuiEditorPackets.selectPos(2, r.add(6, 3, z));
+                    GuiEditorPackets.op("set", "stone");
+                }
+                GuiEditorPackets.selectPos(1, r.add(5, 2, 6));
+                GuiEditorPackets.selectPos(2, r.add(7, 3, 6));
+            },
+            () -> {
+                begin();
+                step(20, () -> { });
+                step(10, () -> aimAtViewport());
+                for (int i = 0; i <= 6; i++) {
+                    final int k = i;
+                    step(i == 0 ? 3 : 2, () -> {
+                        GizmoLayout l = layout();
+                        double rad = l.ringRadius(1), a = Math.atan2(-1, 1) + Math.toRadians(15 * k);
+                        cursorAt(new Vec3d(l.center[0] + Math.cos(a) * rad, l.center[1], l.center[2] + Math.sin(a) * rad));
+                    });
+                    if (i == 0) step(2, () -> {
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.tick();
+                        button(0, true);
+                        seen.append(" ring grab ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.isRingGrab());
+                    });
+                }
+                step(6, () -> {
+                    seen.append(" degrees ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.builderRotateDegrees());
+                    button(0, false);
+                });
+                step(25, () -> { });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                BlockPos r = regionMin(237);
+                boolean zLine = isBlock(r.add(6, 2, 5), "minecraft:gold_block") && isBlock(r.add(6, 2, 6), "minecraft:gold_block")
+                    && isBlock(r.add(6, 2, 7), "minecraft:gold_block");
+                boolean xEnds = !isBlock(r.add(5, 2, 6), "minecraft:gold_block") && !isBlock(r.add(7, 2, 6), "minecraft:gold_block");
+                boolean stone = isBlock(r.add(6, 3, 5), "minecraft:stone") && isBlock(r.add(6, 3, 7), "minecraft:stone");
+                return (zLine && xEnds && stone ? "PASS the quarter turn made the z line and left the stone its air row came out over "
+                    : "FAIL z line " + zLine + " x ends gone " + xEnds + " stone kept " + stone + " ") + seen;
+            }, 6));
 
         // 손잡이 우클릭 — X 화살표 위에서 우클릭하면 선택 영역 메뉴가 열린다. 클릭만(끌지 않고) 한 면은 아무것도 바꾸지 않는다.
         CASES.add(new Case("mouse.handle_menu_and_click", 228,
@@ -493,14 +588,26 @@ final class MouseCases {
                 begin();
                 dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
                 step(20, () -> { });
-                step(10, () -> aimAtViewport());
                 step(2, () -> {
                     var b = UiCases.toolButton("quick.tool.eyedropper");
                     seen.append(" eyedropper button ").append(b != null);
                     if (b != null) b.onPress();
                 });
-                // the tool's options open the left dock if it was shut: the viewport moves, so aim again, as one would
-                step(10, () -> aimAtViewport());
+                // the tool's options open the left dock if it was shut, moving the viewport: aimed once that is done
+                step(15, () -> aimAtViewport());
+                step(3, () -> cursorAt(floorTop(231, 6, 6)));
+                step(2, () -> {
+                    var h = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getCurrentHit();
+                    seen.append(" tool ").append(EditorState.get().activeTool).append(" hit ")
+                        .append(h == null ? "null" : h.getType() + " " + h.getBlockPos().subtract(regionMin(231)).toShortString())
+                        .append(" in ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.isCursorInViewport())
+                        .append(String.format(java.util.Locale.ROOT, " mouse %.0f,%.0f of %dx%d screen %s cam %s",
+                            MC.mouse.getX() * MC.getWindow().getScaledWidth() / MC.getWindow().getWidth(),
+                            MC.mouse.getY() * MC.getWindow().getScaledHeight() / MC.getWindow().getHeight(),
+                            MC.getWindow().getScaledWidth(), MC.getWindow().getScaledHeight(),
+                            MC.currentScreen == null ? "none" : MC.currentScreen.getClass().getSimpleName(),
+                            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive()));
+                });
                 click(0, floorTop(231, 6, 6));   // the scene's middle: an edge near the camera can fall off a narrow viewport
                 step(2, () -> {
                     EditorState st = EditorState.get();
@@ -515,7 +622,6 @@ final class MouseCases {
                     var b = UiCases.toolButton("quick.tool.click_replace");
                     if (b != null) b.onPress();
                 });
-                step(10, () -> aimAtViewport());
                 step(3, () -> cursorAt(floorTop(231, 3, 3)));
                 step(1, () -> {
                     seen.append(" on handle ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.onHandle());
