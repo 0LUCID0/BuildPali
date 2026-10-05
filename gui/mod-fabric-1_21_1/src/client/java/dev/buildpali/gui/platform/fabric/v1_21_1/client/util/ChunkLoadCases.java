@@ -237,6 +237,51 @@ final class ChunkLoadCases {
         return sb.toString();
     }
 
+    /** Frames drawn (the world's, drawn with the editor open and shut alike), counted from the first case that asks. */
+    static volatile long frames;
+    static boolean framesHooked;
+    static final java.util.List<Double> FPS_OPEN = new java.util.ArrayList<>(), FPS_SHUT = new java.util.ArrayList<>();
+    static int settledDrawn;
+    static long settledSince, f0;
+    static String fpsScene = "";
+
+    static void hookFrames() {
+        if (framesHooked) return;
+        framesHooked = true;
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.END.register(ctx -> frames++);
+    }
+
+    /** The editor open or shut, settled 3 s, then the frames drawn over 5 s by the clock. */
+    static void measureFps(boolean open) {
+        step(2, () -> {
+            if (open && !(MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen))
+                MC.setScreen(new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen());
+            if (!open && MC.currentScreen != null) MC.setScreen(null);
+            t0 = System.currentTimeMillis();
+        });
+        stepUntil(1, 1_000_000, () -> System.currentTimeMillis() - t0 >= 3_000);
+        step(1, () -> { f0 = frames; t0 = System.currentTimeMillis(); });
+        stepUntil(1, 1_000_000, () -> {
+            long took = System.currentTimeMillis() - t0;
+            if (took < 5_000) return false;
+            (open ? FPS_OPEN : FPS_SHUT).add((frames - f0) * 1000.0 / took);
+            return true;
+        });
+    }
+
+    static double medianD(java.util.List<Double> xs) {
+        if (xs.isEmpty()) return 0;
+        var s = new java.util.ArrayList<>(xs);
+        java.util.Collections.sort(s);
+        return s.get(s.size() / 2);
+    }
+
+    static String roundAll(java.util.List<Double> xs) {
+        StringBuilder sb = new StringBuilder("[");
+        for (double x : xs) sb.append(sb.length() > 1 ? " " : "").append(Math.round(x));
+        return sb.append("]").toString();
+    }
+
     static void timeLoad(BlockPos at, boolean open) {
         step(2, () -> {
             if (open && !(MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen))
@@ -349,8 +394,58 @@ final class ChunkLoadCases {
                 return (ok ? "PASS " : "FAIL ") + d[0] + " of " + d[1] + " pixels outside the viewport differ between the UI drawn from its buffer and drawn straight (ui-direct.png, ui-cached.png)";
             }, 0));
 
+        // the frame rate with the editor open and shut, where the terrain in view is all drawn (just after a teleport
+        // there is next to nothing to draw: the rate read then was far above what anyone sees), looking at the horizon,
+        // in turn three times each, frames counted over 5 s
+        CASES.add(new Case("fps.ui_open_vs_shut", 243,
+            () -> { },
+            () -> {
+                begin();
+                step(2, () -> {
+                    hookFrames();
+                    FPS_OPEN.clear(); FPS_SHUT.clear();
+                    MC.setScreen(null);
+                    HarnessPlayer.teleportLooking(regionMin(243).add(6, 40, -8), 0, 0);
+                    t0 = System.currentTimeMillis();
+                    settledDrawn = -1; settledSince = t0;
+                });
+                // the terrain in view drawn: the drawn count unchanged for 5 s (and most of what came drawn), or 120 s
+                stepUntil(2, 1_000_000, () -> {
+                    long now = System.currentTimeMillis();
+                    if (now - t0 > 120_000) return true;
+                    if (!MC.player.getBlockPos().isWithinDistance(regionMin(243), 64)) return false;
+                    if ((now - t0) % 1000 > 100) return false;
+                    int[] c = coverage(MC.player.getBlockPos());
+                    lastCoverage = c[1] + "/" + c[2] + " of " + c[0];
+                    if (c[2] != settledDrawn) { settledDrawn = c[2]; settledSince = now; return false; }
+                    return now - settledSince >= 5_000 && c[2] * 10 >= c[1] * 9;
+                });
+                step(1, () -> fpsScene = lastCoverage + " drawn, " + visibleChunks() + " visible, after " + (System.currentTimeMillis() - t0) / 1000 + " s");
+                for (int i = 0; i < 3; i++) {
+                    measureFps(true);
+                    measureFps(false);
+                }
+                step(2, () -> MC.setScreen(new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen()));
+                step(20, () -> { });
+                backHome(243);
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                double open = medianD(FPS_OPEN), shut = medianD(FPS_SHUT);
+                var w = MC.getWindow();
+                String s = String.format(java.util.Locale.ROOT,
+                    "fps open %.0f shut %.0f (each open %s shut %s) | window %dx%d, fps cap %s, vsync %s, view %d | terrain %s",
+                    open, shut, roundAll(FPS_OPEN), roundAll(FPS_SHUT), w.getFramebufferWidth(), w.getFramebufferHeight(),
+                    MC.options.getMaxFps().getValue() >= 260 ? "none" : MC.options.getMaxFps().getValue(),
+                    MC.options.getEnableVsync().getValue(), MC.options.getClampedViewDistance(), fpsScene);
+                // the editor open costs at most a fifth of the frame rate
+                boolean ok = FPS_OPEN.size() == 3 && FPS_SHUT.size() == 3 && open * 5 >= shut * 4;
+                return (ok ? "PASS " : "FAIL ") + s;
+            }, 0));
+
         // the editor open against shut: to fresh ground five times each, in turn - the chunk's data at the client, the
-        // section where the player is drawn, all the terrain in view drawn, and the lowest fps meanwhile
+        // section where the player is drawn, all the terrain in view drawn (the frame rate: fps.ui_open_vs_shut)
         CASES.add(new Case("chunks.ui_open_vs_shut", 241,
             () -> { },
             () -> {
@@ -383,10 +478,10 @@ final class ChunkLoadCases {
             () -> {
                 // counts of chunk columns (of the view's d100): at the client and drawn, at 10 s and at 25 s
                 String s = String.format(java.util.Locale.ROOT,
-                    "view %d (%d columns) | open: at 10 s %d came %d drawn, at 25 s %d came %d drawn, fps low %d | shut: at 10 s %d came %d drawn, at 25 s %d came %d drawn, fps low %d | each open %s shut %s",
+                    "view %d (%d columns) | open: at 10 s %d came %d drawn, at 25 s %d came %d drawn | shut: at 10 s %d came %d drawn, at 25 s %d came %d drawn | each open %s shut %s",
                     MC.options.getClampedViewDistance(), med(OPEN, Load::data100),
-                    med(OPEN, Load::data50), med(OPEN, Load::drawn50), med(OPEN, Load::data90), med(OPEN, Load::drawn90), (int) med(OPEN, l -> l.fps()),
-                    med(SHUT, Load::data50), med(SHUT, Load::drawn50), med(SHUT, Load::data90), med(SHUT, Load::drawn90), (int) med(SHUT, l -> l.fps()),
+                    med(OPEN, Load::data50), med(OPEN, Load::drawn50), med(OPEN, Load::data90), med(OPEN, Load::drawn90),
+                    med(SHUT, Load::data50), med(SHUT, Load::drawn50), med(SHUT, Load::data90), med(SHUT, Load::drawn90),
                     OPEN, SHUT);
                 s += String.format(java.util.Locale.ROOT, " | open, editor camera off: at 25 s %d came %d drawn %s",
                     med(OPEN_NOCAM, Load::data90), med(OPEN_NOCAM, Load::drawn90), OPEN_NOCAM);
