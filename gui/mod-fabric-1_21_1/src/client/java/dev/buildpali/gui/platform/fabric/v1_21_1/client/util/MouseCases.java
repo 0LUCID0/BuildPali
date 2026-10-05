@@ -31,7 +31,15 @@ final class MouseCases {
     // ── a script of mouse steps, one every few frames ──
 
     /** One step: what it does, then how many world frames to let pass before the next (the ray is per frame). */
-    record Step(Runnable run, int frames) {}
+    /** One step: what it does, then how many world frames to let pass before the next (the ray is per frame). */
+    record Step(Runnable run, int frames, java.util.function.BooleanSupplier until, int tries) {
+        Step(Runnable run, int frames) {
+            this(run, frames, null, 0);
+        }
+    }
+
+    /** How often the step waiting on its condition has run. */
+    static int untilTries;
 
     static final List<Step> script = new ArrayList<>();
     static int stepIndex, stepAt;
@@ -45,6 +53,11 @@ final class MouseCases {
         seen.setLength(0);
     }
 
+    /** A step run every {@code frames} frames until {@code done} says so (at most {@code tries} times), then on. */
+    static void stepUntil(int frames, int tries, java.util.function.BooleanSupplier done) {
+        script.add(new Step(() -> { }, frames, done, tries));
+    }
+
     static void step(int frames, Runnable run) {
         script.add(new Step(run, frames));
     }
@@ -56,6 +69,10 @@ final class MouseCases {
         Step s = script.get(stepIndex++);
         try {
             s.run().run();
+            if (s.until() != null) {
+                if (!s.until().getAsBoolean() && ++untilTries < s.tries()) stepIndex--;   // again, later
+                else untilTries = 0;
+            }
         } catch (Throwable t) {
             seen.append(" step ").append(stepIndex).append(" threw ").append(t);
             stepIndex = script.size();
@@ -109,14 +126,14 @@ final class MouseCases {
     // ── the scene ──
 
     /**
-     * A 13x13 stone floor one above the region's bottom; the player flying at {@code standOff} from the region's
+     * A 12x12 stone floor (the region's width) one above the region's bottom; the player flying at {@code standOff} from the region's
      * centre above the floor, looking at it; no tool, no builder mode; the editor camera off (the view is the
      * player's).
      */
     static void scene(int idx, Vec3d standOff) {
         BlockPos r = regionMin(idx);
         GuiEditorPackets.selectPos(1, r.add(0, 1, 0));
-        GuiEditorPackets.selectPos(2, r.add(12, 1, 12));
+        GuiEditorPackets.selectPos(2, r.add(REGION - 1, 1, REGION - 1));
         GuiEditorPackets.op("set", "stone");
         if (EditorCameraManager.isActive()) EditorCameraManager.disable(MC, true);
         EditorState st = EditorState.get();
@@ -482,6 +499,8 @@ final class MouseCases {
                     seen.append(" eyedropper button ").append(b != null);
                     if (b != null) b.onPress();
                 });
+                // the tool's options open the left dock if it was shut: the viewport moves, so aim again, as one would
+                step(10, () -> aimAtViewport());
                 click(0, floorTop(231, 6, 6));   // the scene's middle: an edge near the camera can fall off a narrow viewport
                 step(2, () -> {
                     EditorState st = EditorState.get();
@@ -496,6 +515,7 @@ final class MouseCases {
                     var b = UiCases.toolButton("quick.tool.click_replace");
                     if (b != null) b.onPress();
                 });
+                step(10, () -> aimAtViewport());
                 step(3, () -> cursorAt(floorTop(231, 3, 3)));
                 step(1, () -> {
                     seen.append(" on handle ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.onHandle());

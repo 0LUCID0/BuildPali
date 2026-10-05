@@ -347,7 +347,9 @@ public final class EditorInteractionTestHarness {
         String only = System.getProperty("buildpali.editorTest.only", "").trim();
         if (!only.isEmpty()) {
             java.util.Set<String> names = new java.util.HashSet<>(java.util.Arrays.asList(only.split(",")));
-            CASES.removeIf(c -> !names.contains(c.name()));
+            // "row.*": every case whose name starts with "row."
+            CASES.removeIf(c -> !names.contains(c.name())
+                && names.stream().noneMatch(n -> n.endsWith("*") && c.name().startsWith(n.substring(0, n.length() - 1))));
             filtered = true;
         }
         // -PeditorTestLevel=contract,integration,e2e: just those levels (the command audit only in a full run)
@@ -393,7 +395,7 @@ public final class EditorInteractionTestHarness {
      * Max ticks step 2 waits on {@code act2Ready} (work on threads we don't own, e.g. WorldEdit's). It covers a whole
      * gate, and the fill cases' waits for the light engine (four of them, 10 quiet ticks each) run inside one.
      */
-    static final int ACT2_GATE_TIMEOUT = 400;
+    static final int ACT2_GATE_TIMEOUT = 1200;   // the tool sweep waits up to 20 s for a job, more than once a case
     static int gateTicks = 0;
     /** Polls of the undo check (2 ticks apart) before a region counts as not restored: ~5 s. */
     static final int RESTORE_TIMEOUT_TICKS = 50;
@@ -494,7 +496,7 @@ public final class EditorInteractionTestHarness {
     /** A case's level. */
     static Level levelOf(String name) {
         if (java.util.Arrays.asList(CONTRACT_CASES).contains(name)) return Level.CONTRACT;
-        if (java.util.Arrays.asList(E2E_CASES).contains(name)) return Level.E2E;
+        if (java.util.Arrays.asList(E2E_CASES).contains(name) || name.startsWith("row.")) return Level.E2E;
         return Level.INTEGRATION;
     }
 
@@ -761,6 +763,12 @@ public final class EditorInteractionTestHarness {
         CommandCases.add(defined);
         ClientStateCases.add(defined);
         MouseCases.add(defined);
+        // every tool of the tools row, with the mouse: named from the row itself ("row.brush.smooth"), so they run after
+        // RUN_ORDER in the order they are defined
+        List<Case> sweep = new ArrayList<>();
+        ToolSweepCases.add(sweep);
+        KeyCases.add(sweep);
+        defined.addAll(sweep);
         java.util.Map<String, Case> byName = new java.util.HashMap<>();
         for (Case c : defined) {
             if (byName.put(c.name(), c) != null) throw new IllegalStateException("case defined twice: " + c.name());
@@ -770,6 +778,7 @@ public final class EditorInteractionTestHarness {
             if (c == null) throw new IllegalStateException("RUN_ORDER names a case nobody defines: " + n);
             CASES.add(c);
         }
+        for (Case c : sweep) CASES.add(byName.remove(c.name()));
         if (!byName.isEmpty()) throw new IllegalStateException("cases missing from RUN_ORDER: " + byName.keySet());
         for (String[] list : new String[][]{CONTRACT_CASES, E2E_CASES}) {
             for (String n : list) {
