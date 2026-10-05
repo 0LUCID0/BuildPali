@@ -373,22 +373,33 @@ public final class LeftToolGlobalActionsView {
         }
 
         /**
-         * Whether {@code c} is wholly inside the row as drawn (only those are drawn): by its place in the row and the
-         * row's scroll, which holds between layouts too.
+         * Whether {@code c} is wholly inside the row where it was last drawn - the test the drawing uses (drawChildren)
+         * and the place a click finds it at (the buttons move only as the row is drawn). By the row's scroll instead,
+         * which slides on between draws, a button the picture showed cut could still be pressed just after the arrows.
          */
         boolean wholly(io.wispforest.owo.ui.core.Component c) {
             if (width <= 0) return true;   // not laid out (a shut dock): nothing is drawn cut, nothing to refuse
-            double at = c.x() - child.x();
-            return at >= currentScrollPosition - 0.5 && at + c.width() <= currentScrollPosition + width + 0.5;
+            return c.x() >= x && c.x() + c.width() <= x + width;
         }
 
-        /** Scrolled at once so {@code c} is wholly in view (to the row's start, or its end if the row ends sooner). */
+        /**
+         * Scrolled at once so {@code c} is wholly in view (to the row's start, or its end if the row ends sooner), the
+         * buttons moved there now (they otherwise move at the next draw).
+         */
         void reveal(io.wispforest.owo.ui.core.Component c) {
             if (wholly(c)) return;
-            double at = c.x() - child.x();
-            scrollOffset = net.minecraft.util.math.MathHelper.clamp(at, 0, maxScroll);
+            scrollOffset = centredFrom(c.x() - child.x());
             currentScrollPosition = scrollOffset;
             rowOffset = scrollOffset;
+            child.updateX(x - (int) currentScrollPosition + padding.get().left() + child.margins().get().left());
+        }
+
+        /** While the row slides, the editor's UI is redrawn each frame (it is otherwise drawn when it can have changed). */
+        @Override
+        protected void parentUpdate(float delta, int mouseX, int mouseY) {
+            super.parentUpdate(delta, mouseX, mouseY);
+            if (Math.abs(currentScrollPosition - scrollOffset) > 0.01)
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache.markDirty();
         }
 
         /** Done sliding: the row is where the arrows sent it (its buttons are where they are drawn). */
@@ -396,19 +407,84 @@ public final class LeftToolGlobalActionsView {
             return Math.abs(currentScrollPosition - scrollOffset) < 0.5;
         }
 
-        /** About a row's worth of tools: what the row shows, less one button. */
+        /** Laid out again: the centred offset kept (owo clamps it to 0..the end, which undid the centring at both ends). */
+        @Override
+        public void layout(io.wispforest.owo.ui.core.Size space) {
+            double keep = scrollOffset;
+            super.layout(space);
+            if (keep < 0 || keep > maxScroll) scrollOffset = Math.max(-width / 2.0, Math.min(keep, maxScroll + width / 2.0));
+        }
+
+        /** The buttons' spans in the row, {start, end} from the row's own start, in order. */
+        private java.util.List<double[]> spans() {
+            java.util.List<double[]> out = new java.util.ArrayList<>();
+            for (var c : child.children()) {
+                if (c.id() == null) continue;   // the lines between the groups
+                double s = c.x() - child.x();
+                out.add(new double[]{s, s + c.width()});
+            }
+            return out;
+        }
+
+        /**
+         * The offset that shows the whole buttons from the one starting at {@code from} (as many as fit), centred: the
+         * room left over split evenly at both ends (a button cut by the row's end, not drawn, left a gap on one side
+         * only - the row looked lopsided). Near the row's end, the last buttons that fit, centred the same way.
+         */
+        private double centredFrom(double from) {
+            var s = spans();
+            if (s.isEmpty() || width <= 0) return 0;
+            int first = 0;
+            while (first < s.size() - 1 && s.get(first)[0] < from - 0.5) first++;
+            int last = first;
+            while (last + 1 < s.size() && s.get(last + 1)[1] - s.get(first)[0] <= width) last++;
+            // at the end: back up while earlier buttons still fit with the last one
+            if (last == s.size() - 1) {
+                while (first > 0 && s.get(last)[1] - s.get(first - 1)[0] <= width) first--;
+            }
+            double used = s.get(last)[1] - s.get(first)[0];
+            return s.get(first)[0] - (width - used) / 2.0;
+        }
+
+        /** The first button wholly in view at {@code offset} (its start), or 0. */
+        private double firstAt(double offset) {
+            for (double[] sp : spans()) if (sp[0] >= offset - 0.5) return sp[0];
+            return 0;
+        }
+
+        /** The first button wholly in view now (its start), or 0. */
+        private double firstShown() {
+            for (double[] sp : spans()) if (sp[0] >= currentScrollPosition - 0.5) return sp[0];
+            return 0;
+        }
+
+        /** A row's worth on: from the first button not shown whole; back: so the row ends where it began. */
         void page(int dir) {
-            scrollOffset = net.minecraft.util.math.MathHelper.clamp(scrollOffset + dir * Math.max(24, width - 24), 0, maxScroll);
+            var s = spans();
+            if (s.isEmpty()) return;
+            double target;
+            if (dir > 0) {
+                double end = currentScrollPosition + width;
+                double next = s.get(s.size() - 1)[0];
+                for (double[] sp : s) if (sp[1] > end + 0.5) { next = sp[0]; break; }
+                target = centredFrom(next);
+            } else {
+                double start = firstShown();
+                double from = 0;
+                for (double[] sp : s) if (sp[0] >= start - width - 0.5) { from = sp[0]; break; }
+                target = centredFrom(from);
+            }
+            scrollOffset = target;
         }
 
         /** A group's first tool to the row's start, at once (sliding there across fifty tools took seconds at low frame rates). */
         void bring(io.wispforest.owo.ui.core.Component c) {
             if (c == null) return;
-            scrollTo(c);
+            scrollOffset = centredFrom(c.x() - child.x());
             currentScrollPosition = scrollOffset;
         }
 
-        private double pendingOffset = -1;
+        private double pendingOffset = Double.NaN;
         private io.wispforest.owo.ui.core.Component pendingBring;
         private String pendingId;
 
@@ -421,17 +497,18 @@ public final class LeftToolGlobalActionsView {
 
         @Override
         public void draw(io.wispforest.owo.ui.core.OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
-            if (pendingOffset >= 0) {
-                scrollOffset = net.minecraft.util.math.MathHelper.clamp(pendingOffset, 0, maxScroll);
+            if (!Double.isNaN(pendingOffset)) {
+                // the place kept, centred again (the row's width may have changed with the dock's)
+                scrollOffset = centredFrom(pendingOffset + width / 2.0 > 0 ? firstAt(pendingOffset) : 0);
                 currentScrollPosition = scrollOffset;
-                pendingOffset = -1;
+                pendingOffset = Double.NaN;
                 var c = pendingBring;
                 pendingBring = null;
                 if (c != null) {
                     // where it sits with the offset applied: in view, or brought to the row's start
                     double at = c.x() - child.x();
                     if (at < scrollOffset || at + c.width() > scrollOffset + width) {
-                        scrollOffset = net.minecraft.util.math.MathHelper.clamp(at, 0, maxScroll);
+                        scrollOffset = centredFrom(at);
                         currentScrollPosition = scrollOffset;
                     }
                     rowOffset = scrollOffset;

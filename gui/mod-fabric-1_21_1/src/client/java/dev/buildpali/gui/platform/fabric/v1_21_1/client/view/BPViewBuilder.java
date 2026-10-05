@@ -127,6 +127,9 @@ public class BPViewBuilder {
         label.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         label.horizontalSizing(Sizing.fill(100));
         row.child(label);
+        // the editor's UI is redrawn from its buffer only when it can have changed: this value redraws it the frame it
+        // changes (a box being dragged, the ruler's length)
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache.watch(label, source);
         return row;
     }
 

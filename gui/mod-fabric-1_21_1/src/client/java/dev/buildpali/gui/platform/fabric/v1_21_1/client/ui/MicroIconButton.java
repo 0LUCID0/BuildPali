@@ -82,6 +82,7 @@ public final class MicroIconButton {
                 int itemX = x + (w - 16) / 2;
                 int itemY = y + 1;
                 context.drawItem(item, itemX, itemY);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.items++;
             } else if (icon != null) {
                 int iconX = x + (w - dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.SIZE) / 2;
                 int iconY = y + 1;

@@ -214,22 +214,27 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     // ── 입력 이벤트 ──────────────────
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        UiFrameCache.markDirty();
         return getInputCoordinator().handleMouseClicked(mouseX, mouseY, button, this.width, super.mouseClicked(mouseX, mouseY, button));
     }
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        UiFrameCache.markDirty();
         return getInputCoordinator().handleMouseDragged(mouseX, mouseY, button, dx, dy, this.width, super.mouseDragged(mouseX, mouseY, button, dx, dy));
     }
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        UiFrameCache.markDirty();
         return getInputCoordinator().handleMouseReleased(mouseX, mouseY, button, super.mouseReleased(mouseX, mouseY, button));
     }
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
+        UiFrameCache.markDirty();
         return getInputCoordinator().handleMouseScrolled(mx, my, h, v, super.mouseScrolled(mx, my, h, v));
     }
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        UiFrameCache.markDirty();
         // Esc shuts what is open first - a grab, the palette, a modal, the tool in hand - and leaves the editor only when
         // nothing is: the game's own Esc ran first and shut the whole editor from inside the palette or a modal
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
@@ -241,6 +246,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     }
     @Override
     public boolean charTyped(char chr, int modifiers) {
+        UiFrameCache.markDirty();
         return getInputCoordinator().handleCharTyped(chr, modifiers, super.charTyped(chr, modifiers));
     }
     @Override
@@ -324,6 +330,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public void removed() {
+        UiFrameCache.dispose();
         EditorStyle.setOnChange(null);
         cleanupAndRestore();
         super.removed();

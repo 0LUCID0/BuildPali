@@ -46,7 +46,18 @@ public final class GuiIconResources {
 
     /** Draws {@code icon} whole at 16px with its top-left at (x, y), as it is (white). */
     public static void draw(net.minecraft.client.gui.DrawContext context, Identifier icon, int x, int y) {
+        drawn++;
         context.drawTexture(icon, x, y, 0, 0, SIZE, SIZE, SIZE, SIZE);
+    }
+
+    /** Icons and item icons drawn this frame, and in the last whole frame (the editor's drawing cost, for the harness). */
+    public static int drawn, items, lastDrawn, lastItems;
+
+    public static void frameDone() {
+        lastDrawn = drawn;
+        lastItems = items;
+        drawn = 0;
+        items = 0;
     }
 
     /** Draws {@code icon} whole at 16px tinted {@code argb} (the icons are white, so this is their colour). */
