@@ -57,11 +57,28 @@ public final class EditorCameraChunks {
         cm.updatePosition(player);
     }
 
+    /** Each tick: a player whose camera is away and who moved to another chunk has their kept chunks moved with them. */
+    public static void followPlayers(net.minecraft.server.MinecraftServer server) {
+        if (CAMERAS.isEmpty()) return;
+        for (var e : CAMERAS.entrySet()) {
+            ServerPlayerEntity p = server.getPlayerManager().getPlayer(e.getKey());
+            if (p == null || !(p.getWorld() instanceof ServerWorld world)) continue;
+            Camera c = e.getValue();
+            ChunkPos now = p.getChunkPos();
+            if (now.equals(c.keptAt())) continue;
+            var cm = world.getChunkManager();
+            cm.removeTicket(PLAYER_KEPT, c.keptAt(), PLAYER_KEPT_RADIUS, c.keptAt());
+            cm.addTicket(PLAYER_KEPT, now, PLAYER_KEPT_RADIUS, now);
+            e.setValue(new Camera(c.chunk(), now));
+        }
+    }
+
     /** A player left: their camera goes, with its ticket. */
     public static void forget(ServerPlayerEntity player) {
         Camera old = CAMERAS.remove(player.getUuid());
         if (old != null && player.getWorld() instanceof ServerWorld world) {
             world.getChunkManager().removeTicket(PLAYER_KEPT, old.keptAt(), PLAYER_KEPT_RADIUS, old.keptAt());
+            world.getChunkManager().updatePosition(player);   // the player's own chunks again
         }
     }
 }

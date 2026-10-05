@@ -59,6 +59,14 @@ public final class Capabilities {
             NO_UPDATES.remove(id);
             EditorCameraChunks.forget(handler.getPlayer());
         });
+        // another dimension, or a respawn: the camera recorded was in the world left (its chunks were sent there, and
+        // the client, its camera off, said nothing to change it); the client tells the new world's state
+        net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register(
+            (player, from, to) -> EditorCameraChunks.forget(player));
+        net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register(
+            (oldPlayer, newPlayer, alive) -> EditorCameraChunks.forget(oldPlayer));
+        // the player's own chunk kept loaded where the player is, while their camera is away
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(EditorCameraChunks::followPlayers);
         // a scope an exception left open ends with the tick
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.START_SERVER_TICK.register(server -> {
             if (QUIET.get()[0] != 0) {
