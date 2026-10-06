@@ -31,6 +31,7 @@
 - `run-until <id> <횟수> <목표>`의 횟수가 읽힙니다. 이전에는 나머지 전부를 받는 목표 인자가 먼저 등록돼 "3 집 짓기"를 통째로 목표로 읽었습니다.
 - 도움말에 module, pipeline, prompts 하위 분류를 추가했습니다.
 - AI·3dio·지형 모듈만 쓰는 언어 키 50개(`help.cmd.ai.*`, `help.cmd.schem.*` 일부, `help.cmd.terrain.*`)를 core 언어 파일에서 각 모듈의 언어 파일로 옮겼습니다.
+- core 언어 파일에서 어디에서도 쓰지 않는 키 83개를 지웠습니다(en/ko 각 1322 → 1239). 예전 메시지 체계(`msg.undo.*`, `msg.perf.*`, `msg.info.*`, `job.queued` 등), 쓰이지 않는 방향 이름(`dir.*`), gui로 옮겨 간 키 이름(`key.open_gui`, `category.core`)입니다. 문자열 조합으로 만들어지는 키(`msg.brush.smask.set` 등 8개)는 남겼습니다.
 - AI 모드의 단위 테스트가 이제 실행됩니다(`useJUnitPlatform`). `ModuleCommandsTreeTest` 4개.
 
 ### 문서
