@@ -72,6 +72,12 @@ public final class LightEdits {
 
     /** Hands the changed sections to the light engine, and tells the players watching once it has them. */
     private static void hand(ServerWorld world, LightType type, Map<Long, ChunkNibbleArray> sections) {
+        // a Starlight engine (ScalableLux, Moonrise) keeps its own arrays and drops section data handed to it:
+        // written there, at once, and sent
+        if (StarlightLightWriter.write(world, type, sections)) {
+            send(world, type, sections);
+            return;
+        }
         var provider = world.getChunkManager().getLightingProvider();
         for (Map.Entry<Long, ChunkNibbleArray> e : sections.entrySet()) {
             if (e.getValue() != null) provider.enqueueSectionData(type, ChunkSectionPos.from(e.getKey()), e.getValue());
