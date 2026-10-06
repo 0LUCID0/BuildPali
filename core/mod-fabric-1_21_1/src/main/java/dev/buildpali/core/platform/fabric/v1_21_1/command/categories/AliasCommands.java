@@ -354,7 +354,7 @@ public final class AliasCommands {
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.root.list.header", "count", String.valueOf(roots.size())), false);
         roots.forEach((name, entry) -> {
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.root.list.entry",
-                "name", name, "target", entry.targetCommand(), "type", entry.isMacro() ? "Macro" : "Alias"), false);
+                "name", name, "target", entry.targetCommand(), "type", BuildPaliCoreFabricMod.getLocalizedString(entry.isMacro() ? "alias.root.type.macro" : "alias.root.type.alias")), false);
         });
         // the aliases that are not root commands (another mod has the name, or it is reserved): /bp <name> only
         var missed = RootAliasCommands.notMounted;

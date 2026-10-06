@@ -118,7 +118,7 @@ public class SmoothBrush extends AbstractBrush implements BrushTool {
             }
         }
 
-        context.sendMessage("Smoothed " + changed + " blocks");
+        context.sendKey("msg.brush.smooth.done", "count", changed);
     }
 
     @Override

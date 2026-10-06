@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.deform;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -30,7 +31,7 @@ public final class DeformPresetStore {
      * 사용자가 고안한 새로운 수식 세트를 프리셋으로 저장합니다.
      */
     public static synchronized Preset savePreset(String name, String x, String y, String z) {
-        String cleanName = (name != null && !name.isBlank()) ? name.trim() : "사용자 수식 #" + (USER_PRESETS.size() + 1);
+        String cleanName = (name != null && !name.isBlank()) ? name.trim() : GuiText.tr("gui.deform_studio.user_preset", USER_PRESETS.size() + 1).getString();
         String cleanX = (x != null && !x.isBlank()) ? x.trim() : "x";
         String cleanY = (y != null && !y.isBlank()) ? y.trim() : "y";
         String cleanZ = (z != null && !z.isBlank()) ? z.trim() : "z";

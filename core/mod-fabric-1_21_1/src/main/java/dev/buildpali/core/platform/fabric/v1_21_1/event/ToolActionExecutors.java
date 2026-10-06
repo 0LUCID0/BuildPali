@@ -329,7 +329,7 @@ final class ToolActionExecutors {
         try {
             mask = MaskParser.parse(maskExpr);
         } catch (RuntimeException e) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid mask: " + e.getMessage()), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e.getMessage())), false);
             return ActionResult.SUCCESS;
         }
         final int max = range;

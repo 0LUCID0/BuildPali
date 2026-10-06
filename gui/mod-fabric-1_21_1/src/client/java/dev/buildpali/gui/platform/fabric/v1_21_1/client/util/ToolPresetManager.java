@@ -1,4 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.CommandPresetStore;
@@ -64,7 +65,7 @@ public final class ToolPresetManager {
                 || client.player.networkHandler == null) return;
 
         GuiEditorPackets.bpCommand(command.startsWith("bp ") ? command.substring(3) : command);
-        EditorState.get().pushJob("preset: " + command);
+        EditorState.get().pushJob(GuiText.tr("gui.job.preset", command).getString());
         notify(Text.translatable("gui.preset.activated", (index + 1), data.getSlotName(index)));
 
         data.setSelectedForm(data.getSlotBlock(index), data.getSlotRadius(index), data.getSlotBiome(index));

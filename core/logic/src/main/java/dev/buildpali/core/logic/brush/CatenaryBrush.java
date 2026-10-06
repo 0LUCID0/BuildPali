@@ -51,8 +51,7 @@ public class CatenaryBrush extends AbstractBrush implements BrushTool {
         BlockPos3i target = context.getTargetPos();
         if (start == null || start.equals(target)) {
             start = target;
-            context.sendMessage("§a[Catenary] One end at " + target.getX() + "," + target.getY() + "," + target.getZ()
-                + " — click where the other end goes");
+            context.sendKey("msg.brush.catenary.first_end", "x", target.getX(), "y", target.getY(), "z", target.getZ());
             return;
         }
         for (BlockPos3i p : cells(curve(start, target, slack), size, hollow)) {

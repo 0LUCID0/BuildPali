@@ -57,7 +57,7 @@ public final class CurveCommandHandler {
             pat = PatternParser.parse(pattern,
                 ShapeBlockResolver::resolveBlock);
         } catch (Exception e) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_pattern", "detail", e.getMessage())), false);
             return -1;
         }
         java.util.Set<BlockPos3i> cells = SurfaceGenerator.generate(type, points, thickness);
@@ -118,7 +118,7 @@ public final class CurveCommandHandler {
             pat = PatternParser.parse(pattern,
                 ShapeBlockResolver::resolveBlock);
         } catch (IllegalArgumentException e) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_pattern", "detail", e.getMessage())), false);
             return -1;
         }
         ServerWorld world = player.getServerWorld();

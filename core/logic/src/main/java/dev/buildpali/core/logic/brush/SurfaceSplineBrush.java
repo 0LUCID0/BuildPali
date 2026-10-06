@@ -66,7 +66,7 @@ public class SurfaceSplineBrush extends AbstractBrush implements BrushTool {
                 return;
             }
             points.add(p);
-            context.sendMessage("§a[Surface spline] Point " + points.size() + " — click the last point again to draw");
+            context.sendKey("msg.brush.surface_spline.point", "points", points.size());
             return;
         }
         draw(context, ground);

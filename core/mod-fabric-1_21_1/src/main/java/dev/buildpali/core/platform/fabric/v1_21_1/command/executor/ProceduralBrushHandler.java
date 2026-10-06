@@ -291,9 +291,7 @@ public final class ProceduralBrushHandler {
             BrushManager manager = BrushCommandExecutor.getBrushManager();
             NoiseBrush brush = new NoiseBrush(radius, type, scale);
             if (manager.bindBrush(binding.playerId(), binding.itemId(), brush)) {
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.info",
-                    "message", "Noise brush [" + type + "] r=" + radius + " scale=" + String.format("%.2f", scale)
-                        + " → " + binding.itemId()), false);
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.info", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.brush.noise.bound", "type", type, "radius", radius, "scale", String.format("%.2f", scale), "item", binding.itemId())), false);
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
@@ -312,8 +310,7 @@ public final class ProceduralBrushHandler {
             Block base = baseId != null ? new FabricBlockImpl(baseId) : null;
             LayerBrush brush = new LayerBrush(radius, top, mid, base);
             if (manager.bindBrush(binding.playerId(), binding.itemId(), brush)) {
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.info",
-                    "message", "Layer brush r=" + radius + " top=" + topId + " → " + binding.itemId()), false);
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.info", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.brush.layer.bound", "radius", radius, "top", topId, "item", binding.itemId())), false);
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
@@ -329,9 +326,7 @@ public final class ProceduralBrushHandler {
             BrushManager manager = BrushCommandExecutor.getBrushManager();
             TextureBrush brush = new TextureBrush(radius, new FabricBlockImpl(flatId), new FabricBlockImpl(steepId), slope);
             if (manager.bindBrush(binding.playerId(), binding.itemId(), brush)) {
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.info",
-                    "message", "Texture brush r=" + radius + " flat=" + flatId + " steep=" + steepId
-                        + " slope=" + String.format("%.1f", slope) + " → " + binding.itemId()), false);
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.info", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.brush.texture.bound", "radius", radius, "flat", flatId, "steep", steepId, "slope", String.format("%.1f", slope), "item", binding.itemId())), false);
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
@@ -347,9 +342,7 @@ public final class ProceduralBrushHandler {
             BrushManager manager = BrushCommandExecutor.getBrushManager();
             ScatterBrush brush = new ScatterBrush(radius, new FabricBlockImpl(blockId), density);
             if (manager.bindBrush(binding.playerId(), binding.itemId(), brush)) {
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.info",
-                    "message", "Scatter brush r=" + radius + " block=" + blockId
-                        + " density=" + String.format("%.0f%%", density*100) + " → " + binding.itemId()), false);
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.info", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.brush.scatter.bound", "radius", radius, "block", blockId, "density", String.format("%.0f%%", density*100), "item", binding.itemId())), false);
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;

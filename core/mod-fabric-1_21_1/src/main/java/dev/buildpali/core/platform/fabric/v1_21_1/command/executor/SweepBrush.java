@@ -54,13 +54,13 @@ public final class SweepBrush implements BrushTool {
         BlockPos3i t = ctx.getTargetPos();
         if (points.isEmpty() || !points.get(points.size() - 1).equals(t)) {
             points.add(t);
-            ctx.sendMessage("§a[Sweep] Point " + points.size() + " — click the last point again to sweep your clipboard");
+            ctx.sendKey("msg.brush.sweep.point", "points", points.size());
             return;
         }
         if (points.size() < 2) return;
         Clipboard clipboard = BuildPaliCoreFabricMod.getPlayerClipboard(ctx.player().getUuidAsString());
         if (clipboard == null || clipboard.getBlockCount() == 0) {
-            ctx.sendMessage("§cYour clipboard is empty: copy something to sweep");
+            ctx.sendKey("msg.brush.sweep.empty_clipboard");
             return;
         }
         sweep(ctx, clipboard);

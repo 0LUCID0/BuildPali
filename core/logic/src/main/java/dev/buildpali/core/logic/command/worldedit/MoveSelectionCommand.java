@@ -26,8 +26,7 @@ public class MoveSelectionCommand implements SelectionCommand {
     @Override
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
-            return CompletableFuture.completedFuture(new CommandResult(false, 
-                "No selection! Use /bp pos1 and /bp pos2 to make a selection"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         int count = Integer.parseInt(context.getGroup(1));
@@ -38,8 +37,7 @@ public class MoveSelectionCommand implements SelectionCommand {
 
         int[] dv = directionVector(direction);
         if (dv == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, 
-                "Unknown direction: " + direction + ". Use north/south/east/west/up/down"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.unknown_direction", "direction", direction));
         }
 
         SelectionBounds bounds = context.getBounds();

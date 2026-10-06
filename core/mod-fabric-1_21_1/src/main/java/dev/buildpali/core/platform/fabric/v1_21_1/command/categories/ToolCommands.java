@@ -296,7 +296,7 @@ public final class ToolCommands {
             try {
                 MaskParser.parse(mask.trim());
             } catch (RuntimeException e) {
-                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid mask: " + e.getMessage()));
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e.getMessage())));
                 return 0;
             }
         }
@@ -313,7 +313,7 @@ public final class ToolCommands {
             try {
                 MaskParser.parse(mask.trim());
             } catch (RuntimeException e) {
-                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid mask: " + e.getMessage()));
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e.getMessage())));
                 return 0;
             }
         }

@@ -27,9 +27,7 @@ public final class SelLassoHandler {
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel == null) return 0;
         int pts = sel.getLassoPoints().size();
-        player.sendMessage(Text.literal(
-            "§eLasso: " + pts + " point(s). " +
-            (pts < 3 ? "Add more with /bp sel lasso add" : "Use /bp sel lasso finish <minY> <maxY>")), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg(pts < 3 ? "msg.sel.lasso.status_more" : "msg.sel.lasso.status_ready", "points", pts), false);
         return 1;
     }
 
@@ -43,9 +41,7 @@ public final class SelLassoHandler {
         int pz = z != null ? z : player.getBlockZ();
         sel.addLassoPoint(px, pz);
         int pts = sel.getLassoPoints().size();
-        player.sendMessage(Text.literal(
-            "§aLasso point " + pts + " added at (" + px + ", " + pz + ")" +
-            (pts >= 3 ? " — ready to finish!" : "")), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg(pts >= 3 ? "msg.sel.lasso.point_ready" : "msg.sel.lasso.point", "n", pts, "x", px, "z", pz), false);
         return 1;
     }
 
@@ -63,9 +59,7 @@ public final class SelLassoHandler {
         // stored and "operations will apply inside the polygon" was said, but no edit read them)
         selectRegion(player, new PolygonRegion(sel.getLassoPoints(), minY, maxY));
         int pts = sel.getLassoPoints().size();
-        player.sendMessage(Text.literal(
-            "§aLasso selection finished! " + pts + " points, Y=" + minY + "~" + maxY +
-            ". Operations will apply inside the polygon."), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.lasso.finished", "points", pts, "low", minY, "high", maxY), false);
         return 1;
     }
 
@@ -102,7 +96,7 @@ public final class SelLassoHandler {
         int lo = Math.max(player.getServerWorld().getBottomY(), Math.min(minY, maxY));
         int hi = Math.min(player.getServerWorld().getTopY() - 1, Math.max(minY, maxY));
         selectRegion(player, new PolygonRegion(pts, lo, hi));
-        player.sendMessage(Text.literal("§aLasso: " + pts.size() + " points, Y " + lo + "~" + hi), true);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.lasso.points", "points", pts.size(), "low", lo, "high", hi), true);
     }
 
     public static int executeLassoClear(CommandContext<ServerCommandSource> ctx) {
@@ -122,10 +116,7 @@ public final class SelLassoHandler {
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel == null) return 0;
         int pts = sel.getLasso3dPoints().size();
-        player.sendMessage(Text.literal(
-            "§e3D Lasso: " + pts + " point(s). " +
-            (pts < 4 ? "Need ≥4 points. Use /bp sel lasso3d add [x y z]"
-                     : "Use /bp sel lasso3d finish to activate.")), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg(pts < 4 ? "msg.sel.lasso3d.status_more" : "msg.sel.lasso3d.status_ready", "points", pts), false);
         return 1;
     }
 
@@ -140,9 +131,7 @@ public final class SelLassoHandler {
         int pz = z != null ? z : player.getBlockZ();
         sel.addLasso3dPoint(px, py, pz);
         int pts = sel.getLasso3dPoints().size();
-        player.sendMessage(Text.literal(
-            "§a3D Lasso point " + pts + " → (" + px + "," + py + "," + pz + ")" +
-            (pts >= 4 ? " §7— ready!" : "")), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg(pts >= 4 ? "msg.sel.lasso3d.point_ready" : "msg.sel.lasso3d.point", "n", pts, "x", px, "y", py, "z", pz), false);
         return 1;
     }
 
@@ -152,7 +141,7 @@ public final class SelLassoHandler {
         String playerId = player.getUuidAsString();
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel == null || !sel.hasLasso3d()) {
-            player.sendMessage(Text.literal("§cNeed ≥4 points for 3D lasso. Use /bp sel lasso3d add."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.lasso3d.need_points"), false);
             return 0;
         }
         int pts = sel.getLasso3dPoints().size();
@@ -166,7 +155,7 @@ public final class SelLassoHandler {
         }
         long volume = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
         if (volume > 4_000_000L) {
-            player.sendMessage(Text.literal("§c3D lasso too big (" + volume + " blocks in its box, at most 4000000)"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.lasso3d.too_big", "volume", volume, "max", 4_000_000), false);
             return 0;
         }
         java.util.List<BlockPos3i> inside = new java.util.ArrayList<>();
@@ -175,13 +164,11 @@ public final class SelLassoHandler {
             if (sel.isInLasso3d(p)) inside.add(p);
         }
         if (inside.isEmpty()) {
-            player.sendMessage(Text.literal("§cThe 3D lasso holds no blocks"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.lasso3d.empty"), false);
             return 0;
         }
         selectRegion(player, new BlockSetRegion(inside));
-        player.sendMessage(Text.literal(
-            "§a3D Convex-Hull lasso activated! " + pts + " hull vertices. " +
-            "Operations will apply inside the 3D convex hull."), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.lasso3d.active", "points", pts), false);
         return 1;
     }
 
@@ -221,8 +208,7 @@ public final class SelLassoHandler {
         BuildPaliCoreFabricMod.setPlayerPos1(playerId, res.p1);
         BuildPaliCoreFabricMod.setPlayerPos2(playerId, res.p2);
 
-        player.sendMessage(Text.literal(
-            "§aSmart face: §b" + res.count + "§a connected §f" + res.targetBlockId + " §ablocks → selection"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.smart_face", "count", res.count, "block", res.targetBlockId), false);
         return 1;
     }
 }

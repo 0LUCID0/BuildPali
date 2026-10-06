@@ -354,7 +354,7 @@ public final class EditorCameraManager {
 
     private static void showFeedback(MinecraftClient client, String msg) {
         if (client != null && client.player != null) {
-            client.player.sendMessage(Text.literal("§b[BuildPali Cam] §f" + msg), true);
+            client.player.sendMessage(GuiText.tr("gui.editor_cam.feedback", msg), true);
         }
     }
 }

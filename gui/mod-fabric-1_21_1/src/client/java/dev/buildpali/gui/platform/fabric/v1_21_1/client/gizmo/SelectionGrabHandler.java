@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
@@ -163,7 +164,7 @@ public final class SelectionGrabHandler {
             }
         }
         GuiEditorPackets.op("flip_sel", 1, axis);
-        f.showToast("§d⇋ §fflip " + axis.toUpperCase(java.util.Locale.ROOT), false);
+        f.showToast(GuiText.tr("gui.toast.flip", axis.toUpperCase(java.util.Locale.ROOT)).getString(), false);
         return true;
     }
 

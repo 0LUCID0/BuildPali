@@ -58,7 +58,7 @@ public class HistoryClipboardPanelView {
                                 io.wispforest.owo.ui.core.Sizing.fixed(14));
         stepRow.padding(io.wispforest.owo.ui.core.Insets.of(0, 0, 2, 0));
         stepRow.child(Components.label(
-            Text.literal("§8📜 Step " + stepText))
+            Text.literal("§8" + GuiText.tr("gui.history.step", stepText).getString()))
             .color(io.wispforest.owo.ui.core.Color.ofArgb(
                 EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
         content.child(stepRow);

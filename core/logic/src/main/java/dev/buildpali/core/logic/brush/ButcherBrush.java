@@ -30,7 +30,7 @@ public class ButcherBrush extends AbstractBrush implements BrushTool {
     @Override
     public void apply(BrushContext context) {
         // Butcher brush kills entities - platform-specific implementation needed
-        context.sendMessage("Butcher brush applied at " + context.getTargetPos() + " with radius " + size);
+        context.sendKey("msg.brush.butcher.applied", "pos", context.getTargetPos(), "radius", size);
     }
 
     @Override

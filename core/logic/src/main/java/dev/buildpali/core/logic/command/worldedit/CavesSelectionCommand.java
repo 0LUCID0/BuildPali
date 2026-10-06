@@ -25,15 +25,14 @@ public class CavesSelectionCommand implements SelectionCommand {
     @Override
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
-            return CompletableFuture.completedFuture(new CommandResult(false, 
-                "No selection! Use /bp pos1 and /bp pos2 to make a selection"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         double density = context.getGroup(1) != null ? Double.parseDouble(context.getGroup(1)) : 0.5;
 
         Block air = context.getBlockProvider().getBlock("minecraft:air");
         if (air == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Air block not found"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.block_missing", "block", "air"));
         }
 
         SelectionBounds bounds = context.getBounds();

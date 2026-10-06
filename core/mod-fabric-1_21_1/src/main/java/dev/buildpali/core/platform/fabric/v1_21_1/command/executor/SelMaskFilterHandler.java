@@ -35,15 +35,14 @@ public final class SelMaskFilterHandler {
         try {
             mask = MaskParser.parse(expr);
         } catch (RuntimeException e) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid mask: " + e.getMessage()), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e.getMessage())), false);
             return 0;
         }
         var sel = selection.sel();
         BlockPos3i min = sel.getMin(), max = sel.getMax();
         long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
         if (volume > TRIM_MAX_VOLUME) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
-                "Selection too big to trim (" + volume + " blocks, at most " + TRIM_MAX_VOLUME + ")"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.sel.trim.too_big", "volume", volume, "max", TRIM_MAX_VOLUME)), false);
             return 0;
         }
         SessionEditRunner.inOrder(player, () -> {
@@ -85,14 +84,14 @@ public final class SelMaskFilterHandler {
         String playerId = player.getUuidAsString();
         var selection = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (selection == null || !selection.isComplete()) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "No selection! Set pos1/pos2 first."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.no_selection")), false);
             return 0;
         }
         Mask mask;
         try {
             mask = MaskParser.parse(maskExpr == null ? "" : maskExpr.trim());
         } catch (RuntimeException e) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid mask: " + e.getMessage()), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e.getMessage())), false);
             return 0;
         }
         BlockPos3i min = selection.getMin(), max = selection.getMax();
@@ -101,8 +100,7 @@ public final class SelMaskFilterHandler {
             min, max, min, player.getUuidAsString());
         long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
         if (volume > 8_000_000L) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
-                "Selection too big to filter (" + volume + " blocks, at most 8000000)"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.sel.filter.too_big_volume", "volume", volume, "max", 8_000_000)), false);
             return 0;
         }
         ServerWorld world = player.getServerWorld();
@@ -118,19 +116,18 @@ public final class SelMaskFilterHandler {
                     if (!mask.test(pos, id)) continue;
                     kept.add(pos);
                     if (kept.size() > maxBlocks) {
-                        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
-                            "Too many matching blocks (more than " + maxBlocks + ")"), false);
+                        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.sel.filter.too_many", "max", maxBlocks)), false);
                         return 0;
                     }
                 }
             }
         }
         if (kept.isEmpty()) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "No selected block matches " + maskExpr), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.sel.filter.none", "mask", maskExpr)), false);
             return 0;
         }
         SelLassoHandler.selectRegion(player, new BlockSetRegion(kept));
-        player.sendMessage(Text.literal("§aSelection filtered: " + kept.size() + " blocks match " + maskExpr), true);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.filter.done", "count", kept.size(), "mask", maskExpr), true);
         return 1;
     }
 
@@ -150,7 +147,7 @@ public final class SelMaskFilterHandler {
         if ("sub".equals(m)) result.removeAll(new java.util.HashSet<>(blocks));
         else result.addAll(blocks);
         if (result.size() > MAX_PAINTED) {
-            player.sendMessage(Text.literal("§cSelection too big (at most " + MAX_PAINTED + " blocks)"), true);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.filter.too_big", "max", MAX_PAINTED), true);
             return;
         }
         if (history) SelCommandExecutor.recordSelectionHistory(playerId);
@@ -237,7 +234,7 @@ public final class SelMaskFilterHandler {
         }
         if (blocks.isEmpty()) return;
         if (blocks.size() > MAX_PAINTED) {
-            player.sendMessage(Text.literal("§cPainted selection too big (at most " + MAX_PAINTED + " blocks)"), true);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.paint.too_big", "max", MAX_PAINTED), true);
             return;
         }
         if (fresh) SelCommandExecutor.recordSelectionHistory(playerId);

@@ -27,7 +27,7 @@ public final class SelStorageHandler {
         String playerId = player.getUuidAsString();
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel == null || !sel.isComplete()) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "No selection! Set pos1/pos2 first."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.no_selection")), false);
             return 0;
         }
         sel.storeRegion(name);

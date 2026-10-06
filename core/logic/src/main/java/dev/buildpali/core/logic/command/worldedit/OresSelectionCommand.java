@@ -44,8 +44,7 @@ public class OresSelectionCommand implements SelectionCommand {
     @Override
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
-            return CompletableFuture.completedFuture(new CommandResult(false,
-                "No selection! Use /bp pos1 and /bp pos2 to make a selection"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
         String maskText = context.getGroup(1) != null ? context.getGroup(1) : DEFAULT_MASK;
         Mask mask;
@@ -54,7 +53,7 @@ public class OresSelectionCommand implements SelectionCommand {
                 context.getSelectionPos1(), context.getSelectionPos2(), context.getSelectionPos1(),
                 context.getSession() != null ? context.getSession().getSourceId() : null);
         } catch (RuntimeException e) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Invalid mask: " + e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_mask", "detail", e.getMessage()));
         }
         SelectionBounds b = context.getBounds();
         double columns = (double) (b.maxX() - b.minX() + 1) * (b.maxZ() - b.minZ() + 1) / 256.0;

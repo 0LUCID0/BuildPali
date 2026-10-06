@@ -689,7 +689,7 @@ final class CommandCases {
             },
             () -> {
                 boolean tip = chatSince(chatMark, "Tip:") || chatSince(chatMark, "팁:");
-                boolean refusal = chatSince(chatMark, "No selection");
+                boolean refusal = chatSince(chatMark, "No selection") || chatSince(chatMark, "선택 영역이 없습니다");
                 boolean jobs = chatSince(chatMark, "No active jobs") || chatSince(chatMark, "실행 중인 작업이 없습니다");
                 boolean byId = chatSince(chatMark, "/bp sys job list");
                 boolean config = chatSince(chatMark, "tickTimeBudgetMs");

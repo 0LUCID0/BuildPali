@@ -99,8 +99,7 @@ public final class BrushApplyExecutor {
                     mask = MaskParser.parse(expr);
                 } catch (Exception e) {
                     // a bad mask used to mean "no filter" — the brush then painted everything
-                    player.sendMessage(BuildPaliCoreFabricMod.msg(
-                        "msg.error", "message", "Invalid brush mask: " + e.getMessage()), true);
+                    player.sendMessage(BuildPaliCoreFabricMod.msg( "msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e.getMessage())), true);
                     return -1;
                 }
                 var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
@@ -117,7 +116,7 @@ public final class BrushApplyExecutor {
                     source = MaskParser.parse(sourceExpr);
                 } catch (Exception e) {
                     player.sendMessage(BuildPaliCoreFabricMod.msg(
-                        "msg.error", "message", "Invalid source mask: " + e.getMessage()), true);
+                        "msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e.getMessage())), true);
                     return -1;
                 }
                 var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);

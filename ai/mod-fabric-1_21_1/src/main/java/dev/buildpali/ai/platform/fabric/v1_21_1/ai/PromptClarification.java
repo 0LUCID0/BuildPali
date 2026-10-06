@@ -11,6 +11,9 @@ import net.minecraft.text.Text;
  */
 public class PromptClarification {
 
+    /** Put before a suggestion's prompt that needs the large-structure planner: a token for AiAgentHandler, not text. */
+    public static final String LARGE_PLAN_MARKER = "[large-plan]";
+
     private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
 
     private static final String[] VAGUE_TERMS = {
@@ -143,45 +146,45 @@ public class PromptClarification {
                 suggestions.add(new Suggestion(1,
                     Text.translatable("ai.suggestion.castle.1.title").getString(),
                     Text.translatable("ai.suggestion.castle.1.desc").getString(),
-                    "[대규모 계획] " + originalPrompt + Text.translatable("ai.suggestion.castle.1.prompt").getString()));
+                    LARGE_PLAN_MARKER + " " + originalPrompt + Text.translatable("ai.suggestion.castle.1.prompt").getString()));
                 suggestions.add(new Suggestion(2,
                     Text.translatable("ai.suggestion.castle.2.title").getString(),
                     Text.translatable("ai.suggestion.castle.2.desc").getString(),
-                    "[대규모 계획] " + originalPrompt + Text.translatable("ai.suggestion.castle.2.prompt").getString()));
+                    LARGE_PLAN_MARKER + " " + originalPrompt + Text.translatable("ai.suggestion.castle.2.prompt").getString()));
                 suggestions.add(new Suggestion(3,
                     Text.translatable("ai.suggestion.castle.3.title").getString(),
                     Text.translatable("ai.suggestion.castle.3.desc").getString(),
-                    "[대규모 계획] " + originalPrompt + Text.translatable("ai.suggestion.castle.3.prompt").getString()));
+                    LARGE_PLAN_MARKER + " " + originalPrompt + Text.translatable("ai.suggestion.castle.3.prompt").getString()));
                 break;
 
             case "village":
                 suggestions.add(new Suggestion(1,
                     Text.translatable("ai.suggestion.village.1.title").getString(),
                     Text.translatable("ai.suggestion.village.1.desc").getString(),
-                    "[대규모 계획] " + originalPrompt + Text.translatable("ai.suggestion.village.1.prompt").getString()));
+                    LARGE_PLAN_MARKER + " " + originalPrompt + Text.translatable("ai.suggestion.village.1.prompt").getString()));
                 suggestions.add(new Suggestion(2,
                     Text.translatable("ai.suggestion.village.2.title").getString(),
                     Text.translatable("ai.suggestion.village.2.desc").getString(),
-                    "[대규모 계획] " + originalPrompt + Text.translatable("ai.suggestion.village.2.prompt").getString()));
+                    LARGE_PLAN_MARKER + " " + originalPrompt + Text.translatable("ai.suggestion.village.2.prompt").getString()));
                 suggestions.add(new Suggestion(3,
                     Text.translatable("ai.suggestion.village.3.title").getString(),
                     Text.translatable("ai.suggestion.village.3.desc").getString(),
-                    "[대규모 계획] " + originalPrompt + Text.translatable("ai.suggestion.village.3.prompt").getString()));
+                    LARGE_PLAN_MARKER + " " + originalPrompt + Text.translatable("ai.suggestion.village.3.prompt").getString()));
                 break;
 
             case "city":
                 suggestions.add(new Suggestion(1,
                     Text.translatable("ai.suggestion.city.1.title").getString(),
                     Text.translatable("ai.suggestion.city.1.desc").getString(),
-                    "[대규모 계획] " + originalPrompt + Text.translatable("ai.suggestion.city.1.prompt").getString()));
+                    LARGE_PLAN_MARKER + " " + originalPrompt + Text.translatable("ai.suggestion.city.1.prompt").getString()));
                 suggestions.add(new Suggestion(2,
                     Text.translatable("ai.suggestion.city.2.title").getString(),
                     Text.translatable("ai.suggestion.city.2.desc").getString(),
-                    "[대규모 계획] " + originalPrompt + Text.translatable("ai.suggestion.city.2.prompt").getString()));
+                    LARGE_PLAN_MARKER + " " + originalPrompt + Text.translatable("ai.suggestion.city.2.prompt").getString()));
                 suggestions.add(new Suggestion(3,
                     Text.translatable("ai.suggestion.city.3.title").getString(),
                     Text.translatable("ai.suggestion.city.3.desc").getString(),
-                    "[대규모 계획] " + originalPrompt + Text.translatable("ai.suggestion.city.3.prompt").getString()));
+                    LARGE_PLAN_MARKER + " " + originalPrompt + Text.translatable("ai.suggestion.city.3.prompt").getString()));
                 break;
 
             default:

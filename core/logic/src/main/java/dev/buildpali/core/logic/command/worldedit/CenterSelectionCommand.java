@@ -27,14 +27,14 @@ public class CenterSelectionCommand implements SelectionCommand {
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "No selection! Use /bp pos1 and /bp pos2 to make a selection")
+                CommandResult.refused("msg.engine.no_selection")
             );
         }
         Pattern pattern;
         try {
             pattern = PatternParser.parse(context.getGroup(1), context.getBlockProvider()::getBlock);
         } catch (IllegalArgumentException e) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Invalid pattern: " + e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_pattern", "detail", e.getMessage()));
         }
         SelectionCommandContext.SelectionBounds s = context.getBounds();
         int count = 0;

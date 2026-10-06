@@ -10,15 +10,19 @@ import java.util.function.Consumer;
  * <p>CLI 텍스트 명령어의 단순 나열을 지양하고, 사용자가 읽기 쉽고 제어하기 쉬운
  * '시각적 액션 카드(Action Card)' 블록 단위로 건축 시퀀스를 보관하고 순차 재생합니다.</p>
  */
+/*
+ * Names, descriptions and card titles it makes itself are lang keys ("key|value" when a number goes in), shown
+ * translated by the GUI (GuiText.label); what the player types is stored and shown as it is.
+ */
 public final class ActionSequenceStore {
 
     public enum ActionCategory {
-        CLIPBOARD("✂️", "클립보드", "#4A90E2"),
-        TRANSFORM("🔄", "기하 변형", "#F5A623"),
-        BLOCK_EDIT("🧱", "블록 편집", "#7ED321"),
-        SELECTION("📦", "선택 영역", "#9013FE"),
-        BRUSH("🖌️", "브러시", "#50E3C2"),
-        CUSTOM("⚡", "사용자 정의", "#B8E986");
+        CLIPBOARD("✂️", "gui.action_studio.category.clipboard", "#4A90E2"),
+        TRANSFORM("🔄", "gui.action_studio.category.transform", "#F5A623"),
+        BLOCK_EDIT("🧱", "gui.action_studio.category.block_edit", "#7ED321"),
+        SELECTION("📦", "gui.action_studio.category.selection", "#9013FE"),
+        BRUSH("🖌️", "gui.action_studio.category.brush", "#50E3C2"),
+        CUSTOM("⚡", "gui.action_studio.category.custom", "#B8E986");
 
         public final String icon;
         public final String label;
@@ -112,27 +116,27 @@ public final class ActionSequenceStore {
         SEQUENCES.clear();
 
         // 프리셋 1: 4방향 회전 대칭 복사
-        ActionSequence rot4 = new ActionSequence("preset_rot4", "성벽/타워 4방향 대칭 복제", "선택된 건축물을 90도씩 3번 회전하며 대칭으로 배치합니다.");
-        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.CLIPBOARD, "클립보드 복사", "현재 선택 영역을 기준점으로 복사", "/bp clip copy", true));
-        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.TRANSFORM, "Y축 90° 회전", "클립보드 90도 회전", "/bp clip rotate 90", true));
-        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.CLIPBOARD, "공기 제외 붙여넣기", "회전된 구조물 붙여넣기 (1/3)", "/bp clip paste -a", true));
-        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.TRANSFORM, "Y축 90° 회전", "클립보드 90도 추가 회전", "/bp clip rotate 90", true));
-        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.CLIPBOARD, "공기 제외 붙여넣기", "회전된 구조물 붙여넣기 (2/3)", "/bp clip paste -a", true));
-        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.TRANSFORM, "Y축 90° 회전", "클립보드 90도 최종 회전", "/bp clip rotate 90", true));
-        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.CLIPBOARD, "공기 제외 붙여넣기", "회전된 구조물 붙여넣기 (3/3)", "/bp clip paste -a", true));
+        ActionSequence rot4 = new ActionSequence("preset_rot4", "gui.action_studio.preset.rot4.name", "gui.action_studio.preset.rot4.desc");
+        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.CLIPBOARD, "gui.action_studio.card.copy", "gui.action_studio.card.copy_origin", "/bp clip copy", true));
+        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.TRANSFORM, "gui.action_studio.card.rotate90", "gui.action_studio.card.rotate90_first", "/bp clip rotate 90", true));
+        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.CLIPBOARD, "gui.action_studio.card.paste_no_air", "gui.action_studio.card.paste_rotated|1", "/bp clip paste -a", true));
+        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.TRANSFORM, "gui.action_studio.card.rotate90", "gui.action_studio.card.rotate90_more", "/bp clip rotate 90", true));
+        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.CLIPBOARD, "gui.action_studio.card.paste_no_air", "gui.action_studio.card.paste_rotated|2", "/bp clip paste -a", true));
+        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.TRANSFORM, "gui.action_studio.card.rotate90", "gui.action_studio.card.rotate90_last", "/bp clip rotate 90", true));
+        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.CLIPBOARD, "gui.action_studio.card.paste_no_air", "gui.action_studio.card.paste_rotated|3", "/bp clip paste -a", true));
         SEQUENCES.add(rot4);
 
         // 프리셋 2: 벽면 자연 노후화 (Wall Weathering)
-        ActionSequence weather = new ActionSequence("preset_weather", "석재 성벽 자연 노후화", "매끄러운 돌 벽돌을 이끼 및 금간 돌 벽돌로 자연스럽게 치환합니다.");
-        weather.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.BLOCK_EDIT, "이끼 낀 석재 벽돌 치환", "하단부 25% 비율로 이끼 추가", "/bp edit replace stone_bricks 25%mossy_stone_bricks,75%stone_bricks", true));
-        weather.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.BLOCK_EDIT, "금간 석재 벽돌 치환", "중앙부 15% 비율로 균열 효과", "/bp edit replace stone_bricks 15%cracked_stone_bricks,85%stone_bricks", true));
-        weather.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.BLOCK_EDIT, "외곽선 음영 추가", "노출 표면에 거친 안산암 포인트", "/bp edit replace stone 30%andesite,70%stone", true));
+        ActionSequence weather = new ActionSequence("preset_weather", "gui.action_studio.preset.weather.name", "gui.action_studio.preset.weather.desc");
+        weather.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.BLOCK_EDIT, "gui.action_studio.card.mossy", "gui.action_studio.card.mossy_detail", "/bp edit replace stone_bricks 25%mossy_stone_bricks,75%stone_bricks", true));
+        weather.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.BLOCK_EDIT, "gui.action_studio.card.cracked", "gui.action_studio.card.cracked_detail", "/bp edit replace stone_bricks 15%cracked_stone_bricks,85%stone_bricks", true));
+        weather.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.BLOCK_EDIT, "gui.action_studio.card.andesite", "gui.action_studio.card.andesite_detail", "/bp edit replace stone 30%andesite,70%stone", true));
         SEQUENCES.add(weather);
 
         // 프리셋 3: 도로 세그먼트 생성 & 가로등 스트라이드
-        ActionSequence road = new ActionSequence("preset_road", "포장 도로 & 가로등 스트라이드", "회색 콘크리트 도로를 채우고 선택 영역을 전방으로 이동합니다.");
-        road.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.BLOCK_EDIT, "도로 포장 채우기", "회색 콘크리트 및 안산암 혼합 채우기", "/bp edit set 70%gray_concrete,30%polished_andesite", true));
-        road.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.SELECTION, "선택 영역 전방 10블록 이동", "다음 도로 구획으로 전진", "/bp sel shift 10 north", true));
+        ActionSequence road = new ActionSequence("preset_road", "gui.action_studio.preset.road.name", "gui.action_studio.preset.road.desc");
+        road.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.BLOCK_EDIT, "gui.action_studio.card.road_fill", "gui.action_studio.card.road_fill_detail", "/bp edit set 70%gray_concrete,30%polished_andesite", true));
+        road.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.SELECTION, "gui.action_studio.card.road_shift", "gui.action_studio.card.road_shift_detail", "/bp sel shift 10 north", true));
         SEQUENCES.add(road);
 
         activeSequenceId = rot4.getId();
@@ -155,7 +159,7 @@ public final class ActionSequenceStore {
     }
 
     public static ActionSequence createNewSequence(String name) {
-        ActionSequence seq = new ActionSequence(UUID.randomUUID().toString(), name, "새로 생성된 사용자 정의 액션 시퀀스");
+        ActionSequence seq = new ActionSequence(UUID.randomUUID().toString(), name, "gui.action_studio.new_seq_desc");
         SEQUENCES.add(seq);
         activeSequenceId = seq.getId();
         return seq;
@@ -180,7 +184,7 @@ public final class ActionSequenceStore {
         if (!isRecording) return;
         ActionSequence active = getActiveSequence();
         if (active == null) {
-            active = createNewSequence("녹화된 시퀀스 #" + (SEQUENCES.size() + 1));
+            active = createNewSequence("gui.action_studio.recorded_name|" + (SEQUENCES.size() + 1));
         }
         active.addAction(new ActionCard(UUID.randomUUID().toString(), category, title, detail, command, true));
     }

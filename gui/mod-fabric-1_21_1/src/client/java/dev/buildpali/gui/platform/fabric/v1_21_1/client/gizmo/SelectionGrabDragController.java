@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.Axis;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.Face;
@@ -201,8 +202,8 @@ public final class SelectionGrabDragController {
             if (armed != builderFlipArmed) {
                 builderFlipArmed = armed;
                 if (armed) {
-                    EditorState.get().showToast("§d⇋ §fflip "
-                            + SelectionGrabPreviewHelper.axisName(grabbedAxis).toUpperCase(java.util.Locale.ROOT), false);
+                    EditorState.get().showToast(GuiText.tr("gui.toast.flip",
+                            SelectionGrabPreviewHelper.axisName(grabbedAxis).toUpperCase(java.util.Locale.ROOT)).getString(), false);
                 }
             }
             return;

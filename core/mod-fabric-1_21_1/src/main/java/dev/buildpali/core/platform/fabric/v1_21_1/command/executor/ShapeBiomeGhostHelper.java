@@ -248,8 +248,7 @@ public final class ShapeBiomeGhostHelper {
 
                 final int total = modified;
                 final String bName = biomeName;
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.success",
-                        "message", "Biome set to '" + bName + "' (" + total + " cells)"), false);
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.success", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.biome.set_cells", "biome", bName, "count", total)), false);
                 end.accept(null);
 
             } catch (Throwable e) {

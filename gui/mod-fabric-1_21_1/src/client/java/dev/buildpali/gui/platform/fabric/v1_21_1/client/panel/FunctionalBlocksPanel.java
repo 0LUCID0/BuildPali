@@ -62,7 +62,7 @@ public class FunctionalBlocksPanel {
         context.fill(panelX, panelY, panelX + PANEL_WIDTH, panelY + PANEL_HEIGHT, 0xFF444444);
         context.fill(panelX + 2, panelY + 2, panelX + PANEL_WIDTH - 2, panelY + PANEL_HEIGHT - 2, 0xFF1E1E1E);
 
-        context.drawTextWithShadow(textRenderer, "Functional Blocks", panelX + 10, panelY + 10, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.functional_blocks.title").getString(), panelX + 10, panelY + 10, 0xFFFFFF);
 
         context.fill(panelX + PANEL_WIDTH - 25, panelY + 5, panelX + PANEL_WIDTH - 5, panelY + 25, 0xFFFF0000);
         context.drawTextWithShadow(textRenderer, "X", panelX + PANEL_WIDTH - 17, panelY + 10, 0xFFFFFF);
@@ -86,7 +86,7 @@ public class FunctionalBlocksPanel {
         }
 
         int sliderY = currentY + (BLOCK_NAMES.length * (BUTTON_HEIGHT + 5)) + 10;
-        context.drawTextWithShadow(textRenderer, "Enchantment Power:", panelX + 10, sliderY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.functional_blocks.enchant_power").getString(), panelX + 10, sliderY, 0xFFFFFF);
         sliderY += 15;
 
         int sliderX = panelX + 10;

@@ -32,7 +32,7 @@ public class BlobShapeCommand implements ShapeCommand {
         WorldEditCommandsHelper.SelectionParseResult parse = WorldEditCommandsHelper.parseSelectionPattern(blockPattern, context.getBlockProvider());
         if (!parse.ok()) return parse.error();
         if (radius <= 0 || radius > 64) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Blob radius must be between 1 and 64"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.blob_radius"));
         }
         BlobShape blob = new BlobShape(radius, frequency, amplitude, position, System.nanoTime());
         return WorldEditCommandsHelper.applyShape(context, blob, parse.pattern(), count ->

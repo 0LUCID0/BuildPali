@@ -101,18 +101,16 @@ final class EditorBrushActionDispatcher {
         if (brush == null && "script".equals(p.brushType())) {
             String b = p.block() == null ? "" : p.block();
             String why = ScriptBrush.check(b.indexOf('|') < 0 ? b : b.substring(b.indexOf('|') + 1));
-            player.sendMessage(Text.literal("§cScript brush: " + (why != null ? why : "bad pattern")), true);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.brush.script.bad", "reason", why != null ? why : BuildPaliCoreFabricMod.getLocalizedString("msg.brush.script.bad_pattern")), true);
         }
         if (brush == null && "heightmap".equals(p.brushType())) {
-            player.sendMessage(Text.literal("§cHeightmap brush: no image " + p.block().split("\\|")[0]
-                + " in buildpali/heightmaps (png, jpg, bmp, gif)"), true);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.brush.heightmap.no_image", "name", p.block().split("\\|")[0]), true);
         }
         if (brush == null && "deform".equals(p.brushType())) {
-            player.sendMessage(Text.literal("§cDeform brush: not a deform (assign to x, y or z, e.g. y-=0.2): " + p.block()), true);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.brush.deform.bad", "expr", p.block()), true);
         }
         if (brush == null && "draw".equals(p.brushType())) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg(
-                "msg.error", "message", "Draw brush: bad pattern " + p.block()), true);
+            player.sendMessage(BuildPaliCoreFabricMod.msg( "msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.brush.draw.bad_pattern", "pattern", p.block())), true);
         }
         if (brush != null) {
             String mask = p.mask() == null || p.mask().isBlank() ? null : p.mask();

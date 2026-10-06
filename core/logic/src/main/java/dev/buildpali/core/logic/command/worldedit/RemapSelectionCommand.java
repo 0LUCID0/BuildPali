@@ -30,7 +30,7 @@ public class RemapSelectionCommand implements SelectionCommand {
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "No selection! Use /bp pos1 and /bp pos2 to make a selection")
+                CommandResult.refused("msg.engine.no_selection")
             );
         }
 
@@ -174,7 +174,7 @@ public class RemapSelectionCommand implements SelectionCommand {
 
         if (mappedSummary.isEmpty()) {
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "No matching blocks found in selection for dynamic remap: " + fromMaterial + " → " + toMaterial)
+                CommandResult.refused("msg.engine.remap_none", "from", fromMaterial, "to", toMaterial)
             );
         }
 

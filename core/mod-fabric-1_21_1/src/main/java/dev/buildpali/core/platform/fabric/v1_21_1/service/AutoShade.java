@@ -41,13 +41,13 @@ public final class AutoShade {
             if (id.isEmpty()) continue;
             Identifier parsed = Identifier.tryParse(id.contains(":") ? id : "minecraft:" + id);
             if (parsed == null || !Registries.BLOCK.containsId(parsed)) {
-                player.sendMessage(Text.literal("§cAutoshade: unknown block " + id), false);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.autoshade.unknown_block", "block", id), false);
                 return;
             }
             blocks.add(parsed.toString());
         }
         if (blocks.size() < 2) {
-            player.sendMessage(Text.literal("§cAutoshade needs at least two blocks, darkest first"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.autoshade.need_two"), false);
             return;
         }
         Direction dir = Direction.byName(light == null ? "up" : light.trim());
@@ -56,13 +56,13 @@ public final class AutoShade {
         SessionEditRunner.inOrder(player, () -> {
             var sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
             if (sel == null || !sel.isComplete()) {
-                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "No selection! Set pos1/pos2 first."), false);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.no_selection")), false);
                 return null;
             }
             BlockPos3i min = sel.getMin(), max = sel.getMax();
             long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
             if (volume > MAX_VOLUME) {
-                player.sendMessage(Text.literal("§cAutoshade: selection too big (" + volume + " blocks, at most " + MAX_VOLUME + ")"), false);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.autoshade.too_big", "volume", volume, "max", MAX_VOLUME), false);
                 return null;
             }
             ServerWorld world = player.getServerWorld();

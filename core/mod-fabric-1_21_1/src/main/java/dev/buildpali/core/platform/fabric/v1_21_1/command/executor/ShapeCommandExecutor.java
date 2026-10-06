@@ -322,7 +322,10 @@ public final class ShapeCommandExecutor {
                             // a refusal (bad syntax, no selection, a route to no engine command) used to
                             // end like a success: "complete, 0 blocks", and never why
                             ShapeProgressCoordinator.handleFailure(source, player, workQueue, slot::release, sessionId,
-                                isRunning, isCancelled, speedFutureRef, scheduler, String.valueOf(result.getMessage()));
+                                isRunning, isCancelled, speedFutureRef, scheduler,
+                                result.getKey() != null
+                                    ? BuildPaliCoreFabricMod.getLocalizedString(result.getKey(), result.getArgs())
+                                    : String.valueOf(result.getMessage()));
                         }
 
                         runQuietly(onComplete);   // the job has ended: nothing here may end it again

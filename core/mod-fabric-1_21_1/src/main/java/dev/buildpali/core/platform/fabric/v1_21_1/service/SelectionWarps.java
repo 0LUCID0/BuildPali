@@ -52,12 +52,12 @@ public final class SelectionWarps {
                 // ^spruce_stairs keeps the state: the session hands the pattern the current block
                 maps.add(new Mapping(mask, PatternParser.parse(to, ShapeBlockResolver::resolveBlock)));
             } catch (RuntimeException e) {
-                player.sendMessage(Text.literal("§cPalette replace: bad pair " + pair + " (" + e.getMessage() + ")"), false);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.palette_replace.bad_pair", "pair", pair, "error", e.getMessage()), false);
                 return;
             }
         }
         if (maps.isEmpty()) {
-            player.sendMessage(Text.literal("§cPalette replace: give pairs like stone>andesite; dirt>coarse_dirt"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.palette_replace.usage"), false);
             return;
         }
         final boolean[] bound = {false};
@@ -151,13 +151,13 @@ public final class SelectionWarps {
         SessionEditRunner.inOrder(player, () -> {
             var sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
             if (sel == null || !sel.isComplete()) {
-                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "No selection! Set pos1/pos2 first."), false);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.no_selection")), false);
                 return null;
             }
             BlockPos3i min = sel.getMin(), max = sel.getMax();
             long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
             if (volume > MAX_VOLUME) {
-                player.sendMessage(Text.literal("§cSelection too big (" + volume + " blocks, at most " + MAX_VOLUME + ")"), false);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.too_big", "volume", volume, "max", MAX_VOLUME), false);
                 return null;
             }
             FabricWorldAccess world = new FabricWorldAccess(player.getServerWorld());

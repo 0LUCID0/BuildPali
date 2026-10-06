@@ -170,8 +170,7 @@ final class UtilSubcommandExecutors {
         String id = player.getUuidAsString();
         var sel = BuildPaliCoreFabricMod.getPlayerSelection(id);
         if (sel == null || !sel.isComplete()) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message",
-                "No selection! Set pos1/pos2 first."));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.no_selection")));
             return 0;
         }
         var min = sel.getMin();

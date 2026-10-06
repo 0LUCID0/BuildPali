@@ -29,7 +29,7 @@ public class ClipboardBrush extends AbstractBrush implements BrushTool {
     public void apply(BrushContext context) {
         // The actual clipboard paste logic needs to be handled by the platform layer
         // since it needs access to the ClipboardManager and world
-        context.sendMessage("Clipboard brush applied at " + context.getTargetPos());
+        context.sendKey("msg.brush.clipboard.applied", "pos", context.getTargetPos());
     }
 
     @Override

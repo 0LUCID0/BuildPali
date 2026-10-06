@@ -62,7 +62,7 @@ public class HistoryCommandHandler extends BaseCommandHandler {
             return executeClearHistory();
         }
 
-        return CompletableFuture.completedFuture(new CommandResult(false, "Unknown history command"));
+        return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.unknown_command"));
     }
 
     @Override
@@ -85,7 +85,7 @@ public class HistoryCommandHandler extends BaseCommandHandler {
         if (historyService == null || sourceId == null) {
             String msg = "History service not available (historyService=" + (historyService != null) + ", sourceId=" + sourceId + ")";
             LOGGER.warn(msg);
-            return CompletableFuture.completedFuture(new CommandResult(false, msg));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.history_unavailable"));
         }
 
         try {
@@ -93,13 +93,13 @@ public class HistoryCommandHandler extends BaseCommandHandler {
             LOGGER.debug("Undo completed: " + undone + " operation(s)");
 
             if (undone == 0) {
-                return CompletableFuture.completedFuture(new CommandResult(false, "No history to undo"));
+                return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.nothing_to_undo"));
             }
 
             return CompletableFuture.completedFuture(new CommandResult(true, "Undone " + undone + " operation(s)"));
         } catch (Exception e) {
             LOGGER.error("Error in undo", e);
-            return CompletableFuture.completedFuture(new CommandResult(false, "Undo failed: " + e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.undo_failed", "detail", e.getMessage()));
         }
     }
 
@@ -110,7 +110,7 @@ public class HistoryCommandHandler extends BaseCommandHandler {
         if (historyService == null || sourceId == null) {
             String msg = "History service not available (historyService=" + (historyService != null) + ", sourceId=" + sourceId + ")";
             LOGGER.warn(msg);
-            return CompletableFuture.completedFuture(new CommandResult(false, msg));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.history_unavailable"));
         }
 
         try {
@@ -118,13 +118,13 @@ public class HistoryCommandHandler extends BaseCommandHandler {
             LOGGER.debug("Redo completed: " + redone + " operation(s)");
 
             if (redone == 0) {
-                return CompletableFuture.completedFuture(new CommandResult(false, "No history to redo"));
+                return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.nothing_to_redo"));
             }
 
             return CompletableFuture.completedFuture(new CommandResult(true, "Redone " + redone + " operation(s)"));
         } catch (Exception e) {
             LOGGER.error("Error in redo", e);
-            return CompletableFuture.completedFuture(new CommandResult(false, "Redo failed: " + e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.redo_failed", "detail", e.getMessage()));
         }
     }
 
@@ -133,7 +133,7 @@ public class HistoryCommandHandler extends BaseCommandHandler {
      */
     private CompletableFuture<CommandResult> executeClearHistory() {
         if (historyService == null || sourceId == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "History service not available"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.history_unavailable"));
         }
 
         try {
@@ -142,7 +142,7 @@ public class HistoryCommandHandler extends BaseCommandHandler {
             return CompletableFuture.completedFuture(new CommandResult(true, "History cleared"));
         } catch (Exception e) {
             LOGGER.error("Error clearing history", e);
-            return CompletableFuture.completedFuture(new CommandResult(false, "Clear history failed: " + e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.clear_failed", "detail", e.getMessage()));
         }
     }
 }

@@ -90,7 +90,7 @@ public class ErosionBrush extends AbstractBrush implements BrushTool {
             }
         }
 
-        context.sendMessage("Erosion applied: " + changed + " blocks removed");
+        context.sendKey("msg.brush.erosion.done", "count", changed);
     }
 
     private static int countExposedFaces(BrushContext context, int x, int y, int z) {

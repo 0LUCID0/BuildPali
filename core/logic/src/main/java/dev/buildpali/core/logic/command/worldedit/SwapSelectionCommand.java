@@ -28,7 +28,7 @@ public class SwapSelectionCommand implements SelectionCommand {
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "No selection! Use /bp pos1 and /bp pos2 to make a selection")
+                CommandResult.refused("msg.engine.no_selection")
             );
         }
 
@@ -87,7 +87,7 @@ public class SwapSelectionCommand implements SelectionCommand {
 
         if (block1 == null || block2 == null) {
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "Invalid block: " + (block1 == null ? block1Pattern : block2Pattern))
+                CommandResult.refused("msg.engine.unknown_block", "block", (block1 == null ? block1Pattern : block2Pattern))
             );
         }
 

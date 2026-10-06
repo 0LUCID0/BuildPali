@@ -117,11 +117,11 @@ public final class WorldEditLegacyHandler {
                         case "center":
                         case "line":
                             return CompletableFuture.completedFuture(
-                                new CommandResult(false, "Missing block/pattern argument! Usage: /bp " + cmdName + " <block> ...")
+                                CommandResult.refused("msg.engine.missing_pattern", "cmd", cmdName)
                             );
                         case "replace":
                             return CompletableFuture.completedFuture(
-                                new CommandResult(false, "Missing block/pattern argument! Usage: /bp replace <from> <to>")
+                                CommandResult.refused("msg.engine.missing_replace")
                             );
                         default:
                             break;
@@ -131,23 +131,23 @@ public final class WorldEditLegacyHandler {
                 if (cmdName.equals("sphere") || cmdName.equals("cylinder") || cmdName.equals("pyramid")) {
                     if (parts.length < 3) {
                         return CompletableFuture.completedFuture(
-                            new CommandResult(false, "Missing parameters! Usage: /bp " + cmdName + " <block> <size>\nExample: /bp sphere stone 10")
+                            CommandResult.refused("msg.engine.missing_size", "cmd", cmdName)
                         );
                     }
                 }
             }
 
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "Unknown command or invalid syntax: " + cmd + "\nUsage: /bp <shape> <block> <size> [h]\nExample: /bp sphere stone 10")
+                CommandResult.refused("msg.engine.unknown_syntax", "cmd", cmd)
             );
 
         } catch (NumberFormatException e) {
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "Invalid number format: " + e.getMessage())
+                CommandResult.refused("msg.engine.bad_number", "detail", e.getMessage())
             );
         } catch (Exception e) {
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "Error executing command: " + e.getMessage())
+                CommandResult.refused("msg.engine.failed", "detail", e.getMessage())
             );
         }
     }
@@ -187,7 +187,7 @@ public final class WorldEditLegacyHandler {
             activeMaskSetter.accept(mask);
             return CompletableFuture.completedFuture(new CommandResult(true, "Mask set: " + expression));
         } catch (Exception e) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Invalid mask expression: " + e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_mask", "detail", e.getMessage()));
         }
     }
 
@@ -202,7 +202,7 @@ public final class WorldEditLegacyHandler {
             globalMaskSetter.accept(mask);
             return CompletableFuture.completedFuture(new CommandResult(true, "Global mask set: " + expression));
         } catch (Exception e) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Invalid global mask expression: " + e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_mask", "detail", e.getMessage()));
         }
     }
 }

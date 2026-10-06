@@ -30,8 +30,7 @@ public class GenerateSelectionCommand implements SelectionCommand {
     @Override
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
-            return CompletableFuture.completedFuture(new CommandResult(false, 
-                "No selection! Use /bp pos1 and /bp pos2 to make a selection"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         String patternStr = context.getGroup(1);
@@ -41,14 +40,14 @@ public class GenerateSelectionCommand implements SelectionCommand {
         try {
             pattern = PatternParser.parse(patternStr, context.getBlockProvider()::getBlock);
         } catch (Exception e) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Invalid pattern: " + e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_pattern", "detail", e.getMessage()));
         }
 
         ExpressionParser parser;
         try {
             parser = new ExpressionParser(expression);
         } catch (Exception e) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Invalid expression: " + e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_expression", "detail", e.getMessage()));
         }
 
         SelectionBounds bounds = context.getBounds();
@@ -83,8 +82,7 @@ public class GenerateSelectionCommand implements SelectionCommand {
         }
         } catch (ExpressionBudget.TimeoutException e) {
             context.getSession().cancel();
-            return CompletableFuture.completedFuture(new CommandResult(false,
-                "Generate stopped: " + e.getMessage() + " (/bp util timeout); nothing was placed"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.generate_timeout", "detail", e.getMessage()));
         }
 
         final int count = placed;

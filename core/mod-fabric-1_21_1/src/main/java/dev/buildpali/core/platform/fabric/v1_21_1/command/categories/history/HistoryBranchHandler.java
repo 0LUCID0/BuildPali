@@ -28,18 +28,17 @@ public final class HistoryBranchHandler {
 
         HistoryService histSvc = CommandServices.getHistoryService();
         if (!(histSvc instanceof BranchHistoryService branchSvc)) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Branching history not available"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.history.branch.unavailable")), false);
             return 0;
         }
         List<BranchInfo> branches = branchSvc.getBranches(playerId);
         if (branches.isEmpty()) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.info", "message", "No branches — undo then make a new edit to create one"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.info", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.history.branch.none")), false);
             return 1;
         }
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.info", "message",
-                "Branches from current position (" + branches.size() + "):"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.info", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.history.branch.header", "count", branches.size())), false);
         for (BranchInfo b : branches) {
-            player.sendMessage(Text.literal("  " + b.toString()), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.branch.entry", "index", b.index, "count", b.size, "summary", b.summary), false);
         }
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.branch_hint"), false);
         return 1;
@@ -55,16 +54,15 @@ public final class HistoryBranchHandler {
 
         HistoryService histSvc = CommandServices.getHistoryService();
         if (!(histSvc instanceof BranchHistoryService branchSvc)) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Branching history not available"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.history.branch.unavailable")), false);
             return 0;
         }
         if (branchSvc.switchBranch(playerId, index)) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.info", "message",
-                    "Switched to branch " + index + ". Use /bp history redo to follow it."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.info", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.history.branch.switched", "index", index)), false);
             return 1;
         } else {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
-                    "Branch " + index + " not found. Use /bp history branches to list options."), false);
+                    BuildPaliCoreFabricMod.getLocalizedString("msg.history.branch.not_found", "index", index)), false);
             return 0;
         }
     }

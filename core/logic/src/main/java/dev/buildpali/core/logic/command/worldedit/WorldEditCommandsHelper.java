@@ -66,8 +66,8 @@ public class WorldEditCommandsHelper {
             return new SelectionParseResult(pattern, null);
         }
 
-        public static SelectionParseResult error(String message) {
-            return new SelectionParseResult(null, CompletableFuture.completedFuture(new CommandResult(false, message)));
+        public static SelectionParseResult error(String key, Object... args) {
+            return new SelectionParseResult(null, CompletableFuture.completedFuture(CommandResult.refused(key, args)));
         }
 
         public boolean ok() { return pattern != null; }
@@ -86,7 +86,7 @@ public class WorldEditCommandsHelper {
             );
             return SelectionParseResult.ok(pattern);
         } catch (IllegalArgumentException e) {
-            return SelectionParseResult.error("Invalid pattern: " + e.getMessage());
+            return SelectionParseResult.error("msg.engine.bad_pattern", "detail", e.getMessage());
         }
     }
 

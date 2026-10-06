@@ -26,14 +26,13 @@ public class SnowSelectionCommand implements SelectionCommand {
     @Override
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
-            return CompletableFuture.completedFuture(new CommandResult(false, 
-                "No selection! Use /bp pos1 and /bp pos2 to make a selection"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         Block snowLayer = context.getBlockProvider().getBlock("minecraft:snow");
         if (snowLayer == null) snowLayer = context.getBlockProvider().getBlock("snow");
         if (snowLayer == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Missing snow block definition"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.block_missing", "block", "snow"));
         }
 
         final Block snowLayerBlock = snowLayer;

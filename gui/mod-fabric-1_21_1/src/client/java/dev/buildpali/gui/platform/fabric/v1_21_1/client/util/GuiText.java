@@ -18,6 +18,19 @@ import java.util.Locale;
 public final class GuiText {
     private GuiText() {}
 
+    /**
+     * A stored label as it is shown: a lang key, with "|"-separated values when a number goes in ("gui.x.name|3"),
+     * translated; anything else (a name the player typed) as it is.
+     */
+    public static String label(String stored) {
+        if (stored == null) return "";
+        int bar = stored.indexOf('|');
+        String key = bar < 0 ? stored : stored.substring(0, bar);
+        if (!Language.getInstance().hasTranslation(key)) return stored;
+        Object[] values = bar < 0 ? new Object[0] : stored.substring(bar + 1).split("\\|");
+        return tr(key, values).getString();
+    }
+
     public static MutableText tr(String key, Object... args) {
         String pattern = Language.getInstance().get(key);
         Object[] plain = new Object[args.length];

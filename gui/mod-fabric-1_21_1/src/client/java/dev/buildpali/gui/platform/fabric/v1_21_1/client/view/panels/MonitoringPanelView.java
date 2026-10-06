@@ -78,7 +78,7 @@ public class MonitoringPanelView {
 
         var activeSeq = ActionSequenceStore.getActiveSequence();
         if (activeSeq != null) {
-            var seqTitleLbl = Components.label(Text.literal("§e" + GuiText.tr("gui.panel.monitor.seq_steps", activeSeq.getName(), activeSeq.getActions().size()).getString() + "§r"));
+            var seqTitleLbl = Components.label(Text.literal("§e" + GuiText.tr("gui.panel.monitor.seq_steps", GuiText.label(activeSeq.getName()), activeSeq.getActions().size()).getString() + "§r"));
             content.child(w(seqTitleLbl));
 
             FlowLayout cardPreview = Containers.verticalFlow(Sizing.fill(100), Sizing.content());

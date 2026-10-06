@@ -46,7 +46,7 @@ public class TreeShapeCommand implements ShapeCommand {
             Block bamboo = WorldEditCommandsHelper.resolveBlock(bp, "minecraft:bamboo");
             if (bamboo == null) bamboo = WorldEditCommandsHelper.resolveBlock(bp, "bamboo");
             if (bamboo == null) {
-                return CompletableFuture.completedFuture(new CommandResult(false, "bamboo block not found"));
+                return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.block_missing", "block", "bamboo"));
             }
             int height = 8 + java.util.concurrent.ThreadLocalRandom.current().nextInt(6);
             for (int y = 0; y < height; y++) {
@@ -129,7 +129,7 @@ public class TreeShapeCommand implements ShapeCommand {
         }
 
         if (log == null || leaf == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Missing blocks for tree type: " + treeType));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.block_missing", "block", treeType));
         }
 
         TreeShapeGenerator.Type t = TreeShapeGenerator.Type.from(base);

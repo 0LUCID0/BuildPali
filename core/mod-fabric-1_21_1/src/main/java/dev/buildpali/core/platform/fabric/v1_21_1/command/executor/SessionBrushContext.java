@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -135,6 +136,13 @@ final class SessionBrushContext implements BrushTool.BrushContext {
         if (player != null && message != null) {
             // the brushes' own English sentences: their block counts grouped like every message's
             player.sendMessage(Text.literal(dev.buildpali.core.platform.fabric.v1_21_1.service.LocalizationService.groupBlockCounts(message)), false);
+        }
+    }
+
+    @Override
+    public void sendKey(String key, Object... args) {
+        if (player != null && key != null) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg(key, args), false);
         }
     }
 

@@ -89,7 +89,7 @@ public class FlattenBrush extends AbstractBrush implements BrushTool {
             }
         }
 
-        context.sendMessage("Flattened " + changed + " blocks");
+        context.sendKey("msg.brush.flatten.done", "count", changed);
     }
 
     @Override

@@ -309,7 +309,7 @@ final class EditorOpActionDispatcher {
                 if (r.positions.isEmpty()) return;
                 SelMaskFilterHandler.combineSelection(player, r.positions,
                     o.contains("add") ? "add" : o.contains("sub") ? "sub" : "new", true);
-                if (r.limitHit) player.sendMessage(Text.literal("§eMagic select stopped at " + max + " blocks"), true);
+                if (r.limitHit) player.sendMessage(BuildPaliCoreFabricMod.msg("msg.magic_select.limit", "max", max), true);
             }
             return;
         }

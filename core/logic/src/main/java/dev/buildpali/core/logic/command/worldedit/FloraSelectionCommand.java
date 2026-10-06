@@ -46,7 +46,7 @@ public class FloraSelectionCommand implements SelectionCommand {
         BlockPos3i centre = context.getPlacement();
         if (around) {
             if (centre == null) {
-                return CompletableFuture.completedFuture(new CommandResult(false, "flora <radius> <density> needs a position"));
+                return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.flora_needs_position"));
             }
             radius = Math.max(1, Math.min(100, (int) Double.parseDouble(first)));
             minX = centre.getX() - radius; maxX = centre.getX() + radius;
@@ -56,8 +56,7 @@ public class FloraSelectionCommand implements SelectionCommand {
             context.getSession().setWriteFilter(null);
         } else {
             if (!context.hasSelection()) {
-                return CompletableFuture.completedFuture(new CommandResult(false,
-                    "No selection! Use /bp pos1 and /bp pos2 to make a selection"));
+                return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
             }
             SelectionBounds b = context.getBounds();
             minX = b.minX(); maxX = b.maxX(); minY = b.minY(); maxY = b.maxY(); minZ = b.minZ(); maxZ = b.maxZ();

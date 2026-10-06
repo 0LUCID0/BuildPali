@@ -77,7 +77,7 @@ public class GradientBrush extends AbstractBrush implements BrushTool {
             }
         }
 
-        context.sendMessage("Gradient applied: " + changed + " blocks");
+        context.sendKey("msg.brush.gradient.done", "count", changed);
     }
 
     @Override

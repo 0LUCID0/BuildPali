@@ -56,7 +56,7 @@ public final class FeatureBrush implements BrushTool {
         Identifier id = Identifier.tryParse(featureId.contains(":") ? featureId : "minecraft:" + featureId);
         ConfiguredFeature<?, ?> feature = id == null ? null : VanillaGeneration.feature(world, id);
         if (feature == null) {
-            ctx.sendMessage("§cNo feature called " + featureId);
+            ctx.sendKey("msg.brush.feature.unknown", "id", featureId);
             return;
         }
         if (VanillaGeneration.writesChunksDirectly(feature)) {

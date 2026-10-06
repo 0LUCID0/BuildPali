@@ -49,12 +49,12 @@ public class LineBrush extends AbstractBrush implements BrushTool {
         if (start == null) {
             // First click: store start, notify player
             start = target;
-            ctx.sendMessage("§a[Line] Start set at " + start.getX() + "," + start.getY() + "," + start.getZ() + " — click again for end.");
+            ctx.sendKey("msg.brush.line.start", "x", start.getX(), "y", start.getY(), "z", start.getZ());
             return;
         }
         // Second click: draw line from start to target
         drawLine(ctx, start, target);
-        ctx.sendMessage("§a[Line] Line drawn.");
+        ctx.sendKey("msg.brush.line.drawn");
         // Slide start to current target for chaining
         start = target;
     }

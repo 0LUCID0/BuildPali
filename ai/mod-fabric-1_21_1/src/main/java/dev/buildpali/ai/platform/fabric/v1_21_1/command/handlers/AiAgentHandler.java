@@ -125,8 +125,8 @@ public final class AiAgentHandler {
         player.sendMessage(Text.translatable("ai.select.desc", suggestion.getDescription()), false);
 
         String refinedPrompt = suggestion.getRefinedPrompt();
-        if (refinedPrompt.startsWith("[대규모 계획]")) {
-            String cleanPrompt = refinedPrompt.substring("[대규모 계획]".length()).trim();
+        if (refinedPrompt.startsWith(PromptClarification.LARGE_PLAN_MARKER)) {
+            String cleanPrompt = refinedPrompt.substring(PromptClarification.LARGE_PLAN_MARKER.length()).trim();
             String goal = AiPlanHandler.extractGoalFromPrompt(cleanPrompt);
             player.sendMessage(Text.translatable("ai.select.large_plan"), false);
             return AiPlanHandler.executeLargeDirectly(ctx, goal);

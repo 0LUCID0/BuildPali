@@ -24,8 +24,7 @@ public class FillSelectionCommand implements SelectionCommand {
     @Override
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
-            return CompletableFuture.completedFuture(new CommandResult(false, 
-                "No selection! Use /bp pos1 and /bp pos2 to make a selection (or /bp wand for selection tool)"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         String blockPattern = context.getGroup(1);

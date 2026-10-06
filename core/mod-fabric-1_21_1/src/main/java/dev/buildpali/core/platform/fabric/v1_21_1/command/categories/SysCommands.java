@@ -162,7 +162,7 @@ public final class SysCommands {
                     return 1;
                 } catch (RuntimeException e) {
                     ctx.getSource().sendError(BuildPaliCoreFabricMod.msg(
-                        "msg.error", "message", "Config reload failed: " + e.getMessage()));
+                        "msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.config.reload_failed", "detail", e.getMessage())));
                     return 0;
                 }
             }));

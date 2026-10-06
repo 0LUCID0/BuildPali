@@ -29,8 +29,7 @@ public class DeformSelectionCommand implements SelectionCommand {
     @Override
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
-            return CompletableFuture.completedFuture(new CommandResult(false, 
-                "No selection! Use /bp pos1 and /bp pos2 to make a selection"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         String expression = context.getGroup(1).trim();
@@ -50,7 +49,7 @@ public class DeformSelectionCommand implements SelectionCommand {
         try {
             parser = new ExpressionParser(expression);
         } catch (Exception e) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Invalid expression: " + e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_expression", "detail", e.getMessage()));
         }
 
         Block air = context.getBlockProvider().getBlock("minecraft:air");
@@ -95,7 +94,7 @@ public class DeformSelectionCommand implements SelectionCommand {
         try {
             deform = DeformExpression.parse(source);
         } catch (IllegalArgumentException e) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Invalid deform: " + e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_deform", "detail", e.getMessage()));
         }
         double zx, zy, zz, ux, uy, uz;
         if (raw) {
@@ -132,8 +131,7 @@ public class DeformSelectionCommand implements SelectionCommand {
                 }
             }
         } catch (ExpressionBudget.TimeoutException e) {
-            return CompletableFuture.completedFuture(new CommandResult(false,
-                "Deform stopped: " + e.getMessage() + " (/bp util timeout); nothing was moved"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.deform_timeout", "detail", e.getMessage()));
         }
         for (java.util.Map.Entry<BlockPos3i, Block> e : writes.entrySet()) {
             WorldEditCommandsHelper.setBlockIfWithin(context.getSession(), context.getWorldAccess(),

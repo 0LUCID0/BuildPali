@@ -161,7 +161,7 @@ public class ShapeCommandHandler extends BaseCommandHandler {
             return handleCircle(m, true);
         }
 
-        return CompletableFuture.completedFuture(new CommandResult(false, "Unknown shape command"));
+        return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.unknown_command"));
     }
 
     @Override
@@ -313,7 +313,7 @@ public class ShapeCommandHandler extends BaseCommandHandler {
             });
         } catch (IllegalArgumentException e) {
             LOGGER.warn("Pattern parsing failed: " + blockPattern, e);
-            return CompletableFuture.completedFuture(new CommandResult(false, "Invalid pattern: " + e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_pattern", "detail", e.getMessage()));
         } catch (Exception e) {
             LOGGER.error("Error in applyShape", e);
             CompletableFuture<CommandResult> failed = new CompletableFuture<>();

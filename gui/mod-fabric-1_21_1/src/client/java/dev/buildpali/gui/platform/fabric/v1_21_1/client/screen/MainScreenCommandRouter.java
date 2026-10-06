@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ChatScreen;
@@ -25,6 +26,6 @@ public class MainScreenCommandRouter {
         } else {
             client.player.networkHandler.sendChatCommand(normalized);
         }
-        client.player.sendMessage(Text.literal("[BuildPali] /" + normalized), true);
+        client.player.sendMessage(GuiText.tr("gui.command.ran", normalized), true);
     }
 }

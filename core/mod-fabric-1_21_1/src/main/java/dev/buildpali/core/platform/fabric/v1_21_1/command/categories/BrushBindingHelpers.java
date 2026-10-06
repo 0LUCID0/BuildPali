@@ -51,7 +51,7 @@ final class BrushBindingHelpers {
             return ProceduralBrushHandler.bindSimple(ctx,
                 new CircleBrush(radius, pattern, filled));
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_pattern", "detail", e.getMessage())));
             return 0;
         }
     }
@@ -186,8 +186,7 @@ final class BrushBindingHelpers {
         var item = Registries.ITEM.getOrEmpty(id).orElse(null);
         Direction face = Direction.byName(faceName);
         if (item == null || item == Items.AIR || face == null) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message",
-                item == null || item == Items.AIR ? "No item called " + id : "A face is up, down, north, south, east or west: " + faceName));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", item == null || item == Items.AIR ? BuildPaliCoreFabricMod.getLocalizedString("msg.brush.no_item", "id", id) : BuildPaliCoreFabricMod.getLocalizedString("msg.brush.bad_face", "face", faceName)));
             return 0;
         }
         return ProceduralBrushHandler.bindSimple(ctx,
@@ -201,7 +200,7 @@ final class BrushBindingHelpers {
             return ProceduralBrushHandler.bindSimple(ctx,
                 new ShatterBrush(radius, pattern, pieces));
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_pattern", "detail", e.getMessage())));
             return 0;
         }
     }
@@ -225,7 +224,7 @@ final class BrushBindingHelpers {
             return ProceduralBrushHandler.bindSimple(ctx,
                 new SurfaceSplineBrush(pattern, radius, tension));
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_pattern", "detail", e.getMessage())));
             return 0;
         }
     }
@@ -237,14 +236,14 @@ final class BrushBindingHelpers {
             return ProceduralBrushHandler.bindSimple(ctx,
                 new SplineBrush(pattern, size));
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_pattern", "detail", e.getMessage())));
             return 0;
         }
     }
 
     static int bindCatenary(CommandContext<ServerCommandSource> ctx, double slack, int size, String flags) {
         if (!flags.isEmpty() && !flags.matches("-[hs]+")) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Flags are -h (hollow) and -s (chain): " + flags));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.brush.bad_flags", "flags", flags)));
             return 0;
         }
         try {
@@ -253,7 +252,7 @@ final class BrushBindingHelpers {
             return ProceduralBrushHandler.bindSimple(ctx,
                 new CatenaryBrush(pattern, slack, size, flags.contains("h"), flags.contains("s")));
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_pattern", "detail", e.getMessage())));
             return 0;
         }
     }
@@ -267,7 +266,7 @@ final class BrushBindingHelpers {
             return ProceduralBrushHandler.bindSimple(ctx,
                 new StencilBrush(radius, pattern, image, grey, onlyWhite));
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Stencil brush: " + e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.brush.stencil.failed", "detail", e.getMessage())));
             return 0;
         }
     }
@@ -279,7 +278,7 @@ final class BrushBindingHelpers {
                     PatternArgumentType.getPattern(ctx, "pattern"),
                     ShapeBlockResolver::resolveBlock)));
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_pattern", "detail", e.getMessage())));
             return 0;
         }
     }
@@ -291,7 +290,7 @@ final class BrushBindingHelpers {
             pattern = PatternParser.parse(spec,
                 ShapeBlockResolver::resolveBlock);
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_pattern", "detail", e.getMessage())));
             return 0;
         }
         return ProceduralBrushHandler.bindSimple(ctx,
@@ -304,7 +303,7 @@ final class BrushBindingHelpers {
         try {
             grey = Heightmaps.load(image);
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Heightmap brush: " + e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.brush.heightmap.failed", "detail", e.getMessage())));
             return 0;
         }
         var mode = flags.contains("-e") ? HeightmapBrush.Mode.ERASE
@@ -319,7 +318,7 @@ final class BrushBindingHelpers {
         try {
             brush = new DeformBrush(radius, expression);
         } catch (IllegalArgumentException e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid deform: " + e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_deform", "detail", e.getMessage())));
             return 0;
         }
         return ProceduralBrushHandler.bindSimple(ctx, brush);

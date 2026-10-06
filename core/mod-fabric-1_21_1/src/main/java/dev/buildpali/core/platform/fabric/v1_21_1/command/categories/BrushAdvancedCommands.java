@@ -67,8 +67,7 @@ final class BrushAdvancedCommands {
                     String name = StringArgumentType.getString(ctx, "action");
                     var action = ScrollActions.parse(name);
                     if (action == null) {
-                        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message",
-                            "Scroll does none, size, range, target or targetoffset: " + name));
+                        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.brush.scroll.unknown", "name", name)));
                         return 0;
                     }
                     String item = Registries.ITEM.getId(held.getItem()).toString();

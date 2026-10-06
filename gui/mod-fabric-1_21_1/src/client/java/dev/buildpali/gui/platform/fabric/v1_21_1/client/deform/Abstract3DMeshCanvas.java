@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.deform;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Insets;
@@ -156,8 +157,8 @@ public abstract class Abstract3DMeshCanvas {
         // 상단 안내 바
         var tr = MinecraftClient.getInstance().textRenderer;
         String titleStr = validSyntax
-            ? String.format("📐 3D 변형 뷰포트 [%d×%d]", gridSize, gridSize)
-            : "⚠ 수식 문법 오류 (수정 중...)";
+            ? GuiText.tr("gui.deform_studio.viewport", gridSize, gridSize).getString()
+            : GuiText.tr("gui.deform_studio.syntax_error").getString();
         int titleColor = validSyntax ? 0xFF94A3B8 : 0xFFF87171;
         context.drawText(tr, titleStr, x + 6, y + 5, titleColor, false);
 

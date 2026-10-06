@@ -86,8 +86,7 @@ public class SplineBrush extends AbstractBrush implements BrushTool {
         shapes.add(shape);
         if (shapes.size() > MAX_SHAPES) shapes.remove(0);
         last = t;
-        context.sendMessage("§a[Spline] Shape " + shapes.size() + " (" + shape.size()
-            + " blocks) — click the same spot again to join them");
+        context.sendKey("msg.brush.spline.shape", "shape", shapes.size(), "count", shape.size());
     }
 
     /** From {@code start}, the touching blocks of its kind, followed one way, at most {@code steps} more. */
@@ -136,7 +135,7 @@ public class SplineBrush extends AbstractBrush implements BrushTool {
         shapes.clear();
         last = null;
         if (taken.size() < 2) {
-            context.sendMessage("§c[Spline] Join needs two shapes or more: click another first");
+            context.sendKey("msg.brush.spline.join_needs_two");
             return;
         }
         for (BlockPos3i p : joins(taken)) {

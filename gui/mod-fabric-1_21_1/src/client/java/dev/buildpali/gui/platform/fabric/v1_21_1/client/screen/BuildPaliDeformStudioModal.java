@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
@@ -96,10 +97,10 @@ public final class BuildPaliDeformStudioModal {
         header.verticalAlignment(VerticalAlignment.CENTER);
         header.margins(Insets.bottom(8));
 
-        LabelComponent title = Components.label(Text.literal("📐 기하 수식 변형 & 메쉬 디폼"));
+        LabelComponent title = Components.label(Text.translatable("gui.deform_studio.title"));
         title.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
 
-        statusLabel = Components.label(Text.literal("  [파라메트릭 수학 변형]"));
+        statusLabel = Components.label(Text.translatable("gui.deform_studio.status_idle"));
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
@@ -120,10 +121,10 @@ public final class BuildPaliDeformStudioModal {
         helpBox.padding(Insets.of(6));
         helpBox.margins(Insets.bottom(8));
 
-        LabelComponent help1 = Components.label(Text.literal("💡 지원 변수: x, y, z (선택 중심 상대좌표) | 지원 함수: sin, cos, tan, abs, sqrt, max, min"));
+        LabelComponent help1 = Components.label(Text.translatable("gui.deform_studio.help_vars"));
         help1.horizontalSizing(Sizing.fill(100));   // wraps
         help1.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
-        LabelComponent help2 = Components.label(Text.literal("   수식 결과 좌표 (x', y', z')로 원본 메쉬 블록들이 재배치됩니다."));
+        LabelComponent help2 = Components.label(Text.translatable("gui.deform_studio.help_result"));
         help2.color(Color.ofRgb(0x88AAAAAA));
 
         helpBox.child(w(help1));
@@ -396,7 +397,7 @@ public final class BuildPaliDeformStudioModal {
 
         String combinedExpr = x + ";" + y + ";" + z;
         EditCommandHelper.sendDeformCommand(combinedExpr);
-        showStatus("디폼 명령 전송됨: " + combinedExpr, 0x55FF55);
+        showStatus(GuiText.tr("gui.deform_studio.sent", combinedExpr).getString(), 0x55FF55);
     }
 
     private void showStatus(String msg, int colorRgb) {

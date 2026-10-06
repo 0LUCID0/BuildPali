@@ -84,7 +84,7 @@ public final class SchemIOCommandHandler {
                             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.moved", "name", name, "to", moved), false);
                             return 1;
                         } catch (Exception e) {
-                            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Move failed: " + e.getMessage()));
+                            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.schem.move_failed", "detail", e.getMessage())));
                             return 0;
                         }
                     }))));

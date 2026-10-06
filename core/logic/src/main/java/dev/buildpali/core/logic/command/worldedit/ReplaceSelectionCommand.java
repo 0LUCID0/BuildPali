@@ -37,7 +37,7 @@ public class ReplaceSelectionCommand implements SelectionCommand {
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "No selection! Use /bp pos1 and /bp pos2 to make a selection")
+                CommandResult.refused("msg.engine.no_selection")
             );
         }
 
@@ -66,7 +66,7 @@ public class ReplaceSelectionCommand implements SelectionCommand {
             from = MaskParser.parse(fromPattern);
         } catch (RuntimeException e) {
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "Invalid source mask: " + e.getMessage())
+                CommandResult.refused("msg.engine.bad_mask", "detail", e.getMessage())
             );
         }
         // >stone, #surface, $plains... read the world; #region reads the selection
@@ -83,7 +83,7 @@ public class ReplaceSelectionCommand implements SelectionCommand {
             );
         } catch (IllegalArgumentException e) {
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "Invalid target pattern: " + e.getMessage())
+                CommandResult.refused("msg.engine.bad_pattern", "detail", e.getMessage())
             );
         }
 

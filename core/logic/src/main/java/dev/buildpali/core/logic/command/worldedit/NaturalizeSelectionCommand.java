@@ -26,15 +26,14 @@ public class NaturalizeSelectionCommand implements SelectionCommand {
     @Override
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
-            return CompletableFuture.completedFuture(new CommandResult(false, 
-                "No selection! Use /bp pos1 and /bp pos2 to make a selection"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         Block grass = context.getBlockProvider().getBlock("minecraft:grass_block");
         if (grass == null) grass = context.getBlockProvider().getBlock("grass_block");
         Block dirt = context.getBlockProvider().getBlock("minecraft:dirt");
         if (grass == null || dirt == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Missing grass/dirt block definitions"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.block_missing", "block", "grass_block, dirt"));
         }
 
         final Block grassBlock = grass;

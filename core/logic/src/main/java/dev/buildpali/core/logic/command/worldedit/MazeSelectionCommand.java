@@ -28,8 +28,7 @@ public class MazeSelectionCommand implements SelectionCommand {
     @Override
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
-            return CompletableFuture.completedFuture(new CommandResult(false, 
-                "No selection! Use /bp pos1 and /bp pos2 to make a selection"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         String blockId = context.getGroup(1);
@@ -40,7 +39,7 @@ public class MazeSelectionCommand implements SelectionCommand {
         Block wallBlock = context.getBlockProvider().getBlock("minecraft:" + blockId);
         if (wallBlock == null) wallBlock = context.getBlockProvider().getBlock(blockId);
         if (wallBlock == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Unknown block: " + blockId));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.unknown_block", "block", blockId));
         }
 
         final Block wBlock = wallBlock;

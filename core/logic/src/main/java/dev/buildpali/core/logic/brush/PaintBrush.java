@@ -62,7 +62,7 @@ public class PaintBrush extends AbstractBrush implements BrushTool {
             }
         }
 
-        context.sendMessage("Painted " + painted + " surface blocks");
+        context.sendKey("msg.brush.paint.done", "count", painted);
     }
 
     /** True when at least one of the six neighbours is air (or out of bounds). */

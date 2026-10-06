@@ -161,6 +161,14 @@ public interface BrushTool {
          * Sends a message to the player.
          */
         void sendMessage(String message);
+
+        /**
+         * Sends a message by lang key with its named values (name, value, ...). Platforms that translate override this;
+         * the default sends the key itself.
+         */
+        default void sendKey(String key, Object... args) {
+            sendMessage(key);
+        }
     }
 }
 

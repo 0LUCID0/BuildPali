@@ -27,8 +27,7 @@ public class OreSelectionCommand implements SelectionCommand {
     @Override
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
-            return CompletableFuture.completedFuture(new CommandResult(false, 
-                "No selection! Use /bp pos1 and /bp pos2 to make a selection"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         String blockId = context.getGroup(1);
@@ -38,7 +37,7 @@ public class OreSelectionCommand implements SelectionCommand {
         Block ore = context.getBlockProvider().getBlock("minecraft:" + blockId);
         if (ore == null) ore = context.getBlockProvider().getBlock(blockId);
         if (ore == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Unknown block: " + blockId));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.unknown_block", "block", blockId));
         }
 
         final Block oreBlock = ore;
@@ -46,7 +45,7 @@ public class OreSelectionCommand implements SelectionCommand {
         ThreadLocalRandom rng = ThreadLocalRandom.current();
         int sizeX = bounds.maxX() - bounds.minX(), sizeY = bounds.maxY() - bounds.minY(), sizeZ = bounds.maxZ() - bounds.minZ();
         if (sizeX < 1 || sizeY < 1 || sizeZ < 1) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Selection too small for ore generation"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.ore_too_small"));
         }
 
         int placed = 0;

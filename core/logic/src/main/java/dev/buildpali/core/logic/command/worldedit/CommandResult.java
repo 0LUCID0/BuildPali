@@ -7,6 +7,9 @@ package dev.buildpali.core.logic.command.worldedit;
 public class CommandResult {
     private final boolean success;
     private final String message;
+    /** A refusal's lang key and its named values (name, value, ...): the platform translates it; null for plain text. */
+    private String key = null;
+    private Object[] args = new Object[0];
 
     /** Optional: new pos1 for selection update (e.g. move -s). [x, y, z] or null. */
     private int[] newPos1 = null;
@@ -26,7 +29,19 @@ public class CommandResult {
         this.newPos2 = newPos2;
     }
 
+    /** A refusal the platform shows translated: {@code key} with its named values, as AliasArgs.Result does. */
+    public static CommandResult refused(String key, Object... args) {
+        StringBuilder text = new StringBuilder(key);
+        for (int i = 0; i + 1 < args.length; i += 2) text.append(' ').append(args[i]).append('=').append(args[i + 1]);
+        CommandResult r = new CommandResult(false, text.toString());
+        r.key = key;
+        r.args = args;
+        return r;
+    }
+
     public boolean isSuccess() { return success; }
+    public String getKey() { return key; }
+    public Object[] getArgs() { return args; }
     public String getMessage() { return message; }
 
     /** Returns true if this result includes a selection position update. */

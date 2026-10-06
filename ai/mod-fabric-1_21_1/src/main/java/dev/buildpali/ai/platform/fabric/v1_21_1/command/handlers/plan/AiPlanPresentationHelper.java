@@ -38,7 +38,7 @@ public final class AiPlanPresentationHelper {
     }
 
     public static String extractGoalFromPrompt(String prompt) {
-        String cleaned = prompt.replace("[대규모 계획]", "").trim();
+        String cleaned = prompt.replace(dev.buildpali.ai.platform.fabric.v1_21_1.ai.PromptClarification.LARGE_PLAN_MARKER, "").trim();
         cleaned = KO_PLAN_REPLACE_PATTERN.matcher(cleaned).replaceAll("");
         cleaned = EN_PLAN_REPLACE_PATTERN.matcher(cleaned).replaceAll("");
 

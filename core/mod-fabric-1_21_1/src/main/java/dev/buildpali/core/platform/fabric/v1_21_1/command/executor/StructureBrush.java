@@ -40,13 +40,13 @@ public final class StructureBrush implements BrushTool {
         Identifier id = Identifier.tryParse(structureId.contains(":") ? structureId : "minecraft:" + structureId);
         var structure = id == null ? null : VanillaGeneration.structure(world, id);
         if (structure == null) {
-            ctx.sendMessage("§cNo structure called " + structureId);
+            ctx.sendKey("msg.brush.structure.unknown", "id", structureId);
             return;
         }
         var t = ctx.getTargetPos();
         VanillaGeneration.StructureRun run = VanillaGeneration.generateStructure(world, id, structure, new BlockPos(t.getX(), t.getY(), t.getZ()));
         if (run.failure() != null) {
-            ctx.sendMessage("§e" + structureId + (run.failure().equals("too_big") ? " would cover " + run.chunks() + " chunks" : " didn't generate here"));
+            ctx.sendKey(run.failure().equals("too_big") ? "msg.brush.structure.too_big" : "msg.brush.structure.no_fit", "id", structureId, "chunks", run.chunks());
             return;
         }
         VanillaGeneration.writeChanges(run.overlay(), world, ctx::setBlock, run.shift());

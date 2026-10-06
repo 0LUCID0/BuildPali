@@ -25,8 +25,7 @@ public final class BlueprintInstall {
             SchematicManagerState.Decoded decoded = SchematicManagerState.decodeCode(code);
             int blocks = decoded.clipboard().getBlockCount();
             if (blocks == 0 || blocks > MAX_BLOCKS) {
-                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
-                    "The blueprint holds " + blocks + " blocks (1 to " + MAX_BLOCKS + ")"), false);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.blueprint.bad_size", "blocks", blocks, "max", MAX_BLOCKS)), false);
                 return;
             }
             String name = "installed/" + decoded.name();
@@ -35,8 +34,7 @@ public final class BlueprintInstall {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.schem.installed",
                 "name", name, "blocks", String.valueOf(blocks)), false);
         } catch (Exception e) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
-                "Couldn't install the blueprint: " + e.getMessage()), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.blueprint.failed", "detail", e.getMessage())), false);
         }
     }
 }

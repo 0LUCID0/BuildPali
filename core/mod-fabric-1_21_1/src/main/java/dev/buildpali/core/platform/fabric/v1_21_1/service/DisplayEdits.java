@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
@@ -48,7 +49,7 @@ public final class DisplayEdits {
             return ent;
         });
         if (e == null || !world.spawnNewEntityAndPassengers(e)) {
-            player.sendMessage(Text.literal("§cDisplay: could not place it"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.display.place_failed"), false);
             return;
         }
         record(player, new EntityChange(world, null, snapshot(e), e.getUuid(), player.getUuidAsString(), "Place display"));
@@ -69,7 +70,7 @@ public final class DisplayEdits {
         String id = player.getUuidAsString();
         var sel = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerSelection(id);
         if (sel == null || !sel.isComplete()) {
-            player.sendMessage(Text.literal("§cDisplay: make a selection first"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.display.need_selection"), false);
             return;
         }
         var min = sel.getMin();
@@ -80,7 +81,7 @@ public final class DisplayEdits {
             BlockState s = world.getBlockState(p);
             if (s.isAir()) continue;
             if (cells.size() >= MAX_ROTATED_DISPLAYS) {
-                player.sendMessage(Text.literal("§cDisplay: over " + MAX_ROTATED_DISPLAYS + " blocks - select fewer"), false);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.display.too_many", "max", MAX_ROTATED_DISPLAYS), false);
                 return;
             }
             cells.add(p.toImmutable());
@@ -147,7 +148,7 @@ public final class DisplayEdits {
     public static void edit(ServerPlayerEntity player, UUID id, String content, float scale, float yaw) {
         ServerWorld world = player.getServerWorld();
         if (!(world.getEntity(id) instanceof DisplayEntity d)) {
-            player.sendMessage(Text.literal("§cDisplay: that display is gone"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.display.gone"), false);
             return;
         }
         NbtCompound before = snapshot(d);
@@ -188,7 +189,7 @@ public final class DisplayEdits {
             case "item" -> {
                 Identifier item = Identifier.tryParse(c.contains(":") ? c : "minecraft:" + c);
                 if (item == null || !Registries.ITEM.containsId(item)) {
-                    player.sendMessage(Text.literal("§cDisplay: unknown item " + c), false);
+                    player.sendMessage(BuildPaliCoreFabricMod.msg("msg.display.unknown_item", "item", c), false);
                     return false;
                 }
                 nbt.putString("id", "minecraft:item_display");
@@ -205,7 +206,7 @@ public final class DisplayEdits {
             default -> {
                 Identifier block = Identifier.tryParse(c.contains(":") ? c : "minecraft:" + c);
                 if (block == null || !Registries.BLOCK.containsId(block)) {
-                    player.sendMessage(Text.literal("§cDisplay: unknown block " + c), false);
+                    player.sendMessage(BuildPaliCoreFabricMod.msg("msg.display.unknown_block", "block", c), false);
                     return false;
                 }
                 BlockState state = Registries.BLOCK.get(block).getDefaultState();

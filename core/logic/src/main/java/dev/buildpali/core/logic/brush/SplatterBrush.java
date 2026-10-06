@@ -78,7 +78,7 @@ public class SplatterBrush extends AbstractBrush implements BrushTool {
             }
         }
 
-        context.sendMessage("Splatter applied: " + changed + " blocks");
+        context.sendKey("msg.brush.splatter.done", "count", changed);
     }
 
     @Override

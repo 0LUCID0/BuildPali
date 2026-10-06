@@ -127,7 +127,7 @@ public final class Heightmaps {
             grey = load(name);
             pattern = PatternParser.parse(patternSpec, ShapeBlockResolver::resolveBlock);
         } catch (IOException | RuntimeException e) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Heightmap: " + e.getMessage()), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.heightmap.failed", "detail", e.getMessage())), false);
             return 0;
         }
         int w = grey.length, h = grey[0].length;
@@ -141,8 +141,7 @@ public final class Heightmaps {
             sx = w; sz = h; x0 = c.getX() - w / 2; z0 = c.getZ() - h / 2; baseY = c.getY();
         }
         if ((long) sx * sz * maxHeight > MAX_BLOCKS) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
-                "Heightmap too big: " + sx + "x" + sz + " columns up to " + maxHeight + " (at most " + MAX_BLOCKS + " blocks)"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.heightmap.too_big", "width", sx, "depth", sz, "height", maxHeight, "max", MAX_BLOCKS)), false);
             return 0;
         }
         var world = player.getServerWorld();

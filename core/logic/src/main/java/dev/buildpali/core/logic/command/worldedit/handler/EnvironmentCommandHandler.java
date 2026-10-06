@@ -96,7 +96,7 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
             return executeLight();
         }
 
-        return CompletableFuture.completedFuture(new CommandResult(false, "Unknown environment command"));
+        return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.unknown_command"));
     }
 
     @Override
@@ -117,7 +117,7 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
      */
     private CompletableFuture<CommandResult> executeThaw() {
         if (selectionPos1 == null || selectionPos2 == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "No selection made"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         // Implementation: Replace snow and ice blocks with air
@@ -150,14 +150,14 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
      */
     private CompletableFuture<CommandResult> executeNaturalize() {
         if (selectionPos1 == null || selectionPos2 == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "No selection made"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         Block grass = blockProvider.getBlock("minecraft:grass_block");
         if (grass == null) grass = blockProvider.getBlock("grass_block");
         Block dirt = blockProvider.getBlock("minecraft:dirt");
         if (grass == null || dirt == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Missing grass/dirt block definitions"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.block_missing", "block", "grass_block, dirt"));
         }
 
         final Block grassBlock = grass;
@@ -191,7 +191,7 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
      */
     private CompletableFuture<CommandResult> executeOverlay(String blockPattern) {
         if (selectionPos1 == null || selectionPos2 == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "No selection made"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         dev.buildpali.api.edit.pattern.Pattern pattern;
@@ -202,7 +202,7 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
             );
         } catch (IllegalArgumentException e) {
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "Invalid pattern: " + e.getMessage())
+                CommandResult.refused("msg.engine.bad_pattern", "detail", e.getMessage())
             );
         }
 
@@ -233,13 +233,13 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
      */
     private CompletableFuture<CommandResult> executeGreen() {
         if (selectionPos1 == null || selectionPos2 == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "No selection made"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         Block grass = blockProvider.getBlock("minecraft:grass_block");
         if (grass == null) grass = blockProvider.getBlock("grass_block");
         if (grass == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Missing grass block definition"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.block_missing", "block", "grass_block"));
         }
 
         final Block grassBlock = grass;
@@ -273,13 +273,13 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
      */
     private CompletableFuture<CommandResult> executeSnow() {
         if (selectionPos1 == null || selectionPos2 == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "No selection made"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         Block snowLayer = blockProvider.getBlock("minecraft:snow");
         if (snowLayer == null) snowLayer = blockProvider.getBlock("snow");
         if (snowLayer == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Missing snow block definition"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.block_missing", "block", "snow"));
         }
 
         final Block snowLayerBlock = snowLayer;
@@ -317,7 +317,7 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
      */
     private CompletableFuture<CommandResult> executeSmooth(int iterations) {
         if (selectionPos1 == null || selectionPos2 == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "No selection made"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         // Note: Full smoothing implementation requires height averaging logic

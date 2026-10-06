@@ -36,8 +36,7 @@ public class LayersSelectionCommand implements SelectionCommand {
     @Override
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
-            return CompletableFuture.completedFuture(new CommandResult(false, 
-                "No selection! Use /bp pos1 and /bp pos2 to make a selection"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         String spec = context.getGroup(1).trim();
@@ -49,7 +48,7 @@ public class LayersSelectionCommand implements SelectionCommand {
             Matcher m = LAYER_SPEC_PATTERN.matcher(part);
             if (!m.matches()) {
                 return CompletableFuture.completedFuture(
-                    new CommandResult(false, "Invalid layer spec: '" + part + "'. Expected y=start-end:block")
+                    CommandResult.refused("msg.engine.bad_layer", "spec", part)
                 );
             }
             int lo = Integer.parseInt(m.group(1));
@@ -62,7 +61,7 @@ public class LayersSelectionCommand implements SelectionCommand {
                 patterns.add(p);
             } catch (Exception e) {
                 return CompletableFuture.completedFuture(
-                    new CommandResult(false, "Invalid block '" + blockStr + "': " + e.getMessage())
+                    CommandResult.refused("msg.engine.bad_block", "block", blockStr, "detail", e.getMessage())
                 );
             }
         }

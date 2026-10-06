@@ -112,7 +112,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
             return executeFaces(m.group(1));
         }
 
-        return CompletableFuture.completedFuture(new CommandResult(false, "Unknown selection command"));
+        return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.unknown_command"));
     }
 
     @Override
@@ -133,7 +133,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
      */
     private CompletableFuture<CommandResult> executeSet(String blockPattern) {
         if (selectionPos1 == null || selectionPos2 == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "No selection made (use: set stone x1 y1 z1 x2 y2 z2)"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         dev.buildpali.api.edit.pattern.Pattern pattern;
@@ -144,7 +144,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
             );
         } catch (IllegalArgumentException e) {
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "Invalid pattern: " + e.getMessage())
+                CommandResult.refused("msg.engine.bad_pattern", "detail", e.getMessage())
             );
         }
 
@@ -183,7 +183,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
      */
     private CompletableFuture<CommandResult> executeReplace(String fromBlock, String toBlock) {
         if (selectionPos1 == null || selectionPos2 == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "No selection made"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         dev.buildpali.api.edit.pattern.Pattern pattern;
@@ -194,7 +194,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
             );
         } catch (IllegalArgumentException e) {
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "Invalid target pattern: " + e.getMessage())
+                CommandResult.refused("msg.engine.bad_pattern", "detail", e.getMessage())
             );
         }
 
@@ -225,7 +225,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
      */
     private CompletableFuture<CommandResult> executeHollow(int thickness) {
         if (selectionPos1 == null || selectionPos2 == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "No selection made"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         int finalThickness = Math.max(1, thickness);
@@ -258,7 +258,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
      */
     private CompletableFuture<CommandResult> executeSwap(String block1, String block2) {
         if (selectionPos1 == null || selectionPos2 == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "No selection made"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         Block block1Obj = blockProvider.getBlock(block1);
@@ -266,7 +266,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
 
         if (block1Obj == null || block2Obj == null) {
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "Invalid block: " + (block1Obj == null ? block1 : block2))
+                CommandResult.refused("msg.engine.unknown_block", "block", (block1Obj == null ? block1 : block2))
             );
         }
 
@@ -283,7 +283,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
      */
     private CompletableFuture<CommandResult> executeRemap(String fromMaterial, String toMaterial) {
         if (selectionPos1 == null || selectionPos2 == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "No selection made"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         LOGGER.debug("Remap: " + fromMaterial + " -> " + toMaterial);
@@ -299,7 +299,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
      */
     private CompletableFuture<CommandResult> executeWalls(String blockPattern) {
         if (selectionPos1 == null || selectionPos2 == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "No selection made"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         dev.buildpali.api.edit.pattern.Pattern pattern;
@@ -310,7 +310,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
             );
         } catch (IllegalArgumentException e) {
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "Invalid pattern: " + e.getMessage())
+                CommandResult.refused("msg.engine.bad_pattern", "detail", e.getMessage())
             );
         }
 
@@ -344,7 +344,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
      */
     private CompletableFuture<CommandResult> executeFaces(String blockPattern) {
         if (selectionPos1 == null || selectionPos2 == null) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "No selection made"));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
         dev.buildpali.api.edit.pattern.Pattern pattern;
@@ -355,7 +355,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
             );
         } catch (IllegalArgumentException e) {
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "Invalid pattern: " + e.getMessage())
+                CommandResult.refused("msg.engine.bad_pattern", "detail", e.getMessage())
             );
         }
 

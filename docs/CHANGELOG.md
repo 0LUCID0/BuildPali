@@ -33,6 +33,13 @@
 - AI·3dio·지형 모듈만 쓰는 언어 키 50개(`help.cmd.ai.*`, `help.cmd.schem.*` 일부, `help.cmd.terrain.*`)를 core 언어 파일에서 각 모듈의 언어 파일로 옮겼습니다.
 - core 언어 파일에서 어디에서도 쓰지 않는 키 83개를 지웠습니다(en/ko 각 1322 → 1239). 예전 메시지 체계(`msg.undo.*`, `msg.perf.*`, `msg.info.*`, `job.queued` 등), 쓰이지 않는 방향 이름(`dir.*`), gui로 옮겨 간 키 이름(`key.open_gui`, `category.core`)입니다. 문자열 조합으로 만들어지는 키(`msg.brush.smask.set` 등 8개)는 남겼습니다.
 - 나머지 모듈의 언어 파일에서도 쓰지 않는 키를 지웠습니다: gui 369개(2433 → 2064), AI 10개(옛 파이프라인 메시지와 `ai.prefix`), 3dio 14개(지금은 core가 맡는 schem save/load/list/delete 메시지). 하네스가 "보이면 안 된다"고만 확인하던 `gui.panel.sel.lasso`는 그리는 UI가 없어 검사 항목과 함께 지웠습니다. 코드가 읽는 키 가운데 이번에 사라진 것은 없습니다.
+- **하드코딩된 문구를 언어 키로:** 화면과 채팅에 나가던 영어·한글 고정 문구를 en/ko 언어 키로 옮겼습니다.
+  - 엔진(core/logic)의 실패 이유 111곳: `CommandResult.refused(키, 이름, 값…)`로 키만 담고 Fabric 쪽에서 번역합니다. 없는 명령 `/bp pos1` 안내는 `/bp sel pos1`로 고쳤습니다.
+  - 브러시 메시지: `BrushTool.BrushContext.sendKey`로 키를 넘깁니다.
+  - core 명령 메시지(올가미, 마스크 거르기, 자동 음영, 디스플레이, 갈래 기록, 절차 브러시, 높이맵, 설계도 등)와 gui(액션 스튜디오 프리셋·카드, 변형 스튜디오, 토스트, 카메라 알림).
+  - 액션 스튜디오가 스스로 만드는 이름은 키로 저장하고 화면에서 번역합니다(`GuiText.label`). 플레이어가 입력한 이름은 그대로 보입니다.
+  - AI의 `[대규모 계획]` 표시는 언어와 상관없는 `[large-plan]` 표시로 바꿨습니다.
+  - 그대로 둔 것: 플레이어 입력과 서버 채팅을 알아보는 한글 키워드·정규식, 디버그 추적, 단축키 표기, 블록 id 기본값, 날짜 형식.
 - AI 모드의 단위 테스트가 이제 실행됩니다(`useJUnitPlatform`). `ModuleCommandsTreeTest` 4개.
 
 ### 문서

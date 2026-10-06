@@ -30,14 +30,14 @@ public class LineSelectionCommand implements SelectionCommand {
         BlockPos3i a = context.getSelectionPos1(), b = context.getSelectionPos2();
         if (!context.hasSelection() || a == null || b == null) {
             return CompletableFuture.completedFuture(
-                new CommandResult(false, "No selection! Use /bp pos1 and /bp pos2 to make a selection")
+                CommandResult.refused("msg.engine.no_selection")
             );
         }
         Pattern pattern;
         try {
             pattern = PatternParser.parse(context.getGroup(1), context.getBlockProvider()::getBlock);
         } catch (IllegalArgumentException e) {
-            return CompletableFuture.completedFuture(new CommandResult(false, "Invalid pattern: " + e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_pattern", "detail", e.getMessage()));
         }
         String t = context.getGroup(2);
         int thickness = t == null ? 0 : Math.min(10, Integer.parseInt(t));
