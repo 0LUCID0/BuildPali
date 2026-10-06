@@ -8,19 +8,31 @@ BuildPali 가이드를 목적별로 빠르게 찾기 위한 인덱스입니다.
 1. `docs/QUICK_START.md`
 2. `docs/guides/user-guides/COMMAND_GUIDE.md`
 3. `docs/guides/user-guides/SHAPE_GUIDE.md`
-4. `docs/guides/ai/LOCAL_LLM_GUIDE.md` (선택)
+4. `docs/guides/user-guides/HOW_EDITS_WORK.md` (편집 대기열, 조용한 배치, 되돌리기 범위)
+5. `docs/guides/ai/LOCAL_LLM_GUIDE.md` (선택)
 
 ### 서버 운영/테스트
-1. `docs/guides/user-guides/MINECRAFT_TEST_GUIDE.md`
-2. `tools/scripts/README.md`
+1. `docs/guides/user-guides/SERVER_ADMIN_GUIDE.md` (권한, 로그, 저장 파일)
+2. `docs/guides/MOD_COMPATIBILITY.md` (Sodium, ScalableLux, Moonrise, WorldEdit, 권한 모드)
+3. `docs/guides/user-guides/MINECRAFT_TEST_GUIDE.md`
+4. `tools/scripts/README.md`
 
 ### 개발자
-1. `docs/STRUCTURE.md`
-2. 모듈별 루트 `README.md` (`api/`, `core/`, `3dio/`, `terrain/`, `ai/`, `gui/`, `ml/`)
-3. 모듈별 `package-info.java` Javadoc
-4. `docs/guides/gui-development/README.md`
+1. `docs/STRUCTURE.md` (모듈과 패키지)
+2. `docs/guides/ARCHITECTURE_RUNTIME.md` (편집 하나의 길, 스레드, 기록, 빛)
+3. `docs/guides/DEVELOPER_PITFALLS.md` (실제로 버그를 냈던 규칙)
+4. `docs/guides/MOD_COMPATIBILITY.md` (다른 모드와 부딪히는 곳)
+5. `docs/guides/dev-environment.md` (실행, 하네스 옵션)
+6. 모듈별 루트 `README.md` (`api/`, `core/`, `3dio/`, `terrain/`, `ai/`, `gui/`, `ml/`)
+7. 모듈별 `package-info.java` Javadoc
+8. `docs/guides/gui-development/README.md`
 
 ## 카테고리
+
+### 구조 · 호환
+- `ARCHITECTURE_RUNTIME.md`: 런타임 구조
+- `MOD_COMPATIBILITY.md`: 모드 호환성
+- `DEVELOPER_PITFALLS.md`: 개발자 함정 모음
 
 ### 사용자 기능
 - `docs/guides/user-guides/README.md`
@@ -30,6 +42,9 @@ BuildPali 가이드를 목적별로 빠르게 찾기 위한 인덱스입니다.
   - `SELECTION_GUIDE.md`
   - `CLIPBOARD_GUIDE.md`
   - `BRUSH_GUIDE.md`
+  - `ALIAS_GUIDE.md`
+  - `HOW_EDITS_WORK.md`
+  - `SERVER_ADMIN_GUIDE.md`
 
 ### AI 사용
 - `docs/guides/ai/README.md`

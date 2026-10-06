@@ -70,7 +70,7 @@ buildpali.history,server.region.undo
 | Sodium 0.8.13 | 지원 | 개발 실행과 하네스가 항상 함께 돌림 |
 | ScalableLux 0.1.0.1 | 지원 | 하네스의 빛 테스트 8개 통과. 빛 계산 메모리가 크게 줄어듦(아래) |
 | WorldEdit 7.3.8 | 함께 설치 가능 | WorldEdit이 쓰는 명령 이름의 별칭은 `/bp <이름>`으로만 실행 |
-| Moonrise 0.1.0-beta.15 | 기본 동작 확인 | 하네스의 빛·편집·자유 카메라 테스트 8개 통과. 그 밖의 기능은 아직 확인 전 |
+| Moonrise 0.1.0-beta.15 | 기본 동작 확인 | 하네스의 빛·편집·자유 카메라 테스트, 넓은 편집 116/117 통과. Fabric API 0.110~0.115.x 필요 |
 
 **ScalableLux 효과:** 보기 거리 32청크, 같은 장면에서 측정했습니다.
 - 총 메모리 할당: 49.5GB → 24.7GB
@@ -81,7 +81,11 @@ buildpali.history,server.region.undo
   - 빛 작업을 미루는 방법을 지원하지 않아 생기던 크래시를 고쳤습니다.
   - 자유 카메라 주변 청크가 Moonrise의 플레이어 청크 로더로 옵니다.
   - 빠른 편집의 빛이 일반 배치와 같습니다(섹션 채우기와 그 되돌리기 포함).
+  - `setblocklight`/`setskylight`/`removelighting`이 Moonrise의 빛 저장 방식에서도 동작합니다.
+- Fabric API는 0.110~0.115.x를 쓰세요. 더 낮으면 Moonrise가 필요로 하는 이벤트가 없고, 0.116 이상은 Moonrise와 충돌합니다.
 - 아직 확인하지 않은 것: 지형 재생성 이외의 청크 기능(미리 생성, 종료 시 저장, 대규모 편집 중 청크 로딩).
+
+부딪히는 지점과 처리 방법의 자세한 내용은 [모드 호환성](../MOD_COMPATIBILITY.md)에 있습니다.
 
 ---
 

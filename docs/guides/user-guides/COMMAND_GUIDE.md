@@ -161,7 +161,7 @@
 #### 마스크 (Mask) — 편집 필터 (유틸리티)
 ```bash
 /bp util mask <식>                    # 마스크 설정 (현재 블록이 식에 맞는 위치만 편집)
-/bp util unmask                       # 마스크 해제
+/bp util mask                         # 마스크 해제 (인자 없이)
 /bp util gmask <식>                   # 글로벌 마스크 설정 (모든 작업에 적용)
 /bp util gmask                        # 글로벌 마스크 해제
 
@@ -192,111 +192,43 @@
 
 ### 도형 생성
 
-모든 도형은 플레이어 위치 기준이며, 명령 끝에 `<x> <y> <z>` 좌표를 추가하면 원하는 위치에 배치할 수 있습니다.
+- 모든 도형은 플레이어 위치에 생깁니다.
+- 끝에 `h` 또는 `hollow`를 붙이면 속이 빈 도형이 됩니다.
+- `<x> <y> <z>` 좌표를 받는 도형(구, 반구, 피라미드, 원)은 그 위치에 놓을 수 있습니다.
 
-#### 구 (Sphere)
+| 도형 | 명령 | 빈 도형 | 좌표 |
+|---|---|---|---|
+| 구 | `/bp shape sphere <블록> [반지름]` | ✅ | `<x> <y> <z>` |
+| 원기둥 | `/bp shape cylinder <블록> <반지름> <높이>` (`cyl`) | ✅ | - |
+| 원뿔 | `/bp shape cone <블록> <반지름> <높이>` | ✅ | - |
+| 피라미드 | `/bp shape pyramid <블록> <크기>` | ✅ | `<x> <y> <z>` |
+| 토러스 | `/bp shape torus <블록> <주반경> <부반경>` | ✅ | - |
+| 반구 | `/bp shape dome <블록> <반지름>` | ✅ | `<x> <y> <z>` |
+| 원 | `/bp shape circle <블록> <반지름> [축]` | ✅ (테두리) | `<x> <y> <z>` |
+| 타원체 | `/bp shape ellipsoid <블록> <rx> <ry> <rz>` | ✅ | - |
+| 직육면체 | `/bp shape cuboid <블록> <너비> <높이> <깊이>` | ✅ | - |
+
 ```bash
-/bp shape sphere <블록> <반지름> [h]
-/bp shape hsphere <블록> <반지름>         # 중공
-
-# 예시
 /bp shape sphere stone 10
-/bp shape sphere glass 15 h               # 중공 유리 구
+/bp shape sphere glass 15 hollow          # 속이 빈 유리 구
 /bp shape sphere stone 10 100 64 200      # 좌표 지정
-```
-
-#### 원기둥 (Cylinder)
-```bash
-/bp shape cylinder <블록> <반지름> <높이> [축] [h]
-/bp shape cyl <블록> <반지름> <높이>      # 단축형
-/bp shape hcylinder <블록> <반지름> <높이> # 중공
-
-# 축: x, y(기본), z
-# 예시
-/bp shape cylinder oak_log 5 20         # 수직 (Y축)
-/bp shape cyl stone 5 30 x              # 수평 (X축)
-/bp shape cyl stone 5 30 z h            # Z축 방향 중공
-```
-
-#### 피라미드 (Pyramid)
-```bash
-/bp shape pyramid <블록> <크기> [h]
-/bp shape hpyramid <블록> <크기>          # 중공
-
-# 예시
-/bp shape pyramid sandstone 15
-/bp shape pyramid quartz_block 20 h
-```
-
-#### 원뿔 (Cone)
-```bash
-/bp shape cone <블록> <반지름> <높이> [축] [h]
-/bp shape hcone <블록> <반지름> <높이>    # 중공
-
-# 축: x, y(기본), z
-# 예시
-/bp shape cone dirt 10 20               # 위쪽 (Y축)
-/bp shape cone stone 8 15 x             # X축 방향
-/bp shape cone stone 8 15 z h           # Z축 방향 중공
-```
-
-#### 토러스/도넛 (Torus)
-```bash
-/bp shape torus <블록> <주반경> <부반경> [h]
-
-# 예시
+/bp shape cylinder oak_log 5 20
+/bp shape cone dirt 10 20 h
 /bp shape torus stone 20 5
-/bp shape torus glass 15 3 h
+/bp shape circle stone 10 z               # 원만 축을 받음: x, y(기본), z
+/bp shape cuboid stone 10 20 15 hollow
 ```
 
-#### 반구 (Dome)
+- 원기둥과 원뿔은 늘 세로(Y축)입니다.
+- 반구는 늘 위쪽입니다.
+- 블록 자리에는 패턴(`50%stone,50%glass`, `$변수`)을 쓸 수 있습니다.
+
+자연물:
 ```bash
-/bp shape dome <블록> <반지름> [방향] [h]
-
-# 방향: up(기본), down, north, south, east, west
-# 예시
-/bp shape dome stone 10                 # 위쪽 반구
-/bp shape dome stone 10 down            # 아래쪽 반구 (그릇)
-/bp shape dome glass 15 north h         # 북쪽 중공 반구
+/bp shape flora <반지름> [밀도]
+/bp shape forest <종류> <반지름> [밀도]
+/bp shape pumpkins <반지름> [밀도]
 ```
-
-#### 원 (Circle)
-```bash
-/bp shape circle <블록> <반지름> [축] [h]
-
-# 축: x(YZ평면), y(수평, 기본), z(XY평면)
-# h: 테두리만 (hollow)
-# 예시
-/bp shape circle stone 10               # 수평 원 (바닥)
-/bp shape circle stone 10 h             # 수평 원형 테두리
-/bp shape circle stone 10 z             # 수직 원 (XY평면)
-/bp shape circle glass 15 x h           # YZ평면 원형 테두리
-```
-
-#### 타원체 (Ellipsoid)
-```bash
-/bp shape ellipsoid <블록> <rx> <ry> <rz> [x y z] [h]
-
-# 예시
-/bp shape ellipsoid stone 10 5 8
-/bp shape ellipsoid glass 20 10 15 h
-```
-
-#### 직육면체 (Cuboid)
-```bash
-/bp shape cuboid <블록> <width> <height> <depth> [x y z] [h|hollow]
-
-# 예시
-/bp shape cuboid stone 10 20 15           # 10x20x15 솔리드 직육면체
-/bp shape cuboid glass 10 20 15 h         # 속 빈 직육면체 상자
-/bp shape cuboid stone 5 5 5 100 64 200   # 특정 좌표에 생성
-```
-
-> 💡 **수치 범위 및 좌표 배치 안내:**  
-> - 반지름, 크기, 폭/높이/깊이 인수는 최소 `0.1`부터 최대 `1000.0`까지 지원합니다.  
-> - 모든 도형 명령 끝에 `[x y z]` 절대 좌표를 붙이거나, `[h]` / `[hollow]` 속 비우기 옵션을 결합할 수 있습니다. (순서 자유)
-
----
 
 ### 좌표와 영역 지정
 
@@ -486,18 +418,14 @@
 /bp sys alias list
 /bp sys alias remove <이름>
 /bp sys alias clear
-/bp sys alias reload
 
 # 예시
-/bp sys alias add stone10 "sphere stone 10"
-/bp sys alias add wall "set stone_bricks"
+/bp sys alias add stone10 bp shape sphere stone 10
+/bp sys alias add wall bp edit set stone_bricks
 
-# 매개변수 별칭
-/bp sys alias add dome "hsphere glass {radius}"
-/bp shape dome 20           # /bp shape hsphere glass 20 실행
-
-# 다른 플레이어 별칭 사용 (이름이 중복될 때)
-/bp myalias:PlayerName
+# 인자 자리가 있는 별칭
+/bp sys alias add glassball bp shape sphere glass {radius:int=8} hollow
+/bp glassball 20            # → /bp shape sphere glass 20 hollow
 ```
 
 **제한사항**: 기본 명령어 이름(set, sphere, undo 등)은 별칭으로 사용 불가
@@ -538,7 +466,6 @@
 /bp sys job resume [id|all]    # 작업 재개
 /bp sys job stop [id|all]      # 작업 중지(변경 유지)
 /bp sys job cancel [id|all]    # 작업 취소(변경 롤백)
-/bp sys job priority <id> <1-10> # 우선순위 조정
 ```
 
 ---
@@ -604,7 +531,6 @@
 ```bash
 /bp shape sphere stone 10 h      # h 접미사
 /bp shape sphere stone 10 hollow # hollow 키워드
-/bp shape hsphere stone 10       # h 접두사 명령어
 ```
 
 ---
@@ -661,11 +587,11 @@
 /bp util fill <pattern> <r> [depth]       # 구멍 채우기
 /bp util removeabove/removebelow          # 상/하 블록 제거
 /bp util extinguish [radius]              # 불 끄기
-/bp util fall [reverse]                   # 중력 시뮬레이션
+/bp edit fall                             # 중력 시뮬레이션 (선택 영역)
 /bp util butcher [radius] [-p/-n/-a]     # 몹 제거
 /bp util fixlighting                      # 조명 갱신
 /bp util distr -d                         # 블록 상태까지 세부 분포 (새)
-/bp util nbt                              # 시선 블록 엔티티 NBT 뷰어 (새)
+# 블록 엔티티 NBT 보기/편집: 편집기의 NBT 패널
 ```
 
 ### 스냅샷

@@ -295,8 +295,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 브러시 제거
 ```bash
-/bp brush none                   # 현재 브러시 제거
-/bp brush clear                  # 모든 브러시 제거
+/bp brush none                   # 손에 든 도구의 브러시 제거
 ```
 
 ### 브러시 크기 조정
@@ -309,12 +308,10 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 ```
 
 ### 브러시 재료 변경
+재료만 바꾸는 명령은 없습니다. 같은 브러시를 새 재료로 다시 지정합니다.
 ```bash
-/bp brush material <블록>        # 재료만 변경
-
-# 예시
 /bp brush sphere stone 5
-/bp brush material dirt          # 돌 → 흙으로 변경
+/bp brush sphere dirt 5          # 돌 → 흙으로 변경
 ```
 
 ---
@@ -464,7 +461,6 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 ### 💡 재료 변경 없이 크기만 조정
 ```bash
 /bp brush size 15                # 크기만 변경
-/bp brush material oak_log       # 재료만 변경
 ```
 
 ---

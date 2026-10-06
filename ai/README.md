@@ -23,7 +23,7 @@ BuildPali 자연어 기반 건축 계획/실행 및 LLM 연동 파이프라인 �
 ### 1. `ai:logic` (순수 AI 파이프라인 로직)
 | 도메인 영역 | 2단계 `package-info.java` | 주요 역할 및 컴포넌트 |
 | :--- | :--- | :--- |
-| **파이프라인 코어**| [`logic.pipeline`](logic/src/main/java/dev/buildpali/ai/logic/pipeline/package-info.java) | `AiBuildingPipeline`, 다단계 건축 계획 스케줄링 |
+| **파이프라인 코어**| [`logic.pipeline`](logic/src/main/java/dev/buildpali/ai/logic/pipeline/package-info.java) | `BuildPipeline`, `ModuleRegistry`, `PipelinePresets`, 다단계 건축 모듈 실행 |
 | **계획 합성** | [`logic.synthesis`](logic/src/main/java/dev/buildpali/ai/logic/synthesis/package-info.java) | 구조물 레이아웃 및 복셀 배치 시퀀스 생성 |
 | **프롬프트 템플릿**| [`logic.prompt`](logic/src/main/java/dev/buildpali/ai/logic/prompt/package-info.java) | 시스템 프롬프트 조립, 컨텍스트 주입 |
 | **구조물 분석** | [`logic.analysis`](logic/src/main/java/dev/buildpali/ai/logic/analysis/package-info.java) | 기존 건물 구조 및 레드스톤 로직 정적 분석 |

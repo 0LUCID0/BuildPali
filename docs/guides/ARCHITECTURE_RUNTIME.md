@@ -1,0 +1,181 @@
+# BuildPali 런타임 구조
+
+> 최종 업데이트: 2026-10-06
+
+[STRUCTURE.md](../STRUCTURE.md)는 모듈과 패키지가 어떻게 나뉘는지를 설명합니다. 이 문서는 게임이 돌아가는 동안 무엇이 어느 스레드에서 어떤 순서로 일어나는지를 설명합니다. 편집 하나가 명령에서 월드에 닿기까지의 길, 그 길에 있는 규칙, 그리고 규칙이 생긴 이유를 다룹니다.
+
+---
+
+## 1. 큰 그림: 서버가 편집하고, 클라이언트는 요청만 한다
+
+```text
+ 클라이언트 (gui 모듈)                         서버 (core 모듈, 통합 서버 포함)
+┌──────────────────────┐   C2S editor_action    ┌──────────────────────────────────────┐
+│ 편집기 화면, 패널     │ ─────────────────────▶ │ ServerEditorActionHandler            │
+│ GuiEditorPackets     │   (op 또는 bp_command)  │   └ 권한 확인 → /bp 명령 또는 엔진 호출 │
+│                      │                        │                                      │
+│ 선택 표시, 작업 목록, │ ◀───────────────────── │ 선택·작업·별칭 상태 전송 (S2C)         │
+│ 별칭 팔레트           │   S2C 페이로드          │                                      │
+└──────────────────────┘                        └──────────────────────────────────────┘
+```
+
+- **월드를 바꾸는 코드는 모두 서버에 있습니다.** 싱글플레이도 통합 서버에서 같은 코드가 돕니다. 그래서 싱글에서 되는 것은 전용 서버에서도 같은 방식으로 됩니다.
+- **GUI는 채팅을 보내지 않습니다.** GUI 버튼의 `/bp ...` 명령은 `GuiEditorPackets.bpCommand`가 `editor_action` 패킷(op `bp_command`)에 담아 보내고, 서버가 그 플레이어로 실행합니다. 1.21에서는 채팅 메시지 앞의 `/`가 명령이 아니라 글자로 취급되기 때문입니다(2026-09-12 이전에는 버튼 약 70개가 공개 채팅에 글을 올리기만 했습니다).
+- **gui 모듈은 core 클래스 이름을 직접 쓰지 못합니다.** 두 모듈은 따로 컴파일됩니다. 새 C2S 페이로드는 core의 클라이언트 쪽(`core/.../src/client/java/.../client/`)에 보내는 클래스를 두고, `GuiEditorPackets`가 리플렉션으로 부릅니다(`EditorActionPacketSender` 참고).
+
+### 모듈 경계
+
+| 계층 | 들어가는 것 | 들어가지 않는 것 |
+|---|---|---|
+| `api`, `*/logic` | 마스크·패턴 해석, 도형 계산, 배치 큐, 기록 표, 별칭 인자 | Minecraft·Fabric 클래스 |
+| `*/mod-fabric-1_21_1` | 명령 등록, 월드 읽기/쓰기, 빛, 청크, 믹스인, 패킷 | 순수 계산 (logic으로) |
+| `gui` | 화면, 입력, 클라이언트 렌더링 | 서버 상태 직접 변경 |
+
+`logic`이 게임 지식(블록 태그, 상태, 바이옴)을 알아야 할 때는 `PlatformBlockInfo`를 거칩니다. Fabric 모드가 시작할 때 `FabricBlockInfo`를 넣고, 단위 테스트에서는 느슨한 기본값이 쓰입니다.
+
+---
+
+## 2. 편집 하나의 길
+
+`/bp edit set stone`을 예로 듭니다.
+
+```text
+① 명령 실행 (서버 스레드)
+   ShapeCommandExecutor.execute
+   └ IssuedSelection.capture: 선택 영역, 마스크, 플레이어 위치·방향을 이 순간 값으로 고정
+② 작업 등록
+   PlayerWorkQueue.startJob   → 플레이어당 한 작업, 내린 순서대로
+   JobFootprint               → 이 작업이 건드릴 범위 (겹치는 작업끼리는 순서대로)
+③ 작업 실행 (작업 스레드)
+   AsyncEditSession           → 패턴·마스크를 적용해 바꿀 블록 목록을 만듦
+   └ HistoryAwareBatchQueue   → 바꾸기 전 블록을 기록 (되돌리기용)
+④ 묶음 처리
+   ChunkBatcher.packByChunk   → 청크별·섹션 높이순으로 정렬해 묶음(batch)으로
+   BatchQueueImpl             → 묶음 대기열
+⑤ 월드에 쓰기 (서버 스레드, 틱 끝)
+   Scheduler.runAtTickEnd     → 틱마다 tickTimeBudgetMs 안에서만 씀
+   BulkBlockWriter / FabricWorldAccess
+   ├ 빠른 편집: 청크 섹션에 바로 기록, 섹션 하나가 통째로 같은 블록이면 섹션째 교체
+   └ 일반 편집: 블록마다 setBlockState
+⑥ 마무리
+   높이맵·하늘빛 표면 재계산 → 빛 검사 → 클라이언트에 변경 전송 → 기록 확정 → 완료 메시지
+```
+
+### ① 선택은 명령을 내린 순간의 값
+
+작업은 대기열 때문에 늦게 시작할 수 있습니다. 첫 실행 직후의 JVM에서는 1초 넘게 걸리기도 했습니다. 그래서 `execute()`가 서버 스레드에서 선택 영역을 복사해 둡니다. 플레이어가 그 사이에 다음 편집을 위해 선택을 옮겨도, 앞 작업은 원래 선택에 적용됩니다.
+
+### ② 작업 대기열과 서버 전체 순서
+
+- 한 플레이어의 작업은 하나씩, 내린 순서대로 실행됩니다(`MAX_CONCURRENT_JOBS_PER_PLAYER = 1`).
+- 여러 플레이어의 작업은 **범위가 겹치면 순서대로, 겹치지 않으면 동시에** 돕니다. 결과가 실행 순서에 따라 달라지지 않게 하려는 것입니다.
+- 범위는 `JobFootprint`가 정합니다. 선택 상자 안에만 쓰는 명령(set, replace, walls, faces, outline, hollow, naturalize, smooth, center, overlay)만 상자 +1칸을 범위로 갖습니다. 나머지(브러시, 붙여넣기 등)는 `UNKNOWN`이고, 모든 작업과 겹치는 것으로 칩니다.
+- 매 틱 쓰기 몫은 대기열들이 돌아가며 나눠 씁니다(`FabricWorldAccess.drain`).
+- 남은 시간은 `JobEta`가 계산해 `/bp sys job list`와 GUI 작업 목록에 보여 줍니다.
+- 클립보드 붙여넣기, 도구, 브러시처럼 `SessionEditRunner`로 가는 편집도 `SessionEditRunner.inOrder`로 같은 대기열을 탑니다.
+
+### ③ 작업 스레드에서의 월드 읽기
+
+작업 스레드에서 블록 하나를 읽는 데 약 3ms가 듭니다. 바닐라의 `getBlockState`는 다른 스레드에서 부르면 매번 서버 스레드로 넘어가기 때문입니다. 그래서:
+- `FabricWorldAccess`는 청크를 서버 스레드에서 한 번 복사해 두고 그 복사본을 읽습니다.
+- `WorldAccess.prefetch`가 앞으로 읽을 청크를 미리 복사합니다(한 번에 16청크, 64청크 앞까지, 로드된 청크만).
+- 패턴은 지금 블록이 필요할 때만 읽습니다(`Pattern.readsCurrentBlock()`). 모든 패턴에 지금 블록을 주었을 때 set/walls가 25~70배 느려졌습니다.
+
+### ④·⑤ 틱 예산과 틱 끝 처리
+
+- 쓰기는 서버 스레드에서만 일어나고, 한 틱에 `tickTimeBudgetMs`(기본 40ms, 5~45)까지만 씁니다. 큰 편집 중에도 서버가 20TPS를 유지하는 이유입니다.
+- 쓰기는 틱 끝(`END_SERVER_TICK`)에 몰아서 합니다. 바쁜 틱에 만든 `server.execute` 작업은 최대 3틱을 기다리기 때문입니다(`MinecraftServer.canExecute`).
+- 아직 로드되지 않은 청크에 쓸 때는 묶음이 시작될 때 청크 로드를 요청하고, 로드될 때까지 그 묶음만 기다립니다(`BulkBlockWriter.chunksLoaded`). 편집용 청크 티켓(`EDIT_TICKET`, 600틱 후 만료)으로 한 번에 128개까지 로드합니다. 로드는 서버 스레드 밖에서 요청합니다.
+
+### ⑥ 높이맵과 빛
+
+- **높이맵:** 위쪽 블록을 없애는 쓰기는 바닐라가 열마다 한 칸씩 아래로 찾아 내려가 느립니다. 그래서 청크의 쓰기가 끝난 뒤 높이맵 네 개를 한 번에 다시 만듭니다. 위로 쌓는 쓰기는 블록마다 갱신합니다.
+- **하늘빛 표면(`ChunkSkyLight`):** 청크마다 한 번 다시 계산한 뒤 빛 검사를 넘깁니다.
+- **빛 검사:** 청크마다 빛 엔진 작업 하나에 몰아 넣습니다. 이때 "섹션이 비었다"는 알림은 그 묶음의 빛 검사와 같은 주기에 보내야 합니다. 한 주기 먼저 보내면 없앤 광원의 빛이 이웃 청크에 남습니다(아래 [개발자 함정](DEVELOPER_PITFALLS.md#빛) 참고).
+- 빠른 편집의 빛이 일반 배치와 똑같다는 것을 하네스(`light.fast_matches_vanilla`, `edit.section_fill`)가 셀 단위로 확인합니다.
+
+---
+
+## 3. 되돌리기 기록
+
+- **기록 방식:** 바꾸기 전 블록을 배열 기반 표(`BlockChangeTable`)에 쓴 순서대로 남깁니다. 섹션마다 비트셋을 두어, 같은 칸이 두 번 바뀌어도 처음 값만 남깁니다.
+- **묶음 번호:** 기록은 묶음 번호로 묶음을 따라갑니다. 그래서 한 세션 안에서 번호가 겹치면 안 됩니다. 2026-09-14 이전에는 큰 묶음을 나눈 조각이 각자 번호를 갖거나 번호가 0부터 다시 시작해서, 큰 편집의 되돌리기가 사라졌습니다.
+- **되돌리기 시점:** 편집 작업이 아직 돌고 있을 때 `/bp history undo`를 하면, 되돌리기를 그 작업 뒤에 줄 세웁니다. 그 순간의 반쯤 된 결과를 되돌리지 않습니다.
+- **되돌리는 범위:** `auto`(기본), `block`, `sel`, `all` 중 하나입니다. 블록 기록과 선택 기록은 따로 쌓입니다.
+
+---
+
+## 4. 블록을 놓는 방식: 기본은 "조용히"
+
+BuildPali의 쓰기는 기본적으로 이웃에 알리지 않습니다(`PlacementPhysics.QUIET_FLAGS`). 쓰기의 부수 효과는 `SideEffects` 다섯 가지로 나뉩니다.
+
+| 효과 | 기본 | 켜면 |
+|---|---|---|
+| `lighting` | 켜짐 (`delayed` 가능) | 빛을 다시 계산 |
+| `neighbors` | 꺼짐 | 이웃 블록에 변경을 알림 (레드스톤 등) |
+| `update` | 꺼짐 | 놓인 블록이 스스로 반응 (모래 낙하, 물 흐름) |
+| `validation` | 꺼짐 | 이웃 블록이 모양을 다시 맞춤 (울타리 연결, 계단 모서리) |
+| `entity_ai` | 켜짐 | 몹이 길을 다시 찾음 |
+
+세 가지가 꺼져 있는 이유는 **편집이 자기가 쓴 칸 말고는 아무것도 바꾸지 않게** 하기 위해서입니다. 그래야 되돌리기가 정확합니다. 꺼져 있는 동안 생긴 이웃 갱신과 예약 틱은 믹스인(`NeighborUpdateSuppressionMixin`, `ScheduledTickSuppressionMixin`, `NoUpdatesFlagsMixin`)이 버립니다.
+
+- 하나씩 바꾸기: `/bp util perf <효과> <on|off|delayed>`
+- 세 가지 한 번에: `/bp util physics on`
+- 이미 놓인 블록에 나중에 적용: `/bp edit update`, `/bp edit update shapes`, `/bp edit update physics`
+
+---
+
+## 5. 바닐라 생성은 덮어쓰기 층 위에서
+
+`/bp gen feature`, `/bp gen structure`, 지형지물 브러시는 바닐라 생성 코드를 그대로 씁니다. 다만 월드에 바로 생성하지 않고 `OverlayStructureWorld`에 생성합니다.
+- 읽기는 "지금 월드 + 이번에 쓴 것"을 봅니다.
+- 쓰기는 메모리 맵에만 남고, `VanillaGeneration.writeChanges`가 그것을 플레이어 세션으로 보냅니다. 그래서 되돌리기가 됩니다.
+- **엔티티는 만들지 않습니다.** 되돌릴 방법이 없기 때문입니다.
+- **광석 지형지물은 거절합니다.** `OreFeature`는 청크 섹션에 직접 써서 덮어쓰기 층을 지나쳐 버립니다.
+- `OverlayStructureWorld`는 리플렉션 프록시가 아니라 실제 클래스입니다. 프록시는 개발 실행(yarn 이름)에서는 되지만 배포 jar(intermediary 이름)에서는 메서드 이름이 달라 깨집니다.
+
+지형 재생성(`/bp edit regen`, `RegenEngine`)도 임시 ProtoChunk에 생성한 뒤 결과를 세션으로 씁니다.
+
+---
+
+## 6. 권한
+
+- 모든 권한 판정은 `PermissionService` 하나를 거칩니다.
+- Fabric Permissions API에 물어보고, 답이 없으면 노드의 기본 OP 레벨로 판단합니다.
+- 판정은 2초 동안 캐시됩니다.
+- `permissions.csv`로 바꾼 노드 이름은 `PermissionMapper`가 적용합니다.
+- GUI 패킷 op 중 엔진을 직접 부르는 것은 `ServerEditorActionHandler.directOpNode`에 노드가 있어야 합니다(2026-09-12 이전에는 회전, 붙여넣기, 회로도 op가 권한 검사 없이 열려 있었습니다).
+
+자세한 노드 표는 [서버 관리 가이드](user-guides/SERVER_ADMIN_GUIDE.md)를 보세요.
+
+---
+
+## 7. 명령 트리와 별칭
+
+- 모든 명령은 `/bp` 아래에 있습니다.
+- 별칭은 `/bp <이름>`으로 실행됩니다. 이름이 비어 있으면 루트 명령(`/<이름>`)으로도 붙입니다(`DynamicRootCommandManager`).
+- 루트 명령은 Fabric 명령 등록 이벤트의 늦은 단계(`buildpali:root_aliases`)에서, 디스패처마다 한 번씩 붙입니다. `/reload`로 디스패처가 새로 만들어져도 다시 붙습니다.
+- WorldEdit이 설치되어 있으면 `//<이름>` 형태의 루트는 만들지 않습니다.
+- 인자 치환은 `AliasArgs` 하나가 맡습니다(위치 인자, 이름 인자, `{@pos}` 같은 문맥 값, `$변수`).
+- 서버의 실제 명령 경로 목록은 하네스 `docs.command_tree_dump`가 `command-tree.txt`로 씁니다. 문서의 명령은 이 목록과 대조합니다.
+
+---
+
+## 8. 저장되는 상태
+
+| 상태 | 위치 | 언제 |
+|---|---|---|
+| 서버 설정 | `config/buildpali-core.json`, `buildpali-server.json` | 시작할 때 읽음 |
+| 별칭, `$변수` | `config/buildpali_aliases.json`, `buildpali_args.json` | 바뀔 때 저장 |
+| 선택 영역 | `config/buildpali/selections.json` | 30일, 최대 1000명분 보관. 접속하면 복원 |
+| 독·탭 배치 (클라이언트) | `DockLayoutStore` | 편집기를 닫을 때 저장 |
+| 되돌리기 기록 | 메모리 | 서버를 끄면 사라짐 |
+
+---
+
+## 관련 문서
+
+- [모드 호환성](MOD_COMPATIBILITY.md): 다른 모드와 부딪히는 지점과 처리 방법
+- [개발자 함정 모음](DEVELOPER_PITFALLS.md): 실제로 버그를 냈던 규칙들
+- [편집이 동작하는 방식 (사용자용)](user-guides/HOW_EDITS_WORK.md)
+- [PACKET_SPECIFICATION.md](networking/PACKET_SPECIFICATION.md): 패킷 형식

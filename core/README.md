@@ -24,7 +24,7 @@ BuildPali 편집 엔진의 중심 모듈로, 순수 알고리즘(`logic`)과 Min
 | 도메인 영역 | 2단계 `package-info.java` | 주요 역할 및 컴포넌트 |
 | :--- | :--- | :--- |
 | **비동기 배치 큐** | [`logic.edit.operation`](logic/src/main/java/dev/buildpali/core/logic/edit/operation/package-info.java) | `BatchQueueImpl`, `BatchStatsTracker`, `PerformanceMonitor`, 청크 배치화 |
-| **명령어 엔진** | [`logic.command`](logic/src/main/java/dev/buildpali/core/logic/command/package-info.java) | `BuildPaliCommand`, 파서, 문법 검증 및 권한 분기 |
+| **명령어 엔진** | [`logic.command`](logic/src/main/java/dev/buildpali/core/logic/command/package-info.java) | `CoreCommandModule`, `GenerateTreeCommand`, `SetBiomeCommand`; 명령 파서·별칭(`command.alias`)·WorldEdit 호환 처리(`command.worldedit`) |
 | **히스토리/Undo** | [`logic.history`](logic/src/main/java/dev/buildpali/core/logic/history/package-info.java) | 세션별 변경점 기록, 압축 버퍼, Undo/Redo 트랜잭션 |
 | **클립보드** | [`logic.clipboard`](logic/src/main/java/dev/buildpali/core/logic/clipboard/package-info.java) | 메모리 클립보드 버퍼, 3차원 아핀 변환(회전/대칭) |
 | **브러시 알고리즘** | [`logic.brush`](logic/src/main/java/dev/buildpali/core/logic/brush/package-info.java) | 스피어, 실린더, 스무스, 침식 필터 브러시 |

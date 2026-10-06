@@ -88,10 +88,10 @@ BuildPali uses standard Fabric `RegistryByteBuf` encodings with VarInt length pr
 > multi-packet buffers that `DecoderHandler` rejects. The real fix is
 > **`ClientConnectionFramingMixin`**, which forces length-prefix framing on local
 > connections so each packet is delivered individually. See
-> [`networking_framing_fix.md`](../../archive/project-history/networking_framing_fix.md) for the full root-cause
+> the framing fix's post-mortem (no longer kept in the repository) for the full root-cause
 > analysis and verification. `DecoderHandlerMixin` is retained only as a defensive net.
 
-Located in [`DecoderHandlerMixin.java`](file:///c:/Users/kjm28/아무거나/Workspace/projects/buildpali/core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/mixin/DecoderHandlerMixin.java):
+Located in [`DecoderHandlerMixin.java`](../../../core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/mixin/DecoderHandlerMixin.java):
 
 ```java
 // Precision Safety Net: Safely consumes trailing extra bytes for DynamicRegistries/RegistryData (184B configuration registry),

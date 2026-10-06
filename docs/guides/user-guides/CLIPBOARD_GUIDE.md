@@ -23,7 +23,7 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 /bp clip copy                    # 선택 영역 복사
 /bp clip copy -e                 # 엔티티 포함 복사
 /bp clip copy -b                 # 바이옴 포함 복사
-/bp clip copy -e -b              # 엔티티 + 바이옴 복사
+/bp clip copy -eb                # 엔티티 + 바이옴 복사
 ```
 
 **사용 예시:**
@@ -60,7 +60,7 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 **옵션 조합:**
 ```bash
-/bp clip paste -a -s             # 공기 무시 + 영역 선택
+/bp clip paste -a -o -s          # 공기 무시 + 원점 위치 + 영역 선택
 /bp clip paste -o -a             # 원점 위치 + 공기 무시
 ```
 
@@ -266,7 +266,8 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 ### 💡 빠른 복사-붙여넣기
 ```bash
 # 공기 무시하고 빠르게 붙여넣기
-/bp clip copy && /bp clip paste -a -n
+/bp clip copy
+/bp clip paste -a               # 공기 무시
 ```
 
 ### 💡 정확한 위치 붙여넣기

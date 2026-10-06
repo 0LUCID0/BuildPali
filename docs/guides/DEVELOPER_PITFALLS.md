@@ -1,0 +1,143 @@
+# BuildPali 개발자 함정 모음
+
+> 최종 업데이트: 2026-10-06
+
+실제로 버그를 냈던 규칙을 모았습니다. 대부분 테스트가 통과하는 동안에도 기능을 조용히 망가뜨렸습니다. 각 항목은 규칙, 이유, 어기면 생기는 일 순서로 적었습니다. 전체 흐름은 [런타임 구조](ARCHITECTURE_RUNTIME.md)를 먼저 보세요.
+
+---
+
+## 스레드와 실행 순서
+
+### `server.execute(r)`는 작업 안에서 바로 실행되지 않는다
+- **규칙:** 서버 스레드에서 이미 작업(패킷 처리, 다른 `server.execute` 본문)이 돌고 있으면, `ReentrantThreadExecutor`는 `r`을 대기열에 넣습니다. 그 자리에서 실행하지 않습니다.
+- **생긴 일:** `FabricWorldAccess.setBlock`이 이 방식에 기대고 있었습니다. 그래서 편집이 "끝났다"고 한 뒤에 쓰기가 일어났고, 다음 편집이 옛 블록을 읽었습니다(두 번 뒤집기가 서로를 지움).
+- **지금:** `isOnThread()`면 바로 놓습니다. 월드를 읽는 편집은 패킷을 받은 시점이 아니라 대기열에 들어간 작업 안에서 읽어야 합니다.
+
+### 서버 스레드에서 청크 생성 Future를 `join()`하지 않는다
+- **생긴 일:** `/bp edit regen`이 새 월드에서 서버를 멈췄습니다. 작업 스레드의 `populateNoise`가 주변 구조물 청크를 `World.getChunk`로 요청하는데, 그 요청이 서버 스레드로 돌아옵니다. 그런데 서버 스레드는 `join()`에서 기다리고 있었습니다.
+- **지금:** `RegenEngine.await`이 기다리는 동안 `ServerChunkManager.executeQueuedTasks()`를 돌립니다. 바닐라의 메인 스레드 `getChunk`와 같은 방식입니다.
+- **증상:** 하네스에 "server query failed: TimeoutException"이 연달아 나오고, jstack에서 Server thread가 `join()`에 멈춰 있습니다.
+
+### `getChunkFutureSyncOnMainThread`를 서버 스레드에서 부르지 않는다
+- **이유:** 서버 스레드에서 부르면 청크가 생길 때까지 거기서 막힙니다. 첫 시도에서 300ms 틱 끊김이 생겼습니다.
+- **지금:** 서버 스레드 밖(`Util.getMainWorkerExecutor`)에서 요청합니다.
+
+### 틱 끝에 끝나는 작업의 `runSync`는 먼저 들어온 작업보다 앞선다
+- **생긴 일:** 틱 끝에서 작업을 완료하는 코드는 `runSync`를 서버 스레드에서 바로 실행합니다. 그래서 먼저 들어와 기다리던 작업(작업 등록, 시작 메시지)보다 먼저 돕니다.
+- **지금:** `PlayerWorkQueue`는 늦게 도착한 등록을 무시합니다.
+
+### `isChunkLoaded`는 "데이터가 있다"가 아니다
+- **이유:** 이 값은 티켓 레벨만 봅니다. 청크 데이터가 있는지는 `getWorldChunk != null`로 확인합니다.
+- `getLoadedChunkCount`도 데이터가 있는 청크가 아니라 홀더 개수를 셉니다.
+
+---
+
+## 편집 엔진
+
+### 마스크는 쓰기 전에 월드에 묶는다 (`MaskBinding`)
+- **생긴 일:** 2026-09-12까지 `#surface`, `#offset`, `#brightness`, `#region`은 묶이지 않은 기본값(모두 통과)으로 돌았습니다. `&`, `|`, `!` 조합은 그 묶기마저 삼켰습니다.
+- **규칙:** 마스크를 월드에 대어 보는 곳은 모두 `MaskBinding.bind(mask, worldAccess, pos1, pos2)`를 불러야 합니다. 새로 마스크를 쓰는 곳이 이것을 빼먹으면, 다시 모든 블록이 조용히 통과합니다.
+- `MaskParser`는 모르는 문법이나 등록되지 않은 블록 이름을 거절합니다. 예전에는 `>stone` 같은 오타가 아무것도 안 맞는 블록 이름이 됐고, 앞에 `!`을 붙이면 모든 블록에 맞았습니다.
+
+### 패턴이 지금 블록을 읽게 하려면 `readsCurrentBlock()`을 켠다
+- **규칙:** 지금 있는 블록을 바꾸는 패턴은 `Pattern.readsCurrentBlock()`을 true로 재정의합니다. 감싸는 패턴은 안쪽 값을 그대로 넘깁니다.
+- **이유:** 작업 스레드에서 블록 하나를 읽는 데 약 3ms가 걸립니다. 모든 패턴에 지금 블록을 주었더니 set이 25~70배 느려졌습니다.
+- 패턴이 null이나 지금 블록을 돌려주면 "그대로 두기"로 보고 아무것도 쓰지 않습니다.
+
+### `FabricBlockImpl.equals`는 블록 id만 비교한다
+- **생긴 일:** `Block.equals`로 키를 잡은 캐시와 팔레트가 계단의 상태들을 하나로 합쳤습니다.
+- **규칙:** 상태까지 구분해야 하면 동일성(identity)으로 비교합니다. `SimpleBlock`은 값 비교라 괜찮습니다.
+
+### 선택 상자 밖에 쓰는 새 명령은 `JobFootprint.UNKNOWN`으로 둔다
+- **이유:** `IN_SELECTION` 목록에 든 명령만 "선택 상자 +1칸 안에만 쓴다"고 칩니다. 상자 밖에 쓰는 명령을 여기 넣으면, 겹치는 작업이 동시에 돌아 결과가 실행 순서에 따라 달라집니다.
+
+### 묶음 번호는 세션 안에서 겹치면 안 된다
+- **이유:** 되돌리기 기록은 묶음을 번호로 따라갑니다.
+- **생긴 일:** 큰 묶음을 나눈 조각이 각자 번호를 갖거나, flush마다 번호가 0부터 다시 시작했습니다. 그래서 16×40×16 set은 되돌리기가 아예 없었고, 4M set은 3.81M만 남았습니다.
+
+### 섹션 채우기는 섹션 하나의 블록이 한 묶음에 있어야 한다
+- **규칙:** 빠른 섹션 교체(`fillSection`)는 4096칸이 모두 한 실행(run)에 있을 때만 일어납니다.
+- 그래서 set/replace는 `PackedPos.forEachBySection` 순서로 돌고, `packByChunk`는 섹션 높이순으로 안정 정렬합니다. 묶음을 나누는 지점은 `PackedPos.runEnd/runStart`로 자릅니다.
+- 이 순서를 깨도 결과는 맞습니다. 다만 섹션 교체가 일어나지 않아 느려집니다.
+
+---
+
+## 빛
+
+### "섹션이 비었다" 알림은 그 묶음의 빛 검사와 같은 주기에 보낸다
+- **이유:** 바닐라는 `setSectionStatus`와 `checkBlock`을 한 빛 주기의 PRE_UPDATE 작업으로 보냅니다. 묶어 보낸 빛 검사(`enqueue(x,z).thenRun`)는 POST_UPDATE, 즉 한 주기 뒤입니다.
+- **생긴 일:** 그 사이에 비었다고 표시된 섹션은 빛 데이터를 잃었습니다. 그래서 없앤 발광석의 빛이 이웃 청크에 남아 청크와 함께 저장됐습니다("유령 빛").
+- **지금:** "비었다"는 묶음의 빛 검사 바로 앞에 보냅니다(아직 비어 있을 때만). "비어 있지 않게 됐다"는 바로 보냅니다. `DeferredLighting`도 같습니다.
+- **테스트:** 빛 기록이 있는 청크에서만 드러납니다. 새 레인에서 한 번 통과한 것은 아무것도 증명하지 않습니다. `-PeditorTestLane=N`으로 같은 레인에서 두 번 돌립니다.
+
+### 빛 엔진이 바뀌어 있을 수 있다
+- `getChunkSkyLight()`는 null일 수 있습니다(ScalableLux, Moonrise).
+- `ServerLightingProvider.enqueue`는 예외를 던질 수 있습니다(Moonrise).
+- 빛 대기열이 비어 보여도 아직 계산 중일 수 있습니다.
+- 자세한 내용은 [모드 호환성 4절](MOD_COMPATIBILITY.md#4-빛-엔진-대체-모드)을 보세요.
+
+---
+
+## 바닐라 코드와 이름
+
+### 리플렉션 프록시로 게임 인터페이스를 구현하지 않는다
+- **이유:** `java.lang.reflect.Proxy`로 메서드 이름을 맞추는 방식은 개발 실행(yarn 이름)에서만 됩니다. 배포 jar에서는 intermediary 이름(`method_8320` 등)이라 깨집니다. Loom은 컴파일된 코드의 이름만 바꿉니다.
+- **규칙:** 실제 클래스로 구현합니다(`OverlayStructureWorld`처럼). 추상 메서드 목록은 짐작하지 말고 named MC jar에서 javap로 뽑습니다.
+- 리플렉션으로 다른 모드의 메서드를 찾을 때는 이름 후보를 여러 개 둡니다(`StarlightLightWriter`: `getBlockNibbles`, `starlight$getBlockNibbles`).
+
+### 바닐라 생성은 덮어쓰기 층을 거친다
+- **규칙:** 새 생성 경로도 `OverlayStructureWorld`로 생성하고 세션으로 씁니다. ServerWorld에 바로 생성하면 되돌릴 수 없습니다.
+- 청크 섹션에 직접 쓰는 지형지물(`OreFeature`)은 `VanillaGeneration.writesChunksDirectly`로 거절합니다.
+
+### 같은 코드를 건드리는 다른 모드와 겹치지 않는 믹스인을 쓴다
+- **규칙:** 다른 모드(Axiom 등)도 거는 코드(낙하 블록, 농지 밟기, 플레이어 피해)에는 취소만 하는 HEAD 주입을 씁니다. 같은 호출에 `@Redirect`를 두 모드가 걸면 충돌합니다.
+- 다른 모드가 메서드를 통째로 바꾸면, 그 안으로 들어가는 믹스인은 플러그인에서 뺍니다([모드 호환성 3절](MOD_COMPATIBILITY.md#3-믹스인-플러그인-함께-깔린-모드에-따라-믹스인-고르기)).
+
+---
+
+## 클라이언트와 GUI
+
+### GUI는 채팅으로 명령을 보내지 않는다
+- **규칙:** `GuiEditorPackets.bpCommand`(op `bp_command`)를 씁니다. 1.21에서 `sendChatMessage("/bp ...")`는 공개 채팅에 글을 올릴 뿐입니다.
+- 엔진을 직접 부르는 새 op에는 `ServerEditorActionHandler.directOpNode`에 권한 노드를 줍니다.
+- 새 GUI 명령 빌더는 하네스 `commands.gui_buttons_parse`에 넣습니다. 서버 디스패처로 파싱해 죽은 경로를 찾습니다.
+
+### `util mask`와 `util gmask`는 다르다
+- `util mask`는 생성기(smooth, noise, deform 등)의 마스크입니다. set/replace는 이것을 무시합니다.
+- 모든 편집에 "이 블록만 건드리기"는 `util gmask`입니다. GUI의 마스크 패널은 gmask를 씁니다.
+
+### 모달 오버레이는 `ScreenDimRenderer` 경로에 등록한다
+- **이유:** 그 경로 밖의 오버레이는 owo 배치 때문에 독이 그 위에 그려집니다.
+- **규칙:** `getActiveDimModalOverlay`에 등록합니다.
+
+---
+
+## 문구와 로그
+
+### 플레이어에게 보이는 글은 모두 언어 키로
+- `LocalizationService.msg(key, "name", value, ...)`는 키가 없으면 키 문자열을 그대로 보여 줍니다. 자리표시자는 호출하는 쪽이 넘긴 정확한 이름만 채웁니다.
+- en_us와 ko_kr에 둘 다 넣고, 자리표시자 이름이 맞는지 확인합니다. 하네스는 채팅 글자가 아니라 월드 상태를 보므로 이것을 잡지 못합니다.
+- GUI 글의 `%d`는 `GuiText.tr`로 채웁니다.
+- 새 `/bp` 명령에는 HelpRegistry 페이지, en/ko 설명, 인자 없는 명령의 `flow(...)` 단계가 필요합니다. 하나라도 없으면 `help.covers_every_command`가 실패합니다.
+- UI 문구에 다른 제품과 비교하는 표현을 쓰지 않습니다.
+
+### 로그는 SLF4J, `buildpali-<영역>` 로거로
+- `System.out/err`, `printStackTrace`, `java.util.logging`을 쓰면 `./gradlew checkLogging`(`check`에 포함)이 실패합니다.
+- 수준 기준은 [서버 관리 가이드](user-guides/SERVER_ADMIN_GUIDE.md#로그)에 있습니다. ERROR와 WARN에는 예외 객체를 함께 넘깁니다.
+- 문제를 볼 때는 INFO 줄을 늘리지 말고 `-PbpLog=영역:debug`(개발 실행) 또는 `-Dbuildpali.log=...`로 수준을 올립니다.
+
+---
+
+## 하네스 (`-PeditorTest`)
+
+- **결과를 월드 상태로 확인합니다.** "오류가 없었다"로 판단하지 않습니다. 여러 기능이 아무것도 안 하면서 "성공"했었습니다.
+- **실패할 수 있는 테스트만 의미가 있습니다.** 고친 것을 한 번 되돌려 새 케이스가 실패하는지 봅니다(`-PeditorTestFlag=` 음성 대조).
+- **상태가 있는 블록을 씁니다.** 예: `oak_stairs[facing=east,half=top]`. 상태 없는 블록만 쓴 케이스들은 모든 쓰기가 속성을 잃는 버그를 숨겼습니다.
+- **케이스를 추가할 때:**
+  - 영역 `*Cases.java`에 정의합니다.
+  - `EditorInteractionTestHarness.RUN_ORDER`에 이름을 넣습니다.
+  - 필요하면 레벨 목록에도 넣습니다.
+- **고친 영역의 묶음만 돌립니다:** `-PeditorTestOnly=a.*,b.c`. 전체 실행은 넓은 변경에만 합니다.
+- **하네스가 도는 동안 컴파일하지 않습니다.** GUI 모드는 build/classes에서 돕니다.
+- **빛 비교는 빛이 멈춘 뒤에 합니다(`HarnessLight.lightStable`).** Moonrise에서는 대기열이 비어도 계산 중일 수 있습니다.
+- 실행 옵션 전체는 [개발 환경 가이드 8절](dev-environment.md#8-gui-개발-실행하네스-옵션-guimod-fabric-1_21_1runclient)에 있습니다.

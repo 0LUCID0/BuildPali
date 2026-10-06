@@ -59,9 +59,6 @@ pos1 (모서리 1) ────────────┐
 
 ### 방법 3: 자동 선택
 ```bash
-# 전체 월드 선택
-/bp sel all
-
 # 청크 선택
 /bp sel chunk                    # 현재 청크
 ```
@@ -146,8 +143,8 @@ pos1 (모서리 1) ────────────┐
 
 ### 선택 초기화
 ```bash
-/bp sel deselect                 # 선택 해제
-/bp sel clear                    # 선택 지우기
+/bp sel clear                    # 선택 해제
+/bp sel clearregions             # 추가 영역(다중 선택)까지 해제
 ```
 
 ---
@@ -211,24 +208,14 @@ pos1 (모서리 1) ────────────┐
 ## 고급 선택 기능
 
 ### 다각형 선택 (Polygon)
-```bash
-# 점 추가
-/bp sel poly add                 # 현재 위치 추가
-/bp sel poly add 100 64 200      # 좌표로 추가
-
-# 다각형 완성
-/bp sel poly finish
-
-# 초기화
-/bp sel poly clear
-```
+명령은 없습니다. 편집기의 올가미 도구로 화면에서 둘러 그려 선택합니다(보이는 블록만).
 
 ### 타원 선택 (Ellipsoid)
 ```bash
-# 중심과 반지름으로 타원 선택
-/bp sel ellipsoid <x반지름> <y반지름> <z반지름>
+# 중심 좌표와 세 반지름으로 타원 선택
+/bp sel ellipsoid <cx> <cy> <cz> <rx> <ry> <rz>
 
-/bp sel ellipsoid 10 5 10        # 납작한 타원
+/bp sel ellipsoid 100 64 200 10 5 10    # 납작한 타원
 ```
 
 ### 구 선택 (Sphere)

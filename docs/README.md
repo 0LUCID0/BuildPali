@@ -39,7 +39,11 @@ BuildPali 프로젝트의 모든 정보는 사용자 및 LLM이 거시적인 조
 - 서버 관리(권한, 함께 쓰는 모드, 로그): [`docs/guides/user-guides/SERVER_ADMIN_GUIDE.md`](guides/user-guides/SERVER_ADMIN_GUIDE.md)
 - 최근 변경: [`docs/CHANGELOG.md`](CHANGELOG.md)
 - AI 플래너 설정: [`docs/guides/ai/LOCAL_LLM_GUIDE.md`](guides/ai/LOCAL_LLM_GUIDE.md)
+- 편집이 동작하는 방식(사용자): [`docs/guides/user-guides/HOW_EDITS_WORK.md`](guides/user-guides/HOW_EDITS_WORK.md)
+- 모드 호환성: [`docs/guides/MOD_COMPATIBILITY.md`](guides/MOD_COMPATIBILITY.md)
 - 프로젝트 아키텍처 상세: [`docs/STRUCTURE.md`](STRUCTURE.md)
+- 런타임 구조(편집 흐름, 스레드, 빛): [`docs/guides/ARCHITECTURE_RUNTIME.md`](guides/ARCHITECTURE_RUNTIME.md)
+- 개발자 함정 모음: [`docs/guides/DEVELOPER_PITFALLS.md`](guides/DEVELOPER_PITFALLS.md)
 - 🧠 엔지니어링 지식 베이스: [`docs/knowledge/README.md`](knowledge/README.md)
 
 ---

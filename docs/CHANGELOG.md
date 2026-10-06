@@ -20,6 +20,15 @@
   - 자유 카메라 청크용 Moonrise 경로를 추가했습니다(mixin 플러그인이 둘 중 하나만 적용).
   - Moonrise의 빛 큐는 작업을 꺼낸 뒤 계산해서, 계산 중에도 비어 보였습니다. 하네스가 빛 값이 10틱 동안 바뀌지 않을 때까지 기다린 뒤 비교하도록 했습니다. 그 결과 섹션 채우기의 빛 차이(27,239칸)는 측정 시점 문제였고, 실제로는 0칸이었습니다.
   - Moonrise로 하네스의 빛·편집·자유 카메라 테스트 8개가 통과합니다.
+- **Moonrise 호환 2단계** (`ff8bf379`, `debcd6ef`)
+  - Fabric API를 0.115.6으로 고정했습니다. Moonrise는 1.21.1에서 0.110~0.115.x가 필요합니다(낮으면 `CHUNK_GENERATE` 없음, 0.116 이상은 `ChunkHolderMixin` 충돌).
+  - `setblocklight`/`setskylight`/`removelighting`: Moonrise는 바닐라의 빛 데이터 쓰기를 무시합니다. 이제 Moonrise의 빛 저장소에 직접 씁니다(`StarlightLightWriter`). 세 빛 엔진 모두에서 통과합니다.
+  - 넓은 편집 케이스 116/117 통과.
+
+### 문서
+- 새 문서: [런타임 구조](guides/ARCHITECTURE_RUNTIME.md), [모드 호환성](guides/MOD_COMPATIBILITY.md), [개발자 함정 모음](guides/DEVELOPER_PITFALLS.md), [편집이 동작하는 방식](guides/user-guides/HOW_EDITS_WORK.md).
+- 명령 문서를 서버의 실제 명령 트리(`docs.command_tree_dump`)와 대조해 고쳤습니다. 도형은 `/bp shape`, 없는 명령(`sel all`, `sel poly`, `brush material` 등)은 지웠습니다.
+- 지금 코드와 맞지 않는 GUI 문서 두 개(떠 있는 패널, 패널 크기 조절 계획)를 `docs/archive/gui-history/`로 옮겼습니다.
 
 ### 별칭 · 인자 (`9d742134`, `0b4993b7`, `838de612`)
 - **치환 통합:** `/이름`과 `/bp 이름`이 같은 치환(`AliasArgs`)을 씁니다. 자리 없는 별칭은 두 경로 모두 입력한 단어를 붙입니다. 이전에는 `/bp` 쪽이 버렸습니다.

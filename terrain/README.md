@@ -16,6 +16,6 @@
 | 도메인 영역 | 2단계 `package-info.java` | 주요 역할 및 컴포넌트 |
 | :--- | :--- | :--- |
 | **지형 코어 로직** | [`terrain.logic`](logic/src/main/java/dev/buildpali/terrain/logic/package-info.java) | 지형 변형 엔진 및 높이맵 조작기 |
-| **절차적 노이즈** | [`terrain.logic.noise`](logic/src/main/java/dev/buildpali/terrain/logic/noise/package-info.java) | `FastNoise`, 프랙탈 옥타브, 셀룰러 노이즈 연산자 |
+| **절차적 노이즈** | [`terrain.logic.noise`](logic/src/main/java/dev/buildpali/terrain/logic/noise/package-info.java) | `NoiseGenerator`, `PerlinNoise`, `SimplexNoise`, `VoronoiNoise` |
 | **지형 브러시** | [`terrain.logic.brush`](logic/src/main/java/dev/buildpali/terrain/logic/brush/package-info.java) | 마운틴, 침식, 스무딩, 바이옴 리플레이스 브러시 |
 | **Fabric 런타임** | [`terrain.platform.fabric.v1_21_1`](mod-fabric-1_21_1/src/main/java/dev/buildpali/terrain/platform/fabric/v1_21_1/package-info.java) | 인게임 `/bp terrain` 명령어 및 청크 제너레이터 연동 |

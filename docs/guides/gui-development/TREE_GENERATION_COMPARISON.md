@@ -122,7 +122,7 @@ private static long mixSeedWithSalt(long base, long salt) {
 
 - 공유 알고리즘: `core/logic/src/main/java/dev/buildpali/core/logic/generator/tree/TreeShapeGenerator.java`
 - 서버 호출: `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/WorldEditCommands.java` (`placeTree`)
-- 클라이언트 호출: `gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/GhostBlockRenderer.java` (`renderTreePreview`)
+- 클라이언트 호출: `gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/render/GhostBlockRenderer.java` (`renderTreePreview`)
 - 명령 등록: `core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/GenCommands.java`
 - 테스트: `core/logic/src/test/java/dev/buildpali/core/logic/generator/tree/TreeShapeGeneratorTest.java`
 
@@ -210,6 +210,6 @@ Mojang이 소스를 공개했으므로 vanilla 알고리즘을 그대로 이식(
 ## 관련 파일
 
 - 서버 (커스텀): `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/WorldEditCommands.java:1372-1522`
-- 클라이언트 프리뷰: `gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/GhostBlockRenderer.java` (`buildTreeSilhouette`)
+- 클라이언트 프리뷰: `gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/render/GhostBlockRenderer.java` (`buildTreeSilhouette`)
 - 명령 등록: `core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/GenCommands.java:123-139`
 

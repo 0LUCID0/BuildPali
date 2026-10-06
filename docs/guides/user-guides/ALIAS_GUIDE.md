@@ -9,8 +9,8 @@
 자주 쓰는 명령 한 줄에 짧은 이름을 붙여 두는 기능입니다. 인자를 받을 자리를 정해 둘 수 있습니다.
 
 ```bash
-/bp sys alias add tower bp gen cylinder {block:pattern} {r:int=4} 20
-/bp tower stone_bricks          # → /bp gen cylinder stone_bricks 4 20
+/bp sys alias add tower bp shape cylinder {block:pattern} {r:int=4} 20
+/bp tower stone_bricks          # → /bp shape cylinder stone_bricks 4 20
 /tower stone_bricks r=6         # 루트 명령으로도 (다른 모드가 이름을 쓰지 않을 때)
 ```
 
@@ -33,7 +33,6 @@
 | `/bp sys alias share <이름> <플레이어>` / `unshare` | 특정 플레이어와 공유 |
 | `/bp sys alias global <이름>` / `unglobal` | 모두가 쓰게 공개(관리자) |
 | `/bp sys alias root <이름>` / `unroot` / `listroot` | 루트 명령 추가/제거/목록. 목록은 등록하지 못한 이름과 이유도 보여 줌 |
-| `/bp sys alias run <이름> [인자]` | 실행 |
 | `/bp sys alias export <이름들\|all>` | 내보내기(아래) |
 | `/bp sys alias import <JSON 한 줄\|파일 이름>` | 가져오기(아래) |
 
@@ -131,7 +130,7 @@
 /bp edit set $mix[2]         # 두 번째 항목(andesite)
 /bp edit set $mix?           # 비율에 따라 하나를 무작위로
 /bp edit set 50%$mix,dirt    # 단어 안에서도 바뀜
-/bp util say $$5             # 문자 그대로의 $는 $$
+# 문자 그대로의 $는 $$로 씁니다
 ```
 
 없는 변수(`$오타`)는 그대로 두고 채팅으로 알려 줍니다.

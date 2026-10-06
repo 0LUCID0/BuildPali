@@ -165,21 +165,11 @@ CustomCollectionManager.addBlockToCollection("내 프로젝트", block);
 
 ---
 
-### 9. 문자열 기반 팔레트 공유 (String Import/Export)
-팔레트를 짧은 Base64 코드로 변환하여 다른 유저와 공유합니다.
+### 9. 팔레트 코드 복사
+핫바의 블록들을 짧은 코드로 클립보드에 복사합니다(`EnhancedFeaturePanelManager`).
 
-**핵심 클래스**: `PaletteShareCodec`
-
-**사용 예시**:
-```java
-// 인코딩
-String code = PaletteShareCodec.encode(blockList);
-
-// 디코딩
-List<Block> blocks = PaletteShareCodec.decode(code);
-```
-
-**코드 형식**: `BPPAL:<Base64>`
+- 코드: 핫바 블록 ID를 쉼표로 이은 문자열의 Base64 (접두사 없음)
+- 지금은 복사만 됩니다. 코드를 다시 팔레트로 읽어 들이는 기능은 없습니다.
 
 ---
 
@@ -262,9 +252,6 @@ List<Block> redStones = ColorFilterSystem.getSortedBlocksByColor(
 List<Block> top10 = redStones.subList(0, Math.min(10, redStones.size()));
 PalettePresetManager.savePreset("빨간 돌", top10, "빨간색 돌 팔레트");
 
-// 3. 공유 코드 생성
-String shareCode = PaletteShareCodec.encode(top10);
-System.out.println("공유 코드: " + shareCode);
 ```
 
 ### 예시 2: 그라데이션 벽 만들기

@@ -1,8 +1,10 @@
 # 📁 BuildPali 구조 안내
 
-> 최종 업데이트: 2026-09-07  
+> 최종 업데이트: 2026-10-06  
 > 원칙: **계약은 `api`**, **순수 로직은 `*/logic`**, **MC 런타임 통합은 `*/mod-*`**  
 > 설계 표준: **SOLID 원칙 준수**, **단일 책임 원칙(SRP)**, **고응집/저결합(High Cohesion / Low Coupling)**, **변경 이유 단위로 분리 (줄 수는 점검 신호, 상한 아님 — 아래 규칙 4)**
+
+이 문서는 모듈과 패키지의 경계를 다룹니다. 실행 중에 편집 하나가 어떤 순서로, 어느 스레드에서 처리되는지는 [런타임 구조](guides/ARCHITECTURE_RUNTIME.md)를, 다른 모드와 부딪히는 지점은 [모드 호환성](guides/MOD_COMPATIBILITY.md)을, 실제로 버그를 냈던 규칙은 [개발자 함정 모음](guides/DEVELOPER_PITFALLS.md)을 보세요.
 
 ---
 
@@ -93,9 +95,9 @@ Level 3: Class & Method Javadoc/주석 (미시적 구현 알고리즘, 계약)
   - ↳ `EditorToolState`: 브러시, 도형, 메시 변형, 바이옴, 트리 식재 도구 파라미터.
   - ↳ `EditorSelectionState`: 주 선택 영역(Pos1/Pos2), 다중 선택(Multi-Region), VoxelObject 바인딩.
   - ↳ `EditorSettingsState`: 모달 설정창 전역 상태 및 표준 기본값 복원(`resetDefaults()`).
-- **도킹 패널 렌더러 (`client.panel`, `client.render.creative`)**:
-  - `DockablePanelContentRenderer`: 패널별 컨텐츠 조율 (204줄).
-  - `PanelMonitoringRenderer`, `PanelCreativeToolRenderer`, `PanelWorldEditorRenderer`.
+- **패널 내용 (`client.view.panels`, `client.panel`, `client.render.creative`)**:
+  - 각 패널의 내용은 `client.view.panels`의 `*PanelView`/`*ToolView`가 owo 컴포넌트로 만듭니다(`SelectionPanelView`, `BrushPanelView`, `ShapePanelView`, `MonitoringPanelView`, `WorldPanelView` 등).
+  - 패널의 도구 상태는 `client.panel`의 `*PanelState`(`SelectionPanelState`, `BrushPanelState` 등)가 가집니다.
   - `EnhancedFeaturePanelRenderer`: 위젯 렌더러 분리 (`FeatureWidgetRenderer`, `FilterPanelsRenderer`, `PalettePanelsRenderer`, `InteractivePanelsRenderer`).
 
 ### 2. 코어 명령어 및 엔진 (`:core:mod-fabric-1_21_1`)

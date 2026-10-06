@@ -34,7 +34,7 @@ AI 모듈에 두 가지 주요 기능이 있습니다:
  1. gen sphere stone 20
  2. edit set cobblestone
  
-[AI] (1/2) 장식 요소를 추가하고 있습니다... /bp gen sphere stone 20
+[AI] (1/2) 장식 요소를 추가하고 있습니다... /bp shape sphere stone 20
 [AI] (2/2) 마감재를 적용하고 있습니다... /bp edit set cobblestone
 [AI] 건축 완료! 멋진 건축물이 만들어졌습니다! ✨
 [AI] /bp ai history로 언제든 되돌릴 수 있습니다.
@@ -83,7 +83,7 @@ AI 모듈에 두 가지 주요 기능이 있습니다:
 결과:
 ```
 [AI] 되돌림: [14:34:00] edit fill dirt (edit fill dirt)
-[AI] 실행된 명령어: /bp edit fill dirt
+[AI] 실행된 명령어: /bp edit set dirt
 [AI] 이 명령어는 /bp history로 확인할 수 있습니다.
 ```
 
