@@ -26,8 +26,13 @@ public final class CommandExecutionHelper {
                 if (macroService.isRecording(playerId)) {
                     macroService.recordCommand(playerId, command);
                 }
-                var argsService = ArgsService.getInstance();
-                return argsService.resolveArgs(playerId, command);
+                var resolved = ArgsService.getInstance().resolve(playerId, command);
+                if (!resolved.unknown().isEmpty()) {
+                    // a typo'd $name went on as written: say so (it failed later as a pattern no one could read)
+                    source.sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("args.unknown",
+                        "names", String.join(", ", resolved.unknown())), false);
+                }
+                return resolved.command();
             }
         } catch (Exception failure) {
             LOG.debug("Macro recording or argument resolving failed", failure);

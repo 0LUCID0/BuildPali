@@ -32,6 +32,10 @@ public class AliasStorage {
         public String commandPhrase;
         public String ownerId;
         public String ownerName;
+        /** Everyone may run it (/bp alias publish). */
+        public boolean published;
+        /** The players it is shared with (their ids). */
+        public java.util.List<String> sharedWith;
 
         public AliasData() {}
 
@@ -51,17 +55,17 @@ public class AliasStorage {
             // Create parent directories if they don't exist
             Files.createDirectories(file.getParent());
 
-            // Get all aliases
-            Map<String, String> allAliases = registry.getAllAliases();
-            Map<String, AliasData> aliasDataMap = new HashMap<>();
-
-            for (Map.Entry<String, String> entry : allAliases.entrySet()) {
-                String aliasName = entry.getKey();
-                String commandPhrase = entry.getValue();
-                String ownerId = registry.getAliasOwner(aliasName);
-                String ownerName = ownerId != null ? registry.getOwnerName(ownerId) : null;
-
-                aliasDataMap.put(aliasName, new AliasData(aliasName, commandPhrase, ownerId, ownerName));
+            // every player's alias, keyed owner:name (the same name may be two players'); the presets come from their
+            // files each start. The key was the bare map key "owner:name" looked up as an alias name: no owner was
+            // found, and the loader skipped every entry without one - aliases were gone after a restart.
+            Map<String, AliasData> aliasDataMap = new java.util.LinkedHashMap<>();
+            for (CommandAliasRegistry.AliasWithOwner a : registry.getAllAliasesWithOwners().values()) {
+                if (a.ownerId == null || a.ownerId.startsWith("__")) continue;
+                AliasData d = new AliasData(a.aliasName, a.command, a.ownerId, registry.getOwnerName(a.ownerId));
+                d.published = a.ownerId.equals(registry.publishedOwner(a.aliasName));
+                java.util.Set<String> shared = registry.getSharedWithPlayers(a.ownerId, a.aliasName);
+                if (!shared.isEmpty()) d.sharedWith = new java.util.ArrayList<>(shared);
+                aliasDataMap.put(a.ownerId + ":" + a.aliasName, d);
             }
 
             // Write to file
@@ -99,6 +103,10 @@ public class AliasStorage {
                     boolean success = registry.registerAlias(data.ownerId, data.ownerName, data.aliasName, data.commandPhrase);
                     if (success) {
                         loaded++;
+                        if (data.published) registry.publishAliasGlobally(data.ownerId, data.aliasName);
+                        if (data.sharedWith != null) {
+                            for (String to : data.sharedWith) registry.shareAliasWithPlayer(data.ownerId, data.aliasName, to);
+                        }
                     }
                 }
             }

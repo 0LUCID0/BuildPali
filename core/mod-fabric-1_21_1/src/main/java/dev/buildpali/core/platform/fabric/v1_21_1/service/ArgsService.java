@@ -10,10 +10,25 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * 예: /bp args add blocks stone,dirt,grass_block
  *     /bp edit set $blocks  -> stone,dirt,grass_block 으로 치환
+ *
+ * <p>In a command: {@code $name} anywhere in a word ({@code 50%$stone,$dirt}), {@code $name[2]} the second item of a
+ * list, {@code $name?} one item at random (by the list's weights), {@code $$} a plain {@code $}. A name that is no
+ * variable stays as written and is reported ({@link Resolved#unknown}). Players' variables and the global ones set by
+ * an admin are saved (config/buildpali_args.json) and come back after a restart.
  */
 public class ArgsService {
     private static final ArgsService INSTANCE = new ArgsService();
-    private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-command");
+    /** $$, or $name with an optional [n] or ?; a name may be a tag (c:ores, minecraft:mineable/axe). */
+    private static final java.util.regex.Pattern VAR = java.util.regex.Pattern.compile(
+        "\\$\\$|\\$([A-Za-z_][A-Za-z0-9_]*(?::[A-Za-z0-9_/.]+)?)(\\[(\\d+)\\]|\\?)?");
+    private static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().setPrettyPrinting().create();
+    private static final java.util.Random RANDOM = new java.util.Random();
+
+    /** Where the variables are saved; null until the server sets it (then nothing is saved). */
+    private java.nio.file.Path file;
+    /** The built-in globals, to save only what an admin changed. */
+    private final Map<String, String> builtIn = new LinkedHashMap<>();
 
     // playerId -> argName -> value
     private final Map<String, Map<String, String>> playerArgs = new ConcurrentHashMap<>();
@@ -53,6 +68,52 @@ public class ArgsService {
         globalArgs.put("biomes", "-b");
         globalArgs.put("nosource", "-s");
         globalArgs.put("noorigin", "-o");
+        builtIn.putAll(globalArgs);
+    }
+
+    /** What the save file holds: players' variables, the globals set or changed, the built-in ones removed. */
+    private static final class Saved {
+        Map<String, Map<String, String>> players = new LinkedHashMap<>();
+        Map<String, String> global = new LinkedHashMap<>();
+        List<String> removedBuiltIn = new ArrayList<>();
+    }
+
+    /** Loads the saved variables from {@code path} and saves there from now on. */
+    public synchronized void load(java.nio.file.Path path) {
+        this.file = path;
+        if (path == null || !java.nio.file.Files.exists(path)) return;
+        try (var reader = java.nio.file.Files.newBufferedReader(path, java.nio.charset.StandardCharsets.UTF_8)) {
+            Saved saved = GSON.fromJson(reader, Saved.class);
+            if (saved == null) return;
+            if (saved.players != null) {
+                for (var e : saved.players.entrySet()) {
+                    if (e.getValue() != null) playerArgs.computeIfAbsent(e.getKey(), k -> new ConcurrentHashMap<>()).putAll(e.getValue());
+                }
+            }
+            if (saved.global != null) globalArgs.putAll(saved.global);
+            if (saved.removedBuiltIn != null) saved.removedBuiltIn.forEach(globalArgs::remove);
+            LOG.debug("Loaded variables from {}: {} players, {} globals", path, playerArgs.size(), globalArgs.size());
+        } catch (Exception e) {
+            LOG.warn("Could not read the variables from {}; starting with the built-in ones", path, e);
+        }
+    }
+
+    private synchronized void save() {
+        if (file == null) return;
+        Saved saved = new Saved();
+        for (var e : playerArgs.entrySet()) if (!e.getValue().isEmpty()) saved.players.put(e.getKey(), new TreeMap<>(e.getValue()));
+        for (var e : globalArgs.entrySet()) {
+            if (!e.getValue().equals(builtIn.get(e.getKey()))) saved.global.put(e.getKey(), e.getValue());
+        }
+        for (String k : builtIn.keySet()) if (!globalArgs.containsKey(k)) saved.removedBuiltIn.add(k);
+        try {
+            java.nio.file.Files.createDirectories(file.getParent());
+            java.nio.file.Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+            java.nio.file.Files.writeString(tmp, GSON.toJson(saved), java.nio.charset.StandardCharsets.UTF_8);
+            java.nio.file.Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) {
+            LOG.warn("Could not save the variables to {}", file, e);
+        }
     }
 
     public static ArgsService getInstance() {
@@ -65,6 +126,7 @@ public class ArgsService {
     public void setArg(String playerId, String name, String value) {
         playerArgs.computeIfAbsent(playerId, k -> new ConcurrentHashMap<>())
             .put(name.toLowerCase(Locale.ROOT), value);
+        save();
     }
 
     /**
@@ -106,8 +168,9 @@ public class ArgsService {
      */
     public boolean removeArg(String playerId, String name) {
         Map<String, String> playerArg = playerArgs.get(playerId);
-        if (playerArg != null) {
-            return playerArg.remove(name.toLowerCase(Locale.ROOT)) != null;
+        if (playerArg != null && playerArg.remove(name.toLowerCase(Locale.ROOT)) != null) {
+            save();
+            return true;
         }
         return false;
     }
@@ -150,13 +213,16 @@ public class ArgsService {
      */
     public void setGlobalArg(String name, String value) {
         globalArgs.put(name.toLowerCase(Locale.ROOT), value);
+        save();
     }
 
     /**
      * 전역 인자 삭제 (admin)
      */
     public boolean removeGlobalArg(String name) {
-        return globalArgs.remove(name.toLowerCase(Locale.ROOT)) != null;
+        boolean removed = globalArgs.remove(name.toLowerCase(Locale.ROOT)) != null;
+        if (removed) save();
+        return removed;
     }
 
     /**
@@ -164,35 +230,95 @@ public class ArgsService {
      */
     public int clearArgs(String playerId) {
         Map<String, String> playerArg = playerArgs.remove(playerId);
+        if (playerArg != null) save();
         return playerArg != null ? playerArg.size() : 0;
     }
 
+    /** A command with its variables replaced, and the names that were no variable (left as written). */
+    public record Resolved(String command, List<String> unknown) {}
+
     /**
      * 명령어 내 $변수 치환
-     * 예: "set $blocks" -> "set stone,dirt,grass_block"
+     * 예: "set $blocks" -> "set stone,dirt,grass_block"; "set 50%$stone,$dirt" too; "$$" -> "$"
      */
     public String resolveArgs(String playerId, String command) {
-        if (!command.contains("$")) {
-            return command;
-        }
+        return resolve(playerId, command).command();
+    }
 
-        StringBuilder result = new StringBuilder();
-        String[] parts = WHITESPACE_PATTERN.split(command);
-
-        for (int i = 0; i < parts.length; i++) {
-            if (i > 0) result.append(" ");
-
-            String part = parts[i];
-            if (part.startsWith("$")) {
-                String argName = part.substring(1);
-                String value = getArg(playerId, argName);
-                result.append(value != null ? value : part);
+    /** {@link #resolveArgs}, with the names that matched no variable. */
+    public Resolved resolve(String playerId, String command) {
+        if (command == null || command.indexOf('$') < 0) return new Resolved(command, List.of());
+        List<String> unknown = new ArrayList<>();
+        var m = VAR.matcher(command);
+        StringBuilder sb = new StringBuilder();
+        while (m.find()) {
+            String rep;
+            if (m.group().equals("$$")) {
+                rep = "$";
             } else {
-                result.append(part);
+                String value = getArg(playerId, m.group(1));
+                if (value == null) {
+                    unknown.add("$" + m.group(1));
+                    rep = m.group();
+                } else {
+                    rep = pick(value, m.group(2), m.group(3));
+                    if (rep == null) {
+                        unknown.add(m.group());   // [n] past the list's end
+                        rep = m.group();
+                    }
+                }
             }
+            m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(rep));
         }
+        m.appendTail(sb);
+        return new Resolved(sb.toString(), unknown);
+    }
 
-        return result.toString();
+    /**
+     * The value, or one item of it: {@code [n]} the n-th (from 1) of its comma list, its weight dropped; {@code ?} one
+     * at random by the weights ("50%grass_block,30%dirt"). null when n is past the end.
+     */
+    static String pick(String value, String selector, String index) {
+        if (selector == null) return value;
+        String[] items = value.split(",");
+        if (index != null) {
+            int n = Integer.parseInt(index);
+            return n >= 1 && n <= items.length ? unweighted(items[n - 1]) : null;
+        }
+        double total = 0;
+        double[] w = new double[items.length];
+        for (int i = 0; i < items.length; i++) {
+            w[i] = weight(items[i]);
+            total += w[i];
+        }
+        double r = RANDOM.nextDouble() * total;
+        for (int i = 0; i < items.length; i++) {
+            r -= w[i];
+            if (r < 0) return unweighted(items[i]);
+        }
+        return unweighted(items[items.length - 1]);
+    }
+
+    private static double weight(String item) {
+        int pct = item.indexOf('%');
+        if (pct > 0) {
+            try {
+                return Double.parseDouble(item.substring(0, pct).trim());
+            } catch (NumberFormatException ignored) {}
+        }
+        return 1;
+    }
+
+    private static String unweighted(String item) {
+        int pct = item.indexOf('%');
+        String s = item;
+        if (pct > 0) {
+            try {
+                Double.parseDouble(item.substring(0, pct).trim());
+                s = item.substring(pct + 1);
+            } catch (NumberFormatException ignored) {}
+        }
+        return s.trim();
     }
 
     /**

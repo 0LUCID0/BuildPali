@@ -8,7 +8,15 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class AliasMemoryStore {
 
+    /**
+     * Shown as the owner of published aliases in old saves and listings. A published alias is no longer copied under
+     * this owner (each preset was then in the store twice: counts, lists and the root command mount saw it twice); it
+     * stays its owner's, marked in {@link #published}.
+     */
     public static final String GLOBAL_OWNER = "__global__";
+
+    // aliasName -> the owner whose alias of that name everyone can run
+    private final Map<String, String> published = new ConcurrentHashMap<>();
 
     // ownerId -> (aliasName -> commandPhrase)
     private final Map<String, Map<String, String>> aliasesByOwner = new ConcurrentHashMap<>();
@@ -50,6 +58,8 @@ public class AliasMemoryStore {
         Map<String, String> ownerMap = aliasesByOwner.get(ownerId);
         if (ownerMap != null && ownerMap.remove(aliasName) != null) {
             if (ownerMap.isEmpty()) aliasesByOwner.remove(ownerId);
+            published.remove(aliasName, ownerId);
+            sharedWith.remove(ownerId + ":" + aliasName);
             return true;
         }
 
@@ -59,11 +69,13 @@ public class AliasMemoryStore {
     }
 
     public int clearAliases(String ownerId) {
+        published.values().removeIf(ownerId::equals);
         Map<String, String> m = aliasesByOwner.remove(ownerId);
         return m == null ? 0 : m.size();
     }
 
     public void clearAllAliases() {
+        published.clear();
         aliasesByOwner.clear();
         ownerNames.clear();
         sharedWith.clear();
@@ -106,11 +118,9 @@ public class AliasMemoryStore {
 
     public boolean publishAliasGlobally(String aliasName) {
         aliasName = normalizeAlias(aliasName);
-        String command = findAliasCommand(aliasName);
-        if (command == null) return false;
-
-        Map<String, String> globalMap = aliasesByOwner.computeIfAbsent(GLOBAL_OWNER, k -> new ConcurrentHashMap<>());
-        globalMap.put(aliasName, command);
+        String owner = findAliasOwnerInternal(aliasName);
+        if (owner == null) return false;
+        published.put(aliasName, owner);
         return true;
     }
 
@@ -120,33 +130,40 @@ public class AliasMemoryStore {
         if (ownerMap == null || !ownerMap.containsKey(aliasName)) {
             return false;
         }
-        String command = ownerMap.get(aliasName);
-        Map<String, String> globalMap = aliasesByOwner.computeIfAbsent(GLOBAL_OWNER, k -> new ConcurrentHashMap<>());
-        globalMap.put(aliasName, command);
+        published.put(aliasName, ownerId);
         return true;
     }
 
     public boolean unpublishAliasGlobally(String aliasName) {
-        aliasName = normalizeAlias(aliasName);
-        Map<String, String> globalMap = aliasesByOwner.get(GLOBAL_OWNER);
-        if (globalMap == null) return false;
-        return globalMap.remove(aliasName) != null;
+        return published.remove(normalizeAlias(aliasName)) != null;
     }
 
     public boolean isPublishedGlobally(String aliasName) {
+        return publishedOwner(aliasName) != null;
+    }
+
+    /** The owner whose alias of that name is published, or null (none, or its alias is gone). */
+    public String publishedOwner(String aliasName) {
         aliasName = normalizeAlias(aliasName);
-        Map<String, String> globalMap = aliasesByOwner.get(GLOBAL_OWNER);
-        return globalMap != null && globalMap.containsKey(aliasName);
+        String owner = published.get(aliasName);
+        if (owner == null) return null;
+        Map<String, String> m = aliasesByOwner.get(owner);
+        return m != null && m.containsKey(aliasName) ? owner : null;
     }
 
     public Map<String, String> getGlobalAliases() {
-        Map<String, String> globalMap = aliasesByOwner.get(GLOBAL_OWNER);
-        return globalMap != null ? new HashMap<>(globalMap) : Collections.emptyMap();
+        Map<String, String> out = new HashMap<>();
+        for (Map.Entry<String, String> e : published.entrySet()) {
+            Map<String, String> m = aliasesByOwner.get(e.getValue());
+            String cmd = m == null ? null : m.get(e.getKey());
+            if (cmd != null) out.put(e.getKey(), cmd);
+        }
+        return out;
     }
 
     public String getGlobalAlias(String aliasName) {
-        Map<String, String> global = aliasesByOwner.get(GLOBAL_OWNER);
-        return global != null ? global.get(normalizeAlias(aliasName)) : null;
+        String owner = publishedOwner(aliasName);
+        return owner == null ? null : aliasesByOwner.get(owner).get(normalizeAlias(aliasName));
     }
 
     public Set<String> getAllAliasNames() {
@@ -196,12 +213,9 @@ public class AliasMemoryStore {
                 }
             }
 
-            Map<String, String> globalMap = aliasesByOwner.get(GLOBAL_OWNER);
-            if (globalMap != null) {
-                for (Map.Entry<String, String> e : globalMap.entrySet()) {
-                    if (!result.containsKey(e.getKey())) {
-                        result.put(e.getKey(), new CommandAliasRegistry.AliasWithOwner(e.getKey(), e.getValue(), GLOBAL_OWNER));
-                    }
+            for (Map.Entry<String, String> e : getGlobalAliases().entrySet()) {
+                if (!result.containsKey(e.getKey())) {
+                    result.put(e.getKey(), new CommandAliasRegistry.AliasWithOwner(e.getKey(), e.getValue(), published.get(e.getKey())));
                 }
             }
         }
@@ -213,11 +227,8 @@ public class AliasMemoryStore {
         Map<String, String> result = new HashMap<>();
         Map<String, String> ownerMap = aliasesByOwner.get(ownerId);
         if (ownerMap != null) result.putAll(ownerMap);
-        Map<String, String> global = aliasesByOwner.get(GLOBAL_OWNER);
-        if (global != null) {
-            for (Map.Entry<String, String> e : global.entrySet()) {
-                result.putIfAbsent(e.getKey(), e.getValue());
-            }
+        for (Map.Entry<String, String> e : getGlobalAliases().entrySet()) {
+            result.putIfAbsent(e.getKey(), e.getValue());
         }
         return result;
     }
@@ -302,6 +313,8 @@ public class AliasMemoryStore {
         for (Map.Entry<String, Map<String, String>> e : aliasesByOwner.entrySet()) {
             Map<String, String> m = e.getValue();
             if (m.remove(aliasName) != null) {
+                published.remove(aliasName, e.getKey());
+                sharedWith.remove(e.getKey() + ":" + aliasName);
                 if (removeEmptyOwners && m.isEmpty()) aliasesByOwner.remove(e.getKey());
                 return true;
             }

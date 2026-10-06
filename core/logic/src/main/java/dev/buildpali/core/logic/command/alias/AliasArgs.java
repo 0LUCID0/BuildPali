@@ -1,0 +1,329 @@
+package dev.buildpali.core.logic.command.alias;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * An alias template filled with what the player typed - the one place both ways of running an alias go through
+ * ({@code /name ...} as a root command and {@code /bp name ...}). They differed: the root command added the words to a
+ * template without placeholders and {@code /bp} dropped them; a placeholder with nothing for it stayed in the command as
+ * {@code {radius}}, and the command it ran failed on that text.
+ *
+ * <p>Template placeholders:
+ * <ul>
+ *   <li>{@code {name}}, {@code {name:type}}, {@code {name:type=default}}, {@code {name=default}}: named, filled in order
+ *       of first appearance, or by name ({@code radius=20}); the same name twice gets the same value. Types: int, double,
+ *       bool, word, string, pattern, player ({@link CommandAliasRegistry.ParamType}).</li>
+ *   <li>{@code {0}}, {@code {1}}: the typed words by position (the named ones take the words after them).</li>
+ *   <li>{@code {@pos}}, {@code {@hand}}, ...: values from the player's situation ({@link Context#value}).</li>
+ * </ul>
+ * A template without placeholders gets the typed words after it. A default may hold a {@code $variable}: it is
+ * replaced later, with the rest of the command (alias first, then {@code $}).
+ *
+ * <p>Words are split at spaces; {@code "a b"} or {@code 'a b'} is one word ({@code \"} a quote inside).
+ */
+public final class AliasArgs {
+
+    private AliasArgs() {}
+
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([^{}]+)\\}");
+    private static final Pattern NAMED = Pattern.compile("^([A-Za-z_][A-Za-z0-9_]*)(?::([A-Za-z_][A-Za-z0-9_]*))?(?:=(.*))?$");
+    private static final Pattern POSITIONAL = Pattern.compile("^(\\d+)$");
+    private static final Pattern CONTEXT = Pattern.compile("^@([A-Za-z_][A-Za-z0-9_]*)$");
+    private static final Pattern BY_NAME = Pattern.compile("^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", Pattern.DOTALL);
+
+    /** One placeholder of a template. */
+    public static final class Param {
+        public final String name;
+        /** The type as written ("int", "pattern"; "string" when none). */
+        public final String rawType;
+        public final CommandAliasRegistry.ParamType type;
+        /** null: required. */
+        public final String defaultValue;
+        /** {@code {0}}: its index; -1 for a named one. */
+        public final int position;
+
+        Param(String name, String rawType, String defaultValue, int position) {
+            this.name = name;
+            this.rawType = rawType == null ? "string" : rawType.toLowerCase(Locale.ROOT);
+            this.type = AliasParameterParser.parseParamType(rawType);
+            this.defaultValue = defaultValue;
+            this.position = position;
+        }
+
+        public boolean required() {
+            return defaultValue == null;
+        }
+
+        /** As the usage line shows it: {@code <block:pattern>}, {@code [radius:int=10]}, {@code <1>}. */
+        public String label() {
+            if (position >= 0) return "<" + (position + 1) + ">";
+            String body = name + ("string".equals(rawType) ? "" : ":" + rawType);
+            return defaultValue == null ? "<" + body + ">" : "[" + body + "=" + defaultValue + "]";
+        }
+    }
+
+    /** What the alias cannot supply itself: the player's situation, and the checks only the game can make. */
+    public interface Context {
+        /**
+         * {@code {@name}}'s value (pos, pos1, pos2, facing, hand, player), or null when there is none here (no
+         * selection, an empty hand); {@link #UNKNOWN} for a name not known at all.
+         */
+        String value(String name);
+
+        /** null when {@code value} suits {@code param}'s type, else why not (shown to the player). */
+        String check(Param param, String value);
+    }
+
+    /** {@link Context#value} for a name that means nothing. */
+    public static final String UNKNOWN = "\u0000unknown";
+
+    /** The context-free checks: numbers and booleans; patterns and players pass (only the game knows them). */
+    public static final Context PLAIN = new Context() {
+        @Override public String value(String name) { return UNKNOWN; }
+        @Override public String check(Param param, String value) { return basicCheck(param, value); }
+    };
+
+    /** The outcome: the command, or an error (a lang key and its name/value pairs) with the usage line. */
+    public static final class Result {
+        public final String command;
+        public final String errorKey;
+        public final List<String> errorArgs;
+
+        private Result(String command, String errorKey, List<String> errorArgs) {
+            this.command = command;
+            this.errorKey = errorKey;
+            this.errorArgs = errorArgs;
+        }
+
+        public boolean ok() {
+            return command != null;
+        }
+
+        static Result ok(String command) {
+            return new Result(command, null, Collections.<String>emptyList());
+        }
+
+        static Result error(String key, String... nameValues) {
+            List<String> a = new ArrayList<String>();
+            Collections.addAll(a, nameValues);
+            return new Result(null, key, a);
+        }
+
+        /** The error's name/value pairs, for a message call. */
+        public Object[] errorArgArray() {
+            return errorArgs.toArray();
+        }
+    }
+
+    /** The template's placeholders a player fills (positional and named; each name once), in order. */
+    public static List<Param> params(String template) {
+        List<Param> out = new ArrayList<Param>();
+        if (template == null) return out;
+        Map<String, Boolean> seen = new LinkedHashMap<String, Boolean>();
+        Matcher m = PLACEHOLDER.matcher(template);
+        while (m.find()) {
+            String body = m.group(1).trim();
+            Matcher pos = POSITIONAL.matcher(body);
+            if (pos.matches()) {
+                String key = "#" + pos.group(1);
+                if (seen.put(key, Boolean.TRUE) == null) out.add(new Param(body, null, null, Integer.parseInt(pos.group(1))));
+                continue;
+            }
+            if (CONTEXT.matcher(body).matches()) continue;
+            Matcher named = NAMED.matcher(body);
+            if (!named.matches()) continue;   // not a placeholder (a JSON brace, a block state): left as text
+            String key = named.group(1).toLowerCase(Locale.ROOT);
+            if (seen.put(key, Boolean.TRUE) == null) out.add(new Param(named.group(1), named.group(2), named.group(3), -1));
+        }
+        // positional ones first, by index, then the named in order (how the typed words are given out)
+        List<Param> sorted = new ArrayList<Param>();
+        for (Param p : out) if (p.position >= 0) sorted.add(p);
+        Collections.sort(sorted, (a, b) -> Integer.compare(a.position, b.position));
+        for (Param p : out) if (p.position < 0) sorted.add(p);
+        return sorted;
+    }
+
+    /** {@code /name <block:pattern> [radius:int=10]} - shown by /bp alias info and with every argument error. */
+    public static String usage(String invocation, String template) {
+        StringBuilder sb = new StringBuilder(invocation);
+        List<Param> ps = params(template);
+        if (ps.isEmpty() && !hasPlaceholders(template)) return sb.append(" [words...]").toString();
+        for (Param p : ps) sb.append(' ').append(p.label());
+        return sb.toString();
+    }
+
+    /** Whether the template has any placeholder (a context one counts: the typed words are not added then either). */
+    public static boolean hasPlaceholders(String template) {
+        if (template == null) return false;
+        Matcher m = PLACEHOLDER.matcher(template);
+        while (m.find()) {
+            String body = m.group(1).trim();
+            if (POSITIONAL.matcher(body).matches() || CONTEXT.matcher(body).matches() || NAMED.matcher(body).matches()) return true;
+        }
+        return false;
+    }
+
+    /** The typed words: split at spaces, a quoted part one word (its quotes gone). */
+    public static List<String> split(String raw) {
+        List<String> out = new ArrayList<String>();
+        if (raw == null) return out;
+        StringBuilder cur = new StringBuilder();
+        boolean inWord = false;
+        char quote = 0;
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (quote != 0) {
+                if (c == '\\' && i + 1 < raw.length() && (raw.charAt(i + 1) == quote || raw.charAt(i + 1) == '\\')) {
+                    cur.append(raw.charAt(++i));
+                } else if (c == quote) {
+                    quote = 0;
+                } else {
+                    cur.append(c);
+                }
+            } else if (c == '"' || c == '\'') {
+                quote = c;
+                inWord = true;
+            } else if (Character.isWhitespace(c)) {
+                if (inWord) {
+                    out.add(cur.toString());
+                    cur.setLength(0);
+                    inWord = false;
+                }
+            } else {
+                cur.append(c);
+                inWord = true;
+            }
+        }
+        if (inWord) out.add(cur.toString());
+        return out;
+    }
+
+    /** {@link #apply(String, String, List, Context)} with the words split from {@code raw}. */
+    public static Result apply(String invocation, String template, String raw, Context ctx) {
+        return apply(invocation, template, split(raw), ctx);
+    }
+
+    /**
+     * The template filled. Errors: a required argument missing, more words than places, an unknown {@code name=}, a
+     * value of the wrong type, a {@code {@name}} with no value here.
+     *
+     * @param invocation how the alias was called ("/myshape", "/bp myshape"), for the usage line
+     */
+    public static Result apply(String invocation, String template, List<String> words, Context ctx) {
+        if (template == null) return Result.error("alias.not_found", "alias", invocation);
+        if (ctx == null) ctx = PLAIN;
+        String usage = usage(invocation, template);
+        if (!hasPlaceholders(template)) {
+            if (words.isEmpty()) return Result.ok(template);
+            StringBuilder sb = new StringBuilder(template);
+            for (String w : words) sb.append(' ').append(requote(w));
+            return Result.ok(sb.toString());
+        }
+
+        List<Param> params = params(template);
+        Map<String, Param> byName = new LinkedHashMap<String, Param>();
+        for (Param p : params) if (p.position < 0) byName.put(p.name.toLowerCase(Locale.ROOT), p);
+
+        // name=value first (only for a name the template has: "stone[facing=north]" is a value)
+        Map<Param, String> given = new LinkedHashMap<Param, String>();
+        List<String> loose = new ArrayList<String>();
+        for (String w : words) {
+            Matcher bn = BY_NAME.matcher(w);
+            if (bn.matches() && byName.containsKey(bn.group(1).toLowerCase(Locale.ROOT))) {
+                Param p = byName.get(bn.group(1).toLowerCase(Locale.ROOT));
+                if (given.containsKey(p)) return Result.error("alias.arg_twice", "name", p.name, "usage", usage);
+                given.put(p, bn.group(2));
+            } else {
+                loose.add(w);
+            }
+        }
+        // the rest in order: the positional, then the named not given by name
+        int next = 0;
+        for (Param p : params) {
+            if (given.containsKey(p)) continue;
+            if (next < loose.size()) given.put(p, loose.get(next++));
+        }
+        if (next < loose.size()) {
+            List<String> extra = loose.subList(next, loose.size());
+            return Result.error("alias.arg_extra", "extra", join(extra), "usage", usage);
+        }
+        for (Param p : params) {
+            String v = given.get(p);
+            if (v == null) {
+                if (p.required()) return Result.error("alias.arg_missing", "name", p.label(), "usage", usage);
+                given.put(p, p.defaultValue);
+                continue;
+            }
+            String why = ctx.check(p, v);
+            if (why != null) return Result.error("alias.arg_type", "name", p.name, "type", p.rawType, "value", v, "why", why, "usage", usage);
+        }
+
+        StringBuffer sb = new StringBuffer();
+        Matcher m = PLACEHOLDER.matcher(template);
+        while (m.find()) {
+            String body = m.group(1).trim();
+            String value = null;
+            Matcher pos = POSITIONAL.matcher(body);
+            Matcher cx = CONTEXT.matcher(body);
+            Matcher named = NAMED.matcher(body);
+            if (pos.matches()) {
+                for (Param p : params) if (p.position == Integer.parseInt(pos.group(1))) value = given.get(p);
+            } else if (cx.matches()) {
+                value = ctx.value(cx.group(1).toLowerCase(Locale.ROOT));
+                if (UNKNOWN.equals(value)) return Result.error("alias.context_unknown", "name", "@" + cx.group(1), "usage", usage);
+                if (value == null) return Result.error("alias.context_missing", "name", "@" + cx.group(1));
+            } else if (named.matches()) {
+                value = given.get(byName.get(named.group(1).toLowerCase(Locale.ROOT)));
+            } else {
+                value = m.group(0);   // not a placeholder
+            }
+            m.appendReplacement(sb, Matcher.quoteReplacement(value));
+        }
+        m.appendTail(sb);
+        return Result.ok(sb.toString());
+    }
+
+    /** int / double / bool / word as written; anything else passes. */
+    public static String basicCheck(Param p, String v) {
+        if (v.indexOf('$') >= 0) return null;   // a variable: its value is checked by the command it ends up in
+        switch (p.type) {
+            case INT:
+                try { Integer.parseInt(v.trim()); return null; } catch (NumberFormatException e) { return "not a whole number"; }
+            case DOUBLE:
+                try { Double.parseDouble(v.trim()); return null; } catch (NumberFormatException e) { return "not a number"; }
+            case BOOLEAN: {
+                String b = v.trim().toLowerCase(Locale.ROOT);
+                return b.equals("true") || b.equals("false") ? null : "not true or false";
+            }
+            case WORD:
+                for (int i = 0; i < v.length(); i++) if (Character.isWhitespace(v.charAt(i))) return "not one word";
+                return null;
+            default:
+                return null;
+        }
+    }
+
+    /** A word as typed again: quoted when it holds a space (it was one word). */
+    static String requote(String w) {
+        for (int i = 0; i < w.length(); i++) {
+            if (Character.isWhitespace(w.charAt(i))) return '"' + w.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
+        }
+        return w;
+    }
+
+    private static String join(List<String> ws) {
+        StringBuilder sb = new StringBuilder();
+        for (String w : ws) {
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(w);
+        }
+        return sb.toString();
+    }
+}

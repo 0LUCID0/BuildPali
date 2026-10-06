@@ -65,6 +65,8 @@ public final class CommandRegistryState {
     public static void initAliasStorage(Path serverConfigDir) {
         aliasStoragePath = serverConfigDir.resolve("buildpali_aliases.json");
         loadAliases();
+        // the $variables beside the aliases (they were in memory only: gone after a restart)
+        dev.buildpali.core.platform.fabric.v1_21_1.service.ArgsService.getInstance().load(serverConfigDir.resolve("buildpali_args.json"));
         initPresetStorage(serverConfigDir);
         initMacroStorage(serverConfigDir);
     }

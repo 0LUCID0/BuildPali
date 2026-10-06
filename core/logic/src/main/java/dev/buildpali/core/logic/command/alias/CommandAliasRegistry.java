@@ -56,10 +56,6 @@ public class CommandAliasRegistry {
             return defaultValue != null;
         }
 
-        public boolean isCustomArg() {
-            if (rawTypeName == null) return false;
-            return !AliasParameterParser.BUILT_IN_TYPES.contains(rawTypeName.toLowerCase(Locale.ROOT));
-        }
 
         @Override
         public String toString() {
@@ -234,71 +230,84 @@ public class CommandAliasRegistry {
         return storage.findAliasOwner(aliasName) != null;
     }
 
-    public String resolveAliasForOwner(String ownerId, String aliasName, String... args) {
-        String normalized = storage.normalizeAlias(aliasName);
-        String commandPhrase = null;
+    /** An alias found for a caller: its template and whose it is. */
+    public static final class Found {
+        public final String aliasName;
+        public final String template;
+        public final String ownerId;
 
-        Map<String, String> ownerMap = storage.getAliasesByOwner().get(ownerId);
-        if (ownerMap != null) {
-            commandPhrase = ownerMap.get(normalized);
+        Found(String aliasName, String template, String ownerId) {
+            this.aliasName = aliasName;
+            this.template = template;
+            this.ownerId = ownerId;
         }
+    }
 
-        if (commandPhrase == null) {
+    /**
+     * Which alias a name means for a caller - the one lookup order every way of running, completing or showing an alias
+     * uses (they had their own: a player's went own, shared, published; an admin's own, published, anyone's):
+     * <ol>
+     *   <li>the caller's own alias of that name</li>
+     *   <li>one another player shared with the caller</li>
+     *   <li>the published (global) one - presets are published</li>
+     *   <li>an admin only: any other player's</li>
+     * </ol>
+     * A null caller (the console) gets only the published one, or as an admin anyone's.
+     */
+    public Found lookup(String callerId, boolean isAdmin, String aliasName) {
+        if (aliasName == null) return null;
+        String normalized = storage.normalizeAlias(aliasName);
+
+        if (callerId != null) {
+            Map<String, String> own = storage.getAliasesByOwner().get(callerId);
+            if (own != null && own.containsKey(normalized)) return new Found(normalized, own.get(normalized), callerId);
+
             for (Map.Entry<String, Map<String, String>> entry : storage.getAliasesByOwner().entrySet()) {
-                String otherOwnerId = entry.getKey();
-                if (otherOwnerId.equals(ownerId) || otherOwnerId.equals(AliasMemoryStore.GLOBAL_OWNER)) continue;
-
-                Map<String, String> otherMap = entry.getValue();
-                if (otherMap.containsKey(normalized) && storage.canAccessSharedAlias(otherOwnerId, normalized, ownerId)) {
-                    commandPhrase = otherMap.get(normalized);
-                    break;
+                String other = entry.getKey();
+                if (other.equals(callerId)) continue;
+                if (entry.getValue().containsKey(normalized) && storage.canAccessSharedAlias(other, normalized, callerId)) {
+                    return new Found(normalized, entry.getValue().get(normalized), other);
                 }
             }
         }
 
-        if (commandPhrase == null) {
-            commandPhrase = storage.getGlobalAlias(normalized);
+        String publishedOwner = storage.publishedOwner(normalized);
+        if (publishedOwner != null) {
+            return new Found(normalized, storage.getAliasesByOwner().get(publishedOwner).get(normalized), publishedOwner);
         }
 
-        if (commandPhrase == null) return null;
-        return AliasParameterParser.substituteParameters(commandPhrase, args);
+        if (isAdmin) {
+            for (Map.Entry<String, Map<String, String>> entry : storage.getAliasesByOwner().entrySet()) {
+                if (entry.getValue().containsKey(normalized)) return new Found(normalized, entry.getValue().get(normalized), entry.getKey());
+            }
+        }
+        return null;
+    }
+
+    /** The owner whose alias of that name is published, or null. */
+    public String publishedOwner(String aliasName) {
+        return storage.publishedOwner(aliasName);
+    }
+
+    public String resolveAliasForOwner(String ownerId, String aliasName, String... args) {
+        return fill(lookup(ownerId, false, aliasName), args);
     }
 
     public String resolveAliasForAdmin(String aliasName, boolean isAdmin, String callerId, String... args) {
-        if (!isAdmin) {
-            return resolveAliasForOwner(callerId, aliasName, args);
-        }
-
-        String normalized = storage.normalizeAlias(aliasName);
-        String commandPhrase = null;
-
-        if (callerId != null) {
-            Map<String, String> ownerMap = storage.getAliasesByOwner().get(callerId);
-            if (ownerMap != null) {
-                commandPhrase = ownerMap.get(normalized);
-            }
-        }
-
-        if (commandPhrase == null) {
-            commandPhrase = storage.getGlobalAlias(normalized);
-        }
-
-        if (commandPhrase == null) {
-            commandPhrase = storage.findAliasCommandExcluding(normalized, callerId, AliasMemoryStore.GLOBAL_OWNER);
-        }
-
-        if (commandPhrase == null) return null;
-        return AliasParameterParser.substituteParameters(commandPhrase, args);
+        return fill(lookup(callerId, isAdmin, aliasName), args);
     }
 
+    /** Any alias of that name (published first): for callers with no player. */
     public String resolveAlias(String aliasName, String... args) {
-        if (aliasName == null) return null;
-        String key = storage.normalizeAlias(aliasName);
-        String cmd = storage.findAliasCommand(key);
-        if (cmd != null) {
-            return AliasParameterParser.substituteParameters(cmd, args);
-        }
-        return null;
+        return fill(lookup(null, true, aliasName), args);
+    }
+
+    /** The template filled with plain checks (no game context); null when it is not found or the words do not fit. */
+    private static String fill(Found f, String... args) {
+        if (f == null) return null;
+        AliasArgs.Result r = AliasArgs.apply("/" + f.aliasName, f.template,
+            args == null ? java.util.Collections.<String>emptyList() : java.util.Arrays.asList(args), AliasArgs.PLAIN);
+        return r.command;
     }
 
     public String resolveAliasWithOwnerName(String aliasSpec, Function<String, String> playerNameResolver, String... args) {

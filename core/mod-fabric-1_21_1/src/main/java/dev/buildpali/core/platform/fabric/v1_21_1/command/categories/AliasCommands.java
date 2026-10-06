@@ -194,40 +194,26 @@ public final class AliasCommands {
     private static SuggestionProvider<ServerCommandSource> suggestDynamicAliasArgs(CommandAliasRegistry registry) {
         return (ctx, builder) -> {
             try {
-                String aliasName = StringArgumentType.getString(ctx, "alias_name");
-                if (registry == null) return builder.buildFuture();
-
-                String playerId = ctx.getSource().getPlayerOrThrow().getUuidAsString();
-                String target = registry.getAliasesForOwner(playerId).get(aliasName.toLowerCase(java.util.Locale.ROOT));
-                if (target == null) {
-                    target = registry.getGlobalAliases().get(aliasName.toLowerCase(java.util.Locale.ROOT));
-                }
-                if (target == null) return builder.buildFuture();
-
+                var found = lookup(ctx.getSource(), registry, StringArgumentType.getString(ctx, "alias_name"));
+                if (found == null) return builder.buildFuture();
                 var server = ctx.getSource().getServer();
-                if (server != null) {
-                    var dispatcher = server.getCommandManager().getDispatcher();
-                    String input = builder.getInput();
-                    int bpIdx = input.indexOf("bp " + aliasName + " ");
-                    if (bpIdx >= 0) {
-                        String userTypedArgs = input.substring(bpIdx + ("bp " + aliasName + " ").length());
-                        String[] argTokens = WHITESPACE_PATTERN.split(userTypedArgs, -1);
-                        String partial = AliasParameterParser.substituteParameters(target, argTokens);
-                        if (partial != null) {
-                            String normalized = partial.startsWith("/") ? partial.substring(1) : (partial.startsWith("bp ") ? partial : "bp " + partial);
-                            var parseResults = dispatcher.parse(normalized, ctx.getSource());
-                            return dispatcher.getCompletionSuggestions(parseResults).thenApply(sug -> {
-                                for (var s : sug.getList()) {
-                                    builder.suggest(s.getText());
-                                }
-                                return builder.build();
-                            });
-                        }
-                    }
-                }
-            } catch (Throwable ignored) {}
-            return builder.buildFuture();
+                return dev.buildpali.core.platform.fabric.v1_21_1.command.AliasSuggestions.suggest(ctx.getSource(), found.template,
+                    builder.getRemaining(), builder, server == null ? null : server.getCommandManager().getDispatcher());
+            } catch (Throwable failure) {
+                LOGGER.debug("Alias argument suggestions failed", failure);
+                return builder.buildFuture();
+            }
         };
+    }
+
+    /** The alias a name means for this caller (CommandAliasRegistry#lookup: own, shared, published, an admin's anyone's). */
+    public static dev.buildpali.core.logic.command.alias.CommandAliasRegistry.Found lookup(ServerCommandSource source,
+            CommandAliasRegistry registry, String aliasName) {
+        if (registry == null) return null;
+        var player = source.getPlayer();
+        String playerId = player == null ? null : player.getUuidAsString();
+        boolean isAdmin = player == null || BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.admin", 2);
+        return registry.lookup(playerId, isAdmin, aliasName);
     }
 
     private static SuggestionProvider<ServerCommandSource> suggestOnlinePlayers() {
@@ -268,22 +254,18 @@ public final class AliasCommands {
             var registry = BuildPaliCoreFabricMod.getAliasRegistry();
             if (registry == null) return 0;
 
-            String[] argArray = args == null || args.isBlank() ? new String[0] : WHITESPACE_PATTERN.split(args);
-            String resolved = null;
-            try {
-                String playerId = ctx.getSource().getPlayerOrThrow().getUuidAsString();
-                boolean isAdmin = BuildPaliCoreFabricMod.hasPermission(ctx.getSource(), "buildpali.alias.admin", 2);
-                resolved = registry.resolveAliasForAdmin(aliasName, isAdmin, playerId, argArray);
-            } catch (Exception ignored) {}
-
-            if (resolved == null) {
-                resolved = registry.resolveAlias(aliasName, argArray);
-            }
-
-            if (resolved == null) {
+            var found = lookup(ctx.getSource(), registry, aliasName);
+            if (found == null) {
                 ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", aliasName));
                 return 0;
             }
+            var filled = dev.buildpali.core.logic.command.alias.AliasArgs.apply("/bp " + found.aliasName, found.template,
+                args == null ? "" : args, new dev.buildpali.core.platform.fabric.v1_21_1.command.AliasContext(ctx.getSource()));
+            if (!filled.ok()) {
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg(filled.errorKey, filled.errorArgArray()));
+                return 0;
+            }
+            String resolved = filled.command;
 
             String trimmed = resolved.trim();
             String full;

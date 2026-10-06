@@ -243,15 +243,15 @@ public final class DynamicRootCommandManager {
         }
 
         try {
-            String fullCommand = entry.targetCommand();
-            if (fullCommand.contains("{")) {
-                String[] args = (extraArgs != null && !extraArgs.trim().isEmpty())
-                    ? WHITESPACE_PATTERN.split(extraArgs.trim())
-                    : new String[0];
-                fullCommand = AliasParameterParser.substituteParameters(fullCommand, args);
-            } else if (extraArgs != null && !extraArgs.trim().isEmpty()) {
-                fullCommand = fullCommand + " " + extraArgs.trim();
+            // the same filling as /bp <alias> (AliasArgs): it added the words to a template without placeholders, and
+            // /bp dropped them
+            var filled = dev.buildpali.core.logic.command.alias.AliasArgs.apply("/" + entry.name(), entry.targetCommand(),
+                extraArgs == null ? "" : extraArgs, new AliasContext(source));
+            if (!filled.ok()) {
+                source.sendError(BuildPaliCoreFabricMod.msg(filled.errorKey, filled.errorArgArray()));
+                return 0;
             }
+            String fullCommand = filled.command;
 
             // Normalise command prefix
             String exec = fullCommand.startsWith("/") ? fullCommand.substring(1) : fullCommand;
@@ -278,23 +278,6 @@ public final class DynamicRootCommandManager {
             RootCommandEntry entry,
             SuggestionsBuilder builder) {
 
-        String remaining = builder.getRemaining();
-        String target = entry.targetCommand();
-        String fullInput = (target.startsWith("/") ? target.substring(1) : target) + " " + remaining;
-        if (!fullInput.startsWith("bp ")) {
-            fullInput = "bp " + fullInput;
-        }
-
-        try {
-            var parseResults = dispatcher.parse(fullInput, ctx.getSource());
-            return dispatcher.getCompletionSuggestions(parseResults).thenApply(sug -> {
-                for (var s : sug.getList()) {
-                    builder.suggest(s.getText());
-                }
-                return builder.build();
-            });
-        } catch (Exception ignored) {
-            return builder.buildFuture();
-        }
+        return AliasSuggestions.suggest(ctx.getSource(), entry.targetCommand(), builder.getRemaining(), builder, dispatcher);
     }
 }

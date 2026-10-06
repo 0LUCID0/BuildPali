@@ -19,23 +19,19 @@ import java.util.Map;
 public final class RootAliasCommands {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
 
-    /** The owner a published alias is listed under besides its own (each preset is there twice). */
-    static final String GLOBAL_OWNER = dev.buildpali.core.logic.command.alias.AliasMemoryStore.GLOBAL_OWNER;
-
     private RootAliasCommands() {}
 
     /**
      * Mounts every alias name once into {@code dispatcher} (a new one on each data pack load), then the roots mounted
-     * while playing (macros, /alias mount). The registry lists a published alias under its owner and under the global
-     * owner: by entry, each name was tried twice - a name another mod has counted twice, and the order (a hash map's)
-     * decided which owner's command a name got.
+     * while playing (macros, /alias mount). Two players may have an alias of the same name: the published one is the
+     * root command.
      */
     public static void register(CommandDispatcher<ServerCommandSource> dispatcher) {
         if (dispatcher == null) return;
 
         var registry = BuildPaliCoreFabricMod.getAliasRegistry();
         if (registry != null) {
-            Map<String, CommandAliasRegistry.AliasWithOwner> byName = byName(registry.getAllAliasesWithOwners().values());
+            Map<String, CommandAliasRegistry.AliasWithOwner> byName = byName(registry.getAllAliasesWithOwners().values(), registry);
             int mounted = 0, taken = 0, reserved = 0;
             for (var entry : byName.values()) {
                 if (DynamicRootCommandManager.isMountedIn(dispatcher, entry.aliasName)) continue;
@@ -59,16 +55,17 @@ public final class RootAliasCommands {
     public static volatile int[] lastMount = new int[0];
 
     /**
-     * One entry per alias name (lower case, no leading slash): the global listing first (what /bp alias runs), else
-     * its owner's.
+     * One entry per alias name (lower case, no leading slash): the published one first (what everyone runs), else the
+     * first found.
      */
-    static Map<String, CommandAliasRegistry.AliasWithOwner> byName(Iterable<CommandAliasRegistry.AliasWithOwner> all) {
+    static Map<String, CommandAliasRegistry.AliasWithOwner> byName(Iterable<CommandAliasRegistry.AliasWithOwner> all,
+                                                                   CommandAliasRegistry registry) {
         Map<String, CommandAliasRegistry.AliasWithOwner> out = new LinkedHashMap<>();
         for (var e : all) {
             if (e.aliasName == null) continue;
             String key = (e.aliasName.startsWith("/") ? e.aliasName.substring(1) : e.aliasName).toLowerCase(Locale.ROOT).trim();
             var had = out.get(key);
-            if (had == null || (GLOBAL_OWNER.equals(e.ownerId) && !GLOBAL_OWNER.equals(had.ownerId))) out.put(key, e);
+            if (had == null || e.ownerId.equals(registry.publishedOwner(e.aliasName))) out.put(key, e);
         }
         return out;
     }

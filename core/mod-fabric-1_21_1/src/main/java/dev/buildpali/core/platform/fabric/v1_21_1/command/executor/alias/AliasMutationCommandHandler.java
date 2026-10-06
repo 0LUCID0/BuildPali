@@ -36,6 +36,13 @@ public final class AliasMutationCommandHandler {
                 source.sendError(BuildPaliCoreFabricMod.msg("alias.reserved_name", "name", name));
                 return 0;
             }
+            // a type that is none ({b:myBlocks}) was taken as text and never checked: refused here, with the types
+            for (var p : dev.buildpali.core.logic.command.alias.AliasArgs.params(command)) {
+                if (p.position < 0 && !dev.buildpali.core.logic.command.alias.AliasParameterParser.BUILT_IN_TYPES.contains(p.rawType)) {
+                    source.sendError(BuildPaliCoreFabricMod.msg("alias.bad_type", "name", p.name, "type", p.rawType));
+                    return 0;
+                }
+            }
             String playerId = player.getUuidAsString();
             String playerName = player.getName().getString();
             var registry = BuildPaliCoreFabricMod.getAliasRegistry();
@@ -43,7 +50,9 @@ public final class AliasMutationCommandHandler {
             if (registered) {
                 BuildPaliCoreFabricMod.saveAliases();
                 DynamicRootCommandManager.mountAlias(source.getServer(), name, command, playerId);
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.registered", "alias", name, "command", command), false);
+                // the message shows "/bp {command}": not "/bp bp ..." for a template written with its bp
+                String shown = command.startsWith("bp ") ? command.substring(3) : command.startsWith("/") ? command.substring(1) : command;
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.registered", "alias", name, "command", shown), false);
             } else {
                 source.sendError(BuildPaliCoreFabricMod.msg("alias.register.failed"));
             }
@@ -166,15 +175,18 @@ public final class AliasMutationCommandHandler {
         }
 
         try {
-            ServerPlayerEntity player = source.getPlayerOrThrow();
-            String playerId = player.getUuidAsString();
-            boolean isAdmin = BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.admin", 2);
-            String resolved = registry.resolveAliasForAdmin(aliasName, isAdmin, playerId, args);
-            if (resolved == null) resolved = registry.resolveAlias(aliasName, args);
-            if (resolved == null) {
+            var found = dev.buildpali.core.platform.fabric.v1_21_1.command.categories.AliasCommands.lookup(source, registry, aliasName);
+            if (found == null) {
                 source.sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", aliasName));
                 return 0;
             }
+            var filled = dev.buildpali.core.logic.command.alias.AliasArgs.apply("/bp sys alias run " + found.aliasName, found.template,
+                argsString == null ? "" : argsString, new dev.buildpali.core.platform.fabric.v1_21_1.command.AliasContext(source));
+            if (!filled.ok()) {
+                source.sendError(BuildPaliCoreFabricMod.msg(filled.errorKey, filled.errorArgArray()));
+                return 0;
+            }
+            String resolved = filled.command;
 
             final String finalCommand = resolved;
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.executing", "alias", aliasName, "command", "/bp " + finalCommand), false);
