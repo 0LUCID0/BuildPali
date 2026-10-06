@@ -25,6 +25,14 @@
   - `setblocklight`/`setskylight`/`removelighting`: Moonrise는 바닐라의 빛 데이터 쓰기를 무시합니다. 이제 Moonrise의 빛 저장소에 직접 씁니다(`StarlightLightWriter`). 세 빛 엔진 모두에서 통과합니다.
   - 넓은 편집 케이스 116/117 통과.
 
+### AI 명령
+- `/bp ai module`, `/bp ai pipeline`, `/bp ai prompts`가 실제로 동작합니다. 처리 코드는 있었지만 명령 트리에 연결된 적이 없어 "알 수 없는 명령"이 났습니다.
+- `run-until`이 괄호 하나 차이로 `run` 아래(`/bp ai module run run-until ...`)에 붙어 있던 것을 `module`/`pipeline` 바로 아래로 옮겼습니다.
+- `run-until <id> <횟수> <목표>`의 횟수가 읽힙니다. 이전에는 나머지 전부를 받는 목표 인자가 먼저 등록돼 "3 집 짓기"를 통째로 목표로 읽었습니다.
+- 도움말에 module, pipeline, prompts 하위 분류를 추가했습니다.
+- AI·3dio·지형 모듈만 쓰는 언어 키 50개(`help.cmd.ai.*`, `help.cmd.schem.*` 일부, `help.cmd.terrain.*`)를 core 언어 파일에서 각 모듈의 언어 파일로 옮겼습니다.
+- AI 모드의 단위 테스트가 이제 실행됩니다(`useJUnitPlatform`). `ModuleCommandsTreeTest` 4개.
+
 ### 문서
 - 새 문서: [런타임 구조](guides/ARCHITECTURE_RUNTIME.md), [모드 호환성](guides/MOD_COMPATIBILITY.md), [개발자 함정 모음](guides/DEVELOPER_PITFALLS.md), [편집이 동작하는 방식](guides/user-guides/HOW_EDITS_WORK.md).
 - 명령 문서를 서버의 실제 명령 트리(`docs.command_tree_dump`)와 대조해 고쳤습니다. 도형은 `/bp shape`, 없는 명령(`sel all`, `sel poly`, `brush material` 등)은 지웠습니다.

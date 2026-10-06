@@ -761,19 +761,24 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 ```
 
 #### 3. 모듈 & 파이프라인 (Build Modules)
-> 2026-10-06 기준 이 명령들은 처리 코드(`ModuleCommands`, `PipelineSubCommandHandler`)만 있고 명령 트리에 연결되어 있지 않습니다(`ModuleCommands.attach`를 부르는 곳이 없음). 지금은 입력해도 "알 수 없는 명령"이 나옵니다.
-
 ```bash
 # 모듈 단위 실행
 /bp ai module list                     # 등록된 빌드 모듈(기초, 벽, 지붕 등) 목록
 /bp ai module info <id>                # 모듈 상세 설명 및 요구사항 확인
 /bp ai module run <id> <goal>          # 특정 모듈 단독 실행
-/bp ai module run-until <id> [max] <goal> # 조건 충족 시까지 모듈 재귀 실행
+/bp ai module run-until <id> [max] <goal> # 결과가 충분할 때까지 다시 실행 (max 1~20, 기본 5)
 
 # 파이프라인 프리셋 실행
 /bp ai pipeline list                   # 파이프라인 프리셋 목록
 /bp ai pipeline run <preset> <goal>    # 프리셋 일괄 실행
-/bp ai pipeline run-until <preset> [max] <goal> # 완성도 만족 시까지 실행
+/bp ai pipeline run-until <preset> [max] <goal> # 결과가 충분할 때까지 다시 실행 (max 1~20, 기본 5)
+/bp ai pipeline define <name> <csv>    # 모듈 id로 프리셋 만들기 (예: terrain,building,decoration)
+
+# 모듈이 쓰는 프롬프트
+/bp ai prompts list                    # 덮어쓰기 폴더의 프롬프트 파일 목록
+/bp ai prompts reload                  # 프롬프트 파일 다시 읽기
+/bp ai prompts show <id>               # 모듈이 지금 쓰는 프롬프트
+/bp ai prompts reset <id>              # 메모리 안 덮어쓰기 지우기
 ```
 
 #### 4. AI 전용 히스토리

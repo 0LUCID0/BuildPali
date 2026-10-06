@@ -97,6 +97,11 @@ dependencies {
     testImplementation("com.mojang:brigadier:${rootProject.property("brigadier_version")}")
 }
 
+// JUnit 5: without this the tests here are never found ("No tests found"), so they never run
+tasks.test {
+    useJUnitPlatform()
+}
+
 tasks.processResources {
     val props = mapOf(
         "version" to project.version,

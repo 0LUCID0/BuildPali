@@ -247,6 +247,9 @@ public final class AiCommands {
                 .then(CommandManager.literal("reset")
                         .executes(AiStrategyHandler::executeStrategyReset)));
 
+        // module, pipeline and prompts: their handlers existed but were never attached ("unknown command")
+        ModuleCommands.attach(ai);
+
         CommandNode<ServerCommandSource> bpNode = dispatcher.getRoot().getChild("bp");
         if (bpNode != null) {
             bpNode.addChild(ai.build());

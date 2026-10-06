@@ -21,6 +21,13 @@
   "schem.verify.packet_failed": "§6[BuildPali]§r §c검증 패킷을 보내지 못했습니다.",
   "schem.verify.started": "§6[BuildPali]§r §a검증 시작: §e%s§r §b%s§r블록 | 기준점: §e(%s, %s, %s)",
   "schem.verify.stopped": "§6[BuildPali]§r §a스키매틱 검증을 멈췄습니다.",
-  "schem.verify.status": "§6[BuildPali]§r §e검증 중: 선택 상자 주변에 색으로 표시됩니다.\n  §c빨강§r = 잘못된 블록 │ §6주황§r = 빠진 블록"
+  "schem.verify.status": "§6[BuildPali]§r §e검증 중: 선택 상자 주변에 색으로 표시됩니다.\n  §c빨강§r = 잘못된 블록 │ §6주황§r = 빠진 블록",
+  "help.cmd.schem.save": "스키매틱 저장",
+  "help.cmd.schem.list": "스키매틱 목록",
+  "help.cmd.schem.load": "스키매틱 불러오기",
+  "help.cmd.schem.delete": "스키매틱 삭제",
+  "help.category.schem.desc": "스키매틱",
+  "help.cmd.schem.verify.start": "스키매틱 배치 검증 시작",
+  "help.cmd.schem.verify.stop": "스키매틱 배치 검증 중지",
+  "help.cmd.schem.verify.status": "스키매틱 배치 검증 상태 표시"
 }
-

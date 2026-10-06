@@ -51,24 +51,43 @@ public final class ModuleCommands {
                                 .then(CommandManager.argument("goal", StringArgumentType.greedyString())
                                         .executes(ctx -> executeModuleRun(ctx,
                                                 StringArgumentType.getString(ctx, "id"),
-                                                StringArgumentType.getString(ctx, "goal")))))
+                                                StringArgumentType.getString(ctx, "goal"))))))
                 .then(CommandManager.literal("run-until")
                         .then(CommandManager.argument("id", StringArgumentType.word())
                                 .suggests((c, b) -> { for (String id : ModuleRegistry.ids()) b.suggest(id); return b.buildFuture(); })
-                                .then(CommandManager.argument("goal", StringArgumentType.greedyString())
-                                        .executes(ctx -> executeModuleRunUntil(ctx,
-                                                StringArgumentType.getString(ctx, "id"),
-                                                StringArgumentType.getString(ctx, "goal"),
-                                                DEFAULT_RECURSIVE_CYCLES)))
+                                // maxCycles before goal: Brigadier keeps the first branch that reads the whole line, so a greedy
+                                // goal registered first took "3 build ..." whole and maxCycles was never used
                                 .then(CommandManager.argument("maxCycles", IntegerArgumentType.integer(1, 20))
                                         .then(CommandManager.argument("goal", StringArgumentType.greedyString())
                                                 .executes(ctx -> executeModuleRunUntil(ctx,
                                                         StringArgumentType.getString(ctx, "id"),
                                                         StringArgumentType.getString(ctx, "goal"),
-                                                        IntegerArgumentType.getInteger(ctx, "maxCycles")))))))));
+                                                        IntegerArgumentType.getInteger(ctx, "maxCycles")))))
+                                .then(CommandManager.argument("goal", StringArgumentType.greedyString())
+                                        .executes(ctx -> executeModuleRunUntil(ctx,
+                                                StringArgumentType.getString(ctx, "id"),
+                                                StringArgumentType.getString(ctx, "goal"),
+                                                DEFAULT_RECURSIVE_CYCLES))))));
 
         // /bp ai pipeline ...
         PipelineSubCommandHandler.attach(aiNode);
+
+        // /bp ai prompts [list | reload | show <id> | reset <id>]
+        aiNode.then(CommandManager.literal("prompts")
+                .executes(ctx -> {
+                    sendPromptsHelp(ctx.getSource());
+                    return Command.SINGLE_SUCCESS;
+                })
+                .then(CommandManager.literal("list").executes(ModuleCommands::executePromptsList))
+                .then(CommandManager.literal("reload").executes(ModuleCommands::executePromptsReload))
+                .then(CommandManager.literal("show")
+                        .then(CommandManager.argument("id", StringArgumentType.word())
+                                .suggests((c, b) -> { for (String id : ModuleRegistry.ids()) b.suggest(id); return b.buildFuture(); })
+                                .executes(ctx -> executePromptsShow(ctx, StringArgumentType.getString(ctx, "id")))))
+                .then(CommandManager.literal("reset")
+                        .then(CommandManager.argument("id", StringArgumentType.word())
+                                .suggests((c, b) -> { for (String id : ModuleRegistry.ids()) b.suggest(id); return b.buildFuture(); })
+                                .executes(ctx -> executePromptsReset(ctx, StringArgumentType.getString(ctx, "id"))))));
     }
 
     // ------------------------------------------------------------------

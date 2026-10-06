@@ -38,21 +38,22 @@ public final class PipelineSubCommandHandler {
                                 .then(CommandManager.argument("goal", StringArgumentType.greedyString())
                                         .executes(ctx -> executePipelineRun(ctx,
                                                 StringArgumentType.getString(ctx, "preset"),
-                                                StringArgumentType.getString(ctx, "goal")))))
+                                                StringArgumentType.getString(ctx, "goal"))))))
                 .then(CommandManager.literal("run-until")
                         .then(CommandManager.argument("preset", StringArgumentType.word())
                                 .suggests((c, b) -> { for (String n : PipelinePresets.names()) b.suggest(n); return b.buildFuture(); })
-                                .then(CommandManager.argument("goal", StringArgumentType.greedyString())
-                                        .executes(ctx -> executePipelineRunUntil(ctx,
-                                                StringArgumentType.getString(ctx, "preset"),
-                                                StringArgumentType.getString(ctx, "goal"),
-                                                DEFAULT_RECURSIVE_CYCLES)))
+                                // maxCycles before goal (see ModuleCommands.attach)
                                 .then(CommandManager.argument("maxCycles", IntegerArgumentType.integer(1, 20))
                                         .then(CommandManager.argument("goal", StringArgumentType.greedyString())
                                                 .executes(ctx -> executePipelineRunUntil(ctx,
                                                         StringArgumentType.getString(ctx, "preset"),
                                                         StringArgumentType.getString(ctx, "goal"),
-                                                        IntegerArgumentType.getInteger(ctx, "maxCycles"))))))))
+                                                        IntegerArgumentType.getInteger(ctx, "maxCycles")))))
+                                .then(CommandManager.argument("goal", StringArgumentType.greedyString())
+                                        .executes(ctx -> executePipelineRunUntil(ctx,
+                                                StringArgumentType.getString(ctx, "preset"),
+                                                StringArgumentType.getString(ctx, "goal"),
+                                                DEFAULT_RECURSIVE_CYCLES)))))
                 .then(CommandManager.literal("define")
                         .then(CommandManager.argument("name", StringArgumentType.word())
                                 .then(CommandManager.argument("csv", StringArgumentType.greedyString())

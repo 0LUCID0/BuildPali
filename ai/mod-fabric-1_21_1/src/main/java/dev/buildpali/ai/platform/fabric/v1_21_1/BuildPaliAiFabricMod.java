@@ -180,6 +180,35 @@ public class BuildPaliAiFabricMod implements ModInitializer {
             // .sub("plan", planHelp)
             chBuilderClass.getMethod("sub", String.class, chClass).invoke(catBuilder, "plan", planHelp);
 
+            // module, pipeline and prompts subcategories, one line per typable path
+            String[][][] subs = {
+                {{"module", "help.category.ai.module.desc", "/bp ai module list", "/bp ai module run building a stone cottage"},
+                    {"module list", "help.cmd.ai.module.list"},
+                    {"module info <id>", "help.cmd.ai.module.info"},
+                    {"module run <id> <goal>", "help.cmd.ai.module.run"},
+                    {"module run-until <id> [maxCycles] <goal>", "help.cmd.ai.module.run_until"}},
+                {{"pipeline", "help.category.ai.pipeline.desc", "/bp ai pipeline list", "/bp ai pipeline run house a small farmhouse"},
+                    {"pipeline list", "help.cmd.ai.pipeline.list"},
+                    {"pipeline run <preset> <goal>", "help.cmd.ai.pipeline.run"},
+                    {"pipeline run-until <preset> [maxCycles] <goal>", "help.cmd.ai.pipeline.run_until"},
+                    {"pipeline define <name> <csv>", "help.cmd.ai.pipeline.define"}},
+                {{"prompts", "help.category.ai.prompts.desc", "/bp ai prompts list", "/bp ai prompts show building"},
+                    {"prompts list", "help.cmd.ai.prompts.list"},
+                    {"prompts reload", "help.cmd.ai.prompts.reload"},
+                    {"prompts show <id>", "help.cmd.ai.prompts.show"},
+                    {"prompts reset <id>", "help.cmd.ai.prompts.reset"}},
+            };
+            for (String[][] sub : subs) {
+                Object subBuilder = chClass.getMethod("builder").invoke(null);
+                chBuilderClass.getMethod("desc", String.class).invoke(subBuilder, sub[0][1]);
+                chBuilderClass.getMethod("example", String[].class).invoke(subBuilder, (Object) new String[]{sub[0][2], sub[0][3]});
+                for (int i = 1; i < sub.length; i++) {
+                    cmdMethod.invoke(subBuilder, sub[i][0], sub[i][1]);
+                }
+                chBuilderClass.getMethod("sub", String.class, chClass)
+                    .invoke(catBuilder, sub[0][0], chBuilderClass.getMethod("build").invoke(subBuilder));
+            }
+
             Object categoryHelp = chBuilderClass.getMethod("build").invoke(catBuilder);
 
             // HelpRegistry.registerCategory("ai", categoryHelp, true)

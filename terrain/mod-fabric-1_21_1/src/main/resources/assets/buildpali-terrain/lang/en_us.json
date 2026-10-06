@@ -8,6 +8,9 @@
   "terrain.apply.brush_not_found": "§c[BuildPali Terrain] Brush not found: %s",
   "terrain.apply.done": "§a[BuildPali Terrain] Applied %s brush: %s blocks changed",
   "terrain.generate.unknown": "§c[BuildPali Terrain] Unknown generator: %s",
-  "terrain.generate.done": "§a[BuildPali Terrain] Generated %s terrain: %s blocks"
+  "terrain.generate.done": "§a[BuildPali Terrain] Generated %s terrain: %s blocks",
+  "help.category.terrain.desc": "Terrain generation and brushing",
+  "help.cmd.terrain.brush": "Configure terrain brush",
+  "help.cmd.terrain.generate": "Generate terrain",
+  "help.cmd.terrain.apply": "Apply current terrain brush"
 }
-

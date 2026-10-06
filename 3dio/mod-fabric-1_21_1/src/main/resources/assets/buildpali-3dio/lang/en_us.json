@@ -21,6 +21,13 @@
   "schem.verify.packet_failed": "§6[BuildPali]§r §cFailed to send verification packet.",
   "schem.verify.started": "§6[BuildPali]§r §aVerification started: §e%s§r §b%s§r blocks | Anchor: §e(%s, %s, %s)",
   "schem.verify.stopped": "§6[BuildPali]§r §aSchematic verification stopped.",
-  "schem.verify.status": "§6[BuildPali]§r §eVerify active: color highlights are shown around the selection box.\n  §cRed§r = wrong block │ §6Orange§r = missing block"
+  "schem.verify.status": "§6[BuildPali]§r §eVerify active: color highlights are shown around the selection box.\n  §cRed§r = wrong block │ §6Orange§r = missing block",
+  "help.cmd.schem.save": "Save schematic",
+  "help.cmd.schem.list": "List schematics",
+  "help.cmd.schem.load": "Load schematic",
+  "help.cmd.schem.delete": "Delete schematic",
+  "help.category.schem.desc": "Schematic operations",
+  "help.cmd.schem.verify.start": "Start schematic placement verification",
+  "help.cmd.schem.verify.stop": "Stop schematic placement verification",
+  "help.cmd.schem.verify.status": "Show schematic placement verification status"
 }
-
