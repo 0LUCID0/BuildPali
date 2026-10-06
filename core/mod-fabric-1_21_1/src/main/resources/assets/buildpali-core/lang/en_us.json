@@ -1442,5 +1442,15 @@
   "msg.parse.room.invalid_size_spec_format_expected_n_w_d": "Invalid size spec format: '{spec}'. Expected: N | W,D | min-max | minW-maxW,minD-maxD",
   "msg.parse.mask.unknown_mask_random_states": "Unknown mask '{item}' (random states are pattern syntax, for the block to put)",
   "msg.parse.expr.bad_step": "{expression}: {error}",
-  "msg.parse.expr.empty": "Empty expression"
+  "msg.parse.expr.empty": "Empty expression",
+  "help.cmd.schem.save": "Save schematic",
+  "help.cmd.schem.list": "List schematics",
+  "help.cmd.schem.load": "Load schematic",
+  "help.cmd.schem.delete": "Delete schematic",
+  "help.category.schem.desc": "Schematic operations",
+  "help.cmd.schem.verify.start": "Start schematic placement verification",
+  "help.cmd.schem.verify.stop": "Stop schematic placement verification",
+  "help.cmd.schem.verify.status": "Show schematic placement verification status",
+  "help.cmd.sys.alias.export": "Your aliases as one line to copy, also saved in config/buildpali/alias_exports (names or all)",
+  "help.cmd.sys.alias.import": "Add aliases from an export line or an export file name"
 }

@@ -1461,5 +1461,15 @@
     "msg.parse.room.invalid_size_spec_format_expected_n_w_d": "잘못된 크기 형식: '{spec}'. N | W,D | 최소-최대 | 최소W-최대W,최소D-최대D 중 하나여야 합니다",
     "msg.parse.mask.unknown_mask_random_states": "모르는 마스크 '{item}' (무작위 상태는 놓을 블록을 정하는 패턴 문법입니다)",
     "msg.parse.expr.bad_step": "{expression}: {error}",
-    "msg.parse.expr.empty": "수식이 비어 있습니다"
+    "msg.parse.expr.empty": "수식이 비어 있습니다",
+    "help.cmd.schem.save": "스키매틱 저장",
+    "help.cmd.schem.list": "스키매틱 목록",
+    "help.cmd.schem.load": "스키매틱 불러오기",
+    "help.cmd.schem.delete": "스키매틱 삭제",
+    "help.category.schem.desc": "스키매틱",
+    "help.cmd.schem.verify.start": "스키매틱 배치 검증 시작",
+    "help.cmd.schem.verify.stop": "스키매틱 배치 검증 중지",
+    "help.cmd.schem.verify.status": "스키매틱 배치 검증 상태 표시",
+    "help.cmd.sys.alias.export": "내 별칭을 복사할 한 줄로 보여 주고 config/buildpali/alias_exports에도 저장 (이름 또는 all)",
+    "help.cmd.sys.alias.import": "내보낸 한 줄이나 내보내기 파일 이름으로 별칭 추가"
 }

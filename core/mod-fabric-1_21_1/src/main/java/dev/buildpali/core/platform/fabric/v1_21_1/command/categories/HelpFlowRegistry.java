@@ -286,5 +286,7 @@ final class HelpFlowRegistry {
         flow("sys alias global").next("sys alias unglobal", "sys alias listglobal");
         flow("sys alias root").next("sys alias listroot").related("sys alias unroot");
         flow("sys alias clear").related("sys alias remove");
+        flow("sys alias export").next("sys alias import").related("sys alias list");
+        flow("sys alias import").next("sys alias list").related("sys alias export");
     }
 }
