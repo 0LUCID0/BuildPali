@@ -32,6 +32,7 @@
 - 도움말에 module, pipeline, prompts 하위 분류를 추가했습니다.
 - AI·3dio·지형 모듈만 쓰는 언어 키 50개(`help.cmd.ai.*`, `help.cmd.schem.*` 일부, `help.cmd.terrain.*`)를 core 언어 파일에서 각 모듈의 언어 파일로 옮겼습니다.
 - core 언어 파일에서 어디에서도 쓰지 않는 키 83개를 지웠습니다(en/ko 각 1322 → 1239). 예전 메시지 체계(`msg.undo.*`, `msg.perf.*`, `msg.info.*`, `job.queued` 등), 쓰이지 않는 방향 이름(`dir.*`), gui로 옮겨 간 키 이름(`key.open_gui`, `category.core`)입니다. 문자열 조합으로 만들어지는 키(`msg.brush.smask.set` 등 8개)는 남겼습니다.
+- 나머지 모듈의 언어 파일에서도 쓰지 않는 키를 지웠습니다: gui 369개(2433 → 2064), AI 10개(옛 파이프라인 메시지와 `ai.prefix`), 3dio 14개(지금은 core가 맡는 schem save/load/list/delete 메시지). 하네스가 "보이면 안 된다"고만 확인하던 `gui.panel.sel.lasso`는 그리는 UI가 없어 검사 항목과 함께 지웠습니다. 코드가 읽는 키 가운데 이번에 사라진 것은 없습니다.
 - AI 모드의 단위 테스트가 이제 실행됩니다(`useJUnitPlatform`). `ModuleCommandsTreeTest` 4개.
 
 ### 문서
