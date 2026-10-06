@@ -1,0 +1,118 @@
+# BuildPali 서버 관리 가이드
+
+> 최종 업데이트: 2026-10-06
+
+권한, 함께 쓰는 모드, 로그, 저장 파일을 서버 관리자 입장에서 정리한 문서입니다.
+
+---
+
+## 권한
+
+BuildPali는 Fabric Permissions API(`me.lucko:fabric-permissions-api` 0.3.1)로 권한을 묻습니다.
+- 이 API는 Fabric 권한 모드(LuckPerms 등)가 공통으로 답하는 창구입니다.
+- BuildPali jar 안에 들어 있으므로, 권한 모드가 없어도 따로 설치할 것이 없습니다.
+
+**판정 규칙**
+1. **권한 모드의 답:** 허용(true)이나 거부(false)를 답하면 그대로 따릅니다. 거부한 노드는 OP에게도 거부됩니다.
+2. **설정 없음:** 아무 값이 없거나 권한 모드가 없으면, 아래 표의 OP 레벨로 판단합니다.
+
+> 2026-10-06 이전에는 존재하지 않는 API 메서드를 불러 권한 모드의 답이 무시됐고, 거부도 OP 레벨로 다시 허용됐습니다.
+
+| 노드 | 기본 OP 레벨 | 대상 |
+|---|---|---|
+| `buildpali.sel` | 2 | 선택 영역 (`/bp sel`) |
+| `buildpali.edit` | 2 | 편집 (`/bp edit`) |
+| `buildpali.shape` | 2 | 도형 (`/bp shape`) |
+| `buildpali.gen` | 2 | 생성 (`/bp gen`) |
+| `buildpali.clip` | 2 | 클립보드 (`/bp clip`) |
+| `buildpali.schem` | 2 | 회로도 (`/bp schem`) |
+| `buildpali.brush` | 2 | 브러시 |
+| `buildpali.sculpt` | 2 | 조형 도구 |
+| `buildpali.terrain` | 2 | 지형 도구 |
+| `buildpali.history` | 2 | 되돌리기 기록 (`/bp history`) |
+| `buildpali.history.list.others` / `find.others` / `rollback.others` | 3 | 다른 플레이어의 기록 보기/찾기/되돌리기 |
+| `buildpali.alias.manage` | 2 | 별칭 관리 |
+| `buildpali.alias.global` / `unglobal` | 2 | 별칭 공개/해제 |
+| `buildpali.alias.listall` | 2 | 모든 별칭 목록 |
+| `buildpali.alias.admin` | 2 | 다른 플레이어 별칭 실행/관리 |
+| `buildpali.args.global` | 2 | 전역 `$변수` 설정 |
+| `buildpali.ai` | 2 | AI 명령 |
+
+LuckPerms 예:
+```bash
+/lp group builder permission set buildpali.edit true
+/lp group builder permission set buildpali.history true
+/lp user Steve permission set buildpali.edit false     # OP여도 편집 금지
+```
+
+### 노드 이름 바꾸기 (`config/buildpali/permissions.csv`)
+
+서버가 이미 쓰는 노드 체계에 맞추려면 BuildPali 노드를 다른 이름으로 바꿀 수 있습니다. 한 줄에 `BuildPali 노드,서버 노드`입니다.
+```csv
+# BuildPali 노드,서버 노드
+buildpali.edit,server.region.edit
+buildpali.history,server.region.undo
+```
+- 서버를 시작할 때 읽습니다.
+- 바꾼 노드는 권한 모드에게 새 이름으로 묻습니다.
+- 예전 파일 이름 `permission_nodes.csv`가 있으면 그 파일을 먼저 씁니다.
+
+> 2026-10-06 이전에는 이 파일을 읽기만 하고 적용하지 않았습니다.
+
+권한 판정은 2초 동안 캐시합니다(`-Dbp.perm.cache.ttl_ms=<밀리초>`로 변경). 권한 모드에서 바꾼 값은 늦어도 그 시간 안에 적용됩니다.
+
+---
+
+## 함께 쓰는 모드
+
+| 모드 | 상태 | 비고 |
+|---|---|---|
+| Sodium 0.8.13 | 지원 | 개발 실행과 하네스가 항상 함께 돌림 |
+| ScalableLux 0.1.0.1 | 지원 | 하네스의 빛 테스트 8개 통과. 빛 계산 메모리가 크게 줄어듦(아래) |
+| WorldEdit 7.3.8 | 함께 설치 가능 | WorldEdit이 쓰는 명령 이름의 별칭은 `/bp <이름>`으로만 실행 |
+| Moonrise 0.1.0-beta.15 | 진행 중 | 아래 참고 |
+
+**ScalableLux 효과:** 보기 거리 32청크, 같은 장면에서 측정했습니다.
+- 총 메모리 할당: 49.5GB → 24.7GB
+- 빛 데이터 복사: 19.3GB → 0
+
+**Moonrise:** 단계적으로 맞추는 중입니다. 지금 상태는 다음과 같습니다.
+- 크래시: 빛 작업을 미루는 방법을 지원하지 않아 서버가 멈추던 문제는 고쳤습니다.
+- 자유 카메라 청크: Moonrise용 경로를 넣었지만 아직 확인하지 않았습니다.
+- 남은 문제:
+  - 섹션 단위 빠른 채우기의 빛이 일반 채우기와 다릅니다.
+  - 하네스의 "빛 계산 완료" 판정이 Moonrise에서 끝나지 않습니다.
+
+---
+
+## 로그
+
+- BuildPali 로그는 영역별 로거(`buildpali-<영역>`)로 나뉩니다.
+- 평소에는 시작 요약 몇 줄만 남습니다.
+- 문제를 볼 때는 실행 옵션으로 영역별 수준을 올립니다.
+```bash
+-Dbuildpali.log=edit:debug,history:trace     # *:debug 는 BuildPali 전체
+```
+
+**수준 기준**
+
+| 수준 | 언제 |
+|---|---|
+| ERROR | 요청한 작업이 실패했거나 데이터를 잃을 수 있을 때 |
+| WARN | 실패했지만 대체 동작으로 넘어갔을 때 |
+| INFO | 세션당 몇 줄 |
+| DEBUG | 사용자 조작 하나당 한 줄 |
+| TRACE | 묶음, 청크, 틱 단위 |
+
+---
+
+## 저장 파일 (`config/`)
+
+| 파일 | 내용 |
+|---|---|
+| `buildpali_aliases.json` | 플레이어 별칭(공개, 공유 포함) |
+| `buildpali_args.json` | `$변수` |
+| `buildpali/presets/` | 기본 별칭 프리셋 |
+| `buildpali/alias_exports/` | 별칭 내보내기 파일 |
+| `buildpali/selections.json` | 플레이어 선택 영역. 30일, 최대 1000명분 보관. 접속하면 복원 |
+| `buildpali/permissions.csv` | 권한 노드 이름 바꾸기 |

@@ -1,119 +1,84 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
-import java.lang.reflect.Method;
-import java.util.UUID;
 
-
+import dev.buildpali.core.logic.permission.PermissionMapper;
+import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.server.command.ServerCommandSource;
+
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Whether a command source may use a BuildPali permission node, through the Fabric Permissions API every permission
+ * mod answers on Fabric (LuckPerms and others; the API is bundled in BuildPali, so it is there without one):
+ * <ul>
+ *   <li>a permission mod's TRUE or FALSE is the answer - a node denied stays denied for an operator too;</li>
+ *   <li>no value set (or no permission mod): the operator level given ({@code fallbackLevel}).</li>
+ * </ul>
+ * A server can rename BuildPali's nodes to its own (config/buildpali/permissions.csv, "buildpali.node,their.node" a
+ * line), e.g. to the nodes it already gives for another editor.
+ *
+ * <p>It called a method the API does not have (hasPermission: always failed, skipped), then read LuckPerms directly,
+ * and fell back to the operator level whenever either said no - a node denied was still granted to every operator.
+ */
 public final class PermissionService {
 
-    private static final class PermCacheEntry {
-        final boolean allowed;
-        final long expiresAt;
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-permissions");
 
-        PermCacheEntry(boolean allowed, long expiresAt) {
-            this.allowed = allowed;
-            this.expiresAt = expiresAt;
-        }
-    }
+    private record Cached(boolean allowed, long expiresAt) {}
 
-    // Simple TTL cache: key = node + '|' + uuid(or 'console') -> PermCacheEntry
-    private static final ConcurrentHashMap<String, PermCacheEntry> PERM_CACHE = new ConcurrentHashMap<>();
+    // node|level|uuid (or console) -> answer, for a moment: the command tree asks for every node often
+    private static final ConcurrentHashMap<String, Cached> CACHE = new ConcurrentHashMap<>();
+    private static volatile PermissionMapper mapper = new PermissionMapper(java.util.Map.of());
 
     private PermissionService() {}
 
+    /** The node renames from permissions.csv (CoreLifecycleBootstrap loads it at start). */
+    public static void setMapper(PermissionMapper m) {
+        mapper = m == null ? new PermissionMapper(java.util.Map.of()) : m;
+        CACHE.clear();
+    }
+
+    /** The node as the server names it (permissions.csv), else BuildPali's own. */
+    public static String serverNode(String node) {
+        return mapper.getPermission(node).orElse(node);
+    }
+
     public static boolean hasPermission(ServerCommandSource source, String node, int fallbackLevel) {
         if (source == null) return false;
-        // If no node specified, fallback to level
         if (node == null || node.isBlank()) {
-            try { return source.hasPermissionLevel(fallbackLevel); } catch (Throwable t) { return false; }
-        }
-
-        // Build cache key
-        String actor = "console";
-        try {
-            var player = source.getPlayer();
-            if (player != null) actor = player.getUuidAsString();
-        } catch (Throwable ignored) {}
-        String key = node + "|" + actor;
-
-        // TTL from system property (ms) or default 2000ms
-        long ttlMs = 2000L;
-        try { ttlMs = Long.parseLong(System.getProperty("bp.perm.cache.ttl_ms", "2000")); } catch (Throwable ignored) {}
-
-        // Check cache
-        PermCacheEntry e = PERM_CACHE.get(key);
-        long now = System.currentTimeMillis();
-        if (e != null && e.expiresAt > now) return e.allowed;
-
-        boolean result = false;
-
-        // 1) Try Fabric Permissions API (me.lucko.fabric.api.permissions.v0.Permissions.hasPermission)
-        try {
-            Class<?> permCls = Class.forName("me.lucko.fabric.api.permissions.v0.Permissions");
-            Method m = permCls.getMethod("hasPermission", ServerCommandSource.class, String.class);
-            Object r = m.invoke(null, source, node);
-            if (r instanceof Boolean) result = (Boolean) r;
-        } catch (Throwable ignored) {}
-
-        // 2) Try LuckPerms API (net.luckperms.api.LuckPermsProvider.get()) if not yet determined
-        if (!result) {
             try {
-                Class<?> lpProv = Class.forName("net.luckperms.api.LuckPermsProvider");
-                Method getLp = lpProv.getMethod("get");
-                Object lp = getLp.invoke(null);
-                if (lp != null) {
-                    Method getUserManager = lp.getClass().getMethod("getUserManager");
-                    Object userManager = getUserManager.invoke(lp);
-                    if (userManager != null) {
-                        UUID uuid = null;
-                        try {
-                            Object player = source.getPlayer();
-                            if (player != null) {
-                                Method getUuid = player.getClass().getMethod("getUuid");
-                                Object uo = getUuid.invoke(player);
-                                if (uo instanceof UUID) uuid = (UUID) uo;
-                            }
-                        } catch (Throwable ignored) {}
-                        if (uuid != null) {
-                            Method getUser = userManager.getClass().getMethod("getUser", UUID.class);
-                            Object user = getUser.invoke(userManager, uuid);
-                            if (user != null) {
-                                Method getCached = user.getClass().getMethod("getCachedData");
-                                Object cached = getCached.invoke(user);
-                                if (cached != null) {
-                                    Method getPermData = cached.getClass().getMethod("getPermissionData");
-                                    Object permData = getPermData.invoke(cached);
-                                    if (permData != null) {
-                                        try {
-                                            Method check = permData.getClass().getMethod("checkPermission", String.class);
-                                            Object res = check.invoke(permData, node);
-                                            if (res instanceof Boolean) result = (Boolean) res;
-                                            else {
-                                                try {
-                                                    Method asBoolean = res.getClass().getMethod("asBoolean");
-                                                    Object b = asBoolean.invoke(res);
-                                                    if (b instanceof Boolean) result = (Boolean) b;
-                                                } catch (Throwable ignored2) {}
-                                            }
-                                        } catch (Throwable ignored3) {}
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            } catch (Throwable ignored) {}
+                return source.hasPermissionLevel(fallbackLevel);
+            } catch (Throwable t) {
+                return false;
+            }
         }
+        String actor = "console";
+        var player = source.getPlayer();
+        if (player != null) actor = player.getUuidAsString();
+        String key = node + "|" + fallbackLevel + "|" + actor;
 
-        // 3) Fallback to server op-level check if still undetermined
-        if (!result) {
-            try { result = source.hasPermissionLevel(fallbackLevel); } catch (Throwable t) { result = false; }
+        long ttlMs = 2000L;
+        try {
+            ttlMs = Long.parseLong(System.getProperty("bp.perm.cache.ttl_ms", "2000"));
+        } catch (NumberFormatException ignored) {
         }
+        long now = System.currentTimeMillis();
+        Cached c = CACHE.get(key);
+        if (c != null && c.expiresAt() > now) return c.allowed();
 
-        // Store in cache
-        PERM_CACHE.put(key, new PermCacheEntry(result, now + Math.max(100L, ttlMs)));
-        return result;
+        boolean allowed;
+        try {
+            allowed = Permissions.check(source, serverNode(node), fallbackLevel);
+        } catch (Throwable t) {
+            // the API missing would be a broken install (it is bundled): the operator level, said once in debug
+            LOG.debug("Permission check for {} failed; operator level {} used", node, fallbackLevel, t);
+            allowed = source.hasPermissionLevel(fallbackLevel);
+        }
+        CACHE.put(key, new Cached(allowed, now + Math.max(100L, ttlMs)));
+        return allowed;
+    }
+
+    /** Forgets the cached answers (a permission changed and must apply now). */
+    public static void clearCache() {
+        CACHE.clear();
     }
 }

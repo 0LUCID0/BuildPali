@@ -139,6 +139,11 @@ dependencies {
     })
     modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
+    // the permission API every Fabric permission mod answers (LuckPerms and others); bundled, as mods do, so the checks
+    // work the same with no permission mod. 0.3.1 is the one built against 1.21.1: 0.3.2+ call a 1.21.2+
+    // getCommandSource and crash on 1.21.1 (their metadata does not say so).
+    modImplementation("me.lucko:fabric-permissions-api:0.3.1")
+    include("me.lucko:fabric-permissions-api:0.3.1")
     // Dev runtime-only UI helper (not bundled into our mod jars)
     // modmenu�� mods ������ ���� �ε� (modLocalRuntime�� FabricLoaderImpl classloader ���� ����)
     // owo-lib ?� allMods run???�함?��? ?�음:

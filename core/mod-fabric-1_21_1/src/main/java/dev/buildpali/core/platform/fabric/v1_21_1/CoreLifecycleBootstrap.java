@@ -77,7 +77,8 @@ final class CoreLifecycleBootstrap {
         SchematicManagerState.initSchematicManager(schematicsDir);
 
         try {
-            PermissionMapper.loadFrom(configDir);
+            // node renames for the server's permission setup (it was loaded and dropped: the file did nothing)
+            dev.buildpali.core.platform.fabric.v1_21_1.service.PermissionService.setMapper(PermissionMapper.loadFrom(configDir));
         } catch (Throwable failure) {
             LOG.warn("Could not load the permission mapping from {}; defaults apply", configDir, failure);
         }

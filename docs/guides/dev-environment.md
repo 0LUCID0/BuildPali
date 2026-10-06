@@ -356,3 +356,20 @@ configurations.named("runtimeClasspath") {
 ```
 
 `shortenClasspath = ARGS_FILE`, `Make` 비활성화 필수.
+
+---
+
+## 8. GUI 개발 실행·하네스 옵션 (`:gui:mod-fabric-1_21_1:runClient`)
+
+| 옵션 | 하는 일 |
+|------|------|
+| `-PeditorTest` | 편집기 하네스 실행 (지정 월드 자동 로드, 플레이어 이름은 `BuildPaliTest`로 고정) |
+| `-PeditorTestOnly=a.*,b` | 그 테스트만 (바뀐 부분의 테스트만 돌리는 것이 원칙) |
+| `-PbpLog=history:trace,edit:debug` | BuildPali 로그 수준을 영역별로 (`*:debug`는 전체). latest.log에 그 수준으로 나옴 |
+| `-PbpJvm="-XX:StartFlightRecording=filename=x.jfr,settings=profile"` | JVM 옵션 추가 (JFR 기록, 힙 크기 등) |
+| `-PnoScalableLux` | 게임 기본 빛 엔진으로 실행 (기본은 `libs/`의 ScalableLux를 함께 넣음) |
+| `-Pmoonrise` | ScalableLux 대신 `libs/`의 Moonrise로 실행 (호환 작업 중) |
+
+`libs/`의 외부 jar(Sodium, ScalableLux, Moonrise, WorldEdit)는 git에 올리지 않습니다. 실행할 때 mods 폴더로 복사됩니다.
+
+로깅 규칙: main 코드는 SLF4J(`buildpali-<영역>` 로거)만 씁니다. `./gradlew checkLogging`(`check`에 포함)이 `System.out/err`, `printStackTrace`, `java.util.logging`을 막습니다.

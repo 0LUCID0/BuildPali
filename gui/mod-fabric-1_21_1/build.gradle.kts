@@ -196,6 +196,10 @@ dependencies {
     modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
     // Fabric API
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
+    // the harness answers permission checks through it (core bundles it; the game has it at run time)
+    modCompileOnly("me.lucko:fabric-permissions-api:0.3.1")
+    // and in dev runs: the core jar copied there is the dev one, without the jars a release nests
+    modLocalRuntime("me.lucko:fabric-permissions-api:0.3.1")
     // External GUI framework (non-vanilla): Owo UI
     // 컴파일용: modCompileOnlyApi는 main+client 양쪽 source set에 compile classpath 노출
     // 런타임용: 패치된 버전을 prepareModsFolder에서 mods 폴더로 복사

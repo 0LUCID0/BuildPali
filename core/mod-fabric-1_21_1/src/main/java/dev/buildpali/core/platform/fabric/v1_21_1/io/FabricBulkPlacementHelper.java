@@ -274,8 +274,26 @@ class FabricBulkPlacementHelper {
             sendEmptied.run();
             return;
         }
+        if (!enqueueWorks) {
+            // a light engine of its own (Moonrise) schedules its work itself: the status and the checks go straight in
+            BlockPos.Mutable m = new BlockPos.Mutable();
+            sendEmptied.run();
+            for (long p : positions) server.checkBlock(m.set(p));
+            return;
+        }
         final Thread caller = Thread.currentThread();
-        server.enqueue(ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey)).thenRun(() -> {
+        java.util.concurrent.CompletableFuture<?> cycle;
+        try {
+            cycle = server.enqueue(ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey));
+        } catch (UnsupportedOperationException noQueue) {
+            // Moonrise's light engine has no task queue (it threw, and the server crashed): straight in from now on
+            enqueueWorks = false;
+            BlockPos.Mutable m = new BlockPos.Mutable();
+            sendEmptied.run();
+            for (long p : positions) server.checkBlock(m.set(p));
+            return;
+        }
+        cycle.thenRun(() -> {
             BlockPos.Mutable m = new BlockPos.Mutable();
             // a PRE_UPDATE task of the next light cycle, whose light updates then take the checks queued below
             sendEmptied.run();
@@ -292,6 +310,9 @@ class FabricBulkPlacementHelper {
             }
         });
     }
+
+    /** Whether the light engine takes tasks for its next cycle (the game's does; Moonrise's throws). */
+    private static volatile boolean enqueueWorks = true;
 
     private static final class LightChecks {
         long[] positions = new long[256];

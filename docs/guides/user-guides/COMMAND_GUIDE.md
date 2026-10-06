@@ -11,7 +11,9 @@
 - 모든 명령은 `/bp <category> ...` 구조를 따릅니다.
 
 ## 권한
-모든 `/bp` 명령어는 OP(퍼미션 레벨 2) 이상 필요
+- 각 카테고리에 권한 노드가 있습니다(`buildpali.edit`, `buildpali.sel` 등).
+- LuckPerms 같은 권한 모드가 허용/거부하면 그 답을 따르고, 설정이 없으면 OP 레벨 2(일부 3)로 판단합니다.
+- 노드 목록, 노드 이름 바꾸기, 함께 쓰는 모드: [서버 관리 가이드](SERVER_ADMIN_GUIDE.md)
 
 ---
 
@@ -478,7 +480,9 @@
 자주 쓰는 명령어를 짧은 이름으로 저장
 
 ```bash
-/bp sys alias add <이름> "<명령어>"
+# 인자 문법·자동완성·내보내기: ALIAS_GUIDE.md
+/bp sys alias add <이름> <명령어>
+/bp sys alias info <이름>
 /bp sys alias list
 /bp sys alias remove <이름>
 /bp sys alias clear
@@ -746,11 +750,15 @@
 
 ### 매개변수 활용
 
-#### 사용자 정의 매개변수
+#### 사용자 정의 매개변수 (`$변수`)
 ```bash
-/bp args add <name> <value>
-/bp edit set $<name>
+/bp sys args add <name> <value>
+/bp edit set $<name>          # 단어 안에서도: 50%$<name>,dirt
+/bp edit set $<name>[2]       # 목록의 두 번째 항목
+/bp edit set $<name>?         # 비율에 따라 하나를 무작위로
 ```
+- 문자 그대로의 `$`는 `$$`로 씁니다. 없는 변수는 그대로 두고 알려 줍니다.
+- 변수는 `config/buildpali_args.json`에 저장되어 재시작 후에도 남습니다.
 - 예시:
   ```bash
   /bp args add blocks stone,dirt,grass_block

@@ -1,6 +1,6 @@
 # 📚 BuildPali 문서 허브
 
-> 최종 업데이트: 2026-09-07  
+> 최종 업데이트: 2026-10-06  
 > 표준 원칙: **1단계: 마크다운 (`docs/`, 모듈 `README.md`) ➔ 2단계: 패키지 인포 (`package-info.java`) ➔ 3단계: 소스코드 주석/Javadoc (`*.java`)**
 
 ---
@@ -35,6 +35,9 @@ BuildPali 프로젝트의 모든 정보는 사용자 및 LLM이 거시적인 조
 - 프로젝트 전체 개요 & 구조: [루트 README.md](../README.md)
 - 빠른 시작 가이드: [`docs/QUICK_START.md`](QUICK_START.md)
 - 명령어 전체 가이드: [`docs/guides/user-guides/COMMAND_GUIDE.md`](guides/user-guides/COMMAND_GUIDE.md)
+- 별칭과 인자: [`docs/guides/user-guides/ALIAS_GUIDE.md`](guides/user-guides/ALIAS_GUIDE.md)
+- 서버 관리(권한, 함께 쓰는 모드, 로그): [`docs/guides/user-guides/SERVER_ADMIN_GUIDE.md`](guides/user-guides/SERVER_ADMIN_GUIDE.md)
+- 최근 변경: [`docs/CHANGELOG.md`](CHANGELOG.md)
 - AI 플래너 설정: [`docs/guides/ai/LOCAL_LLM_GUIDE.md`](guides/ai/LOCAL_LLM_GUIDE.md)
 - 프로젝트 아키텍처 상세: [`docs/STRUCTURE.md`](STRUCTURE.md)
 - 🧠 엔지니어링 지식 베이스: [`docs/knowledge/README.md`](knowledge/README.md)
