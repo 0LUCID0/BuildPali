@@ -284,6 +284,12 @@ public class CommandAliasRegistry {
         return null;
     }
 
+    /** One owner's own aliases (not the published ones), name -> template. */
+    public Map<String, String> getAliasesByOwnerView(String ownerId) {
+        Map<String, String> m = storage.getAliasesByOwner().get(ownerId);
+        return m == null ? Collections.<String, String>emptyMap() : new HashMap<>(m);
+    }
+
     /** The owner whose alias of that name is published, or null. */
     public String publishedOwner(String aliasName) {
         return storage.publishedOwner(aliasName);

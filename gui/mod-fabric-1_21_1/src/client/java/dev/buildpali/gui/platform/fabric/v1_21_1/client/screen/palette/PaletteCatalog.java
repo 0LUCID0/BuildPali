@@ -50,7 +50,20 @@ public final class PaletteCatalog {
         addTools(out, screen);
         addPanels(out, screen);
         addCommands(out);
+        addAliases(out);
         return out;
+    }
+
+    /**
+     * The aliases the server says this player can run, with their usage (from AliasArgs on the server): choosing one puts
+     * "/bp name " in the input, where each argument then gets its own suggestions.
+     */
+    private static void addAliases(List<PaletteEntry> out) {
+        for (var a : dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AliasListStore.get()) {
+            out.add(new PaletteEntry(PaletteEntry.Kind.COMMAND, "alias:" + a.name(), a.usage(), a.name() + " alias",
+                Text.translatable("gui.palette.alias_owner", a.owner()).getString(), GuiIconResources.icon16("chat"),
+                "/bp " + a.name() + " ", null));
+        }
     }
 
     // ── the sections (operations and selection work) ──

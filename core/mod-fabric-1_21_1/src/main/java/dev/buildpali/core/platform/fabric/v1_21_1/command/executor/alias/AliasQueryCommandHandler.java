@@ -113,44 +113,56 @@ public final class AliasQueryCommandHandler {
         }
     }
 
+    /**
+     * One alias in full: its command, how to call it (the same usage line its argument errors show), whether /name works
+     * (another mod may have the name: then /bp name only), the values it fills in itself, whose it is and who may run it.
+     */
     public static int executeAliasInfo(CommandContext<ServerCommandSource> ctx) {
         String name = StringArgumentType.getString(ctx, "name");
         ServerCommandSource source = ctx.getSource();
-
-        try {
-            String playerId = source.getPlayerOrThrow().getUuidAsString();
-            var registry = BuildPaliCoreFabricMod.getAliasRegistry();
-
-            var aliases = registry.getAliasesForOwner(playerId);
-            if (aliases.containsKey(name)) {
-                String command = aliases.get(name);
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.header", "name", name), false);
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.command", "command", command), false);
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.owner", "owner", "You"), false);
-
-                var globalAliases = registry.getGlobalAliases();
-                if (globalAliases.containsKey(name)) {
-                    source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.global", "status", "Yes"), false);
-                }
-                return Command.SINGLE_SUCCESS;
-            }
-
-            var globalAliases = registry.getGlobalAliases();
-            if (globalAliases.containsKey(name)) {
-                String command = globalAliases.get(name);
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.header", "name", name), false);
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.command", "command", command), false);
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.owner", "owner", "[Global]"), false);
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.global", "status", "Yes"), false);
-                return Command.SINGLE_SUCCESS;
-            }
-
+        var registry = BuildPaliCoreFabricMod.getAliasRegistry();
+        var found = dev.buildpali.core.platform.fabric.v1_21_1.command.categories.AliasCommands.lookup(source, registry, name);
+        if (found == null) {
             source.sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", name));
             return 0;
-        } catch (Exception e) {
-            LOGGER.error("Error in executeAliasInfo", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
-            return 0;
         }
+        String n = found.aliasName, t = found.template;
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.header", "name", n), false);
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.command", "command", t), false);
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.usage",
+            "usage", dev.buildpali.core.logic.command.alias.AliasArgs.usage("/bp " + n, t)), false);
+
+        var server = source.getServer();
+        var dispatcher = server == null ? null : server.getCommandManager().getDispatcher();
+        var missed = dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands.notMounted.get(n);
+        if (dispatcher != null && dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager.isMountedIn(dispatcher, n)) {
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.root",
+                "usage", dev.buildpali.core.logic.command.alias.AliasArgs.usage("/" + n, t)), false);
+        } else if (missed == dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager.Mount.TAKEN) {
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.root_taken", "name", n), false);
+        } else if (missed == dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager.Mount.RESERVED) {
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.root_reserved", "name", n), false);
+        } else {
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.root_none", "name", n), false);
+        }
+
+        var ctxNames = new java.util.ArrayList<String>();
+        var cm = java.util.regex.Pattern.compile("\\{@([A-Za-z_][A-Za-z0-9_]*)\\}").matcher(t);
+        while (cm.find()) if (!ctxNames.contains("@" + cm.group(1))) ctxNames.add("@" + cm.group(1));
+        if (!ctxNames.isEmpty()) {
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.context", "names", String.join(", ", ctxNames)), false);
+        }
+
+        String owner = registry.getOwnerName(found.ownerId);
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.owner", "owner", owner), false);
+        boolean published = found.ownerId.equals(registry.publishedOwner(n));
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.global", "status",
+            BuildPaliCoreFabricMod.msg(published ? "alias.info.yes" : "alias.info.no").getString()), false);
+        int shared = registry.getSharedWithPlayers(found.ownerId, n).size();
+        if (shared > 0) {
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.shared", "count", String.valueOf(shared)), false);
+        }
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.macro"), false);
+        return Command.SINGLE_SUCCESS;
     }
 }

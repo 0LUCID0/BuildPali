@@ -127,6 +127,8 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
 
     public static void saveAliases() {
         CommandRegistryState.saveAliases();
+        // every change saves: the editors' alias lists follow
+        dev.buildpali.core.platform.fabric.v1_21_1.command.AliasSync.sendAll(getServer());
     }
 
     public static void initCommandRegistry(Supplier<BuildPaliConfig> cfg, HistoryService history) {

@@ -187,6 +187,34 @@ public final class SelectionCustomPayloads {
         @Override public Id<? extends CustomPayload> getId() { return SCHEM_LIST_ID; }
     }
 
+    // ── Aliases ────────────────────────────────────────────────────────────
+    // The aliases a player can run, for the editor's command palette: "name<TAB>usage<TAB>owner".
+
+    public static final CustomPayload.Id<AliasListPayload> ALIAS_LIST_ID =
+        new CustomPayload.Id<>(Identifier.of("buildpali", "alias_list"));
+
+    private static final int MAX_ALIAS_ROWS = 2048;
+
+    public static final PacketCodec<PacketByteBuf, AliasListPayload> ALIAS_LIST_CODEC =
+        PacketCodec.of(
+            (payload, buf) -> {
+                java.util.List<String> rows = payload != null && payload.rows() != null ? payload.rows() : java.util.List.of();
+                int n = Math.min(rows.size(), MAX_ALIAS_ROWS);
+                buf.writeInt(n);
+                for (int i = 0; i < n; i++) buf.writeString(rows.get(i) != null ? rows.get(i) : "", 1024);
+            },
+            buf -> {
+                int n = Math.max(0, Math.min(buf.readInt(), MAX_ALIAS_ROWS));
+                java.util.List<String> rows = new java.util.ArrayList<>(n);
+                for (int i = 0; i < n; i++) rows.add(buf.readString(1024));
+                return new AliasListPayload(rows);
+            }
+        );
+
+    public record AliasListPayload(java.util.List<String> rows) implements CustomPayload {
+        @Override public Id<? extends CustomPayload> getId() { return ALIAS_LIST_ID; }
+    }
+
     // ── History timeline ────────────────────────────────────────────────────
     // The history view's rows: "time<TAB>what it did", undo side first (most recent first),
     // then the redo side (next first); undoCount says where one ends.

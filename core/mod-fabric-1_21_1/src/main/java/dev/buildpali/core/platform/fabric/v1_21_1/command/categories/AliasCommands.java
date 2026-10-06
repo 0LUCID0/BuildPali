@@ -138,6 +138,15 @@ public final class AliasCommands {
                 })
                 .executes(AliasCommands::executeRootUnmount)));
 
+        // /bp sys alias export <names...|all>, import <json|file>: aliases from one server to another
+        alias.then(CommandManager.literal("export")
+            .then(CommandManager.argument("names", StringArgumentType.greedyString())
+                .suggests(suggestOwnedAndGlobal(aliasRegistry))
+                .executes(dev.buildpali.core.platform.fabric.v1_21_1.command.executor.alias.AliasTransfer::executeExport)));
+        alias.then(CommandManager.literal("import")
+            .then(CommandManager.argument("data", StringArgumentType.greedyString())
+                .executes(dev.buildpali.core.platform.fabric.v1_21_1.command.executor.alias.AliasTransfer::executeImport)));
+
         // /bp alias listroot - lists all registered root commands
         alias.then(CommandManager.literal("listroot")
             .executes(AliasCommands::executeRootList));
@@ -347,6 +356,18 @@ public final class AliasCommands {
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.root.list.entry",
                 "name", name, "target", entry.targetCommand(), "type", entry.isMacro() ? "Macro" : "Alias"), false);
         });
+        // the aliases that are not root commands (another mod has the name, or it is reserved): /bp <name> only
+        var missed = RootAliasCommands.notMounted;
+        java.util.List<String> taken = new java.util.ArrayList<>(), reserved = new java.util.ArrayList<>();
+        missed.forEach((n, why) -> (why == DynamicRootCommandManager.Mount.TAKEN ? taken : reserved).add(n));
+        if (!taken.isEmpty()) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.root.list.taken", "count", String.valueOf(taken.size()),
+                "names", String.join(", ", taken)), false);
+        }
+        if (!reserved.isEmpty()) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.root.list.reserved", "count", String.valueOf(reserved.size()),
+                "names", String.join(", ", reserved)), false);
+        }
         return 1;
     }
 }

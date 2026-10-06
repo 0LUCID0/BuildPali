@@ -2381,6 +2381,7 @@
   "gui.palette.kind.tool": "Tools",
   "gui.palette.kind.panel": "Panels",
   "gui.palette.kind.command": "Commands",
+  "gui.palette.alias_owner": "alias by %s",
   "gui.palette.kind.all": "All",
   "gui.palette.opens_window": "Opens in a small window",
   "gui.palette.section_gone": "Section \"%s\" is not available here.",

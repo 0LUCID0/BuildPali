@@ -76,6 +76,17 @@ final class AliasArgCases {
         return out[0];
     }
 
+    /** An alias name the last root mount found another mod's (core's RootAliasCommands.notMounted, by reflection). */
+    @SuppressWarnings("unchecked")
+    static String takenName() {
+        try {
+            var m = (java.util.Map<String, ?>) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands")
+                .getField("notMounted").get(null);
+            for (var e : m.entrySet()) if (String.valueOf(e.getValue()).equals("TAKEN")) return e.getKey();
+        } catch (ReflectiveOperationException ignored) { }
+        return null;
+    }
+
     static void expectPos(String label, String command, String want) {
         List<String> chat = run(command);
         String got = pos1();
@@ -146,6 +157,77 @@ final class AliasArgCases {
                 });
                 step(2, () -> {
                     for (String n : new String[]{"bpt_n", "bpt_s", "bpt_h", "bpt_p", "bpt_bad"}) run("/bp sys alias remove " + n);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen, 0));
+
+        // /bp sys alias info (usage, root status, context values, the macro hint), listroot's names that are not roots,
+        // export to a file and the clipboard line, import from either, and the editor's palette list
+        CASES.add(new Case("commands.alias_info_transfer_palette", 246,
+            () -> { },
+            () -> {
+                begin();
+                step(2, () -> {
+                    seen.setLength(0);
+                    problems.clear();
+                    for (String n : new String[]{"bpt_t", "bpt_u", "bpt_v"}) run("/bp sys alias remove " + n);
+                    run("/bp sys alias add bpt_t bp gen sphere {b:pattern} {r:int=4} {@hand}");
+                });
+                step(10, () -> {
+                    String info = String.join(" | ", run("/bp sys alias info bpt_t"));
+                    seen.append(" info=[").append(info).append(']');
+                    for (String want : new String[]{"/bp bpt_t <b:pattern> [r:int=4]", "@hand", "/bp sys macro", "/bpt_t <b:pattern>"}) {
+                        if (!info.contains(want)) problems.add("info lacks " + want);
+                    }
+                    // a name another mod has: info and listroot say to run it as /bp <name>
+                    String taken = takenName();
+                    seen.append(" taken=").append(taken);
+                    if (taken == null) {
+                        problems.add("no alias name was taken by another mod (WorldEdit is in the dev run)");
+                    } else {
+                        String ti = String.join(" | ", run("/bp sys alias info " + taken));
+                        if (!ti.contains("/bp " + taken)) problems.add("info of " + taken + " does not say /bp " + taken + ": " + ti);
+                        String lr = String.join(" | ", run("/bp sys alias listroot"));
+                        if (!lr.contains(taken)) problems.add("listroot does not name " + taken);
+                    }
+                    // the palette list came to the editor with the usage
+                    var a = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AliasListStore.get();
+                    boolean listed = false;
+                    for (var x : a) if (x.name().equals("bpt_t") && x.usage().equals("/bp bpt_t <b:pattern> [r:int=4]")) listed = true;
+                    seen.append(" palette=").append(a.size());
+                    if (!listed) problems.add("the editor's alias list lacks bpt_t with its usage (" + a.size() + " rows)");
+                });
+                step(2, () -> {
+                    // export, then import it back from the file; import a line; a bad type is skipped
+                    long before = System.currentTimeMillis() / 1000;
+                    String ex = String.join(" | ", run("/bp sys alias export bpt_t"));
+                    seen.append(" export=[").append(ex).append(']');
+                    java.nio.file.Path dir = MC.runDirectory.toPath().resolve("config/buildpali/alias_exports");
+                    java.nio.file.Path file = null;
+                    try (var files = java.nio.file.Files.list(dir)) {
+                        file = files.filter(f -> f.getFileName().toString().startsWith("aliases-"))
+                            .max(java.util.Comparator.comparingLong(f -> f.toFile().lastModified())).orElse(null);
+                    } catch (Exception e) {
+                        problems.add("no export folder: " + e);
+                    }
+                    String json = "";
+                    try { json = file == null ? "" : java.nio.file.Files.readString(file); } catch (Exception ignored) { }
+                    if (!json.contains("bpt_t") || !json.contains("{r:int=4}")) problems.add("the export file lacks the alias: " + json);
+                    run("/bp sys alias remove bpt_t");
+                    String im = String.join(" | ", run("/bp sys alias import " + (file == null ? "nofile" : file.getFileName())));
+                    seen.append(" import_file=[").append(im).append(']');
+                    if (!String.join(" ", run("/bp sys alias info bpt_t")).contains("{r:int=4}")) problems.add("not back from the file: " + im);
+                    String line = "{\"buildpali_aliases\":1,\"aliases\":{\"bpt_u\":\"bp sel pos1\",\"bpt_v\":\"bp edit set {b:nosuchtype}\"}}";
+                    String il = String.join(" | ", run("/bp sys alias import " + line));
+                    seen.append(" import_line=[").append(il).append(']');
+                    expectPos("imported_runs", "/bp bpt_u 7 70 -7", "7 70 -7");
+                    if (!il.contains("bpt_v")) problems.add("the bad type was not reported skipped: " + il);
+                    if (String.join(" ", run("/bp sys alias info bpt_v")).contains("nosuchtype")) problems.add("the bad type was imported");
+                });
+                step(2, () -> {
+                    for (String n : new String[]{"bpt_t", "bpt_u", "bpt_v"}) run("/bp sys alias remove " + n);
                 });
             },
             () -> { },

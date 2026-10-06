@@ -2381,6 +2381,7 @@
   "gui.palette.kind.tool": "도구",
   "gui.palette.kind.panel": "패널",
   "gui.palette.kind.command": "명령어",
+  "gui.palette.alias_owner": "%s의 별칭",
   "gui.palette.kind.all": "전체",
   "gui.palette.opens_window": "작은 창에서 열림",
   "gui.palette.section_gone": "\"%s\" 항목을 여기서 열 수 없습니다.",

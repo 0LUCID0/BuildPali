@@ -48,6 +48,9 @@ final class CoreLifecycleBootstrap {
         logger.debug("Tool event handlers registered");
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> BuildPaliServerLifecycle.onServerStarted(server, logger));
+        // the aliases a joining player can run, for their editor's command palette
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+            server.execute(() -> dev.buildpali.core.platform.fabric.v1_21_1.command.AliasSync.sendTo(handler.getPlayer())));
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> BuildPaliServerLifecycle.onServerStopping(server, logger));
         DeferredLighting.register();
         UtilPregenHandler.register();

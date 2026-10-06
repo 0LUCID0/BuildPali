@@ -33,15 +33,21 @@ public final class RootAliasCommands {
         if (registry != null) {
             Map<String, CommandAliasRegistry.AliasWithOwner> byName = byName(registry.getAllAliasesWithOwners().values(), registry);
             int mounted = 0, taken = 0, reserved = 0;
+            Map<String, DynamicRootCommandManager.Mount> missed = new java.util.TreeMap<>();
             for (var entry : byName.values()) {
                 if (DynamicRootCommandManager.isMountedIn(dispatcher, entry.aliasName)) continue;
-                switch (DynamicRootCommandManager.mount(dispatcher, null, entry.aliasName, entry.command, entry.ownerId, false)) {
+                var m = DynamicRootCommandManager.mount(dispatcher, null, entry.aliasName, entry.command, entry.ownerId, false);
+                switch (m) {
                     case MOUNTED -> mounted++;
                     case TAKEN -> taken++;
                     case RESERVED -> reserved++;
                     default -> { }
                 }
+                if (m == DynamicRootCommandManager.Mount.TAKEN || m == DynamicRootCommandManager.Mount.RESERVED) {
+                    missed.put(entry.aliasName.toLowerCase(Locale.ROOT), m);
+                }
             }
+            notMounted = missed;
             int again = DynamicRootCommandManager.remountAll(dispatcher);
             lastMount = new int[]{byName.size(), mounted, taken, reserved, again};
             if (mounted > 0 || taken > 0 || again > 0) {
@@ -50,6 +56,9 @@ public final class RootAliasCommands {
             }
         }
     }
+
+    /** The alias names the last mount could not take as root commands, and why (another mod's, reserved). */
+    public static volatile Map<String, DynamicRootCommandManager.Mount> notMounted = java.util.Collections.emptyMap();
 
     /** The last mount's counts: distinct names, mounted, taken, reserved, earlier roots mounted again (the harness reads it). */
     public static volatile int[] lastMount = new int[0];

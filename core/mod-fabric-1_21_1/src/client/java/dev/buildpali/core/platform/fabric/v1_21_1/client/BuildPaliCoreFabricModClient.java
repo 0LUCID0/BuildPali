@@ -121,6 +121,20 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             LOGGER.warn("Could not register registry-ids receiver", e);
         }
 
+        // ── Aliases the player can run, for the command palette ──
+        try {
+            ClientPlayNetworking.registerGlobalReceiver(SelectionCustomPayloads.ALIAS_LIST_ID, (payload, context) -> {
+                try {
+                    Class.forName("dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AliasListStore")
+                        .getMethod("set", java.util.List.class).invoke(null, payload.rows());
+                } catch (Exception failure) {
+                    LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
+                }
+            });
+        } catch (Exception e) {
+            LOGGER.warn("Could not register alias-list receiver", e);
+        }
+
         // ── Register schematic (blueprint) list S2C receiver ──
         try {
             ClientPlayNetworking.registerGlobalReceiver(
