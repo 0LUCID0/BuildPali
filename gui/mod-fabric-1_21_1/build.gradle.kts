@@ -359,6 +359,22 @@ tasks.register("prepareModsFolder") {
             sodiumLib.copyTo(modsDir.resolve(sodiumLib.name), overwrite = true)
             println("✅ Copied ${sodiumLib.name} -> mods folder")
         }
+
+        // ScalableLux - a light engine many players run (the game's copies all its light data per light batch: tens of
+        // GB while chunks load at long view distances). Dev runs and the harness run with it, so BuildPali's light work
+        // (bulk light checks, deferred lighting, the light-settled checks) is tested on it; -PnoScalableLux runs the
+        // game's own engine. Kept out of git in libs/.
+        // -Pmoonrise runs Moonrise instead (its own chunk system and light engine; the two light engines do not go
+        // together).
+        modsDir.listFiles { f -> f.name.startsWith("ScalableLux-") || f.name.startsWith("Moonrise-") }?.forEach { it.delete() }
+        fun libJar(prefix: String) = rootProject.file("libs").listFiles { f -> f.name.startsWith(prefix) && f.name.endsWith(".jar") }
+            ?.maxByOrNull { it.name }
+        val engineLib = if (project.hasProperty("moonrise")) libJar("Moonrise-")
+            else if (project.hasProperty("noScalableLux")) null else libJar("ScalableLux-")
+        if (engineLib != null) {
+            engineLib.copyTo(modsDir.resolve(engineLib.name), overwrite = true)
+            println("✅ Copied ${engineLib.name} -> mods folder")
+        }
     }
 }
 

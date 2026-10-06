@@ -181,11 +181,13 @@ class FabricBulkPlacementHelper {
             bp.set(x, y, z);
             if (wasEmpty != section.isEmpty()) sectionStatus(light, lighting, lightChecks, chunk, chunk.getSectionIndex(y), bp, section.isEmpty());
             if (ChunkLightProvider.needsLightUpdate(chunk, bp, old, st)) {
-                var sky = chunk.getChunkSkyLight();
-                if (st.isAir() && y + 1 >= sky.get(lx, lz)) {
-                    skyDropped = true;
-                } else {
-                    sky.isSkyLightAccessible(chunk, lx, y, lz);
+                var sky = chunk.getChunkSkyLight();   // null with a light engine that keeps its own (ScalableLux)
+                if (sky != null) {
+                    if (st.isAir() && y + 1 >= sky.get(lx, lz)) {
+                        skyDropped = true;
+                    } else {
+                        sky.isSkyLightAccessible(chunk, lx, y, lz);
+                    }
                 }
                 if (lighting == SideEffects.State.ON) {
                     lightChecks.add(bp.asLong());
@@ -395,6 +397,7 @@ class FabricBulkPlacementHelper {
             }
         }
         var sky = chunk.getChunkSkyLight();
+        if (sky == null) return changed;   // the light engine keeps its own sky surface (ScalableLux)
         if (st.isAir()) {
             skyDropped = true;
             return changed;
@@ -426,7 +429,7 @@ class FabricBulkPlacementHelper {
     }
 
     private void rebuildHeightmaps(WorldChunk chunk) {
-        if (chunk != null && skyDropped) chunk.getChunkSkyLight().refreshSurfaceY(chunk);
+        if (chunk != null && skyDropped && chunk.getChunkSkyLight() != null) chunk.getChunkSkyLight().refreshSurfaceY(chunk);
         skyDropped = false;
         if (!heightmapsDropped) return;
         heightmapsDropped = false;
@@ -461,7 +464,7 @@ class FabricBulkPlacementHelper {
             }
         }
         if (ChunkLightProvider.needsLightUpdate(chunk, bp, old, state)) {
-            chunk.getChunkSkyLight().isSkyLightAccessible(chunk, lx, y, lz);
+            if (chunk.getChunkSkyLight() != null) chunk.getChunkSkyLight().isSkyLightAccessible(chunk, lx, y, lz);
             switch (effects.get(SideEffects.Effect.LIGHTING)) {
                 case ON -> light.checkBlock(bp);
                 case DELAYED -> DeferredLighting.add(world, bp);

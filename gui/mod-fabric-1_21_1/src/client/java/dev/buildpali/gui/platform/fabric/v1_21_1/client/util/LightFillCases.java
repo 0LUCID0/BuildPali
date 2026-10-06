@@ -231,6 +231,7 @@ final class LightFillCases {
                         }
                         if (chunk.getHeightmap(t).get(x & 15, z & 15) != top) maps++;
                     }
+                    if (chunk.getChunkSkyLight() == null) continue;   // the light engine keeps its own sky surface (ScalableLux)
                     var truth = fresh.computeIfAbsent(chunk.getPos().toLong(), k -> {
                         var l = new net.minecraft.world.chunk.light.ChunkSkyLight(chunk);
                         l.refreshSurfaceY(chunk);
