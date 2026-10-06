@@ -64,8 +64,7 @@ public final class ModCommandRegister {
         // Finally attach /bp to dispatcher
         dispatcher.register(bp);
 
-        // Root-level aliases dynamically mounted (/alias and //alias)
-        RootAliasCommands.register(dispatcher);
+        // root-level aliases (/alias): mounted in a later phase, after every mod's commands (CoreLifecycleBootstrap)
 
         // the bp command tree, for tab-completion issues (debug)
         if (LOG.isDebugEnabled()) try {

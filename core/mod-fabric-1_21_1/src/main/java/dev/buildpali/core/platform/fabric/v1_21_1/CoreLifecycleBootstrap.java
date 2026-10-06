@@ -27,6 +27,9 @@ final class CoreLifecycleBootstrap {
 
     private CoreLifecycleBootstrap() {}
 
+    /** After the default phase, where the mods register their commands. */
+    private static final net.minecraft.util.Identifier ROOT_ALIAS_PHASE = net.minecraft.util.Identifier.of("buildpali", "root_aliases");
+
     static void registerEventHandlers(Logger logger) {
         BrushEventHandler.register();
         logger.debug("Brush event handlers registered");
@@ -77,5 +80,11 @@ final class CoreLifecycleBootstrap {
         }
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> ModCommandRegister.register(dispatcher));
+        // The aliases as root commands after every mod has registered its own: in the same phase the mods' order varies
+        // by launch, and a name WorldEdit registered after us merged into our node (its command over ours, our
+        // arguments left) - 63 aliases mounted on one launch, 44 on the next.
+        CommandRegistrationCallback.EVENT.addPhaseOrdering(net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE, ROOT_ALIAS_PHASE);
+        CommandRegistrationCallback.EVENT.register(ROOT_ALIAS_PHASE,
+            (dispatcher, registryAccess, environment) -> dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands.register(dispatcher));
     }
 }

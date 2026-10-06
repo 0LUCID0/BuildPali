@@ -32,6 +32,25 @@ public final class DynamicRootCommandManager {
     public record RootCommandEntry(String name, String targetCommand, String creatorId, boolean isMacro) {}
 
     private static final Map<String, RootCommandEntry> REGISTERED_ROOTS = new ConcurrentHashMap<>();
+    /**
+     * The root literals each dispatcher has from us. The game makes a new dispatcher on every data pack load (world
+     * start, /reload): one set for all of them read a name mounted in an old dispatcher as ours in the new one - the
+     * mount skipped it (the alias missing after /reload), or another mod's node there counted as ours to replace.
+     */
+    private static final Map<CommandDispatcher<?>, Set<String>> MOUNTED = Collections.synchronizedMap(new WeakHashMap<>());
+    /** Names whose "//name" literal we registered in that dispatcher, and so may re-register or remove. */
+    private static final Map<CommandDispatcher<?>, Set<String>> DOUBLE_SLASH = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private static Set<String> mounted(CommandDispatcher<?> d) {
+        return MOUNTED.computeIfAbsent(d, k -> ConcurrentHashMap.newKeySet());
+    }
+
+    private static Set<String> doubleSlash(CommandDispatcher<?> d) {
+        return DOUBLE_SLASH.computeIfAbsent(d, k -> ConcurrentHashMap.newKeySet());
+    }
+
+    /** What a mount attempt came to. */
+    public enum Mount { MOUNTED, ALREADY, TAKEN, RESERVED, INVALID }
     private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
 
     private DynamicRootCommandManager() {}
@@ -48,38 +67,74 @@ public final class DynamicRootCommandManager {
             String creatorId,
             boolean isMacro) {
 
+        Mount m = mount(dispatcher, server, name, targetCommand, creatorId, isMacro);
+        return m == Mount.MOUNTED || m == Mount.ALREADY;
+    }
+
+    /** {@link #registerRoot}, saying why when it did not mount. */
+    public static Mount mount(
+            CommandDispatcher<ServerCommandSource> dispatcher,
+            MinecraftServer server,
+            String name,
+            String targetCommand,
+            String creatorId,
+            boolean isMacro) {
+
         if (dispatcher == null || name == null || name.trim().isEmpty()) {
-            return false;
+            return Mount.INVALID;
         }
 
         String cleanName = name.startsWith("/") ? name.substring(1) : name;
         cleanName = cleanName.toLowerCase(Locale.ROOT).trim();
 
         if (CommandUtils.isReservedCommandName(cleanName)) {
-            return false;
+            return Mount.RESERVED;
         }
 
-        // Check collision with existing non-dynamic command
+        // another mod's or the game's literal of that name in this dispatcher: theirs
         CommandNode<ServerCommandSource> existing = dispatcher.getRoot().getChild(cleanName);
-        if (existing != null && !REGISTERED_ROOTS.containsKey(cleanName)) {
+        Set<String> ours = mounted(dispatcher);
+        if (existing != null && !ours.contains(cleanName)) {
             LOGGER.debug("Root command /{} not registered: another mod or the game has it", cleanName);   // WorldEdit's own names, expected
-            return false;
+            return Mount.TAKEN;
         }
 
         RootCommandEntry entry = new RootCommandEntry(cleanName, targetCommand, creatorId, isMacro);
-        REGISTERED_ROOTS.put(cleanName, entry);
+        RootCommandEntry before = REGISTERED_ROOTS.put(cleanName, entry);
+        if (existing != null && entry.equals(before)) return Mount.ALREADY;
 
         // Register "/name", and "//name" (stored as literal "/name") only where it is ours to take
         registerLiteralNode(dispatcher, cleanName, entry);
+        ours.add(cleanName);
         if (mayRegisterDoubleSlash(dispatcher, cleanName)) {
             registerLiteralNode(dispatcher, "/" + cleanName, entry);
-            DOUBLE_SLASH_ROOTS.add(cleanName);
+            doubleSlash(dispatcher).add(cleanName);
         }
 
         if (server != null) {
             CommandUtils.syncCommandTreeAll(server);
         }
-        return true;
+        return Mount.MOUNTED;
+    }
+
+    /**
+     * Every root registered so far (macros and aliases mounted while playing) into a new dispatcher: the game makes one
+     * on each data pack load, without them. Returns how many came.
+     */
+    public static int remountAll(CommandDispatcher<ServerCommandSource> dispatcher) {
+        int n = 0;
+        for (RootCommandEntry e : new ArrayList<>(REGISTERED_ROOTS.values())) {
+            if (mounted(dispatcher).contains(e.name())) continue;
+            if (mount(dispatcher, null, e.name(), e.targetCommand(), e.creatorId(), e.isMacro()) == Mount.MOUNTED) n++;
+        }
+        return n;
+    }
+
+    /** Whether {@code name} is a root this dispatcher has from us. */
+    public static boolean isMountedIn(CommandDispatcher<?> dispatcher, String name) {
+        if (dispatcher == null || name == null) return false;
+        String clean = name.startsWith("/") ? name.substring(1) : name;
+        return mounted(dispatcher).contains(clean.toLowerCase(Locale.ROOT).trim());
     }
 
     /**
@@ -102,8 +157,8 @@ public final class DynamicRootCommandManager {
         }
 
         REGISTERED_ROOTS.remove(cleanName);
-        removeLiteralNode(dispatcher, cleanName);
-        if (DOUBLE_SLASH_ROOTS.remove(cleanName)) {
+        if (mounted(dispatcher).remove(cleanName)) removeLiteralNode(dispatcher, cleanName);
+        if (doubleSlash(dispatcher).remove(cleanName)) {
             // only our own: "//name" may belong to WorldEdit, and removing it would delete theirs
             removeLiteralNode(dispatcher, "/" + cleanName);
         }
@@ -134,9 +189,6 @@ public final class DynamicRootCommandManager {
         return Collections.unmodifiableMap(REGISTERED_ROOTS);
     }
 
-    /** Names whose "//name" literal we registered, and so may re-register or remove. */
-    private static final Set<String> DOUBLE_SLASH_ROOTS = ConcurrentHashMap.newKeySet();
-
     /**
      * "//" is WorldEdit's namespace. With WorldEdit installed, registering "//name" merges
      * our node into WorldEdit's and Brigadier keeps whichever registered last — it varies
@@ -145,7 +197,7 @@ public final class DynamicRootCommandManager {
      */
     private static boolean mayRegisterDoubleSlash(CommandDispatcher<ServerCommandSource> dispatcher, String cleanName) {
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("worldedit")) return false;
-        return dispatcher.getRoot().getChild("/" + cleanName) == null || DOUBLE_SLASH_ROOTS.contains(cleanName);
+        return dispatcher.getRoot().getChild("/" + cleanName) == null || doubleSlash(dispatcher).contains(cleanName);
     }
 
     private static void registerLiteralNode(
