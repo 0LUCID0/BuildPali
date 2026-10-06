@@ -42,6 +42,8 @@ loom {
         mainClass.set("dev.buildpali.core.platform.fabric.LauncherWrapper")
         // -PbpLog=history:trace,edit:debug sets BuildPali's log levels by area (LogLevels)
         if (project.hasProperty("bpLog")) vmArg("-Dbuildpali.log=" + project.property("bpLog"))
+        // -PbpJvm="-XX:..." adds JVM options to the run (a profiler recording, a heap setting)
+        if (project.hasProperty("bpJvm")) project.property("bpJvm").toString().split(" ").filter { it.isNotBlank() }.forEach { vmArg(it) }
         // 에디터 인터랙션 회귀 하네스: -PeditorTest 로 활성화, 지정 월드 자동 로드
         if (System.getProperty("buildpali.editorTest") == "true" || project.hasProperty("editorTest")) {
             vmArg("-Dbuildpali.editorTest=true")
@@ -74,6 +76,10 @@ loom {
                     project.findProperty("benchD")?.let { vmArg("-D$it") }
                 }
             }
+            // one player for every run (the dev default is a random name, a new UUID each launch: every run left its own
+            // saved selection and player data behind)
+            programArg("--username")
+            programArg("BuildPaliTest")
             programArg("--quickPlaySingleplayer")
             programArg("새로운 세계")
         }

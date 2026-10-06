@@ -23,6 +23,37 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public final class SelectionPersistenceService {
 
+    /**
+     * How long a player's saved selection is kept since it was saved, and how many are kept at most (the newest). The
+     * TTL was read from a config getter that does not exist: nothing was ever dropped - every player who ever joined
+     * (the harness joins as a new one each run) stayed in selections.json, 367 in eight days.
+     */
+    static final long KEEP_MS = 30L * 24 * 60 * 60 * 1000;
+    static final int KEEP_MAX = 1000;
+
+    /** The selections worth keeping: players' (a UUID), saved within KEEP_MS, the newest KEEP_MAX. */
+    static Map<String, SelectionStorage.PersistedSelection> kept(Map<String, SelectionStorage.PersistedSelection> all, long now) {
+        java.util.List<Map.Entry<String, SelectionStorage.PersistedSelection>> ok = new java.util.ArrayList<>();
+        for (Map.Entry<String, SelectionStorage.PersistedSelection> e : all.entrySet()) {
+            if (e.getValue() == null || !isPlayerId(e.getKey())) continue;
+            if (now - e.getValue().getTimestampMs() > KEEP_MS) continue;
+            ok.add(e);
+        }
+        ok.sort((a, b) -> Long.compare(b.getValue().getTimestampMs(), a.getValue().getTimestampMs()));
+        Map<String, SelectionStorage.PersistedSelection> out = new HashMap<>();
+        for (int i = 0; i < ok.size() && i < KEEP_MAX; i++) out.put(ok.get(i).getKey(), ok.get(i).getValue());
+        return out;
+    }
+
+    static boolean isPlayerId(String id) {
+        try {
+            java.util.UUID.fromString(id);
+            return true;
+        } catch (RuntimeException notAPlayer) {
+            return false;
+        }
+    }
+
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-persistence");
 
     // In-memory persisted selection cache (playerId -> PersistedSelection)
@@ -62,7 +93,7 @@ public final class SelectionPersistenceService {
                             var ps = persistedSelectionsCache.get(pid);
                             if (ps != null) {
                                 try {
-                                    SelectionStorage.applyToService(ps, BuildPaliCoreFabricMod.getPlayerSelection(pid));
+                                    SelectionStorage.applyToService(ps, pid, BuildPaliCoreFabricMod.getPlayerSelection(pid));
                                     LOGGER.debug("Restored selection for player {} from in-memory cache", pid);
                                 } catch (Throwable t) {
                                     LOGGER.warn("Failed to apply persisted selection for {}", pid, t);
@@ -143,26 +174,7 @@ public final class SelectionPersistenceService {
                 try {
                     Path cfgp = FabricLoader.getInstance().getConfigDir();
                     Path file = cfgp.resolve("buildpali").resolve("selections.json");
-                    // Optionally prune entries older than TTL if configured
-                    int ttlSeconds = -1;
-                    try {
-                        if (cfg != null) {
-                            Method mTtl = cfg.getClass().getMethod("getSelectionPersistenceTtlSeconds");
-                            Object rttl = mTtl.invoke(cfg);
-                            if (rttl instanceof Number) ttlSeconds = ((Number) rttl).intValue();
-                        }
-                    } catch (Throwable ignored) {}
-                    Map<String, SelectionStorage.PersistedSelection> toSave = new HashMap<>();
-                    long now = System.currentTimeMillis();
-                    for (Map.Entry<String, SelectionStorage.PersistedSelection> e : persistedSelectionsCache.entrySet()) {
-                        try {
-                            if (ttlSeconds > 0) {
-                                long ageSec = (now - e.getValue().getTimestampMs()) / 1000L;
-                                if (ageSec > ttlSeconds) continue; // prune
-                             }
-                            toSave.put(e.getKey(), e.getValue());
-                        } catch (Throwable ignored) {}
-                    }
+                    Map<String, SelectionStorage.PersistedSelection> toSave = kept(persistedSelectionsCache, System.currentTimeMillis());
                     saveWithRetry(file, toSave);
                     LOGGER.debug("Autosaved {} persisted selections to {}", toSave.size(), file);
                 } catch (Throwable t) {
@@ -178,14 +190,14 @@ public final class SelectionPersistenceService {
             Path file = cfg.resolve("buildpali").resolve("selections.json");
             Map<String, SelectionStorage.PersistedSelection> loaded = SelectionStorage.load(file);
             if (loaded != null && !loaded.isEmpty()) {
-                persistedSelectionsCache.putAll(loaded);
+                persistedSelectionsCache.putAll(kept(loaded, System.currentTimeMillis()));
                 try {
                     for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
                         try {
                             String pid = p.getUuidAsString();
                             var ps = loaded.get(pid);
                             if (ps != null) {
-                                SelectionStorage.applyToService(ps, BuildPaliCoreFabricMod.getPlayerSelection(pid));
+                                SelectionStorage.applyToService(ps, pid, BuildPaliCoreFabricMod.getPlayerSelection(pid));
                                 LOGGER.debug("Applied persisted selection for online player {}", pid);
                             }
                         } catch (Throwable ignored) {}
@@ -214,7 +226,7 @@ public final class SelectionPersistenceService {
             } catch (Throwable failure) {
                 LOGGER.debug("Could not gather the selections to save", failure);
             }
-            SelectionStorage.save(file, toSave);
+            SelectionStorage.save(file, kept(toSave, System.currentTimeMillis()));
             if (persistenceFuture != null) {
                 persistenceFuture.cancel(false);
             }

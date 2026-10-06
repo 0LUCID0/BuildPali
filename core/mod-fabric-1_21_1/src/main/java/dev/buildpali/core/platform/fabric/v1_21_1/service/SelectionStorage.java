@@ -115,9 +115,13 @@ public final class SelectionStorage {
         return new PersistedSelection(service.getPos1(), service.getPos2(), service.getHPos1(), service.getHPos2(), System.currentTimeMillis());
     }
 
-    public static void applyToService(PersistedSelection persisted, SelectionService service) {
-        if (persisted.pos1 != null) BuildPaliCoreFabricMod.setPlayerPos1("__storage__", persisted.pos1);
-        if (persisted.pos2 != null) BuildPaliCoreFabricMod.setPlayerPos2("__storage__", persisted.pos2);
+    /**
+     * The saved selection back on {@code playerId} (its corners went to a made-up "__storage__" player: a joining
+     * player got none of theirs back, and that entry was saved and sent to as if a player).
+     */
+    public static void applyToService(PersistedSelection persisted, String playerId, SelectionService service) {
+        if (persisted.pos1 != null) BuildPaliCoreFabricMod.setPlayerPos1(playerId, persisted.pos1);
+        if (persisted.pos2 != null) BuildPaliCoreFabricMod.setPlayerPos2(playerId, persisted.pos2);
         if (persisted.hPos1 != null) service.setHPos1(persisted.hPos1);
         if (persisted.hPos2 != null) service.setHPos2(persisted.hPos2);
     }
