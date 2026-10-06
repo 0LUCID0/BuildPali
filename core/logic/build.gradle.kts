@@ -91,6 +91,8 @@ tasks.register<Test>("packedTest") {
 // Ensure JUnit 5 engine runs for all Test tasks
 (tasks.withType<Test>()).configureEach {
     useJUnitPlatform()
+    // InputExceptionKeysTest reads core's lang files: a lang change reruns it
+    inputs.dir("../mod-fabric-1_21_1/src/main/resources/assets/buildpali-core/lang")
 }
 
 // Make sure the created packedTest task runs as part of 'check'

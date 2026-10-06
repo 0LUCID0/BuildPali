@@ -52,7 +52,7 @@ public final class SelectionWarps {
                 // ^spruce_stairs keeps the state: the session hands the pattern the current block
                 maps.add(new Mapping(mask, PatternParser.parse(to, ShapeBlockResolver::resolveBlock)));
             } catch (RuntimeException e) {
-                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.palette_replace.bad_pair", "pair", pair, "error", e.getMessage()), false);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.palette_replace.bad_pair", "pair", pair, "error", e), false);
                 return;
             }
         }

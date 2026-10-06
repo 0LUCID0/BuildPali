@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.shape;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.ArrayList;
@@ -23,10 +24,10 @@ public class PyramidShape extends AbstractShape {
 
     public PyramidShape(int baseSize, int height, boolean hollow, BlockPos3i center) {
         if (baseSize <= 0) {
-            throw new IllegalArgumentException("Base size must be positive");
+            throw new InputException("msg.parse.shape.base_size_must_be_positive", "Base size must be positive");
         }
         if (height <= 0) {
-            throw new IllegalArgumentException("Height must be positive");
+            throw new InputException("msg.parse.shape.height_must_be_positive", "Height must be positive");
         }
         this.baseSize = baseSize;
         this.height = height;

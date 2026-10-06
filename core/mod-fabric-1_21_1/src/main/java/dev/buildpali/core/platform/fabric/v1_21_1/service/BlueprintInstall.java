@@ -34,7 +34,7 @@ public final class BlueprintInstall {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.schem.installed",
                 "name", name, "blocks", String.valueOf(blocks)), false);
         } catch (Exception e) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.blueprint.failed", "detail", e.getMessage())), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.blueprint.failed", "detail", e)), false);
         }
     }
 }

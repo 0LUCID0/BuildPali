@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
@@ -34,8 +35,8 @@ public class GradientPattern implements Pattern {
     private final Double to;
 
     public GradientPattern(Axis axis, boolean reversed, Pattern[] stops, boolean dither, Double from, Double to) {
-        if (stops == null || stops.length == 0) throw new IllegalArgumentException("A gradient needs a list");
-        if ((from == null) != (to == null)) throw new IllegalArgumentException("A gradient range needs both ends");
+        if (stops == null || stops.length == 0) throw new InputException("msg.parse.pattern.gradient_needs_list", "A gradient needs a list");
+        if ((from == null) != (to == null)) throw new InputException("msg.parse.pattern.gradient_range_needs_both_ends", "A gradient range needs both ends");
         this.axis = axis;
         this.reversed = reversed;
         this.stops = stops.clone();

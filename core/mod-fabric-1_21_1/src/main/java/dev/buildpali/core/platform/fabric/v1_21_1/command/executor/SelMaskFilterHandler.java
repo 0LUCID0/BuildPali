@@ -35,7 +35,7 @@ public final class SelMaskFilterHandler {
         try {
             mask = MaskParser.parse(expr);
         } catch (RuntimeException e) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e.getMessage())), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e)), false);
             return 0;
         }
         var sel = selection.sel();
@@ -91,7 +91,7 @@ public final class SelMaskFilterHandler {
         try {
             mask = MaskParser.parse(maskExpr == null ? "" : maskExpr.trim());
         } catch (RuntimeException e) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e.getMessage())), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e)), false);
             return 0;
         }
         BlockPos3i min = selection.getMin(), max = selection.getMax();

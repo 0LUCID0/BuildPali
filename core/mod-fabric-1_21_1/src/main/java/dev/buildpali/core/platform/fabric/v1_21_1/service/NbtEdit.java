@@ -91,7 +91,7 @@ public final class NbtEdit {
             if (edit) player.sendMessage(BuildPaliCoreFabricMod.msg("msg.nbt.applied"), false);
             reply(player, t, text);
         } catch (Exception ex) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(ex.getMessage())), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", ex), false);
             reply(player, t, "");
         }
     }

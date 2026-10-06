@@ -136,7 +136,7 @@ public final class NavThruHandler {
             return 1;
         } catch (Exception e) {
             try {
-                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             } catch (Throwable ignored) {}
             return 0;
         }

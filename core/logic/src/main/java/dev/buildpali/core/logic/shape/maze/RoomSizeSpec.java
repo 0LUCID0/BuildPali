@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.shape.maze;
 
+import dev.buildpali.api.msg.InputException;
 import java.util.Random;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -142,7 +143,7 @@ public class RoomSizeSpec {
      */
     public static RoomSizeSpec parse(String spec) {
         if (spec == null || spec.trim().isEmpty()) {
-            throw new IllegalArgumentException("Size spec cannot be empty");
+            throw new InputException("msg.parse.room.size_spec_cannot_be_empty", "Size spec cannot be empty");
         }
 
         spec = spec.trim().replace(" ", "");
@@ -188,10 +189,8 @@ public class RoomSizeSpec {
             return new RoomSizeSpec(minW, maxW, minD, maxD, true, SpecType.RANDOM_RECT);
         }
 
-        throw new IllegalArgumentException(
-            "Invalid size spec format: '" + spec + "'. " +
-            "Expected: N | W,D | min-max | minW-maxW,minD-maxD"
-        );
+        throw new InputException("msg.parse.room.invalid_size_spec_format_expected_n_w_d", "Invalid size spec format: '" + spec + "'. " +
+            "Expected: N | W,D | min-max | minW-maxW,minD-maxD", "spec", spec);
     }
 
     private static void validatePositive(int value, String name) {

@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.mask;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.expression.ExpressionParser;
 
@@ -14,9 +15,10 @@ public final class ExpressionMask implements Mask {
     private final ThreadLocal<ExpressionParser> parser;
 
     public ExpressionMask(String expression) {
-        String error = ExpressionParser.validate(expression);
+        RuntimeException error = ExpressionParser.validateError(expression);
         if (error != null) {
-            throw new IllegalArgumentException("Bad expression '" + expression + "': " + error);
+            throw new InputException("msg.parse.mask.bad_expression", "Bad expression '" + expression + "': " + error.getMessage(),
+                "expression", expression, "error", error).withCause(error);
         }
         this.expression = expression;
         this.parser = ThreadLocal.withInitial(() -> new ExpressionParser(expression));

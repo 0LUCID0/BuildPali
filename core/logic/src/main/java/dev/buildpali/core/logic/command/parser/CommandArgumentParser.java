@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.command.parser;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.command.model.ArgumentSpec;
 import dev.buildpali.api.command.syntax.ArgType;
 import java.util.HashMap;
@@ -47,7 +48,7 @@ public class CommandArgumentParser {
         }
 
         if (spec.isRequired()) {
-            throw new IllegalArgumentException("Missing required argument: " + spec.getName());
+            throw new InputException("msg.parse.arg.missing_required_argument", "Missing required argument: " + spec.getName(), "name", spec.getName());
         }
 
         Object defaultValue = spec.getDefaultValue();

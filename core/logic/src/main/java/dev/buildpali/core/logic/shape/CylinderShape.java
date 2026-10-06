@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.shape;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.List;
@@ -31,10 +32,10 @@ public class CylinderShape extends AbstractShape {
 
     public CylinderShape(double radius, int height, boolean hollow, String axis, BlockPos3i center) {
         if (radius <= 0) {
-            throw new IllegalArgumentException("Radius must be positive");
+            throw new InputException("msg.parse.shape.radius_must_be_positive", "Radius must be positive");
         }
         if (height <= 0) {
-            throw new IllegalArgumentException("Height must be positive");
+            throw new InputException("msg.parse.shape.height_must_be_positive", "Height must be positive");
         }
         this.radius = radius;
         this.height = height;

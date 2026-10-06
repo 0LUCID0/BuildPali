@@ -86,7 +86,7 @@ public class WorldEditCommandsHelper {
             );
             return SelectionParseResult.ok(pattern);
         } catch (IllegalArgumentException e) {
-            return SelectionParseResult.error("msg.engine.bad_pattern", "detail", e.getMessage());
+            return SelectionParseResult.error("msg.engine.bad_pattern", "detail", e);
         }
     }
 

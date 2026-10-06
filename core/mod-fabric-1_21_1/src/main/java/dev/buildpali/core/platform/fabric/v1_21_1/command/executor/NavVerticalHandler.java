@@ -40,7 +40,7 @@ public final class NavVerticalHandler {
             return 1;
         } catch (Exception e) {
             try {
-                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             } catch (Throwable ignored) {}
             return 0;
         }
@@ -65,7 +65,7 @@ public final class NavVerticalHandler {
             return 1;
         } catch (Exception e) {
             try {
-                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             } catch (Throwable ignored) {}
             return 0;
         }
@@ -93,7 +93,7 @@ public final class NavVerticalHandler {
             return 1;
         } catch (Exception e) {
             try {
-                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             } catch (Throwable ignored) {}
             return 0;
         }
@@ -147,7 +147,7 @@ public final class NavVerticalHandler {
             return 1;
         } catch (Exception e) {
             try {
-                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             } catch (Throwable ignored) {}
             return 0;
         }

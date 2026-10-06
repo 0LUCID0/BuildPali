@@ -76,7 +76,7 @@ public final class UtilCommandExecutor {
             try {
                 MaskParser.parse(mask);   // reject typos up front
             } catch (Exception e) {
-                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
                 return 0;
             }
         }
@@ -121,7 +121,7 @@ public final class UtilCommandExecutor {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(msgKey, args), false);
             return 1;
         } catch (Exception e) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -230,7 +230,7 @@ public final class UtilCommandExecutor {
                 "expression", expression, "result", String.format("%.4f", result)), false);
             return 1;
         } catch (Exception e) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.calc.error", "expression", expression, "error", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.calc.error", "expression", expression, "error", e));
             return 0;
         }
     }

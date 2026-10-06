@@ -66,7 +66,7 @@ public class ReplaceSelectionCommand implements SelectionCommand {
             from = MaskParser.parse(fromPattern);
         } catch (RuntimeException e) {
             return CompletableFuture.completedFuture(
-                CommandResult.refused("msg.engine.bad_mask", "detail", e.getMessage())
+                CommandResult.refused("msg.engine.bad_mask", "detail", e)
             );
         }
         // >stone, #surface, $plains... read the world; #region reads the selection
@@ -83,7 +83,7 @@ public class ReplaceSelectionCommand implements SelectionCommand {
             );
         } catch (IllegalArgumentException e) {
             return CompletableFuture.completedFuture(
-                CommandResult.refused("msg.engine.bad_pattern", "detail", e.getMessage())
+                CommandResult.refused("msg.engine.bad_pattern", "detail", e)
             );
         }
 

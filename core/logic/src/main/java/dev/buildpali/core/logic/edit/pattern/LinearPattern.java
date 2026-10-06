@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
@@ -24,7 +25,7 @@ public class LinearPattern implements Pattern {
     private final AtomicInteger next = new AtomicInteger();
 
     public LinearPattern(Pattern[] entries, Mode mode, int xs, int ys, int zs) {
-        if (entries == null || entries.length == 0) throw new IllegalArgumentException("A linear pattern needs a list");
+        if (entries == null || entries.length == 0) throw new InputException("msg.parse.pattern.linear_pattern_needs_list", "A linear pattern needs a list");
         this.entries = entries.clone();
         this.mode = mode;
         this.xs = Math.max(1, xs);

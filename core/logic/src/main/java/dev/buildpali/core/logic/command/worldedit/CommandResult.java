@@ -32,7 +32,8 @@ public class CommandResult {
     /** A refusal the platform shows translated: {@code key} with its named values, as AliasArgs.Result does. */
     public static CommandResult refused(String key, Object... args) {
         StringBuilder text = new StringBuilder(key);
-        for (int i = 0; i + 1 < args.length; i += 2) text.append(' ').append(args[i]).append('=').append(args[i + 1]);
+        for (int i = 0; i + 1 < args.length; i += 2) text.append(' ').append(args[i]).append('=').append(args[i + 1] instanceof Throwable
+            ? ((Throwable) args[i + 1]).getMessage() : args[i + 1]);
         CommandResult r = new CommandResult(false, text.toString());
         r.key = key;
         r.args = args;

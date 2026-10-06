@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.expression;
 
+import dev.buildpali.api.msg.InputException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -53,13 +54,14 @@ public final class DeformExpression {
         for (String part : src.split(";")) {
             if (part.trim().isEmpty()) continue;
             Matcher m = ASSIGN.matcher(part);
-            if (!m.matches()) throw new IllegalArgumentException("not an assignment to x, y or z: " + part.trim());
-            String error = ExpressionParser.validate(m.group(3));
-            if (error != null) throw new IllegalArgumentException(m.group(3) + ": " + error);
+            if (!m.matches()) throw new InputException("msg.parse.expr.not_assignment_x_y_z", "not an assignment to x, y or z: " + part.trim(), "part", part.trim());
+            RuntimeException error = ExpressionParser.validateError(m.group(3));
+            if (error != null) throw new InputException("msg.parse.expr.bad_step", m.group(3) + ": " + error.getMessage(),
+                "expression", m.group(3), "error", error).withCause(error);
             char op = m.group(2).isEmpty() ? '=' : m.group(2).charAt(0);
             steps.add(new Step("xyz".indexOf(m.group(1)), op, new ExpressionParser(m.group(3))));
         }
-        if (steps.isEmpty()) throw new IllegalArgumentException("no assignments");
+        if (steps.isEmpty()) throw new InputException("msg.parse.expr.no_assignments", "no assignments");
         return new DeformExpression(Collections.unmodifiableList(steps), src.trim());
     }
 

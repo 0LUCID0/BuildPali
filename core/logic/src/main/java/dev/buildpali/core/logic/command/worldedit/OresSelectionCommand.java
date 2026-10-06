@@ -53,7 +53,7 @@ public class OresSelectionCommand implements SelectionCommand {
                 context.getSelectionPos1(), context.getSelectionPos2(), context.getSelectionPos1(),
                 context.getSession() != null ? context.getSession().getSourceId() : null);
         } catch (RuntimeException e) {
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_mask", "detail", e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_mask", "detail", e));
         }
         SelectionBounds b = context.getBounds();
         double columns = (double) (b.maxX() - b.minX() + 1) * (b.maxZ() - b.minZ() + 1) / 256.0;

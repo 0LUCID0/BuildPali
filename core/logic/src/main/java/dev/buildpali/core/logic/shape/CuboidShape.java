@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.shape;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.ArrayList;
@@ -27,7 +28,7 @@ public class CuboidShape extends AbstractShape {
 
     public CuboidShape(int width, int height, int depth, boolean hollow, BlockPos3i center) {
         if (width <= 0 || height <= 0 || depth <= 0) {
-            throw new IllegalArgumentException("Dimensions must be positive");
+            throw new InputException("msg.parse.shape.dimensions_must_be_positive", "Dimensions must be positive");
         }
         this.width = width;
         this.height = height;

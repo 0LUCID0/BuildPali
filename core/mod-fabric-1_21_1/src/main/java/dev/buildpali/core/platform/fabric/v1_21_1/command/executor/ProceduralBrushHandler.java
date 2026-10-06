@@ -33,7 +33,7 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
     /** /bp brush feature <id> [radius] [density] — WorldEdit's feature brush (a tree id: its forest brush). */
@@ -60,7 +60,7 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
     public static int executeBrushGravity(CommandContext<ServerCommandSource> ctx, int radius) {
@@ -77,7 +77,7 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
     public static int executeBrushExtinguish(CommandContext<ServerCommandSource> ctx, int radius) {
@@ -94,7 +94,7 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
     public static int executeBrushRaise(CommandContext<ServerCommandSource> ctx) {
@@ -112,7 +112,7 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
     public static int executeBrushLower(CommandContext<ServerCommandSource> ctx) {
@@ -130,7 +130,7 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
     /** /bp brush flatten &lt;radius&gt; [depth] — levels terrain to the clicked Y. */
@@ -149,7 +149,7 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
     public static int executeBrushSnow(CommandContext<ServerCommandSource> ctx, int radius) {
@@ -167,7 +167,7 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
     public static int executeBrushLine(CommandContext<ServerCommandSource> ctx) {
@@ -185,7 +185,7 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
     public static int executeBrushButcher(CommandContext<ServerCommandSource> ctx, int radius) {
@@ -202,7 +202,7 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
     public static int executeBrushErosion(CommandContext<ServerCommandSource> ctx, int radius) {
@@ -219,7 +219,7 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
     public static int executeBrushFill(CommandContext<ServerCommandSource> ctx, int radius, int depth) {
@@ -238,7 +238,7 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
     public static int executeBrushGradient(CommandContext<ServerCommandSource> ctx) {
@@ -259,7 +259,7 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
     public static int executeBrushSplatter(CommandContext<ServerCommandSource> ctx, double intensity) {
@@ -279,7 +279,7 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
     public static int executeBrushNoise(CommandContext<ServerCommandSource> ctx, String type, int radius, double scale) {
@@ -295,7 +295,7 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
     public static int executeBrushLayer(CommandContext<ServerCommandSource> ctx, String topId, String midId, String baseId, int radius) {
@@ -314,7 +314,7 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
     public static int executeBrushTexture(CommandContext<ServerCommandSource> ctx, String flatId, String steepId, int radius, double slope) {
@@ -330,7 +330,7 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
     public static int executeBrushScatter(CommandContext<ServerCommandSource> ctx, String blockId, int radius, double density) {
@@ -346,6 +346,6 @@ public final class ProceduralBrushHandler {
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 }

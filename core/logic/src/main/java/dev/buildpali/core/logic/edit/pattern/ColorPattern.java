@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
@@ -51,7 +52,7 @@ public final class ColorPattern implements Pattern {
         String s = spec.trim();
         if (s.startsWith(":")) s = s.substring(1);
         else if (s.startsWith("[") && s.endsWith("]")) s = s.substring(1, s.length() - 1);
-        else throw new IllegalArgumentException("#color takes a colour: #color:ff0000, #color:255,0,0 or #color:red");
+        else throw new InputException("msg.parse.pattern.color_takes_colour_color_ff_color_color", "#color takes a colour: #color:ff0000, #color:255,0,0 or #color:red");
         return new ColorPattern(rgb(s.trim().toLowerCase(Locale.ROOT)), blocks);
     }
 
@@ -62,7 +63,7 @@ public final class ColorPattern implements Pattern {
         try {
             if (parts.length == 3) {
                 int[] c = {Integer.parseInt(parts[0].trim()), Integer.parseInt(parts[1].trim()), Integer.parseInt(parts[2].trim())};
-                for (int v : c) if (v < 0 || v > 255) throw new IllegalArgumentException("a colour's parts are 0 to 255: " + s);
+                for (int v : c) if (v < 0 || v > 255) throw new InputException("msg.parse.pattern.colour_s_parts_are", "a colour's parts are 0 to 255: " + s, "value", s);
                 return c;
             }
             String hex = s.startsWith("#") ? s.substring(1) : s;
@@ -73,7 +74,7 @@ public final class ColorPattern implements Pattern {
         } catch (NumberFormatException ignored) {
             // falls through to the refusal
         }
-        throw new IllegalArgumentException("not a colour: " + s + " (ff0000, 255,0,0 or a dye's name)");
+        throw new InputException("msg.parse.pattern.not_colour_ff_dye_s_name", "not a colour: " + s + " (ff0000, 255,0,0 or a dye's name)", "value", s);
     }
 
     @Override

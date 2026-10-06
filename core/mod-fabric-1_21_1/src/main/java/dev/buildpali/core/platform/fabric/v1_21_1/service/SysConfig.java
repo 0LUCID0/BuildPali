@@ -73,7 +73,7 @@ public final class SysConfig {
             if (back == null || back.isJsonNull()) throw new IllegalArgumentException("not a value " + key + " takes");   // an enum's unknown name
         } catch (RuntimeException e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.sys.config.invalid", "key", key, "value", value,
-                "reason", String.valueOf(e.getMessage())));
+                "reason", e));
             return 0;
         }
         new BuildPaliConfigLoader(FabricLoader.getInstance().getConfigDir()).save(fresh);

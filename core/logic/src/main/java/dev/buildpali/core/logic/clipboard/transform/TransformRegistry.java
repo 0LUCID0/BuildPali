@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.clipboard.transform;
 
+import dev.buildpali.api.msg.InputException;
 import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -43,7 +44,7 @@ public final class TransformRegistry {
         int idx = s.indexOf('[');
         if (idx >= 0) {
             int end = s.indexOf(']', idx);
-            if (end < 0) throw new IllegalArgumentException("Missing closing ']' in transform args");
+            if (end < 0) throw new InputException("msg.parse.transform.missing_closing_transform_args", "Missing closing ']' in transform args");
             name = s.substring(1, idx).trim().toLowerCase(java.util.Locale.ROOT); // skip '#'
             args = s.substring(idx + 1, end).trim();
         } else {
@@ -51,7 +52,7 @@ public final class TransformRegistry {
         }
 
         TransformParser parser = parsers.get(name);
-        if (parser == null) throw new IllegalArgumentException("Unknown transform: " + name);
+        if (parser == null) throw new InputException("msg.parse.transform.unknown_transform", "Unknown transform: " + name, "name", name);
         return parser.parse(args);
     }
 }

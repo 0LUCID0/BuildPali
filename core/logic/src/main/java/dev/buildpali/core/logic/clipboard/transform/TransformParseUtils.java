@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.clipboard.transform;
 
+import dev.buildpali.api.msg.InputException;
 import java.util.Arrays;
 import java.util.Locale;
 
@@ -59,8 +60,7 @@ final class TransformParseUtils {
                 return axis;
             }
         }
-        throw new IllegalArgumentException(
-            "Invalid axis: " + axis + " (allowed: " + Arrays.toString(allowed) + ")");
+        throw new InputException("msg.parse.transform.invalid_axis_allowed", "Invalid axis: " + axis + " (allowed: " + Arrays.toString(allowed) + ")", "axis", axis, "allowed", Arrays.toString(allowed));
     }
 
     static int[] parseOffset(String arguments) {
@@ -68,7 +68,7 @@ final class TransformParseUtils {
         int c1 = args.indexOf(',');
         int c2 = c1 >= 0 ? args.indexOf(',', c1 + 1) : -1;
         if (c1 < 0 || c2 < 0 || args.indexOf(',', c2 + 1) >= 0) {
-            throw new IllegalArgumentException("offset expects three comma-separated values");
+            throw new InputException("msg.parse.transform.offset_expects_three_comma_separated_val", "offset expects three comma-separated values");
         }
         return new int[] {
             parseInt("offset", args.substring(0, c1), "Invalid offset args: " + arguments),

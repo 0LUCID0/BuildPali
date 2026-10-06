@@ -93,7 +93,7 @@ public final class RecipeCommandHandler {
         try {
             pattern = PatternParser.parse(patternText, ShapeBlockResolver::resolveBlock);
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
         BlockPos p = at != null ? at : player.getBlockPos();

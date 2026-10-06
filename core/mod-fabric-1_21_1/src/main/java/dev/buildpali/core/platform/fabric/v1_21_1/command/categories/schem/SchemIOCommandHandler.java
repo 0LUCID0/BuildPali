@@ -84,7 +84,7 @@ public final class SchemIOCommandHandler {
                             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.moved", "name", name, "to", moved), false);
                             return 1;
                         } catch (Exception e) {
-                            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.schem.move_failed", "detail", e.getMessage())));
+                            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.schem.move_failed", "detail", e)));
                             return 0;
                         }
                     }))));
@@ -171,7 +171,7 @@ public final class SchemIOCommandHandler {
                         BuildPaliCoreFabricMod.msg("msg.schem.code.hover")))), false);
             return 1;
         } catch (Exception e) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }

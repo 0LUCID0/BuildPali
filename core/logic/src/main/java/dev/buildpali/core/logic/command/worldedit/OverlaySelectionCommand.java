@@ -39,7 +39,7 @@ public class OverlaySelectionCommand implements SelectionCommand {
                 context.getBlockProvider()::getBlock
             );
         } catch (IllegalArgumentException e) {
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_pattern", "detail", e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_pattern", "detail", e));
         }
 
         SelectionBounds bounds = context.getBounds();

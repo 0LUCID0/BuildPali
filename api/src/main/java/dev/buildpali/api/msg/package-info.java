@@ -16,6 +16,12 @@
  * <ul>
  *   <li><strong>{@link MessageCatalog}</strong> - Service Provider Interface for message template lookup. A MessageCatalog provides raw templates (not yet rendered). Example template: "Pasted {count} blocks ...
  *   </li>
+ *   <li><strong>{@link InputException}</strong> - A refused player input (mask, pattern, expression, size) with a lang key and
+ *     named values, shown in the player's language by the platform; getMessage() stays English for logs.
+ *     <ul>
+ *       <li><strong>Key Methods:</strong> <code>getKey()</code>, <code>getArgs()</code>, <code>withCause()</code></li>
+ *     </ul>
+ *   </li>
  * </ul>
  */
 package dev.buildpali.api.msg;

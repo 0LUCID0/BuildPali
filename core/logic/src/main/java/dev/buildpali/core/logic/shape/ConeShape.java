@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.shape;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.List;
@@ -31,10 +32,10 @@ public class ConeShape extends AbstractShape {
 
     public ConeShape(double baseRadius, int height, boolean hollow, String axis, BlockPos3i center) {
         if (baseRadius <= 0) {
-            throw new IllegalArgumentException("Base radius must be positive");
+            throw new InputException("msg.parse.shape.base_radius_must_be_positive", "Base radius must be positive");
         }
         if (height <= 0) {
-            throw new IllegalArgumentException("Height must be positive");
+            throw new InputException("msg.parse.shape.height_must_be_positive", "Height must be positive");
         }
         this.baseRadius = baseRadius;
         this.height = height;

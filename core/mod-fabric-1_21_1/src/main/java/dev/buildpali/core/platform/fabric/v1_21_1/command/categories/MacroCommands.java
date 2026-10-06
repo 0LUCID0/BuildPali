@@ -234,7 +234,7 @@ public final class MacroCommands {
                     server.getCommandManager().executeWithPrefix(ctx.getSource(), "/" + fullCommand);
                 } catch (Exception e) {
                     ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.macro.play.error",
-                        "command", command, "error", e.getMessage()), false);
+                        "command", command, "error", e), false);
                 }
             }
 

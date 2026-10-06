@@ -161,7 +161,7 @@ public final class NavCommandExecutor {
 
     private static void srcError(CommandContext<ServerCommandSource> ctx, Exception e) {
         try {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
         } catch (Throwable ignored) {}
     }
 }

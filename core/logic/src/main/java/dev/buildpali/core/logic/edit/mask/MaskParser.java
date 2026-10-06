@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.mask;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 
 import java.util.ArrayList;
@@ -87,7 +88,7 @@ public final class MaskParser {
     private static Mask parseTerm(String term) {
         term = term.trim();
         if (term.isEmpty()) {
-            throw new IllegalArgumentException("Empty mask (a stray & or |?)");
+            throw new InputException("msg.parse.mask.empty_mask_stray", "Empty mask (a stray & or |?)");
         }
         if (term.startsWith("=")) {
             return new ExpressionMask(term.substring(1));
@@ -107,7 +108,7 @@ public final class MaskParser {
     /** One space-free mask. */
     private static Mask parseToken(String token) {
         if (token.isEmpty()) {
-            throw new IllegalArgumentException("Empty mask");
+            throw new InputException("msg.parse.mask.empty_mask", "Empty mask");
         }
         Mask height = heightMask(token);
         if (height != null) return height;
@@ -120,7 +121,7 @@ public final class MaskParser {
                 try {
                     return new PercentMask(Double.parseDouble(pct));
                 } catch (NumberFormatException e) {
-                    throw new IllegalArgumentException("Bad random mask '" + token + "' (want %50)");
+                    throw new InputException("msg.parse.mask.bad_random_mask_want", "Bad random mask '" + token + "' (want %50)", "token", token);
                 }
             }
             case '!':
@@ -132,10 +133,10 @@ public final class MaskParser {
             case '=':
                 return new ExpressionMask(rest);
             case '$': {
-                if (rest.isEmpty()) throw new IllegalArgumentException("Biome mask needs a biome: $plains");
+                if (rest.isEmpty()) throw new InputException("msg.parse.mask.biome_mask_needs_biome_plains", "Biome mask needs a biome: $plains");
                 String biome = PlatformBlockInfo.namespaced(rest);
                 if (!PlatformBlockInfo.get().biomeExists(biome)) {
-                    throw new IllegalArgumentException("Unknown biome: " + rest);
+                    throw new InputException("msg.parse.mask.unknown_biome", "Unknown biome: " + rest, "biome", rest);
                 }
                 return new BiomeMask(biome);
             }
@@ -147,16 +148,16 @@ public final class MaskParser {
                 return FaweMaskSyntax.slope(SlopeMask.Kind.ANGLE, rest, token);
             case '{': { // FAWE: {[min][max] — that far from where the edit starts
                 List<String> a = FaweMaskSyntax.richArgs(rest);
-                if (a.size() != 2) throw new IllegalArgumentException("{[min][max] — " + token);
+                if (a.size() != 2) throw new InputException("msg.parse.mask.min_max", "{[min][max] — " + token, "token", token);
                 return new RadiusMask(FaweMaskSyntax.intArg(a.get(0), token), FaweMaskSyntax.intArg(a.get(1), token));
             }
             case '#':
                 if (rest.startsWith("#")) {
                     String tag = rest.substring(1).trim();
-                    if (tag.isEmpty()) throw new IllegalArgumentException("Tag mask needs a tag: ##wool");
+                    if (tag.isEmpty()) throw new InputException("msg.parse.mask.tag_mask_needs_tag_wool", "Tag mask needs a tag: ##wool");
                     String id = PlatformBlockInfo.namespaced(tag);
                     if (!PlatformBlockInfo.get().tagExists(id)) {
-                        throw new IllegalArgumentException("Unknown block tag: ##" + tag);
+                        throw new InputException("msg.parse.mask.unknown_block_tag", "Unknown block tag: ##" + tag, "tag", tag);
                     }
                     return new TagMask(id);
                 }
@@ -171,11 +172,11 @@ public final class MaskParser {
         boolean strict = token.startsWith("^=");
         String body = token.substring(strict ? 2 : 1).trim();
         if (!body.startsWith("[") || !body.endsWith("]")) {
-            throw new IllegalArgumentException("State mask is ^[name=value,...] — '" + token
-                + "' (^type is a pattern, for the block to put, not a mask)");
+            throw new InputException("msg.parse.mask.state_mask_name_value_type_pattern_for_b", "State mask is ^[name=value,...] — '" + token
+                + "' (^type is a pattern, for the block to put, not a mask)", "token", token);
         }
         Map<String, String> props = BlockStateMask.parseProperties(body.substring(1, body.length() - 1));
-        if (props.isEmpty()) throw new IllegalArgumentException("State mask needs a property: ^[facing=north]");
+        if (props.isEmpty()) throw new InputException("msg.parse.mask.state_mask_needs_property_facing_north", "State mask needs a property: ^[facing=north]");
         return new BlockStateMask(null, props, strict);
     }
 
@@ -193,13 +194,14 @@ public final class MaskParser {
                 continue;
             }
             if (!BLOCK_ID.matcher(item).matches()) {
-                throw new IllegalArgumentException("Unknown mask '" + item + "'" + hint(item));
+                throw new InputException(item.startsWith("*") ? "msg.parse.mask.unknown_mask_random_states" : "msg.parse.mask.unknown_mask",
+                "Unknown mask '" + item + "'" + hint(item), "item", item);
             }
             requireBlock(item, token);
             plain.add(item);
         }
         if (plain.isEmpty() && stated.isEmpty()) {
-            throw new IllegalArgumentException("Empty block list: " + token);
+            throw new InputException("msg.parse.mask.empty_block_list", "Empty block list: " + token, "token", token);
         }
         if (stated.isEmpty()) return new BlockMask(plain);
         List<Mask> all = new ArrayList<>(stated);
@@ -209,7 +211,7 @@ public final class MaskParser {
 
     private static void requireBlock(String id, String token) {
         if (!PlatformBlockInfo.get().blockExists(PlatformBlockInfo.namespaced(id))) {
-            throw new IllegalArgumentException("Unknown block '" + id + "' in mask '" + token + "'");
+            throw new InputException("msg.parse.mask.unknown_block_mask", "Unknown block '" + id + "' in mask '" + token + "'", "id", id, "token", token);
         }
     }
 

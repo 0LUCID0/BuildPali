@@ -265,7 +265,7 @@ public final class DynamicRootCommandManager {
             }
             return 0;
         } catch (Exception e) {
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()), false);
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.error", "message", e), false);
             return 0;
         } finally {
             CommandRecursionGuard.pop();

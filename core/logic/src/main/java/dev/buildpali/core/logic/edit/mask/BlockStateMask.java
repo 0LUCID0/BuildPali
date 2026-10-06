@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.mask;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.Collections;
@@ -37,7 +38,7 @@ public final class BlockStateMask implements WorldAwareMask {
         for (String kv : body.split(",")) {
             int eq = kv.indexOf('=');
             if (eq <= 0 || eq == kv.length() - 1) {
-                throw new IllegalArgumentException("Bad block property '" + kv.trim() + "' (want name=value)");
+                throw new InputException("msg.parse.mask.bad_block_property_want_name_value", "Bad block property '" + kv.trim() + "' (want name=value)", "pair", kv.trim());
             }
             out.put(kv.substring(0, eq).trim().toLowerCase(java.util.Locale.ROOT),
                     kv.substring(eq + 1).trim().toLowerCase(java.util.Locale.ROOT));

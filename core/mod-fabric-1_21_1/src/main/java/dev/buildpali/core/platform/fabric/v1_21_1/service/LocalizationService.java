@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.api.msg.InputException;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import java.util.HashMap;
@@ -44,13 +45,23 @@ public final class LocalizationService {
         }
     }
 
+    /**
+     * A value as text: an InputException (a refused input from the logic modules) in the player's language, any other
+     * exception its message, the rest as they print.
+     */
+    private static String text(Object value) {
+        if (value instanceof InputException ie) return getLocalizedString(ie.getKey(), ie.getArgs());
+        if (value instanceof Throwable t) return Objects.toString(t.getMessage(), t.getClass().getSimpleName());
+        return Objects.toString(value, "");
+    }
+
     /** {@code template} with each {name} replaced by its value from {@code args} (name, value, ...), and {prefix}. */
     private static String fill(String template, Object... args) {
         Map<String, String> replacements = new HashMap<>();
         if (args != null) {
             for (int i = 0; i + 1 < args.length; i += 2) {
                 String name = Objects.toString(args[i], "");
-                replacements.put(name, display(name, Objects.toString(args[i + 1], "")));
+                replacements.put(name, display(name, text(args[i + 1])));
             }
         }
         if (template.contains("{prefix}") && !replacements.containsKey("prefix")) {

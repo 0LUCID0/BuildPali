@@ -57,7 +57,7 @@ public class SetSelectionCommand implements SelectionCommand {
             );
         } catch (IllegalArgumentException e) {
             return CompletableFuture.completedFuture(
-                CommandResult.refused("msg.engine.bad_pattern", "detail", e.getMessage())
+                CommandResult.refused("msg.engine.bad_pattern", "detail", e)
             );
         }
 

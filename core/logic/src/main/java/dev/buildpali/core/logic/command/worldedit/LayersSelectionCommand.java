@@ -61,7 +61,7 @@ public class LayersSelectionCommand implements SelectionCommand {
                 patterns.add(p);
             } catch (Exception e) {
                 return CompletableFuture.completedFuture(
-                    CommandResult.refused("msg.engine.bad_block", "block", blockStr, "detail", e.getMessage())
+                    CommandResult.refused("msg.engine.bad_block", "block", blockStr, "detail", e)
                 );
             }
         }

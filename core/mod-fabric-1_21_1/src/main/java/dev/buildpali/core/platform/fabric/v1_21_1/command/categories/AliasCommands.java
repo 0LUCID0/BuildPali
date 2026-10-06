@@ -290,7 +290,7 @@ public final class AliasCommands {
                 return BrushRecipes.dispatch(ctx.getSource(), full);
             } catch (Exception e) {
                 LOGGER.error("Failed to execute alias '" + aliasName + "'", e);
-                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
                 return 0;
             }
         } finally {

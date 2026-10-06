@@ -1,4 +1,5 @@
 package dev.buildpali.core.logic.edit.pattern;
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.BlockPos3i;
@@ -57,7 +58,7 @@ public class PatternParser {
             BlockResolver blockResolver) {
 
         if (patternString == null || patternString.trim().isEmpty()) {
-            throw new IllegalArgumentException("Pattern string cannot be null or empty");
+            throw new InputException("msg.parse.pattern.pattern_string_cannot_be_null_empty", "Pattern string cannot be null or empty");
         }
 
         String trimmed = patternString.trim();
@@ -119,10 +120,10 @@ public class PatternParser {
         if (trimmed.startsWith("$") || (lower0(trimmed).startsWith("#biome[") && trimmed.endsWith("]"))) {
             String id = trimmed.startsWith("$") ? trimmed.substring(1).trim()
                 : trimmed.substring("#biome[".length(), trimmed.length() - 1).trim();
-            if (id.isEmpty()) throw new IllegalArgumentException("A biome pattern needs a biome: $plains");
+            if (id.isEmpty()) throw new InputException("msg.parse.pattern.biome_pattern_needs_biome_plains", "A biome pattern needs a biome: $plains");
             String ns = PlatformBlockInfo.namespaced(id);
             if (!PlatformBlockInfo.get().biomeExists(ns)) {
-                throw new IllegalArgumentException("Unknown biome: " + id);
+                throw new InputException("msg.parse.mask.unknown_biome", "Unknown biome: " + id, "biome", id);
             }
             return new BiomeApplyPattern(ns);
         }
@@ -177,7 +178,7 @@ public class PatternParser {
             // Single block pattern (may carry a state: oak_stairs[facing=east,half=bottom])
             Block block = blockResolver.resolve(trimmed);
             if (block == null) {
-                throw new IllegalArgumentException("Unknown block: " + trimmed);
+                throw new InputException("msg.parse.pattern.unknown_block", "Unknown block: " + trimmed, "block", trimmed);
             }
             return new SingleBlockPattern(block);
         }
@@ -198,27 +199,27 @@ public class PatternParser {
                 try {
                     double weight = Double.parseDouble(weightStr);
                     if (weight < 0 || weight > 100) {
-                        throw new IllegalArgumentException("Weight must be between 0 and 100: " + weightStr);
+                        throw new InputException("msg.parse.pattern.weight_must_be_between", "Weight must be between 0 and 100: " + weightStr, "weightStr", weightStr);
                     }
                     Block block = blockResolver.resolve(blockName);
                     if (block == null) {
-                        throw new IllegalArgumentException("Unknown block: " + blockName);
+                        throw new InputException("msg.parse.pattern.unknown_block", "Unknown block: " + blockName, "block", blockName);
                     }
                     weightedBlocks.add(new WeightedPattern.WeightedBlock(block, weight));
                 } catch (NumberFormatException e) {
-                    throw new IllegalArgumentException("Invalid weight in pattern: " + part, e);
+                    throw new InputException("msg.parse.pattern.invalid_weight_pattern", "Invalid weight in pattern: " + part, "part", part).withCause(e);
                 }
             } else {
                 Block block = blockResolver.resolve(part);
                 if (block == null) {
-                    throw new IllegalArgumentException("Unknown block: " + part);
+                    throw new InputException("msg.parse.pattern.unknown_block", "Unknown block: " + part, "block", part);
                 }
                 weightedBlocks.add(new WeightedPattern.WeightedBlock(block, 1.0));
             }
         }
 
         if (weightedBlocks.isEmpty()) {
-            throw new IllegalArgumentException("No valid blocks in pattern: " + patternString);
+            throw new InputException("msg.parse.pattern.no_valid_blocks_pattern", "No valid blocks in pattern: " + patternString, "patternString", patternString);
         }
 
         // If all blocks have equal weight (no % specified or all weight 1.0), use RandomPattern
@@ -254,14 +255,14 @@ public class PatternParser {
         String tag = PlatformBlockInfo.namespaced(anyState ? spec.substring(1) : spec);
         PlatformBlockInfo info = PlatformBlockInfo.get();
         if (spec.isEmpty() || !info.tagExists(tag)) {
-            throw new IllegalArgumentException("Unknown block tag: ##" + spec);
+            throw new InputException("msg.parse.mask.unknown_block_tag", "Unknown block tag: ##" + spec, "tag", spec);
         }
         List<Block> blocks = new ArrayList<>();
         for (String id : info.tagBlocks(tag)) {
             if (anyState) blocks.addAll(allStatesOf(id, blockResolver));
             else blocks.add(blockResolver.resolve(id));
         }
-        if (blocks.isEmpty()) throw new IllegalArgumentException("Block tag ##" + spec + " holds no blocks");
+        if (blocks.isEmpty()) throw new InputException("msg.parse.pattern.block_tag_holds_no_blocks", "Block tag ##" + spec + " holds no blocks", "spec", spec);
         return new RandomPattern(blocks);
     }
 
@@ -269,18 +270,18 @@ public class PatternParser {
     private static Pattern parseApplyPattern(String spec, BlockResolver blockResolver) {
         java.util.regex.Matcher m = TYPE_AND_STATE.matcher(spec);
         if (spec.isEmpty() || !m.matches() || (m.group(1).isEmpty() && m.group(2) == null)) {
-            throw new IllegalArgumentException("^ needs a block and/or a state: ^spruce_stairs, ^[facing=north]");
+            throw new InputException("msg.parse.pattern.needs_block_state_spruce_stairs_facing_n", "^ needs a block and/or a state: ^spruce_stairs, ^[facing=north]");
         }
         Block type = m.group(1).isEmpty() ? null : blockResolver.resolve(m.group(1));
         if (!m.group(1).isEmpty() && type == null) {
-            throw new IllegalArgumentException("Unknown block: " + m.group(1));
+            throw new InputException("msg.parse.pattern.unknown_block", "Unknown block: " + m.group(1), "block", m.group(1));
         }
         java.util.Map<String, String> props = new java.util.LinkedHashMap<>();
         if (m.group(2) != null) {
             for (String kv : m.group(2).split(",")) {
                 int eq = kv.indexOf('=');
                 if (eq <= 0 || eq == kv.length() - 1) {
-                    throw new IllegalArgumentException("Bad block property '" + kv.trim() + "' (want name=value)");
+                    throw new InputException("msg.parse.mask.bad_block_property_want_name_value", "Bad block property '" + kv.trim() + "' (want name=value)", "pair", kv.trim());
                 }
                 props.put(kv.substring(0, eq).trim().toLowerCase(java.util.Locale.ROOT),
                           kv.substring(eq + 1).trim().toLowerCase(java.util.Locale.ROOT));
@@ -291,9 +292,9 @@ public class PatternParser {
 
     /** Every state of {@code id}, as blocks — the game lists them; without it there is no list. */
     private static List<Block> allStatesOf(String id, BlockResolver blockResolver) {
-        if (id == null || id.isEmpty()) throw new IllegalArgumentException("* needs a block: *oak_log");
+        if (id == null || id.isEmpty()) throw new InputException("msg.parse.pattern.needs_block_oak_log", "* needs a block: *oak_log");
         Block base = blockResolver.resolve(id);
-        if (base == null) throw new IllegalArgumentException("Unknown block: " + id);
+        if (base == null) throw new InputException("msg.parse.pattern.unknown_block", "Unknown block: " + id, "block", id);
         List<java.util.Map<String, String>> states = PlatformBlockInfo.get()
             .allStates(PlatformBlockInfo.namespaced(id));
         List<Block> out = new ArrayList<>();
@@ -333,7 +334,7 @@ public class PatternParser {
         }
 
         if (innerPart.isEmpty()) {
-            throw new IllegalArgumentException("#scatter requires an inner pattern, e.g. #scatter[0.3](stone)");
+            throw new InputException("msg.parse.pattern.scatter_requires_inner_pattern_scatter_s", "#scatter requires an inner pattern, e.g. #scatter[0.3](stone)");
         }
 
         Pattern inner = parse(innerPart, blockResolver);
@@ -370,7 +371,7 @@ public class PatternParser {
         }
 
         if (innerPart.isEmpty()) {
-            throw new IllegalArgumentException("#perlin requires inner patterns, e.g. #perlin[0.05](stone,dirt)");
+            throw new InputException("msg.parse.pattern.perlin_requires_inner_patterns_perlin_st", "#perlin requires inner patterns, e.g. #perlin[0.05](stone,dirt)");
         }
 
         // Parse comma-separated inner patterns
@@ -383,7 +384,7 @@ public class PatternParser {
             }
         }
         if (innerPatterns.isEmpty()) {
-            throw new IllegalArgumentException("#perlin: no valid inner patterns found");
+            throw new InputException("msg.parse.pattern.perlin_no_valid_inner_patterns_found", "#perlin: no valid inner patterns found");
         }
         return new NoisePattern(scale, innerPatterns);
     }

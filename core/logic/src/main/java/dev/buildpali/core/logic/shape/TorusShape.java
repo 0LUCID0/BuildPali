@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.shape;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.ArrayList;
@@ -22,13 +23,13 @@ public class TorusShape extends AbstractShape {
 
     public TorusShape(double majorRadius, double minorRadius, boolean hollow, BlockPos3i center) {
         if (majorRadius <= 0) {
-            throw new IllegalArgumentException("Major radius must be positive");
+            throw new InputException("msg.parse.shape.major_radius_must_be_positive", "Major radius must be positive");
         }
         if (minorRadius <= 0) {
-            throw new IllegalArgumentException("Minor radius must be positive");
+            throw new InputException("msg.parse.shape.minor_radius_must_be_positive", "Minor radius must be positive");
         }
         if (minorRadius >= majorRadius) {
-            throw new IllegalArgumentException("Minor radius must be less than major radius");
+            throw new InputException("msg.parse.shape.minor_radius_must_be_less_than_major_rad", "Minor radius must be less than major radius");
         }
         this.majorRadius = majorRadius;
         this.minorRadius = minorRadius;

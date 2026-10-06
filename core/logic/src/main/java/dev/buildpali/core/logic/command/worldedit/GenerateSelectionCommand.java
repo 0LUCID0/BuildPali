@@ -40,14 +40,14 @@ public class GenerateSelectionCommand implements SelectionCommand {
         try {
             pattern = PatternParser.parse(patternStr, context.getBlockProvider()::getBlock);
         } catch (Exception e) {
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_pattern", "detail", e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_pattern", "detail", e));
         }
 
         ExpressionParser parser;
         try {
             parser = new ExpressionParser(expression);
         } catch (Exception e) {
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_expression", "detail", e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_expression", "detail", e));
         }
 
         SelectionBounds bounds = context.getBounds();
@@ -82,7 +82,7 @@ public class GenerateSelectionCommand implements SelectionCommand {
         }
         } catch (ExpressionBudget.TimeoutException e) {
             context.getSession().cancel();
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.generate_timeout", "detail", e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.generate_timeout", "detail", e));
         }
 
         final int count = placed;

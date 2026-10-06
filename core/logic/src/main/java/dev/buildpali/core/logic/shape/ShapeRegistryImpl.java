@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.shape;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.shape.ShapeRegistry;
 
 import dev.buildpali.core.logic.registry.SimpleStringRegistry;
@@ -178,7 +179,7 @@ public class ShapeRegistryImpl implements ShapeRegistry {
             if (value instanceof Boolean) {
                 return (Boolean) value;
             }
-            throw new IllegalArgumentException("Parameter " + key + " is not a boolean");
+            throw new InputException("msg.parse.arg.parameter_not_boolean", "Parameter " + key + " is not a boolean", "key", key);
         }
 
         @Override
@@ -194,7 +195,7 @@ public class ShapeRegistryImpl implements ShapeRegistry {
         private Object getRequired(String key) {
             Object value = params.get(key);
             if (value == null) {
-                throw new IllegalArgumentException("Missing required parameter: " + key);
+                throw new InputException("msg.parse.arg.missing_required_parameter", "Missing required parameter: " + key, "key", key);
             }
             return value;
         }
@@ -204,7 +205,7 @@ public class ShapeRegistryImpl implements ShapeRegistry {
             if (value instanceof Number) {
                 return (Number) value;
             }
-            throw new IllegalArgumentException("Parameter " + key + " is not a number");
+            throw new InputException("msg.parse.arg.parameter_not_number", "Parameter " + key + " is not a number", "key", key);
         }
     }
 }

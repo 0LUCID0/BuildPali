@@ -253,7 +253,7 @@ public final class ShapeBiomeGhostHelper {
 
             } catch (Throwable e) {
                 LOGGER.error("handleGenerateBiome error", e);
-                end.accept(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+                end.accept(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             }
         });
     }

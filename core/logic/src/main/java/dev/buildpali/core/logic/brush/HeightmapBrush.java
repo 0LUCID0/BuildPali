@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -27,7 +28,7 @@ public class HeightmapBrush extends AbstractBrush implements BrushTool {
     private final Random random = new Random();
 
     public HeightmapBrush(int radius, String imageName, double[][] grey, int intensity, Mode mode, boolean randomRotation) {
-        if (grey == null || grey.length == 0 || grey[0].length == 0) throw new IllegalArgumentException("empty image");
+        if (grey == null || grey.length == 0 || grey[0].length == 0) throw new InputException("msg.parse.image.empty_image", "empty image");
         this.size = Math.max(1, radius);
         this.imageName = imageName;
         this.grey = grey;

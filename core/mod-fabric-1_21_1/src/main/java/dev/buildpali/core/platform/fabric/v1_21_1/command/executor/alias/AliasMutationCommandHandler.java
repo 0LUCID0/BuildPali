@@ -60,7 +60,7 @@ public final class AliasMutationCommandHandler {
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
             LOGGER.error("Error in executeAliasAdd", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -88,7 +88,7 @@ public final class AliasMutationCommandHandler {
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
             LOGGER.error("Error in executeAliasRemove", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -129,7 +129,7 @@ public final class AliasMutationCommandHandler {
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
             LOGGER.error("Error in executeAliasRename", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -159,7 +159,7 @@ public final class AliasMutationCommandHandler {
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
             LOGGER.error("Error in executeAliasClear", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -193,7 +193,7 @@ public final class AliasMutationCommandHandler {
             return BrushRecipes.dispatch(source, "bp " + finalCommand);
         } catch (Exception e) {
             LOGGER.error("Error in executeRunAlias", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }

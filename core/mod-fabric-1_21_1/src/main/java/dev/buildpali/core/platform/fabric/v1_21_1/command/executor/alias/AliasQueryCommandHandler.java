@@ -48,7 +48,7 @@ public final class AliasQueryCommandHandler {
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
             LOGGER.error("Error in executeAliasList", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -85,7 +85,7 @@ public final class AliasQueryCommandHandler {
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
             LOGGER.error("Error in executeAliasListAll", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -108,7 +108,7 @@ public final class AliasQueryCommandHandler {
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
             LOGGER.error("Error in executeAliasListGlobal", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }

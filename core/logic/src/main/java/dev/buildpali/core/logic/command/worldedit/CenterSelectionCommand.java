@@ -34,7 +34,7 @@ public class CenterSelectionCommand implements SelectionCommand {
         try {
             pattern = PatternParser.parse(context.getGroup(1), context.getBlockProvider()::getBlock);
         } catch (IllegalArgumentException e) {
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_pattern", "detail", e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_pattern", "detail", e));
         }
         SelectionCommandContext.SelectionBounds s = context.getBounds();
         int count = 0;

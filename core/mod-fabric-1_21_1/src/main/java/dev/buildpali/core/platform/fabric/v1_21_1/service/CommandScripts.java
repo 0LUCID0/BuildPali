@@ -95,7 +95,7 @@ public final class CommandScripts {
                 ran++;
             } catch (Exception e) {
                 player.sendMessage(BuildPaliCoreFabricMod.msg("msg.script.line_failed",
-                    "line", line, "error", String.valueOf(e.getMessage())), false);
+                    "line", line, "error", e), false);
                 break;   // later lines may count on this one
             }
         }

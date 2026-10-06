@@ -686,6 +686,7 @@ final class CommandCases {
                 runCommand("history clip list");
                 runCommand("sys tips");
                 runCommand("util cancel");
+                runCommand("util mask ##");   // a parser refusal: shown in the player's language
             },
             () -> {
                 boolean tip = chatSince(chatMark, "Tip:") || chatSince(chatMark, "팁:");
@@ -696,10 +697,12 @@ final class CommandCases {
                 boolean info = chatSince(chatMark, "Minecraft");
                 boolean clip = chatSince(chatMark, "Clipboard history") || chatSince(chatMark, "클립보드 히스토리");
                 boolean unknown = chatSince(chatMark, "Unknown command or invalid syntax");
-                return (refusal && jobs && byId && config && info && clip && tip && !unknown)
-                    ? "PASS the refused edit said why; job status, job pause 1, sys config, sys info, history clip list and sys tips each answered"
+                boolean parse = chatSince(chatMark, "Tag mask needs a tag") || chatSince(chatMark, "태그 마스크에는 태그가 필요합니다");
+                return (refusal && jobs && byId && config && info && clip && tip && parse && !unknown)
+                    ? "PASS the refused edit said why; a bad mask was refused in the player's language; job status, job pause 1, sys config, sys info, history clip list and sys tips each answered"
                     : "FAIL refusal " + refusal + ", job status " + jobs + ", pause by id " + byId + ", config " + config
-                        + ", info " + info + ", clip list " + clip + ", tip " + tip + ", unknown-command reply " + unknown;
+                        + ", info " + info + ", clip list " + clip + ", tip " + tip + ", parser refusal " + parse
+                        + ", unknown-command reply " + unknown;
             }, 0));
     }
 }

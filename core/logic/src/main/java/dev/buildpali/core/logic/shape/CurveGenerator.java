@@ -1,4 +1,5 @@
 package dev.buildpali.core.logic.shape;
+import dev.buildpali.api.msg.InputException;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
@@ -56,7 +57,7 @@ public final class CurveGenerator {
             int thickness) {
 
         if (waypoints == null || waypoints.size() < 2) {
-            throw new IllegalArgumentException("At least 2 waypoints are required");
+            throw new InputException("msg.parse.shape.at_least_waypoints_are_required", "At least 2 waypoints are required");
         }
 
         tension = MathUtil.clamp(tension, 0.0, 1.0);

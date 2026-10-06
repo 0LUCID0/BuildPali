@@ -87,7 +87,7 @@ public final class SchemPoolCommandHandler {
                 "count", String.valueOf(count), "folder", shown), false);
             return 1;
         } catch (Exception e) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }

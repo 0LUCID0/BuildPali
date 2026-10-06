@@ -55,7 +55,7 @@ public final class UtilBiomeHandler {
             }
             return 1;
         } catch (Exception e) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }

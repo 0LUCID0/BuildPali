@@ -1,5 +1,6 @@
 package dev.buildpali.api.region;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.Iterator;
@@ -34,7 +35,7 @@ public class EllipsoidRegion implements Region {
      */
     public EllipsoidRegion(BlockPos3i center, int rx, int ry, int rz) {
         if (rx < 1 || ry < 1 || rz < 1)
-            throw new IllegalArgumentException("All semi-axes must be ≥ 1");
+            throw new InputException("msg.parse.region.all_semi_axes_must_be", "All semi-axes must be ≥ 1");
         this.center = center;
         this.rx = rx; this.ry = ry; this.rz = rz;
     }

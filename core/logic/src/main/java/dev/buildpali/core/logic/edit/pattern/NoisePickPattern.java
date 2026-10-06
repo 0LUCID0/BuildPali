@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
@@ -22,7 +23,7 @@ public class NoisePickPattern implements Pattern {
     private final double[] cumulative;
 
     public NoisePickPattern(Kind kind, double scale, Pattern[] entries, double[] weights) {
-        if (entries == null || entries.length == 0) throw new IllegalArgumentException("A noise pattern needs a list");
+        if (entries == null || entries.length == 0) throw new InputException("msg.parse.pattern.noise_pattern_needs_list", "A noise pattern needs a list");
         this.kind = kind;
         this.frequency = 1.0 / Math.max(1.0, scale);
         this.entries = entries.clone();

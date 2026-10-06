@@ -37,7 +37,7 @@ public class LineSelectionCommand implements SelectionCommand {
         try {
             pattern = PatternParser.parse(context.getGroup(1), context.getBlockProvider()::getBlock);
         } catch (IllegalArgumentException e) {
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_pattern", "detail", e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_pattern", "detail", e));
         }
         String t = context.getGroup(2);
         int thickness = t == null ? 0 : Math.min(10, Integer.parseInt(t));

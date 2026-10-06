@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.expression;
 
+import dev.buildpali.api.msg.InputException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.DoubleBinaryOperator;
@@ -102,7 +103,7 @@ public class ExpressionParser {
         nextChar();
         double result = parseExpression();
         if (pos < expression.length()) {
-            throw new RuntimeException("Unexpected character: " + (char) ch);
+            throw new InputException("msg.parse.expr.unexpected_character", "Unexpected character: " + (char) ch, "char", (char) ch);
         }
         return result;
     }
@@ -239,7 +240,7 @@ public class ExpressionParser {
         if (eat('(')) {
             double x = parseExpression();
             if (!eat(')')) {
-                throw new RuntimeException("Missing closing parenthesis");
+                throw new InputException("msg.parse.expr.missing_closing_parenthesis", "Missing closing parenthesis");
             }
             return x;
         }
@@ -249,7 +250,7 @@ public class ExpressionParser {
             return parseIdentifier();
         }
 
-        throw new RuntimeException("Unexpected character: " + (char) ch);
+        throw new InputException("msg.parse.expr.unexpected_character", "Unexpected character: " + (char) ch, "char", (char) ch);
     }
 
     private double parseNumber() {
@@ -277,7 +278,7 @@ public class ExpressionParser {
             if (fn != null) {
                 double arg = parseExpression();
                 if (!eat(')')) {
-                    throw new RuntimeException("Missing closing parenthesis for function " + name);
+                    throw new InputException("msg.parse.expr.missing_closing_parenthesis_for_function", "Missing closing parenthesis for function " + name, "name", name);
                 }
                 return fn.applyAsDouble(arg);
             }
@@ -286,16 +287,16 @@ public class ExpressionParser {
             if (BINARY_FUNCTIONS.containsKey(name)) {
                 double arg1 = parseExpression();
                 if (!eat(',')) {
-                    throw new RuntimeException("Expected comma in function " + name);
+                    throw new InputException("msg.parse.expr.expected_comma_function", "Expected comma in function " + name, "name", name);
                 }
                 double arg2 = parseExpression();
                 if (!eat(')')) {
-                    throw new RuntimeException("Missing closing parenthesis for function " + name);
+                    throw new InputException("msg.parse.expr.missing_closing_parenthesis_for_function", "Missing closing parenthesis for function " + name, "name", name);
                 }
                 return BINARY_FUNCTIONS.get(name).applyAsDouble(arg1, arg2);
             }
 
-            throw new RuntimeException("Unknown function: " + name);
+            throw new InputException("msg.parse.expr.unknown_function", "Unknown function: " + name, "name", name);
         }
 
         // Variable
@@ -310,7 +311,7 @@ public class ExpressionParser {
             return CONSTANTS.get(name);
         }
 
-        throw new RuntimeException("Unknown variable or constant: " + name);
+        throw new InputException("msg.parse.expr.unknown_variable_constant", "Unknown variable or constant: " + name, "name", name);
     }
 
     /**
@@ -318,12 +319,18 @@ public class ExpressionParser {
      * @return null if valid, error message if invalid
      */
     public static String validate(String expression) {
+        RuntimeException e = validateError(expression);
+        return e == null ? null : e.getMessage();
+    }
+
+    /** Null when {@code expression} evaluates, else why not (an InputException the player's language can show). */
+    public static RuntimeException validateError(String expression) {
         try {
             ExpressionParser parser = new ExpressionParser(expression);
             parser.evaluate(0, 0, 0);
             return null;
-        } catch (Exception e) {
-            return e.getMessage();
+        } catch (RuntimeException e) {
+            return e;
         }
     }
 

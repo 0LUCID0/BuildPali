@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.mask;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 
 import java.util.ArrayList;
@@ -44,13 +45,13 @@ public final class FaweMaskSyntax {
                 depth++;
             } else if (ch == ']') {
                 depth--;
-                if (depth < 0) throw new IllegalArgumentException("Stray ] in " + s);
+                if (depth < 0) throw new InputException("msg.parse.mask.stray", "Stray ] in " + s, "value", s);
                 if (depth == 0) out.add(t.substring(start, i).trim());
             } else if (depth == 0 && !Character.isWhitespace(ch)) {
-                throw new IllegalArgumentException("Arguments go in brackets, [a][b]: " + s);
+                throw new InputException("msg.parse.mask.arguments_go_brackets_b", "Arguments go in brackets, [a][b]: " + s, "value", s);
             }
         }
-        if (depth != 0) throw new IllegalArgumentException("Unclosed [ in " + s);
+        if (depth != 0) throw new InputException("msg.parse.mask.unclosed", "Unclosed [ in " + s, "value", s);
         return out;
     }
 
@@ -58,7 +59,7 @@ public final class FaweMaskSyntax {
         try {
             return Integer.parseInt(s.trim());
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Not a whole number: '" + s + "' in " + token);
+            throw new InputException("msg.parse.mask.not_whole_number", "Not a whole number: '" + s + "' in " + token, "value", s, "token", token);
         }
     }
 
@@ -66,7 +67,7 @@ public final class FaweMaskSyntax {
         try {
             return Double.parseDouble(s.trim());
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Not a number: '" + s + "' in " + token);
+            throw new InputException("msg.parse.mask.not_number", "Not a number: '" + s + "' in " + token, "value", s, "token", token);
         }
     }
 
@@ -97,14 +98,14 @@ public final class FaweMaskSyntax {
             else bounds.add(a);
         }
         if (bounds.size() != 2) {
-            throw new IllegalArgumentException("#" + kind.name().toLowerCase(java.util.Locale.ROOT)
-                + "[min][max] (degrees with d, -o for exposed blocks only) — " + token);
+            throw new InputException("msg.parse.mask.min_max_degrees_with_d_o_for_exposed_blo", "#" + kind.name().toLowerCase(java.util.Locale.ROOT)
+                + "[min][max] (degrees with d, -o for exposed blocks only) — " + token, "mask", kind.name().toLowerCase(java.util.Locale.ROOT), "token", token);
         }
         try {
             double[] b = SlopeMask.bounds(bounds.get(0), bounds.get(1));
             return new SlopeMask(kind, b[0], b[1], overlay);
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Not an angle: " + token);
+            throw new InputException("msg.parse.mask.not_angle", "Not an angle: " + token, "token", token);
         }
     }
 
@@ -118,18 +119,18 @@ public final class FaweMaskSyntax {
         if (lower.startsWith("beside[")) return adjacent(keyword.substring(6), true, token);
         if (lower.startsWith("surfaceangle[")) {
             List<String> a = richArgs(keyword.substring(12));
-            if (a.size() < 2 || a.size() > 3) throw new IllegalArgumentException("#surfaceangle[min][max][size] — " + token);
+            if (a.size() < 2 || a.size() > 3) throw new InputException("msg.parse.mask.surfaceangle_min_max_size", "#surfaceangle[min][max][size] — " + token, "token", token);
             return new SurfaceAngleMask(doubleArg(a.get(0), token), doubleArg(a.get(1), token),
                 a.size() > 2 ? intArg(a.get(2), token) : 1);
         }
         if (lower.startsWith("simplex[")) {
             List<String> a = richArgs(keyword.substring(7));
-            if (a.size() != 3) throw new IllegalArgumentException("#simplex[scale][min][max] (min, max 0..100) — " + token);
+            if (a.size() != 3) throw new InputException("msg.parse.mask.simplex_scale_min_max_min_max", "#simplex[scale][min][max] (min, max 0..100) — " + token, "token", token);
             return new SimplexMask(doubleArg(a.get(0), token), doubleArg(a.get(1), token), doubleArg(a.get(2), token));
         }
         if (lower.startsWith("offset[")) {
             List<String> a = richArgs(keyword.substring(6));
-            if (a.size() != 4) throw new IllegalArgumentException("#offset[dx][dy][dz][mask] — " + token);
+            if (a.size() != 4) throw new InputException("msg.parse.mask.offset_dx_dy_dz_mask", "#offset[dx][dy][dz][mask] — " + token, "token", token);
             return new OffsetMask(intArg(a.get(0), token), intArg(a.get(1), token), intArg(a.get(2), token), MaskParser.parse(a.get(3)));
         }
         return null;
@@ -244,7 +245,7 @@ public final class FaweMaskSyntax {
                     "cherry_leaves", "azalea_leaves", "flowering_azalea_leaves"
                 );
             default:
-                throw new IllegalArgumentException("Unknown special mask: #" + keyword);
+                throw new InputException("msg.parse.mask.unknown_special_mask", "Unknown special mask: #" + keyword, "keyword", keyword);
         }
     }
 }

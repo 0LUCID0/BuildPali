@@ -95,7 +95,7 @@ public final class SysReport {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.report.written", "file", shown), false);
             return 1;
         } catch (IOException e) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.sys.report.failed", "error", String.valueOf(e.getMessage())));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.sys.report.failed", "error", e));
             return 0;
         }
     }

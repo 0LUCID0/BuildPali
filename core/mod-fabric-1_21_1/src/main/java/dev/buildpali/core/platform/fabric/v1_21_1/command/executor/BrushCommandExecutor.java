@@ -92,7 +92,7 @@ public final class BrushCommandExecutor {
             }
         } catch (Exception e) {
             LOGGER.error("Error in executeBrushSphere", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -124,7 +124,7 @@ public final class BrushCommandExecutor {
             }
         } catch (Exception e) {
             LOGGER.error("Error in executeBrushCylinder", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -152,7 +152,7 @@ public final class BrushCommandExecutor {
             }
         } catch (Exception e) {
             LOGGER.error("Error in executeBrushSmooth", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -184,7 +184,7 @@ public final class BrushCommandExecutor {
             }
         } catch (Exception e) {
             LOGGER.error("Error in executeBrushClipboard", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -211,7 +211,7 @@ public final class BrushCommandExecutor {
                 return 0;
             }
         } catch (Exception e) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -240,7 +240,7 @@ public final class BrushCommandExecutor {
                 return 0;
             }
         } catch (Exception e) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }

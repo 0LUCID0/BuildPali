@@ -143,11 +143,11 @@ public final class WorldEditLegacyHandler {
 
         } catch (NumberFormatException e) {
             return CompletableFuture.completedFuture(
-                CommandResult.refused("msg.engine.bad_number", "detail", e.getMessage())
+                CommandResult.refused("msg.engine.bad_number", "detail", e)
             );
         } catch (Exception e) {
             return CompletableFuture.completedFuture(
-                CommandResult.refused("msg.engine.failed", "detail", e.getMessage())
+                CommandResult.refused("msg.engine.failed", "detail", e)
             );
         }
     }
@@ -187,7 +187,7 @@ public final class WorldEditLegacyHandler {
             activeMaskSetter.accept(mask);
             return CompletableFuture.completedFuture(new CommandResult(true, "Mask set: " + expression));
         } catch (Exception e) {
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_mask", "detail", e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_mask", "detail", e));
         }
     }
 
@@ -202,7 +202,7 @@ public final class WorldEditLegacyHandler {
             globalMaskSetter.accept(mask);
             return CompletableFuture.completedFuture(new CommandResult(true, "Global mask set: " + expression));
         } catch (Exception e) {
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_mask", "detail", e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_mask", "detail", e));
         }
     }
 }

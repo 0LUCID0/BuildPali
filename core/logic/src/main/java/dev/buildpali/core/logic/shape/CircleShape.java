@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.shape;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.List;
@@ -22,7 +23,7 @@ public class CircleShape extends AbstractShape {
 
     public CircleShape(double radius, String axis, boolean hollow, BlockPos3i center) {
         if (radius <= 0) {
-            throw new IllegalArgumentException("Radius must be positive");
+            throw new InputException("msg.parse.shape.radius_must_be_positive", "Radius must be positive");
         }
         this.radius = radius;
         this.axis = axis != null ? axis.toLowerCase(java.util.Locale.ROOT) : "y";

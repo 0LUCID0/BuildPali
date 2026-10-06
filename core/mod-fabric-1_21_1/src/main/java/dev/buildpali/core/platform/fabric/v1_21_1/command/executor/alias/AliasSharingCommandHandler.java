@@ -57,7 +57,7 @@ public final class AliasSharingCommandHandler {
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
             LOGGER.error("Error in executeAliasShareWithPlayer", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -89,7 +89,7 @@ public final class AliasSharingCommandHandler {
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
             LOGGER.error("Error in executeAliasUnshareFromPlayer", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -113,7 +113,7 @@ public final class AliasSharingCommandHandler {
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
             LOGGER.error("Error in executeAliasGlobal", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -137,7 +137,7 @@ public final class AliasSharingCommandHandler {
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
             LOGGER.error("Error in executeAliasUnglobal", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }

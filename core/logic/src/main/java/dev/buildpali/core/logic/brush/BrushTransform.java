@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.ArrayList;
@@ -39,14 +40,14 @@ public final class BrushTransform {
 
     /** @throws IllegalArgumentException for a step it doesn't know, or bad numbers */
     public static BrushTransform parse(String spec) {
-        if (spec == null || spec.trim().isEmpty()) throw new IllegalArgumentException("empty transform");
+        if (spec == null || spec.trim().isEmpty()) throw new InputException("msg.parse.transform.empty_transform", "empty transform");
         List<Step> steps = new ArrayList<Step>();
         for (String part : spec.split(";")) {
             String[] w = part.trim().toLowerCase(Locale.ROOT).replace("#", "").split("[\\s\\[\\],]+");
             if (w.length == 0 || w[0].isEmpty()) continue;
             steps.add(step(w));
         }
-        if (steps.isEmpty()) throw new IllegalArgumentException("empty transform");
+        if (steps.isEmpty()) throw new InputException("msg.parse.transform.empty_transform", "empty transform");
         return new BrushTransform(steps, spec.trim());
     }
 
@@ -72,7 +73,7 @@ public final class BrushTransform {
         }
         if (name.equals("scale")) {
             final double sx = dbl(w, 1), sy = w.length > 2 ? dbl(w, 2) : sx, sz = w.length > 3 ? dbl(w, 3) : sx;
-            if (sx <= 0 || sy <= 0 || sz <= 0 || sx > 8 || sy > 8 || sz > 8) throw new IllegalArgumentException("scale is above 0 and at most 8");
+            if (sx <= 0 || sy <= 0 || sz <= 0 || sx > 8 || sy > 8 || sz > 8) throw new InputException("msg.parse.transform.scale_above_at_most", "scale is above 0 and at most 8");
             return new Step() {
                 @Override
                 public void apply(BlockPos3i pivot, BlockPos3i p, Random r, List<BlockPos3i> out) {
@@ -99,7 +100,7 @@ public final class BrushTransform {
                 }
             };
         }
-        throw new IllegalArgumentException("unknown transform step: " + name + " (offset, spread, scale, rotate)");
+        throw new InputException("msg.parse.transform.unknown_transform_step_offset_spread_sca", "unknown transform step: " + name + " (offset, spread, scale, rotate)", "name", name);
     }
 
     /**
@@ -120,7 +121,7 @@ public final class BrushTransform {
         try {
             return w.length > i ? Integer.parseInt(w[i]) : 0;
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("not a whole number: " + w[i]);
+            throw new InputException("msg.parse.transform.not_whole_number", "not a whole number: " + w[i], "value", w[i]);
         }
     }
 
@@ -129,7 +130,7 @@ public final class BrushTransform {
         try {
             return Double.parseDouble(w[i]);
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("not a number: " + w[i]);
+            throw new InputException("msg.parse.transform.not_number", "not a number: " + w[i], "value", w[i]);
         }
     }
 

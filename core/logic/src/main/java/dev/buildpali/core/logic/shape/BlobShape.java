@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.shape;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.WorldEditCommandsHelper;
 
@@ -17,7 +18,7 @@ public class BlobShape extends AbstractShape {
     private final long seed;
 
     public BlobShape(double radius, double frequency, double amplitude, BlockPos3i center, long seed) {
-        if (radius <= 0) throw new IllegalArgumentException("Radius must be positive");
+        if (radius <= 0) throw new InputException("msg.parse.shape.radius_must_be_positive", "Radius must be positive");
         this.radius = radius;
         this.frequency = Math.max(0.01, frequency);
         this.amplitude = Math.max(0, Math.min(1, amplitude));

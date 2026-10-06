@@ -62,7 +62,7 @@ final class EditorEntityActionHandler {
                 try {
                     StringNbtReader.parse(nbt);
                 } catch (Exception e) {
-                    player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())), false);
+                    player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", e), false);
                     return;
                 }
             }

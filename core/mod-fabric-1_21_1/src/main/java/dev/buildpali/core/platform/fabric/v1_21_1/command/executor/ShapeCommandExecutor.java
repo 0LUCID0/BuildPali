@@ -341,7 +341,7 @@ public final class ShapeCommandExecutor {
 
             } catch (Throwable e) {   // an Error too: a job that never released its slot froze the queue
                 LOGGER.error("Error executing command (outer)", e);
-                source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
                 workQueue.unregisterCancellationFlag(sessionId);
                 source.getServer().execute(() -> workQueue.removeJob(sessionId));
                 slot.release();

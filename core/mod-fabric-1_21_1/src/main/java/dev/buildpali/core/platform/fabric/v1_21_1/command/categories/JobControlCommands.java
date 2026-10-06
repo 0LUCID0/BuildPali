@@ -188,7 +188,7 @@ public final class JobControlCommands {
             }
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -206,7 +206,7 @@ public final class JobControlCommands {
             }
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -230,7 +230,7 @@ public final class JobControlCommands {
             }
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -247,7 +247,7 @@ public final class JobControlCommands {
             }
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -271,7 +271,7 @@ public final class JobControlCommands {
             }
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -288,7 +288,7 @@ public final class JobControlCommands {
             }
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -312,7 +312,7 @@ public final class JobControlCommands {
             }
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
@@ -329,7 +329,7 @@ public final class JobControlCommands {
             }
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }

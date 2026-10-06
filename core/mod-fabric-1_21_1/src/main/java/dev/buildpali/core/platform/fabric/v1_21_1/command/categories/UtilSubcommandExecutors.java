@@ -61,7 +61,7 @@ final class UtilSubcommandExecutors {
                 allowed = blockId -> mask.test(BlockPos3i.ZERO, blockId);
             } catch (Exception e) {
                 ctx.getSource().sendError(BuildPaliCoreFabricMod.msg(
-                    "msg.error", "message", String.valueOf(e.getMessage())));
+                    "msg.error", "message", e));
                 return 0;
             }
         }
@@ -92,7 +92,7 @@ final class UtilSubcommandExecutors {
             }
         } catch (Exception e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg(
-                "msg.error", "message", String.valueOf(e.getMessage())));
+                "msg.error", "message", e));
             return 0;
         }
         String key = (source ? "msg.util.gsmask" : "msg.util.gtransform") + (off ? ".cleared" : ".set");

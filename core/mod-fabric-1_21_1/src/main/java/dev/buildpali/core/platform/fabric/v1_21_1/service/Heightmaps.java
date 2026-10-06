@@ -127,7 +127,7 @@ public final class Heightmaps {
             grey = load(name);
             pattern = PatternParser.parse(patternSpec, ShapeBlockResolver::resolveBlock);
         } catch (IOException | RuntimeException e) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.heightmap.failed", "detail", e.getMessage())), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.heightmap.failed", "detail", e)), false);
             return 0;
         }
         int w = grey.length, h = grey[0].length;

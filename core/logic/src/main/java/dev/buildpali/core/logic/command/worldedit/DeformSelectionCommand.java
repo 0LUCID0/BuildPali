@@ -49,7 +49,7 @@ public class DeformSelectionCommand implements SelectionCommand {
         try {
             parser = new ExpressionParser(expression);
         } catch (Exception e) {
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_expression", "detail", e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_expression", "detail", e));
         }
 
         Block air = context.getBlockProvider().getBlock("minecraft:air");
@@ -94,7 +94,7 @@ public class DeformSelectionCommand implements SelectionCommand {
         try {
             deform = DeformExpression.parse(source);
         } catch (IllegalArgumentException e) {
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_deform", "detail", e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_deform", "detail", e));
         }
         double zx, zy, zz, ux, uy, uz;
         if (raw) {
@@ -131,7 +131,7 @@ public class DeformSelectionCommand implements SelectionCommand {
                 }
             }
         } catch (ExpressionBudget.TimeoutException e) {
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.deform_timeout", "detail", e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.deform_timeout", "detail", e));
         }
         for (java.util.Map.Entry<BlockPos3i, Block> e : writes.entrySet()) {
             WorldEditCommandsHelper.setBlockIfWithin(context.getSession(), context.getWorldAccess(),

@@ -1,5 +1,6 @@
 package dev.buildpali.api.region;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.ArrayList;
@@ -24,7 +25,7 @@ public final class PolygonRegion implements Region {
     /** @param points at least three {x, z} block columns, in drawing order */
     public PolygonRegion(List<int[]> points, int minY, int maxY) {
         if (points == null || points.size() < 3) {
-            throw new IllegalArgumentException("A lasso needs at least three points");
+            throw new InputException("msg.parse.region.lasso_needs_at_least_three_points", "A lasso needs at least three points");
         }
         int n = points.size();
         this.xs = new int[n];

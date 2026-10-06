@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.shape;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.ArrayList;
@@ -24,7 +25,7 @@ public class EllipsoidShape extends AbstractShape {
 
     public EllipsoidShape(double radiusX, double radiusY, double radiusZ, boolean hollow, BlockPos3i center) {
         if (radiusX <= 0 || radiusY <= 0 || radiusZ <= 0) {
-            throw new IllegalArgumentException("All radii must be positive");
+            throw new InputException("msg.parse.shape.all_radii_must_be_positive", "All radii must be positive");
         }
         this.radiusX = radiusX;
         this.radiusY = radiusY;

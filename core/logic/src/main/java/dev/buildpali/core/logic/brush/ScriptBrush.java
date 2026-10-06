@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -24,7 +25,14 @@ public class ScriptBrush extends AbstractBrush implements BrushTool {
 
     /** Null when {@code expression} evaluates, else why not. */
     public static String check(String expression) {
-        return expression == null || expression.trim().isEmpty() ? "empty expression" : ExpressionParser.validate(expression);
+        RuntimeException e = checkError(expression);
+        return e == null ? null : e.getMessage();
+    }
+
+    /** {@link #check} as the exception, which the player's language can show. */
+    public static RuntimeException checkError(String expression) {
+        if (expression == null || expression.trim().isEmpty()) return new InputException("msg.parse.expr.empty", "empty expression");
+        return ExpressionParser.validateError(expression);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 
@@ -29,7 +30,7 @@ final class FawePatternSyntax {
         try {
             return Integer.parseInt(s.trim());
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Not a whole number: '" + s + "' in " + t);
+            throw new InputException("msg.parse.mask.not_whole_number", "Not a whole number: '" + s + "' in " + t, "value", s, "token", t);
         }
     }
 
@@ -37,7 +38,7 @@ final class FawePatternSyntax {
         try {
             return Double.parseDouble(s.trim());
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Not a number: '" + s + "' in " + t);
+            throw new InputException("msg.parse.mask.not_number", "Not a number: '" + s + "' in " + t, "value", s, "token", t);
         }
     }
 
@@ -60,7 +61,7 @@ final class FawePatternSyntax {
             out.add(PatternParser.parse(part, r));
             if (weights != null) weights.add(w);
         }
-        if (out.isEmpty()) throw new IllegalArgumentException("Empty list: " + spec);
+        if (out.isEmpty()) throw new InputException("msg.parse.pattern.empty_list", "Empty list: " + spec, "spec", spec);
         return out.toArray(new Pattern[0]);
     }
 
@@ -90,15 +91,15 @@ final class FawePatternSyntax {
                 rgb = 0;
                 for (int i = 0; i < 3; i++) {
                     int v = intArg(a.get(i), t);
-                    if (v < 0 || v > 255) throw new IllegalArgumentException("A colour's parts are 0 to 255: " + t);
+                    if (v < 0 || v > 255) throw new InputException("msg.parse.pattern.colour_s_parts_are", "A colour's parts are 0 to 255: " + t, "value", t);
                     rgb = (rgb << 8) | v;
                 }
             } else if (a.size() == 1) {             // BP: any colour #color takes (ff0000, 255,0,0, red)
                 int[] c = ColorPattern.rgb(a.get(0).trim().toLowerCase(Locale.ROOT));
                 rgb = (c[0] << 16) | (c[1] << 8) | c[2];
             } else {
-                throw new IllegalArgumentException("#" + (tint == ShadePattern.Op.SATURATE ? "saturate" : "averagecolor")
-                    + "[r][g][b] or [colour] — " + t);
+                throw new InputException("msg.parse.pattern.r_b_colour", "#" + (tint == ShadePattern.Op.SATURATE ? "saturate" : "averagecolor")
+                    + "[r][g][b] or [colour] — " + t, "pattern", (tint == ShadePattern.Op.SATURATE ? "saturate" : "averagecolor"), "text", t);
             }
             return new ShadePattern(tint, rgb, 0, r);
         }
@@ -119,11 +120,11 @@ final class FawePatternSyntax {
             else if (ax.equals("y")) axis = GradientPattern.Axis.Y;
             else if (ax.equals("z")) axis = GradientPattern.Axis.Z;
             else if (ax.equals("radial") || ax.equals("r")) axis = GradientPattern.Axis.RADIAL;
-            else throw new IllegalArgumentException("#gradient axis is x, y, z or radial (-y: high to low) - " + t);
+            else throw new InputException("msg.parse.pattern.gradient_axis_x_y_z_radial_y_high_low", "#gradient axis is x, y, z or radial (-y: high to low) - " + t, "text", t);
             java.util.List<String> rest = new java.util.ArrayList<>(a.subList(2, a.size()));
             boolean dither = !rest.isEmpty() && rest.get(rest.size() - 1).trim().toLowerCase(java.util.Locale.ROOT).matches("dither|d");
             if (dither) rest.remove(rest.size() - 1);
-            if (rest.size() == 1) throw new IllegalArgumentException("#gradient range needs [from][to] - " + t);
+            if (rest.size() == 1) throw new InputException("msg.parse.pattern.gradient_range_needs_from", "#gradient range needs [from][to] - " + t, "text", t);
             Double from = rest.size() == 2 ? doubleArg(rest.get(0), t) : null;
             Double to = rest.size() == 2 ? doubleArg(rest.get(1), t) : null;
             return new GradientPattern(axis, reversed, entries(a.get(1), r, null), dither, from, to);
@@ -174,7 +175,7 @@ final class FawePatternSyntax {
             : lower.startsWith("#solidspread[") ? SpreadPattern.Mode.SOLID : null;
         if (spread != null) {
             List<String> a = args(t);
-            if (a.size() != 2 && a.size() != 4) throw new IllegalArgumentException("#spread[pattern][d] or [pattern][dx][dy][dz] — " + t);
+            if (a.size() != 2 && a.size() != 4) throw new InputException("msg.parse.pattern.spread_pattern_d_pattern_dx_dy_dz", "#spread[pattern][d] or [pattern][dx][dy][dz] — " + t, "text", t);
             int x = intArg(a.get(1), t);
             int y = a.size() == 4 ? intArg(a.get(2), t) : x;
             int z = a.size() == 4 ? intArg(a.get(3), t) : x;

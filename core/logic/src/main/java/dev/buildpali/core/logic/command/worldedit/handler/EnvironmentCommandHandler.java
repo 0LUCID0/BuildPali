@@ -202,7 +202,7 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
             );
         } catch (IllegalArgumentException e) {
             return CompletableFuture.completedFuture(
-                CommandResult.refused("msg.engine.bad_pattern", "detail", e.getMessage())
+                CommandResult.refused("msg.engine.bad_pattern", "detail", e)
             );
         }
 

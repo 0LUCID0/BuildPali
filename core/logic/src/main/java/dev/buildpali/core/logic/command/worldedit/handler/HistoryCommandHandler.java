@@ -99,7 +99,7 @@ public class HistoryCommandHandler extends BaseCommandHandler {
             return CompletableFuture.completedFuture(new CommandResult(true, "Undone " + undone + " operation(s)"));
         } catch (Exception e) {
             LOGGER.error("Error in undo", e);
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.undo_failed", "detail", e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.undo_failed", "detail", e));
         }
     }
 
@@ -124,7 +124,7 @@ public class HistoryCommandHandler extends BaseCommandHandler {
             return CompletableFuture.completedFuture(new CommandResult(true, "Redone " + redone + " operation(s)"));
         } catch (Exception e) {
             LOGGER.error("Error in redo", e);
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.redo_failed", "detail", e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.redo_failed", "detail", e));
         }
     }
 
@@ -142,7 +142,7 @@ public class HistoryCommandHandler extends BaseCommandHandler {
             return CompletableFuture.completedFuture(new CommandResult(true, "History cleared"));
         } catch (Exception e) {
             LOGGER.error("Error clearing history", e);
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.clear_failed", "detail", e.getMessage()));
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.clear_failed", "detail", e));
         }
     }
 }

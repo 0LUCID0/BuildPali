@@ -1,5 +1,7 @@
 package dev.buildpali.core.logic.command.parser;
 
+import dev.buildpali.api.msg.InputException;
+
 /**
  * Shared parsing helpers for command arguments.
  */
@@ -21,7 +23,7 @@ public final class CommandArgumentParsers {
             case "0":
                 return false;
             default:
-                throw new IllegalArgumentException("Invalid boolean value: " + raw);
+                throw new InputException("msg.parse.arg.invalid_boolean_value", "Invalid boolean value: " + raw, "raw", raw);
         }
     }
 }

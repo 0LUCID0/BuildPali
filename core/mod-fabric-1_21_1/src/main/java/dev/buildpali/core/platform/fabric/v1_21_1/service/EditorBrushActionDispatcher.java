@@ -100,7 +100,7 @@ final class EditorBrushActionDispatcher {
         BrushTool brush = makeBrush(p);
         if (brush == null && "script".equals(p.brushType())) {
             String b = p.block() == null ? "" : p.block();
-            String why = ScriptBrush.check(b.indexOf('|') < 0 ? b : b.substring(b.indexOf('|') + 1));
+            Object why = ScriptBrush.checkError(b.indexOf('|') < 0 ? b : b.substring(b.indexOf('|') + 1));
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.brush.script.bad", "reason", why != null ? why : BuildPaliCoreFabricMod.getLocalizedString("msg.brush.script.bad_pattern")), true);
         }
         if (brush == null && "heightmap".equals(p.brushType())) {

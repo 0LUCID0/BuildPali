@@ -39,7 +39,7 @@ public final class ImageBlocks {
         try {
             argb = Heightmaps.loadArgb(name);
         } catch (IOException | IllegalArgumentException e) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", e), false);
             return ERR_NO_IMAGE;
         }
         int iw = argb.length, ih = iw == 0 ? 0 : argb[0].length;
