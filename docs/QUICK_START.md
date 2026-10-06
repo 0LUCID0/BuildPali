@@ -23,7 +23,7 @@ BuildPali를 가장 빠르게 실행하는 최소 절차입니다.
 ## 4) 인게임 확인
 
 ```text
-/bp info
+/bp sys info
 /bp shape sphere stone 10
 /bp sel wand
 /bp ai agent "build a small tower"

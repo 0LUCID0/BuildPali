@@ -7,5 +7,5 @@
 존재할 경우 모듈의 기본 인라인 프롬프트보다 우선 적용된다.
 
 런타임에 덮어쓰려면 `dev.buildpali.ai.logic.pipeline.PromptLoader#overridePrompt`
-를 호출하거나, 추후 추가될 `/bp ai prompts override <id>` 명령을 사용한다.
+를 호출한다. 게임 안에서 덮어쓰는 명령은 아직 없다(`/bp ai prompts` 처리 코드는 있으나 명령 트리에 연결되지 않음).
 

@@ -88,11 +88,10 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 스무스 브러시 (Smooth)
 ```bash
-/bp brush smooth <반지름> [강도]
+/bp brush smooth <반지름>          # 반지름 1~20
 
 # 예시
 /bp brush smooth 5               # 반지름 5 스무스
-/bp brush smooth 10 0.8          # 강도 0.8
 ```
 
 **사용 시나리오:**
@@ -102,21 +101,21 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 높이기 브러시 (Raise)
 ```bash
-/bp brush raise <반지름> [강도]
+/bp brush raise <반지름>           # 반지름 1~20
 
 # 예시
 /bp brush raise 5                # 지형 올리기
-/bp brush raise 10 2             # 빠르게 올리기
 ```
 
 ### 낮추기 브러시 (Lower)
 ```bash
-/bp brush lower <반지름> [강도]
+/bp brush lower <반지름>           # 반지름 1~20
 
 # 예시
 /bp brush lower 5                # 지형 내리기
-/bp brush lower 10 2             # 빠르게 내리기
 ```
+
+강도를 정하려면 지형 모듈의 `/bp terrain brush <종류> <반지름> <강도>`를 씁니다(아래 지형 브러시 절).
 
 ---
 
@@ -149,24 +148,15 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 침식 브러시 (Erosion)
 ```bash
-/bp brush erosion <크기> [강도]
+/bp brush erosion [반지름]         # 반지름 1~10, 생략하면 3
 
 # 예시
 /bp brush erosion 10
-/bp brush erosion 15 0.8
 ```
 
 **효과:**
 - 지형을 자연스럽게 침식
 
-### 낮추기 브러시 (Lower)
-```bash
-/bp brush lower <반지름> [강도]
-
-# 예시
-/bp brush lower 5                # 지형 내리기
-/bp brush lower 10 2             # 빠르게 내리기
-```
 
 **사용 시나리오:**
 - 분지/계곡 만들기

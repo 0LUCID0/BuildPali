@@ -233,17 +233,17 @@ Start-Process powershell -Verb RunAs
 /bp edit set 50%oak_log,50%stone
 
 # 2. 별칭 생성
-/bp alias add test "sphere stone 10"
+/bp sys alias add test bp shape sphere stone 10
 
 # 3. 별칭 실행
 /bp test
 
 # 4. 별칭 목록
-/bp alias list
+/bp sys alias list
 
 # 5. 관리자 기능 (OP인 경우)
 /op YourName
-/bp alias list
+/bp sys alias listall
 (모든 별칭이 소유자 정보와 함께 표시되어야 함)
 ```
 

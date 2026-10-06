@@ -25,7 +25,7 @@
 
 ```text
 /bp help
-/bp info
+/bp sys info
 /bp sel wand
 /bp shape sphere stone 5
 /bp edit set stone

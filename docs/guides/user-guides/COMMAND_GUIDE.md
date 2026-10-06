@@ -24,7 +24,7 @@
 /bp help                     # 카테고리 목록
 /bp help <category>          # 카테고리 상세
 /bp help <category> <cmd>    # 단일 명령어 도움말
-/bp info                     # 모드 정보
+/bp sys info                 # 버전, 메모리, 실행 중인 편집 작업
 ```
 
 ---
@@ -151,7 +151,7 @@
 #### 7. 변형 및 교환 (Deform / Swap / Remap)
 ```bash
 /bp edit swap <블록1> <블록2>                     # 두 블록 종류를 서로 1:1 맞교환
-/bp edit remap <원재질> <대상재질>                 # 목재/석재 등 재질 패밀리 일괄 변경
+/bp edit remap <원재질> <대상재질>                 # 목재/석재 등 재질 패밀리 일괄 변경 (`oak>spruce`도 됨)
 /bp edit deform <수학식>                         # 3차원 수식 기반 형상 필터링/절삭
 # 예: /bp edit deform "y+=sin(x/5)*3"            # 사인파 지형 왜곡
 # 예: /bp edit deform "x^2+y^2+z^2 < 200"        # 구형 절삭
@@ -259,7 +259,6 @@
 #### 2. 붙여넣기 (Paste) 및 고급 플래그
 ```bash
 /bp clip paste                     # 현재 플레이어 위치(origin 기준)에 붙여넣기
-/bp clip paste <x> <y> <z>         # 지정된 절대 좌표에 붙여넣기
 
 # 플래그 옵션 (단독 및 다중 조합 가능):
 /bp clip paste -a                  # [-a] 공기(Air) 블록 무시 (기존 배경 블록 보존)
@@ -473,31 +472,14 @@
 ### 성능
 
 ```bash
-/bp perf              # 서버 성능 통계 (TPS, 메모리 등)
+/bp sys info          # 버전, Java, 메모리, 실행 중인 편집 작업
+/bp sys threads       # 스레드 수, 편집 작업 스레드 수, 내 대기열
+/bp sys report        # 진단 보고서를 파일로 저장
 ```
 
 ---
 
-### 스레드 관리 (새로 추가)
-
-`/bp threads [count]` 명령으로 서버에서 BuildPali가 사용하는 작업 스레드 풀 크기를 확인하거나 변경할 수 있습니다.
-
-```bash
-/bp threads           # 현재 할당된 스레드 수와 하드웨어 코어 수를 출력
-/bp threads <count>   # 스레드 풀 크기를 1..hardware 범위로 조정
-```
-
-동작 요약:
-- 인자를 주지 않으면 현재 ThreadManager의 스레드 수와 하드웨어 코어 수가 표시됩니다.
-- 인자를 주면 입력값은 1 이상 하드웨어 코어 수 이하로 자동으로 클램프됩니다.
-- 변경 시 기존 풀은 graceful shutdown 되며 새 크기의 풀로 교체됩니다. (로그에 변경 사항이 INFO 레벨로 기록됩니다.)
-
-안전성 / 권장사항:
-- 너무 작은 값(예: 1)으로 설정하면 대량 작업 처리 성능이 떨어질 수 있습니다.
-- 너무 큰 값은 CPU 경쟁과 컨텍스트 스위칭 오버헤드를 유발할 수 있습니다.
-- 기본값은 Math.max(1, availableProcessors() - 2)로 설정되어 일반적인 서버에 안전한 값을 제공합니다.
-
-참고: `/bp transforms to schematic <name>` 형태의 "transform를 schematic 파일에 적용하여 저장" 기능은 현재 개발 중인 schematic I/O API 차이로 인해 임시로 제거되었습니다. 해당 항목은 자세한 변경 내역을 `docs/implementation/CHANGELOG_2025-12-30.md`에서 확인하세요.
+스레드 수를 바꾸는 명령은 없습니다. `/bp sys threads`는 보기만 합니다.
 
 ---
 
@@ -687,7 +669,7 @@
 - 변수는 `config/buildpali_args.json`에 저장되어 재시작 후에도 남습니다.
 - 예시:
   ```bash
-  /bp args add blocks stone,dirt,grass_block
+  /bp sys args add blocks stone,dirt,grass_block
   /bp edit set $blocks
   ```
 - 결과: `stone,dirt,grass_block`으로 치환
@@ -767,8 +749,8 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 
 #### 2. 다단계 건축 플래너 (Multi-Step Plan)
 ```bash
-/bp ai plan start [-force] <goal>      # 목표 기반 건축 계획 생성 (대형 작업 시 force)
-/bp ai plan large [-force] <goal>      # 대규모 구조물 전용 플랜 생성
+/bp ai plan start [force] <goal>       # 목표 기반 건축 계획 생성 (대형 작업 시 force)
+/bp ai plan large [force] <goal>       # 대규모 구조물 전용 플랜 생성
 /bp ai plan refine <note>              # 생성된 플랜에 추가 피드백/수정사항 반영
 /bp ai plan finalize                   # 플랜 확정
 /bp ai plan status                     # 현재 플랜의 진행 단계 확인
@@ -779,6 +761,8 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 ```
 
 #### 3. 모듈 & 파이프라인 (Build Modules)
+> 2026-10-06 기준 이 명령들은 처리 코드(`ModuleCommands`, `PipelineSubCommandHandler`)만 있고 명령 트리에 연결되어 있지 않습니다(`ModuleCommands.attach`를 부르는 곳이 없음). 지금은 입력해도 "알 수 없는 명령"이 나옵니다.
+
 ```bash
 # 모듈 단위 실행
 /bp ai module list                     # 등록된 빌드 모듈(기초, 벽, 지붕 등) 목록

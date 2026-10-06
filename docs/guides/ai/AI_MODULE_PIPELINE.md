@@ -30,6 +30,8 @@
 
 ## 새 명령
 > 기존 `/bp ai agent`, `/bp ai plan ...` 등은 그대로 유지된다.
+>
+> **2026-10-06 기준:** 아래 `module`/`pipeline` 명령과 뒤의 `prompts` 명령은 처리 코드만 있고 명령 트리에 연결되어 있지 않다. `ModuleCommands.attach`(module, pipeline)를 부르는 곳이 없고, `PromptsSubCommandHandler`는 `ModuleCommands`의 위임 메서드에서만 쓰인다. 입력하면 "알 수 없는 명령"이 나온다.
 
 ```
 /bp ai module list
@@ -97,7 +99,7 @@
 ### 사용자 오버라이드 프롬프트
 - `BuildPaliAiFabricMod` 가 `<gameDir>/buildpali/ai/prompts/` 디렉토리를 자동 생성/등록.
 - 우선순위(높→낮): in-memory override → 외부 디렉토리 `.md` 파일 → 클래스패스 리소스 → 모듈 인라인 기본값.
-- 신규 명령:
+- 명령(아직 연결되지 않음, 위 참고):
   ```
   /bp ai prompts list           # 외부 .md 파일 목록
   /bp ai prompts reload         # 캐시 비우기 (핫리로드)
