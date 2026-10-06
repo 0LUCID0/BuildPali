@@ -591,14 +591,20 @@
 /bp clip save/load/slots/delete          # 이름 기반 슬롯
 ```
 
-### 스키매틱
+### 설계도 (스키매틱)
 ```bash
-/bp schem materials                       # 클립보드 재료 목록 (새)
-/bp schem save <이름>.schem              # Sponge v2
-/bp schem save <이름>.nbt               # MC 구조물
-/bp schem save <이름>.schematic         # MCEdit 레거시
-/bp schem save <이름>.litematic         # Litematica
+/bp schem save <이름>                     # 클립보드를 config/buildpali/schematics/<이름>.nbt로 저장
+/bp schem load <이름>                     # 불러오기 (.nbt, 3D I/O 모듈이 있으면 .schem .schematic .litematic도)
+/bp schem list                            # 목록 (WorldEdit 폴더의 파일도 함께, 읽기 전용)
+/bp schem export <이름> [-f]              # WorldEdit 폴더에 .schem으로 내보내기 (3D I/O 모듈 필요)
+/bp schem code [이름]                     # 공유 코드(bpstruct1:...)를 복사
+/bp schem formats                         # 이 서버가 읽고 쓰는 형식
+/bp schem materials                       # 클립보드 재료 목록
+/bp schem verify start <파일> [x y z]     # 설계도대로 지었는지 표시 (3D I/O 모듈)
 ```
+- 저장 형식은 바닐라 구조물 파일(`.nbt`)입니다. 구조물 블록과 `/place template`도 이 파일을 읽습니다.
+- 구·원기둥·올가미로 복사하면 그 모양 안의 칸만 저장되어, 붙여 넣을 때 모양 밖은 그대로 남습니다. `.schem`은 상자 하나를 채우는 형식이라 빈칸이 공기로 저장됩니다.
+- 2026-10 이전의 `.bpschem` 파일과 `bpschem1:` 공유 코드는 더 이상 열리지 않습니다.
 
 ### Curve / Gen
 ```bash

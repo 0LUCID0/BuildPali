@@ -31,6 +31,6 @@ BuildPali 전체 모듈이 공유하는 계약(인터페이스/DTO/SPI 추상화
 | **마스크/패턴**| [`api.edit.mask`](src/main/java/dev/buildpali/api/edit/mask/package-info.java)<br>[`api.edit.pattern`](src/main/java/dev/buildpali/api/edit/pattern/package-info.java) | 조건부 블록 필터링 및 블록 배치 패턴 계약 |
 | **클립보드** | [`api.clipboard`](src/main/java/dev/buildpali/api/clipboard/package-info.java) | 복사, 잘라내기, 붙여넣기, 회전/대칭 변환 |
 | **히스토리** | [`api.history`](src/main/java/dev/buildpali/api/history/package-info.java) | Undo / Redo 세션 및 변경사항 추적 인터페이스 |
-| **스키매틱** | [`api.schematic`](src/main/java/dev/buildpali/api/schematic/package-info.java) | 구조체 파일 포맷 로드/저장 추상화 |
+| **설계도 형식** | [`api.clipboard`](src/main/java/dev/buildpali/api/clipboard/package-info.java) | `ClipboardIO`(형식 하나), `ClipboardFormats`(확장자별 등록소: core의 `.nbt`, 3D I/O 모듈의 나머지) |
 | **동시성/스레드**| [`api.concurrency`](src/main/java/dev/buildpali/api/concurrency/package-info.java) | 비동기 티킹, 스케줄러, 작업 락 계약 |
 | **네트워크** | [`api.network`](src/main/java/dev/buildpali/api/network/package-info.java) | 클라이언트-서버 간 패킷 페이로드 계약 |

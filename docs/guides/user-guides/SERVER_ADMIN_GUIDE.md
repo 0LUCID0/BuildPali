@@ -120,3 +120,4 @@ buildpali.history,server.region.undo
 | `buildpali/alias_exports/` | 별칭 내보내기 파일 |
 | `buildpali/selections.json` | 플레이어 선택 영역. 30일, 최대 1000명분 보관. 접속하면 복원 |
 | `buildpali/permissions.csv` | 권한 노드 이름 바꾸기 |
+| `buildpali/schematics/` | 설계도. 저장은 바닐라 구조물 `.nbt`. 3D I/O 모듈이 있으면 `.schem`, `.schematic`, `.litematic`도 읽음. `config/worldedit/schematics`의 파일도 목록에 함께 나옴(읽기 전용) |

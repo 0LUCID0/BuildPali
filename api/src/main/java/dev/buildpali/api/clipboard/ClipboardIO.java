@@ -30,5 +30,10 @@ public interface ClipboardIO {
      * Read clipboard data from an input stream.
      */
     ClipboardData read(InputStream input) throws IOException;
+
+    /** Whether {@link #write} is offered: a format kept only to open older or foreign files says no. */
+    default boolean canWrite() {
+        return true;
+    }
 }
 

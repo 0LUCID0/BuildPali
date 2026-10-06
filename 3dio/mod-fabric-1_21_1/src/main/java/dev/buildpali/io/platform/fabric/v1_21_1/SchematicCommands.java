@@ -1,11 +1,7 @@
 package dev.buildpali.io.platform.fabric.v1_21_1;
-import dev.buildpali.api.clipboard.ClipboardBlockEntry;
-import dev.buildpali.api.clipboard.ClipboardBounds;
-import dev.buildpali.api.clipboard.ClipboardMetadata;
 import java.nio.file.Files;
 import java.util.Map.Entry;
 import java.util.UUID;
-import java.util.stream.Stream;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
@@ -17,14 +13,10 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.clipboard.Clipboard;
-import dev.buildpali.api.clipboard.impl.SimpleClipboardBounds;
-import dev.buildpali.api.world.Block;
+import dev.buildpali.api.clipboard.ClipboardFormats;
+import dev.buildpali.api.clipboard.ClipboardIO;
+import java.io.InputStream;
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.api.world.impl.SimpleBlock;
-import dev.buildpali.io.logic.schematic.LegacySchematicFormat;
-import dev.buildpali.io.logic.schematic.LitematicFormat;
-import dev.buildpali.io.logic.schematic.SchematicFormat;
-import dev.buildpali.io.logic.schematic.StructureFormat;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.command.CommandManager;
@@ -82,7 +74,7 @@ public class SchematicCommands {
                     // registered last — and these versions read ClipboardManager, a store the
                     // clipboard engine no longer writes, so "save" always found it empty.
                     // ── /bp schem verify ──────────────────────────────────────
-                    // Overrides the stub registered by the core module.
+                    // Only this module registers verify: core has no stand-in for it.
                     .then(CommandManager.literal("verify")
                         .then(CommandManager.literal("start")
                             .then(CommandManager.argument("file", StringArgumentType.word())
@@ -105,66 +97,8 @@ public class SchematicCommands {
         );
     }
 
-    // ========== Mutable Clipboard for Loading ==========
-
-    private static class SimpleMutableClipboard implements SchematicFormat.MutableClipboard {
-        private final Map<BlockPos3i, Block> blocks = new LinkedHashMap<>();
-        private BlockPos3i origin = BlockPos3i.ZERO;
-        private final ClipboardMetadata metadata;
-
-        SimpleMutableClipboard(ClipboardMetadata metadata) {
-            this.metadata = metadata;
-        }
-
-        @Override
-        public void setOrigin(BlockPos3i origin) {
-            this.origin = origin;
-        }
-
-        @Override
-        public void set(BlockPos3i pos, Block block) {
-            blocks.put(pos, block);
-        }
-
-        @Override
-        public BlockPos3i getOrigin() {
-            return origin;
-        }
-
-        @Override
-        public ClipboardBounds getBounds() {
-            return SimpleClipboardBounds.fromPositions(blocks.keySet());
-        }
-
-        @Override
-        public Clipboard withOrigin(BlockPos3i newOrigin) {
-            SimpleMutableClipboard copy = new SimpleMutableClipboard(metadata);
-            copy.blocks.putAll(this.blocks);
-            copy.origin = newOrigin;
-            return copy;
-        }
-
-        @Override
-        public int getBlockCount() {
-            return blocks.size();
-        }
-
-        @Override
-        public Stream<ClipboardBlockEntry> streamBlocks() {
-            return blocks.entrySet().stream().map(e ->
-                new ClipboardBlockEntry(e.getKey(), e.getValue())
-            );
-        }
-
-        @Override
-        public ClipboardMetadata getMetadata() {
-            return metadata;
-        }
-    }
-
     // =========================================================================
     // Verify command executors (실제 구현)
-    // core 모듈의 stub이 이 메서드들로 오버라이드됨
     // =========================================================================
 
     private static final int MAX_VERIFY_BLOCKS = 50_000;
@@ -212,26 +146,29 @@ public class SchematicCommands {
             return 0;
         }
 
-        Map<BlockPos3i, String> blocks = null;
+        Map<BlockPos3i, String> blocks = new LinkedHashMap<>();
         try {
-            String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
-            if (name.endsWith(".nbt")) {
-                blocks = toStringMap(StructureFormat.load(file).blocks);
-            } else if (name.endsWith(".litematic")) {
-                blocks = toStringMap(LitematicFormat.load(file).blocks);
-            } else if (name.endsWith(".schematic")) {
-                blocks = toStringMap(LegacySchematicFormat.load(file).blocks);
-            } else if (name.endsWith(".schem")) {
-                // tryFind tries ".schem" first, but there was no branch for it, so a
-                // Sponge file (WorldEdit's own format) always verified as "empty".
-                blocks = schemBlockIds(file);
+            ClipboardIO io = ClipboardFormats.forFile(file.getFileName().toString());
+            if (io == null) throw new IOException("no format reads " + file.getFileName());
+            Clipboard cb;
+            try (InputStream in = Files.newInputStream(file)) {
+                cb = io.read(in).getClipboard();
+            }
+            if (cb.getBlockCount() > 0) {
+                BlockPos3i min = cb.getBounds().getMin();
+                cb.streamBlocks().forEach(e -> {
+                    if (!e.block().getId().endsWith(":air")) {
+                        blocks.put(new BlockPos3i(e.position().getX() - min.getX(), e.position().getY() - min.getY(),
+                            e.position().getZ() - min.getZ()), e.block().getId());
+                    }
+                });
             }
         } catch (Exception e) {
             player.sendMessage(Text.translatable("schem.verify.load_failed", e.getMessage()), false);
             return 0;
         }
 
-        if (blocks == null || blocks.isEmpty()) {
+        if (blocks.isEmpty()) {
             player.sendMessage(Text.translatable("schem.verify.empty"), false);
             return 0;
         }
@@ -312,28 +249,14 @@ public class SchematicCommands {
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     private static Path tryFind(Path dir, String name) {
-        for (String ext : new String[]{"", ".schem", ".nbt", ".litematic", ".schematic"}) {
-            Path p = dir.resolve(name + ext);
+        Path exact = dir.resolve(name);
+        if (Files.isRegularFile(exact) && ClipboardFormats.forFile(name) != null) return exact;
+        for (String ext : ClipboardFormats.extensions()) {
+            Path p = dir.resolve(name + "." + ext);
             if (Files.exists(p)) return p;
         }
         return null;
     }
 
-    private static Map<BlockPos3i, String> toStringMap(
-            Map<BlockPos3i, String> input) {
-        return input;
-    }
 
-    /** A Sponge .schem as min-corner-relative block ids — the shape the other formats load into. */
-    private static Map<BlockPos3i, String> schemBlockIds(Path file) throws IOException {
-        Clipboard cb = SchematicFormat.load(file, SimpleBlock::of, SimpleMutableClipboard::new);
-        Map<BlockPos3i, String> out = new LinkedHashMap<>();
-        if (cb.getBlockCount() == 0) return out;
-        BlockPos3i min = cb.getBounds().getMin();
-        cb.streamBlocks().forEach(e -> out.put(new BlockPos3i(
-                e.position().getX() - min.getX(),
-                e.position().getY() - min.getY(),
-                e.position().getZ() - min.getZ()), e.block().getId()));
-        return out;
-    }
 }

@@ -1,6 +1,8 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
 import com.mojang.brigadier.CommandDispatcher;
+import dev.buildpali.api.clipboard.ClipboardFormats;
+import dev.buildpali.api.clipboard.ClipboardIO;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -14,7 +16,8 @@ import net.minecraft.text.Text;
 
 /**
  * Schematic commands.
- * Actual load/save implementation provided by the 3dio module and {@link SchemIOCommandHandler}.
+ * Load/save go through {@link dev.buildpali.api.clipboard.ClipboardFormats}: core's .nbt, and the 3D I/O module's
+ * .schem, .schematic and .litematic when it is installed (which also adds /bp schem verify).
  * materials sub-command is implemented via {@link SchemMaterialsExecutor}.
  */
 public final class SchemCommands {
@@ -32,11 +35,18 @@ public final class SchemCommands {
         // ── /bp schem loadall|unload|clear ──
         SchemPoolCommandHandler.register(schem);
 
-        // ── /bp schem formats ──
+        // ── /bp schem formats ── what this game reads and writes: core's .nbt, plus the 3D I/O module's
         schem.then(CommandManager.literal("formats")
             .executes(ctx -> {
-                ctx.getSource().sendFeedback(() -> Text.literal(
-                    "§6.bpschem§7 read/write (BuildPali)  §6.schem§7 read (Sponge v1-v3) + export for WorldEdit (/bp schem export)"), false);
+                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.formats.header"), false);
+                for (ClipboardIO io : ClipboardFormats.all()) {
+                    String ext = "." + io.getFileExtension();
+                    ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(
+                        io.canWrite() ? "msg.schem.formats.read_write" : "msg.schem.formats.read", "ext", ext), false);
+                }
+                if (ClipboardFormats.byExtension("schem") == null) {
+                    ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.formats.more_with_io"), false);
+                }
                 return 1;
             }));
 
@@ -68,28 +78,7 @@ public final class SchemCommands {
             .executes(ctx -> { ctx.getSource().sendFeedback(() ->
                 BuildPaliCoreFabricMod.msg("msg.schem.requires_3dio"), false); return 0; }));
 
-        // ── /bp schem verify ─────────────────────────────────────────────────
-        LiteralArgumentBuilder<ServerCommandSource> verify =
-            CommandManager.literal("verify")
-                .executes(ctx -> { ctx.getSource().sendFeedback(() ->
-                    BuildPaliCoreFabricMod.msg("msg.schem.requires_3dio"), false); return 0; });
-
-        verify.then(CommandManager.literal("start")
-            .executes(ctx -> { ctx.getSource().sendFeedback(() ->
-                BuildPaliCoreFabricMod.msg("msg.schem.requires_3dio"), false); return 0; })
-            .then(CommandManager.argument("file", StringArgumentType.word())
-                .executes(ctx -> { ctx.getSource().sendFeedback(() ->
-                    BuildPaliCoreFabricMod.msg("msg.schem.requires_3dio"), false); return 0; })));
-
-        verify.then(CommandManager.literal("stop")
-            .executes(ctx -> { ctx.getSource().sendFeedback(() ->
-                BuildPaliCoreFabricMod.msg("msg.schem.requires_3dio"), false); return 0; }));
-
-        verify.then(CommandManager.literal("status")
-            .executes(ctx -> { ctx.getSource().sendFeedback(() ->
-                BuildPaliCoreFabricMod.msg("msg.schem.requires_3dio"), false); return 0; }));
-
-        schem.then(verify);
+        // /bp schem verify is the 3D I/O module's: no stand-in here (two registrations kept whichever came last)
         parent.then(schem);
     }
 

@@ -172,7 +172,7 @@ final class ClipboardCases {
                 runCommand("clip clear");                                     // preview off
             },
             () -> {
-                GuiEditorPackets.schemLoad("harness_probe.bpschem");
+                GuiEditorPackets.schemLoad("harness_probe.nbt");
                 GuiEditorPackets.selectPos(1, regionMin(45).add(1, 1, 1));
                 GuiEditorPackets.selectPos(2, regionMin(45).add(1, 1, 1));   // 1 cell
                 GuiEditorPackets.builderSnapshot();                           // drag snapshot of 1 block

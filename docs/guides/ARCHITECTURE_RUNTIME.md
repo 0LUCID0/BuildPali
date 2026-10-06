@@ -168,6 +168,7 @@ BuildPali의 쓰기는 기본적으로 이웃에 알리지 않습니다(`Placeme
 | 서버 설정 | `config/buildpali-core.json`, `buildpali-server.json` | 시작할 때 읽음 |
 | 별칭, `$변수` | `config/buildpali_aliases.json`, `buildpali_args.json` | 바뀔 때 저장 |
 | 선택 영역 | `config/buildpali/selections.json` | 30일, 최대 1000명분 보관. 접속하면 복원 |
+| 설계도 | `config/buildpali/schematics/*.nbt` | 바닐라 구조물 형식. 형식은 api `ClipboardFormats`에 등록된 것을 씀(core: `.nbt`, 3D I/O 모듈: `.schem` `.schematic` `.litematic`) |
 | 독·탭 배치 (클라이언트) | `DockLayoutStore` | 편집기를 닫을 때 저장 |
 | 되돌리기 기록 | 메모리 | 서버를 끄면 사라짐 |
 

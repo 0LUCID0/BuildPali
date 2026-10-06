@@ -1,6 +1,14 @@
 # 📦 3DIO Module (`:3dio`)
 
-스키매틱 및 3D 복셀 구조 데이터 입출력(Sponge, Litematica, Structure NBT) 전담 모듈입니다.
+core가 읽고 쓰는 바닐라 구조물 `.nbt` 말고 다른 설계도 형식을 맡는 모듈입니다. 각 형식을 api의 `ClipboardFormats`에 등록하면, core의 설계도 목록, 브라우저, `/bp schem`이 그 형식을 씁니다. 이 모듈이 없으면 `.nbt`만 쓸 수 있습니다.
+
+| 형식 | 읽기 | 쓰기 | 클래스 |
+|---|---|---|---|
+| WorldEdit/FAWE/Axiom `.schem` (Sponge v1~v3) | O | O (v3, `/bp schem export`) | `format.SpongeSchemIO` |
+| MCEdit `.schematic` | O | X | `format.LegacySchematicIO` (옛 숫자 id는 `io.logic.schematic.LegacySchematicFormat`이 바꿈) |
+| Litematica `.litematic` | O (모든 영역, 공기 칸 제외) | X | `format.LitematicIO` |
+
+`/bp schem verify`도 이 모듈이 등록합니다. 형식은 모두 Minecraft의 `NbtIo`로 읽습니다.
 
 ---
 
@@ -15,6 +23,6 @@
 
 | 도메인 영역 | 2단계 `package-info.java` | 주요 역할 및 컴포넌트 |
 | :--- | :--- | :--- |
-| **I/O 로직 코어** | [`io.logic`](logic/src/main/java/dev/buildpali/io/logic/package-info.java) | 스키매틱 포맷 디코더/인코더 서비스 팩토리 |
-| **스키매틱 포맷** | [`io.logic.schematic`](logic/src/main/java/dev/buildpali/io/logic/schematic/package-info.java) | Sponge v1/v2/v3, Litematica, Minecraft Structure NBT 파서 |
-| **Fabric 월드 I/O**| [`io.platform.fabric.v1_21_1`](mod-fabric-1_21_1/src/main/java/dev/buildpali/io/platform/fabric/v1_21_1/package-info.java) | 파일시스템 비동기 I/O 및 게임 내 스키매틱 로드/저장 명령어 연동 |
+| **I/O 로직 코어** | [`io.logic`](logic/src/main/java/dev/buildpali/io/logic/package-info.java) | 확장 모듈 등록(`BuildPali3dioExtension`) |
+| **옛 형식 변환** | [`io.logic.schematic`](logic/src/main/java/dev/buildpali/io/logic/schematic/package-info.java) | MCEdit 숫자 id → 지금 블록 (`LegacySchematicFormat`) |
+| **Fabric 모드**| [`io.platform.fabric.v1_21_1`](mod-fabric-1_21_1/src/main/java/dev/buildpali/io/platform/fabric/v1_21_1/package-info.java) | 형식 등록, `/bp schem verify` |

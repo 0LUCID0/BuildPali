@@ -14,7 +14,7 @@
 buildpali/
 ├── api/      # 공통 API 계약 (플랫폼 비종속, Java 8 타겟)
 ├── core/     # 편집 엔진 (logic: 순수 연산 / mod-fabric: MC 런타임 통합)
-├── 3dio/     # 스키매틱/입출력 (logic: 포맷 파서 / mod-fabric: 월드 I/O)
+├── 3dio/     # 설계도 형식 (.schem/.schematic/.litematic; core의 기본 형식 .nbt 말고)
 ├── terrain/  # 지형/노이즈 생성 (logic: 침식/노이즈 / mod-fabric: 런타임 제너레이터)
 ├── ai/       # AI 플래너 및 LLM 연동 (logic: 파이프라인 / mod-fabric: 게임 내 빌드 실행기)
 ├── gui/      # 클라이언트 에디터 GUI (owo-lib 기반 Dockable IDE 화면)

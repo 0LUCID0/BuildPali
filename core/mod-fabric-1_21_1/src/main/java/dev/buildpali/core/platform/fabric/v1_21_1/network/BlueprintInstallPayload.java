@@ -7,7 +7,7 @@ import net.minecraft.util.Identifier;
 
 /**
  * C2S: install a blueprint from a share code (Axiom's Clipboard Installation) — the editor
- * found a {@code bpschem1:} code on the OS clipboard and the player chose to install it. The
+ * found a {@code bpstruct1:} code on the OS clipboard and the player chose to install it. The
  * code is under 32 000 characters: a custom payload from the client can't carry much more.
  */
 public record BlueprintInstallPayload(String code) implements CustomPayload {

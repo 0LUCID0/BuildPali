@@ -168,6 +168,14 @@ dependencies {
         exclude(group = "org.spongepowered")
     }
     include(project(":gui:common"))   // nested in the release jar; api and core's logic come with core
+    // the 3D I/O module in dev runs (its .schem, .schematic and .litematic formats): its logic here, its jar in mods by
+    // prepareModsFolder. -PnoIo3d runs core alone, as a server without the module would.
+    if (!project.hasProperty("noIo3d")) {
+        runtimeOnly(project(":3dio:logic")) {
+            exclude(group = "net.fabricmc")
+            exclude(group = "org.spongepowered")
+        }
+    }
     implementation(project(":gui:common")) {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")
@@ -271,6 +279,7 @@ tasks.named<Jar>("jar") {
 
 tasks.register("prepareModsFolder") {
     dependsOn(":core:mod-fabric-1_21_1:build")
+    if (!project.hasProperty("noIo3d")) dependsOn(":3dio:mod-fabric-1_21_1:build")
 
     doLast {
         val modsDir = rootProject.file("../.gradle/mc-run/mods")
@@ -302,6 +311,16 @@ tasks.register("prepareModsFolder") {
             println("✅ Copied ${coreJar.name} -> buildpali-core.jar (gui individual run)")
         } else {
             println("⚠️ buildpali-core.jar not found for gui individual run")
+        }
+
+        if (!project.hasProperty("noIo3d")) {
+            val ioJar = latestJarIn(rootProject.file("3dio/mod-fabric-1_21_1/build/devlibs"))
+            if (ioJar?.exists() == true) {
+                ioJar.copyTo(modsDir.resolve("buildpali-3dio.jar"), overwrite = true)
+                println("✅ Copied ${ioJar.name} -> buildpali-3dio.jar")
+            } else {
+                println("⚠️ buildpali-3dio.jar not found (blueprint formats beyond .nbt missing)")
+            }
         }
 
         val modMenuRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")

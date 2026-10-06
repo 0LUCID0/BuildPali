@@ -6,7 +6,7 @@ import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.logic.clipboard.ClipboardIOImpl;
+import dev.buildpali.core.logic.clipboard.ClipboardMetadataImpl;
 import dev.buildpali.core.logic.clipboard.ClipboardImpl;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransformAdapters;
@@ -59,7 +59,7 @@ public final class ClipboardTransformService {
         current.streamBlocks().forEach(e -> src.put(BlockPos3i.of(e.position().getX() - min.getX(),
             e.position().getY() - min.getY(), e.position().getZ() - min.getZ()), e.block()));
         Set<BlockPos3i> dataGiven = new HashSet<>();
-        ClipboardImpl out = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
+        ClipboardImpl out = new ClipboardImpl(new ClipboardMetadataImpl());
         int n = 0;
         for (int y = 0; y < nh; y++) {
             for (int z = 0; z < nl; z++) {
@@ -143,7 +143,7 @@ public final class ClipboardTransformService {
                 dataAt.put(BlockPos3i.of(d[0], d[1], d[2]), nbt);
             });
 
-            ClipboardImpl out = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
+            ClipboardImpl out = new ClipboardImpl(new ClipboardMetadataImpl());
             int n = 0;
             for (int y = 0; y < result.getHeight(); y++) {
                 for (int z = 0; z < result.getLength(); z++) {
@@ -375,7 +375,7 @@ public final class ClipboardTransformService {
             }
         }
 
-        ClipboardImpl out = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
+        ClipboardImpl out = new ClipboardImpl(new ClipboardMetadataImpl());
         Block air = new FabricBlockImpl("minecraft:air");
         int cleared = 0;
         for (Map.Entry<BlockPos3i, Block> e : blocks.entrySet()) {
@@ -407,7 +407,7 @@ public final class ClipboardTransformService {
         Set<BlockPos3i> centre = new HashSet<>();
         for (int x : xs) for (int y : ys) for (int z : zs) centre.add(BlockPos3i.of(x, y, z));
 
-        ClipboardImpl out = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
+        ClipboardImpl out = new ClipboardImpl(new ClipboardMetadataImpl());
         Set<BlockPos3i> written = new HashSet<>();
         int set = 0;
         for (Iterator<ClipboardBlockEntry> it = cb.streamBlocks().iterator(); it.hasNext(); ) {

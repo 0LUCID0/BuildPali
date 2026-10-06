@@ -57,9 +57,11 @@ public class SelectionService {
      * 첫 번째 위치 설정
      */
     public void setPos1(BlockPos3i pos) {
-        if (posEquals(this.pos1, pos)) return;
+        // a corner set by hand makes the selection a box again, even on the corner it already had: a sphere picked
+        // first and then boxed by its own corners kept editing as the sphere
+        if (posEquals(this.pos1, pos) && this.activeRegion == null) return;
         this.pos1 = pos;
-        this.activeRegion = null; // reset shape region when manually changing pos
+        this.activeRegion = null;
         notifyListeners();
     }
 
@@ -67,9 +69,11 @@ public class SelectionService {
      * 두 번째 위치 설정
      */
     public void setPos2(BlockPos3i pos) {
-        if (posEquals(this.pos2, pos)) return;
+        // a corner set by hand makes the selection a box again, even on the corner it already had: a sphere picked
+        // first and then boxed by its own corners kept editing as the sphere
+        if (posEquals(this.pos2, pos) && this.activeRegion == null) return;
         this.pos2 = pos;
-        this.activeRegion = null; // reset shape region when manually changing pos
+        this.activeRegion = null;
         notifyListeners();
     }
 

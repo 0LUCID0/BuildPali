@@ -29,7 +29,7 @@ public final class CoreClipboardModule {
      * Creates a new Clipboard with empty metadata.
      */
     public ClipboardImpl createClipboard() {
-        return new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
+        return new ClipboardImpl(new ClipboardMetadataImpl());
     }
 
     /**
@@ -37,20 +37,6 @@ public final class CoreClipboardModule {
      */
     public ClipboardStoreImpl createClipboardStore() {
         return new ClipboardStoreImpl();
-    }
-
-    /**
-     * Creates a new ClipboardIORegistry.
-     */
-    public ClipboardIORegistryImpl createClipboardIORegistry() {
-        return new ClipboardIORegistryImpl();
-    }
-
-    /**
-     * Creates a generic ClipboardIO implementation.
-     */
-    public ClipboardIOImpl createClipboardIO(String formatId, String formatName) {
-        return new ClipboardIOImpl(formatId, formatName);
     }
 }
 

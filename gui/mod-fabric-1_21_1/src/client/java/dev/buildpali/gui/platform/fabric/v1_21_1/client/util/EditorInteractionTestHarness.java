@@ -583,7 +583,7 @@ public final class EditorInteractionTestHarness {
         "blockentity.undo_keeps_chest",
         "blockentity.copy_paste_chest",
         "blockentity.rotate_keeps_chest",
-        "blockentity.bpschem_keeps_chest",
+        "blockentity.nbt_keeps_chest",
         "blockentity.schem_roundtrip_chest",
         "blockentity.worldedit_reads_chest",
         "physics.off_by_default",
@@ -807,6 +807,7 @@ public final class EditorInteractionTestHarness {
         AliasArgCases.add(sweep);
         PermissionCases.add(sweep);
         DocTreeCases.add(sweep);
+        FormatCases.add(sweep);
         defined.addAll(sweep);
         java.util.Map<String, Case> byName = new java.util.HashMap<>();
         for (Case c : defined) {

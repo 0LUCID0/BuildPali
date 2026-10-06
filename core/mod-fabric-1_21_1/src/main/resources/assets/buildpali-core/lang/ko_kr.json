@@ -1471,5 +1471,11 @@
     "help.cmd.schem.verify.stop": "스키매틱 배치 검증 중지",
     "help.cmd.schem.verify.status": "스키매틱 배치 검증 상태 표시",
     "help.cmd.sys.alias.export": "내 별칭을 복사할 한 줄로 보여 주고 config/buildpali/alias_exports에도 저장 (이름 또는 all)",
-    "help.cmd.sys.alias.import": "내보낸 한 줄이나 내보내기 파일 이름으로 별칭 추가"
+    "help.cmd.sys.alias.import": "내보낸 한 줄이나 내보내기 파일 이름으로 별칭 추가",
+    "msg.schem.no_format": "{file}을(를) 읽을 형식이 없습니다 (3D I/O 모듈이 .schem, .schematic, .litematic을 읽습니다)",
+    "msg.schem.export_needs_io": ".schem 내보내기에는 BuildPali 3D I/O 모듈이 필요합니다",
+    "msg.schem.formats.header": "{prefix} §6설계도 형식:",
+    "msg.schem.formats.read_write": "  §f{ext} §7읽기·쓰기",
+    "msg.schem.formats.read": "  §f{ext} §7읽기만",
+    "msg.schem.formats.more_with_io": "  §73D I/O 모듈을 넣으면 .schem, .schematic, .litematic이 추가됩니다"
 }

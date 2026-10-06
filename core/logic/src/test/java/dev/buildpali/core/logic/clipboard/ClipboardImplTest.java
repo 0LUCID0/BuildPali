@@ -24,7 +24,7 @@ class ClipboardImplTest {
 
     @BeforeEach
     void setUp() {
-        ClipboardIOImpl.ClipboardMetadataImpl metadata = new ClipboardIOImpl.ClipboardMetadataImpl();
+        ClipboardMetadataImpl metadata = new ClipboardMetadataImpl();
         metadata.setCreator("TestAuthor");
         metadata.setName("Test Clipboard");
         metadata.setBlockCount(0);

@@ -1452,5 +1452,11 @@
   "help.cmd.schem.verify.stop": "Stop schematic placement verification",
   "help.cmd.schem.verify.status": "Show schematic placement verification status",
   "help.cmd.sys.alias.export": "Your aliases as one line to copy, also saved in config/buildpali/alias_exports (names or all)",
-  "help.cmd.sys.alias.import": "Add aliases from an export line or an export file name"
+  "help.cmd.sys.alias.import": "Add aliases from an export line or an export file name",
+  "msg.schem.no_format": "No format reads {file} (the 3D I/O module reads .schem, .schematic and .litematic)",
+  "msg.schem.export_needs_io": "Exporting .schem needs the BuildPali 3D I/O module",
+  "msg.schem.formats.header": "{prefix} §6Blueprint formats:",
+  "msg.schem.formats.read_write": "  §f{ext} §7read and write",
+  "msg.schem.formats.read": "  §f{ext} §7read only",
+  "msg.schem.formats.more_with_io": "  §7The 3D I/O module adds .schem, .schematic and .litematic"
 }

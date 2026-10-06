@@ -256,7 +256,7 @@ final class SchemCases {
                     : "FAIL source=" + src + " pasted=" + dst + " (expected diamond x5 both)";
             }, 2));
 
-        // 9b') 상자 내용물이 다른 경로에서도 살아남는지 — 회전, .bpschem, .schem, 진짜 WorldEdit.
+        // 9b') 상자 내용물이 다른 경로에서도 살아남는지 — 회전, .nbt, .schem, 진짜 WorldEdit.
         //      선택 변경은 /bp sel 명령으로(FIFO) — selectPos 패킷은 같은 틱의 명령보다 늦게 도착할 수 있다.
         //      상자 배치(작업 큐, 비동기)가 서버에 반영될 때까지 act2 를 게이트로 기다린다.
         CASES.add(new Case("blockentity.rotate_keeps_chest", 50,
@@ -287,7 +287,7 @@ final class SchemCases {
                     : "FAIL chest at +6: " + moved + ", gold at +5: " + goldSwapped + " (expected diamond x5, true)";
             }, 3));
 
-        CASES.add(new Case("blockentity.bpschem_keeps_chest", 51,
+        CASES.add(new Case("blockentity.nbt_keeps_chest", 51,
             () -> {
                 GuiEditorPackets.selectPos(1, regionMin(51).add(1, 1, 1));
                 GuiEditorPackets.selectPos(2, regionMin(51).add(1, 1, 1));
@@ -298,13 +298,13 @@ final class SchemCases {
                 GuiEditorPackets.schemSaveSelection("harness_chest");  // browser save (packet, after the fill)
             },
             () -> {
-                GuiEditorPackets.schemLoad("harness_chest.bpschem");
+                GuiEditorPackets.schemLoad("harness_chest.nbt");
                 GuiEditorPackets.pasteAt(regionMin(51).add(4, 1, 1));
             },
             () -> {
                 String pasted = serverSlot0(regionMin(51).add(4, 1, 1));
                 return "minecraft:diamond x5".equals(pasted)
-                    ? "PASS a chest saved to .bpschem and loaded back still holds its 5 diamonds"
+                    ? "PASS a chest saved to .nbt and loaded back still holds its 5 diamonds"
                     : "FAIL pasted chest: " + pasted + " (expected diamond x5)";
             }, 2));
 
@@ -520,13 +520,13 @@ final class SchemCases {
                 }
                 if (++installStep == 10) {
                     // the code the chat line offers to copy, sent the way the editor's install button sends it
-                    installSent = copiedCode.startsWith("bpschem1:bp_code_probe:") && GuiEditorPackets.installBlueprint(copiedCode);
+                    installSent = copiedCode.startsWith("bpstruct1:bp_code_probe:") && GuiEditorPackets.installBlueprint(copiedCode);
                 }
                 return installStep > 30;
             },
             () -> {
                 boolean ready = chatSince(chatMark, "bp_code_probe");
-                boolean installed = java.nio.file.Files.exists(schemDir().resolve("installed").resolve("bp_code_probe.bpschem"));
+                boolean installed = java.nio.file.Files.exists(schemDir().resolve("installed").resolve("bp_code_probe.nbt"));
                 runCommand("schem delete installed/bp_code_probe");
                 installStep = 0;
                 return (ready && installSent && installed)
@@ -546,10 +546,10 @@ final class SchemCases {
                 runCommand("schem save bp_move_probe");
             },
             () -> runCommand("schem move bp_move_probe bp_probe_dir"),
-            () -> java.nio.file.Files.exists(schemDir().resolve("bp_move_probe.bpschem")),
+            () -> java.nio.file.Files.exists(schemDir().resolve("bp_move_probe.nbt")),
             () -> {
-                boolean moved = java.nio.file.Files.exists(schemDir().resolve("bp_probe_dir").resolve("bp_move_probe.bpschem"));
-                boolean goneFromTop = !java.nio.file.Files.exists(schemDir().resolve("bp_move_probe.bpschem"));
+                boolean moved = java.nio.file.Files.exists(schemDir().resolve("bp_probe_dir").resolve("bp_move_probe.nbt"));
+                boolean goneFromTop = !java.nio.file.Files.exists(schemDir().resolve("bp_move_probe.nbt"));
                 runCommand("schem delete bp_probe_dir/bp_move_probe");
                 return (moved && goneFromTop)
                     ? "PASS schem move put bp_move_probe into bp_probe_dir and it left the top folder"
@@ -572,8 +572,8 @@ final class SchemCases {
                 // case saved the cells before its set landed: an empty blueprint, a clear picture)
                 GuiEditorPackets.schemSaveSelection("harness_thumb");
                 GuiEditorPackets.schemList();
-                SchematicListStore.setSelected("harness_thumb.bpschem");
-                GuiEditorPackets.schemLoad("harness_thumb.bpschem");
+                SchematicListStore.setSelected("harness_thumb.nbt");
+                GuiEditorPackets.schemLoad("harness_thumb.nbt");
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     // the docks start collapsed; open the right one so the screenshot shows the panel
                     // activateRightPanel opens the dock (also one the layout hid); flipping the user's
@@ -591,7 +591,7 @@ final class SchemCases {
                     scr.toggleRightSidebarCollapse();            // leave the layout as it was
                 }
                 var t = SchematicListStore.getThumbnail();
-                if (t == null || !"harness_thumb.bpschem".equals(t.name())) return "FAIL no thumbnail for the picked blueprint: " + t;
+                if (t == null || !"harness_thumb.nbt".equals(t.name())) return "FAIL no thumbnail for the picked blueprint: " + t;
                 java.util.Set<Integer> gold = new java.util.HashSet<>();
                 for (var b : MapColor.Brightness.values()) gold.add(MapColor.GOLD.getRenderColor(b));
                 int shown = 0, off = 0, clear = 0;
@@ -655,18 +655,18 @@ final class SchemCases {
             () -> isBlock(regionMin(70).add(1, 1, 1), "minecraft:gold_block"),
             () -> {
                 var entries = SchematicListStore.getEntries();
-                String nested = "harness_dir/nested_probe.bpschem";
+                String nested = "harness_dir/nested_probe.nbt";
                 var top = SchematicListStore.rows(entries, "", "");
                 var inDir = SchematicListStore.rows(entries, "harness_dir/", "");
                 var found = SchematicListStore.rows(entries, "", "NESTED_pro");
                 boolean folderRow = top.stream().anyMatch(r -> r.folder() && r.path().equals("harness_dir/"));
                 boolean notAtTop = top.stream().noneMatch(r -> !r.folder() && r.path().equals(nested));
                 boolean fileInDir = inDir.stream().anyMatch(r -> !r.folder() && r.path().equals(nested)
-                        && r.label().equals("nested_probe.bpschem"));
+                        && r.label().equals("nested_probe.nbt"));
                 boolean searched = found.stream().anyMatch(r -> r.path().equals(nested));
                 boolean escapeListed = entries.stream().anyMatch(e -> e.name().contains("escape_probe"));
-                boolean escapeFile = new java.io.File("config/buildpali/escape_probe.bpschem").exists()
-                        || new java.io.File("config/escape_probe.bpschem").exists();
+                boolean escapeFile = new java.io.File("config/buildpali/escape_probe.nbt").exists()
+                        || new java.io.File("config/escape_probe.nbt").exists();
                 boolean ok = folderRow && notAtTop && fileInDir && searched && !escapeListed && !escapeFile;
                 return ok
                     ? "PASS saved into a folder: folder row at the top, the file inside it, search finds it; ../ refused"
@@ -679,7 +679,7 @@ final class SchemCases {
         CASES.add(new Case("schem.browser_folder_pick", 71,
             () -> {},
             () -> {
-                String nested = "harness_dir/nested_probe.bpschem";
+                String nested = "harness_dir/nested_probe.nbt";
                 GuiEditorPackets.schemLoad(nested);
                 // not marked as picked: on the harness's small window the picture would push the
                 // folder rows below the fold of the screenshot
@@ -700,7 +700,7 @@ final class SchemCases {
                 boolean loaded = st.clipboardPreviewActive
                         && ClipboardGhostStore.getBlocks().size() == 1;
                 var t = SchematicListStore.getThumbnail();
-                boolean pictured = t != null && "harness_dir/nested_probe.bpschem".equals(t.name());
+                boolean pictured = t != null && "harness_dir/nested_probe.nbt".equals(t.name());
                 SchematicListStore.setFolder("");
                 SchematicListStore.setSelected("");
                 if (folderSidebarOpened
@@ -709,12 +709,12 @@ final class SchemCases {
                 }
                 try {   // a name with a space, as WorldEdit's folder can hold (next case)
                     java.nio.file.Path lib = java.nio.file.Path.of("config", "buildpali", "schematics");
-                    java.nio.file.Files.copy(lib.resolve("harness_dir").resolve("nested_probe.bpschem"),
-                            lib.resolve("harness spaced.bpschem"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    java.nio.file.Files.copy(lib.resolve("harness_dir").resolve("nested_probe.nbt"),
+                            lib.resolve("harness spaced.nbt"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 } catch (Exception e) {
                     LOGGER.warn("[EditorTest] spaced copy failed: {}", e.toString());
                 }
-                GuiEditorPackets.schemDelete("harness_dir/nested_probe.bpschem");
+                GuiEditorPackets.schemDelete("harness_dir/nested_probe.nbt");
                 GuiEditorPackets.schemList();
                 return (loaded && pictured)
                     ? "PASS picked inside the folder by its listed path: 1-block preview and its picture arrived"
@@ -727,14 +727,14 @@ final class SchemCases {
         CASES.add(new Case("schem.browser_spaced_name", 72,
             () -> {},
             () -> GuiEditorPackets.schemList(),
-            () -> GuiEditorPackets.schemLoad("harness spaced.bpschem"),
+            () -> GuiEditorPackets.schemLoad("harness spaced.nbt"),
             () -> SchematicListStore.getEntries().stream()
-                    .anyMatch(e -> e.name().equals("harness spaced.bpschem")),
+                    .anyMatch(e -> e.name().equals("harness spaced.nbt")),
             () -> {
                 var t = SchematicListStore.getThumbnail();
                 boolean loaded = EditorState.get().clipboardPreviewActive
-                        && t != null && "harness spaced.bpschem".equals(t.name());
-                GuiEditorPackets.schemDelete("harness spaced.bpschem");
+                        && t != null && "harness spaced.nbt".equals(t.name());
+                GuiEditorPackets.schemDelete("harness spaced.nbt");
                 GuiEditorPackets.schemList();
                 return loaded
                     ? "PASS a blueprint named with a space loaded by its listed name"
@@ -745,8 +745,8 @@ final class SchemCases {
         // 9j) 블루프린트 브라우저 왕복 — 패널 버튼이 실제로 보내는 순서 그대로:
         //     [저장] save_selection + list  →  [목록 항목 클릭] 목록에 뜬 이름 그대로 load  →  배치.
         //     예전 테스트는 copy 와 save 를 일부러 다른 틱에 나눠 보내 경쟁을 피했는데, 실제 버튼은
-        //     같은 클릭에 보냈고(이전 클립보드가 저장됨), 목록 이름(.bpschem)으로는 불러오지도 못했다.
-        //     방향 있는 블록으로 저장해 .bpschem 이 상태까지 보존하는지도 본다.
+        //     같은 클릭에 보냈고(이전 클립보드가 저장됨), 목록 이름(.nbt)으로는 불러오지도 못했다.
+        //     방향 있는 블록으로 저장해 .nbt 이 상태까지 보존하는지도 본다.
         CASES.add(new Case("schem.browser_roundtrip", 19,
             () -> { selRegion(19, 1, 3); GuiEditorPackets.op("set", "oak_stairs[facing=west,half=top]"); },
             () -> {
@@ -779,7 +779,7 @@ final class SchemCases {
         CASES.add(new Case("schem.browser_delete", 21,
             () -> {},
             () -> {
-                GuiEditorPackets.schemDelete("harness_probe.bpschem");
+                GuiEditorPackets.schemDelete("harness_probe.nbt");
                 GuiEditorPackets.schemList();
             },
             () -> {
@@ -802,9 +802,9 @@ final class SchemCases {
             () -> {
                 int n = serverClipboardCount();
                 boolean file = java.nio.file.Files.isRegularFile(net.fabricmc.loader.api.FabricLoader.getInstance()
-                        .getConfigDir().resolve("buildpali").resolve("schematics").resolve("cli_probe.bpschem"));
+                        .getConfigDir().resolve("buildpali").resolve("schematics").resolve("cli_probe.nbt"));
                 return (file && n == 27)
-                    ? "PASS /bp schem save wrote cli_probe.bpschem; load after clear restored 27 blocks"
+                    ? "PASS /bp schem save wrote cli_probe.nbt; load after clear restored 27 blocks"
                     : "FAIL file=" + file + " clipboardAfterLoad=" + n + " (expected true / 27)";
             }, 1));
 

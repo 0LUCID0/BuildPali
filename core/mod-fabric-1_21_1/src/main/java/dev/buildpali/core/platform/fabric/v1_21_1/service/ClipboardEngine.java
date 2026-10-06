@@ -5,7 +5,7 @@ import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.clipboard.ClipboardImpl;
-import dev.buildpali.core.logic.clipboard.ClipboardIOImpl;
+import dev.buildpali.core.logic.clipboard.ClipboardMetadataImpl;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransformAdapters;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -198,7 +198,7 @@ public final class ClipboardEngine {
                                         Region shape, Mask keep) {
         WorldAccess access = new FabricWorldAccess(world);
         if (keep != null) MaskBinding.bind(keep, access, min, max);
-        ClipboardImpl clipboard = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
+        ClipboardImpl clipboard = new ClipboardImpl(new ClipboardMetadataImpl());
         for (int x = min.getX(); x <= max.getX(); x++) {
             for (int y = min.getY(); y <= max.getY(); y++) {
                 for (int z = min.getZ(); z <= max.getZ(); z++) {

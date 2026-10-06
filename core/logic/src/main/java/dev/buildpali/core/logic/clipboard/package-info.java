@@ -24,15 +24,16 @@
  *       <li><strong>Key Methods:</strong> <code>getBounds()</code>, <code>getOrigin()</code>, <code>withOrigin()</code>, <code>getMetadata()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link ClipboardIOImpl}</strong> - Simple in-memory clipboard I/O implementation. This is a placeholder; actual file format support (Schematic, NBT, etc.) would be implemented as separate subc...
+ *   <li><strong>{@link ClipboardMetadataImpl}</strong> - Name, creator, time and properties of a clipboard.
+ *   </li>
+ *   <li><strong>{@link StoredBlock}</strong> - A block as a file holds it (id, properties, block-entity SNBT): what
+ *     format readers put in a clipboard.
  *     <ul>
- *       <li><strong>Key Methods:</strong> <code>getFormatId()</code>, <code>getFileExtension()</code>, <code>write()</code>, <code>read()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>parse()</code>, <code>getDataKey()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link ClipboardIORegistryImpl}</strong> - SPI implementation for ClipboardIO registry/factory. Manages multiple file format handlers (Schematic, NBT, etc.).
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>register()</code>, <code>get()</code>, <code>getAvailableFormats()</code>, <code>findByExtension()</code></li>
- *     </ul>
+ *   <li><strong>{@link StoredClipboardData}</strong> - A clipboard with the name it is saved under, for
+ *     {@code ClipboardIO}. File formats are registered in {@code api.clipboard.ClipboardFormats}.
  *   </li>
  *   <li><strong>{@link ClipboardStoreImpl}</strong> - SPI implementation of ClipboardStore. Manages in-memory clipboard storage and retrieval.
  *     <ul>

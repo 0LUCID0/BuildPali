@@ -32,10 +32,10 @@ public class IoPanelView {
         }
         if (text == null) return;
         String code = text.trim();
-        int colon = code.indexOf(':', "bpschem1:".length());
-        if (!code.startsWith("bpschem1:") || colon < 0 || code.equals(clipboardCodeSeen)
+        int colon = code.indexOf(':', "bpstruct1:".length());
+        if (!code.startsWith("bpstruct1:") || colon < 0 || code.equals(clipboardCodeSeen)
                 || code.length() > GuiEditorPackets.MAX_BLUEPRINT_CODE) return;
-        String name = code.substring("bpschem1:".length(), colon);
+        String name = code.substring("bpstruct1:".length(), colon);
         content.child(sectionHeader(Text.translatable("gui.panel.install.header").getString()));
         content.child(infoLabel(Text.translatable("gui.panel.install.found", name, Math.max(1, code.length() / 1024)).getString()));
         content.child(halfBtnRow(

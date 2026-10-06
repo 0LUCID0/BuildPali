@@ -7,19 +7,18 @@ import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.clipboard.ClipboardData;
 import dev.buildpali.api.clipboard.ClipboardIO;
 import dev.buildpali.api.clipboard.ClipboardMetadata;
-import dev.buildpali.core.logic.clipboard.ClipboardIOImpl;
+import dev.buildpali.core.logic.clipboard.ClipboardMetadataImpl;
 
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 import java.io.InputStream;
 import java.io.OutputStream;
-import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.logic.clipboard.ClipboardImpl;
-import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
-import java.util.Map;
-import dev.buildpali.core.platform.fabric.v1_21_1.io.SpongeSchematicReader;
-import dev.buildpali.core.platform.fabric.v1_21_1.io.SpongeSchematicWriter;
+import dev.buildpali.api.clipboard.ClipboardFormats;
+import dev.buildpali.api.msg.InputException;
+import dev.buildpali.core.logic.clipboard.StoredClipboardData;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.StructureFileIO;
+import net.minecraft.nbt.NbtSizeTracker;
 
 /**
  * Manages schematic storage state.
@@ -36,8 +35,9 @@ public final class SchematicManagerState {
     public static void initSchematicManager(Path schematicsDir) {
         try {
             Files.createDirectories(schematicsDir);
-            ClipboardIO io = new ClipboardIOImpl("schematic", "Schematic");
-            schematicManager = new FileSchematicManagerAdapter(schematicsDir, io);
+            // core's own format; the 3D I/O module registers .schem, .schematic and .litematic
+            ClipboardFormats.register(new StructureFileIO());
+            schematicManager = new FileSchematicManagerAdapter(schematicsDir);
         } catch (Exception e) {
             schematicManager = new NoopSchematicManagerAdapter();
         }
@@ -49,10 +49,10 @@ public final class SchematicManagerState {
 
     // ---- share codes (Axiom's Clipboard Installation): a blueprint as text, to copy and paste
 
-    /** "bpschem1:&lt;name&gt;:&lt;base64 of the gzipped blueprint&gt;". */
-    public static final String CODE_PREFIX = "bpschem1:";
+    /** "bpstruct1:&lt;name&gt;:&lt;base64 of the structure file (gzipped .nbt)&gt;". */
+    public static final String CODE_PREFIX = "bpstruct1:";
     private static final java.util.regex.Pattern CODE =
-        java.util.regex.Pattern.compile("^bpschem1:([A-Za-z0-9_-]{1,48}):([A-Za-z0-9+/=]+)$");
+        java.util.regex.Pattern.compile("^bpstruct1:([A-Za-z0-9_-]{1,48}):([A-Za-z0-9+/=]+)$");
     /** Most bytes a code may unpack to: a code is small, but gzip could make it a bomb. */
     private static final int MAX_UNPACKED = 16 << 20;
 
@@ -65,9 +65,7 @@ public final class SchematicManagerState {
 
     public static String encodeCode(Clipboard clipboard, String name) throws java.io.IOException {
         java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
-        try (java.util.zip.GZIPOutputStream gz = new java.util.zip.GZIPOutputStream(bytes)) {
-            new ClipboardIOImpl("schematic", "Schematic").write(new SimpleClipboardData(codeName(name), clipboard), gz);
-        }
+        new StructureFileIO().write(new StoredClipboardData(codeName(name), clipboard), bytes);   // gzipped already
         return CODE_PREFIX + codeName(name) + ":" + java.util.Base64.getEncoder().encodeToString(bytes.toByteArray());
     }
 
@@ -79,12 +77,13 @@ public final class SchematicManagerState {
         java.util.regex.Matcher m = CODE.matcher(code == null ? "" : code.trim());
         if (!m.matches()) throw new IllegalArgumentException("not a BuildPali blueprint code");
         byte[] zipped = java.util.Base64.getDecoder().decode(m.group(2));
-        byte[] raw;
-        try (java.util.zip.GZIPInputStream gz = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(zipped))) {
-            raw = gz.readNBytes(MAX_UNPACKED + 1);
+        Clipboard clipboard;
+        try {
+            clipboard = StructureFileIO.read(new java.io.ByteArrayInputStream(zipped), new NbtSizeTracker(MAX_UNPACKED, 512))
+                .getClipboard();
+        } catch (RuntimeException e) {   // NbtSizeTracker refuses past the bound with an unchecked exception
+            throw new IllegalArgumentException("the blueprint code unpacks too big", e);
         }
-        if (raw.length > MAX_UNPACKED) throw new IllegalArgumentException("the blueprint code unpacks too big");
-        Clipboard clipboard = new ClipboardIOImpl("schematic", "Schematic").read(new java.io.ByteArrayInputStream(raw)).getClipboard();
         return new Decoded(m.group(1), clipboard);
     }
 
@@ -102,7 +101,7 @@ public final class SchematicManagerState {
         boolean delete(String name) throws Exception;
 
         /**
-         * Writes {@code clipboard} as a Sponge .schem into WorldEdit's schematics folder,
+         * Writes {@code clipboard} as a .schem (the 3D I/O module's format) into WorldEdit's schematics folder,
          * where "//schem load name" finds it. The one deliberate write to that folder.
          *
          * @param overwrite replace an existing file (WorldEdit's "-f"); otherwise refuse
@@ -162,11 +161,9 @@ public final class SchematicManagerState {
 
     private static class FileSchematicManagerAdapter implements SchematicManagerAdapter {
         private final Path schematicsDir;
-        private final ClipboardIO clipboardIO;
 
-        FileSchematicManagerAdapter(Path schematicsDir, ClipboardIO clipboardIO) {
+        FileSchematicManagerAdapter(Path schematicsDir) {
             this.schematicsDir = schematicsDir;
-            this.clipboardIO = clipboardIO;
         }
 
         /**
@@ -179,10 +176,9 @@ public final class SchematicManagerState {
             return configDir == null ? null : configDir.resolve("worldedit").resolve("schematics");
         }
 
+        /** A file a registered format reads (core's .nbt; .schem, .schematic, .litematic with the 3D I/O module). */
         private boolean isSchematicFile(Path p) {
-            String n = p.getFileName().toString();
-            return n.endsWith("." + clipboardIO.getFileExtension())
-                || n.endsWith(".schem") || n.endsWith(".schematic");
+            return ClipboardFormats.forFile(p.getFileName().toString()) != null;
         }
 
         @Override
@@ -191,7 +187,7 @@ public final class SchematicManagerState {
             java.util.Set<String> seen = new java.util.HashSet<>();
             for (Path dir : new Path[]{schematicsDir, worldEditDir()}) {
                 if (dir == null || !Files.isDirectory(dir)) continue;
-                // subfolders are the browser's folders; names are paths with '/' ("castles/tower.bpschem")
+                // subfolders are the browser's folders; names are paths with '/' ("castles/tower.nbt")
                 try (java.util.stream.Stream<Path> files = Files.walk(dir, MAX_FOLDER_DEPTH + 1)) {
                     files.filter(Files::isRegularFile).filter(this::isSchematicFile).forEach(p -> {
                         String name = dir.relativize(p).toString().replace('\\', '/');
@@ -211,7 +207,7 @@ public final class SchematicManagerState {
         }
 
         private String[] extensions() {
-            return new String[]{"." + clipboardIO.getFileExtension(), ".schem", ".schematic"};
+            return ClipboardFormats.extensions().stream().map(e -> "." + e).toArray(String[]::new);
         }
 
         /** How deep blueprint folders may nest ("a/b/c/name" is depth 3). */
@@ -259,7 +255,7 @@ public final class SchematicManagerState {
 
         /**
          * The file for {@code name} — an exact file name as the browser lists it
-         * ("house.bpschem"), or a bare name ("house") tried with each extension.
+         * ("house.nbt"), or a bare name ("house") tried with each extension.
          * BuildPali's folder first, then WorldEdit's.
          */
         private Path resolve(String name) {
@@ -289,11 +285,11 @@ public final class SchematicManagerState {
             }
             checkName(n);
             // "castles/tower" saves into the castles folder, creating it
-            Path file = inside(schematicsDir, n + "." + clipboardIO.getFileExtension());
+            ClipboardIO io = ClipboardFormats.byExtension(StructureFileIO.EXTENSION);
+            Path file = inside(schematicsDir, n + "." + io.getFileExtension());
             Files.createDirectories(file.getParent());
-            ClipboardData data = new SimpleClipboardData(name, clipboard);
             try (OutputStream out = Files.newOutputStream(file)) {
-                clipboardIO.write(data, out);
+                io.write(new StoredClipboardData(name, clipboard), out);
             }
         }
 
@@ -304,34 +300,13 @@ public final class SchematicManagerState {
                 throw new FileNotFoundException("Schematic not found: " + name);
             }
             String n = file.getFileName().toString();
-            if (n.endsWith(".schem")) {
-                // WorldEdit / FAWE / Axiom interchange format.
-                return SpongeSchematicReader.read(file);
-            }
-            if (n.endsWith(".schematic")) {
-                try {
-                    return SpongeSchematicReader.read(file);
-                } catch (Exception e) {
-                    // Fall back to LegacySchematicFormat
-                    try {
-                        Class<?> legClass = Class.forName("dev.buildpali.io.logic.schematic.LegacySchematicFormat");
-                        java.lang.reflect.Method loadMethod = legClass.getMethod("load", Path.class);
-                        Object loadResult = loadMethod.invoke(null, file);
-                        java.lang.reflect.Field blocksField = loadResult.getClass().getField("blocks");
-                        @SuppressWarnings("unchecked")
-                        Map<BlockPos3i, String> blocks = (Map<BlockPos3i, String>) blocksField.get(loadResult);
-                        ClipboardImpl cb = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
-                        for (Map.Entry<BlockPos3i, String> entry : blocks.entrySet()) {
-                            cb.set(entry.getKey(), new FabricBlockImpl(entry.getValue()), null);
-                        }
-                        return cb;
-                    } catch (Exception ignored) {
-                        throw e;
-                    }
-                }
+            ClipboardIO io = ClipboardFormats.forFile(n);
+            if (io == null) {
+                throw new InputException("msg.schem.no_format", "No format reads " + n + " (the 3D I/O module reads .schem, .schematic and .litematic)",
+                    "file", n);
             }
             try (InputStream in = Files.newInputStream(file)) {
-                return clipboardIO.read(in).getClipboard();
+                return io.read(in).getClipboard();
             }
         }
 
@@ -390,7 +365,13 @@ public final class SchematicManagerState {
             if (!overwrite && Files.exists(file)) {
                 throw new java.nio.file.FileAlreadyExistsException(n + ".schem (add -f to replace it)");
             }
-            SpongeSchematicWriter.write(clipboard, file);
+            ClipboardIO io = ClipboardFormats.byExtension("schem");
+            if (io == null || !io.canWrite()) {
+                throw new InputException("msg.schem.export_needs_io", "Exporting .schem needs the BuildPali 3D I/O module");
+            }
+            try (OutputStream out = Files.newOutputStream(file)) {
+                io.write(new StoredClipboardData(n, clipboard), out);
+            }
             return file;
         }
 
@@ -401,18 +382,5 @@ public final class SchematicManagerState {
         }
     }
 
-    private static final class SimpleClipboardData implements ClipboardData {
-        private final String id;
-        private final Clipboard clipboard;
-
-        SimpleClipboardData(String id, Clipboard clipboard) {
-            this.id = id;
-            this.clipboard = clipboard;
-        }
-
-        @Override public String getId() { return id; }
-        @Override public Clipboard getClipboard() { return clipboard; }
-        @Override public ClipboardMetadata getMetadata() { return clipboard.getMetadata(); }
-    }
 }
 

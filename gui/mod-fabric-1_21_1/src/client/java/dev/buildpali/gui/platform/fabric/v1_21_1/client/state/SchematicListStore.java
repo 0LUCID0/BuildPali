@@ -122,7 +122,7 @@ public final class SchematicListStore {
     }
 
     // ── folders and search ─────────────────────────────────────────────────
-    // Names are paths inside the library ("castles/tower.bpschem"); folders exist while
+    // Names are paths inside the library ("castles/tower.nbt"); folders exist while
     // they hold a blueprint (saving into "castles/..." creates one).
 
     /** One row of the browser: a subfolder of the open folder, or a blueprint. */

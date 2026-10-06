@@ -158,7 +158,10 @@ final class HelpFlowRegistry {
         flow("schem materials").related("util count", "util distr");
         flow("schem snapshot list").next("schem snapshot use");
         flow("schem snapshot use").next("schem restore");
-        flow("schem verify start").next("schem verify status", "schem verify stop");
+        // /bp schem verify is the 3D I/O module's: its steps only when that module is there to register it
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("buildpali-3dio")) {
+            flow("schem verify start").next("schem verify status", "schem verify stop");
+        }
 
         // ---- tool: a job bound to the item in hand
         flow("tool selwand").next("sel pos1", "sel pos2").related("sel wand", "tool farwand");

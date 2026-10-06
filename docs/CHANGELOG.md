@@ -4,6 +4,31 @@
 
 ---
 
+## 2026-10-07
+
+### 설계도 형식
+- **기본 형식이 바닐라 구조물 `.nbt`입니다.** 구조물 블록, `/place template`, 다른 도구가 읽는 형식입니다.
+  - 복사한 칸만 기록해서, 구·원기둥·올가미로 복사한 것이 붙일 때도 그 모양을 지킵니다(모양 밖은 그대로 남음).
+  - 복사 위치는 게임이 무시하는 `BuildPali{min, origin}` 태그에 담습니다.
+- **`.bpschem`은 완전히 없앴습니다.** 이전 `.bpschem` 파일과 `bpschem1:` 공유 코드는 열리지 않습니다. 공유 코드는 `bpstruct1:`입니다.
+- **형식 등록소(api `ClipboardFormats`):** core는 `.nbt`를 등록하고, 3D I/O 모듈이 다음을 등록합니다. 목록, 불러오기, 브라우저, `/bp schem formats`, WorldEdit 내보내기는 등록된 형식만 씁니다.
+  - WorldEdit `.schem` 읽기·쓰기 (core에서 옮김)
+  - MCEdit `.schematic` 읽기
+  - Litematica `.litematic` 읽기 (새로 작성: 모든 영역, 값이 long 두 개에 걸치는 비트 배열)
+- 3D I/O 모듈이 없으면 `.nbt`만 쓸 수 있고, `.schem` 내보내기는 이유를 알려 주고 거절합니다.
+- `/bp schem verify`는 3D I/O 모듈만 등록합니다. 같은 명령을 core 빈 껍데기와 둘 다 등록해서 늦게 등록한 쪽이 이기던 문제를 없앴습니다. 3D I/O 모듈이 core의 schem 도움말을 덮어쓰던 것도 없앴습니다.
+- 고장 나 있던 3D I/O의 옛 Sponge·Litematica·구조물 읽기와 쓰이지 않던 api `SchematicIO`를 지웠습니다.
+
+### 선택
+- 구·원기둥·타원 선택 뒤에 pos1/pos2를 같은 모서리에 다시 찍으면, 편집이 계속 그 모양에만 들어가던 문제를 고쳤습니다(`SelectionService.setPos1/2`가 같은 위치면 모양 선택을 지우지 않았음). `/bp sel mode cuboid`도 모양 선택을 지웁니다.
+
+### 개발 환경
+- 개발 실행과 하네스에 3D I/O 모듈이 들어갑니다(`-PnoIo3d`로 뺌).
+- `3dio/logic/build`만 동기화 폴더 밖으로 연결되어 있지 않아 "Unable to delete directory"로 테스트가 실패하던 것을 다른 모듈처럼 연결했습니다.
+- 하네스 형식 케이스 4개: 구 모양 복사 보존, 바닐라 `StructureTemplate`이 우리 `.nbt`를 배치, 바닐라가 저장한 구조물 읽기, `.litematic` 읽기.
+
+---
+
 ## 2026-10-06
 
 ### 권한 · 함께 쓰는 모드
