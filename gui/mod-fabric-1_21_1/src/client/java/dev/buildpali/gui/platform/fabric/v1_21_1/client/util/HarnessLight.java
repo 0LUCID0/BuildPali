@@ -24,16 +24,48 @@ final class HarnessLight {
      * looked settled and wasn't (edit.section_fill's two sites then differed by a few hundred cells).
      */
     static boolean lightSettled() {
-        boolean busy = onServer(sv -> {
+        String why = onServer(sv -> {
             ServerWorld w = sv.getOverworld();
             var light = w.getChunkManager().getLightingProvider();
-            if (light.hasUpdates()) return true;
-            if (lightTasksQueued(light) || deferredLightCells(w) > 0) return true;
-            return false;
-        }, true);
+            String b = "";
+            if (light.hasUpdates()) b += " hasUpdates";
+            if (lightTasksQueued(light)) b += " tasksQueued";
+            int d = deferredLightCells(w);
+            if (d > 0) b += " deferred=" + d;
+            return b;
+        }, " server?");
+        boolean busy = !why.isEmpty();
         lightQuiet = busy ? 0 : lightQuiet + 1;
+        // a wait that does not end: say what keeps it busy (a light engine of another mod may count work differently)
+        lightBusyCalls = busy ? lightBusyCalls + 1 : 0;
+        if (lightBusyCalls > 0 && lightBusyCalls % 400 == 0) LIGHT_LOG.info("[EditorTest] light still busy after {} checks:{}", lightBusyCalls, why);
         return lightQuiet >= 10;
     }
+
+    static int lightBusyCalls;
+
+    private static int[] lastReading;
+    private static long lastReadingTick = -1;
+
+    /**
+     * {@code reading} the same as the one taken at least 10 ticks before: the light there has stopped changing. A light
+     * engine that takes its work out of its queue before doing it (Moonrise) looks idle while the work runs, and a
+     * region read then was half lit (edit.section_fill's vanilla site read the sky above its new roof).
+     */
+    static boolean lightStable(int[] reading) {
+        long tick = onServer(sv -> (long) sv.getTicks(), -1L);
+        if (lastReading != null && java.util.Arrays.equals(lastReading, reading)) {
+            if (tick - lastReadingTick >= 10) {
+                lastReading = null;
+                return true;
+            }
+            return false;
+        }
+        lastReading = reading;
+        lastReadingTick = tick;
+        return false;
+    }
+    static final org.slf4j.Logger LIGHT_LOG = org.slf4j.LoggerFactory.getLogger("buildpali-editor-test");
 
     /** Light tasks the server's light provider has taken but not run yet. On the server thread. */
     static boolean lightTasksQueued(net.minecraft.world.chunk.light.LightingProvider light) {

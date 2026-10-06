@@ -65,6 +65,15 @@ final class LightFillCases {
      * Up to {@code max} of the cells where two light readings of a fill box (see {@link #fillLight}) differ, each as
      * its offset from the box corner, the block there now, and its sky/block light before and after.
      */
+    static int[] join(int[] a, int[] b) {
+        int[] out = java.util.Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, out, a.length, b.length);
+        return out;
+    }
+
+    /** edit.section_fill: where the fast fill's light differs from the vanilla one (the first cells). */
+    static String fillDiffWhere = "";
+
     static String lightDiffWhere(int[] now, int[] before, BlockPos c, int max) {
         if (now.length != before.length) return " (readings of different sizes)";
         StringBuilder sb = new StringBuilder();
@@ -325,6 +334,7 @@ final class LightFillCases {
                     if ((!isServerBlock(b.add(8, 2, 8), "minecraft:glowstone") || bpJobs() > 0) && ++lightWait < 200) return false;
                     if (!lightSettled()) return false;
                     int[] fa = lightField(a), fb = lightField(b);
+                    if (!lightStable(join(fa, fb)) && ++lightWait < 600) return false;
                     lightBuiltDiff = diffCount(fa, fb);
                     lightBuiltChanged = diffCount(fa, lightBeforeA);
                     // -PeditorTestFlag=lightUndoVanilla: the undo with fast edits off (is a leftover glow the fast undo's?)
@@ -338,6 +348,7 @@ final class LightFillCases {
                         && ++lightWait < 200) return false;
                 if (!lightSettled()) return false;
                 int[] na = lightField(a), nb = lightField(b);
+                if (!lightStable(join(na, nb)) && ++lightWait < 600) return false;
                 lightUndoneDiffA = diffCount(na, lightBeforeA);
                 lightUndoneDiffB = diffCount(nb, lightBeforeB);
                 if (lightUndoneDiffA > 0) LOGGER.info("[EditorTest]   light A after undo vs before:{}", lightFieldDiff(na, lightBeforeA, a));
@@ -402,8 +413,10 @@ final class LightFillCases {
                 if (fillStep == 2) {
                     if ((!isServerBlock(b, "minecraft:stone") || bpJobs() > 0) && ++fillWait < 100) return false;
                     if (!lightSettled()) return false;
-                    int[] la = fillLight(a);
-                    fillLightDiff = diffCount(la, fillLight(b));
+                    int[] la = fillLight(a), lb = fillLight(b);
+                    if (!lightStable(join(la, lb)) && ++fillWait < 400) return false;
+                    fillLightDiff = diffCount(la, lb);
+                    fillDiffWhere = fillLightDiff > 0 ? " fast vs vanilla:" + lightDiffWhere(la, lb, a, 6) : "";
                     fillLightChanged = diffCount(la, fillBeforeA);
                     fillMapsA = fillMaps(a);
                     fillMapsB = fillMaps(b);
@@ -425,7 +438,7 @@ final class LightFillCases {
                     + fillWholeB + " the vanilla way; cells whose light differs from the vanilla fill " + fillLightDiff
                     + " (" + fillLightChanged + " changed; the two sites differed by " + fillBeforeDiff + " before); heightmap/sky-surface"
                     + " entries off: before " + fillMapsBefore[0] + "/" + fillMapsBefore[1] + ", fast " + fillMapsA[0] + "/" + fillMapsA[1]
-                    + ", vanilla " + fillMapsB[0] + "/" + fillMapsB[1] + "; client blocks differing " + fillClientDiff;
+                    + ", vanilla " + fillMapsB[0] + "/" + fillMapsB[1] + "; client blocks differing " + fillClientDiff + fillDiffWhere;
             }, 0));
 
         // 이 케이스는 edit.section_fill 바로 뒤에 와야 한다: 케이스마다 되돌리기를 요청보다 2회 더 돌리므로
@@ -450,6 +463,7 @@ final class LightFillCases {
                     if ((isServerBlock(a, "minecraft:stone") || isServerBlock(b, "minecraft:stone") || bpJobs() > 0) && ++fillWait < 100) return false;
                     if (!lightSettled()) return false;
                     int[] lightA = fillLight(a), lightB = fillLight(b);
+                    if (!lightStable(join(lightA, lightB)) && ++fillWait < 400) return false;
                     fillUndoDiffA = diffCount(lightA, fillBeforeA);
                     fillUndoDiffB = diffCount(lightB, fillBeforeB);
                     fillUndoWhere += (fillUndoDiffA > 0 ? " fast:" + lightDiffWhere(lightA, fillBeforeA, a, 6) : "")
