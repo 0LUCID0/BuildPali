@@ -70,12 +70,11 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
                 state.historyMaxUndoCount).getString();
         bodyDashboard.child(buildModuleCard("🧩 Core Engine (:core)", realCoreVer, 0xFF3B82F6, coreSummary, BuildPaliSettingsModal.CAT_BUILD));
 
-        // 2. AI 모듈 카드 (Cat 6 점프)
-        String aiSummary = GuiText.tr("gui.settings.module.ai_desc",
-                state.useLocalLlm ? "Local" : "Cloud",
-                state.aiTemperature,
-                Text.translatable(state.aiEnableChainOfThought ? "gui.panel.sym.on" : "gui.panel.sym.off")).getString();
-        bodyDashboard.child(buildModuleCard("🤖 AI Copilot (:ai)", realAiVer, 0xFFA855F7, aiSummary, BuildPaliSettingsModal.CAT_AI));
+        // the cards in the modules' order: core → gui → terrain → 3dio → ai
+
+        // 2. GUI 모듈 카드 (Cat 1 점프)
+        String guiSummary = GuiText.tr("gui.settings.module.gui_desc", state.panelGlassOpacity).getString();
+        bodyDashboard.child(buildModuleCard("🎨 GUI & Workspace (:gui)", realGuiVer, 0xFF06B6D4, guiSummary, BuildPaliSettingsModal.CAT_THEME));
 
         // 3. Terrain 모듈 카드 (Cat 4 점프)
         String terrainSummary = Text.translatable("gui.settings.module.terrain_desc").getString();
@@ -85,9 +84,12 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         String modelsSummary = Text.translatable("gui.settings.module.models_desc").getString();
         bodyDashboard.child(buildModuleCard("📦 3D Model & I/O (:3dio)", real3dioVer, 0xFFF59E0B, modelsSummary, -1));
 
-        // 5. GUI 모듈 카드 (Cat 1 점프)
-        String guiSummary = GuiText.tr("gui.settings.module.gui_desc", state.panelGlassOpacity).getString();
-        bodyDashboard.child(buildModuleCard("🎨 GUI & Workspace (:gui)", realGuiVer, 0xFF06B6D4, guiSummary, BuildPaliSettingsModal.CAT_THEME));
+        // 5. AI 모듈 카드 (Cat 6 점프)
+        String aiSummary = GuiText.tr("gui.settings.module.ai_desc",
+                state.useLocalLlm ? "Local" : "Cloud",
+                state.aiTemperature,
+                Text.translatable(state.aiEnableChainOfThought ? "gui.panel.sym.on" : "gui.panel.sym.off")).getString();
+        bodyDashboard.child(buildModuleCard("🤖 AI Copilot (:ai)", realAiVer, 0xFFA855F7, aiSummary, BuildPaliSettingsModal.CAT_AI));
 
         // 전체 동기화 버튼
         var syncAllBtn = Components.button(Text.translatable("gui.settings.module.sync_all"), b -> {

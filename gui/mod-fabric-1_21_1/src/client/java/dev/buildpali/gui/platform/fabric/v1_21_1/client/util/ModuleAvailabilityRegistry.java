@@ -10,15 +10,15 @@ import net.fabricmc.loader.api.FabricLoader;
  * <h3>모듈 분류</h3>
  * <ul>
  *   <li><b>필수 종속</b>: {@code buildpali-core} — gui가 core에 종속이므로 항상 로드됨</li>
- *   <li><b>선택적</b>: {@code buildpali-ai}, {@code buildpali-terrain}, {@code buildpali-3dio}</li>
+ *   <li><b>선택적</b>: {@code buildpali-terrain}, {@code buildpali-3dio}, {@code buildpali-ai} (모듈 순서: core → gui → terrain → 3dio → ai)</li>
  * </ul>
  *
  * <h3>패널 타입별 필수 모듈</h3>
  * <pre>
  *   SHAPE / SELECTION / CLIPBOARD / HISTORY → core (항상 활성)
- *   AI                                      → buildpali-ai (선택)
  *   TERRAIN                                 → buildpali-terrain (선택)
  *   IO                                      → buildpali-3dio (선택)
+ *   AI                                      → buildpali-ai (선택)
  *   CREATIVE / INVENTORY / MONITORING / SETTINGS → 없음 (항상 활성)
  * </pre>
  */
@@ -28,9 +28,9 @@ public final class ModuleAvailabilityRegistry {
     /** GUI의 필수 종속 — 항상 로드됨 */
     public static final String MOD_CORE    = "buildpali-core";
     /** 선택적 모듈 */
-    public static final String MOD_AI      = "buildpali-ai";
     public static final String MOD_TERRAIN = "buildpali-terrain";
     public static final String MOD_3DIO    = "buildpali-3dio";
+    public static final String MOD_AI      = "buildpali-ai";
 
     private ModuleAvailabilityRegistry() {}
 
@@ -41,9 +41,9 @@ public final class ModuleAvailabilityRegistry {
      * 별도 FabricLoader 체크 불필요.
      */
     public static boolean isCoreLoaded()    { return true; }
-    public static boolean isAiLoaded()      { return isLoaded(MOD_AI); }
     public static boolean isTerrainLoaded() { return isLoaded(MOD_TERRAIN); }
     public static boolean is3dioLoaded()    { return isLoaded(MOD_3DIO); }
+    public static boolean isAiLoaded()      { return isLoaded(MOD_AI); }
 
     /** 특정 모드가 로드되어 있는지 확인 */
     public static boolean isLoaded(String modId) {
@@ -68,9 +68,9 @@ public final class ModuleAvailabilityRegistry {
                  GRADIENT_BUILDER, PALETTE_MANAGER, COLOR_FILTER,
                  CUSTOM_COLLECTION, PROPERTY_FILTER -> true;
             // 선택적 모듈 의존
-            case AI -> isAiLoaded();
             case TERRAIN -> isTerrainLoaded();
             case IO -> is3dioLoaded();
+            case AI -> isAiLoaded();
             // 항상 활성
             default -> true;
         };
@@ -82,9 +82,9 @@ public final class ModuleAvailabilityRegistry {
      */
     public static String getRequiredModuleName(DockablePanel.PanelType type) {
         return switch (type) {
-            case AI -> "buildpali-ai";
             case TERRAIN -> "buildpali-terrain";
             case IO -> "buildpali-3dio";
+            case AI -> "buildpali-ai";
             default -> null; // 항상 사용 가능
         };
     }
@@ -103,9 +103,9 @@ public final class ModuleAvailabilityRegistry {
             // 인벤토리/크리에이티브 → 항상 활성
             case "inv", "creative" -> true;
             // 선택적 모듈
-            case "ai"  -> isAiLoaded();
             case "trn" -> isTerrainLoaded();
             case "io"  -> is3dioLoaded();
+            case "ai"  -> isAiLoaded();
             default    -> true;
         };
     }
@@ -116,9 +116,9 @@ public final class ModuleAvailabilityRegistry {
      */
     public static String getOwoPanelRequiredModule(String panelKey) {
         return switch (panelKey) {
-            case "ai"  -> "buildpali-ai";
             case "trn" -> "buildpali-terrain";
             case "io"  -> "buildpali-3dio";
+            case "ai"  -> "buildpali-ai";
             default    -> null;
         };
     }
@@ -129,9 +129,9 @@ public final class ModuleAvailabilityRegistry {
      */
     public static String getSummary() {
         return "Core✅(" + Text.translatable("gui.module.required").getString() + ")" +
-               " AI"     + (isAiLoaded()      ? "✅" : "❌") +
                " Terrain" + (isTerrainLoaded() ? "✅" : "❌") +
-               " 3DIO"    + (is3dioLoaded()    ? "✅" : "❌");
+               " 3DIO"    + (is3dioLoaded()    ? "✅" : "❌") +
+               " AI"      + (isAiLoaded()      ? "✅" : "❌");
     }
 }
 

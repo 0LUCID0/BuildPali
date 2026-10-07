@@ -82,14 +82,14 @@ public class BuildPaliHeaderBar {
         leftGroup.child(sideBtn(() -> leftShown() ? "«" : "»", Text.translatable("gui.header.toggle_left_sidebar"),
                 b -> { if (mainScreen != null) MainScreenSidebarLayoutController.toggleLeftShown(mainScreen); }));
 
-        // Optional sub-module icons (AI, Terrain, 3DIO) + bridge status dot
+        // Optional sub-module icons in the modules' order (api → core → gui → terrain → 3dio → ai) + bridge status dot
         FlowLayout moduleGroup = Containers.horizontalFlow(Sizing.content(), Sizing.content());
         moduleGroup.verticalAlignment(VerticalAlignment.CENTER);
         moduleGroup.gap(2);
 
-        moduleGroup.child(moduleIcon("ai", "gui.header.mod.ai", "buildpali-ai"));
         moduleGroup.child(moduleIcon("terrain", "gui.header.mod.terrain", "buildpali-terrain"));
         moduleGroup.child(moduleIcon("3dio", "gui.header.mod.3dio", "buildpali-3dio"));
+        moduleGroup.child(moduleIcon("ai", "gui.header.mod.ai", "buildpali-ai"));
 
         // Bridge connection status dot
         boolean bridgeOn = isBridgeConnected();
