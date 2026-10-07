@@ -1,365 +1,365 @@
 # Block colours in the game's default resources (Minecraft 1.21.1): top side bottom, linear-light means.
 # Written by the harness case color.vanilla_table; do not edit by hand.
-minecraft:acacia_log 9D5939 696258 9D5939
-minecraft:acacia_planks AA5B33 AA5B33 AA5B33
-minecraft:acacia_wood 696258 696258 696258
-minecraft:amethyst_block 8C68C2 8C68C2 8C68C2
-minecraft:ancient_debris 675049 634740 675049
-minecraft:andesite 89898A 89898A 89898A
-minecraft:bamboo_block 919243 82933B 919243
-minecraft:bamboo_mosaic C1AC4F C1AC4F C1AC4F
-minecraft:bamboo_planks C4AF52 C4AF52 C4AF52
-minecraft:barrel 745634 88653B 745634
-minecraft:basalt 565659 4C4B4F 565659
-minecraft:bedrock 5F5F5F 5F5F5F 5F5F5F
-minecraft:bee_nest D3AE51 C29950 A6865D
-minecraft:beehive B5935B A38351 B5935B
-minecraft:birch_log C5B88F E0DFDB C5B88F
-minecraft:birch_planks C2B17A C2B17A C2B17A
-minecraft:birch_wood E0DFDB E0DFDB E0DFDB
-minecraft:black_concrete 080A0F 080A0F 080A0F
-minecraft:black_concrete_powder 1B1C21 1B1C21 1B1C21
-minecraft:black_glazed_terracotta 592124 592124 592124
-minecraft:black_terracotta 251710 251710 251710
-minecraft:black_wool 16161B 16161B 16161B
-minecraft:blackstone 2C272F 2C272E 2C272F
-minecraft:blast_furnace 535253 747474 535253
-minecraft:blue_concrete 2D2F8F 2D2F8F 2D2F8F
-minecraft:blue_concrete_powder 464AA7 464AA7 464AA7
-minecraft:blue_glazed_terracotta 324D99 324D99 324D99
-minecraft:blue_ice 75A8FD 75A8FD 75A8FD
-minecraft:blue_terracotta 4A3C5B 4A3C5B 4A3C5B
-minecraft:blue_wool 353A9E 353A9E 353A9E
-minecraft:bone_block D2CFB5 E5E2D0 D2CFB5
-minecraft:bookshelf A58651 866C4E A58651
-minecraft:brain_coral_block D160A1 D160A1 D160A1
-minecraft:bricks 996559 996559 996559
-minecraft:brown_concrete 603C20 603C20 603C20
-minecraft:brown_concrete_powder 7E5536 7E5536 7E5536
-minecraft:brown_glazed_terracotta 8A6E60 8A6E60 8A6E60
-minecraft:brown_mushroom_block 957051 957051 957051
-minecraft:brown_terracotta 4D3324 4D3324 4D3324
-minecraft:brown_wool 734829 734829 734829
-minecraft:bubble_coral_block A81DA4 A81DA4 A81DA4
-minecraft:budding_amethyst 8E69BF 8E69BF 8E69BF
-minecraft:calcite E1E2DE E1E2DE E1E2DE
-minecraft:cartography_table 82776E 462D15 442C15
-minecraft:carved_pumpkin C97A1D A86718 C97A1D
-minecraft:chain_command_block 8BA79A 8CAB9D 8BA79A
-minecraft:cherry_log CA9D96 38222D CA9D96
-minecraft:cherry_planks E3B4AE E3B4AE E3B4AE
-minecraft:cherry_wood 38222D 38222D 38222D
-minecraft:chiseled_bookshelf B3925A 735B36 B3925A
-minecraft:chiseled_copper BB674C BB674C BB674C
-minecraft:chiseled_deepslate 39393A 39393A 39393A
-minecraft:chiseled_nether_bricks 32191E 32191E 32191E
-minecraft:chiseled_polished_blackstone 39353E 39353E 39353E
-minecraft:chiseled_quartz_block E8E3DA E8E3DA E8E3DA
-minecraft:chiseled_red_sandstone B66220 B8621E B66220
-minecraft:chiseled_sandstone E0D6AB D9CC9E E0D6AB
-minecraft:chiseled_stone_bricks 7A797A 7A797A 7A797A
-minecraft:chiseled_tuff 61655E 5C615A 61655E
-minecraft:chiseled_tuff_bricks 71736C 666962 71736C
-minecraft:clay A1A7B4 A1A7B4 A1A7B4
-minecraft:coal_block 121111 121111 121111
-minecraft:coal_ore 6F6F6E 6F6F6E 6F6F6E
-minecraft:coarse_dirt 7D5A3F 7D5A3F 7D5A3F
-minecraft:cobbled_deepslate 515153 515153 515153
-minecraft:cobblestone 848484 848484 848484
-minecraft:command_block B68D7C B98E7B B68D7C
-minecraft:copper_block C26D52 C26D52 C26D52
-minecraft:copper_bulb A45C41 A45C41 A45C41
-minecraft:copper_ore 827F7A 827F7A 827F7A
-minecraft:cracked_deepslate_bricks 454546 454546 454546
-minecraft:cracked_deepslate_tiles 373737 373737 373737
-minecraft:cracked_nether_bricks 2B1519 2B1519 2B1519
-minecraft:cracked_polished_blackstone_bricks 2F2A32 2F2A32 2F2A32
-minecraft:cracked_stone_bricks 787778 787778 787778
-minecraft:crafter 777272 79736D 505050
-minecraft:crafting_table 865330 947D5D A58651
-minecraft:crimson_hyphae 611C24 611C24 611C24
-minecraft:crimson_nylium 852626 702020 632828
-minecraft:crimson_planks 693249 693249 693249
-minecraft:crimson_stem 74334A 611C24 74334A
-minecraft:crying_obsidian 310D5C 310D5C 310D5C
-minecraft:cut_copper C16D53 C16D53 C16D53
-minecraft:cut_red_sandstone B66220 BE6721 B66220
-minecraft:cut_sandstone E0D6AB DACFA2 E0D6AB
-minecraft:cyan_concrete 157788 157788 157788
-minecraft:cyan_concrete_powder 25959D 25959D 25959D
-minecraft:cyan_glazed_terracotta 4F8288 4F8288 4F8288
-minecraft:cyan_terracotta 575B5B 575B5B 575B5B
-minecraft:cyan_wool 158A91 158A91 158A91
-minecraft:dark_oak_log 452E17 3E2F1B 452E17
-minecraft:dark_oak_planks 442C15 442C15 442C15
-minecraft:dark_oak_wood 3E2F1B 3E2F1B 3E2F1B
-minecraft:dark_prismarine 355F4E 355F4E 355F4E
-minecraft:dead_brain_coral_block 7F7874 7F7874 7F7874
-minecraft:dead_bubble_coral_block 857D79 857D79 857D79
-minecraft:dead_fire_coral_block 857E79 857E79 857E79
-minecraft:dead_horn_coral_block 88817D 88817D 88817D
-minecraft:dead_tube_coral_block 857D7A 857D7A 857D7A
-minecraft:deepslate 59595B 535355 59595B
-minecraft:deepslate_bricks 4B4B4B 4B4B4B 4B4B4B
-minecraft:deepslate_coal_ore 515152 515152 515152
-minecraft:deepslate_copper_ore 66635D 66635D 66635D
-minecraft:deepslate_diamond_ore 5B7877 5B7877 5B7877
-minecraft:deepslate_emerald_ore 5A7861 5A7861 5A7861
-minecraft:deepslate_gold_ore 857356 857356 857356
-minecraft:deepslate_iron_ore 766A63 766A63 766A63
-minecraft:deepslate_lapis_ore 575F80 575F80 575F80
-minecraft:deepslate_redstone_ore 795152 795152 795152
-minecraft:deepslate_tiles 393939 393939 393939
-minecraft:diamond_block 71EEE5 71EEE5 71EEE5
-minecraft:diamond_ore 7E9392 7E9392 7E9392
-minecraft:diorite C1C1C1 C1C1C1 C1C1C1
-minecraft:dirt 8A6346 8A6346 8A6346
-minecraft:dispenser 727272 858484 727272
-minecraft:dried_kelp_block 404533 303827 404533
-minecraft:dripstone_block 886E5E 886E5E 886E5E
-minecraft:dropper 727272 858484 727272
-minecraft:emerald_block 39CE63 39CE63 39CE63
-minecraft:emerald_ore 768F7A 768F7A 768F7A
-minecraft:end_stone DCE09F DCE09F DCE09F
-minecraft:end_stone_bricks DCE2A4 DCE2A4 DCE2A4
-minecraft:exposed_chiseled_copper 9E7866 9E7866 9E7866
-minecraft:exposed_copper A47E69 A47E69 A47E69
-minecraft:exposed_copper_bulb 8E6E5D 8E6E5D 8E6E5D
-minecraft:exposed_cut_copper 9E7B67 9E7B67 9E7B67
-minecraft:fire_coral_block A7242F A7242F A7242F
-minecraft:fletching_table C8B78C B6A57B C2B17A
-minecraft:furnace 727272 6D6C6C 727272
-minecraft:gilded_blackstone 48382C 48382C 48382C
-minecraft:glowstone B8976F B8976F B8976F
-minecraft:gold_block F7D345 F7D345 F7D345
-minecraft:gold_ore 998B74 998B74 998B74
-minecraft:granite 986A59 986A59 986A59
-minecraft:grass_block 486E3E 7E6443 8A6346
-minecraft:gravel 858180 858180 858180
-minecraft:gray_concrete 373A3E 373A3E 373A3E
-minecraft:gray_concrete_powder 4D5155 4D5155 4D5155
-minecraft:gray_glazed_terracotta 5B6264 5B6264 5B6264
-minecraft:gray_terracotta 3A2A24 3A2A24 3A2A24
-minecraft:gray_wool 3F4548 3F4548 3F4548
-minecraft:green_concrete 495B24 495B24 495B24
-minecraft:green_concrete_powder 61782D 61782D 61782D
-minecraft:green_glazed_terracotta 7F9564 7F9564 7F9564
-minecraft:green_terracotta 4C532A 4C532A 4C532A
-minecraft:green_wool 556E1C 556E1C 556E1C
-minecraft:hay_block A78D0D A88D27 A78D0D
-minecraft:honeycomb_block E79B33 E79B33 E79B33
-minecraft:horn_coral_block D9CB43 D9CB43 D9CB43
-minecraft:infested_chiseled_stone_bricks 7A797A 7A797A 7A797A
-minecraft:infested_cobblestone 848484 848484 848484
-minecraft:infested_cracked_stone_bricks 787778 787778 787778
-minecraft:infested_deepslate 59595B 535355 59595B
-minecraft:infested_mossy_stone_bricks 767B6E 767B6E 767B6E
-minecraft:infested_stone 7E7E7E 7E7E7E 7E7E7E
-minecraft:infested_stone_bricks 7C7C7C 7C7C7C 7C7C7C
-minecraft:iron_block DDDDDD DDDDDD DDDDDD
-minecraft:iron_ore 8C837D 8C837D 8C837D
-minecraft:jack_o_lantern C97A1D DBA449 C97A1D
-minecraft:jigsaw 453C46 756575 5F515F
-minecraft:jukebox 674431 623F2C 623F2C
-minecraft:jungle_log 9B714C 57451A 9B714C
-minecraft:jungle_planks A47654 A47654 A47654
-minecraft:jungle_wood 57451A 57451A 57451A
-minecraft:lapis_block 1F458D 1F458D 1F458D
-minecraft:lapis_ore 747A93 747A93 747A93
-minecraft:light_blue_concrete 2489C7 2489C7 2489C7
-minecraft:light_blue_concrete_powder 4BB5D6 4BB5D6 4BB5D6
-minecraft:light_blue_glazed_terracotta 81B4D5 81B4D5 81B4D5
-minecraft:light_blue_terracotta 726D8A 726D8A 726D8A
-minecraft:light_blue_wool 3CB0DA 3CB0DA 3CB0DA
-minecraft:light_gray_concrete 7D7D73 7D7D73 7D7D73
-minecraft:light_gray_concrete_powder 9B9B95 9B9B95 9B9B95
-minecraft:light_gray_glazed_terracotta A0ACAE A0ACAE A0ACAE
-minecraft:light_gray_terracotta 876B62 876B62 876B62
-minecraft:light_gray_wool 8E8F87 8E8F87 8E8F87
-minecraft:lime_concrete 5EA919 5EA919 5EA919
-minecraft:lime_concrete_powder 7EBE2A 7EBE2A 7EBE2A
-minecraft:lime_glazed_terracotta B1C84F B1C84F B1C84F
-minecraft:lime_terracotta 687635 687635 687635
-minecraft:lime_wool 71BA1A 71BA1A 71BA1A
-minecraft:lodestone 95989C 7D7E81 95989C
-minecraft:loom 9A836C 9C7E5A 4F3E25
-minecraft:magenta_concrete A9309F A9309F A9309F
-minecraft:magenta_concrete_powder C155B9 C155B9 C155B9
-minecraft:magenta_glazed_terracotta D270C1 D270C1 D270C1
-minecraft:magenta_terracotta 96586D 96586D 96586D
-minecraft:magenta_wool BE46B5 BE46B5 BE46B5
-minecraft:magma_block A34E23 A34E23 A34E23
-minecraft:mangrove_log 68332B 554429 68332B
-minecraft:mangrove_planks 773832 773832 773832
-minecraft:mangrove_wood 554429 554429 554429
-minecraft:melon 78931F 7C941E 78931F
-minecraft:moss_block 5B6F2E 5B6F2E 5B6F2E
-minecraft:mossy_cobblestone 727967 727967 727967
-minecraft:mossy_stone_bricks 767B6E 767B6E 767B6E
-minecraft:mud 3D3A3D 3D3A3D 3D3A3D
-minecraft:mud_bricks 8B6950 8B6950 8B6950
-minecraft:muddy_mangrove_roots 473B2F 463B32 473B2F
-minecraft:mushroom_stem CBC5BA CBC5BA CBC5BA
-minecraft:mycelium 706366 775C4E 8A6346
-minecraft:nether_bricks 2E171B 2E171B 2E171B
-minecraft:nether_gold_ore 7F4E30 7F4E30 7F4E30
-minecraft:nether_quartz_ore 7F5A54 7F5A54 7F5A54
-minecraft:nether_wart_block 750403 750403 750403
-minecraft:netherite_block 444042 444042 444042
-minecraft:netherrack 632828 632828 632828
-minecraft:note_block 623F2C 623F2C 623F2C
-minecraft:oak_log 9D7E4C 715834 9D7E4C
-minecraft:oak_planks A58651 A58651 A58651
-minecraft:oak_wood 715834 715834 715834
-minecraft:observer 6B6B6B 4E4D4D 6B6B6B
-minecraft:obsidian 150E23 150E23 150E23
-minecraft:ochre_froglight FBF6D3 F6EBBD FBF6D3
-minecraft:orange_concrete E06101 E06101 E06101
-minecraft:orange_concrete_powder E38522 E38522 E38522
-minecraft:orange_glazed_terracotta C19A7F C19A7F C19A7F
-minecraft:orange_terracotta A25426 A25426 A25426
-minecraft:orange_wool F17716 F17716 F17716
-minecraft:oxidized_chiseled_copper 55A587 55A587 55A587
-minecraft:oxidized_copper 54A587 54A587 54A587
-minecraft:oxidized_copper_bulb 498C73 498C73 498C73
-minecraft:oxidized_cut_copper 529D81 529D81 529D81
-minecraft:packed_ice 8FB4FB 8FB4FB 8FB4FB
-minecraft:packed_mud 8F6B50 8F6B50 8F6B50
-minecraft:pearlescent_froglight F6F1F1 EDE4E6 F6F1F1
-minecraft:pink_concrete D6658F D6658F D6658F
-minecraft:pink_concrete_powder E59BB6 E59BB6 E59BB6
-minecraft:pink_glazed_terracotta EC9EB7 EC9EB7 EC9EB7
-minecraft:pink_terracotta A24E4F A24E4F A24E4F
-minecraft:pink_wool EE90AD EE90AD EE90AD
-minecraft:piston 766F67 9F8766 766F67
-minecraft:podzol 5F4118 805C3E 8A6346
-minecraft:polished_andesite 878988 878988 878988
-minecraft:polished_basalt 676668 5C5C5E 676668
-minecraft:polished_blackstone 37333C 37333C 37333C
-minecraft:polished_blackstone_bricks 332E37 332E37 332E37
-minecraft:polished_deepslate 4C4C4C 4C4C4C 4C4C4C
-minecraft:polished_diorite C5C5C6 C5C5C6 C5C5C6
-minecraft:polished_granite 9C6D5C 9C6D5C 9C6D5C
-minecraft:polished_tuff 636965 636965 636965
-minecraft:prismarine 6AA09B 6AA09B 6AA09B
-minecraft:prismarine_bricks 66ADA1 66ADA1 66ADA1
-minecraft:pumpkin C97A1D C7771C C97A1D
-minecraft:purple_concrete 64209C 64209C 64209C
-minecraft:purple_concrete_powder 8438B2 8438B2 8438B2
-minecraft:purple_glazed_terracotta 7633A5 7633A5 7633A5
-minecraft:purple_terracotta 764656 764656 764656
-minecraft:purple_wool 7B2BAD 7B2BAD 7B2BAD
-minecraft:purpur_block AB80AB AB80AB AB80AB
-minecraft:purpur_pillar AD82AC AD84AD AD82AC
-minecraft:quartz_block ECE6DF ECE6DF ECE6DF
-minecraft:quartz_bricks EBE5DE EBE5DE EBE5DE
-minecraft:quartz_pillar EBE6DF ECE7E0 EBE6DF
-minecraft:raw_copper_block A36D53 A36D53 A36D53
-minecraft:raw_gold_block E0B13D E0B13D E0B13D
-minecraft:raw_iron_block AD8E74 AD8E74 AD8E74
-minecraft:red_concrete 8E2121 8E2121 8E2121
-minecraft:red_concrete_powder A93633 A93633 A93633
-minecraft:red_glazed_terracotta B8433B B8433B B8433B
-minecraft:red_mushroom_block C93937 C93937 C93937
-minecraft:red_nether_bricks 4A080A 4A080A 4A080A
-minecraft:red_sand BF6721 BF6721 BF6721
-minecraft:red_sandstone B66220 BC641F BB631E
-minecraft:red_terracotta 8F3D2F 8F3D2F 8F3D2F
-minecraft:red_wool A12823 A12823 A12823
-minecraft:redstone_block B61A05 B61A05 B61A05
-minecraft:redstone_lamp 6B3E21 6B3E21 6B3E21
-minecraft:redstone_ore 937575 937575 937575
-minecraft:reinforced_deepslate 5B6057 767D6E 575C56
-minecraft:repeating_command_block 887AB2 887AB6 887AB2
-minecraft:respawn_anchor 2E1E4A 321F53 310D5C
-minecraft:rooted_dirt 946B52 946B52 946B52
-minecraft:sand DBD0A4 DBD0A4 DBD0A4
-minecraft:sandstone E0D6AB D9CC9E D8CB9C
-minecraft:sculk 0D272D 0D272D 0D272D
-minecraft:sculk_catalyst 122F35 6B786C 667774
-minecraft:sea_lantern B8CDC4 B8CDC4 B8CDC4
-minecraft:shroomlight F29D5D F29D5D F29D5D
-minecraft:smithing_table 3A3C49 3F292C 421C18
-minecraft:smoker 5D5B5A 635648 6F6D6D
-minecraft:smooth_basalt 4B4B4F 4B4B4F 4B4B4F
-minecraft:smooth_quartz EDE6E0 EDE6E0 EDE6E0
-minecraft:smooth_red_sandstone B66220 B66220 B66220
-minecraft:smooth_sandstone E0D6AB E0D6AB E0D6AB
-minecraft:smooth_stone A0A0A0 A0A0A0 A0A0A0
-minecraft:snow_block F9FEFE F9FEFE F9FEFE
-minecraft:soul_sand 544035 544035 544035
-minecraft:soul_soil 4E3B30 4E3B30 4E3B30
-minecraft:sponge C5C24B C5C24B C5C24B
-minecraft:spruce_log 6F5230 3C2712 6F5230
-minecraft:spruce_planks 755631 755631 755631
-minecraft:spruce_wood 3C2712 3C2712 3C2712
-minecraft:sticky_piston 766F67 869E6C 766F67
-minecraft:stone 7E7E7E 7E7E7E 7E7E7E
-minecraft:stone_bricks 7C7C7C 7C7C7C 7C7C7C
-minecraft:stripped_acacia_log A75B34 AF5D3C A75B34
-minecraft:stripped_acacia_wood AF5D3C AF5D3C AF5D3C
-minecraft:stripped_bamboo_block B8A44D C4AF52 B8A44D
-minecraft:stripped_birch_log C0AD76 C5B177 C0AD76
-minecraft:stripped_birch_wood C5B177 C5B177 C5B177
-minecraft:stripped_cherry_log DDA7A0 D79195 DDA7A0
-minecraft:stripped_cherry_wood D79195 D79195 D79195
-minecraft:stripped_crimson_hyphae 8A3A5A 8A3A5A 8A3A5A
-minecraft:stripped_crimson_stem 7B3953 8A3A5A 7B3953
-minecraft:stripped_dark_oak_log 432D17 493924 432D17
-minecraft:stripped_dark_oak_wood 493924 493924 493924
-minecraft:stripped_jungle_log A67C53 AC8555 A67C53
-minecraft:stripped_jungle_wood AC8555 AC8555 AC8555
-minecraft:stripped_mangrove_log 6E2D2C 783730 6E2D2C
-minecraft:stripped_mangrove_wood 783730 783730 783730
-minecraft:stripped_oak_log A2834F B29157 A2834F
-minecraft:stripped_oak_wood B29157 B29157 B29157
-minecraft:stripped_spruce_log 6D5230 745A35 6D5230
-minecraft:stripped_spruce_wood 745A35 745A35 745A35
-minecraft:stripped_warped_hyphae 3A9794 3A9794 3A9794
-minecraft:stripped_warped_stem 35837F 3A9794 35837F
-minecraft:structure_block 635163 635163 635163
-minecraft:suspicious_gravel 837F7E 837F7E 837F7E
-minecraft:suspicious_sand DACDA1 DACDA1 DACDA1
-minecraft:target E4C1B2 E7C8BF E4C1B2
-minecraft:terracotta 985E44 985E44 985E44
-minecraft:tnt A34D48 BF7C7B AB534D
-minecraft:tube_coral_block 335AD1 335AD1 335AD1
-minecraft:tuff 6F6F69 6F6F69 6F6F69
-minecraft:tuff_bricks 666962 666962 666962
-minecraft:verdant_froglight E7F5E7 D7ECD5 E7F5E7
-minecraft:warped_hyphae 3F4451 3F4451 3F4451
-minecraft:warped_nylium 337568 514C47 632828
-minecraft:warped_planks 2D6D68 2D6D68 2D6D68
-minecraft:warped_stem 377573 3F4451 377573
-minecraft:warped_wart_block 177A7A 177A7A 177A7A
-minecraft:waxed_chiseled_copper BB674C BB674C BB674C
-minecraft:waxed_copper_block C26D52 C26D52 C26D52
-minecraft:waxed_copper_bulb A45C41 A45C41 A45C41
-minecraft:waxed_cut_copper C16D53 C16D53 C16D53
-minecraft:waxed_exposed_chiseled_copper 9E7866 9E7866 9E7866
-minecraft:waxed_exposed_copper A47E69 A47E69 A47E69
-minecraft:waxed_exposed_copper_bulb 8E6E5D 8E6E5D 8E6E5D
-minecraft:waxed_exposed_cut_copper 9E7B67 9E7B67 9E7B67
-minecraft:waxed_oxidized_chiseled_copper 55A587 55A587 55A587
-minecraft:waxed_oxidized_copper 54A587 54A587 54A587
-minecraft:waxed_oxidized_copper_bulb 498C73 498C73 498C73
-minecraft:waxed_oxidized_cut_copper 529D81 529D81 529D81
-minecraft:waxed_weathered_chiseled_copper 6A9A73 6A9A73 6A9A73
-minecraft:waxed_weathered_copper 6D9B71 6D9B71 6D9B71
-minecraft:waxed_weathered_copper_bulb 5F8467 5F8467 5F8467
-minecraft:waxed_weathered_cut_copper 6F946E 6F946E 6F946E
-minecraft:weathered_chiseled_copper 6A9A73 6A9A73 6A9A73
-minecraft:weathered_copper 6D9B71 6D9B71 6D9B71
-minecraft:weathered_copper_bulb 5F8467 5F8467 5F8467
-minecraft:weathered_cut_copper 6F946E 6F946E 6F946E
-minecraft:wet_sponge ADB747 ADB747 ADB747
-minecraft:white_concrete CFD5D6 CFD5D6 CFD5D6
-minecraft:white_concrete_powder E2E4E4 E2E4E4 E2E4E4
-minecraft:white_glazed_terracotta D5DBD7 D5DBD7 D5DBD7
-minecraft:white_terracotta D2B2A1 D2B2A1 D2B2A1
-minecraft:white_wool EAEDED EAEDED EAEDED
-minecraft:yellow_concrete F1AF15 F1AF15 F1AF15
-minecraft:yellow_concrete_powder E9C739 E9C739 E9C739
-minecraft:yellow_glazed_terracotta EDC671 EDC671 EDC671
-minecraft:yellow_terracotta BA8523 BA8523 BA8523
-minecraft:yellow_wool F9C629 F9C629 F9C629
+minecraft:acacia_log 9D5939 696258 9D5939 S
+minecraft:acacia_planks AA5B33 AA5B33 AA5B33 S
+minecraft:acacia_wood 696258 696258 696258 S
+minecraft:amethyst_block 8C68C2 8C68C2 8C68C2 S
+minecraft:ancient_debris 675049 634740 675049 S
+minecraft:andesite 89898A 89898A 89898A S
+minecraft:bamboo_block 919243 82933B 919243 S
+minecraft:bamboo_mosaic C1AC4F C1AC4F C1AC4F S
+minecraft:bamboo_planks C4AF52 C4AF52 C4AF52 S
+minecraft:barrel 745634 745634 745634 M
+minecraft:basalt 565659 4C4B4F 565659 S
+minecraft:bedrock 5F5F5F 5F5F5F 5F5F5F S
+minecraft:bee_nest D3AE51 CB9F52 A6865D F
+minecraft:beehive B5935B A1824F B5935B F
+minecraft:birch_log C5B88F E0DFDB C5B88F S
+minecraft:birch_planks C2B17A C2B17A C2B17A S
+minecraft:birch_wood E0DFDB E0DFDB E0DFDB S
+minecraft:black_concrete 080A0F 080A0F 080A0F S
+minecraft:black_concrete_powder 1B1C21 1B1C21 1B1C21 S
+minecraft:black_glazed_terracotta 592124 592124 592124 T
+minecraft:black_terracotta 251710 251710 251710 S
+minecraft:black_wool 16161B 16161B 16161B S
+minecraft:blackstone 2C272F 2C272E 2C272F S
+minecraft:blast_furnace 535253 727272 535253 F
+minecraft:blue_concrete 2D2F8F 2D2F8F 2D2F8F S
+minecraft:blue_concrete_powder 464AA7 464AA7 464AA7 S
+minecraft:blue_glazed_terracotta 324D99 324D99 324D99 T
+minecraft:blue_ice 75A8FD 75A8FD 75A8FD S
+minecraft:blue_terracotta 4A3C5B 4A3C5B 4A3C5B S
+minecraft:blue_wool 353A9E 353A9E 353A9E S
+minecraft:bone_block D2CFB5 E5E2D0 D2CFB5 S
+minecraft:bookshelf A58651 866C4E A58651 S
+minecraft:brain_coral_block D160A1 D160A1 D160A1 S
+minecraft:bricks 996559 996559 996559 S
+minecraft:brown_concrete 603C20 603C20 603C20 S
+minecraft:brown_concrete_powder 7E5536 7E5536 7E5536 S
+minecraft:brown_glazed_terracotta 8A6E60 8A6E60 8A6E60 T
+minecraft:brown_mushroom_block 957051 957051 957051 S
+minecraft:brown_terracotta 4D3324 4D3324 4D3324 S
+minecraft:brown_wool 734829 734829 734829 S
+minecraft:bubble_coral_block A81DA4 A81DA4 A81DA4 S
+minecraft:budding_amethyst 8E69BF 8E69BF 8E69BF S
+minecraft:calcite E1E2DE E1E2DE E1E2DE S
+minecraft:cartography_table 82776E 462D15 442C15 M
+minecraft:carved_pumpkin C97A1D C7771C C97A1D F
+minecraft:chain_command_block 8BA79A 8BA79A 8BA79A M
+minecraft:cherry_log CA9D96 38222D CA9D96 S
+minecraft:cherry_planks E3B4AE E3B4AE E3B4AE S
+minecraft:cherry_wood 38222D 38222D 38222D S
+minecraft:chiseled_bookshelf B3925A B18F58 B3925A F
+minecraft:chiseled_copper BB674C BB674C BB674C S
+minecraft:chiseled_deepslate 39393A 39393A 39393A S
+minecraft:chiseled_nether_bricks 32191E 32191E 32191E S
+minecraft:chiseled_polished_blackstone 39353E 39353E 39353E S
+minecraft:chiseled_quartz_block E8E3DA E8E3DA E8E3DA S
+minecraft:chiseled_red_sandstone B66220 B8621E B66220 S
+minecraft:chiseled_sandstone E0D6AB D9CC9E E0D6AB S
+minecraft:chiseled_stone_bricks 7A797A 7A797A 7A797A S
+minecraft:chiseled_tuff 61655E 5C615A 61655E S
+minecraft:chiseled_tuff_bricks 71736C 666962 71736C S
+minecraft:clay A1A7B4 A1A7B4 A1A7B4 S
+minecraft:coal_block 121111 121111 121111 S
+minecraft:coal_ore 6F6F6E 6F6F6E 6F6F6E S
+minecraft:coarse_dirt 7D5A3F 7D5A3F 7D5A3F S
+minecraft:cobbled_deepslate 515153 515153 515153 S
+minecraft:cobblestone 848484 848484 848484 S
+minecraft:command_block B68D7C B68D7C B68D7C M
+minecraft:copper_block C26D52 C26D52 C26D52 S
+minecraft:copper_bulb A45C41 A45C41 A45C41 S
+minecraft:copper_ore 827F7A 827F7A 827F7A S
+minecraft:cracked_deepslate_bricks 454546 454546 454546 S
+minecraft:cracked_deepslate_tiles 373737 373737 373737 S
+minecraft:cracked_nether_bricks 2B1519 2B1519 2B1519 S
+minecraft:cracked_polished_blackstone_bricks 2F2A32 2F2A32 2F2A32 S
+minecraft:cracked_stone_bricks 787778 787778 787778 S
+minecraft:crafter 777272 79736D 505050 M
+minecraft:crafting_table 865330 947D5D A58651 M
+minecraft:crimson_hyphae 611C24 611C24 611C24 S
+minecraft:crimson_nylium 852626 702020 632828 S
+minecraft:crimson_planks 693249 693249 693249 S
+minecraft:crimson_stem 74334A 611C24 74334A S
+minecraft:crying_obsidian 310D5C 310D5C 310D5C S
+minecraft:cut_copper C16D53 C16D53 C16D53 S
+minecraft:cut_red_sandstone B66220 BE6721 B66220 S
+minecraft:cut_sandstone E0D6AB DACFA2 E0D6AB S
+minecraft:cyan_concrete 157788 157788 157788 S
+minecraft:cyan_concrete_powder 25959D 25959D 25959D S
+minecraft:cyan_glazed_terracotta 4F8288 4F8288 4F8288 T
+minecraft:cyan_terracotta 575B5B 575B5B 575B5B S
+minecraft:cyan_wool 158A91 158A91 158A91 S
+minecraft:dark_oak_log 452E17 3E2F1B 452E17 S
+minecraft:dark_oak_planks 442C15 442C15 442C15 S
+minecraft:dark_oak_wood 3E2F1B 3E2F1B 3E2F1B S
+minecraft:dark_prismarine 355F4E 355F4E 355F4E S
+minecraft:dead_brain_coral_block 7F7874 7F7874 7F7874 S
+minecraft:dead_bubble_coral_block 857D79 857D79 857D79 S
+minecraft:dead_fire_coral_block 857E79 857E79 857E79 S
+minecraft:dead_horn_coral_block 88817D 88817D 88817D S
+minecraft:dead_tube_coral_block 857D7A 857D7A 857D7A S
+minecraft:deepslate 59595B 535355 59595B S
+minecraft:deepslate_bricks 4B4B4B 4B4B4B 4B4B4B S
+minecraft:deepslate_coal_ore 515152 515152 515152 S
+minecraft:deepslate_copper_ore 66635D 66635D 66635D S
+minecraft:deepslate_diamond_ore 5B7877 5B7877 5B7877 S
+minecraft:deepslate_emerald_ore 5A7861 5A7861 5A7861 S
+minecraft:deepslate_gold_ore 857356 857356 857356 S
+minecraft:deepslate_iron_ore 766A63 766A63 766A63 S
+minecraft:deepslate_lapis_ore 575F80 575F80 575F80 S
+minecraft:deepslate_redstone_ore 795152 795152 795152 S
+minecraft:deepslate_tiles 393939 393939 393939 S
+minecraft:diamond_block 71EEE5 71EEE5 71EEE5 S
+minecraft:diamond_ore 7E9392 7E9392 7E9392 S
+minecraft:diorite C1C1C1 C1C1C1 C1C1C1 S
+minecraft:dirt 8A6346 8A6346 8A6346 S
+minecraft:dispenser 727272 807F7F 727272 F
+minecraft:dried_kelp_block 404533 303827 404533 T
+minecraft:dripstone_block 886E5E 886E5E 886E5E S
+minecraft:dropper 727272 807F7F 727272 F
+minecraft:emerald_block 39CE63 39CE63 39CE63 S
+minecraft:emerald_ore 768F7A 768F7A 768F7A S
+minecraft:end_stone DCE09F DCE09F DCE09F S
+minecraft:end_stone_bricks DCE2A4 DCE2A4 DCE2A4 S
+minecraft:exposed_chiseled_copper 9E7866 9E7866 9E7866 S
+minecraft:exposed_copper A47E69 A47E69 A47E69 S
+minecraft:exposed_copper_bulb 8E6E5D 8E6E5D 8E6E5D S
+minecraft:exposed_cut_copper 9E7B67 9E7B67 9E7B67 S
+minecraft:fire_coral_block A7242F A7242F A7242F S
+minecraft:fletching_table C8B78C B6A57B C2B17A M
+minecraft:furnace 727272 807F7F 727272 F
+minecraft:gilded_blackstone 48382C 48382C 48382C S
+minecraft:glowstone B8976F B8976F B8976F S
+minecraft:gold_block F7D345 F7D345 F7D345 S
+minecraft:gold_ore 998B74 998B74 998B74 S
+minecraft:granite 986A59 986A59 986A59 S
+minecraft:grass_block 486E3E 7E6443 8A6346 S
+minecraft:gravel 858180 858180 858180 S
+minecraft:gray_concrete 373A3E 373A3E 373A3E S
+minecraft:gray_concrete_powder 4D5155 4D5155 4D5155 S
+minecraft:gray_glazed_terracotta 5B6264 5B6264 5B6264 T
+minecraft:gray_terracotta 3A2A24 3A2A24 3A2A24 S
+minecraft:gray_wool 3F4548 3F4548 3F4548 S
+minecraft:green_concrete 495B24 495B24 495B24 S
+minecraft:green_concrete_powder 61782D 61782D 61782D S
+minecraft:green_glazed_terracotta 7F9564 7F9564 7F9564 T
+minecraft:green_terracotta 4C532A 4C532A 4C532A S
+minecraft:green_wool 556E1C 556E1C 556E1C S
+minecraft:hay_block A78D0D A88D27 A78D0D S
+minecraft:honeycomb_block E79B33 E79B33 E79B33 S
+minecraft:horn_coral_block D9CB43 D9CB43 D9CB43 S
+minecraft:infested_chiseled_stone_bricks 7A797A 7A797A 7A797A S
+minecraft:infested_cobblestone 848484 848484 848484 S
+minecraft:infested_cracked_stone_bricks 787778 787778 787778 S
+minecraft:infested_deepslate 59595B 535355 59595B S
+minecraft:infested_mossy_stone_bricks 767B6E 767B6E 767B6E S
+minecraft:infested_stone 7E7E7E 7E7E7E 7E7E7E S
+minecraft:infested_stone_bricks 7C7C7C 7C7C7C 7C7C7C S
+minecraft:iron_block DDDDDD DDDDDD DDDDDD S
+minecraft:iron_ore 8C837D 8C837D 8C837D S
+minecraft:jack_o_lantern C97A1D C7771C C97A1D F
+minecraft:jigsaw 453C46 5F515F 5F515F M
+minecraft:jukebox 674431 623F2C 623F2C S
+minecraft:jungle_log 9B714C 57451A 9B714C S
+minecraft:jungle_planks A47654 A47654 A47654 S
+minecraft:jungle_wood 57451A 57451A 57451A S
+minecraft:lapis_block 1F458D 1F458D 1F458D S
+minecraft:lapis_ore 747A93 747A93 747A93 S
+minecraft:light_blue_concrete 2489C7 2489C7 2489C7 S
+minecraft:light_blue_concrete_powder 4BB5D6 4BB5D6 4BB5D6 S
+minecraft:light_blue_glazed_terracotta 81B4D5 81B4D5 81B4D5 T
+minecraft:light_blue_terracotta 726D8A 726D8A 726D8A S
+minecraft:light_blue_wool 3CB0DA 3CB0DA 3CB0DA S
+minecraft:light_gray_concrete 7D7D73 7D7D73 7D7D73 S
+minecraft:light_gray_concrete_powder 9B9B95 9B9B95 9B9B95 S
+minecraft:light_gray_glazed_terracotta A0ACAE A0ACAE A0ACAE T
+minecraft:light_gray_terracotta 876B62 876B62 876B62 S
+minecraft:light_gray_wool 8E8F87 8E8F87 8E8F87 S
+minecraft:lime_concrete 5EA919 5EA919 5EA919 S
+minecraft:lime_concrete_powder 7EBE2A 7EBE2A 7EBE2A S
+minecraft:lime_glazed_terracotta B1C84F B1C84F B1C84F T
+minecraft:lime_terracotta 687635 687635 687635 S
+minecraft:lime_wool 71BA1A 71BA1A 71BA1A S
+minecraft:lodestone 95989C 7D7E81 95989C S
+minecraft:loom 9A836C 976D4C 4F3E25 F
+minecraft:magenta_concrete A9309F A9309F A9309F S
+minecraft:magenta_concrete_powder C155B9 C155B9 C155B9 S
+minecraft:magenta_glazed_terracotta D270C1 D270C1 D270C1 T
+minecraft:magenta_terracotta 96586D 96586D 96586D S
+minecraft:magenta_wool BE46B5 BE46B5 BE46B5 S
+minecraft:magma_block A34E23 A34E23 A34E23 S
+minecraft:mangrove_log 68332B 554429 68332B S
+minecraft:mangrove_planks 773832 773832 773832 S
+minecraft:mangrove_wood 554429 554429 554429 S
+minecraft:melon 78931F 7C941E 78931F S
+minecraft:moss_block 5B6F2E 5B6F2E 5B6F2E S
+minecraft:mossy_cobblestone 727967 727967 727967 S
+minecraft:mossy_stone_bricks 767B6E 767B6E 767B6E S
+minecraft:mud 3D3A3D 3D3A3D 3D3A3D S
+minecraft:mud_bricks 8B6950 8B6950 8B6950 T
+minecraft:muddy_mangrove_roots 473B2F 463B32 473B2F S
+minecraft:mushroom_stem CBC5BA CBC5BA CBC5BA S
+minecraft:mycelium 706366 775C4E 8A6346 S
+minecraft:nether_bricks 2E171B 2E171B 2E171B S
+minecraft:nether_gold_ore 7F4E30 7F4E30 7F4E30 S
+minecraft:nether_quartz_ore 7F5A54 7F5A54 7F5A54 S
+minecraft:nether_wart_block 750403 750403 750403 S
+minecraft:netherite_block 444042 444042 444042 S
+minecraft:netherrack 632828 632828 632828 T
+minecraft:note_block 623F2C 623F2C 623F2C S
+minecraft:oak_log 9D7E4C 715834 9D7E4C S
+minecraft:oak_planks A58651 A58651 A58651 S
+minecraft:oak_wood 715834 715834 715834 S
+minecraft:observer 6B6B6B 4C4B4B 6B6B6B M
+minecraft:obsidian 150E23 150E23 150E23 S
+minecraft:ochre_froglight FBF6D3 F6EBBD FBF6D3 S
+minecraft:orange_concrete E06101 E06101 E06101 S
+minecraft:orange_concrete_powder E38522 E38522 E38522 S
+minecraft:orange_glazed_terracotta C19A7F C19A7F C19A7F T
+minecraft:orange_terracotta A25426 A25426 A25426 S
+minecraft:orange_wool F17716 F17716 F17716 S
+minecraft:oxidized_chiseled_copper 55A587 55A587 55A587 S
+minecraft:oxidized_copper 54A587 54A587 54A587 S
+minecraft:oxidized_copper_bulb 498C73 498C73 498C73 S
+minecraft:oxidized_cut_copper 529D81 529D81 529D81 S
+minecraft:packed_ice 8FB4FB 8FB4FB 8FB4FB S
+minecraft:packed_mud 8F6B50 8F6B50 8F6B50 S
+minecraft:pearlescent_froglight F6F1F1 EDE4E6 F6F1F1 S
+minecraft:pink_concrete D6658F D6658F D6658F S
+minecraft:pink_concrete_powder E59BB6 E59BB6 E59BB6 S
+minecraft:pink_glazed_terracotta EC9EB7 EC9EB7 EC9EB7 T
+minecraft:pink_terracotta A24E4F A24E4F A24E4F S
+minecraft:pink_wool EE90AD EE90AD EE90AD S
+minecraft:piston 766F67 766F67 766F67 M
+minecraft:podzol 5F4118 805C3E 8A6346 S
+minecraft:polished_andesite 878988 878988 878988 S
+minecraft:polished_basalt 676668 5C5C5E 676668 S
+minecraft:polished_blackstone 37333C 37333C 37333C S
+minecraft:polished_blackstone_bricks 332E37 332E37 332E37 S
+minecraft:polished_deepslate 4C4C4C 4C4C4C 4C4C4C S
+minecraft:polished_diorite C5C5C6 C5C5C6 C5C5C6 S
+minecraft:polished_granite 9C6D5C 9C6D5C 9C6D5C S
+minecraft:polished_tuff 636965 636965 636965 S
+minecraft:prismarine 6AA09B 6AA09B 6AA09B S
+minecraft:prismarine_bricks 66ADA1 66ADA1 66ADA1 S
+minecraft:pumpkin C97A1D C7771C C97A1D S
+minecraft:purple_concrete 64209C 64209C 64209C S
+minecraft:purple_concrete_powder 8438B2 8438B2 8438B2 S
+minecraft:purple_glazed_terracotta 7633A5 7633A5 7633A5 T
+minecraft:purple_terracotta 764656 764656 764656 S
+minecraft:purple_wool 7B2BAD 7B2BAD 7B2BAD S
+minecraft:purpur_block AB80AB AB80AB AB80AB S
+minecraft:purpur_pillar AD82AC AD84AD AD82AC S
+minecraft:quartz_block ECE6DF ECE6DF ECE6DF S
+minecraft:quartz_bricks EBE5DE EBE5DE EBE5DE S
+minecraft:quartz_pillar EBE6DF ECE7E0 EBE6DF S
+minecraft:raw_copper_block A36D53 A36D53 A36D53 S
+minecraft:raw_gold_block E0B13D E0B13D E0B13D S
+minecraft:raw_iron_block AD8E74 AD8E74 AD8E74 S
+minecraft:red_concrete 8E2121 8E2121 8E2121 S
+minecraft:red_concrete_powder A93633 A93633 A93633 S
+minecraft:red_glazed_terracotta B8433B B8433B B8433B T
+minecraft:red_mushroom_block C93937 C93937 C93937 S
+minecraft:red_nether_bricks 4A080A 4A080A 4A080A S
+minecraft:red_sand BF6721 BF6721 BF6721 S
+minecraft:red_sandstone B66220 BC641F BB631E S
+minecraft:red_terracotta 8F3D2F 8F3D2F 8F3D2F S
+minecraft:red_wool A12823 A12823 A12823 S
+minecraft:redstone_block B61A05 B61A05 B61A05 S
+minecraft:redstone_lamp 6B3E21 6B3E21 6B3E21 S
+minecraft:redstone_ore 937575 937575 937575 S
+minecraft:reinforced_deepslate 5B6057 767D6E 575C56 S
+minecraft:repeating_command_block 887AB2 887AB2 887AB2 M
+minecraft:respawn_anchor 2E1E4A 321F53 310D5C S
+minecraft:rooted_dirt 946B52 946B52 946B52 S
+minecraft:sand DBD0A4 DBD0A4 DBD0A4 S
+minecraft:sandstone E0D6AB D9CC9E D8CB9C S
+minecraft:sculk 0D272D 0D272D 0D272D S
+minecraft:sculk_catalyst 122F35 6B786C 667774 S
+minecraft:sea_lantern B8CDC4 B8CDC4 B8CDC4 S
+minecraft:shroomlight F29D5D F29D5D F29D5D S
+minecraft:smithing_table 3A3C49 3F292C 421C18 M
+minecraft:smoker 5D5B5A 6B6156 6F6D6D F
+minecraft:smooth_basalt 4B4B4F 4B4B4F 4B4B4F S
+minecraft:smooth_quartz EDE6E0 EDE6E0 EDE6E0 S
+minecraft:smooth_red_sandstone B66220 B66220 B66220 S
+minecraft:smooth_sandstone E0D6AB E0D6AB E0D6AB S
+minecraft:smooth_stone A0A0A0 A0A0A0 A0A0A0 S
+minecraft:snow_block F9FEFE F9FEFE F9FEFE S
+minecraft:soul_sand 544035 544035 544035 S
+minecraft:soul_soil 4E3B30 4E3B30 4E3B30 S
+minecraft:sponge C5C24B C5C24B C5C24B S
+minecraft:spruce_log 6F5230 3C2712 6F5230 S
+minecraft:spruce_planks 755631 755631 755631 S
+minecraft:spruce_wood 3C2712 3C2712 3C2712 S
+minecraft:sticky_piston 766F67 766F67 766F67 M
+minecraft:stone 7E7E7E 7E7E7E 7E7E7E S
+minecraft:stone_bricks 7C7C7C 7C7C7C 7C7C7C S
+minecraft:stripped_acacia_log A75B34 AF5D3C A75B34 S
+minecraft:stripped_acacia_wood AF5D3C AF5D3C AF5D3C S
+minecraft:stripped_bamboo_block B8A44D C4AF52 B8A44D S
+minecraft:stripped_birch_log C0AD76 C5B177 C0AD76 S
+minecraft:stripped_birch_wood C5B177 C5B177 C5B177 S
+minecraft:stripped_cherry_log DDA7A0 D79195 DDA7A0 S
+minecraft:stripped_cherry_wood D79195 D79195 D79195 S
+minecraft:stripped_crimson_hyphae 8A3A5A 8A3A5A 8A3A5A S
+minecraft:stripped_crimson_stem 7B3953 8A3A5A 7B3953 S
+minecraft:stripped_dark_oak_log 432D17 493924 432D17 S
+minecraft:stripped_dark_oak_wood 493924 493924 493924 S
+minecraft:stripped_jungle_log A67C53 AC8555 A67C53 S
+minecraft:stripped_jungle_wood AC8555 AC8555 AC8555 S
+minecraft:stripped_mangrove_log 6E2D2C 783730 6E2D2C S
+minecraft:stripped_mangrove_wood 783730 783730 783730 S
+minecraft:stripped_oak_log A2834F B29157 A2834F S
+minecraft:stripped_oak_wood B29157 B29157 B29157 S
+minecraft:stripped_spruce_log 6D5230 745A35 6D5230 S
+minecraft:stripped_spruce_wood 745A35 745A35 745A35 S
+minecraft:stripped_warped_hyphae 3A9794 3A9794 3A9794 S
+minecraft:stripped_warped_stem 35837F 3A9794 35837F S
+minecraft:structure_block 635163 635163 635163 S
+minecraft:suspicious_gravel 837F7E 837F7E 837F7E S
+minecraft:suspicious_sand DACDA1 DACDA1 DACDA1 S
+minecraft:target E4C1B2 E7C8BF E4C1B2 S
+minecraft:terracotta 985E44 985E44 985E44 S
+minecraft:tnt A34D48 BF7C7B AB534D S
+minecraft:tube_coral_block 335AD1 335AD1 335AD1 S
+minecraft:tuff 6F6F69 6F6F69 6F6F69 S
+minecraft:tuff_bricks 666962 666962 666962 S
+minecraft:verdant_froglight E7F5E7 D7ECD5 E7F5E7 S
+minecraft:warped_hyphae 3F4451 3F4451 3F4451 S
+minecraft:warped_nylium 337568 514C47 632828 S
+minecraft:warped_planks 2D6D68 2D6D68 2D6D68 S
+minecraft:warped_stem 377573 3F4451 377573 S
+minecraft:warped_wart_block 177A7A 177A7A 177A7A S
+minecraft:waxed_chiseled_copper BB674C BB674C BB674C S
+minecraft:waxed_copper_block C26D52 C26D52 C26D52 S
+minecraft:waxed_copper_bulb A45C41 A45C41 A45C41 S
+minecraft:waxed_cut_copper C16D53 C16D53 C16D53 S
+minecraft:waxed_exposed_chiseled_copper 9E7866 9E7866 9E7866 S
+minecraft:waxed_exposed_copper A47E69 A47E69 A47E69 S
+minecraft:waxed_exposed_copper_bulb 8E6E5D 8E6E5D 8E6E5D S
+minecraft:waxed_exposed_cut_copper 9E7B67 9E7B67 9E7B67 S
+minecraft:waxed_oxidized_chiseled_copper 55A587 55A587 55A587 S
+minecraft:waxed_oxidized_copper 54A587 54A587 54A587 S
+minecraft:waxed_oxidized_copper_bulb 498C73 498C73 498C73 S
+minecraft:waxed_oxidized_cut_copper 529D81 529D81 529D81 S
+minecraft:waxed_weathered_chiseled_copper 6A9A73 6A9A73 6A9A73 S
+minecraft:waxed_weathered_copper 6D9B71 6D9B71 6D9B71 S
+minecraft:waxed_weathered_copper_bulb 5F8467 5F8467 5F8467 S
+minecraft:waxed_weathered_cut_copper 6F946E 6F946E 6F946E S
+minecraft:weathered_chiseled_copper 6A9A73 6A9A73 6A9A73 S
+minecraft:weathered_copper 6D9B71 6D9B71 6D9B71 S
+minecraft:weathered_copper_bulb 5F8467 5F8467 5F8467 S
+minecraft:weathered_cut_copper 6F946E 6F946E 6F946E S
+minecraft:wet_sponge ADB747 ADB747 ADB747 S
+minecraft:white_concrete CFD5D6 CFD5D6 CFD5D6 S
+minecraft:white_concrete_powder E2E4E4 E2E4E4 E2E4E4 S
+minecraft:white_glazed_terracotta D5DBD7 D5DBD7 D5DBD7 T
+minecraft:white_terracotta D2B2A1 D2B2A1 D2B2A1 S
+minecraft:white_wool EAEDED EAEDED EAEDED S
+minecraft:yellow_concrete F1AF15 F1AF15 F1AF15 S
+minecraft:yellow_concrete_powder E9C739 E9C739 E9C739 S
+minecraft:yellow_glazed_terracotta EDC671 EDC671 EDC671 T
+minecraft:yellow_terracotta BA8523 BA8523 BA8523 S
+minecraft:yellow_wool F9C629 F9C629 F9C629 S

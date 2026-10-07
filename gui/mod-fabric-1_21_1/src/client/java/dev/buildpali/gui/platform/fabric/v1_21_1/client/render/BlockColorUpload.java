@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 
 import dev.buildpali.core.logic.edit.BlockColorTable;
 import dev.buildpali.core.logic.texture.FaceFeatures;
+import dev.buildpali.core.logic.texture.SideKinds;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -72,8 +73,9 @@ public final class BlockColorUpload {
     }
 
     /**
-     * Every block whose default state is an opaque full cube, with its top, side (north) and bottom faces'
-     * colours, in {@link BlockColorTable}'s text form.
+     * Every block whose default state is an opaque full cube, with its top, side and bottom faces' colours and
+     * how its sides relate, in {@link BlockColorTable}'s text form. The side is the one standing for the four
+     * ({@link SideKinds}): a furnace's plain side, not its front.
      */
     public static String tableText() {
         Map<String, int[]> faces = new HashMap<>();
@@ -84,11 +86,22 @@ public final class BlockColorUpload {
             } catch (RuntimeException e) {
                 continue;
             }
-            int top = rgb(st, Direction.UP), side = rgb(st, Direction.NORTH), bottom = rgb(st, Direction.DOWN);
+            SideKinds.Sides sides = SideKinds.classify(sides(st));
+            int top = rgb(st, Direction.UP), side = rgb(st, SIDES[sides.representative]), bottom = rgb(st, Direction.DOWN);
             if (top < 0 && side < 0 && bottom < 0) continue;
-            faces.put(Registries.BLOCK.getId(b).toString(), new int[]{top, side, bottom});
+            faces.put(Registries.BLOCK.getId(b).toString(), new int[]{top, side, bottom, sides.kind.ordinal()});
         }
         return BlockColorTable.of(faces).format();
+    }
+
+    /** The four sides in {@link SideKinds}' order. */
+    public static final Direction[] SIDES = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+
+    /** {@code st}'s four side faces, north, east, south, west. */
+    public static FaceFeatures[] sides(BlockState st) {
+        FaceFeatures[] f = new FaceFeatures[4];
+        for (int i = 0; i < 4; i++) f[i] = BlockFaceTable.face(st, SIDES[i]);
+        return f;
     }
 
     private static int rgb(BlockState st, Direction d) {

@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit;
 
+import dev.buildpali.core.logic.texture.SideKinds;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -9,6 +10,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -32,6 +34,19 @@ class BlockColorTableTest {
         assertEquals(-1, t.top("minecraft:dirt"));
         assertEquals("minecraft:grass_block 486E3E 7E6443 -\nminecraft:stone 7E7E7E 7E7E7E 7E7E7E\n", t.format());
         assertEquals(t.format(), BlockColorTable.parse(t.format()).format());
+    }
+
+    @Test
+    void keepsHowTheSidesRelate() {
+        BlockColorTable t = BlockColorTable.parse("minecraft:furnace 727272 6D6C6C 727272 F\nminecraft:stone 7E7E7E 7E7E7E 7E7E7E\n"
+            + "minecraft:odd 7E7E7E 7E7E7E 7E7E7E X\n");
+        assertEquals(2, t.size(), "an unknown kind letter skips the line");
+        assertEquals(SideKinds.Kind.FRONT, t.sideKind("minecraft:furnace"));
+        assertNull(t.sideKind("minecraft:stone"), "an old four-column line says nothing about its sides");
+        assertEquals("minecraft:furnace 727272 6D6C6C 727272 F\nminecraft:stone 7E7E7E 7E7E7E 7E7E7E\n", t.format());
+        Map<String, int[]> m = new HashMap<String, int[]>();
+        m.put("minecraft:x", new int[]{1, 2, 3, SideKinds.Kind.TURNED.ordinal()});
+        assertEquals("minecraft:x 000001 000002 000003 T\n", BlockColorTable.of(m).format());
     }
 
     @Test

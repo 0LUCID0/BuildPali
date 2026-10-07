@@ -178,7 +178,9 @@ public class GradientPanelView {
             out.add(gradientEndBlock);
             return out;
         }
-        for (net.minecraft.block.Block blk : GradientBuilder.buildGradient(a, b, gradientSteps, null).blocks) {
+        // up the y axis the gradient climbs a wall or a pillar, whose sides show; along x or z it lies on the floor
+        GradientBuilder.Surface surface = "y".equals(gradientAxis) ? GradientBuilder.Surface.WALL : GradientBuilder.Surface.FLOOR;
+        for (net.minecraft.block.Block blk : GradientBuilder.buildGradient(a, b, gradientSteps, null, surface).blocks) {
             out.add(Registries.BLOCK.getId(blk).toString());
         }
         return out;

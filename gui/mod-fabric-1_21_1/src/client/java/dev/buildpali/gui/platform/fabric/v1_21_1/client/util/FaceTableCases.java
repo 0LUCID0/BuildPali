@@ -4,6 +4,7 @@ import dev.buildpali.core.logic.edit.BlockColorTable;
 import dev.buildpali.core.logic.edit.Oklab;
 import dev.buildpali.core.logic.texture.FaceFeatures;
 import dev.buildpali.core.logic.texture.GradientLadder;
+import dev.buildpali.core.logic.texture.SideKinds;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.GradientBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorUpload;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockFaceTable;
@@ -73,6 +74,7 @@ final class FaceTableCases {
     }
 
     static void add(List<Case> CASES) {
+        addSideKinds(CASES);
         CASES.add(new Case("color.face_table", 254,
             () -> { },
             () -> {
@@ -169,6 +171,11 @@ final class FaceTableCases {
                 int differ = 0;
                 List<String> examples = new ArrayList<>();
                 for (String id : ids) {
+                    if (live.sideKind(id) != shipped.sideKind(id)) {
+                        differ++;
+                        if (examples.size() < 5) examples.add(id + " sides " + shipped.sideKind(id) + " -> " + live.sideKind(id));
+                        continue;
+                    }
                     for (int f = 0; f < 3; f++) {
                         if (live.face(id, f) != shipped.face(id, f)) {
                             differ++;
@@ -270,14 +277,19 @@ final class FaceTableCases {
                     {Blocks.STONE, Blocks.DEEPSLATE, 5, true},
                     {Blocks.SAND, Blocks.ORANGE_TERRACOTTA, 5, false},
                     {Blocks.DIRT, Blocks.MOSS_BLOCK, 4, false},
-                    {Blocks.YELLOW_CONCRETE, Blocks.BLUE_CONCRETE, 5, false}};
+                    {Blocks.YELLOW_CONCRETE, Blocks.BLUE_CONCRETE, 5, false},
+                    {Blocks.PUMPKIN, Blocks.BROWN_TERRACOTTA, 5, false, GradientBuilder.Surface.WALL},
+                    {Blocks.STONE, Blocks.POLISHED_BLACKSTONE, 6, true, GradientBuilder.Surface.WALL}};
                 for (Object[] p : pairs) {
                     Block a = (Block) p[0], b = (Block) p[1];
                     int rungs = (Integer) p[2];
                     long t0 = System.nanoTime();
-                    List<Block> ladder = GradientBuilder.buildGradient(a, b, rungs, null).blocks;
+                    GradientBuilder.Surface surface = p.length > 4 ? (GradientBuilder.Surface) p[4] : GradientBuilder.Surface.FLOOR;
+                    surfaceNow = surface;
+                    List<Block> ladder = GradientBuilder.buildGradient(a, b, rungs, null, surface).blocks;
                     long ms = (System.nanoTime() - t0) / 1_000_000;
-                    String name = Registries.BLOCK.getId(a).getPath() + ">" + Registries.BLOCK.getId(b).getPath();
+                    String name = Registries.BLOCK.getId(a).getPath() + ">" + Registries.BLOCK.getId(b).getPath()
+                        + (surface == GradientBuilder.Surface.WALL ? " (wall)" : "");
                     if (ladder.size() != rungs || ladder.get(0) != a || ladder.get(ladder.size() - 1) != b
                             || new java.util.HashSet<>(ladder).size() != ladder.size()) {
                         fails.add(name + " rungs " + ids(ladder));
@@ -289,6 +301,15 @@ final class FaceTableCases {
                             if (top(ladder.get(k)).l > top(ladder.get(k - 1)).l + 2) {
                                 fails.add(name + " lightness goes back at rung " + k + ": " + ids(ladder));
                                 break;
+                            }
+                        }
+                    }
+                    // a wall shows sides: no block with a front apart or mixed sides in it
+                    if (surface == GradientBuilder.Surface.WALL) {
+                        for (int k = 1; k < ladder.size() - 1; k++) {
+                            SideKinds.Kind kind = SideKinds.classify(sides(ladder.get(k).getDefaultState())).kind;
+                            if (kind == SideKinds.Kind.FRONT || kind == SideKinds.Kind.MIXED) {
+                                fails.add(name + " has " + Registries.BLOCK.getId(ladder.get(k)).getPath() + " (" + kind + ")");
                             }
                         }
                     }
@@ -318,8 +339,88 @@ final class FaceTableCases {
             }, 0));
     }
 
+    static final Direction[] SIDES = BlockColorUpload.SIDES;
+
+    static FaceFeatures[] sides(BlockState st) {
+        return BlockColorUpload.sides(st);
+    }
+
+    /**
+     * How the four sides of every opaque full cube relate (default state): the known ones checked, every kind
+     * counted and listed, and the pictures nearest the same/different line reported (to tune its value).
+     */
+    static void addSideKinds(List<Case> CASES) {
+        CASES.add(new Case("color.side_kinds", 254,
+            () -> { },
+            () -> { },
+            () -> {
+                java.util.Map<SideKinds.Kind, List<String>> byKind = new java.util.EnumMap<>(SideKinds.Kind.class);
+                for (SideKinds.Kind k : SideKinds.Kind.values()) byKind.put(k, new ArrayList<>());
+                List<double[]> near = new ArrayList<>();   // {distance, block index}
+                List<String> names = new ArrayList<>();
+                for (Block b : net.minecraft.registry.Registries.BLOCK) {
+                    BlockState st = b.getDefaultState();
+                    try {
+                        if (!st.isOpaqueFullCube(net.minecraft.world.EmptyBlockView.INSTANCE, BlockPos.ORIGIN)) continue;
+                    } catch (RuntimeException e) {
+                        continue;
+                    }
+                    FaceFeatures[] f = sides(st);
+                    if (f[0] == null) continue;
+                    String id = Registries.BLOCK.getId(b).getPath();
+                    SideKinds.Sides s = SideKinds.classify(f);
+                    byKind.get(s.kind).add(id + (s.kind == SideKinds.Kind.FRONT ? "@" + SIDES[s.front].asString() : ""));
+                    names.add(id);
+                    for (int i = 0; i < 4; i++) {
+                        for (int j = i + 1; j < 4; j++) {
+                            if (f[i] == null || f[j] == null) continue;
+                            double d = SideKinds.bestDistance(f[i], f[j]);
+                            if (d > 1e-3) near.add(new double[]{d, names.size() - 1});
+                        }
+                    }
+                }
+                near.sort((x, y) -> Double.compare(x[0], y[0]));
+                StringBuilder lowest = new StringBuilder();
+                for (int i = 0; i < Math.min(12, near.size()); i++) {
+                    lowest.append(String.format(Locale.ROOT, "%s %.2f, ", names.get((int) near.get(i)[1]), near.get(i)[0]));
+                }
+
+                List<String> fails = new ArrayList<>();
+                Object[][] known = {
+                    {Blocks.STONE, SideKinds.Kind.SAME}, {Blocks.BOOKSHELF, SideKinds.Kind.SAME}, {Blocks.OAK_LOG, SideKinds.Kind.SAME},
+                    {Blocks.WHITE_GLAZED_TERRACOTTA, SideKinds.Kind.TURNED}, {Blocks.FURNACE, SideKinds.Kind.FRONT},
+                    {Blocks.CARVED_PUMPKIN, SideKinds.Kind.FRONT}, {Blocks.DISPENSER, SideKinds.Kind.FRONT},
+                    {Blocks.CRAFTING_TABLE, SideKinds.Kind.MIXED}, {Blocks.OBSERVER, SideKinds.Kind.MIXED}};
+                for (Object[] k : known) {
+                    SideKinds.Sides s = SideKinds.classify(sides(((Block) k[0]).getDefaultState()));
+                    if (s.kind != k[1]) fails.add(Registries.BLOCK.getId((Block) k[0]).getPath() + " is " + s.kind + ", not " + k[1]);
+                }
+                SideKinds.Sides furnace = SideKinds.classify(sides(Blocks.FURNACE.getDefaultState()));
+                if (furnace.front != 0) fails.add("furnace front at side " + furnace.front + ", not north (its default facing)");
+                // the colour table's side stands for the four: a jack o'lantern's is its pumpkin side, not its lit face
+                BlockColorTable live = BlockColorTable.parse(BlockColorUpload.tableText());
+                int lantern = live.face("minecraft:jack_o_lantern", BlockColorTable.SIDE), pumpkin = live.face("minecraft:pumpkin", BlockColorTable.SIDE);
+                if (lantern != pumpkin || live.sideKind("minecraft:jack_o_lantern") != SideKinds.Kind.FRONT) {
+                    fails.add("jack o'lantern side " + Integer.toHexString(lantern) + " (" + live.sideKind("minecraft:jack_o_lantern")
+                        + "), pumpkin side " + Integer.toHexString(pumpkin));
+                }
+
+                StringBuilder info = new StringBuilder();
+                for (var e : byKind.entrySet()) {
+                    info.append(" | ").append(e.getKey()).append(' ').append(e.getValue().size());
+                    if (e.getKey() != SideKinds.Kind.SAME) info.append(' ').append(e.getValue());
+                }
+                info.append(" | nearest different sides: ").append(lowest);
+                return (fails.isEmpty() ? "PASS known blocks sorted right" : "FAIL " + String.join("; ", fails)) + info;
+            }, 0));
+    }
+
+    /** The surface the ladder being checked lies on. */
+    private static GradientBuilder.Surface surfaceNow = GradientBuilder.Surface.FLOOR;
+
+    /** The face the ladder sees: the top on a floor, the side standing for the four on a wall. */
     private static FaceFeatures top(Block b) {
-        return BlockFaceTable.face(b.getDefaultState(), Direction.UP);
+        return GradientBuilder.face(b, surfaceNow);
     }
 
     private static double chroma(Block b) {
@@ -343,13 +444,32 @@ final class FaceTableCases {
         return false;
     }
 
-    /** The control: colours interpolated in Oklab between the ends, each rung the nearest building block by colour. */
+    /**
+     * The control: colours interpolated in Oklab between the ends, each rung the nearest building block by colour
+     * (on a wall, among the blocks a wall ladder may use).
+     */
     private static List<Block> colourLadder(Block a, Block b, int rungs) {
         List<Block> out = new ArrayList<>();
         out.add(a);
         int ca = top(a).rgb, cb = top(b).rgb;
         for (int k = 1; k < rungs - 1; k++) {
-            Block n = BlockTextureColors.nearest(Oklab.mix(ca, cb, k / (double) (rungs - 1)), x -> x != a && x != b && !out.contains(x));
+            double[] want = Oklab.fromRgb(Oklab.mix(ca, cb, k / (double) (rungs - 1)));
+            Block n = null;
+            double best = Double.MAX_VALUE;
+            for (Block x : BlockTextureColors.buildingBlocks()) {
+                if (x == a || x == b || out.contains(x)) continue;
+                if (surfaceNow == GradientBuilder.Surface.WALL) {
+                    SideKinds.Kind kind = SideKinds.classify(sides(x.getDefaultState())).kind;
+                    if (kind == SideKinds.Kind.FRONT || kind == SideKinds.Kind.MIXED) continue;
+                }
+                FaceFeatures f = top(x);
+                if (f == null || f.rgb < 0) continue;
+                double d = Oklab.pickDistanceSq(want, Oklab.fromRgb(f.rgb));
+                if (d < best) {
+                    best = d;
+                    n = x;
+                }
+            }
             if (n != null) out.add(n);
         }
         out.add(b);

@@ -4,6 +4,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.ColorFilterSyst
 import dev.buildpali.core.logic.edit.Oklab;
 import dev.buildpali.core.logic.texture.FaceFeatures;
 import dev.buildpali.core.logic.texture.GradientLadder;
+import dev.buildpali.core.logic.texture.SideKinds;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorUpload;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockFaceTable;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors;
 import net.minecraft.block.Block;
@@ -38,18 +40,30 @@ public class GradientBuilder {
         }
     }
 
+    /** 그라데이션이 놓일 면: 바닥이면 윗면이, 벽·기둥이면 옆면이 보입니다. */
+    public enum Surface { FLOOR, WALL }
+
+    /** 바닥용 그라데이션 ({@link #buildGradient(Block, Block, int, ColorFilterSystem.MaterialType, Surface)}). */
+    public static GradientResult buildGradient(Block startBlock, Block endBlock, int steps,
+                                                ColorFilterSystem.MaterialType filterMaterial) {
+        return buildGradient(startBlock, endBlock, steps, filterMaterial, Surface.FLOOR);
+    }
+
     /**
      * 두 블록 사이의 그라데이션 생성. 건축 블록 가운데서 단계마다 가장 작은 차이로 이어지는 사다리를 고릅니다
-     * ({@link GradientLadder}): 색뿐 아니라 거칠기와 맞닿는 가장자리가 얼마나 드러나는지도 봅니다(윗면 기준).
+     * ({@link GradientLadder}): 색뿐 아니라 거칠기와 맞닿는 가장자리가 얼마나 드러나는지도 봅니다.
+     * 바닥은 윗면으로, 벽은 네 옆면을 대표하는 면으로 잽니다({@link SideKinds}). 벽에는 앞면이 따로 있는 블록(화로,
+     * 조각된 호박)과 옆면이 제각각인 블록(제작대, 피스톤)을 넣지 않습니다. 시작·끝 블록은 그대로 씁니다.
      *
      * @param startBlock 시작 블록
      * @param endBlock 끝 블록
      * @param steps 단계 수 (중간 블록 개수 + 2)
      * @param filterMaterial 재질 필터 (null이면 모든 재질 허용)
+     * @param surface 바닥/벽
      * @return 그라데이션 블록 리스트. weights 는 사다리를 따라 누적한 비용의 비율(0.0 ~ 1.0)
      */
     public static GradientResult buildGradient(Block startBlock, Block endBlock, int steps,
-                                                ColorFilterSystem.MaterialType filterMaterial) {
+                                                ColorFilterSystem.MaterialType filterMaterial, Surface surface) {
         if (startBlock == null || endBlock == null) {
             return new GradientResult(Collections.emptyList(), Collections.emptyList());
         }
@@ -63,10 +77,14 @@ public class GradientBuilder {
         for (Block b : BlockTextureColors.buildingBlocks()) {
             if (b == startBlock || b == endBlock) continue;
             if (filterMaterial != null && ColorFilterSystem.getBlockColor(b).material != filterMaterial) continue;
+            if (surface == Surface.WALL) {
+                SideKinds.Kind kind = SideKinds.classify(BlockColorUpload.sides(b.getDefaultState())).kind;
+                if (kind == SideKinds.Kind.FRONT || kind == SideKinds.Kind.MIXED) continue;
+            }
             blocks.add(b);
         }
         List<FaceFeatures> faces = new ArrayList<>(blocks.size());
-        for (Block b : blocks) faces.add(BlockFaceTable.face(b.getDefaultState(), Direction.UP));
+        for (Block b : blocks) faces.add(face(b, surface));
         if (startBlock == endBlock || faces.get(0) == null || faces.get(1) == null) {
             return new GradientResult(List.of(startBlock, endBlock), List.of(0.0, 1.0));
         }
@@ -83,6 +101,13 @@ public class GradientBuilder {
             weights.add(total > 0 ? run / total : (double) k / Math.max(1, ladder.rungs.length - 1));
         }
         return new GradientResult(gradientBlocks, weights);
+    }
+
+    /** 그 면에서 보이는 블록의 얼굴: 바닥이면 윗면, 벽이면 네 옆면을 대표하는 면. */
+    public static FaceFeatures face(Block b, Surface surface) {
+        if (surface != Surface.WALL) return BlockFaceTable.face(b.getDefaultState(), Direction.UP);
+        FaceFeatures[] sides = BlockColorUpload.sides(b.getDefaultState());
+        return sides[SideKinds.classify(sides).representative];
     }
 
     /**
