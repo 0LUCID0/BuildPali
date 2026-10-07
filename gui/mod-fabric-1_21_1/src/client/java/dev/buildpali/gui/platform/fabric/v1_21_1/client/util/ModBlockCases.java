@@ -1,0 +1,392 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
+
+import dev.buildpali.core.logic.edit.BlockColorTable;
+import dev.buildpali.core.logic.edit.BlockColors;
+import dev.buildpali.core.logic.texture.FaceFeatures;
+import dev.buildpali.core.logic.texture.TextureSimilarity;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.GradientBuilder;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.SimilarBlocks;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorUpload;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockFaceTable;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView;
+import net.minecraft.block.Block;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Direction;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+import java.util.TreeMap;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessWorld.*;
+
+/**
+ * Block picking with another mod's building blocks loaded (run with a block mod in the run folder's mods, e.g. Chipped;
+ * without one the case says so and passes nothing). Many mods name a variant after its base block
+ * ({@code chipped:red_concrete_tiles}, {@code mosaic_black_concrete}), which gives answers to check against:
+ * <ul>
+ *   <li>a variant's measured colour is near its base block's — against a control pairing each variant with a random
+ *       other base, which must be much further;</li>
+ *   <li>the server has this player's table with the mod's blocks, the same colours the client measured;</li>
+ *   <li>told red concrete becomes blue concrete, the palette replace turns {@code chipped:red_concrete_tiles} into
+ *       {@code chipped:blue_concrete_tiles} by name, and gives no name picks when the anchor changes family;</li>
+ *   <li>times: the face table, the upload's longest tick, #color's pick, a ladder, similar blocks, a suggestion row.</li>
+ * </ul>
+ */
+final class ModBlockCases {
+
+    private ModBlockCases() {}
+
+    private static int sentBefore;
+    /** The longest a tick may spend on the upload's measuring. */
+    static final double MAX_TICK_MS = 50;
+
+    static void add(List<Case> CASES) {
+        CASES.add(new Case("mods.many_blocks", 254,
+            () -> { },
+            () -> {
+                BlockFaceTable.clear();
+                sentBefore = BlockColorUpload.sentCount();
+                BlockColorUpload.resetLongestTick();
+                BlockColorUpload.resend();
+            },
+            () -> { },
+            () -> BlockColorUpload.sentCount() > sentBefore,
+            ModBlockCases::verify, 0));
+        CASES.add(new Case("pack.installed", 254,
+            () -> { },
+            () -> {
+                BlockFaceTable.clear();
+                sentBefore = BlockColorUpload.sentCount();
+                BlockColorUpload.resetLongestTick();
+                BlockColorUpload.resend();
+            },
+            () -> { },
+            () -> BlockColorUpload.sentCount() > sentBefore,
+            ModBlockCases::verifyPack, 0));
+    }
+
+    /**
+     * The resource packs the run has on (put in the run folder's options; e.g. a 32px pack that keeps vanilla's look):
+     * the pack is really read (stone's sprite at its size), the faces follow it — near the default colours, block by
+     * block, against a control pairing each block with a random other — the server has the same table, and the table's
+     * time and the upload's longest tick.
+     */
+    private static String verifyPack() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        String me = mc.player.getUuidAsString();
+        double longestTick = BlockColorUpload.longestTickMs();
+        List<String> fails = new ArrayList<>();
+        StringBuilder out = new StringBuilder();
+        List<String> packs = new ArrayList<>();
+        for (var p : mc.getResourcePackManager().getEnabledProfiles()) if (p.getId().startsWith("file/")) packs.add(p.getId());
+        var quads = mc.getBlockRenderManager().getModel(net.minecraft.block.Blocks.STONE.getDefaultState())
+            .getQuads(net.minecraft.block.Blocks.STONE.getDefaultState(), Direction.UP, net.minecraft.util.math.random.Random.create(42L));
+        int px = quads.isEmpty() ? -1 : quads.get(0).getSprite().getContents().getWidth();
+        out.append("packs ").append(packs).append(", stone sprite ").append(px).append("px");
+        if (packs.isEmpty()) return "SOFT no resource pack is on (turn one on in the run folder's options to check) | " + out;
+        if (px <= 16) fails.add("stone still 16px: the pack isn't read");
+        long t0 = System.nanoTime();
+        String text = BlockColorUpload.tableText();
+        long tableMs = (System.nanoTime() - t0) / 1_000_000;
+        BlockColorTable here = BlockColorTable.parse(text), base = BlockColorTable.vanilla(), mine = BlockColorTable.forPlayer(me);
+        List<String> ids = new ArrayList<>();
+        for (String id : base.ids()) if (here.top(id) >= 0 && base.top(id) >= 0) ids.add(id);
+        List<Double> matched = new ArrayList<>(), control = new ArrayList<>(), contrastChange = new ArrayList<>();
+        List<String> far = new ArrayList<>();
+        Random rnd = new Random(5);
+        int differ = 0, changed = 0;
+        for (String id : ids) {
+            double d = dist(here.top(id), base.top(id));
+            matched.add(d);
+            if (d > 1) changed++;
+            String other = ids.get(rnd.nextInt(ids.size()));
+            if (!other.equals(id)) control.add(dist(here.top(id), base.top(other)));
+            if (d > 15 && far.size() < 8) far.add(id.replace("minecraft:", "") + String.format(Locale.ROOT, " %.0f", d));
+            double c1 = here.contrast(id), c0 = base.contrast(id);
+            if (c1 >= 0 && c0 >= 0) contrastChange.add(c1 - c0);
+            if (mine.top(id) != here.top(id)) differ++;
+        }
+        Collections.sort(matched);
+        Collections.sort(control);
+        Collections.sort(contrastChange);
+        out.append(String.format(Locale.ROOT, " | table %d ms; %d vanilla blocks: %d changed colour, against the default median %.1f, %.0f%% within 10;"
+                + " control (random other) median %.1f; far %s | contrast change median %+.1f (%+.1f..%+.1f) | server table differing %d | upload's longest tick %.1f ms",
+            tableMs, ids.size(), changed, median(matched), share(matched, 10) * 100, median(control), far,
+            median(contrastChange), contrastChange.isEmpty() ? 0 : contrastChange.get(0),
+            contrastChange.isEmpty() ? 0 : contrastChange.get(contrastChange.size() - 1), differ, longestTick));
+        if (changed < ids.size() / 4) fails.add("the colours barely changed: the faces may not follow the pack");
+        if (!(median(control) >= 2 * median(matched))) fails.add("colours don't stay near their blocks' defaults");
+        if (differ > 0) fails.add("server table differs from the client's");
+        if (longestTick > MAX_TICK_MS) fails.add(String.format(Locale.ROOT, "upload held a tick %.1f ms", longestTick));
+        return (fails.isEmpty() ? "PASS " : "FAIL " + fails + " | ") + out;
+    }
+
+    private static double dist(int x, int y) {
+        double[] a = dev.buildpali.core.logic.edit.Oklab.fromRgb(x), b = dev.buildpali.core.logic.edit.Oklab.fromRgb(y);
+        double dl = a[0] - b[0], da = a[1] - b[1], db = a[2] - b[2];
+        return Math.sqrt(dl * dl + da * da + db * db);
+    }
+
+    private static String verify() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        String me = mc.player.getUuidAsString();
+        double longestTick = BlockColorUpload.longestTickMs();
+        List<String> fails = new ArrayList<>();
+        StringBuilder out = new StringBuilder();
+
+        // inventory
+        Map<String, int[]> perNs = new TreeMap<>();
+        for (Block b : Registries.BLOCK) perNs.computeIfAbsent(Registries.BLOCK.getId(b).getNamespace(), k -> new int[2])[0]++;
+        List<Block> building = BlockTextureColors.buildingBlocks();
+        for (Block b : building) perNs.computeIfAbsent(Registries.BLOCK.getId(b).getNamespace(), k -> new int[2])[1]++;
+        String mod = null;
+        int modBuilding = 0;
+        for (var e : perNs.entrySet()) {
+            if (e.getKey().equals("minecraft")) continue;
+            if (e.getValue()[1] > modBuilding) {
+                modBuilding = e.getValue()[1];
+                mod = e.getKey();
+            }
+        }
+        out.append("blocks (all/building):");
+        for (var e : perNs.entrySet()) if (e.getValue()[1] > 0) out.append(' ').append(e.getKey()).append(' ').append(e.getValue()[0]).append('/').append(e.getValue()[1]);
+        if (mod == null || modBuilding < 50) return "SOFT no block mod with building blocks is loaded (put one in the run folder's mods to check) | " + out;
+
+        // face table over every building block, from empty
+        BlockFaceTable.clear();
+        long t0 = System.nanoTime();
+        int unmeasured = 0;
+        List<String> unmeasuredIds = new ArrayList<>();
+        for (Block b : building) {
+            FaceFeatures up = null;
+            for (Direction d : Direction.values()) {
+                FaceFeatures f = BlockFaceTable.face(b.getDefaultState(), d);
+                if (d == Direction.UP) up = f;
+            }
+            if (up == null && Registries.BLOCK.getId(b).getNamespace().equals(mod)) {
+                unmeasured++;
+                if (unmeasuredIds.size() < 5) unmeasuredIds.add(Registries.BLOCK.getId(b).getPath());
+            }
+        }
+        long facesMs = (System.nanoTime() - t0) / 1_000_000;
+        out.append(String.format(Locale.ROOT, " | faces: %d blocks x6 in %d ms; %s tops unmeasured %d%s", building.size(), facesMs, mod,
+            unmeasured, unmeasuredIds));
+        if (unmeasured > modBuilding / 20) fails.add("over 5% of " + mod + "'s tops unmeasured");
+        out.append(String.format(Locale.ROOT, " | upload's longest tick %.1f ms", longestTick));
+        if (longestTick > MAX_TICK_MS) fails.add(String.format(Locale.ROOT, "upload held a tick %.1f ms", longestTick));
+
+        // a variant's colour against its base's, and against a random other base (control)
+        Map<String, Block> vanillaByPath = new HashMap<>();
+        for (Block b : building) {
+            Identifier id = Registries.BLOCK.getId(b);
+            if (id.getNamespace().equals("minecraft")) vanillaByPath.put(id.getPath(), b);
+        }
+        List<Block> bases = new ArrayList<>(vanillaByPath.values());
+        List<Double> matched = new ArrayList<>(), control = new ArrayList<>();
+        List<String> worst = new ArrayList<>();
+        Random rnd = new Random(7);
+        for (Block b : building) {
+            Identifier id = Registries.BLOCK.getId(b);
+            if (!id.getNamespace().equals(mod)) continue;
+            Block base = baseOf(id.getPath(), vanillaByPath);
+            if (base == null) continue;
+            FaceFeatures fv = top(b), fb = top(base);
+            if (fv == null || fb == null) continue;
+            double d = lab(fv, fb);
+            matched.add(d);
+            Block other = bases.get(rnd.nextInt(bases.size()));
+            FaceFeatures fo = other == base ? null : top(other);
+            if (fo != null) control.add(lab(fv, fo));
+            if (d > 25 && worst.size() < 6) worst.add(id.getPath() + " vs " + Registries.BLOCK.getId(base).getPath() + String.format(Locale.ROOT, " %.0f", d));
+        }
+        Collections.sort(matched);
+        Collections.sort(control);
+        double medM = median(matched), medC = median(control);
+        double within15 = share(matched, 15);
+        out.append(String.format(Locale.ROOT, " | colour vs base (%d variants named after a vanilla block): median %.1f, %.0f%% within 15;"
+            + " control (random base) median %.1f; far ones %s", matched.size(), medM, within15 * 100, medC, worst));
+        if (matched.size() < 50) fails.add("too few variants named after a vanilla block: " + matched.size());
+        else if (!(medM <= 10 && within15 >= 0.8 && medC >= 2 * medM)) fails.add("variants' colours don't follow their bases");
+
+        // the server has this player's table, with the mod's blocks, the colours measured here
+        BlockColorTable mine = BlockColorTable.forPlayer(me);
+        BlockColorTable here = BlockColorTable.parse(BlockColorUpload.tableText());
+        int modInTable = 0, differ = 0;
+        for (String id : here.ids()) {
+            if (!id.startsWith(mod + ":")) continue;
+            modInTable++;
+            if (mine.top(id) != here.top(id)) differ++;
+        }
+        out.append(String.format(Locale.ROOT, " | server table %d rows (client %d), %s %d, differing %d", mine.size(), here.size(), mod, modInTable, differ));
+        if (mine.size() != here.size() || differ > 0 || modInTable == 0) fails.add("server table doesn't match the client's");
+
+        // #color on the server: 16 dye colours, the pick's time, and no device
+        String[] colours = FaceTableCases.COLOURS;
+        int modPicks = 0, devices = 0;
+        long tc = System.nanoTime();
+        StringBuilder picks = new StringBuilder();
+        for (String c : colours) {
+            int rgb = BlockColorTable.vanilla().top("minecraft:" + c + "_concrete");
+            String pick = onServer(sv -> BlockColors.nearestFlat(rgb, me), null);
+            if (pick == null) { fails.add("#color picked nothing for " + c); continue; }
+            if (pick.startsWith(mod + ":")) modPicks++;
+            Block pb = Registries.BLOCK.get(Identifier.of(pick));
+            if (CandidateFilter.isFunctional(pb)) devices++;
+            if (picks.length() < 400) picks.append(' ').append(c).append("->").append(pick.replace("minecraft:", ""));
+        }
+        double colourMs = (System.nanoTime() - tc) / 1e6 / colours.length;
+        out.append(String.format(Locale.ROOT, " | #color: %.1f ms a pick over %d blocks, %d of 16 from %s, devices %d:%s",
+            colourMs, building.size(), modPicks, mod, devices, picks));
+        if (devices > 0) fails.add("#color picked a device");
+
+        // palette replace by name across namespaces: red concrete > blue concrete carries to mod:red_concrete_tiles
+        Map<String, List<Block>> pools = new HashMap<>();
+        int tries = 0, right = 0, byName = 0;
+        List<String> missed = new ArrayList<>();
+        long ts = System.nanoTime();
+        int rows = 0;
+        for (String x : colours) {
+            for (String y : colours) {
+                if (x.equals(y)) continue;
+                for (String form : new String[]{"%s_concrete_tiles", "%s_concrete_bricks", "%s_terracotta_bricks", "%s_wool_tiles"}) {
+                    Block src = block(mod + ":" + String.format(Locale.ROOT, form, x));
+                    Block want = block(mod + ":" + String.format(Locale.ROOT, form, y));
+                    if (src == null || want == null) continue;
+                    tries++;
+                    rows++;
+                    var s = PaletteReplaceView.suggestFor(src, block("minecraft:" + x + "_concrete"), block("minecraft:" + y + "_concrete"), pools);
+                    if (s != null && s.byName()) byName++;
+                    if (s != null && s.block() == want) right++;
+                    else if (missed.size() < 4) missed.add(String.format(Locale.ROOT, form, x) + ">" + (s == null ? "none" : Registries.BLOCK.getId(s.block()).getPath()));
+                }
+            }
+        }
+        double rowMs = rows == 0 ? 0 : (System.nanoTime() - ts) / 1e6 / rows;
+        int controlByName = 0, controlTries = 0;
+        for (String x : colours) {
+            Block src = block(mod + ":" + x + "_concrete_tiles");
+            if (src == null) continue;
+            controlTries++;
+            var s = PaletteReplaceView.suggestFor(src, block("minecraft:red_concrete"), block("minecraft:oak_planks"), pools);
+            if (s != null && s.byName()) controlByName++;
+        }
+        // a row with no name to go by: the colour search over every cube
+        long tn = System.nanoTime();
+        Block anyMod = null;
+        for (Block b : building) if (Registries.BLOCK.getId(b).getNamespace().equals(mod) && top(b) != null) { anyMod = b; break; }
+        var free = anyMod == null ? null : PaletteReplaceView.suggestFor(anyMod, block("minecraft:stone"), block("minecraft:deepslate"), new HashMap<>());
+        double freeMs = (System.nanoTime() - tn) / 1e6;
+        // the next row of the same shape: the family's candidates are kept
+        long tn2 = System.nanoTime();
+        if (anyMod != null) PaletteReplaceView.suggestFor(anyMod, block("minecraft:stone"), block("minecraft:deepslate"), pools);
+        if (anyMod != null) PaletteReplaceView.suggestFor(anyMod, block("minecraft:stone"), block("minecraft:deepslate"), pools);
+        double nextMs = (System.nanoTime() - tn2) / 1e6 / 2;
+        out.append(String.format(Locale.ROOT, " | palette by name: %d/%d right (%d by name, %.2f ms a row) missed %s; control red concrete>oak planks"
+            + " %d/%d by name; a row by colour over every cube %.0f ms the first (%s>%s), %.1f ms the next", right, tries, byName, rowMs, missed, controlByName, controlTries,
+            freeMs, anyMod == null ? "-" : Registries.BLOCK.getId(anyMod).getPath(), free == null ? "-" : Registries.BLOCK.getId(free.block()).getPath(), nextMs));
+        if (tries == 0) fails.add("no " + mod + " colour-named variants to try the name analogy on");
+        else if (right < tries * 0.9) fails.add("name analogy across namespaces under 90%");
+        if (controlByName > 0) fails.add("name picks on a family change");
+
+        // a ladder and similar blocks over the bigger pool
+        long tg = System.nanoTime();
+        var ladder = GradientBuilder.buildGradient(block("minecraft:white_concrete"), block("minecraft:black_concrete"), 9, null);
+        double ladderMs = (System.nanoTime() - tg) / 1e6;
+        int ladderMod = 0;
+        StringBuilder rungs = new StringBuilder();
+        for (Block b : ladder.blocks) {
+            Identifier id = Registries.BLOCK.getId(b);
+            if (id.getNamespace().equals(mod)) ladderMod++;
+            rungs.append(' ').append(id.getNamespace().equals("minecraft") ? id.getPath() : id.toString());
+        }
+        double maxJump = 0;
+        for (int i = 1; i < ladder.blocks.size(); i++) {
+            FaceFeatures a = top(ladder.blocks.get(i - 1)), b = top(ladder.blocks.get(i));
+            if (a != null && b != null) maxJump = Math.max(maxJump, Math.abs(a.l - b.l));
+        }
+        out.append(String.format(Locale.ROOT, " | ladder white>black 9 in %.0f ms, %d from %s, largest lightness step %.1f:%s", ladderMs, ladderMod, mod, maxJump, rungs));
+        if (ladder.blocks.size() != 9) fails.add("ladder has " + ladder.blocks.size() + " rungs");
+        // yellow to blue: the straight line runs through grey; with thousands of blocks the cut must keep the colourful ones
+        long ty = System.nanoTime();
+        var yb = GradientBuilder.buildGradient(block("minecraft:yellow_concrete"), block("minecraft:blue_concrete"), 5, null);
+        double ybMs = (System.nanoTime() - ty) / 1e6;
+        StringBuilder ybRungs = new StringBuilder();
+        double ybMinChroma = Double.MAX_VALUE, ybMaxStep = 0;
+        for (int i = 0; i < yb.blocks.size(); i++) {
+            FaceFeatures f = top(yb.blocks.get(i));
+            ybRungs.append(' ').append(Registries.BLOCK.getId(yb.blocks.get(i)).getPath());
+            if (f == null) continue;
+            if (i > 0 && i < yb.blocks.size() - 1) ybMinChroma = Math.min(ybMinChroma, dev.buildpali.core.logic.texture.GradientLadder.chroma(f));
+            if (i > 0 && top(yb.blocks.get(i - 1)) != null)
+                ybMaxStep = Math.max(ybMaxStep, dev.buildpali.core.logic.texture.GradientLadder.colourStep(top(yb.blocks.get(i - 1)), f));
+        }
+        double ends = Math.min(dev.buildpali.core.logic.texture.GradientLadder.chroma(top(block("minecraft:yellow_concrete"))),
+            dev.buildpali.core.logic.texture.GradientLadder.chroma(top(block("minecraft:blue_concrete"))));
+        out.append(String.format(Locale.ROOT, " | ladder yellow>blue 5 in %.0f ms, least middle chroma %.1f (ends at least %.1f), largest colour step %.1f:%s",
+            ybMs, ybMinChroma, ends, ybMaxStep, ybRungs));
+        if (ybMinChroma < 0.5 * ends * 0.5) fails.add("yellow>blue ladder dips through grey");
+        long tsim = System.nanoTime();
+        var sim = SimilarBlocks.of(block("minecraft:stone_bricks"), TextureSimilarity.Mode.TEXTURE, 6);
+        double simMs = (System.nanoTime() - tsim) / 1e6;
+        out.append(String.format(Locale.ROOT, " | similar to stone bricks (%.0f ms):", simMs));
+        for (Block b : sim) out.append(' ').append(Registries.BLOCK.getId(b));
+
+        boolean ok = fails.isEmpty();
+        return (ok ? "PASS " : "FAIL " + fails + " | ") + out;
+    }
+
+    /** The vanilla building block a variant is named after: the longest run of its words that is one. */
+    static Block baseOf(String path, Map<String, Block> vanilla) {
+        String[] w = path.split("_");
+        Block best = null;
+        int bestLen = 0;
+        for (int i = 0; i < w.length; i++) {
+            StringBuilder s = new StringBuilder();
+            for (int j = i; j < w.length; j++) {
+                if (j > i) s.append('_');
+                s.append(w[j]);
+                Block b = vanilla.get(s.toString());
+                if (b != null && j - i + 1 > bestLen) {
+                    best = b;
+                    bestLen = j - i + 1;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static double lab(FaceFeatures a, FaceFeatures b) {
+        double dl = a.l - b.l, da = a.a - b.a, db = a.b - b.b;
+        return Math.sqrt(dl * dl + da * da + db * db);
+    }
+
+    private static double median(List<Double> sorted) {
+        return sorted.isEmpty() ? 0 : sorted.get(sorted.size() / 2);
+    }
+
+    private static double share(List<Double> v, double limit) {
+        if (v.isEmpty()) return 0;
+        int n = 0;
+        for (double d : v) if (d <= limit) n++;
+        return n / (double) v.size();
+    }
+
+    private static FaceFeatures top(Block b) {
+        return BlockFaceTable.face(b.getDefaultState(), Direction.UP);
+    }
+
+    private static Block block(String id) {
+        Identifier key = Identifier.tryParse(id);
+        return key != null && Registries.BLOCK.containsId(key) ? Registries.BLOCK.get(key) : null;
+    }
+}

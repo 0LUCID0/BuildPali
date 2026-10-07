@@ -210,8 +210,8 @@ public final class PaletteReplaceView {
     /**
      * What {@code src} becomes when {@code from} becomes {@code to}, or null. First by name ({@link NameAnalogy}): the
      * anchor's changed words swapped in src's name, taken when that block exists, is of src's shape family, isn't left
-     * out by the candidate flags and keeps src's surface as well as the anchor's change kept its own
-     * ({@link NameAnalogy#trusted}; a face too open to judge, a fence post's top, leaves it to the name); otherwise by colour and surface ({@link PaletteShift}) among src's shape family.
+     * out by the candidate flags and src's name family keeps one design ({@link NameAnalogy#trusted}: each glazed
+     * terracotta has its own; a face too open to judge, a fence post's top, leaves it to the name); otherwise by colour and surface ({@link PaletteShift}) among src's shape family.
      * {@code pools} caches the families' candidates between calls.
      */
     public static Suggestion suggestFor(Block src, Block from, Block to, Map<String, List<Block>> pools) {
@@ -223,9 +223,7 @@ public final class PaletteReplaceView {
         if (analog != null && family.equals(family(analog))
             && !dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.excluded(analog,
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.EXCLUDED)) {
-            FaceFeatures fn = top(analog);
-            if (fn != null && NameAnalogy.trusted(TextureSimilarity.distance(fs, fn, TextureSimilarity.Mode.TEXTURE),
-                TextureSimilarity.distance(fa, ft, TextureSimilarity.Mode.TEXTURE), fs.aOpen)) return new Suggestion(analog, true);
+            if (top(analog) != null && NameAnalogy.trusted(familyDesign(src, from, to, fs), fs.aOpen)) return new Suggestion(analog, true);
         }
         List<Block> pool = pools.computeIfAbsent(family, PaletteReplaceView::pool);
         List<FaceFeatures> faces = new ArrayList<>(pool.size());
@@ -234,10 +232,31 @@ public final class PaletteReplaceView {
         return i < 0 ? null : new Suggestion(pool.get(i), false);
     }
 
-    /** The block named as src with the anchor's changed words swapped (same namespace throughout), or null. */
+    /**
+     * How alike src's name family's designs are ({@link NameAnalogy#familyDesign}): src's name with the anchor's changed
+     * words put as each word that fits the anchor's slot (the 16 colours for red to blue concrete), in src's namespace.
+     */
+    static double familyDesign(Block src, Block from, Block to, FaceFeatures fs) {
+        Identifier a = Registries.BLOCK.getId(from), t = Registries.BLOCK.getId(to), s = Registries.BLOCK.getId(src);
+        String[] change = NameAnalogy.change(a.getPath(), t.getPath());
+        List<String> anchorNames = new ArrayList<>();
+        for (Identifier id : Registries.BLOCK.getIds()) if (id.getNamespace().equals(a.getNamespace())) anchorNames.add(id.getPath());
+        List<FaceFeatures> members = new ArrayList<>();
+        for (String w : NameAnalogy.alternatives(a.getPath(), change, anchorNames)) {
+            String name = NameAnalogy.apply(s.getPath(), new String[]{change[0], w});
+            Block m = name == null ? null : block(s.getNamespace() + ":" + name);
+            if (m != null && m != src) members.add(top(m));
+        }
+        return NameAnalogy.familyDesign(fs, members);
+    }
+
+    /**
+     * The block named as src with the anchor's changed words swapped, in src's namespace (red to blue concrete carries to
+     * another mod's red_concrete_tiles), or null; the anchor and its target share a namespace.
+     */
     static Block analog(Block src, Block from, Block to) {
         Identifier a = Registries.BLOCK.getId(from), t = Registries.BLOCK.getId(to), s = Registries.BLOCK.getId(src);
-        if (!a.getNamespace().equals(t.getNamespace()) || !a.getNamespace().equals(s.getNamespace())) return null;
+        if (!a.getNamespace().equals(t.getNamespace())) return null;
         String name = NameAnalogy.apply(s.getPath(), NameAnalogy.change(a.getPath(), t.getPath()));
         Block b = name == null ? null : block(s.getNamespace() + ":" + name);
         return b == src ? null : b;

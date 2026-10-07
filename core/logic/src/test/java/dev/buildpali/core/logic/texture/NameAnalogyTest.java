@@ -48,15 +48,58 @@ class NameAnalogyTest {
         assertNull(NameAnalogy.apply("white_wool", c));
     }
 
+    /** A face from a lightness pattern {@code l(x, y)} in colour (a, b). */
+    private static FaceFeatures face(double a, double b, java.util.function.IntBinaryOperator l) {
+        int[] px = new int[256];
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++)
+            px[y * 16 + x] = 0xFF000000 | dev.buildpali.core.logic.edit.Oklab.toRgb(l.applyAsInt(x, y), a, b);
+        return TextureFeatures.compute(new int[][]{px}, 16);
+    }
+
     @Test
-    void theAnalogMustKeepTheSurfaceAsTheAnchorDid() {
-        // the anchor's change moved the surface 3.9; an analog 1.0 away is trusted, one 11.4 away (another design) is not
-        assertTrue(NameAnalogy.trusted(1.0, 3.9));
-        assertTrue(NameAnalogy.trusted(3.9 + NameAnalogy.SURFACE_MARGIN, 3.9));
-        assertFalse(NameAnalogy.trusted(11.4, 3.9));
-        assertFalse(NameAnalogy.trusted(3.9 + NameAnalogy.SURFACE_MARGIN + 0.01, 3.9));
-        // a fence post's top shows too little of the picture to judge: the name decides; a full face is judged
-        assertTrue(NameAnalogy.trusted(12.6, 7.8, 0.75));
-        assertFalse(NameAnalogy.trusted(12.6, 7.8, 0.0));
+    void theSameDesignRecolouredOrTurnedIsAlikeAndOthersAreNot() {
+        java.util.function.IntBinaryOperator rings = (x, y) -> 40 + 8 * (Math.max(Math.abs(x - 8), Math.abs(y - 8)) % 3);
+        java.util.function.IntBinaryOperator corner = (x, y) -> x + y < 12 ? 70 : 40;
+        FaceFeatures red = face(15, 8, rings), blue = face(-3, -15, rings);
+        assertEquals(1, NameAnalogy.design(red, blue), 0.02, "the same design in another colour");
+        FaceFeatures cornerA = face(15, 8, corner), cornerTurned = face(-3, -15, (x, y) -> corner.applyAsInt(15 - y, x));
+        assertEquals(1, NameAnalogy.design(cornerA, cornerTurned), 0.02, "turned: the same design");
+        java.util.Random r = new java.util.Random(4);
+        int[] noise = new int[256];
+        for (int i = 0; i < 256; i++) noise[i] = 40 + r.nextInt(30);
+        FaceFeatures other = face(-3, -15, (x, y) -> noise[y * 16 + x]);
+        assertTrue(NameAnalogy.design(red, other) < 0.3, "another design: " + NameAnalogy.design(red, other));
+        FaceFeatures flat = face(15, 8, (x, y) -> 50);
+        assertTrue(Double.isNaN(NameAnalogy.design(flat, red)), "a flat face has no design to tell");
+    }
+
+    @Test
+    void aFamilyOfOneDesignIsTrustedAndAFamilyOfManyIsNot() {
+        java.util.List<FaceFeatures> oneDesign = new java.util.ArrayList<>(), manyDesigns = new java.util.ArrayList<>();
+        java.util.function.IntBinaryOperator rings = (x, y) -> 40 + 8 * (Math.max(Math.abs(x - 8), Math.abs(y - 8)) % 3);
+        java.util.Random r = new java.util.Random(9);
+        for (int k = 0; k < 8; k++) {
+            double h = k * Math.PI / 4;
+            oneDesign.add(face(14 * Math.cos(h), 14 * Math.sin(h), rings));
+            int[] n = new int[256];
+            for (int i = 0; i < 256; i++) n[i] = 40 + r.nextInt(30);
+            manyDesigns.add(face(14 * Math.cos(h), 14 * Math.sin(h), (x, y) -> n[y * 16 + x]));
+        }
+        double one = NameAnalogy.familyDesign(oneDesign.get(0), oneDesign), many = NameAnalogy.familyDesign(manyDesigns.get(0), manyDesigns);
+        assertTrue(NameAnalogy.trusted(one, 0), "one design: " + one);
+        assertFalse(NameAnalogy.trusted(many, 0), "a design per member: " + many);
+        // a fence post's top is too open to judge, and a family of flat faces can't be judged: the name decides
+        assertTrue(NameAnalogy.trusted(many, 0.75));
+        assertTrue(NameAnalogy.trusted(Double.NaN, 0));
+    }
+
+    @Test
+    void theAlternativesAreTheWordsThatFitTheAnchorsSlot() {
+        java.util.List<String> names = java.util.Arrays.asList("white_concrete", "red_concrete", "blue_concrete", "red_concrete_powder",
+            "concrete", "redstone_block", "light_blue_concrete");
+        assertEquals(java.util.Arrays.asList("white", "red", "blue", "light_blue"),
+            NameAnalogy.alternatives("red_concrete", new String[]{"red", "blue"}, names));
+        assertEquals(java.util.Arrays.asList("oak", "dark_oak"), NameAnalogy.alternatives("oak_planks", new String[]{"oak", "spruce"},
+            java.util.Arrays.asList("oak_planks", "dark_oak_planks", "oak_slab", "planks")));
     }
 }

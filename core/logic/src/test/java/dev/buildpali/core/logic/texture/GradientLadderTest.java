@@ -185,4 +185,59 @@ class GradientLadderTest {
         for (int k = 1; k < r.rungs.length; k++) m = Math.max(m, GradientLadder.colourStep(faces.get(r.rungs[k - 1]), faces.get(r.rungs[k])));
         return m;
     }
+
+    @Test
+    void manyBlocksAreCutToThoseOnTheWayAndGiveTheSameLadder() {
+        // 2000 colourful blocks far off the grey line first, then 40 greys between white and black at the end of the list
+        List<FaceFeatures> near = new ArrayList<>();
+        near.add(grey(95));
+        for (int i = 1; i <= 38; i++) near.add(grey(95 - i * 80.0 / 39));
+        near.add(grey(15));
+        List<FaceFeatures> all = new ArrayList<>();
+        Random r = new Random(11);
+        for (int i = 0; i < 2000; i++) {
+            double h = r.nextDouble() * 2 * Math.PI;
+            all.add(lab(30 + r.nextDouble() * 50, 22 * Math.cos(h), 22 * Math.sin(h)));
+        }
+        int offset = all.size();
+        all.addAll(near);
+        long t0 = System.nanoTime();
+        GradientLadder.Result big = GradientLadder.ladder(all, offset, offset + near.size() - 1, 6);
+        double seconds = (System.nanoTime() - t0) / 1e9;
+        GradientLadder.Result small = GradientLadder.ladder(near, 0, near.size() - 1, 6);
+        int[] shifted = new int[small.rungs.length];
+        for (int i = 0; i < shifted.length; i++) shifted[i] = small.rungs[i] + offset;
+        assertArrayEquals(shifted, big.rungs, "the cut keeps the greys and maps back to the full list's indexes");
+        assertTrue(seconds < 5, "took " + seconds + " s");
+        // the cut keeps start and end and the nearest to the line, and no more than the cap
+        int[] keep = GradientLadder.leastDetour(all, offset, offset + near.size() - 1, GradientLadder.MAX_CANDIDATES);
+        assertEquals(GradientLadder.MAX_CANDIDATES, keep.length);
+        int greys = 0;
+        for (int k : keep) if (k >= offset) greys++;
+        assertEquals(near.size(), greys, "every grey on the line is kept");
+    }
+
+    @Test
+    void theCutKeepsAColourfulLadderColourful() {
+        // yellow to blue: the straight line runs through grey. 1500 greys near it, then a ring of colourful blocks
+        // through green: the cut must keep the colourful ones, so the ladder doesn't dip through grey nor jump
+        List<FaceFeatures> all = new ArrayList<>();
+        all.add(lab(80, -2, 16));    // yellow-ish
+        all.add(lab(40, -2, -16));   // blue-ish
+        Random r = new Random(3);
+        for (int i = 0; i < 1500; i++) all.add(lab(40 + r.nextDouble() * 40, (r.nextDouble() - 0.5) * 2, (r.nextDouble() - 0.5) * 2));
+        int ringFrom = all.size();
+        for (int i = 1; i < 20; i++) {
+            double t = i / 20.0, h = Math.PI / 2 + Math.PI * t;   // from yellow's hue round through green to blue's
+            all.add(lab(80 - 40 * t, 16 * Math.cos(h), 16 * Math.sin(h)));
+        }
+        GradientLadder.Result res = GradientLadder.ladder(all, 0, 1, 6);
+        assertFalse(res.greyAllowed, "the colourful blocks make the ladder");
+        for (int i = 1; i < res.rungs.length - 1; i++) {
+            assertTrue(res.rungs[i] >= ringFrom, "rung " + i + " is grey: " + res.rungs[i]);
+        }
+        // the control: with the colourful ring gone the rule has to give way (greys allowed)
+        GradientLadder.Result greys = GradientLadder.ladder(all.subList(0, ringFrom), 0, 1, 6);
+        assertTrue(greys.greyAllowed);
+    }
 }

@@ -1304,15 +1304,19 @@ final class UtilCases {
             },
             () -> {
                 BlockPos r = regionMin(173);
+                // the full id: with a block mod loaded the pick may be one of its blocks
                 String plain = onServer(sv -> Registries.BLOCK.getId(
-                    sv.getOverworld().getBlockState(r.add(2, 2, 2)).getBlock()).getPath(), "?");
+                    sv.getOverworld().getBlockState(r.add(2, 2, 2)).getBlock()).toString(), "?");
                 String limited = onServer(sv -> Registries.BLOCK.getId(
                     sv.getOverworld().getBlockState(r.add(5, 2, 2)).getBlock()).getPath(), "?");
                 // #color picks from all the building blocks, flat ones first: a red-dominated block with little pattern
                 // (pure red is lighter than red wool or concrete; the nearest is a brighter red block)
-                var picked = Registries.BLOCK.get(net.minecraft.util.Identifier.ofVanilla(plain));
-                int pc = dev.buildpali.core.logic.edit.BlockColorTable.vanilla().top("minecraft:" + plain);
-                double contrast = dev.buildpali.core.logic.edit.BlockColorTable.vanilla().contrast("minecraft:" + plain);
+                var picked = Registries.BLOCK.get(net.minecraft.util.Identifier.of(plain));
+                // the colours #color picked by: this player's table (the vanilla one for what it lacks)
+                var mine = dev.buildpali.core.logic.edit.BlockColorTable.forPlayer(net.minecraft.client.MinecraftClient.getInstance().player.getUuidAsString());
+                var base = dev.buildpali.core.logic.edit.BlockColorTable.vanilla();
+                int pc = mine.top(plain) >= 0 ? mine.top(plain) : base.top(plain);
+                double contrast = mine.contrast(plain) >= 0 ? mine.contrast(plain) : base.contrast(plain);
                 boolean red = pc >= 0 && (pc >> 16 & 0xFF) > 2 * (pc >> 8 & 0xFF) && (pc >> 16 & 0xFF) > 2 * (pc & 0xFF)
                     && contrast >= 0 && contrast <= 5
                     && !dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.isFunctional(picked);

@@ -56,6 +56,8 @@ public final class FaceFeatures {
     public final int flags;
     /** The 16×16 picture as Oklab ×100, row by row (L, a, b per cell); NaN L for an open cell. */
     private final float[] t16;
+    /** {@link TextureSimilarity#signature}'s result, kept once worked out (the face never changes). */
+    double[] signature;
 
     FaceFeatures(int rgb, float[] lab, float dGlobal, float dPeak, float lSkew, float dLocal, float dInternal, float sSeam, float pPeriod,
                  int periodShift, int bevel, float[] frameBorder, float[] frameInner, float dFine, float aOpen,

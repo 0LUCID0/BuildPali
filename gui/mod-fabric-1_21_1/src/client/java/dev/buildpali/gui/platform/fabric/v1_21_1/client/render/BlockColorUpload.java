@@ -36,6 +36,8 @@ public final class BlockColorUpload {
     /** The faces measured ahead of sending, a slice a tick. */
     private static final long WARM_NANOS_PER_TICK = 6_000_000L;
     private static java.util.Iterator<Block> warm;
+    /** The rows measured so far this pass, a slice a tick with the faces (the table's last tick only writes and sends). */
+    private static Map<String, int[]> pending = new HashMap<>();
     private static int warmGeneration = -1;
     private static volatile long longestTickNanos;
 
@@ -78,16 +80,13 @@ public final class BlockColorUpload {
         if (warmGeneration != gen || warm == null) {
             warm = Registries.BLOCK.iterator();
             warmGeneration = gen;
+            pending = new HashMap<>();
         }
         long until = System.nanoTime() + WARM_NANOS_PER_TICK;
         while (warm.hasNext() && System.nanoTime() < until) {
-            BlockState st = warm.next().getDefaultState();
-            try {
-                if (!st.isOpaqueFullCube(EmptyBlockView.INSTANCE, BlockPos.ORIGIN)) continue;
-            } catch (RuntimeException e) {
-                continue;
-            }
-            for (Direction d : Direction.values()) BlockFaceTable.face(st, d);
+            Block b = warm.next();
+            int[] row = row(b.getDefaultState());
+            if (row != null) pending.put(Registries.BLOCK.getId(b).toString(), row);
         }
         if (warm.hasNext()) {
             wait = 0;
@@ -97,7 +96,8 @@ public final class BlockColorUpload {
         wait = DELAY_TICKS;
         sentGeneration = gen;   // once per pack, sent or not (a server without BuildPali can't take it)
         long t0 = System.nanoTime();
-        String table = tableText();
+        String table = BlockColorTable.of(pending).format();
+        pending = new HashMap<>();
         boolean sent = send(table);
         if (sent) sentCount++;
         LOGGER.debug("Block colours {} ({} chars, {} ms)", sent ? "sent" : "not sent", table.length(),
@@ -123,20 +123,25 @@ public final class BlockColorUpload {
     public static String tableText() {
         Map<String, int[]> faces = new HashMap<>();
         for (Block b : Registries.BLOCK) {
-            BlockState st = b.getDefaultState();
-            try {
-                if (!st.isOpaqueFullCube(EmptyBlockView.INSTANCE, BlockPos.ORIGIN)) continue;
-            } catch (RuntimeException e) {
-                continue;
-            }
-            SideKinds.Sides sides = SideKinds.classify(sides(st));
-            int top = rgb(st, Direction.UP), side = rgb(st, SIDES[sides.representative]), bottom = rgb(st, Direction.DOWN);
-            if (top < 0 && side < 0 && bottom < 0) continue;
-            FaceFeatures up = BlockFaceTable.face(st, Direction.UP);
-            int contrast = up == null ? -1 : (int) Math.round(up.contrast() * 10);
-            faces.put(Registries.BLOCK.getId(b).toString(), new int[]{top, side, bottom, sides.kind.ordinal(), contrast});
+            int[] row = row(b.getDefaultState());
+            if (row != null) faces.put(Registries.BLOCK.getId(b).toString(), row);
         }
         return BlockColorTable.of(faces).format();
+    }
+
+    /** One block's row {top, side, bottom, side kind, contrast ×10}, measuring its faces; null for no full cube or no picture. */
+    private static int[] row(BlockState st) {
+        try {
+            if (!st.isOpaqueFullCube(EmptyBlockView.INSTANCE, BlockPos.ORIGIN)) return null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+        SideKinds.Sides sides = SideKinds.classify(sides(st));
+        int top = rgb(st, Direction.UP), side = rgb(st, SIDES[sides.representative]), bottom = rgb(st, Direction.DOWN);
+        if (top < 0 && side < 0 && bottom < 0) return null;
+        FaceFeatures up = BlockFaceTable.face(st, Direction.UP);
+        int contrast = up == null ? -1 : (int) Math.round(up.contrast() * 10);
+        return new int[]{top, side, bottom, sides.kind.ordinal(), contrast};
     }
 
     /** The four sides in {@link SideKinds}' order. */

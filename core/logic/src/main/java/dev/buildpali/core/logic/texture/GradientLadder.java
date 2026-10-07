@@ -48,6 +48,14 @@ public final class GradientLadder {
      * that ladder's at about a third of its texture cost; lowering the colour sigma instead (15 to 7) reached only 1.06.
      */
     public static final double SLACK = 1.25;
+    /**
+     * At most this many blocks go into the search (it compares every pair: with another mod's 5,000 blocks that was
+     * 16 million pairs and 20 s). The kept ones are those whose colour goes least out of the way between the two ends
+     * (ΔE start→block + ΔE block→end − ΔE start→end), among those the colour rule lets stand on some rung (yellow to
+     * blue runs straight through grey, so the nearest to that line are greys the rule leaves out); vanilla's 300
+     * building blocks all stay.
+     */
+    public static final int MAX_CANDIDATES = 600;
 
     private GradientLadder() {}
 
@@ -157,6 +165,20 @@ public final class GradientLadder {
         }
         int usable = 0;
         for (FaceFeatures f : faces) if (f != null) usable++;
+        if (usable > MAX_CANDIDATES) {
+            int want = Math.max(2, Math.min(rungs, usable));
+            boolean[] ruled = ruledOut(faces, start, end, want - 1);
+            int left = 0;
+            for (int i = 0; i < n; i++) if (faces.get(i) != null && !ruled[i]) left++;
+            // too few colourful blocks for the rungs would only shorten the ladder: let the greys in instead
+            if (left >= want) {
+                Result kept = cut(faces, start, end, rungs, params, ruled);
+                if (!kept.greyAllowed) return kept;
+            }
+            // the colourful blocks can't make it: the nearest of all, greys too
+            Result any = cut(faces, start, end, rungs, params, null);
+            return new Result(any.rungs, any.stepCosts, true);
+        }
         rungs = Math.max(2, Math.min(rungs, usable));
         double[][] cost = new double[n][n], colour = new double[n][n];
         for (int i = 0; i < n; i++) {
@@ -172,6 +194,64 @@ public final class GradientLadder {
         Result any = withLimit(faces, cost, colour, start, end, steps, new boolean[steps + 1][n], params.slack);
         if (any != null) return new Result(any.rungs, any.stepCosts, true);
         return new Result(new int[]{start, end}, new double[]{cost[start][end]}, false);
+    }
+
+    /** The ladder over the {@link #MAX_CANDIDATES} faces least out of the way, leaving out {@code skip}; indexes into {@code faces}. */
+    private static Result cut(List<FaceFeatures> faces, int start, int end, int rungs, Params params, boolean[] skip) {
+        int[] keep = leastDetour(faces, start, end, MAX_CANDIDATES, skip);
+        List<FaceFeatures> sub = new java.util.ArrayList<FaceFeatures>(keep.length);
+        int s0 = -1, e0 = -1;
+        for (int i = 0; i < keep.length; i++) {
+            sub.add(faces.get(keep[i]));
+            if (keep[i] == start) s0 = i;
+            if (keep[i] == end) e0 = i;
+        }
+        Result r = ladder(sub, s0, e0, rungs, params);
+        int[] mapped = new int[r.rungs.length];
+        for (int i = 0; i < mapped.length; i++) mapped[i] = keep[r.rungs[i]];
+        return new Result(mapped, r.stepCosts, r.greyAllowed);
+    }
+
+    /** Faces the colour rule leaves out of every middle rung ({@link #colourRule}); start and end never. */
+    static boolean[] ruledOut(List<FaceFeatures> faces, int start, int end, int steps) {
+        boolean[][] banned = colourRule(faces, start, end, steps);
+        boolean[] out = new boolean[faces.size()];
+        if (steps < 2) return out;
+        for (int v = 0; v < out.length; v++) {
+            if (v == start || v == end || faces.get(v) == null) continue;
+            boolean all = true;
+            for (int s = 1; s < steps && all; s++) all = banned[s][v];
+            out[v] = all;
+        }
+        return out;
+    }
+
+    /**
+     * The indexes (ascending) of the {@code count} faces whose colour goes least out of the way between start and end,
+     * start and end always among them.
+     */
+    static int[] leastDetour(List<FaceFeatures> faces, int start, int end, int count) {
+        return leastDetour(faces, start, end, count, null);
+    }
+
+    /** As {@link #leastDetour(List, int, int, int)}, leaving out the faces {@code skip} marks (may be null). */
+    static int[] leastDetour(List<FaceFeatures> faces, int start, int end, int count, boolean[] skip) {
+        FaceFeatures s = faces.get(start), e = faces.get(end);
+        double direct = colourStep(s, e);
+        List<double[]> scored = new java.util.ArrayList<double[]>();
+        for (int i = 0; i < faces.size(); i++) {
+            FaceFeatures f = faces.get(i);
+            if (f == null || i == start || i == end || (skip != null && skip[i])) continue;
+            scored.add(new double[]{colourStep(s, f) + colourStep(f, e) - direct, i});
+        }
+        scored.sort((x, y) -> Double.compare(x[0], y[0]));
+        int take = Math.min(count - 2, scored.size());
+        int[] out = new int[take + 2];
+        for (int i = 0; i < take; i++) out[i] = (int) scored.get(i)[1];
+        out[take] = start;
+        out[take + 1] = end;
+        Arrays.sort(out);
+        return out;
     }
 
     /** The best ladder within {@code banned} and, with a slack, the colour-jump limit; without the limit if it can't be met. */

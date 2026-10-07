@@ -38,6 +38,11 @@ public final class ColorPattern implements Pattern {
     private final int r, g, b;
     private final PatternParser.BlockResolver blocks;
     private final Map<String, Block> resolved = new HashMap<String, Block>();
+    /**
+     * The block picked for each player ("" for none), worked out on the pattern's first block for them: the pick looks
+     * through every building block (with another mod's thousands, milliseconds), and a set places a million.
+     */
+    private final Map<String, Block> picked = new HashMap<String, Block>();
 
     private ColorPattern(int[] rgb, PatternParser.BlockResolver blocks) {
         this.r = rgb[0];
@@ -87,14 +92,17 @@ public final class ColorPattern implements Pattern {
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
         String player = ctx != null && ctx.getPlayer() != null ? ctx.getPlayer().getUniqueId().toString() : null;
-        String id = BlockColors.nearestFlat((r << 16) | (g << 8) | b, player);
-        if (id == null) id = ImagePalette.nearest(r, g, b, player);
+        String key = player == null ? "" : player;
         synchronized (resolved) {
+            if (picked.containsKey(key)) return picked.get(key);
+            String id = BlockColors.nearestFlat((r << 16) | (g << 8) | b, player);
+            if (id == null) id = ImagePalette.nearest(r, g, b, player);
             Block block = resolved.get(id);
             if (block == null) {
                 block = blocks.resolve(id);
                 if (block != null) resolved.put(id, block);
             }
+            picked.put(key, block);
             return block;
         }
     }

@@ -64,6 +64,14 @@ public final class TextureSimilarity {
      * line's mean taken off first; zeros for a flat face.
      */
     public static double[] signature(FaceFeatures f) {
+        double[] kept = f.signature;
+        if (kept != null) return kept;
+        double[] out = computeSignature(f);
+        f.signature = out;
+        return out;
+    }
+
+    private static double[] computeSignature(FaceFeatures f) {
         final int n = TextureFeatures.GRID;
         double[] out = new double[16];
         for (int axis = 0; axis < 2; axis++) {

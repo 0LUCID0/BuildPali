@@ -698,6 +698,18 @@ final class FaceTableCases {
     static final String[] COLOURS = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
         "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"};
 
+    private static String[] suffixed(String[] names, String suffix) {
+        String[] out = new String[names.length];
+        for (int i = 0; i < names.length; i++) out[i] = names[i] + suffix;
+        return out;
+    }
+
+    private static String[] prefixed(String prefix, String[] names) {
+        String[] out = new String[names.length];
+        for (int i = 0; i < names.length; i++) out[i] = prefix + names[i];
+        return out;
+    }
+
     /** The family a block belongs to for the scores, by its name, or null. */
     static String family(String path) {
         if (path.endsWith("_planks")) return "planks";
@@ -774,13 +786,37 @@ final class FaceTableCases {
                         dev.buildpali.core.logic.texture.TextureSimilarity.distance(top(block("oak_planks")), top(block("spruce_planks")),
                             dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE)));
                 }
+                // design likeness inside families (the guard's measure to be): where same designs and glazed terracotta part
+                StringBuilder designs = new StringBuilder();
+                java.util.Map<String, String[]> fams = new java.util.LinkedHashMap<>();
+                fams.put("concrete", suffixed(COLOURS, "_concrete"));
+                fams.put("wool", suffixed(COLOURS, "_wool"));
+                fams.put("terracotta", suffixed(COLOURS, "_terracotta"));
+                fams.put("glazed", suffixed(COLOURS, "_glazed_terracotta"));
+                String[] woods = {"oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry"};
+                fams.put("planks", suffixed(woods, "_planks"));
+                fams.put("log", suffixed(woods, "_log"));
+                fams.put("stripped_log", prefixed("stripped_", suffixed(woods, "_log")));
+                for (Direction face : new Direction[]{Direction.UP, Direction.NORTH}) {
+                    designs.append(face == Direction.UP ? " top:" : " side:");
+                    for (var e : fams.entrySet()) {
+                        List<Double> ds = new ArrayList<>();
+                        String[] ids = e.getValue();
+                        for (int i = 0; i < ids.length; i++) for (int j = i + 1; j < ids.length; j++) {
+                            FaceFeatures fi = BlockFaceTable.face(block(ids[i]).getDefaultState(), face), fj = BlockFaceTable.face(block(ids[j]).getDefaultState(), face);
+                            if (fi != null && fj != null) ds.add(dev.buildpali.core.logic.texture.NameAnalogy.design(fi, fj));
+                        }
+                        java.util.Collections.sort(ds);
+                        if (!ds.isEmpty()) designs.append(String.format(Locale.ROOT, " %s %.2f/%.2f/%.2f;", e.getKey(), ds.get(0), ds.get(ds.size() / 2), ds.get(ds.size() - 1)));
+                    }
+                }
                 boolean ok = terraHit >= tries - 2 && woolHit >= 220 && glazedName == 0 && controlName == 0
                     && woodOk == shapes.length;
                 return String.format(Locale.ROOT, (ok ? "PASS" : "FAIL")
                         + " concrete X>Y: terracotta %d/%d right (%d by name), wool %d/%d right (%d by name), glazed by name %d/%d"
                         + " (none):%s | control red concrete>oak planks: %d by name (none) | oak>spruce shapes %d/%d by name%s",
                     terraHit, tries, terraName, woolHit, tries, woolName, glazedName, glazedTries, glazedPassed, controlName,
-                    woodOk, shapes.length, wood);
+                    woodOk, shapes.length, wood) + " | design min/med/max:" + designs;
             }, 0));
     }
 

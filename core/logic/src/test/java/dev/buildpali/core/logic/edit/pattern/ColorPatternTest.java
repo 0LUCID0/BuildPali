@@ -40,9 +40,33 @@ class ColorPatternTest {
         assertFalse(ImagePalette.nearest(255, 0, 0, "p1").endsWith("_terracotta"));
     }
 
+    @Test
+    void thePickIsWorkedOutOncePerPlayerNotPerBlock() {
+        java.util.Map<String, Integer> colours = new java.util.LinkedHashMap<String, Integer>();
+        colours.put("minecraft:flat_near", 0x846444);
+        colours.put("minecraft:flat_far", 0x40A040);
+        FewBlocks game = new FewBlocks(colours);
+        dev.buildpali.core.logic.edit.PlatformBlockInfo.install(game);
+        try {
+            dev.buildpali.api.edit.pattern.Pattern p = PatternParser.parse("#color:806040", BLOCKS);
+            dev.buildpali.api.edit.pattern.PatternContext a = SessionPatternContext.of(null, "33333333-2222-3333-4444-000000000001");
+            dev.buildpali.api.edit.pattern.PatternContext b = SessionPatternContext.of(null, "33333333-2222-3333-4444-000000000002");
+            for (int i = 0; i < 1000; i++) assertEquals("minecraft:flat_near", p.apply(a, null, null).getId());
+            assertEquals(1, game.lookups, "a thousand blocks, one pick");
+            assertEquals("minecraft:flat_near", p.apply(b, null, null).getId());
+            assertEquals(2, game.lookups, "another player picks from their own colours");
+            // the control: a new pattern (the next command) picks again and sees the game as it is now
+            colours.remove("minecraft:flat_near");
+            assertEquals("minecraft:flat_far", PatternParser.parse("#color:806040", BLOCKS).apply(a, null, null).getId());
+        } finally {
+            dev.buildpali.core.logic.edit.PlatformBlockInfo.install(null);
+        }
+    }
+
     /** A game with a few building blocks of chosen colours (their contrast comes from the player's table). */
     private static final class FewBlocks implements dev.buildpali.core.logic.edit.PlatformBlockInfo {
         private final java.util.Map<String, Integer> colours;
+        int lookups;
 
         FewBlocks(java.util.Map<String, Integer> colours) {
             this.colours = colours;
@@ -55,7 +79,7 @@ class ColorPatternTest {
         @Override public boolean isSolid(String id) { return true; }
         @Override public java.util.List<java.util.Map<String, String>> allStates(String id) { return java.util.Collections.emptyList(); }
         @Override public boolean biomeExists(String id) { return true; }
-        @Override public java.util.Map<String, Integer> buildingColors() { return colours; }
+        @Override public java.util.Map<String, Integer> buildingColors() { lookups++; return colours; }
     }
 
     @Test
