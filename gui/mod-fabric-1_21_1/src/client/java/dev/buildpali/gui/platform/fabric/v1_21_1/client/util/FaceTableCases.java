@@ -79,6 +79,7 @@ final class FaceTableCases {
         addSimilarBlocks(CASES);
         addFamilyScores(CASES);
         addDeviceRule(CASES);
+        addCountSphere(CASES);
         CASES.add(new Case("color.face_table", 254,
             () -> { },
             () -> {
@@ -362,7 +363,7 @@ final class FaceTableCases {
             }, 0));
     }
 
-    private static int paletteStep;
+    private static int paletteStep, countsBefore;
     private static String paletteCounts = "", paletteSuggested = "";
 
     /**
@@ -400,7 +401,15 @@ final class FaceTableCases {
                         var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
                         if (st.selectionPos1 == null || !st.selectionPos1.equals(r.add(1, 1, 1)) || st.selectionPos2 == null
                             || !st.selectionPos2.equals(r.add(6, 1, 6))) return false;
+                        countsBefore = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.counted();
                         dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.analyze();
+                        paletteStep = 10;
+                        return false;
+                    }
+                    case 10 -> {
+                        // the server's count came back
+                        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.counted() <= countsBefore) return false;
+                        var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
                         StringBuilder c = new StringBuilder();
                         for (var row : dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.ROWS) {
                             c.append(row.id.replace("minecraft:", "")).append('=').append(row.count).append(' ');
@@ -517,6 +526,71 @@ final class FaceTableCases {
                 return (ok ? "PASS" : "FAIL") + " the signal / comparator rule caught " + caught + "; plain vanilla cubes it would take: "
                     + notListed;
             }, 0));
+    }
+
+    private static int sphereStep, sphereCountsBefore, sphereCounted = -1, sphereWait;
+
+    /**
+     * The palette replace counts on the server, in the selection's shape: a ball of radius 4 in a 9x9x9 stone box counts
+     * exactly the cells a set in that same selection then turns gold — a ball's worth, fewer than the box's 729.
+     */
+    static void addCountSphere(List<Case> CASES) {
+        CASES.add(new Case("palette.count_sphere", 258,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(258);
+                FormatCases.selBox(r.add(1, 1, 1), r.add(9, 9, 9));
+                runCommand("edit set stone");
+                sphereStep = 0;
+                sphereCounted = -1;
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(258), c = r.add(5, 5, 5);
+                switch (sphereStep) {
+                    case 0 -> {
+                        if (bpJobs() != 0 || !serverHas(r.add(9, 9, 9), "minecraft:stone")) return false;
+                        // a ball of radius 4 round the box's centre
+                        runCommand("sel ellipsoid " + c.getX() + " " + c.getY() + " " + c.getZ() + " 4 4 4");
+                        sphereWait = 0;
+                        sphereStep = 1;
+                        return false;
+                    }
+                    case 1 -> {
+                        if (++sphereWait < 10) return false;   // the command is queued behind nothing: a few ticks
+                        sphereCountsBefore = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.counted();
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.analyze();
+                        sphereStep = 2;
+                        return false;
+                    }
+                    case 2 -> {
+                        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.counted() <= sphereCountsBefore) return false;
+                        var rows = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.ROWS;
+                        sphereCounted = rows.size() == 1 && rows.get(0).id.equals("minecraft:stone") ? rows.get(0).count : -2;
+                        runCommand("edit set gold_block");
+                        sphereStep = 3;
+                        return false;
+                    }
+                    case 3 -> {
+                        return bpJobs() == 0 && serverHas(c, "minecraft:gold_block");
+                    }
+                    default -> {
+                        return true;
+                    }
+                }
+            },
+            () -> {
+                BlockPos r = regionMin(258);
+                int gold = onServer(sv -> {
+                    int n = 0;
+                    for (BlockPos q : BlockPos.iterate(r.add(1, 1, 1), r.add(9, 9, 9))) if (sv.getOverworld().getBlockState(q).isOf(Blocks.GOLD_BLOCK)) n++;
+                    return n;
+                }, -1);
+                runCommand("sel mode cuboid");
+                boolean ok = sphereCounted == gold && gold > 200 && gold < 729;
+                return (ok ? "PASS" : "FAIL") + " the server counted " + sphereCounted + " stone in the sphere; a set in it turned " + gold
+                    + " gold (of the box's 729)";
+            }, 2));
     }
 
     static final String[] COLOURS = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",

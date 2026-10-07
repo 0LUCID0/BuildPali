@@ -1395,6 +1395,7 @@
   "gui.work.palette_replace": "팔레트 교체",
   "gui.palette_replace.hint": "§7선택 영역의 블록을 센 뒤, 한 줄에 바꿀 블록을 적고 ◎를 누르면 나머지 줄도 같은 방향으로 바꿀 블록을 제안합니다. 비운 줄은 그대로 둡니다.",
   "gui.palette_replace.analyze": "선택 영역 블록 세기",
+  "gui.palette_replace.counting": "§7서버에서 세는 중...",
   "gui.palette_replace.analyzed": "§7%d종, 블록 %d개",
   "gui.palette_replace.no_selection": "§c먼저 영역을 선택하세요.",
   "gui.palette_replace.too_big": "§c선택 영역이 너무 커서 셀 수 없습니다 (최대 %d블록).",

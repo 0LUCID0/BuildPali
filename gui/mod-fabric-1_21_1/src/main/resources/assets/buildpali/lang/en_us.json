@@ -1395,6 +1395,7 @@
   "gui.work.palette_replace": "Palette replace",
   "gui.palette_replace.hint": "§7Count the selection's blocks, write what a row becomes and press its ◎: the other rows get blocks changed the same way. Empty rows stay.",
   "gui.palette_replace.analyze": "Count the selection",
+  "gui.palette_replace.counting": "§7Counting on the server...",
   "gui.palette_replace.analyzed": "§7%d kinds, %d blocks",
   "gui.palette_replace.no_selection": "§cSelect an area first.",
   "gui.palette_replace.too_big": "§cThe selection is too big to count (at most %d blocks).",

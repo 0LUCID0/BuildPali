@@ -80,6 +80,48 @@ public final class SelectionWarps {
     }
 
     /**
+     * Palette Replace's count: every block in the selection (its shape, not just its box) by id, air left out, sent back
+     * as "id count" lines, commonest first (a registry_ids reply of kind "palette_count"). A job in the player's queue,
+     * so it counts after the edits before it; read only.
+     */
+    public static void paletteCount(ServerPlayerEntity player) {
+        SessionEditRunner.inOrder(player, () -> {
+            var sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+            if (sel == null || !sel.isComplete()) {
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.no_selection")), false);
+                return null;
+            }
+            BlockPos3i min = sel.getMin(), max = sel.getMax();
+            long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
+            if (volume > MAX_VOLUME) {
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.too_big", "volume", volume, "max", MAX_VOLUME), false);
+                return null;
+            }
+            FabricWorldAccess world = new FabricWorldAccess(player.getServerWorld());
+            java.util.Map<String, Integer> counts = new java.util.HashMap<>();
+            for (int x = min.getX(); x <= max.getX(); x++) {
+                for (int y = min.getY(); y <= max.getY(); y++) {
+                    for (int z = min.getZ(); z <= max.getZ(); z++) {
+                        BlockPos3i pos = BlockPos3i.of(x, y, z);
+                        if (!sel.containsPos(pos)) continue;
+                        Block b = world.getBlock(pos);
+                        String id = b == null ? "minecraft:air" : b.getId();
+                        if (id.endsWith(":air") || id.endsWith(":cave_air") || id.endsWith(":void_air")) continue;
+                        counts.merge(id, 1, Integer::sum);
+                    }
+                }
+            }
+            java.util.List<java.util.Map.Entry<String, Integer>> sorted = new java.util.ArrayList<>(counts.entrySet());
+            sorted.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
+            java.util.List<String> lines = new java.util.ArrayList<>();
+            for (var e : sorted) lines.add(e.getKey() + " " + e.getValue());
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                new dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads.RegistryIdsPayload("palette_count", lines));
+            return null;
+        });
+    }
+
+    /**
      * Distort Selection: each selected block takes the block {@code strength} blocks or less
      * away along a smooth 3D noise ({@code scale} = its wavelength), so straight edges wobble.
      * Only the selection is written; contents (chests...) are not carried along.

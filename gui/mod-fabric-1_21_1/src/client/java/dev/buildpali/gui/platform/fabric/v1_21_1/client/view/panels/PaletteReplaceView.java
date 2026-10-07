@@ -16,19 +16,15 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
-import net.minecraft.world.BlockView;
 import net.minecraft.world.EmptyBlockView;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -38,15 +34,13 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
 
 /**
- * Palette replace: the selection's blocks counted (from the world the client sees), a row per kind with what it should
+ * Palette replace: the selection's blocks counted (by the server, in the selection's shape), a row per kind with what it should
  * become, and one edit that changes them all at once (the server's palette replace, each block reading what was there
  * before, so a swap doesn't chain, states kept, and one undo takes it back). Write what one row becomes and press its ◎: the other rows get blocks moved the same way — as much darker,
  * warmer or rougher ({@link PaletteShift}) — among blocks of their own shape (cubes for cubes, stairs for stairs...).
  */
 public final class PaletteReplaceView {
 
-    /** A selection bigger than this isn't counted. */
-    static final long MAX_VOLUME = 4_000_000L;
     /** Rows shown at most (the commonest kinds). */
     static final int MAX_ROWS = 48;
     /** The shape families a suggestion stays within: a stair becomes a stair. */
@@ -67,10 +61,15 @@ public final class PaletteReplaceView {
 
     public static final List<Row> ROWS = new ArrayList<>();
     private static String status = "";
+    /** How many counts the server has sent back (the harness waits on it). */
+    private static volatile int counted;
+    private static Runnable rebuild;
+    private static boolean listening;
 
     private PaletteReplaceView() {}
 
     public static void build(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        rebuild = onRebuild;
         content.child(infoLabel(Text.translatable("gui.palette_replace.hint").getString()));
         content.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.chips(onRebuild));
         content.child(fullWidthBtn(Text.translatable("gui.palette_replace.analyze").getString(), b -> {
@@ -117,48 +116,52 @@ public final class PaletteReplaceView {
         return id.startsWith("minecraft:") ? id.substring(10) : id;
     }
 
-    /** Counts the selection's blocks into the rows (air left out), commonest first. */
+    /**
+     * Asks the server to count the selection's blocks (all of them, in the selection's shape, loaded here or not); the
+     * rows fill when the answer comes ({@link #counted()} goes up).
+     */
     public static void analyze() {
         EditorState st = EditorState.get();
-        MinecraftClient mc = MinecraftClient.getInstance();
-        ROWS.clear();
-        if (st.selectionPos1 == null || st.selectionPos2 == null || mc.world == null) {
+        if (st.selectionPos1 == null || st.selectionPos2 == null) {
+            ROWS.clear();
             status = Text.translatable("gui.palette_replace.no_selection").getString();
             return;
         }
-        Map<String, Integer> counts = count(mc.world, st.selectionPos1, st.selectionPos2);
-        if (counts == null) {
-            status = GuiText.tr("gui.palette_replace.too_big", MAX_VOLUME).getString();
-            return;
+        if (!listening) {
+            listening = true;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore.listen(kind -> {
+                if ("palette_count".equals(kind)) received(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore.get(kind));
+            });
         }
-        List<Map.Entry<String, Integer>> sorted = new ArrayList<>(counts.entrySet());
-        sorted.sort((x, y) -> Integer.compare(y.getValue(), x.getValue()));
-        int total = 0;
-        for (Map.Entry<String, Integer> e : sorted) total += e.getValue();
-        for (int i = 0; i < sorted.size() && i < MAX_ROWS; i++) ROWS.add(new Row(sorted.get(i).getKey(), sorted.get(i).getValue()));
-        status = GuiText.tr("gui.palette_replace.analyzed", counts.size(), total).getString();
+        status = Text.translatable("gui.palette_replace.counting").getString();
+        GuiEditorPackets.op("palette_count");
     }
 
-    /** Block id → count in the box (air left out), or null when the box is too big. */
-    public static Map<String, Integer> count(BlockView world, BlockPos a, BlockPos b) {
-        int x0 = Math.min(a.getX(), b.getX()), x1 = Math.max(a.getX(), b.getX());
-        int y0 = Math.min(a.getY(), b.getY()), y1 = Math.max(a.getY(), b.getY());
-        int z0 = Math.min(a.getZ(), b.getZ()), z1 = Math.max(a.getZ(), b.getZ());
-        if ((long) (x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) > MAX_VOLUME) return null;
-        Map<Block, Integer> byBlock = new HashMap<>();
-        BlockPos.Mutable p = new BlockPos.Mutable();
-        for (int x = x0; x <= x1; x++) {
-            for (int y = y0; y <= y1; y++) {
-                for (int z = z0; z <= z1; z++) {
-                    BlockState s = world.getBlockState(p.set(x, y, z));
-                    if (s.isAir()) continue;
-                    byBlock.merge(s.getBlock(), 1, Integer::sum);
-                }
+    /** How many counts have come back from the server. */
+    public static int counted() {
+        return counted;
+    }
+
+    /** The server's count: "id count" lines, commonest first. */
+    static void received(List<String> lines) {
+        ROWS.clear();
+        int total = 0, kinds = 0;
+        for (String line : lines) {
+            int sp = line.lastIndexOf(' ');
+            if (sp <= 0) continue;
+            int n;
+            try {
+                n = Integer.parseInt(line.substring(sp + 1));
+            } catch (NumberFormatException e) {
+                continue;
             }
+            kinds++;
+            total += n;
+            if (ROWS.size() < MAX_ROWS) ROWS.add(new Row(line.substring(0, sp), n));
         }
-        Map<String, Integer> out = new LinkedHashMap<>();
-        for (Map.Entry<Block, Integer> e : byBlock.entrySet()) out.put(Registries.BLOCK.getId(e.getKey()).toString(), e.getValue());
-        return out;
+        status = GuiText.tr("gui.palette_replace.analyzed", kinds, total).getString();
+        counted++;
+        if (rebuild != null) rebuild.run();
     }
 
     /**

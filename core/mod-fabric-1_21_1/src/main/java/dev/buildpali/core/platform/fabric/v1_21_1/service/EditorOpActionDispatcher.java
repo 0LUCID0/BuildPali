@@ -188,6 +188,10 @@ final class EditorOpActionDispatcher {
             else DisplayEdits.edit(player, id, p.block(), Math.clamp(p.radius(), 5, 1600) / 100f, p.amount());
             return;
         }
+        if ("palette_count".equals(action)) {
+            SelectionWarps.paletteCount(player);
+            return;
+        }
         if ("palette_replace".equals(action)) {
             SelectionWarps.paletteReplace(player, (p.block() == null ? "" : p.block()) + (p.mask() == null ? "" : p.mask()));
             return;
@@ -453,7 +457,7 @@ final class EditorOpActionDispatcher {
     private static String directOpNode(String op) {
         return switch (op) {
             case "rotate_sel", "rotate_display", "extrude_sel", "flip_sel", "state_flip", "sign_text", "autoshade",
-                 "palette_replace", "distort", "shatter", "display_spawn", "display_edit", "display_delete",
+                 "palette_replace", "palette_count", "distort", "shatter", "display_spawn", "display_edit", "display_delete",
                  "cap_reach", "cap_replace", "cap_angel", "cap_tinker", "cap_force", "cap_flag",
                  "entity_count", "entity_remove", "entity_summon" -> "buildpali.edit";
             case "clentaminate" -> "buildpali.brush";
