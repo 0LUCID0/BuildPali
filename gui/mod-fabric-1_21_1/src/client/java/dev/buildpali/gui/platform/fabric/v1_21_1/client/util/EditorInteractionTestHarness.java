@@ -808,6 +808,7 @@ public final class EditorInteractionTestHarness {
         PermissionCases.add(sweep);
         DocTreeCases.add(sweep);
         FormatCases.add(sweep);
+        FaceTableCases.add(sweep);
         defined.addAll(sweep);
         java.util.Map<String, Case> byName = new java.util.HashMap<>();
         for (Case c : defined) {

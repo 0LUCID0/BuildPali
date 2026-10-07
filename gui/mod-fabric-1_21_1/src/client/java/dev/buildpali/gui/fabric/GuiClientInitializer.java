@@ -35,6 +35,8 @@ public class GuiClientInitializer implements ClientModInitializer {
         // notes pinned to blocks (the World panel's Annotations)
         AnnotationRenderer.register();
         dev.buildpali.gui.platform.fabric.v1_21_1.client.render.RulerLabelRenderer.register();
+        // block faces measured from the loaded pack, dropped when the resources reload
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockFaceTable.register();
         GhostBlockRenderer.register();
         // 브러시 반경 원형 HUD
         BrushCircleRenderer.register();
