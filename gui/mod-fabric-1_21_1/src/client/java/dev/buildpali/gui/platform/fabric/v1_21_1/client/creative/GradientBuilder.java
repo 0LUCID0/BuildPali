@@ -2,8 +2,13 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.creative;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.ColorFilterSystem.BlockColorData;
 import dev.buildpali.core.logic.edit.Oklab;
+import dev.buildpali.core.logic.texture.FaceFeatures;
+import dev.buildpali.core.logic.texture.GradientLadder;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockFaceTable;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors;
 import net.minecraft.block.Block;
 import net.minecraft.registry.Registries;
+import net.minecraft.util.math.Direction;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,7 +21,7 @@ import java.util.stream.Collectors;
  *
  * 기능 4: Gradient Builder
  * - 시작 블록과 끝 블록 지정
- * - 두 색상 사이를 자연스럽게 이어주는 중간 블록 자동 계산
+ * - 두 블록 사이를 자연스럽게 이어주는 중간 블록 자동 계산 (텍스처 특징의 사다리)
  */
 public class GradientBuilder {
 
@@ -34,13 +39,14 @@ public class GradientBuilder {
     }
 
     /**
-     * 두 블록 사이의 그라데이션 생성
+     * 두 블록 사이의 그라데이션 생성. 건축 블록 가운데서 단계마다 가장 작은 차이로 이어지는 사다리를 고릅니다
+     * ({@link GradientLadder}): 색뿐 아니라 거칠기와 맞닿는 가장자리가 얼마나 드러나는지도 봅니다(윗면 기준).
      *
      * @param startBlock 시작 블록
      * @param endBlock 끝 블록
      * @param steps 단계 수 (중간 블록 개수 + 2)
      * @param filterMaterial 재질 필터 (null이면 모든 재질 허용)
-     * @return 그라데이션 블록 리스트
+     * @return 그라데이션 블록 리스트. weights 는 사다리를 따라 누적한 비용의 비율(0.0 ~ 1.0)
      */
     public static GradientResult buildGradient(Block startBlock, Block endBlock, int steps,
                                                 ColorFilterSystem.MaterialType filterMaterial) {
@@ -51,34 +57,31 @@ public class GradientBuilder {
         if (steps < 2) steps = 2;
         if (steps > 20) steps = 20; // 최대 20단계
 
-        BlockColorData startColor = ColorFilterSystem.getBlockColor(startBlock);
-        BlockColorData endColor = ColorFilterSystem.getBlockColor(endBlock);
-
-        List<Block> gradientBlocks = new ArrayList<>();
-        List<Double> weights = new ArrayList<>();
-
-        gradientBlocks.add(startBlock);
-        weights.add(0.0);
-
-        // 중간 단계 계산
-        for (int i = 1; i < steps - 1; i++) {
-            double t = (double) i / (steps - 1);
-
-            // 보간된 색상 계산 (Oklab: 눈에 고른 간격)
-            int mixed = Oklab.mix(startColor.rgb(), endColor.rgb(), t);
-            int r = (mixed >> 16) & 0xFF, g = (mixed >> 8) & 0xFF, b = mixed & 0xFF;
-
-            // 가장 유사한 블록 찾기
-            Block closestBlock = findClosestBlock(r, g, b, filterMaterial);
-            if (closestBlock != null && !gradientBlocks.contains(closestBlock)) {
-                gradientBlocks.add(closestBlock);
-                weights.add(t);
-            }
+        List<Block> blocks = new ArrayList<>();
+        blocks.add(startBlock);
+        blocks.add(endBlock);
+        for (Block b : BlockTextureColors.buildingBlocks()) {
+            if (b == startBlock || b == endBlock) continue;
+            if (filterMaterial != null && ColorFilterSystem.getBlockColor(b).material != filterMaterial) continue;
+            blocks.add(b);
+        }
+        List<FaceFeatures> faces = new ArrayList<>(blocks.size());
+        for (Block b : blocks) faces.add(BlockFaceTable.face(b.getDefaultState(), Direction.UP));
+        if (startBlock == endBlock || faces.get(0) == null || faces.get(1) == null) {
+            return new GradientResult(List.of(startBlock, endBlock), List.of(0.0, 1.0));
         }
 
-        gradientBlocks.add(endBlock);
-        weights.add(1.0);
-
+        GradientLadder.Result ladder = GradientLadder.ladder(faces, 0, 1, steps);
+        double total = 0;
+        for (double c : ladder.stepCosts) total += c;
+        List<Block> gradientBlocks = new ArrayList<>();
+        List<Double> weights = new ArrayList<>();
+        double run = 0;
+        for (int k = 0; k < ladder.rungs.length; k++) {
+            if (k > 0) run += ladder.stepCosts[k - 1];
+            gradientBlocks.add(blocks.get(ladder.rungs[k]));
+            weights.add(total > 0 ? run / total : (double) k / Math.max(1, ladder.rungs.length - 1));
+        }
         return new GradientResult(gradientBlocks, weights);
     }
 

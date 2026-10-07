@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 import dev.buildpali.core.logic.edit.BlockColorTable;
 import dev.buildpali.core.logic.edit.Oklab;
 import dev.buildpali.core.logic.texture.FaceFeatures;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.GradientBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorUpload;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockFaceTable;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors;
@@ -253,5 +254,87 @@ final class FaceTableCases {
                 return (ok ? "PASS" : "FAIL") + " the server kept the client's table: " + tableMatched + "; #color:0000ff set "
                     + plain + " with it, " + withFake + " with a table calling red wool blue; the real table back: " + restored;
             }, 2));
+
+        // the gradient ladder on the vanilla blocks: the asked number of rungs from start to end, no block twice, the
+        // greys stepping one way in lightness, and never dearer (sum of squared step costs) than the ladder picked by
+        // colour alone (interpolated colour, nearest block) — the control
+        CASES.add(new Case("color.gradient_ladder", 254,
+            () -> { },
+            () -> { },
+            () -> {
+                List<String> fails = new ArrayList<>();
+                StringBuilder info = new StringBuilder();
+                Object[][] pairs = {
+                    {Blocks.WHITE_CONCRETE, Blocks.BLACK_CONCRETE, 6, true},
+                    {Blocks.STONE, Blocks.DEEPSLATE, 5, true},
+                    {Blocks.SAND, Blocks.ORANGE_TERRACOTTA, 5, false},
+                    {Blocks.DIRT, Blocks.MOSS_BLOCK, 4, false}};
+                for (Object[] p : pairs) {
+                    Block a = (Block) p[0], b = (Block) p[1];
+                    int rungs = (Integer) p[2];
+                    long t0 = System.nanoTime();
+                    List<Block> ladder = GradientBuilder.buildGradient(a, b, rungs, null).blocks;
+                    long ms = (System.nanoTime() - t0) / 1_000_000;
+                    String name = Registries.BLOCK.getId(a).getPath() + ">" + Registries.BLOCK.getId(b).getPath();
+                    if (ladder.size() != rungs || ladder.get(0) != a || ladder.get(ladder.size() - 1) != b
+                            || new java.util.HashSet<>(ladder).size() != ladder.size()) {
+                        fails.add(name + " rungs " + ids(ladder));
+                        continue;
+                    }
+                    if ((Boolean) p[3]) {
+                        for (int k = 1; k < ladder.size(); k++) {
+                            // back by more than the smallest step the eye sees (2 in Oklab x100)
+                            if (top(ladder.get(k)).l > top(ladder.get(k - 1)).l + 2) {
+                                fails.add(name + " lightness goes back at rung " + k + ": " + ids(ladder));
+                                break;
+                            }
+                        }
+                    }
+                    double mine = squared(ladder);
+                    List<Block> byColour = colourLadder(a, b, rungs);
+                    double control = byColour.size() == rungs ? squared(byColour) : Double.NaN;
+                    if (control == control && mine > control + 1e-6) {
+                        fails.add(String.format(Locale.ROOT, "%s costs %.2f, more than the colour ladder's %.2f", name, mine, control));
+                    }
+                    StringBuilder ls = new StringBuilder();
+                    for (Block x : ladder) ls.append(String.format(Locale.ROOT, "%.0f ", top(x).l));
+                    info.append(String.format(Locale.ROOT, " | %s %s L %s(%.2f, direct step %.2f; colour-only %s %.2f; %d ms)", name,
+                        ids(ladder), ls, mine, dev.buildpali.core.logic.texture.GradientLadder.cost(top(a), top(b)), ids(byColour), control, ms));
+                }
+                return (fails.isEmpty() ? "PASS ends, rungs, no repeats, greys one way, never dearer than by colour"
+                    : "FAIL " + String.join("; ", fails)) + info;
+            }, 0));
+    }
+
+    private static FaceFeatures top(Block b) {
+        return BlockFaceTable.face(b.getDefaultState(), Direction.UP);
+    }
+
+    private static double squared(List<Block> ladder) {
+        double s = 0;
+        for (int k = 1; k < ladder.size(); k++) {
+            double c = dev.buildpali.core.logic.texture.GradientLadder.cost(top(ladder.get(k - 1)), top(ladder.get(k)));
+            s += c * c;
+        }
+        return s;
+    }
+
+    /** The control: colours interpolated in Oklab between the ends, each rung the nearest building block by colour. */
+    private static List<Block> colourLadder(Block a, Block b, int rungs) {
+        List<Block> out = new ArrayList<>();
+        out.add(a);
+        int ca = top(a).rgb, cb = top(b).rgb;
+        for (int k = 1; k < rungs - 1; k++) {
+            Block n = BlockTextureColors.nearest(Oklab.mix(ca, cb, k / (double) (rungs - 1)), x -> x != a && x != b && !out.contains(x));
+            if (n != null) out.add(n);
+        }
+        out.add(b);
+        return out;
+    }
+
+    private static String ids(List<Block> blocks) {
+        List<String> s = new ArrayList<>();
+        for (Block b : blocks) s.add(Registries.BLOCK.getId(b).getPath());
+        return s.toString();
     }
 }
