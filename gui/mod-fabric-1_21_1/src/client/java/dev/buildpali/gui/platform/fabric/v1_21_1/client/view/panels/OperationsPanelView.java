@@ -113,13 +113,7 @@ public class OperationsPanelView {
             Text.translatable("gui.panel.edit.btn_remap").getString(), b -> EditCommandHelper.sendRemapCommand(fromBox.getText().trim(), toBox.getText().trim())
         ));
 
-        // Palette Replace
-        content.child(sectionHeader(Text.translatable("gui.panel.edit.palette_replace").getString()));
-        var pairsBox = Components.textBox(Sizing.fill(100), "stone>andesite; dirt>coarse_dirt");
-        pairsBox.setMaxLength(380);
-        content.child(w(pairsBox));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.palette_replace.apply").getString(),
-            b -> GuiEditorPackets.paletteReplace(pairsBox.getText())));
+        // Palette replace has its own section (PaletteReplaceView): counted rows, suggestions, one edit
 
         // ── 환경 및 생태계 (Environment & Nature) ──
         content.child(sectionHeader(Text.translatable("gui.panel.edit.nature_header").getString()));

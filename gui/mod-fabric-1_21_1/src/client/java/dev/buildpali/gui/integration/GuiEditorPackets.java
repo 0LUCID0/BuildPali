@@ -37,9 +37,9 @@ public final class GuiEditorPackets {
 
     private static void send(String tool, String action, String brushType, String block,
                              int radius, int amount, BlockPos center, String mask) {
-        // the payload's limits (tool, action 16; brushType 32; block 256; mask 128): a longer one
+        // the payload's limits (tool, action 16; brushType 32; block 4096; mask 128): a longer one
         // fails to encode, and a packet that fails to encode disconnects the client
-        if (len(tool) > 16 || len(action) > 16 || len(brushType) > 32 || len(block) > 256 || len(mask) > 128) {
+        if (len(tool) > 16 || len(action) > 16 || len(brushType) > 32 || len(block) > MAX_BLOCK || len(mask) > 128) {
             org.slf4j.LoggerFactory.getLogger("buildpali-gui").warn(
                 "editor packet not sent, a field is over its limit: {} {} ({}/{}/{})", tool, action,
                 len(brushType), len(block), len(mask));
@@ -51,6 +51,9 @@ public final class GuiEditorPackets {
             m.invoke(null, tool, action, brushType, block, radius, amount, center, mask);
         } catch (Throwable ignored) {}
     }
+
+    /** Longest block / pattern text one action carries (the core payload's limit). */
+    public static final int MAX_BLOCK = 4096;
 
     private static int len(String s) {
         return s == null ? 0 : s.length();
@@ -232,9 +235,8 @@ public final class GuiEditorPackets {
     /** Palette Replace: "from>to; from>to; ..." over the selection (up to 384 characters). */
     public static void paletteReplace(String mapping) {
         String m = mapping == null ? "" : mapping.trim();
-        if (m.isEmpty() || m.length() > 384) return;
-        send("op", "palette_replace", "", m.length() > 256 ? m.substring(0, 256) : m, 1, 1, BlockPos.ORIGIN,
-            m.length() > 256 ? m.substring(256) : "");
+        if (m.isEmpty() || m.length() > MAX_BLOCK) return;
+        send("op", "palette_replace", "", m, 1, 1, BlockPos.ORIGIN, "");
     }
 
     /** Distort Selection: blocks shift up to {@code strength} along a noise of wavelength {@code scale}. */

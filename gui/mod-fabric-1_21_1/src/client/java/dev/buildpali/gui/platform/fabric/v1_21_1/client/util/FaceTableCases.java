@@ -75,6 +75,7 @@ final class FaceTableCases {
 
     static void add(List<Case> CASES) {
         addSideKinds(CASES);
+        addPaletteReplace(CASES);
         CASES.add(new Case("color.face_table", 254,
             () -> { },
             () -> {
@@ -340,6 +341,99 @@ final class FaceTableCases {
                 return (fails.isEmpty() ? "PASS ends, rungs, no repeats, greys one way, colourful ladders keep their colour, jumps within the limit"
                     : "FAIL " + String.join("; ", fails)) + info;
             }, 0));
+    }
+
+    private static int paletteStep;
+    private static String paletteCounts = "", paletteSuggested = "";
+
+    /**
+     * The palette replace section on a 6x6 stone floor with two rows of dirt: it counts 24 stone and 12 dirt, a swap
+     * (stone to dirt, dirt to stone) sent at once swaps them instead of chaining into one block, and stone to deepslate
+     * as the anchor suggests for dirt a full block darker than dirt.
+     */
+    static void addPaletteReplace(List<Case> CASES) {
+        CASES.add(new Case("palette.replace_section", 256,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(256);
+                FormatCases.selBox(r.add(1, 1, 1), r.add(6, 1, 6));
+                runCommand("edit set stone");
+                FormatCases.selBox(r.add(1, 1, 1), r.add(6, 1, 2));
+                runCommand("edit set dirt");
+                paletteStep = 0;
+                paletteCounts = "";
+                paletteSuggested = "";
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(256);
+                switch (paletteStep) {
+                    case 0 -> {
+                        // both edits on the server and in the world the client sees
+                        if (bpJobs() != 0 || !serverHas(r.add(6, 1, 6), "minecraft:stone") || !serverHas(r.add(1, 1, 1), "minecraft:dirt")) return false;
+                        if (!MinecraftClient.getInstance().world.getBlockState(r.add(1, 1, 1)).isOf(Blocks.DIRT)
+                            || !MinecraftClient.getInstance().world.getBlockState(r.add(6, 1, 6)).isOf(Blocks.STONE)) return false;
+                        FormatCases.selBox(r.add(1, 1, 1), r.add(6, 1, 6));
+                        paletteStep = 1;
+                        return false;
+                    }
+                    case 1 -> {
+                        var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                        if (st.selectionPos1 == null || !st.selectionPos1.equals(r.add(1, 1, 1)) || st.selectionPos2 == null
+                            || !st.selectionPos2.equals(r.add(6, 1, 6))) return false;
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.analyze();
+                        StringBuilder c = new StringBuilder();
+                        for (var row : dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.ROWS) {
+                            c.append(row.id.replace("minecraft:", "")).append('=').append(row.count).append(' ');
+                            row.target = row.id.equals("minecraft:stone") ? "dirt" : row.id.equals("minecraft:dirt") ? "stone" : "";
+                        }
+                        paletteCounts = c.toString().trim();
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.apply(st);
+                        paletteStep = 2;
+                        return false;
+                    }
+                    case 2 -> {
+                        if (bpJobs() != 0 || !serverHas(r.add(1, 1, 1), "minecraft:stone") || !serverHas(r.add(6, 1, 6), "minecraft:dirt")) return false;
+                        // the suggestion: the rows as counted before the swap, stone becoming deepslate
+                        var rows = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.ROWS;
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.Row stone = null, dirt = null;
+                        for (var row : rows) {
+                            row.target = "";
+                            if (row.id.equals("minecraft:stone")) stone = row;
+                            if (row.id.equals("minecraft:dirt")) dirt = row;
+                        }
+                        if (stone != null && dirt != null) {
+                            stone.target = "deepslate";
+                            dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.suggest(stone);
+                            paletteSuggested = dirt.target;
+                        }
+                        return true;
+                    }
+                    default -> {
+                        return true;
+                    }
+                }
+            },
+            () -> {
+                BlockPos r = regionMin(256);
+                int wrong = 0;
+                for (int x = 1; x <= 6; x++) {
+                    for (int z = 1; z <= 6; z++) {
+                        String want = z <= 2 ? "minecraft:stone" : "minecraft:dirt";
+                        if (!serverHas(r.add(x, 1, z), want)) wrong++;
+                    }
+                }
+                boolean counted = paletteCounts.equals("stone=24 dirt=12");
+                Block sugg = paletteSuggested.isEmpty() ? null : Registries.BLOCK.get(net.minecraft.util.Identifier.of(paletteSuggested));
+                FaceFeatures dirtFace = BlockFaceTable.face(Blocks.DIRT.getDefaultState(), Direction.UP);
+                FaceFeatures suggFace = sugg == null ? null : BlockFaceTable.face(sugg.getDefaultState(), Direction.UP);
+                boolean darker = suggFace != null && sugg != Blocks.DIRT && suggFace.l < dirtFace.l - 2
+                    && sugg.getDefaultState().isOpaqueFullCube(net.minecraft.world.EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
+                boolean ok = counted && wrong == 0 && darker;
+                return (ok ? "PASS" : "FAIL") + " counted [" + paletteCounts + "]; the swap left " + wrong + " of 36 cells wrong (0: stone and dirt"
+                    + " traded places, no chain); with stone>deepslate dirt was offered " + paletteSuggested
+                    + (suggFace != null ? String.format(Locale.ROOT, " (L %.1f vs dirt %.1f)", suggFace.l, dirtFace.l) : "");
+            }, 3));
     }
 
     static final Direction[] SIDES = BlockColorUpload.SIDES;

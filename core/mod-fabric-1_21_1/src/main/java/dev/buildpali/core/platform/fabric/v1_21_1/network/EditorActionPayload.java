@@ -31,6 +31,10 @@ public record EditorActionPayload(
     String mask
 ) implements CustomPayload {
 
+    /** Longest block / pattern text one action carries (a palette replace's #remap can be long). */
+    public static final int MAX_BLOCK = 4096;
+
+
     public static final Id<EditorActionPayload> ID =
         new Id<>(Identifier.of("buildpali", "editor_action"));
 
@@ -40,7 +44,7 @@ public record EditorActionPayload(
                 buf.writeString(safe(p == null ? null : p.tool, "brush"), 16);
                 buf.writeString(safe(p == null ? null : p.action, "apply"), 16);
                 buf.writeString(safe(p == null ? null : p.brushType, "sphere"), 32);
-                buf.writeString(safe(p == null ? null : p.block, "stone"), 256);
+                buf.writeString(safe(p == null ? null : p.block, "stone"), MAX_BLOCK);
                 buf.writeInt(p == null ? 1 : p.radius);
                 buf.writeInt(p == null ? 1 : p.amount);
                 buf.writeBlockPos(p != null && p.center != null ? p.center : BlockPos.ORIGIN);
@@ -51,7 +55,7 @@ public record EditorActionPayload(
                     String tool = buf.readString(16);
                     String action = buf.readString(16);
                     String brushType = buf.readString(32);
-                    String block = buf.readString(256);
+                    String block = buf.readString(MAX_BLOCK);
                     int radius = buf.readInt();
                     int amount = buf.readInt();
                     BlockPos center = buf.readBlockPos();

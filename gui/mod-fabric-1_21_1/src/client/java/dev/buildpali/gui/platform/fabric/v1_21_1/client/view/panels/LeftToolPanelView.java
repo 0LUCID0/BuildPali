@@ -82,7 +82,7 @@ public class LeftToolPanelView {
     /**
      * The work on the selection, every section under its header: the selection, fill and shape, replace, nature,
      * terrain and fixing, the generators, mask, filters, gradient, objects. The command palette opens one section at a
-     * time in a small window (SectionModal); nothing shows them all at once.
+     * time in a small window (SectionModal); nothing shows them all at once. Palette replace is the last but one.
      */
     public static void buildWork(FlowLayout built, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         SelectionPanelView.buildSelectionWork(built, onRebuild);
@@ -93,6 +93,8 @@ public class LeftToolPanelView {
         PropertyFilterPanelView.buildPropertyFilterView(built, mainScreen, onRebuild);
         ColorFilterPanelView.buildColorFilterView(built, mainScreen, onRebuild);
         GradientPanelView.buildGradientView(built, mainScreen, onRebuild);
+        built.child(sectionHeader(Text.translatable("gui.work.palette_replace").getString()));
+        PaletteReplaceView.build(built, mainScreen, onRebuild);
         ShapePanelView.buildObjectView(built, mainScreen, onRebuild);
     }
 
