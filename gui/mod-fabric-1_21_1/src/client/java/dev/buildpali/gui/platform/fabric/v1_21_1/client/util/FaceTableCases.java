@@ -173,9 +173,10 @@ final class FaceTableCases {
                 int differ = 0;
                 List<String> examples = new ArrayList<>();
                 for (String id : ids) {
-                    if (live.sideKind(id) != shipped.sideKind(id)) {
+                    if (live.sideKind(id) != shipped.sideKind(id) || live.contrast(id) != shipped.contrast(id)) {
                         differ++;
-                        if (examples.size() < 5) examples.add(id + " sides " + shipped.sideKind(id) + " -> " + live.sideKind(id));
+                        if (examples.size() < 5) examples.add(id + " sides " + shipped.sideKind(id) + " -> " + live.sideKind(id)
+                            + ", contrast " + shipped.contrast(id) + " -> " + live.contrast(id));
                         continue;
                     }
                     for (int f = 0; f < 3; f++) {

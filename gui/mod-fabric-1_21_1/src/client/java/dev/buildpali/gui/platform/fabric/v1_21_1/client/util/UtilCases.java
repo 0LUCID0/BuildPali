@@ -1276,7 +1276,7 @@ final class UtilCases {
                     : "FAIL gsmask copy only gold " + onlyGold + ", gtransform lift " + lifted;
             }, 4));
 
-        // FastAsyncWorldEdit 의 #color 패턴과 //gtexture — 색에 가장 가까운 블록. #color:ff0000 은 빨간 양털·콘크리트,
+        // FastAsyncWorldEdit 의 #color 패턴과 //gtexture — 색에 가장 가까운 블록(건축 블록 전체, 단색 우선). #color:ff0000 은 무늬 적은 빨강 블록,
         //     gtexture 를 테라코타 둘로 좁히면 같은 색이 빨간 테라코타가 된다.
         CASES.add(new Case("util.gtexture_color", 173,
             () -> { },
@@ -1308,10 +1308,17 @@ final class UtilCases {
                     sv.getOverworld().getBlockState(r.add(2, 2, 2)).getBlock()).getPath(), "?");
                 String limited = onServer(sv -> Registries.BLOCK.getId(
                     sv.getOverworld().getBlockState(r.add(5, 2, 2)).getBlock()).getPath(), "?");
-                boolean red = plain.equals("red_wool") || plain.equals("red_concrete");
+                // #color picks from all the building blocks, flat ones first: a red-dominated block with little pattern
+                // (pure red is lighter than red wool or concrete; the nearest is a brighter red block)
+                var picked = Registries.BLOCK.get(net.minecraft.util.Identifier.ofVanilla(plain));
+                int pc = dev.buildpali.core.logic.edit.BlockColorTable.vanilla().top("minecraft:" + plain);
+                double contrast = dev.buildpali.core.logic.edit.BlockColorTable.vanilla().contrast("minecraft:" + plain);
+                boolean red = pc >= 0 && (pc >> 16 & 0xFF) > 2 * (pc >> 8 & 0xFF) && (pc >> 16 & 0xFF) > 2 * (pc & 0xFF)
+                    && contrast >= 0 && contrast <= 5
+                    && !dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.isFunctional(picked);
                 runCommand("util gtexture none");
                 return (red && limited.equals("red_terracotta"))
-                    ? "PASS #color:ff0000 set " + plain + "; with gtexture on two terracottas it set red_terracotta"
+                    ? "PASS #color:ff0000 set " + plain + " (red, contrast " + contrast + ", no device); with gtexture on two terracottas it set red_terracotta"
                     : "FAIL without gtexture " + plain + ", with it " + limited;
             }, 2));
 

@@ -50,7 +50,10 @@
   - 겹치는 순서: 가장 바깥 quad가 위에 오고, 같은 깊이는 모델 순서를 따릅니다.
   - 그림 좌표는 게임의 기본 면 UV(바깥에서 봤을 때 u는 오른쪽, v는 아래)로 맞춥니다. 그래서 모델 회전, uvlock, 일부만 덮는 quad(반 블록의 옆면 = 열림 0.5)가 월드에 보이는 그대로 들어갑니다.
 - **공유:** 똑같이 그려진 면(스프라이트, 틴트, 깊이, 꼭짓점 네 개의 위치와 UV가 같은 면)은 결과 하나를 함께 씁니다. 꼭짓점은 정렬해서 비교하므로 시작 모서리가 달라도 같은 면으로 봅니다. 바닐라 건축 블록 296개 × 6면이 400개로 줄어듭니다.
-- **계산 시점:** 처음 물어볼 때 계산하고, 리소스를 다시 읽으면(팩 변경) 모두 버립니다. 첫 계산은 296블록 × 6면에 약 0.1~0.25초입니다.
+- **계산 시점:** 처음 물어볼 때 계산하고, 리소스를 다시 읽으면(팩 변경) 모두 버립니다.
+- **시간 (하네스 `color.hires_pack_timing`):** 건축 블록 296개 × 6면의 첫 계산이 기본 팩에서 22ms, 스프라이트 330개를 모두 256px로 덮은 팩에서 853ms입니다.
+  - 16의 배수 크기는 픽셀마다 자기 칸에 더하고, `dFine`은 서로 다른 색마다 Oklab을 한 번만 계산해서 빨라졌습니다. 이전에는 각각 97ms, 2562ms였습니다.
+  - 색표를 보내기 전의 계산은 한 틱에 6ms씩 나눠 합니다. 256px 팩에서 한 틱에 가장 오래 걸린 시간은 22.8ms입니다(이전에는 약 2.5초 멈춤).
 - **무작위 회전 모델:** 돌처럼 모델이 무작위로 회전하는 블록은 변형 하나만 봅니다. 평균색은 같고 그림 방향만 다릅니다.
 
 ---
@@ -98,7 +101,10 @@
 
 ## 5. 서버 색표 (`BlockColorTable`)
 
-- **형식:** 한 줄에 블록 하나입니다. `minecraft:furnace 727272 807F7F 727272 F`(윗면, 대표 옆면, 아랫면, 옆면 분류 S/T/F/M). 분류 열은 없어도 읽습니다.
+- **형식:** 한 줄에 블록 하나입니다. `minecraft:furnace 727272 807F7F 727272 F 3.1`(윗면, 대표 옆면, 아랫면, 옆면 분류 S/T/F/M 또는 `-`, 윗면 대비 `dGlobal`). 뒤의 두 열은 없어도 읽습니다.
+- **`#color` [바뀜]:** 건축 블록 전체에서 `pickDistanceSq + (2·대비)²`가 가장 작은 블록을 고릅니다(`BlockColors.nearestFlat`). 표에 대비가 없는 블록(다른 모드)은 3으로 칩니다. 이미지(`ImagePalette`)는 단색 49종을 그대로 씁니다.
+  - **한계:** 대비는 평균이라, 드문 반점(빨간 버섯 블록의 흰 점, 대비 3.8)을 작게 봅니다.
+- **서버의 건축 블록 목록:** 블록 엔티티, 떨어지는 블록, 광석에 더해 기능 블록도 뺍니다(`FabricBlockInfo.isDevice`, GUI 플래그와 같은 목록).
 - **바닐라 표:** `core/logic/src/main/resources/dev/buildpali/core/logic/edit/vanilla_block_colors.txt` (363블록)
   - 하네스 `color.vanilla_table`이 실행 중인 게임의 면 표로 만들고, 표가 낡았는지 비교합니다.
   - 게임 버전이 바뀌어 달라지면 케이스가 실패하고 실행 폴더에 새 표를 씁니다. 그 파일로 교체합니다.
@@ -192,7 +198,7 @@ d² = [LOOK일 때만] ΔE² + (3·ΔdInternal)² + (1.5·ΔdGlobal)² + (12·Δ
 | 종류 | 위치 |
 |---|---|
 | 단위 테스트 | `core/logic` `OklabTest`, `TextureFeaturesTest`, `SideKindsTest`, `BlockColorTableTest`, `GradientLadderTest`, `PaletteShiftTest`, `TextureSimilarityTest`, `GradientPatternTest` |
-| 하네스 | `color.face_table`, `color.side_kinds`, `color.vanilla_table`, `color.player_table`, `color.gradient_ladder`, `color.axiom_compare`(Axiom이 있을 때만), `palette.replace_section`, `palette.similar_blocks`, `row.gradient` |
+| 하네스 | `color.face_table`, `color.side_kinds`, `color.vanilla_table`, `color.player_table`, `color.resource_pack`(실행 중에 만든 팩: 정확한 값과 `#color`), `color.hires_pack_timing`, `color.gradient_ladder`, `color.axiom_compare`(Axiom이 있을 때만), `palette.replace_section`, `palette.similar_blocks`, `row.gradient`, `util.gtexture_color` |
 
 - 단위 테스트에는 대조가 들어 있습니다. 규칙이 없으면 결과가 틀린 쪽으로 가는 것을 함께 확인합니다.
   - 상한 없는 사다리의 큰 점프
@@ -207,7 +213,8 @@ d² = [LOOK일 때만] ΔE² + (3·ΔdInternal)² + (1.5·ΔdGlobal)² + (12·Δ
 ## 11. 남은 일
 
 - **매개변수 검증:** σ(15, 5), ε(3), 상한(1.25), 거칠기 가중(3), 비슷한 블록 가중치는 바닐라 몇 쌍으로 정했습니다. 사람의 판단과 대조하는 검증이 필요합니다.
-- **리소스팩 확인:** 실제 리소스팩으로 면 표, 플레이어별 표, 고해상도 팩 성능을 확인해야 합니다.
+- **실제 배포 팩 확인:** 생성한 테스트 팩으로는 확인했습니다(정확한 값, 256px 성능). 실제 배포 팩(모델을 바꾸는 팩 포함)으로는 확인하지 않았습니다.
+- **드문 반점:** 대비를 평균으로 재서 드문 반점을 작게 봅니다. 상위 백분위 같은 지표를 더할 수 있습니다.
 - **옆면 분류 확장:** 놓는 방향(상태)에 따라 옆면이 달라지는 블록을 반영합니다.
 - **돌린 그림 블록의 방향 고르기:** 벽의 방향을 알아야 해서 그라데이션 도구 안에서 처리할 일입니다.
 - **팩 해시 디스크 캐시 [미구현]:** 지금은 처음 쓸 때 계산하는 방식으로 충분합니다.

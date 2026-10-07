@@ -33,6 +33,11 @@ public final class BlockColorUpload {
     private static int sentGeneration = -1;
     private static int wait = DELAY_TICKS;
     private static volatile int sentCount;
+    /** The faces measured ahead of sending, a slice a tick. */
+    private static final long WARM_NANOS_PER_TICK = 6_000_000L;
+    private static java.util.Iterator<Block> warm;
+    private static int warmGeneration = -1;
+    private static volatile long longestTickNanos;
 
     private BlockColorUpload() {}
 
@@ -51,6 +56,44 @@ public final class BlockColorUpload {
         int gen = BlockFaceTable.generation();
         if (gen == sentGeneration) return;
         if (wait-- > 0) return;
+        long tickStart = System.nanoTime();
+        try {
+            work(gen);
+        } finally {
+            longestTickNanos = Math.max(longestTickNanos, System.nanoTime() - tickStart);
+        }
+    }
+
+    /** The longest a tick spent measuring and sending since the last {@link #resetLongestTick()}, in ms. */
+    public static double longestTickMs() {
+        return longestTickNanos / 1e6;
+    }
+
+    public static void resetLongestTick() {
+        longestTickNanos = 0;
+    }
+
+    private static void work(int gen) {
+        // measure the faces a few milliseconds a tick first (a 256px pack takes seconds in all), then send
+        if (warmGeneration != gen || warm == null) {
+            warm = Registries.BLOCK.iterator();
+            warmGeneration = gen;
+        }
+        long until = System.nanoTime() + WARM_NANOS_PER_TICK;
+        while (warm.hasNext() && System.nanoTime() < until) {
+            BlockState st = warm.next().getDefaultState();
+            try {
+                if (!st.isOpaqueFullCube(EmptyBlockView.INSTANCE, BlockPos.ORIGIN)) continue;
+            } catch (RuntimeException e) {
+                continue;
+            }
+            for (Direction d : Direction.values()) BlockFaceTable.face(st, d);
+        }
+        if (warm.hasNext()) {
+            wait = 0;
+            return;
+        }
+        warm = null;
         wait = DELAY_TICKS;
         sentGeneration = gen;   // once per pack, sent or not (a server without BuildPali can't take it)
         long t0 = System.nanoTime();
@@ -74,7 +117,7 @@ public final class BlockColorUpload {
 
     /**
      * Every block whose default state is an opaque full cube, with its top, side and bottom faces' colours and
-     * how its sides relate, in {@link BlockColorTable}'s text form. The side is the one standing for the four
+     * how its sides relate and its top's contrast, in {@link BlockColorTable}'s text form. The side is the one standing for the four
      * ({@link SideKinds}): a furnace's plain side, not its front.
      */
     public static String tableText() {
@@ -89,7 +132,9 @@ public final class BlockColorUpload {
             SideKinds.Sides sides = SideKinds.classify(sides(st));
             int top = rgb(st, Direction.UP), side = rgb(st, SIDES[sides.representative]), bottom = rgb(st, Direction.DOWN);
             if (top < 0 && side < 0 && bottom < 0) continue;
-            faces.put(Registries.BLOCK.getId(b).toString(), new int[]{top, side, bottom, sides.kind.ordinal()});
+            FaceFeatures up = BlockFaceTable.face(st, Direction.UP);
+            int contrast = up == null ? -1 : (int) Math.round(up.dGlobal * 10);
+            faces.put(Registries.BLOCK.getId(b).toString(), new int[]{top, side, bottom, sides.kind.ordinal(), contrast});
         }
         return BlockColorTable.of(faces).format();
     }

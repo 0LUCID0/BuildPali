@@ -102,6 +102,20 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
     private static volatile Map<String, Integer> building;
 
     /**
+     * Blocks that do something (redstone parts, workstations, TNT...): not ones to build a colour with. The same list
+     * as the editor's candidate flag.
+     */
+    static boolean isDevice(Block b) {
+        return b instanceof net.minecraft.block.NoteBlock || b instanceof net.minecraft.block.ObserverBlock
+            || b instanceof net.minecraft.block.DispenserBlock || b instanceof net.minecraft.block.PistonBlock
+            || b instanceof net.minecraft.block.BulbBlock || b instanceof net.minecraft.block.CraftingTableBlock
+            || b instanceof net.minecraft.block.LoomBlock || b instanceof net.minecraft.block.TntBlock
+            || b instanceof net.minecraft.block.TargetBlock || b instanceof net.minecraft.block.RespawnAnchorBlock
+            || b instanceof net.minecraft.block.RedstoneLampBlock || b instanceof net.minecraft.block.RedstoneBlock
+            || b instanceof net.minecraft.block.CrafterBlock;
+    }
+
+    /**
      * The block's top face colour in the game's default resources; for a block the table lacks (another
      * mod's), its map colour; -1 for none (air, glass: the see-through ones).
      */
@@ -129,7 +143,7 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
             String id = Registries.BLOCK.getId(b).toString();
             if (NOT_FOR_BUILDING.contains(id) || st.hasBlockEntity()
                     || b instanceof FallingBlock || b instanceof ExperienceDroppingBlock
-                    || b instanceof RedstoneOreBlock || b instanceof InfestedBlock) {
+                    || b instanceof RedstoneOreBlock || b instanceof InfestedBlock || isDevice(b)) {
                 continue;
             }
             try {

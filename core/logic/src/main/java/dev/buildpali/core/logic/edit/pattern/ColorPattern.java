@@ -5,6 +5,7 @@ import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.BlockColors;
 import dev.buildpali.core.logic.edit.ImagePalette;
 
 import java.util.HashMap;
@@ -14,8 +15,9 @@ import java.util.Map;
 /**
  * FastAsyncWorldEdit's {@code #color} pattern: the block nearest a colour — {@code #color:ff0000},
  * {@code #color:255,0,0}, {@code #color:red} (a dye's colour), or with brackets,
- * {@code #color[ff0000]}. It picks from the palette of concretes, wools and terracottas, or from
- * the part of it the player's //gtexture leaves.
+ * {@code #color[ff0000]}. It picks from all the building blocks, in the colours the player's pack draws them,
+ * preferring one-coloured blocks ({@link BlockColors#nearestFlat}), or from the part of them the player's
+ * //gtexture leaves; pictures ({@link ImagePalette}) keep to the flat concretes, wools and terracottas.
  */
 public final class ColorPattern implements Pattern {
 
@@ -85,7 +87,8 @@ public final class ColorPattern implements Pattern {
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
         String player = ctx != null && ctx.getPlayer() != null ? ctx.getPlayer().getUniqueId().toString() : null;
-        String id = ImagePalette.nearest(r, g, b, player);
+        String id = BlockColors.nearestFlat((r << 16) | (g << 8) | b, player);
+        if (id == null) id = ImagePalette.nearest(r, g, b, player);
         synchronized (resolved) {
             Block block = resolved.get(id);
             if (block == null) {

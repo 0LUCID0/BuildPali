@@ -24,9 +24,11 @@ import dev.buildpali.core.logic.texture.SideKinds;
  *   <li>a player's own, sent by their client from the pack they use ({@link #receive}); the colour patterns
  *       and pictures they run pick from it ({@link #forPlayer}).</li>
  * </ul>
- * Text form, one block per line: {@code minecraft:stone 7E7E7E 7E7E7E 7E7E7E S} (top, side, bottom, {@code -}
+ * Text form, one block per line: {@code minecraft:stone 7E7E7E 7E7E7E 7E7E7E S 2.7} (top, side, bottom, {@code -}
  * for a face with no colour, then optionally how the four sides relate: {@code S} same, {@code T} turned,
- * {@code F} a front apart, {@code M} mixed, see {@link SideKinds}); {@code #} starts a comment. The side is the
+ * {@code F} a front apart, {@code M} mixed, see {@link SideKinds}, {@code -} unknown; then optionally the top face's
+ * contrast, its pattern's mean distance from its colour in Oklab ×100: 0.2 for concrete, 5 for bricks);
+ * {@code #} starts a comment. The side is the
  * one that stands for the four (for a furnace one of its plain sides, not the front).
  */
 public final class BlockColorTable {
@@ -91,15 +93,16 @@ public final class BlockColorTable {
                 String line = raw.trim();
                 if (line.isEmpty() || line.startsWith("#")) continue;
                 String[] p = line.split("\\s+");
-                if ((p.length != 4 && p.length != 5) || p[0].length() > 256 || p[0].indexOf(':') < 1) continue;
-                int[] c = new int[4];
+                if (p.length < 4 || p.length > 6 || p[0].length() > 256 || p[0].indexOf(':') < 1) continue;
+                int[] c = new int[5];
                 boolean ok = true;
                 for (int i = 0; i < 3 && ok; i++) {
                     c[i] = colour(p[i + 1]);
                     ok = c[i] != -2;
                 }
-                c[3] = p.length == 5 ? kind(p[4]) : -1;
-                if (!ok || c[3] == -2) continue;
+                c[3] = p.length >= 5 ? kind(p[4]) : -1;
+                c[4] = p.length == 6 ? tenths(p[5]) : -1;
+                if (!ok || c[3] == -2 || c[4] == -2) continue;
                 out.put(p[0].toLowerCase(Locale.ROOT), c);
                 if (out.size() >= MAX_ENTRIES) break;
             }
@@ -109,10 +112,22 @@ public final class BlockColorTable {
 
     private static final String KINDS = "STFM";
 
-    /** "S", "T", "F", "M" → the kind's ordinal; anything else → -2. */
+    /** "S", "T", "F", "M" → the kind's ordinal; "-" → -1; anything else → -2. */
     private static int kind(String s) {
+        if ("-".equals(s)) return -1;
         int k = s.length() == 1 ? KINDS.indexOf(s.charAt(0)) : -1;
         return k < 0 ? -2 : k;
+    }
+
+    /** "2.7" → 27 (tenths), "-" → -1; anything else (or negative, or past 1000) → -2. */
+    private static int tenths(String s) {
+        if ("-".equals(s)) return -1;
+        try {
+            double v = Double.parseDouble(s);
+            return v < 0 || v > 1000 || Double.isNaN(v) ? -2 : (int) Math.round(v * 10);
+        } catch (NumberFormatException e) {
+            return -2;
+        }
     }
 
     /** "RRGGBB" → 0xRRGGBB, "-" → -1, anything else → -2. */
@@ -126,12 +141,15 @@ public final class BlockColorTable {
         }
     }
 
-    /** Builds a table from id → {top, side, bottom} or {top, side, bottom, side kind ordinal} (-1 for none). */
+    /**
+     * Builds a table from id → {top, side, bottom}, {.., side kind ordinal} or {.., side kind, contrast in tenths}
+     * (-1 for none).
+     */
     public static BlockColorTable of(Map<String, int[]> faces) {
         Map<String, int[]> out = new TreeMap<String, int[]>();
         for (Map.Entry<String, int[]> e : faces.entrySet()) {
             int[] v = e.getValue();
-            out.put(e.getKey(), new int[]{v[0], v[1], v[2], v.length > 3 ? v[3] : -1});
+            out.put(e.getKey(), new int[]{v[0], v[1], v[2], v.length > 3 ? v[3] : -1, v.length > 4 ? v[4] : -1});
         }
         return new BlockColorTable(out);
     }
@@ -143,7 +161,8 @@ public final class BlockColorTable {
             int[] v = e.getValue();
             b.append(e.getKey());
             for (int i = 0; i < 3; i++) b.append(' ').append(v[i] < 0 ? "-" : String.format(Locale.ROOT, "%06X", v[i]));
-            if (v[3] >= 0) b.append(' ').append(KINDS.charAt(v[3]));
+            if (v[3] >= 0 || v[4] >= 0) b.append(' ').append(v[3] >= 0 ? String.valueOf(KINDS.charAt(v[3])) : "-");
+            if (v[4] >= 0) b.append(' ').append(v[4] / 10).append('.').append(v[4] % 10);
             b.append('\n');
         }
         return b.toString();
@@ -153,6 +172,12 @@ public final class BlockColorTable {
     public int face(String blockId, int face) {
         int[] c = blockId == null ? null : faces.get(blockId);
         return c == null ? -1 : c[face];
+    }
+
+    /** The top face's contrast (Oklab ×100; 0 is one flat colour), or -1 when the table doesn't say. */
+    public double contrast(String blockId) {
+        int[] c = blockId == null ? null : faces.get(blockId);
+        return c == null || c[4] < 0 ? -1 : c[4] / 10.0;
     }
 
     /** How {@code blockId}'s four sides relate, or null when the table doesn't say. */

@@ -47,6 +47,7 @@ final class ResourcePackCases {
     private static String colourWithPack = "", colourControl = "";
 
     static void add(List<Case> CASES) {
+        addHires(CASES);
         CASES.add(new Case("color.resource_pack", 257,
             () -> { },
             () -> {
@@ -120,6 +121,165 @@ final class ResourcePackCases {
                     + " (its default table kept), #color picked " + colourWithPack + " for the pack's blue; pack off: back to the default,"
                     + " #color picked " + colourControl + " | " + String.join("; ", seen);
             }, 2));
+    }
+
+    // ── a high-resolution pack: how long the face table and the colour table take ──
+
+    static final String HIRES = "bp_hires_pack";
+    /** The resolution every texture of the building blocks gets. */
+    static final int HIRES_SIZE = 256;
+    private static long baseFacesMs, baseTableMs, hiFacesMs, hiTableMs;
+    private static int hiSprites, faceCount;
+    private static String hiError = "";
+    private static double hiLongestTickMs;
+    /** The longest a tick may spend on the upload's measuring (a frame at 20 fps). */
+    static final double MAX_TICK_MS = 50;
+
+    /** Times the face table over every building block × 6 faces, from empty: {ms, faces}. */
+    private static long[] timeFaces() {
+        BlockFaceTable.clear();
+        long t0 = System.nanoTime();
+        int n = 0;
+        for (var b : dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors.buildingBlocks()) {
+            for (Direction d : Direction.values()) {
+                BlockFaceTable.face(b.getDefaultState(), d);
+                n++;
+            }
+        }
+        return new long[]{(System.nanoTime() - t0) / 1_000_000, n};
+    }
+
+    private static long timeTable() {
+        long t0 = System.nanoTime();
+        BlockColorUpload.tableText();
+        return (System.nanoTime() - t0) / 1_000_000;
+    }
+
+    /** Every non-animated sprite the building blocks' models draw, as its texture path, with its colour now. */
+    private static java.util.Map<String, Integer> buildingSprites() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        java.util.Map<String, Integer> out = new java.util.TreeMap<>();
+        var random = net.minecraft.util.math.random.Random.create(42L);
+        for (var b : dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors.buildingBlocks()) {
+            var st = b.getDefaultState();
+            var model = mc.getBlockRenderManager().getModel(st);
+            List<net.minecraft.client.render.model.BakedQuad> quads = new ArrayList<>(model.getQuads(st, null, random));
+            for (Direction d : Direction.values()) quads.addAll(model.getQuads(st, d, random));
+            for (var q : quads) {
+                var contents = q.getSprite().getContents();
+                if (contents.getDistinctFrameCount().count() > 1) continue;
+                var id = contents.getId();
+                FaceFeatures f = BlockFaceTable.face(st, q.getFace());
+                out.putIfAbsent(id.getNamespace() + "/" + id.getPath(), f == null || f.rgb < 0 ? 0x808080 : f.rgb);
+            }
+        }
+        return out;
+    }
+
+    private static void writeHires(Path dir, java.util.Map<String, Integer> sprites) throws IOException {
+        Files.createDirectories(dir);
+        Files.writeString(dir.resolve("pack.mcmeta"),
+            "{\"pack\":{\"pack_format\":34,\"description\":\"BuildPali 256px test pack\"}}", StandardCharsets.UTF_8);
+        java.util.Random rnd = new java.util.Random(7);
+        for (var e : sprites.entrySet()) {
+            String ns = e.getKey().substring(0, e.getKey().indexOf('/')), path = e.getKey().substring(e.getKey().indexOf('/') + 1);
+            Path file = dir.resolve("assets/" + ns + "/textures/" + path + ".png");
+            Files.createDirectories(file.getParent());
+            int base = e.getValue();
+            BufferedImage img = new BufferedImage(HIRES_SIZE, HIRES_SIZE, BufferedImage.TYPE_INT_ARGB);
+            for (int y = 0; y < HIRES_SIZE; y++) {
+                for (int x = 0; x < HIRES_SIZE; x++) {
+                    int n = rnd.nextInt(41) - 20;
+                    int r = Math.max(0, Math.min(255, (base >> 16 & 0xFF) + n));
+                    int g = Math.max(0, Math.min(255, (base >> 8 & 0xFF) + n));
+                    int bl = Math.max(0, Math.min(255, (base & 0xFF) + n));
+                    img.setRGB(x, y, 0xFF000000 | (r << 16) | (g << 8) | bl);
+                }
+            }
+            ImageIO.write(img, "png", file.toFile());
+        }
+    }
+
+    private static void setPack(String name, boolean on) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        var manager = mc.getResourcePackManager();
+        manager.scanPacks();
+        if (on) manager.enable("file/" + name);
+        else manager.disable("file/" + name);
+        mc.options.refreshResourcePacks(manager);
+    }
+
+    private static void deleteDir(Path dir) {
+        if (!Files.exists(dir)) return;
+        try (Stream<Path> walk = Files.walk(dir)) {
+            walk.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+        } catch (IOException ignored) {
+            // left for the next run to overwrite
+        }
+    }
+
+    static void addHires(List<Case> CASES) {
+        CASES.add(new Case("color.hires_pack_timing", 254,
+            () -> { },
+            () -> {
+                step = 0;
+                hiError = "";
+                long[] base = timeFaces();
+                baseFacesMs = base[0];
+                faceCount = (int) base[1];
+                baseTableMs = timeTable();
+                var sprites = buildingSprites();
+                hiSprites = sprites.size();
+                try {
+                    writeHires(MinecraftClient.getInstance().runDirectory.toPath().resolve("resourcepacks").resolve(HIRES), sprites);
+                } catch (IOException e) {
+                    hiError = "pack not written: " + e;
+                }
+                generationBefore = BlockFaceTable.generation();
+                sentBefore = BlockColorUpload.sentCount();
+                BlockColorUpload.resetLongestTick();
+                setPack(HIRES, true);
+            },
+            () -> { },
+            () -> {
+                MinecraftClient mc = MinecraftClient.getInstance();
+                switch (step) {
+                    case 0 -> {
+                        if (BlockFaceTable.generation() == generationBefore || mc.getOverlay() != null) return false;
+                        // the upload measures every face a slice a tick before sending: the longest tick it took
+                        if (BlockColorUpload.sentCount() <= sentBefore) return false;
+                        hiLongestTickMs = BlockColorUpload.longestTickMs();
+                        // read at 256px: the stone's sprite is that size now
+                        var sprite = mc.getBlockRenderManager().getModel(Blocks.STONE.getDefaultState())
+                            .getQuads(Blocks.STONE.getDefaultState(), Direction.UP, net.minecraft.util.math.random.Random.create(42L));
+                        int w = sprite.isEmpty() ? -1 : sprite.get(0).getSprite().getContents().getWidth();
+                        if (w != HIRES_SIZE) hiError += " stone sprite " + w + "px, not " + HIRES_SIZE;
+                        long[] hi = timeFaces();
+                        hiFacesMs = hi[0];
+                        hiTableMs = timeTable();
+                        generationBefore = BlockFaceTable.generation();
+                        setPack(HIRES, false);
+                        step = 1;
+                        return false;
+                    }
+                    case 1 -> {
+                        return BlockFaceTable.generation() != generationBefore && mc.getOverlay() == null;
+                    }
+                    default -> {
+                        return true;
+                    }
+                }
+            },
+            () -> {
+                deleteDir(MinecraftClient.getInstance().runDirectory.toPath().resolve("resourcepacks").resolve(HIRES));
+                if (hiLongestTickMs > MAX_TICK_MS) hiError += String.format(Locale.ROOT, " the upload held a tick %.1f ms", hiLongestTickMs);
+                boolean ok = hiError.isEmpty();
+                return (ok ? "PASS" : "FAIL") + String.format(Locale.ROOT,
+                    " %d faces of the building blocks: default pack %d ms, every one of their %d sprites at %dpx %d ms"
+                        + " (x%.1f); the colour table %d ms, at %dpx %d ms; the upload's longest tick at %dpx %.1f ms",
+                    faceCount, baseFacesMs, hiSprites, HIRES_SIZE, hiFacesMs, baseFacesMs == 0 ? 0.0 : hiFacesMs / (double) baseFacesMs,
+                    baseTableMs, HIRES_SIZE, hiTableMs, HIRES_SIZE, hiLongestTickMs) + (ok ? "" : " |" + hiError);
+            }, 0));
     }
 
     private static String id(BlockPos p) {

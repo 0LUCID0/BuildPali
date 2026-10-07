@@ -50,6 +50,20 @@ class BlockColorTableTest {
     }
 
     @Test
+    void keepsTheContrast() {
+        BlockColorTable t = BlockColorTable.parse("minecraft:stone_bricks 7C7C7C 7C7C7C 7C7C7C S 5.2\n"
+            + "minecraft:modded 101010 101010 101010 - 0.3\nminecraft:stone 7E7E7E 7E7E7E 7E7E7E\n"
+            + "minecraft:bad 101010 101010 101010 S x\n");
+        assertEquals(3, t.size(), "an unreadable contrast skips the line");
+        assertEquals(5.2, t.contrast("minecraft:stone_bricks"), 1e-9);
+        assertEquals(0.3, t.contrast("minecraft:modded"), 1e-9);
+        assertNull(t.sideKind("minecraft:modded"));
+        assertEquals(-1, t.contrast("minecraft:stone"), 1e-9);
+        assertEquals(t.format(), BlockColorTable.parse(t.format()).format(), "written as read");
+        assertTrue(t.format().contains("minecraft:modded 101010 101010 101010 - 0.3\n"));
+    }
+
+    @Test
     void skipsLinesItCannotRead() {
         BlockColorTable t = BlockColorTable.parse("stone 7E7E7E 7E7E7E 7E7E7E\nminecraft:a 7E7E7E 7E7E7E\n"
             + "minecraft:b XYZXYZ 000000 000000\nminecraft:c 1234567 000000 000000\nminecraft:ok 010203 040506 070809\n");

@@ -39,4 +39,48 @@ class ColorPatternTest {
         }
         assertFalse(ImagePalette.nearest(255, 0, 0, "p1").endsWith("_terracotta"));
     }
+
+    /** A game with a few building blocks of chosen colours (their contrast comes from the player's table). */
+    private static final class FewBlocks implements dev.buildpali.core.logic.edit.PlatformBlockInfo {
+        private final java.util.Map<String, Integer> colours;
+
+        FewBlocks(java.util.Map<String, Integer> colours) {
+            this.colours = colours;
+        }
+
+        @Override public boolean blockExists(String id) { return true; }
+        @Override public boolean tagExists(String id) { return false; }
+        @Override public boolean inTag(String b, String t) { return false; }
+        @Override public java.util.List<String> tagBlocks(String t) { return java.util.Collections.emptyList(); }
+        @Override public boolean isSolid(String id) { return true; }
+        @Override public java.util.List<java.util.Map<String, String>> allStates(String id) { return java.util.Collections.emptyList(); }
+        @Override public boolean biomeExists(String id) { return true; }
+        @Override public java.util.Map<String, Integer> buildingColors() { return colours; }
+    }
+
+    @Test
+    void picksFromAllBuildingBlocksPreferringFlatOnes() {
+        java.util.Map<String, Integer> colours = new java.util.LinkedHashMap<String, Integer>();
+        colours.put("minecraft:patterned", 0x806040);      // exactly the colour, but busy
+        colours.put("minecraft:flat_near", 0x846444);      // a little off, one colour
+        colours.put("minecraft:flat_far", 0x40A040);       // far off, one colour
+        java.util.Map<String, int[]> table = new java.util.HashMap<String, int[]>();
+        table.put("minecraft:patterned", new int[]{0x806040, 0x806040, 0x806040, 0, 80});
+        table.put("minecraft:flat_near", new int[]{0x846444, 0x846444, 0x846444, 0, 2});
+        table.put("minecraft:flat_far", new int[]{0x40A040, 0x40A040, 0x40A040, 0, 0});
+        dev.buildpali.core.logic.edit.PlatformBlockInfo.install(new FewBlocks(colours));
+        dev.buildpali.core.logic.edit.BlockColorTable.receive("33333333-2222-3333-4444-555555555555", true, true, dev.buildpali.core.logic.edit.BlockColorTable.of(table).format());
+        try {
+            dev.buildpali.api.edit.pattern.PatternContext ctx = SessionPatternContext.of(null, "33333333-2222-3333-4444-555555555555");
+            dev.buildpali.api.edit.pattern.Pattern p = PatternParser.parse("#color:806040", BLOCKS);
+            // not one of the 49 picture blocks: the wider pick
+            assertEquals("minecraft:flat_near", p.apply(ctx, null, null).getId(), "a flat block a little off beats the busy exact one");
+            // the control: the busy block when it is the only one near
+            colours.remove("minecraft:flat_near");
+            assertEquals("minecraft:patterned", PatternParser.parse("#color:806040", BLOCKS).apply(ctx, null, null).getId());
+        } finally {
+            dev.buildpali.core.logic.edit.PlatformBlockInfo.install(null);
+            dev.buildpali.core.logic.edit.BlockColorTable.forget("33333333-2222-3333-4444-555555555555");
+        }
+    }
 }

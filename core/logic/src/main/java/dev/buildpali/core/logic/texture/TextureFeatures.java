@@ -121,6 +121,7 @@ public final class TextureFeatures {
      */
     static double[] resample(int[] px, int size) {
         final int n = GRID;
+        if (size % n == 0) return resampleWhole(px, size);
         double[][] wx = weights(size);
         double[] out = new double[n * n * 4];
         double cellArea = (size / (double) n) * (size / (double) n);
@@ -150,6 +151,41 @@ public final class TextureFeatures {
                 }
                 out[i + 3] = w / cellArea;
             }
+        }
+        return out;
+    }
+
+    /**
+     * {@link #resample} when every cell is a whole square of pixels (16, 32, 64... px): each pixel added to its own
+     * cell once, instead of every cell looking through the rows it overlaps.
+     */
+    private static double[] resampleWhole(int[] px, int size) {
+        final int n = GRID, per = size / n;
+        double[] out = new double[n * n * 4];
+        double[] w = new double[n * n];
+        for (int y = 0; y < size; y++) {
+            int row = (y / per) * n;
+            for (int x = 0; x < size; x++) {
+                int p = px[y * size + x];
+                int alpha = p >>> 24;
+                if (alpha == 0) continue;
+                double a = alpha / 255.0;
+                int c = row + x / per, i = c * 4;
+                out[i] += Oklab.toLinear(p >> 16) * a;
+                out[i + 1] += Oklab.toLinear(p >> 8) * a;
+                out[i + 2] += Oklab.toLinear(p) * a;
+                w[c] += a;
+            }
+        }
+        double cellArea = per * (double) per;
+        for (int c = 0; c < n * n; c++) {
+            int i = c * 4;
+            if (w[c] > 0) {
+                out[i] /= w[c];
+                out[i + 1] /= w[c];
+                out[i + 2] /= w[c];
+            }
+            out[i + 3] = w[c] / cellArea;
         }
         return out;
     }
@@ -237,31 +273,68 @@ public final class TextureFeatures {
 
     /** Mean neighbour distance at the picture's own resolution (pixels at least half opaque). */
     private static double fineDistance(int[] px, int size) {
-        double[][] lab = new double[px.length][];
+        // each distinct colour to Oklab once (a texture has far fewer colours than pixels): a slot per pixel
+        int[] slot = new int[px.length];
+        ColourSlots slots = new ColourSlots(Math.min(px.length, 1 << 16));
+        for (int i = 0; i < px.length; i++) slot[i] = (px[i] >>> 24) < 128 ? -1 : slots.slot(px[i] & 0xFFFFFF);
+        double[] lab = slots.lab;
         double sum = 0;
         long k = 0;
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
-                double[] c = at(px, lab, size, x, y);
-                if (c == null) continue;
+                int c = slot[y * size + x];
+                if (c < 0) continue;
                 if (x + 1 < size) {
-                    double[] d = at(px, lab, size, x + 1, y);
-                    if (d != null) { sum += Math.sqrt(Oklab.distanceSq(c, d)); k++; }
+                    int d = slot[y * size + x + 1];
+                    if (d >= 0) { sum += labDistance(lab, c, d); k++; }
                 }
                 if (y + 1 < size) {
-                    double[] d = at(px, lab, size, x, y + 1);
-                    if (d != null) { sum += Math.sqrt(Oklab.distanceSq(c, d)); k++; }
+                    int d = slot[(y + 1) * size + x];
+                    if (d >= 0) { sum += labDistance(lab, c, d); k++; }
                 }
             }
         }
         return k == 0 ? 0 : sum / k;
     }
 
-    private static double[] at(int[] px, double[][] cache, int size, int x, int y) {
-        int i = y * size + x;
-        if ((px[i] >>> 24) < 128) return null;
-        if (cache[i] == null) cache[i] = Oklab.fromRgb(px[i]);
-        return cache[i];
+    private static double labDistance(double[] lab, int c, int d) {
+        if (c == d) return 0;
+        double dl = lab[c * 3] - lab[d * 3], da = lab[c * 3 + 1] - lab[d * 3 + 1], db = lab[c * 3 + 2] - lab[d * 3 + 2];
+        return Math.sqrt(dl * dl + da * da + db * db);
+    }
+
+    /** Distinct 0xRRGGBB colours to slots, each slot's Oklab worked out once (open addressing). */
+    private static final class ColourSlots {
+        private final int[] keys;
+        private final int[] index;
+        private final int mask;
+        double[] lab;
+        private int count;
+
+        ColourSlots(int expected) {
+            int cap = Integer.highestOneBit(Math.max(16, expected * 2 - 1)) << 1;
+            keys = new int[cap];
+            index = new int[cap];
+            java.util.Arrays.fill(keys, -1);
+            mask = cap - 1;
+            lab = new double[64 * 3];
+        }
+
+        int slot(int rgb) {
+            int h = (rgb * 0x9E3779B1) >>> 7 & mask;
+            while (keys[h] != -1) {
+                if (keys[h] == rgb) return index[h];
+                h = (h + 1) & mask;
+            }
+            keys[h] = rgb;
+            index[h] = count;
+            if (count * 3 + 3 > lab.length) lab = java.util.Arrays.copyOf(lab, lab.length * 2);
+            double[] c = Oklab.fromRgb(rgb);
+            lab[count * 3] = c[0];
+            lab[count * 3 + 1] = c[1];
+            lab[count * 3 + 2] = c[2];
+            return count++;
+        }
     }
 
     /**
