@@ -14,6 +14,7 @@ BuildPali 기본 사용법 및 명령어 가이드입니다.
 ### 고급 기능
 - [ALIAS_GUIDE.md](ALIAS_GUIDE.md) - 별칭 및 매크로 만들기
 - [BRUSH_GUIDE.md](BRUSH_GUIDE.md) - 브러시 도구 사용법
+- [COLOR_AND_GRADIENT_GUIDE.md](COLOR_AND_GRADIENT_GUIDE.md) - 그라데이션 도구, 팔레트 교체, 비슷한 블록, 색 패턴
 - [LORE_USAGE_GUIDE.md](LORE_USAGE_GUIDE.md) - 아이템 Lore 활용
 
 ### 서버 운영
