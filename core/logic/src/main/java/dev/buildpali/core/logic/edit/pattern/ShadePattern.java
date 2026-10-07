@@ -25,7 +25,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>{@code #anglecolor[distance]}: darker the steeper the ground (a slope of 45 degrees and up
  *       has half the lightness).</li>
  * </ul>
- * Steps and nearness are {@link Oklab}'s. Colours are the game's map colours; the choice keeps to
+ * Steps and nearness are {@link Oklab}'s. Colours are the blocks' top faces in the player's pack
+ * ({@link dev.buildpali.core.logic.edit.BlockColorTable}); the choice keeps to
  * the player's //gtexture when set. A block without a colour, or with nothing nearer, stays as it is.
  */
 public class ShadePattern implements Pattern {
@@ -63,9 +64,9 @@ public class ShadePattern implements Pattern {
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
         if (currentBlock == null || currentBlock.getId() == null) return null;
         String current = PlatformBlockInfo.namespaced(currentBlock.getId());
-        final int c = PlatformBlockInfo.get().colorOf(current);
-        if (c < 0) return null;
         String player = ctx != null && ctx.getPlayer() != null ? ctx.getPlayer().getUniqueId().toString() : null;
+        final int c = PlatformBlockInfo.get().colorOf(current, player);
+        if (c < 0) return null;
         String id;
         switch (op) {
             case DARKEN: {

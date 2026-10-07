@@ -1,7 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
+import dev.buildpali.core.logic.edit.BlockColorTable;
 import dev.buildpali.core.logic.edit.Oklab;
 import dev.buildpali.core.logic.texture.FaceFeatures;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorUpload;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockFaceTable;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors;
 import net.minecraft.block.Block;
@@ -11,23 +13,39 @@ import net.minecraft.block.PillarBlock;
 import net.minecraft.block.SlabBlock;
 import net.minecraft.block.enums.SlabType;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessPlayer.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessWorld.*;
 
 /**
  * The block face table read from the vanilla pack (no region is edited): a log's faces follow its axis, a grass
  * block's side carries its green overlay on top, a slab's side is half covered, glass is open, magma animates,
- * faces drawn alike share one result (a turned picture is drawn differently), and a resource reload drops the table and measures again.
+ * faces drawn alike share one result (a turned picture is drawn differently), and a resource reload drops the
+ * table and measures again. Then the server's colours: the shipped default table matches the running game, and
+ * a player's own table (sent by their client) is what their colour patterns pick from.
  */
 final class FaceTableCases {
 
     private FaceTableCases() {}
 
+    static final String VANILLA_HEADER =
+        "# Block colours in the game's default resources (Minecraft 1.21.1): top side bottom, linear-light means.\n"
+        + "# Written by the harness case color.vanilla_table; do not edit by hand.\n";
+
+    private static int tableStep, sentBefore;
+    private static boolean tableMatched;
     private static int generationBefore;
     private static FaceFeatures stoneBefore;
 
@@ -135,5 +153,105 @@ final class FaceTableCases {
                 return (fails.isEmpty() ? "PASS log axis, grass overlay, slab half side, open glass, magma frames, shared looks,"
                     + " reload measured again | " : "FAIL " + String.join("; ", fails) + " | ") + info;
             }, 0));
+
+        // the shipped table of default colours is what the running game draws; when it isn't (a new game version),
+        // a fresh copy is written to the run folder to replace core/logic's vanilla_block_colors.txt
+        CASES.add(new Case("color.vanilla_table", 254,
+            () -> { },
+            () -> { },
+            () -> {
+                BlockColorTable live = BlockColorTable.parse(BlockColorUpload.tableText());
+                BlockColorTable shipped = BlockColorTable.vanilla();
+                Set<String> ids = new TreeSet<>(live.ids());
+                ids.addAll(shipped.ids());
+                int differ = 0;
+                List<String> examples = new ArrayList<>();
+                for (String id : ids) {
+                    for (int f = 0; f < 3; f++) {
+                        if (live.face(id, f) != shipped.face(id, f)) {
+                            differ++;
+                            if (examples.size() < 5) {
+                                examples.add(id + "[" + f + "] " + Integer.toHexString(shipped.face(id, f))
+                                    + " -> " + Integer.toHexString(live.face(id, f)));
+                            }
+                            break;
+                        }
+                    }
+                }
+                if (differ == 0) return "PASS the shipped table matches the game: " + live.size() + " blocks";
+                Path out = Path.of("vanilla_block_colors.txt").toAbsolutePath();
+                try {
+                    Files.writeString(out, VANILLA_HEADER + live.format());
+                } catch (java.io.IOException e) {
+                    return "FAIL " + differ + " blocks differ and the fresh table could not be written: " + e;
+                }
+                return "FAIL " + differ + " of " + ids.size() + " blocks differ from the shipped table " + examples
+                    + "; a fresh copy is at " + out;
+            }, 0));
+
+        // a player's table: the client sends what its pack draws and the server keeps it for that player. A table
+        // that says red wool is blue makes #color:0000ff pick red wool for that player; with the real one, a blue block.
+        CASES.add(new Case("color.player_table", 255,
+            () -> { },
+            () -> {
+                tableStep = 0;
+                tableMatched = false;
+                sentBefore = BlockColorUpload.sentCount();
+                BlockColorUpload.resend();
+            },
+            () -> { },
+            () -> {
+                String me = MinecraftClient.getInstance().player.getUuidAsString();
+                BlockPos control = regionMin(255).add(2, 2, 2), faked = regionMin(255).add(5, 2, 2);
+                switch (tableStep) {
+                    case 0 -> {
+                        if (BlockColorUpload.sentCount() <= sentBefore || !BlockColorTable.hasPlayerTable(me)) return false;
+                        tableMatched = BlockColorTable.forPlayer(me).format()
+                            .equals(BlockColorTable.parse(BlockColorUpload.tableText()).format());
+                        FormatCases.selBox(control, control);
+                        runCommand("edit set #color:0000ff");
+                        tableStep = 1;
+                        return false;
+                    }
+                    case 1 -> {
+                        if (serverHas(control, "minecraft:air")) return false;
+                        StringBuilder fake = new StringBuilder();
+                        for (String line : BlockColorUpload.tableText().split("\n")) {
+                            fake.append(line.startsWith("minecraft:red_wool ") ? "minecraft:red_wool 0000FF 0000FF 0000FF" : line).append('\n');
+                        }
+                        BlockColorUpload.send(fake.toString());
+                        tableStep = 2;
+                        return false;
+                    }
+                    case 2 -> {
+                        if (BlockColorTable.forPlayer(me).top("minecraft:red_wool") != 0x0000FF) return false;
+                        FormatCases.selBox(faked, faked);
+                        runCommand("edit set #color:0000ff");
+                        tableStep = 3;
+                        return false;
+                    }
+                    case 3 -> {
+                        if (serverHas(faked, "minecraft:air")) return false;
+                        sentBefore = BlockColorUpload.sentCount();
+                        BlockColorUpload.resend();
+                        tableStep = 4;
+                        return false;
+                    }
+                    default -> {
+                        return BlockColorUpload.sentCount() > sentBefore
+                            && BlockColorTable.forPlayer(me).top("minecraft:red_wool") != 0x0000FF;
+                    }
+                }
+            },
+            () -> {
+                String me = MinecraftClient.getInstance().player.getUuidAsString();
+                BlockPos control = regionMin(255).add(2, 2, 2), faked = regionMin(255).add(5, 2, 2);
+                String plain = onServer(sv -> Registries.BLOCK.getId(sv.getOverworld().getBlockState(control).getBlock()).getPath(), "?");
+                String withFake = onServer(sv -> Registries.BLOCK.getId(sv.getOverworld().getBlockState(faked).getBlock()).getPath(), "?");
+                boolean restored = BlockColorTable.forPlayer(me).top("minecraft:red_wool") != 0x0000FF;
+                boolean ok = tableMatched && plain.startsWith("blue_") && withFake.equals("red_wool") && restored;
+                return (ok ? "PASS" : "FAIL") + " the server kept the client's table: " + tableMatched + "; #color:0000ff set "
+                    + plain + " with it, " + withFake + " with a table calling red wool blue; the real table back: " + restored;
+            }, 2));
     }
 }

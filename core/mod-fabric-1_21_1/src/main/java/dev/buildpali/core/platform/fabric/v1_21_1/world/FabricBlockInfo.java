@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.world;
 
+import dev.buildpali.core.logic.edit.BlockColorTable;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -100,18 +101,23 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
 
     private static volatile Map<String, Integer> building;
 
-    /** The block's map colour; -1 for none (air, glass: the see-through ones). */
+    /**
+     * The block's top face colour in the game's default resources; for a block the table lacks (another
+     * mod's), its map colour; -1 for none (air, glass: the see-through ones).
+     */
     @Override
     public int colorOf(String blockId) {
         Block b = block(blockId);
         if (b == null) return -1;
+        int c = BlockColorTable.vanilla().top(Registries.BLOCK.getId(b).toString());
+        if (c >= 0) return c;
         MapColor mc = b.getDefaultMapColor();
         return mc == null || mc == MapColor.CLEAR ? -1 : mc.color;
     }
 
     /**
      * Opaque full cubes with a map colour that stay put and hold nothing (no falling blocks, ores,
-     * infested stone or block entities), by map colour — what FAWE's colour patterns pick from.
+     * infested stone or block entities), by {@link #colorOf} — what FAWE's colour patterns pick from.
      */
     @Override
     public Map<String, Integer> buildingColors() {
@@ -131,9 +137,9 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
             } catch (RuntimeException e) {
                 continue;   // a block that needs a real world to answer isn't a plain building block
             }
-            MapColor mc = b.getDefaultMapColor();
-            if (mc == null || mc == MapColor.CLEAR) continue;
-            out.put(id, mc.color);
+            int c = colorOf(id);
+            if (c < 0) continue;
+            out.put(id, c);
         }
         building = java.util.Collections.unmodifiableMap(out);
         return building;

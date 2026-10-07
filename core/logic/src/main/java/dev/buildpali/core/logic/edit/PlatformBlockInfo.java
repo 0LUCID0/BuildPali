@@ -41,12 +41,21 @@ public interface PlatformBlockInfo {
 
     /** The installed implementation (never null). */
     /**
-     * A block's colour (0xRRGGBB), as the game draws it on maps; -1 when it has none (air, glass).
-     * Without the game: the image palette's colours.
+     * A block's colour (0xRRGGBB), its top face in the game's default resources ({@link BlockColorTable#vanilla()});
+     * -1 when it has none (air, glass). A platform may fall back to the map colour for blocks the table lacks.
      */
     default int colorOf(String blockId) {
-        Integer c = ImagePalette.colors().get(namespaced(blockId));
-        return c != null ? c : -1;
+        return BlockColorTable.vanilla().top(namespaced(blockId));
+    }
+
+    /** As {@link #colorOf(String)}, in {@code playerId}'s pack when they sent its colours. */
+    default int colorOf(String blockId, String playerId) {
+        String id = namespaced(blockId);
+        if (BlockColorTable.hasPlayerTable(playerId)) {
+            int c = BlockColorTable.forPlayer(playerId).top(id);
+            if (c >= 0) return c;
+        }
+        return colorOf(id);
     }
 
     /**
@@ -55,6 +64,21 @@ public interface PlatformBlockInfo {
      */
     default Map<String, Integer> buildingColors() {
         return ImagePalette.colors();
+    }
+
+    /** As {@link #buildingColors()}, coloured as {@code playerId}'s pack draws them when they sent its colours. */
+    default Map<String, Integer> buildingColors(String playerId) {
+        final Map<String, Integer> base = buildingColors();
+        if (!BlockColorTable.hasPlayerTable(playerId)) return base;
+        final BlockColorTable table = BlockColorTable.forPlayer(playerId);
+        return table.derived(base, () -> {
+            Map<String, Integer> out = new java.util.LinkedHashMap<String, Integer>();
+            for (Map.Entry<String, Integer> e : base.entrySet()) {
+                int c = table.top(e.getKey());
+                out.put(e.getKey(), c >= 0 ? c : e.getValue());
+            }
+            return java.util.Collections.unmodifiableMap(out);
+        });
     }
 
     static PlatformBlockInfo get() {

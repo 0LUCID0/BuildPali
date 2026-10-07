@@ -37,6 +37,8 @@ public class GuiClientInitializer implements ClientModInitializer {
         dev.buildpali.gui.platform.fabric.v1_21_1.client.render.RulerLabelRenderer.register();
         // block faces measured from the loaded pack, dropped when the resources reload
         dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockFaceTable.register();
+        // ... and their colours sent to the server, for this player's colour patterns and pictures
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorUpload.register();
         GhostBlockRenderer.register();
         // 브러시 반경 원형 HUD
         BrushCircleRenderer.register();

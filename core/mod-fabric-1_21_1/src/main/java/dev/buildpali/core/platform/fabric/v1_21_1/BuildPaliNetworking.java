@@ -117,6 +117,21 @@ final class BuildPaliNetworking {
                     BlueprintInstall.install(player, payload.code()));
             });
 
+            // C2S block colours of the player's pack: their colour patterns and pictures pick from them
+            PayloadTypeRegistry.playC2S().register(
+                dev.buildpali.core.platform.fabric.v1_21_1.network.BlockColorsPayload.ID,
+                dev.buildpali.core.platform.fabric.v1_21_1.network.BlockColorsPayload.CODEC);
+            ServerPlayNetworking.registerGlobalReceiver(
+                dev.buildpali.core.platform.fabric.v1_21_1.network.BlockColorsPayload.ID, (payload, context) -> {
+                    var player = context.player();
+                    if (player == null || player.getServer() == null) return;
+                    String id = player.getUuidAsString();
+                    player.getServer().execute(() -> dev.buildpali.core.logic.edit.BlockColorTable.receive(
+                        id, payload.first(), payload.last(), payload.chunk()));
+                });
+            net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                dev.buildpali.core.logic.edit.BlockColorTable.forget(handler.getPlayer().getUuidAsString()));
+
             // C2S Wand Action -> ServerWandActionHandler 위임
             PayloadTypeRegistry.playC2S().register(WandActionPayload.ID, WandActionPayload.CODEC);
             ServerPlayNetworking.registerGlobalReceiver(WandActionPayload.ID, (payload, context) -> {

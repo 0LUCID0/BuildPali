@@ -1,0 +1,214 @@
+package dev.buildpali.core.logic.edit;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
+
+/**
+ * Block colours as the textures draw them: per block id its top, side and bottom face's representative
+ * colour (linear-light mean, see {@link Oklab}). Textures live only on clients, so the server has two kinds:
+ * <ul>
+ *   <li>{@link #vanilla()}: the game's default resources, measured by the client's face table and kept as
+ *       a resource ({@code vanilla_block_colors.txt}; the harness case {@code color.vanilla_table} checks it
+ *       against the running game and writes a fresh copy when it is out of date);</li>
+ *   <li>a player's own, sent by their client from the pack they use ({@link #receive}); the colour patterns
+ *       and pictures they run pick from it ({@link #forPlayer}).</li>
+ * </ul>
+ * Text form, one block per line: {@code minecraft:stone 7E7E7E 7E7E7E 7E7E7E} (top side bottom, {@code -}
+ * for a face with no colour); {@code #} starts a comment.
+ */
+public final class BlockColorTable {
+
+    public static final int TOP = 0, SIDE = 1, BOTTOM = 2;
+    /** Most blocks one table holds, and most characters a player's table may take on its way in. */
+    static final int MAX_ENTRIES = 16384;
+    static final int MAX_TEXT = 1 << 20;
+    private static final String RESOURCE = "vanilla_block_colors.txt";
+
+    private static volatile BlockColorTable vanilla;
+    private static final Map<String, BlockColorTable> PLAYERS = new ConcurrentHashMap<String, BlockColorTable>();
+    private static final Map<String, StringBuilder> INCOMING = new ConcurrentHashMap<String, StringBuilder>();
+
+    private final Map<String, int[]> faces;
+    private final Map<Object, Object> derived = new ConcurrentHashMap<Object, Object>();
+
+    private BlockColorTable(Map<String, int[]> faces) {
+        this.faces = Collections.unmodifiableMap(faces);
+    }
+
+    /** The game's default resources' colours (empty when the resource is missing). */
+    public static BlockColorTable vanilla() {
+        BlockColorTable t = vanilla;
+        if (t == null) {
+            synchronized (BlockColorTable.class) {
+                t = vanilla;
+                if (t == null) {
+                    t = parse(readResource());
+                    vanilla = t;
+                }
+            }
+        }
+        return t;
+    }
+
+    private static String readResource() {
+        InputStream in = BlockColorTable.class.getResourceAsStream(RESOURCE);
+        if (in == null) return "";
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            return "";
+        } finally {
+            try {
+                in.close();
+            } catch (IOException ignored) {
+                // nothing to do
+            }
+        }
+    }
+
+    /** Reads the text form; lines it can't read are skipped. */
+    public static BlockColorTable parse(String text) {
+        Map<String, int[]> out = new TreeMap<String, int[]>();
+        if (text != null) {
+            for (String raw : text.split("\n")) {
+                String line = raw.trim();
+                if (line.isEmpty() || line.startsWith("#")) continue;
+                String[] p = line.split("\\s+");
+                if (p.length != 4 || p[0].length() > 256 || p[0].indexOf(':') < 1) continue;
+                int[] c = new int[3];
+                boolean ok = true;
+                for (int i = 0; i < 3 && ok; i++) {
+                    c[i] = colour(p[i + 1]);
+                    ok = c[i] != -2;
+                }
+                if (!ok) continue;
+                out.put(p[0].toLowerCase(Locale.ROOT), c);
+                if (out.size() >= MAX_ENTRIES) break;
+            }
+        }
+        return new BlockColorTable(out);
+    }
+
+    /** "RRGGBB" → 0xRRGGBB, "-" → -1, anything else → -2. */
+    private static int colour(String s) {
+        if ("-".equals(s)) return -1;
+        if (s.length() != 6) return -2;
+        try {
+            return Integer.parseInt(s, 16);
+        } catch (NumberFormatException e) {
+            return -2;
+        }
+    }
+
+    /** Builds a table from id → {top, side, bottom} (-1 for none). */
+    public static BlockColorTable of(Map<String, int[]> faces) {
+        Map<String, int[]> out = new TreeMap<String, int[]>();
+        for (Map.Entry<String, int[]> e : faces.entrySet()) out.put(e.getKey(), e.getValue().clone());
+        return new BlockColorTable(out);
+    }
+
+    /** The text form, sorted by id. */
+    public String format() {
+        StringBuilder b = new StringBuilder();
+        for (Map.Entry<String, int[]> e : faces.entrySet()) {
+            b.append(e.getKey());
+            for (int c : e.getValue()) b.append(' ').append(c < 0 ? "-" : String.format(Locale.ROOT, "%06X", c));
+            b.append('\n');
+        }
+        return b.toString();
+    }
+
+    /** {@code face}'s colour (TOP, SIDE or BOTTOM) of {@code blockId} ("minecraft:stone"), or -1. */
+    public int face(String blockId, int face) {
+        int[] c = blockId == null ? null : faces.get(blockId);
+        return c == null ? -1 : c[face];
+    }
+
+    /** The top face's colour, or -1: what a block looks like from above, the colour patterns' colour. */
+    public int top(String blockId) {
+        return face(blockId, TOP);
+    }
+
+    public Set<String> ids() {
+        return faces.keySet();
+    }
+
+    public int size() {
+        return faces.size();
+    }
+
+    public boolean isEmpty() {
+        return faces.isEmpty();
+    }
+
+    /**
+     * Something worked out from this table once and kept with it (a palette's Oklab values), under
+     * {@code key}; a new table, as when a player's pack changes, starts again.
+     */
+    @SuppressWarnings("unchecked")
+    <T> T derived(Object key, Supplier<T> make) {
+        Object v = derived.get(key);
+        if (v == null) {
+            v = make.get();
+            derived.put(key, v);
+        }
+        return (T) v;
+    }
+
+    // ------------------------------------------------------------------ per player
+
+    /** The table {@code playerId} sent, or {@link #vanilla()} when none (or no player). */
+    public static BlockColorTable forPlayer(String playerId) {
+        BlockColorTable t = playerId == null ? null : PLAYERS.get(playerId);
+        return t != null ? t : vanilla();
+    }
+
+    /** Whether {@code playerId} has sent a table. */
+    public static boolean hasPlayerTable(String playerId) {
+        return playerId != null && PLAYERS.containsKey(playerId);
+    }
+
+    /**
+     * One piece of a player's table on its way in (a table can take more than one packet). {@code first}
+     * starts it again; on {@code last} it replaces what they had. A table past {@link #MAX_TEXT} characters
+     * is dropped.
+     */
+    public static void receive(String playerId, boolean first, boolean last, String chunk) {
+        if (playerId == null) return;
+        StringBuilder b = first ? new StringBuilder() : INCOMING.get(playerId);
+        if (b == null) return;   // a piece without its start
+        if (chunk != null) b.append(chunk);
+        if (b.length() > MAX_TEXT) {
+            INCOMING.remove(playerId);
+            return;
+        }
+        if (!last) {
+            INCOMING.put(playerId, b);
+            return;
+        }
+        INCOMING.remove(playerId);
+        BlockColorTable t = parse(b.toString());
+        if (t.isEmpty()) PLAYERS.remove(playerId);
+        else PLAYERS.put(playerId, t);
+    }
+
+    /** Forgets a player's table (they left). */
+    public static void forget(String playerId) {
+        if (playerId == null) return;
+        PLAYERS.remove(playerId);
+        INCOMING.remove(playerId);
+    }
+}

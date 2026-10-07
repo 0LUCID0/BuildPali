@@ -4,7 +4,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * Picking a building block by colour, from {@link PlatformBlockInfo#buildingColors()} (narrowed by
+ * Picking a building block by colour, from {@link PlatformBlockInfo#buildingColors(String)} (narrowed by
  * the player's //gtexture when it leaves any of them): FastAsyncWorldEdit's #darken, #lighten,
  * #desaturate, #saturate, #averagecolor and #anglecolor. Nearness ({@link Oklab#pickDistanceSq}) and brightness are {@link Oklab}'s.
  */
@@ -34,7 +34,7 @@ public final class BlockColors {
      * the player's //gtexture keeps, or null when none is left.
      */
     public static String nearest(int target, Predicate<Integer> colorOk, String playerId) {
-        Map<String, Integer> palette = PlatformBlockInfo.get().buildingColors();
+        Map<String, Integer> palette = PlatformBlockInfo.get().buildingColors(playerId);
         Predicate<String> allowed = ImagePalette.allowed(playerId);
         if (allowed != null) {
             boolean any = false;

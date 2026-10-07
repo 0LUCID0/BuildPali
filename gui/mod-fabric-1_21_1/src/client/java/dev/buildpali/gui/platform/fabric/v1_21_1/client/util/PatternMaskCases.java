@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
 import dev.buildpali.gui.integration.GuiEditorPackets;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.biome.BiomeKeys;
 import net.minecraft.block.Block;
@@ -484,7 +485,7 @@ final class PatternMaskCases {
                     + " copied above, all east) " + stairs + "; #hotbar cells from the hotbar " + hotbarCells;
             }, 6));
 
-        // FastAsyncWorldEdit 의 색 패턴·바이옴 패턴·반경 마스크 — 돌 판의 한 줄에 #darken 이면 지도 색이 돌보다 어두운 블록,
+        // FastAsyncWorldEdit 의 색 패턴·바이옴 패턴·반경 마스크 — 돌 판의 한 줄에 #darken 이면 텍스처 색(윗면)이 돌보다 어두운 블록,
         //     다른 줄에 #lighten 이면 밝은 블록(가운데 줄은 돌 그대로). edit set $desert 면 블록은 그대로 바이옴만 사막.
         //     구 브러시에 마스크 {[2][3] 이면 껍질만: 클릭한 블록과 바로 옆은 그대로, 2~3칸 떨어진 곳만 금.
         CASES.add(new Case("pattern.fawe_shade_biome_radius", 180,
@@ -531,10 +532,10 @@ final class PatternMaskCases {
                 BlockPos r = regionMin(180);
                 String shades = onServer(sv -> {
                     var w = sv.getOverworld();
-                    java.util.function.ToDoubleFunction<BlockState> lum = st -> {
-                        int c = st.getBlock().getDefaultMapColor().color;
-                        return 0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255);
-                    };
+                    // the colour the patterns pick by: the block's top face in this player's pack
+                    String me = MinecraftClient.getInstance().player.getUuidAsString();
+                    java.util.function.ToDoubleFunction<BlockState> lum = st -> dev.buildpali.core.logic.edit.BlockColors.luminance(
+                        dev.buildpali.core.logic.edit.PlatformBlockInfo.get().colorOf(Registries.BLOCK.getId(st.getBlock()).toString(), me));
                     double stone = lum.applyAsDouble(Blocks.STONE.getDefaultState());
                     int dark = 0, light = 0, kept = 0;
                     String darkId = "", lightId = "";

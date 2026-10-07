@@ -180,9 +180,9 @@ class FawePatternSyntaxTest {
 
     @Test
     void colourPatternsPickByTheBlocksOwnColour() {
-        // without the game the palette is the 49 concretes, wools and terracottas
+        // without the game the palette is the 49 concretes, wools and terracottas, coloured as the default pack draws them
         MapWorld w = new MapWorld().put(0, 0, 0, "white_wool").put(1, 0, 0, "white_concrete").put(2, 0, 0, "red_wool")
-            .put(3, 0, 0, "stone");
+            .put(3, 0, 0, "glass");
         PatternContext c = ctx(w);
         assertEquals("white_concrete", at(parse("#darken"), c, 0, 0, 0), "the nearest darker one");
         assertEquals("white_wool", at(parse("#lighten"), c, 1, 0, 0), "the nearest lighter one");
@@ -198,7 +198,7 @@ class FawePatternSyntaxTest {
         String bluer = at(parse("#averagecolor[0][0][255][255]"), c, 0, 0, 0);
         int col = PlatformBlockInfo.get().colorOf(bluer);
         assertTrue((col & 0xFF) > ((col >> 16) & 0xFF), "halfway to blue is bluer than it is red: " + bluer);
-        assertNull(at(parse("#darken"), c, 3, 0, 0), "a block with no known colour stays");
+        assertNull(at(parse("#darken"), c, 3, 0, 0), "a block with no known colour (see-through glass) stays");
         MapWorld floor = new MapWorld();
         MapWorld ramp = new MapWorld();
         for (int x = -3; x <= 3; x++) {
