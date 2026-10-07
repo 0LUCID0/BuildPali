@@ -17,7 +17,7 @@
 # 2) 모듈 테스트
 .\tools\scripts\run_tests.bat
 
-# 3) 통합 클라이언트 실행 (core + 3dio + terrain + ai + gui)
+# 3) 통합 클라이언트 실행 (core + gui + terrain + 3dio + ai)
 .\gradlew.bat :core:mod-fabric-1_21_1:runAllModsClient
 ```
 

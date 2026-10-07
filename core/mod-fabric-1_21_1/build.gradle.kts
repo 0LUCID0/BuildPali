@@ -4,11 +4,14 @@ plugins {
     id("maven-publish")
 }
 
+// The other mod modules in the modules' order (root build.gradle.kts: moduleOrder → gui, terrain, 3dio, ai).
+@Suppress("UNCHECKED_CAST")
+val otherMods: List<String> = (rootProject.extra["moduleOrder"] as List<String>)
+    .filter { it != "api" && it != "core" }
+    .map { ":$it" }
+
 // allModsClient run config이 다른 모듈의 source set을 참조하므로 먼저 evaluate 필요
-evaluationDependsOn(":3dio:mod-fabric-1_21_1")
-evaluationDependsOn(":ai:mod-fabric-1_21_1")
-evaluationDependsOn(":terrain:mod-fabric-1_21_1")
-evaluationDependsOn(":gui:mod-fabric-1_21_1")
+otherMods.forEach { evaluationDependsOn("$it:mod-fabric-1_21_1") }
 
 // ===== SSOT: Version-specific properties for 1.21.1 =====
 val mcVersion = rootProject.property("mc_1_21_1_version").toString()
@@ -74,7 +77,7 @@ loom {
         ideConfigGenerated(true)
 
         // 다른 buildpali 모듈의 소스셋을 Loom mod 그룹으로 추가
-        listOf(":3dio", ":ai", ":terrain", ":gui").forEach { modName ->
+        otherMods.forEach { modName ->
             val modProject = project("$modName:mod-fabric-1_21_1")
             val ssc = modProject.extensions.getByType<SourceSetContainer>()
             val modId = "buildpali-${modName.removePrefix(":")}"
@@ -87,7 +90,7 @@ loom {
 }
 
 tasks.named<JavaExec>("runAllModsClient") {
-    listOf(":3dio", ":ai", ":terrain", ":gui").forEach { modName ->
+    otherMods.forEach { modName ->
         val modProject = project("$modName:mod-fabric-1_21_1")
         classpath(modProject.configurations.named("runtimeClasspath"))
         val ssc = modProject.extensions.getByType<SourceSetContainer>()

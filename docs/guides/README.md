@@ -25,7 +25,7 @@ BuildPali 가이드를 목적별로 빠르게 찾기 위한 인덱스입니다.
    `docs/guides/TEXTURE_FEATURES.md` (블록 색·질감 측정: 사다리, 팔레트 교체, 비슷한 블록)
 5. `docs/guides/dev-environment.md` (개발 환경 설정)
    `docs/guides/RUN_OPTIONS.md` (실행 옵션: `-P`, `-D`, 하네스 플래그)
-6. 모듈별 루트 `README.md` (`api/`, `core/`, `3dio/`, `terrain/`, `ai/`, `gui/`, `ml/`)
+6. 모듈별 루트 `README.md` (`api/`, `core/`, `gui/`, `terrain/`, `3dio/`, `ai/`, `ml/`)
 7. 모듈별 `package-info.java` Javadoc
 8. `docs/guides/gui-development/README.md`
 

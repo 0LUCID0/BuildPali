@@ -58,9 +58,9 @@ BuildPali 프로젝트의 모든 정보는 사용자 및 LLM이 거시적인 조
 | **API** | [`api/README.md`](../api/README.md) | [`api/package-info.java`](../api/src/main/java/dev/buildpali/api/package-info.java) |
 | **Core Logic** | [`core/README.md`](../core/README.md) | [`edit/operation/package-info.java`](../core/logic/src/main/java/dev/buildpali/core/logic/edit/operation/package-info.java)<br>[`command/package-info.java`](../core/logic/src/main/java/dev/buildpali/core/logic/command/package-info.java)<br>[`history/package-info.java`](../core/logic/src/main/java/dev/buildpali/core/logic/history/package-info.java) |
 | **GUI Client** | [`gui/README.md`](../gui/README.md) | [`client/state/package-info.java`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/state/package-info.java)<br>[`client/input/package-info.java`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/input/package-info.java)<br>[`client/panel/package-info.java`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/panel/package-info.java) |
-| **AI Planner** | [`ai/README.md`](../ai/README.md) | [`ai/logic/package-info.java`](../ai/logic/src/main/java/dev/buildpali/ai/logic/package-info.java)<br>[`plan/package-info.java`](../ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/command/handlers/plan/package-info.java) |
-| **3D I/O** | [`3dio/README.md`](../3dio/README.md) | [`io/logic/package-info.java`](../3dio/logic/src/main/java/dev/buildpali/io/logic/package-info.java) |
 | **Terrain** | [`terrain/README.md`](../terrain/README.md) | [`terrain/logic/package-info.java`](../terrain/logic/src/main/java/dev/buildpali/terrain/logic/package-info.java) |
+| **3D I/O** | [`3dio/README.md`](../3dio/README.md) | [`io/logic/package-info.java`](../3dio/logic/src/main/java/dev/buildpali/io/logic/package-info.java) |
+| **AI Planner** | [`ai/README.md`](../ai/README.md) | [`ai/logic/package-info.java`](../ai/logic/src/main/java/dev/buildpali/ai/logic/package-info.java)<br>[`plan/package-info.java`](../ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/command/handlers/plan/package-info.java) |
 
 ---
 

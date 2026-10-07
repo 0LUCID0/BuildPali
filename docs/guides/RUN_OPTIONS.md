@@ -15,7 +15,7 @@
 | 명령 | 하는 일 |
 |---|---|
 | `./gradlew :gui:mod-fabric-1_21_1:runClient` | 개발 클라이언트. core와 gui, 3D I/O 모듈, `libs/`의 함께 쓰는 모드(Sodium, ScalableLux, WorldEdit, Axiom)가 들어감. 하네스도 이 명령으로 돌림 |
-| `./gradlew :core:mod-fabric-1_21_1:runAllModsClient` | 모든 BuildPali 모듈(core, 3dio, terrain, ai, gui)을 함께 실행 |
+| `./gradlew :core:mod-fabric-1_21_1:runAllModsClient` | 모든 BuildPali 모듈(core, gui, terrain, 3dio, ai)을 함께 실행 |
 | `./gradlew unitTest` | 모든 모듈의 단위 테스트(JUnit) |
 | `./gradlew checkLogging` | `System.out/err`, `printStackTrace`, `java.util.logging` 사용을 막는 검사 (`check`에 포함) |
 | `./gradlew :<모듈>:test` | 한 모듈의 단위 테스트. 예: `:core:logic:test` |

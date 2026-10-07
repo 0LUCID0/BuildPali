@@ -21,6 +21,7 @@ dependencyResolutionManagement {
 rootProject.name = "buildpali"
 
 // ===== 모듈 include =====
+// 순서: api → core → gui → terrain → 3dio → ai (여러 모듈을 나열하는 곳은 모두 이 순서; build.gradle.kts의 moduleOrder)
 
 // API (Java 8)
 include("api")
@@ -30,20 +31,20 @@ include("core:logic")
 include("core:mod-fabric-1_21_1")
 include("core:mod-forge-1_21_1")
 
-// 3D I/O 모듈
-include("3dio:logic")
-include("3dio:mod-fabric-1_21_1")
-include("3dio:mod-forge-1_21_1")
+// GUI 모듈
+include("gui:common")
+include("gui:mod-fabric-1_21_1")
+include("gui:mod-forge-1_21_1")
 
 // Terrain 모듈
 include("terrain:logic")
 include("terrain:mod-fabric-1_21_1")
 include("terrain:mod-forge-1_21_1")
 
-// GUI 모듈
-include("gui:common")
-include("gui:mod-fabric-1_21_1")
-include("gui:mod-forge-1_21_1")
+// 3D I/O 모듈
+include("3dio:logic")
+include("3dio:mod-fabric-1_21_1")
+include("3dio:mod-forge-1_21_1")
 
 // AI 모듈
 include("ai:logic")

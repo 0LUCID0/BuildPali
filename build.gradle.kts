@@ -209,10 +209,22 @@ tasks.register("showToolchains") {
 // Aggregate Fabric dev-run helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
+// The modules' order wherever several are listed, built, copied or run together. Subproject scripts read it as
+// rootProject.extra["moduleOrder"].
+val moduleOrder = listOf("api", "core", "gui", "terrain", "3dio", "ai")
+extra["moduleOrder"] = moduleOrder
+
+/** A project path's place in [moduleOrder] (":gui:mod-fabric-1_21_1" → 2); unknown modules go last. */
+fun moduleRank(path: String): Int =
+    moduleOrder.indexOf(path.removePrefix(":").substringBefore(":")).let { if (it < 0) moduleOrder.size else it }
+
+/** The mod modules besides core, in order, as ":gui", ":terrain"... */
+val otherMods: List<String> = moduleOrder.filter { it != "api" && it != "core" }.map { ":$it" }
+
 val allFabricModules: List<String> = rootProject.subprojects
     .map { it.path }
     .filter { it.endsWith(":mod-fabric-1_21_1") }
-    .sorted()
+    .sortedWith(compareBy({ moduleRank(it) }, { it }))
     .also { if (it.isEmpty()) throw GradleException("No Fabric modules found (*:mod-fabric-1_21_1)") }
 
 // ─── 공유 mods 폴더 초기화 (단독 실행/all-mods 실행 공통) ───────────────────
@@ -348,7 +360,7 @@ tasks.register("prepareExternalModsForClient") {
 project(":core:mod-fabric-1_21_1").tasks.matching { it.name == "runAllModsClient" }.configureEach {
     dependsOn(tasks.named("prepareExternalModsForClient"))   // root 태스크 참조
     // 다른 모듈들이 컴파일돼야 Loom source set이 정상 로드됨
-    listOf(":3dio", ":ai", ":terrain", ":gui").forEach { mod ->
+    otherMods.forEach { mod ->
         dependsOn("$mod:mod-fabric-1_21_1:classes")
         dependsOn("$mod:mod-fabric-1_21_1:clientClasses")
     }
@@ -377,9 +389,9 @@ subprojects {
 // Modrinth 업로드 (Minotaur) — 설정만 해 둔다. 아직 미완성이라 올리지 않는다.
 // 토큰은 사용자 환경 변수 MODRINTH_TOKEN에서만 읽는다 (파일에 적지 않는다).
 // 올릴 때: ./gradlew modrinth  (Modrinth에 프로젝트 "buildpali"가 먼저 있어야 한다)
-// 한 버전에 Fabric 모듈 jar 다섯 개: core가 대표 파일, 3dio·terrain·gui·ai가 추가 파일.
+// 한 버전에 Fabric 모듈 jar 다섯 개: core가 대표 파일, gui·terrain·3dio·ai가 추가 파일(moduleOrder 순서).
 // Forge 모듈은 아직 비어 있어 넣지 않는다.
-val modrinthFabricModules = listOf("3dio", "terrain", "gui", "ai")
+val modrinthFabricModules = otherMods.map { it.removePrefix(":") }
 
 modrinth {
     token.set(System.getenv("MODRINTH_TOKEN"))
@@ -413,7 +425,17 @@ gradle.projectsEvaluated {
 tasks.register("unitTest") {
     group = "verification"
     description = "Runs every module's JUnit tests: the unit level, no game"
-    dependsOn(provider { rootProject.subprojects.mapNotNull { it.tasks.findByName("test") } })
+    dependsOn(provider {
+        rootProject.subprojects.sortedWith(compareBy({ moduleRank(it.path) }, { it.path })).mapNotNull { it.tasks.findByName("test") }
+    })
+}
+
+// Gradle runs tasks that don't depend on each other in path order (3dio, ai, core...): the test tasks are put in the
+// modules' order instead (only an order, no dependency).
+gradle.projectsEvaluated {
+    rootProject.subprojects.sortedWith(compareBy({ moduleRank(it.path) }, { it.path }))
+        .mapNotNull { it.tasks.findByName("test") }
+        .zipWithNext { before, after -> after.mustRunAfter(before) }
 }
 
 // Logging rule: main sources log through SLF4J (the game's log setup, levels by area: -Dbuildpali.log=area:level).

@@ -13,7 +13,7 @@ BuildPali 전체 모듈이 공유하는 계약(인터페이스/DTO/SPI 추상화
 
 ## 🏛️ 역할 및 기술 표준
 
-- **역할**: 플랫폼 독립 API 제공, `core`, `3dio`, `terrain`, `ai`, `gui`의 공통 타입 기준점
+- **역할**: 플랫폼 독립 API 제공, `core`, `gui`, `terrain`, `3dio`, `ai`의 공통 타입 기준점
 - **타겟**: Java 8 Toolchain (구버전 환경 호환)
 - **의존성**: 순수 Java SE만 사용 (Minecraft/Fabric/Forge/LWJGL 의존 절대 없음)
 

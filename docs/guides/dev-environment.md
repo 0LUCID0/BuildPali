@@ -43,7 +43,7 @@ runConfigs.configureEach {
 
 ## 2. 개별 모듈 실행
 
-각 모듈(core, 3dio, ai, gui, terrain)은 **IntelliJ 런 설정**으로 독립 실행합니다.
+각 모듈(core, gui, terrain, 3dio, ai)은 **IntelliJ 런 설정**으로 독립 실행합니다.
 
 ### 핵심 패턴 (`*/mod-fabric-1_21_1/build.gradle.kts`)
 
@@ -114,11 +114,14 @@ tasks.register("cleanSharedMods") {
 다른 모듈의 **소스셋을 Loom이 직접 관리**하므로 classloader 충돌이 없습니다.
 
 ```kotlin
+// 다른 모드 모듈: 루트 build.gradle.kts의 moduleOrder 순서(gui, terrain, 3dio, ai)
+@Suppress("UNCHECKED_CAST")
+val otherMods: List<String> = (rootProject.extra["moduleOrder"] as List<String>)
+    .filter { it != "api" && it != "core" }
+    .map { ":$it" }
+
 // 다른 모듈이 먼저 evaluate돼야 source set 접근 가능
-evaluationDependsOn(":3dio:mod-fabric-1_21_1")
-evaluationDependsOn(":ai:mod-fabric-1_21_1")
-evaluationDependsOn(":terrain:mod-fabric-1_21_1")
-evaluationDependsOn(":gui:mod-fabric-1_21_1")
+otherMods.forEach { evaluationDependsOn("$it:mod-fabric-1_21_1") }
 
 loom {
     // ... 기존 설정 ...
@@ -128,7 +131,7 @@ loom {
         name("All BuildPali Mods Client")
         ideConfigGenerated(true)
 
-        listOf(":3dio", ":ai", ":terrain", ":gui").forEach { modName ->
+        otherMods.forEach { modName ->
             val modProject = project("$modName:mod-fabric-1_21_1")
             val ssc = modProject.extensions.getByType<SourceSetContainer>()
             val modId = "buildpali-${modName.removePrefix(":")}"
@@ -288,7 +291,7 @@ loom {
 
 ```kotlin
 tasks.named<JavaExec>("runAllModsClient") {
-    listOf(":3dio", ":ai", ":terrain", ":gui").forEach { modName ->
+    otherMods.forEach { modName ->
         val modProject = project("$modName:mod-fabric-1_21_1")
         // 각 모듈의 라이브러리 및 의존성 주입
         classpath(modProject.configurations.named("runtimeClasspath"))
@@ -339,7 +342,7 @@ configurations.named("runtimeClasspath") {
 | 목적 | 방법 |
 |------|------|
 | core 단독 | IntelliJ `Minecraft Client (:core:mod-fabric-1_21_1)` |
-| 3dio/ai/gui/terrain 단독 | 각 모듈의 IntelliJ 런 설정 |
+| gui/terrain/3dio/ai 단독 | 각 모듈의 IntelliJ 런 설정 |
 | **All-mods 클라이언트** | `runAllModsClient` Gradle 태스크 또는 IntelliJ `Minecraft Client (:core:mod-fabric-1_21_1)` (before-launch 포함) |
 | All-mods 서버 | `runAllModsServer` Gradle 태스크 |
 
