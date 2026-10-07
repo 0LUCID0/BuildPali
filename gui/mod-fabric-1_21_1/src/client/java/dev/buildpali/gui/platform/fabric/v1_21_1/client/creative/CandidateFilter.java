@@ -76,8 +76,26 @@ public final class CandidateFilter {
         return false;
     }
 
-    /** Redstone parts, workstations and the other blocks that do something when used or powered. */
+    /**
+     * Redstone parts, workstations and the other blocks that do something when used or powered: the vanilla ones by
+     * class, and any block (another mod's too) that gives a redstone signal or a comparator reading.
+     */
     public static boolean isFunctional(Block b) {
+        return isListedDevice(b) || byBehaviour(b);
+    }
+
+    /** Whether the block gives a redstone signal or a comparator reading (in its default state). */
+    public static boolean byBehaviour(Block b) {
+        try {
+            var st = b.getDefaultState();
+            return st.emitsRedstonePower() || st.hasComparatorOutput();
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** The vanilla devices by class. */
+    public static boolean isListedDevice(Block b) {
         return b instanceof NoteBlock || b instanceof ObserverBlock || b instanceof DispenserBlock || b instanceof PistonBlock
             || b instanceof BulbBlock || b instanceof CraftingTableBlock || b instanceof FletchingTableBlock
             || b instanceof SmithingTableBlock || b instanceof CartographyTableBlock || b instanceof LoomBlock

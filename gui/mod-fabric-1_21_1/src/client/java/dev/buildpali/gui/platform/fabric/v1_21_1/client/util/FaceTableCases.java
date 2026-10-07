@@ -78,6 +78,7 @@ final class FaceTableCases {
         addPaletteReplace(CASES);
         addSimilarBlocks(CASES);
         addFamilyScores(CASES);
+        addDeviceRule(CASES);
         CASES.add(new Case("color.face_table", 254,
             () -> { },
             () -> {
@@ -485,6 +486,36 @@ final class FaceTableCases {
                 boolean ok = planks >= 2 && bricks >= 3 && bricks > colourBricks;
                 return (ok ? "PASS" : "FAIL") + " oak planks looks like " + ids(look) + " (" + planks + " planks); stone bricks' surface: "
                     + ids(texture) + " (" + bricks + " bricks; by colour alone " + ids(byColour) + ", " + colourBricks + ")";
+            }, 0));
+    }
+
+    /**
+     * The device rule beyond the class list (a redstone signal or a comparator reading) on the vanilla cubes: every
+     * cube it catches must already be a listed device (it adds nothing vanilla, and takes no plain block away), and it
+     * catches the redstone ones (redstone block, observer, target...).
+     */
+    static void addDeviceRule(List<Case> CASES) {
+        CASES.add(new Case("color.device_rule", 254,
+            () -> { },
+            () -> { },
+            () -> {
+                List<String> caught = new ArrayList<>(), notListed = new ArrayList<>();
+                for (Block b : Registries.BLOCK) {
+                    try {
+                        if (!b.getDefaultState().isOpaqueFullCube(net.minecraft.world.EmptyBlockView.INSTANCE, BlockPos.ORIGIN)) continue;
+                    } catch (RuntimeException e) {
+                        continue;
+                    }
+                    if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.byBehaviour(b)) continue;
+                    String id = Registries.BLOCK.getId(b).getPath();
+                    caught.add(id);
+                    if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.isListedDevice(b)
+                        && !b.getDefaultState().hasBlockEntity()) notListed.add(id);
+                }
+                boolean redstone = caught.contains("redstone_block") && caught.contains("observer") && caught.contains("target");
+                boolean ok = notListed.isEmpty() && redstone;
+                return (ok ? "PASS" : "FAIL") + " the signal / comparator rule caught " + caught + "; plain vanilla cubes it would take: "
+                    + notListed;
             }, 0));
     }
 

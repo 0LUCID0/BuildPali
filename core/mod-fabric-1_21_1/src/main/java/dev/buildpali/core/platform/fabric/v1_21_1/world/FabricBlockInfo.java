@@ -103,9 +103,15 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
 
     /**
      * Blocks that do something (redstone parts, workstations, TNT...): not ones to build a colour with. The same list
-     * as the editor's candidate flag.
+     * as the editor's candidate flag, and any block that gives a redstone signal or a comparator reading.
      */
     static boolean isDevice(Block b) {
+        try {
+            BlockState st = b.getDefaultState();
+            if (st.emitsRedstonePower() || st.hasComparatorOutput()) return true;   // another mod's redstone parts too
+        } catch (RuntimeException e) {
+            // a block that needs a world to answer: judged by its class alone
+        }
         return b instanceof net.minecraft.block.NoteBlock || b instanceof net.minecraft.block.ObserverBlock
             || b instanceof net.minecraft.block.DispenserBlock || b instanceof net.minecraft.block.PistonBlock
             || b instanceof net.minecraft.block.BulbBlock || b instanceof net.minecraft.block.CraftingTableBlock
