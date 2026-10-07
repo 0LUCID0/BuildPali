@@ -120,7 +120,7 @@ final class FawePatternSyntax {
 
         if (starts(lower, "#gradient[", "#grad[")) {
             List<String> a = args(t);
-            count(a, 2, 7, "#gradient[axis][list] ([from][to], [dither], [smooth], [cut])", t);
+            count(a, 2, 7, "#gradient[axis][list] ([from][to], [dither], [smooth|in|out], [cut])", t);
             String ax = a.get(0).trim().toLowerCase(java.util.Locale.ROOT);
             boolean reversed = ax.startsWith("-");
             if (reversed) ax = ax.substring(1);
@@ -143,11 +143,14 @@ final class FawePatternSyntax {
             else if (ax.equals("radial") || ax.equals("r")) axis = GradientPattern.Axis.RADIAL;
             else throw new InputException("msg.parse.pattern.gradient_axis_x_y_z_radial_y_high_low", "#gradient axis is x, y, z or radial (-y: high to low) - " + t, "text", t);
             java.util.List<String> rest = new java.util.ArrayList<>(a.subList(2, a.size()));
-            boolean dither = false, smooth = false, cut = false;
+            boolean dither = false, cut = false;
+            GradientPattern.Curve curve = GradientPattern.Curve.LINEAR;
             for (java.util.Iterator<String> it = rest.iterator(); it.hasNext(); ) {
                 String flag = it.next().trim().toLowerCase(java.util.Locale.ROOT);
                 if (flag.equals("dither") || flag.equals("d")) dither = true;
-                else if (flag.equals("smooth")) smooth = true;
+                else if (flag.equals("smooth")) curve = GradientPattern.Curve.SMOOTH;
+                else if (flag.equals("in")) curve = GradientPattern.Curve.IN;
+                else if (flag.equals("out")) curve = GradientPattern.Curve.OUT;
                 else if (flag.equals("cut")) cut = true;
                 else continue;
                 it.remove();
@@ -155,7 +158,7 @@ final class FawePatternSyntax {
             if (rest.size() == 1 || rest.size() > 2) throw new InputException("msg.parse.pattern.gradient_range_needs_from", "#gradient range needs [from][to] - " + t, "text", t);
             Double from = rest.size() == 2 ? doubleArg(rest.get(0), t) : null;
             Double to = rest.size() == 2 ? doubleArg(rest.get(1), t) : null;
-            return new GradientPattern(axis, reversed, entries(a.get(1), r, null), dither, from, to, p1, p2, smooth, cut);
+            return new GradientPattern(axis, reversed, entries(a.get(1), r, null), dither, from, to, p1, p2, curve, cut);
         }
         if (starts(lower, "#linear2d[", "#l2d[")) {
             List<String> a = args(t);

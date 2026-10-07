@@ -57,8 +57,10 @@ public final class GradientToolView {
         col.child(infoLabel(Text.translatable("gui.panel.gradient_tool.curve").getString()));
         col.child(optionChips(new String[]{
             Text.translatable("gui.panel.gradient_tool.curve.linear").getString(),
-            Text.translatable("gui.panel.gradient_tool.curve.smooth").getString()}, st.gradientSmooth ? 1 : 0,
-            i -> st.gradientSmooth = i == 1));
+            Text.translatable("gui.panel.gradient_tool.curve.smooth").getString(),
+            Text.translatable("gui.panel.gradient_tool.curve.in").getString(),
+            Text.translatable("gui.panel.gradient_tool.curve.out").getString()}, st.gradientCurve,
+            i -> st.gradientCurve = i));
         col.child(leverRow(Text.translatable("gui.panel.gradient_tool.cut").getString(), () -> st.gradientCut, v -> st.gradientCut = v));
         col.child(leverRow(Text.translatable("gui.panel.gradient_tool.dither").getString(), () -> st.gradientDither, v -> st.gradientDither = v));
         col.child(leverRow(Text.translatable("gui.panel.gradient_tool.fill").getString(), () -> st.gradientFill, v -> st.gradientFill = v));
@@ -155,7 +157,14 @@ public final class GradientToolView {
         String shape = st.gradientSphere ? "sphere" : "line";
         return String.format(Locale.ROOT, "#gradient[%s:%d,%d,%d:%d,%d,%d][%s]", shape, a.getX(), a.getY(), a.getZ(),
             b.getX(), b.getY(), b.getZ(), list)
-            + (st.gradientDither ? "[dither]" : "") + (st.gradientSmooth ? "[smooth]" : "") + (st.gradientCut ? "[cut]" : "");
+            + (st.gradientDither ? "[dither]" : "") + CURVE_FLAGS[Math.max(0, Math.min(3, st.gradientCurve))] + (st.gradientCut ? "[cut]" : "");
+    }
+
+    private static final String[] CURVE_FLAGS = {"", "[smooth]", "[in]", "[out]"};
+
+    /** The tool's curve as the pattern's. */
+    public static dev.buildpali.core.logic.edit.pattern.GradientPattern.Curve curve(EditorState st) {
+        return dev.buildpali.core.logic.edit.pattern.GradientPattern.Curve.values()[Math.max(0, Math.min(3, st.gradientCurve))];
     }
 
     /** The second click: paints the selection from {@code a} to {@code b}. */

@@ -291,7 +291,8 @@ public class EditorToolState extends EditorToolInteractionState {
     /** The gradient tool's start point (its first click), or null. */
     public BlockPos gradientA = null;
     public boolean gradientSphere = false;
-    public boolean gradientSmooth = false;
+    /** 0 even, 1 eased at both ends, 2 at the start, 3 at the end (#gradient's [smooth], [in], [out]). */
+    public int gradientCurve = 0;
     public boolean gradientCut = false;
     public boolean gradientDither = false;
     /** Fill empty cells of the selection too (else only the blocks already there are repainted). */

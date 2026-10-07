@@ -1384,6 +1384,8 @@
   "gui.panel.gradient_tool.curve": "곡선",
   "gui.panel.gradient_tool.curve.linear": "고르게",
   "gui.panel.gradient_tool.curve.smooth": "양 끝 완만하게",
+  "gui.panel.gradient_tool.curve.in": "시작 쪽 완만하게",
+  "gui.panel.gradient_tool.curve.out": "끝 쪽 완만하게",
   "gui.panel.gradient_tool.cut": "양 끝 바깥은 그대로",
   "gui.panel.gradient_tool.dither": "띠 경계 섞기",
   "gui.panel.gradient_tool.fill": "빈 칸도 채우기",

@@ -22,7 +22,8 @@ import dev.buildpali.core.logic.edit.PlayerEditState;
  *   <li>{@code #gradient[line:x,y,z:x,y,z][list]} runs from the first point to the second, the same across every
  *       plane square to that direction; {@code #gradient[sphere:x,y,z:x,y,z][list]} runs out from the first point,
  *       the second point's distance being the last entry's (the gradient tool sends these);</li>
- *   <li>{@code smooth} eases the run in and out (the end entries get wider bands); {@code cut} leaves the blocks
+ *   <li>{@code smooth} eases the run in and out (the end entries get wider bands), {@code in} eases it at the start
+ *       only (the first entries wider), {@code out} at the end only; {@code cut} leaves the blocks
  *       past either end as they are instead of giving them the end entries. Both go after the list, with
  *       {@code dither}, in any order.</li>
  * </ul>
@@ -33,6 +34,39 @@ public class GradientPattern implements Pattern {
 
     public enum Axis { X, Y, Z, RADIAL, LINE, SPHERE }
 
+    /** How the run's place maps to the entries: even, eased at both ends, at the start, or at the end. */
+    public enum Curve {
+        LINEAR, SMOOTH, IN, OUT;
+
+        /** t (0..1) along the run to the place among the entries (0..1). */
+        public double apply(double t) {
+            switch (this) {
+                case SMOOTH: return t * t * (3 - 2 * t);
+                case IN: return t * t;
+                case OUT: return 1 - (1 - t) * (1 - t);
+                default: return t;
+            }
+        }
+
+        /** The inverse: where along the run the entries reach {@code u}. */
+        public double inverse(double u) {
+            switch (this) {
+                case IN: return Math.sqrt(u);
+                case OUT: return 1 - Math.sqrt(1 - u);
+                case SMOOTH: {
+                    double lo = 0, hi = 1;
+                    for (int k = 0; k < 40; k++) {
+                        double mid = (lo + hi) / 2;
+                        if (apply(mid) < u) lo = mid;
+                        else hi = mid;
+                    }
+                    return (lo + hi) / 2;
+                }
+                default: return u;
+            }
+        }
+    }
+
     private final Axis axis;
     private final boolean reversed;
     private final Pattern[] stops;
@@ -41,7 +75,7 @@ public class GradientPattern implements Pattern {
     private final Double to;
     private final double[] p1;
     private final double[] p2;
-    private final boolean smooth;
+    private final Curve curve;
     private final boolean cut;
 
     public GradientPattern(Axis axis, boolean reversed, Pattern[] stops, boolean dither, Double from, Double to) {
@@ -54,6 +88,12 @@ public class GradientPattern implements Pattern {
      */
     public GradientPattern(Axis axis, boolean reversed, Pattern[] stops, boolean dither, Double from, Double to,
                            double[] p1, double[] p2, boolean smooth, boolean cut) {
+        this(axis, reversed, stops, dither, from, to, p1, p2, smooth ? Curve.SMOOTH : Curve.LINEAR, cut);
+    }
+
+    /** As above, with any {@link Curve}. */
+    public GradientPattern(Axis axis, boolean reversed, Pattern[] stops, boolean dither, Double from, Double to,
+                           double[] p1, double[] p2, Curve curve, boolean cut) {
         if (stops == null || stops.length == 0) throw new InputException("msg.parse.pattern.gradient_needs_list", "A gradient needs a list");
         if ((from == null) != (to == null)) throw new InputException("msg.parse.pattern.gradient_range_needs_both_ends", "A gradient range needs both ends");
         this.axis = axis;
@@ -67,7 +107,7 @@ public class GradientPattern implements Pattern {
         }
         this.p1 = p1 == null ? null : p1.clone();
         this.p2 = p2 == null ? null : p2.clone();
-        this.smooth = smooth;
+        this.curve = curve == null ? Curve.LINEAR : curve;
         this.cut = cut;
     }
 
@@ -98,7 +138,7 @@ public class GradientPattern implements Pattern {
         if (Double.isNaN(raw)) return Double.NaN;
         if (cut && (raw < -1e-9 || raw > 1 + 1e-9)) return Double.NaN;
         double t = Math.max(0, Math.min(1, raw));
-        if (smooth) t = t * t * (3 - 2 * t);
+        t = curve.apply(t);
         return reversed ? 1 - t : t;
     }
 
@@ -172,7 +212,8 @@ public class GradientPattern implements Pattern {
         String ax = axis.name().toLowerCase(java.util.Locale.ROOT);
         if (p1 != null) ax += ":" + point(p1) + ":" + point(p2);
         return "#gradient[" + (reversed ? "-" : "") + ax + "][" + stops.length + "]" + (from != null ? "[" + from + "][" + to + "]" : "")
-            + (dither ? "[dither]" : "") + (smooth ? "[smooth]" : "") + (cut ? "[cut]" : "");
+            + (dither ? "[dither]" : "") + (curve == Curve.LINEAR ? "" : "[" + curve.name().toLowerCase(java.util.Locale.ROOT) + "]")
+            + (cut ? "[cut]" : "");
     }
 
     private static String point(double[] p) {

@@ -68,7 +68,7 @@ public final class GradientGhost {
         if (b == null) return;
         BlockPos min = min(f.selectionPos1, f.selectionPos2), max = max(f.selectionPos1, f.selectionPos2);
         List<String> stops = stops(f, f.gradientA, b);
-        Object k = List.of(f.gradientA, b, min, max, stops, f.gradientSphere, f.gradientSmooth, f.gradientCut, f.gradientDither, f.gradientFill);
+        Object k = List.of(f.gradientA, b, min, max, stops, f.gradientSphere, f.gradientCurve, f.gradientCut, f.gradientDither, f.gradientFill);
         if (!k.equals(key) && (key == null || System.nanoTime() - lastBuild > MIN_REBUILD_NANOS)) {
             MinecraftClient mc = MinecraftClient.getInstance();
             Map<BlockPos, BlockState> cells = mc.world == null ? null : cells(f, f.gradientA, b, stops, mc.world, min, max);
@@ -101,7 +101,7 @@ public final class GradientGhost {
     /**
      * The tool's guides from the start to {@code target}: a line split where the bands change, each part in its
      * block's colour; for a sphere also its outer rings round the start (three great circles) and, level with the
-     * start, a ring where each band ends in that band's colour. Band edges follow the curve (eased when smooth).
+     * start, a ring where each band ends in that band's colour. Band edges follow the curve.
      */
     static void renderGuides(MatrixStack m, net.minecraft.client.render.VertexConsumer lines, EditorState f, BlockPos target) {
         List<String> stops = stops(f, f.gradientA, target);
@@ -110,7 +110,8 @@ public final class GradientGhost {
         double ax = f.gradientA.getX() + 0.5, ay = f.gradientA.getY() + 0.5, az = f.gradientA.getZ() + 0.5;
         double bx = target.getX() + 0.5, by = target.getY() + 0.5, bz = target.getZ() + 0.5;
         for (int i = 0; i < n; i++) {
-            double t0 = edge(i / (double) n, f.gradientSmooth), t1 = edge((i + 1) / (double) n, f.gradientSmooth);
+            var curve = GradientToolView.curve(f);
+            double t0 = curve.inverse(i / (double) n), t1 = curve.inverse((i + 1) / (double) n);
             float[] c = rgb(stops.get(i));
             SelectionHandleRenderer.segment(m, lines, ax + (bx - ax) * t0, ay + (by - ay) * t0, az + (bz - az) * t0,
                 ax + (bx - ax) * t1, ay + (by - ay) * t1, az + (bz - az) * t1, c[0], c[1], c[2], 1f);
@@ -129,23 +130,11 @@ public final class GradientGhost {
         }
         for (int i = 0; i < n - 1; i++) {
             float[] c = rgb(stops.get(i));
-            ring(m, lines, ax, ay, az, r * edge((i + 1) / (double) n, f.gradientSmooth), 0, c[0], c[1], c[2], 1f);
+            ring(m, lines, ax, ay, az, r * GradientToolView.curve(f).inverse((i + 1) / (double) n), 0, c[0], c[1], c[2], 1f);
             drawn++;
         }
         ringRadius = r;
         rings = drawn;
-    }
-
-    /** Where along the run (0..1) the curve reaches {@code u}: u itself, or the smooth curve's inverse. */
-    static double edge(double u, boolean smooth) {
-        if (!smooth) return u;
-        double lo = 0, hi = 1;
-        for (int k = 0; k < 40; k++) {
-            double mid = (lo + hi) / 2;
-            if (mid * mid * (3 - 2 * mid) < u) lo = mid;
-            else hi = mid;
-        }
-        return (lo + hi) / 2;
     }
 
     /** A circle of radius {@code r} round the point: plane 0 level (x-z), 1 north-south upright (y-z), 2 east-west (x-y). */

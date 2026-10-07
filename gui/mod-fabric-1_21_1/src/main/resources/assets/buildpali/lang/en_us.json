@@ -1384,6 +1384,8 @@
   "gui.panel.gradient_tool.curve": "Curve",
   "gui.panel.gradient_tool.curve.linear": "Even",
   "gui.panel.gradient_tool.curve.smooth": "Ease at the ends",
+  "gui.panel.gradient_tool.curve.in": "Ease at the start",
+  "gui.panel.gradient_tool.curve.out": "Ease at the end",
   "gui.panel.gradient_tool.cut": "Leave blocks past the ends",
   "gui.panel.gradient_tool.dither": "Blend the bands",
   "gui.panel.gradient_tool.fill": "Fill empty cells too",

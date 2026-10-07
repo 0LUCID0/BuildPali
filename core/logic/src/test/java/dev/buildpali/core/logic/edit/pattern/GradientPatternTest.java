@@ -175,4 +175,23 @@ class GradientPatternTest {
         Pattern all = parse("#gradient[line:0,0,0:12,0,0][stone,dirt][cut][smooth][dither]");
         assertNull(at(all, 13, 0, 0));
     }
+
+    @Test
+    void inAndOutEaseOneEnd() {
+        // three entries over 0..12; linear bands 0-4, 4-8, 8-12
+        Pattern in = parse("#gradient[line:0,0,0:12,0,0][stone,dirt,grass_block][in]");
+        Pattern out = parse("#gradient[line:0,0,0:12,0,0][stone,dirt,grass_block][out]");
+        // in: t^2 - the first entry runs to t = sqrt(1/3) = 0.58 (x 6.9), the last starts at sqrt(2/3) = 0.82 (x 9.8)
+        assertEquals("stone", at(in, 6, 0, 0));
+        assertEquals("dirt", at(in, 9, 0, 0));
+        assertEquals("grass_block", at(in, 10, 0, 0));
+        // out mirrors it: the last entry from x 5.1, the first only to x 2.2
+        assertEquals("stone", at(out, 2, 0, 0));
+        assertEquals("dirt", at(out, 3, 0, 0));
+        assertEquals("grass_block", at(out, 6, 0, 0));
+        // the inverses meet the curves
+        for (GradientPattern.Curve c : GradientPattern.Curve.values()) {
+            for (double u = 0; u <= 1.0001; u += 0.125) assertEquals(u, c.apply(c.inverse(u)), 1e-6, c.name());
+        }
+    }
 }

@@ -959,7 +959,7 @@ final class ToolSweepCases {
                 stage(C);
                 EditorState.get().gradientStops = new java.util.ArrayList<>(List.of("gold_block", "iron_block", "diamond_block"));
                 EditorState.get().gradientSphere = false;
-                EditorState.get().gradientSmooth = false;
+                EditorState.get().gradientCurve = 0;
                 EditorState.get().gradientCut = false;
                 EditorState.get().gradientDither = false;
                 EditorState.get().gradientFill = false;
