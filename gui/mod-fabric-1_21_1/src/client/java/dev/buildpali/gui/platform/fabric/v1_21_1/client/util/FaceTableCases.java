@@ -264,7 +264,7 @@ final class FaceTableCases {
             }, 2));
 
         // the gradient ladder on the vanilla blocks: the asked number of rungs from start to end, no block twice, the
-        // greys stepping one way in lightness, and never dearer (sum of squared step costs) than the ladder picked by
+        // greys stepping one way in lightness, and no colour jump past SLACK times the largest of the ladder picked by
         // colour alone (interpolated colour, nearest block) — the control
         CASES.add(new Case("color.gradient_ladder", 254,
             () -> { },
@@ -325,16 +325,19 @@ final class FaceTableCases {
                     double mine = squared(ladder);
                     List<Block> byColour = colourLadder(a, b, rungs);
                     double control = byColour.size() == rungs ? squared(byColour) : Double.NaN;
-                    // the colour rule narrows the choice, so the colour-only ladder may be cheaper only when it dips to grey
-                    if (control == control && mine > control + 1e-6 && !dipsToGrey(byColour, c0, c1)) {
-                        fails.add(String.format(Locale.ROOT, "%s costs %.2f, more than the colour ladder's %.2f", name, mine, control));
+                    // the colour-only ladder is one the limit allows (unless it dips to grey, which the colour rule
+                    // forbids): so no step of ours jumps further than SLACK times its largest
+                    double myMax = maxStep(ladder), controlMax = byColour.size() == rungs ? maxStep(byColour) : Double.NaN;
+                    if (controlMax == controlMax && !dipsToGrey(byColour, c0, c1) && myMax > controlMax * GradientLadder.SLACK + 1e-6) {
+                        fails.add(String.format(Locale.ROOT, "%s jumps %.1f, past %.2f x the colour ladder's %.1f", name, myMax,
+                            GradientLadder.SLACK, controlMax));
                     }
                     StringBuilder ls = new StringBuilder();
                     for (Block x : ladder) ls.append(String.format(Locale.ROOT, "%.0f/%.0f ", top(x).l, chroma(x)));
-                    info.append(String.format(Locale.ROOT, " | %s %s L/C %s(%.2f, direct step %.2f; colour-only %s %.2f; %d ms)", name,
-                        ids(ladder), ls, mine, GradientLadder.cost(top(a), top(b)), ids(byColour), control, ms));
+                    info.append(String.format(Locale.ROOT, " | %s %s L/C %s(cost %.2f, largest step %.1f; colour-only %s cost %.2f, largest step %.1f; %d ms)",
+                        name, ids(ladder), ls, mine, myMax, ids(byColour), control, controlMax, ms));
                 }
-                return (fails.isEmpty() ? "PASS ends, rungs, no repeats, greys one way, colourful ladders keep their colour"
+                return (fails.isEmpty() ? "PASS ends, rungs, no repeats, greys one way, colourful ladders keep their colour, jumps within the limit"
                     : "FAIL " + String.join("; ", fails)) + info;
             }, 0));
     }
@@ -425,6 +428,12 @@ final class FaceTableCases {
 
     private static double chroma(Block b) {
         return GradientLadder.chroma(top(b));
+    }
+
+    private static double maxStep(List<Block> ladder) {
+        double m = 0;
+        for (int k = 1; k < ladder.size(); k++) m = Math.max(m, GradientLadder.colourStep(top(ladder.get(k - 1)), top(ladder.get(k))));
+        return m;
     }
 
     private static double squared(List<Block> ladder) {

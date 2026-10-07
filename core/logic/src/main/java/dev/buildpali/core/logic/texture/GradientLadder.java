@@ -16,7 +16,9 @@ import java.util.List;
  *
  * <p>The ladder minimises the sum of squared step costs over exactly the asked number of rungs: with a plain sum
  * one big jump costs no more than the small steps it skips (colour distance obeys the triangle inequality), while
- * squares favour even steps. No block is used twice.
+ * squares favour even steps. No block is used twice. The cost alone still trades colour evenness for texture (a few
+ * look-alikes, then one big jump), so first the smallest largest colour jump any ladder can manage is found and no
+ * step may go past {@link #SLACK} times it.
  *
  * <p>A ladder between colourful ends keeps its colour: at each rung the colourfulness (Oklab chroma) to expect runs
  * straight from the start's to the end's, and a block with less than {@link #KEEP_CHROMA} of it is left out there,
@@ -40,8 +42,30 @@ public final class GradientLadder {
     public static final double GREY_CHROMA = 4;
     /** Share of the expected chroma a rung must keep. */
     public static final double KEEP_CHROMA = 0.5;
+    /**
+     * How far past the smallest possible largest colour jump a step may go. Measured on five vanilla pairs against a
+     * colour-only ladder (straight colour line, nearest block per rung): with 1.25 the largest jump came out 0.88 of
+     * that ladder's at about a third of its texture cost; lowering the colour sigma instead (15 to 7) reached only 1.06.
+     */
+    public static final double SLACK = 1.25;
 
     private GradientLadder() {}
+
+    /**
+     * Knobs of a ladder. {@code sigmaC}: colour distance worth one unit of cost. {@code slack}: when above 0, no step
+     * may jump further in colour than {@code slack} times the smallest largest-jump any ladder of these rungs can
+     * manage (found first), so the colour steps stay near even while the cost picks among the blocks that allows.
+     */
+    public static final class Params {
+        public static final Params DEFAULT = new Params(SIGMA_C, SLACK);
+        public final double sigmaC;
+        public final double slack;
+
+        public Params(double sigmaC, double slack) {
+            this.sigmaC = sigmaC;
+            this.slack = slack;
+        }
+    }
 
     /** A ladder: the rungs as indexes into the faces given, and each step's cost. */
     public static final class Result {
@@ -73,8 +97,18 @@ public final class GradientLadder {
 
     /** The cost of a step from {@code a} to {@code b} (symmetric). */
     public static double cost(FaceFeatures a, FaceFeatures b) {
+        return cost(a, b, SIGMA_C);
+    }
+
+    /** The colour distance (Oklab ×100) between two faces' colours. */
+    public static double colourStep(FaceFeatures a, FaceFeatures b) {
         double dl = a.l - b.l, da = a.a - b.a, db = a.b - b.b;
-        double colour = Math.sqrt(dl * dl + da * da + db * db) / SIGMA_C;
+        return Math.sqrt(dl * dl + da * da + db * db);
+    }
+
+    /** {@link #cost(FaceFeatures, FaceFeatures)} with colour distance {@code sigmaC} worth one unit. */
+    public static double cost(FaceFeatures a, FaceFeatures b, double sigmaC) {
+        double colour = colourStep(a, b) / sigmaC;
         double rough = Math.abs(a.dInternal - b.dInternal) / SIGMA_D;
         double c = boundary(a, b);
         return colour + rough + (c > 1 ? Math.log(c) : 0);
@@ -112,6 +146,11 @@ public final class GradientLadder {
      * fewer when there aren't enough blocks. Null faces are skipped.
      */
     public static Result ladder(List<FaceFeatures> faces, int start, int end, int rungs) {
+        return ladder(faces, start, end, rungs, Params.DEFAULT);
+    }
+
+    /** As {@link #ladder(List, int, int, int)}, with {@code params}. */
+    public static Result ladder(List<FaceFeatures> faces, int start, int end, int rungs, Params params) {
         int n = faces.size();
         if (start < 0 || start >= n || end < 0 || end >= n || start == end || faces.get(start) == null || faces.get(end) == null) {
             throw new IllegalArgumentException("start and end must be two different faces");
@@ -119,19 +158,79 @@ public final class GradientLadder {
         int usable = 0;
         for (FaceFeatures f : faces) if (f != null) usable++;
         rungs = Math.max(2, Math.min(rungs, usable));
-        double[][] cost = new double[n][n];
+        double[][] cost = new double[n][n], colour = new double[n][n];
         for (int i = 0; i < n; i++) {
             for (int j = i + 1; j < n; j++) {
                 if (faces.get(i) == null || faces.get(j) == null) continue;
-                cost[i][j] = cost[j][i] = cost(faces.get(i), faces.get(j));
+                cost[i][j] = cost[j][i] = cost(faces.get(i), faces.get(j), params.sigmaC);
+                colour[i][j] = colour[j][i] = colourStep(faces.get(i), faces.get(j));
             }
         }
         int steps = rungs - 1;
-        Result kept = solveWithoutRepeats(faces, cost, start, end, steps, colourRule(faces, start, end, steps));
+        Result kept = withLimit(faces, cost, colour, start, end, steps, colourRule(faces, start, end, steps), params.slack);
         if (kept != null) return kept;
-        Result any = solveWithoutRepeats(faces, cost, start, end, steps, new boolean[steps + 1][n]);
+        Result any = withLimit(faces, cost, colour, start, end, steps, new boolean[steps + 1][n], params.slack);
         if (any != null) return new Result(any.rungs, any.stepCosts, true);
         return new Result(new int[]{start, end}, new double[]{cost[start][end]}, false);
+    }
+
+    /** The best ladder within {@code banned} and, with a slack, the colour-jump limit; without the limit if it can't be met. */
+    private static Result withLimit(List<FaceFeatures> faces, double[][] cost, double[][] colour, int start, int end, int steps,
+                                    boolean[][] banned, double slack) {
+        if (slack > 0) {
+            double t = bottleneck(faces, colour, start, end, steps, banned);
+            if (t < Double.POSITIVE_INFINITY) {
+                Result r = solveWithoutRepeats(faces, cost, colour, start, end, steps, copy(banned), t * slack);
+                if (r != null) return r;
+            }
+        }
+        return solveWithoutRepeats(faces, cost, colour, start, end, steps, copy(banned), Double.POSITIVE_INFINITY);
+    }
+
+    private static boolean[][] copy(boolean[][] m) {
+        boolean[][] out = new boolean[m.length][];
+        for (int i = 0; i < m.length; i++) out[i] = m[i].clone();
+        return out;
+    }
+
+    /** The smallest largest colour step of any ladder of exactly {@code steps} steps within {@code banned}; infinite if none. */
+    static double bottleneck(List<FaceFeatures> faces, double[][] colour, int start, int end, int steps, boolean[][] banned) {
+        int n = faces.size();
+        double[] values = new double[n * (n - 1) / 2];
+        int k = 0;
+        for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) values[k++] = colour[i][j];
+        values = Arrays.copyOf(values, k);
+        Arrays.sort(values);
+        if (k == 0 || !reachable(faces, colour, start, end, steps, banned, values[k - 1])) return Double.POSITIVE_INFINITY;
+        int lo = 0, hi = k - 1;
+        while (lo < hi) {
+            int mid = (lo + hi) >>> 1;
+            if (reachable(faces, colour, start, end, steps, banned, values[mid])) hi = mid;
+            else lo = mid + 1;
+        }
+        return values[lo];
+    }
+
+    /** Whether some ladder of exactly {@code steps} steps within {@code banned} keeps every colour step to {@code limit}. */
+    private static boolean reachable(List<FaceFeatures> faces, double[][] colour, int start, int end, int steps,
+                                     boolean[][] banned, double limit) {
+        int n = faces.size();
+        boolean[] at = new boolean[n];
+        at[start] = true;
+        for (int s = 1; s <= steps; s++) {
+            boolean[] next = new boolean[n];
+            for (int v = 0; v < n; v++) {
+                if (faces.get(v) == null || banned[s][v] || v == start || (s == steps) != (v == end)) continue;
+                for (int u = 0; u < n; u++) {
+                    if (at[u] && u != v && colour[u][v] <= limit) {
+                        next[v] = true;
+                        break;
+                    }
+                }
+            }
+            at = next;
+        }
+        return at[end];
     }
 
     /** Chroma (colourfulness, Oklab ×100) of a face's colour. */
@@ -155,10 +254,10 @@ public final class GradientLadder {
     }
 
     /** The best ladder within {@code banned}, banning more until no block repeats; null when there is none. */
-    private static Result solveWithoutRepeats(List<FaceFeatures> faces, double[][] cost, int start, int end, int steps,
-                                              boolean[][] banned) {
+    private static Result solveWithoutRepeats(List<FaceFeatures> faces, double[][] cost, double[][] colour, int start, int end,
+                                              int steps, boolean[][] banned, double limit) {
         for (int attempt = 0; attempt <= faces.size(); attempt++) {
-            int[] path = solve(faces, cost, start, end, steps, banned);
+            int[] path = solve(faces, cost, colour, start, end, steps, banned, limit);
             if (path == null) return null;
             int dup = firstRepeat(path);
             if (dup < 0) {
@@ -171,8 +270,9 @@ public final class GradientLadder {
         return null;
     }
 
-    /** Layered shortest path of exactly {@code steps} steps by squared cost; null when none. */
-    private static int[] solve(List<FaceFeatures> faces, double[][] cost, int start, int end, int steps, boolean[][] banned) {
+    /** Layered shortest path of exactly {@code steps} steps by squared cost, no colour step past {@code limit}; null when none. */
+    private static int[] solve(List<FaceFeatures> faces, double[][] cost, double[][] colour, int start, int end, int steps,
+                               boolean[][] banned, double limit) {
         int n = faces.size();
         double[] best = new double[n];
         Arrays.fill(best, Double.POSITIVE_INFINITY);
@@ -187,7 +287,7 @@ public final class GradientLadder {
                 if (last != (v == end)) continue;           // the end only as the last rung
                 if (v == start) continue;                   // the start only as the first
                 for (int u = 0; u < n; u++) {
-                    if (u == v || best[u] == Double.POSITIVE_INFINITY) continue;
+                    if (u == v || best[u] == Double.POSITIVE_INFINITY || colour[u][v] > limit) continue;
                     double c = best[u] + cost[u][v] * cost[u][v];
                     if (c < next[v]) {
                         next[v] = c;

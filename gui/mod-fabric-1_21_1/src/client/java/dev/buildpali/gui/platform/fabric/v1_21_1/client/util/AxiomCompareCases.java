@@ -276,7 +276,9 @@ final class AxiomCompareCases {
         }
 
         // 3) a ladder made by Axiom's colour map, scored by our measures (floor: top faces)
-        out.append(" | ladders, Axiom-map line vs ours (sum of squared step cost, largest Oklab step, grey dips):");
+        out.append(" | ladders (largest colour step, its spread, texture cost, grey dips):");
+        double[][] totals = new double[VARIANTS.length][3];
+        int pairsDone = 0;
         Object[][] pairs = {
             {Blocks.WHITE_CONCRETE, Blocks.BLACK_CONCRETE, 6}, {Blocks.STONE, Blocks.DEEPSLATE, 5},
             {Blocks.SAND, Blocks.ORANGE_TERRACOTTA, 5}, {Blocks.DIRT, Blocks.MOSS_BLOCK, 4},
@@ -285,8 +287,22 @@ final class AxiomCompareCases {
             Block a = (Block) p[0], b = (Block) p[1];
             int rungs = (Integer) p[2];
             List<Block> axL = axiomLadder(a, b, rungs);
-            List<Block> ours = GradientBuilder.buildGradient(a, b, rungs, null).blocks;
-            out.append(String.format(Locale.ROOT, " %s>%s Axiom-map %s %s; ours %s %s;", id(a), id(b), ids(axL), score(axL), ids(ours), score(ours)));
+            out.append(String.format(Locale.ROOT, " %s>%s: Axiom-map %s %s", id(a), id(b), score(axL), ids(axL)));
+            for (int v = 0; v < VARIANTS.length; v++) {
+                List<Block> l = GradientBuilder.buildGradient(a, b, rungs, null, GradientBuilder.Surface.FLOOR, VARIANTS[v]).blocks;
+                out.append(String.format(Locale.ROOT, "; %s %s %s", VARIANT_NAMES[v], score(l), ids(l)));
+                double[] m = metrics(l), ax = metrics(axL);
+                totals[v][0] += m[0] / ax[0];
+                totals[v][1] += m[2];
+                totals[v][2] += m[3];
+            }
+            out.append(';');
+            pairsDone++;
+        }
+        out.append(" | per variant over the pairs (largest step vs Axiom-map's, mean texture cost, grey dips):");
+        for (int v = 0; v < VARIANTS.length; v++) {
+            out.append(String.format(Locale.ROOT, " %s x%.2f %.2f %d;", VARIANT_NAMES[v], totals[v][0] / pairsDone, totals[v][1] / pairsDone,
+                (int) totals[v][2]));
         }
         return "PASS measured Axiom's answers | " + out;
     }
@@ -311,8 +327,46 @@ final class AxiomCompareCases {
         return out;
     }
 
-    /** Our sum of squared step costs, the largest Oklab colour step, and the rungs below half the expected chroma. */
+    private static final GradientLadder.Params[] VARIANTS = {
+        new GradientLadder.Params(15, 0), new GradientLadder.Params(10, 0), new GradientLadder.Params(7, 0),
+        GradientLadder.Params.DEFAULT, new GradientLadder.Params(10, GradientLadder.SLACK)};
+    private static final String[] VARIANT_NAMES = {"sigma15 no limit", "sigma10 no limit", "sigma7 no limit", "default (sigma15, limit1.25)",
+        "sigma10 limit1.25"};
+
+    /**
+     * {largest colour step, spread (standard deviation) of the colour steps, texture cost, grey dips}: measures that
+     * don't favour either way — the texture cost is the roughness and junction part of our step cost alone, squared and
+     * summed.
+     */
+    private static double[] metrics(List<Block> ladder) {
+        double maxStep = 0, sum = 0, sumSq = 0, texture = 0;
+        int dips = 0, n = ladder.size() - 1;
+        double c0 = GradientLadder.chroma(top(ladder.get(0))), c1 = GradientLadder.chroma(top(ladder.get(n)));
+        for (int k = 1; k <= n; k++) {
+            FaceFeatures p = top(ladder.get(k - 1)), q = top(ladder.get(k));
+            double step = GradientLadder.colourStep(p, q);
+            maxStep = Math.max(maxStep, step);
+            sum += step;
+            sumSq += step * step;
+            double c = GradientLadder.boundary(p, q);
+            double t = Math.abs(p.dInternal - q.dInternal) / GradientLadder.SIGMA_D + (c > 1 ? Math.log(c) : 0);
+            texture += t * t;
+            if (k < n) {
+                double expected = c0 + (c1 - c0) * k / (double) n;
+                if (expected >= GradientLadder.GREY_CHROMA && GradientLadder.chroma(q) < GradientLadder.KEEP_CHROMA * expected) dips++;
+            }
+        }
+        double mean = sum / n;
+        return new double[]{maxStep, Math.sqrt(Math.max(0, sumSq / n - mean * mean)), texture, dips};
+    }
+
     private static String score(List<Block> ladder) {
+        double[] m = metrics(ladder);
+        return String.format(Locale.ROOT, "(step %.1f, spread %.1f, texture %.2f, dips %d)", m[0], m[1], m[2], (int) m[3]);
+    }
+
+    /** Our sum of squared step costs, the largest Oklab colour step, and the rungs below half the expected chroma. */
+    private static String scoreOld(List<Block> ladder) {
         double sq = 0, maxStep = 0;
         int dips = 0;
         double c0 = GradientLadder.chroma(top(ladder.get(0))), c1 = GradientLadder.chroma(top(ladder.get(ladder.size() - 1)));

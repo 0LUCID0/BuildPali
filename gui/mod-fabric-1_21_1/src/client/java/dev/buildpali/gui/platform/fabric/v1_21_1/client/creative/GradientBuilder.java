@@ -64,6 +64,13 @@ public class GradientBuilder {
      */
     public static GradientResult buildGradient(Block startBlock, Block endBlock, int steps,
                                                 ColorFilterSystem.MaterialType filterMaterial, Surface surface) {
+        return buildGradient(startBlock, endBlock, steps, filterMaterial, surface, GradientLadder.Params.DEFAULT);
+    }
+
+    /** {@link #buildGradient(Block, Block, int, ColorFilterSystem.MaterialType, Surface)}, 사다리 설정을 직접 줍니다. */
+    public static GradientResult buildGradient(Block startBlock, Block endBlock, int steps,
+                                                ColorFilterSystem.MaterialType filterMaterial, Surface surface,
+                                                GradientLadder.Params params) {
         if (startBlock == null || endBlock == null) {
             return new GradientResult(Collections.emptyList(), Collections.emptyList());
         }
@@ -89,7 +96,7 @@ public class GradientBuilder {
             return new GradientResult(List.of(startBlock, endBlock), List.of(0.0, 1.0));
         }
 
-        GradientLadder.Result ladder = GradientLadder.ladder(faces, 0, 1, steps);
+        GradientLadder.Result ladder = GradientLadder.ladder(faces, 0, 1, steps, params);
         double total = 0;
         for (double c : ladder.stepCosts) total += c;
         List<Block> gradientBlocks = new ArrayList<>();

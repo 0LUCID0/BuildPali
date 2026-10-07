@@ -162,4 +162,27 @@ class GradientLadderTest {
     private static double sq(double v) {
         return v * v;
     }
+
+    @Test
+    void theLargestColourJumpStaysNearTheSmallestPossible() {
+        // grainy ends (stone to deepslate); look-alikes of the start (same grain, nearly its colour) and an even, flat middle
+        FaceFeatures start = noisyLab(70, 0, 0, 8, 11), end = noisyLab(40, 0, 0, 8, 15);
+        List<FaceFeatures> faces = new ArrayList<>(Arrays.asList(start, end,
+            noisyLab(69, 0, 0, 8, 12), noisyLab(68, 0, 0, 8, 13), noisyLab(67, 0, 0, 8, 14),
+            lab(62.5, 0, 0), lab(55, 0, 0), lab(47.5, 0, 0)));
+        GradientLadder.Result free = GradientLadder.ladder(faces, 0, 1, 5, new GradientLadder.Params(GradientLadder.SIGMA_C, 0));
+        GradientLadder.Result limited = GradientLadder.ladder(faces, 0, 1, 5);
+        double freeMax = maxColourStep(faces, free), limitedMax = maxColourStep(faces, limited);
+        // the control: by cost alone the look-alikes win and one big jump is left at the end
+        assertTrue(freeMax > 15, "free ladder's largest jump " + freeMax + " " + Arrays.toString(free.rungs));
+        // the smallest possible largest jump here is 7.5 (70 > 62.5 > 55 > 47.5 > 40)
+        assertTrue(limitedMax <= 7.5 * GradientLadder.SLACK + 1e-6, "limited " + limitedMax + " " + Arrays.toString(limited.rungs));
+        assertArrayEquals(new int[]{0, 5, 6, 7, 1}, limited.rungs);
+    }
+
+    private static double maxColourStep(List<FaceFeatures> faces, GradientLadder.Result r) {
+        double m = 0;
+        for (int k = 1; k < r.rungs.length; k++) m = Math.max(m, GradientLadder.colourStep(faces.get(r.rungs[k - 1]), faces.get(r.rungs[k])));
+        return m;
+    }
 }
