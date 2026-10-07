@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.creative;
 
+import dev.buildpali.core.logic.edit.Oklab;
 import net.minecraft.block.Block;
 import net.minecraft.registry.Registries;
 
@@ -32,21 +33,18 @@ public class ColorFilterSystem {
             this.material = material;
         }
 
+        public int rgb() {
+            return (red << 16) | (green << 8) | blue;
+        }
+
         /**
-         * 색상 유사도 계산 (0.0 ~ 1.0, 1.0이 가장 유사)
+         * 색상 유사도 (0.0 ~ 1.0, 1.0이 가장 유사). 서버가 블록을 고를 때와 같은 거리
+         * (Oklab.pickDistanceSq)로 재며, 100 이상 떨어지면 0입니다.
          */
         public double getSimilarity(BlockColorData other) {
             if (other == null) return 0.0;
-
-            // RGB 유클리드 거리 계산
-            double dr = (this.red - other.red) / 255.0;
-            double dg = (this.green - other.green) / 255.0;
-            double db = (this.blue - other.blue) / 255.0;
-
-            double distance = Math.sqrt(dr * dr + dg * dg + db * db);
-            double maxDistance = Math.sqrt(3.0); // RGB 최대 거리
-
-            return 1.0 - (distance / maxDistance);
+            double distance = Math.sqrt(Oklab.pickDistanceSq(Oklab.fromRgbCached(rgb()), Oklab.fromRgbCached(other.rgb())));
+            return Math.max(0.0, 1.0 - distance / 100.0);
         }
     }
 

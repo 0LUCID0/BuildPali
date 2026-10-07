@@ -6,6 +6,7 @@ import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.BlockColors;
+import dev.buildpali.core.logic.edit.Oklab;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.edit.mask.SlopeMask;
@@ -18,14 +19,14 @@ import java.util.concurrent.ConcurrentHashMap;
  * nearest a colour worked out from its own —
  * <ul>
  *   <li>{@code #darken} / {@code #lighten}: the nearest one darker / lighter;</li>
- *   <li>{@code #desaturate[percent]}: that much greyer;</li>
- *   <li>{@code #saturate[r][g][b]}: multiplied by the colour (tinted);</li>
- *   <li>{@code #averagecolor[r][g][b]}: halfway to the colour;</li>
+ *   <li>{@code #desaturate[percent]}: that much greyer, at the same lightness;</li>
+ *   <li>{@code #saturate[r][g][b]}: multiplied by the colour (tinted, as the game tints);</li>
+ *   <li>{@code #averagecolor[r][g][b]}: halfway to the colour, as the eye sees it;</li>
  *   <li>{@code #anglecolor[distance]}: darker the steeper the ground (a slope of 45 degrees and up
- *       is half as bright).</li>
+ *       has half the lightness).</li>
  * </ul>
- * Colours are the game's map colours; the choice keeps to the player's //gtexture when set. A
- * block without a colour, or with nothing nearer, stays as it is.
+ * Steps and nearness are {@link Oklab}'s. Colours are the game's map colours; the choice keeps to
+ * the player's //gtexture when set. A block without a colour, or with nothing nearer, stays as it is.
  */
 public class ShadePattern implements Pattern {
 
@@ -77,20 +78,15 @@ public class ShadePattern implements Pattern {
                 id = BlockColors.nearest(c, col -> BlockColors.luminance(col) > lum + 1, player);
                 break;
             }
-            case DESATURATE: {
-                double l = 0.3 * BlockColors.r(c) + 0.6 * BlockColors.g(c) + 0.1 * BlockColors.b(c);
-                int target = BlockColors.rgb(BlockColors.r(c) + amount * (l - BlockColors.r(c)),
-                    BlockColors.g(c) + amount * (l - BlockColors.g(c)), BlockColors.b(c) + amount * (l - BlockColors.b(c)));
-                id = BlockColors.nearest(target, null, player);
+            case DESATURATE:
+                id = BlockColors.nearest(Oklab.scaleChroma(c, 1 - amount), null, player);
                 break;
-            }
             case SATURATE:
                 id = BlockColors.nearest(BlockColors.rgb(BlockColors.r(c) * BlockColors.r(color) / 255.0,
                     BlockColors.g(c) * BlockColors.g(color) / 255.0, BlockColors.b(c) * BlockColors.b(color) / 255.0), null, player);
                 break;
             case AVERAGE:
-                id = BlockColors.nearest(BlockColors.rgb((BlockColors.r(c) + BlockColors.r(color)) / 2.0,
-                    (BlockColors.g(c) + BlockColors.g(color)) / 2.0, (BlockColors.b(c) + BlockColors.b(color)) / 2.0), null, player);
+                id = BlockColors.nearest(Oklab.mix(c, color, 0.5), null, player);
                 break;
             default: {
                 WorldAccess w = ctx == null ? null : ctx.getWorld();
@@ -104,7 +100,7 @@ public class ShadePattern implements Pattern {
                     }
                 }
                 double f = 1 - Math.min(1, slope.value(pos.getX(), pos.getY(), pos.getZ())) * 0.5;
-                id = BlockColors.nearest(BlockColors.rgb(BlockColors.r(c) * f, BlockColors.g(c) * f, BlockColors.b(c) * f), null, player);
+                id = BlockColors.nearest(Oklab.scaleLightness(c, f), null, player);
             }
         }
         if (id == null || id.equals(current)) return null;

@@ -14,6 +14,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import dev.buildpali.core.logic.edit.BlockColors;
+import dev.buildpali.core.logic.edit.Oklab;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import dev.buildpali.core.logic.edit.PlayerEditState;
 
@@ -186,7 +187,11 @@ class FawePatternSyntaxTest {
         assertEquals("white_concrete", at(parse("#darken"), c, 0, 0, 0), "the nearest darker one");
         assertEquals("white_wool", at(parse("#lighten"), c, 1, 0, 0), "the nearest lighter one");
         assertNull(at(parse("#lighten"), c, 0, 0, 0), "nothing is lighter than white wool: keep");
-        assertEquals("gray_wool", at(parse("#desaturate[100]"), c, 2, 0, 0), "all grey");
+        // all grey at red wool's lightness: the nearest is cyan terracotta, which is grey to the eye
+        String grey = at(parse("#desaturate[100]"), c, 2, 0, 0);
+        double[] lab = Oklab.fromRgb(PlatformBlockInfo.get().colorOf(grey));
+        assertTrue(Math.hypot(lab[1], lab[2]) < 3, "all grey: " + grey);
+        assertEquals(Oklab.lightness(PlatformBlockInfo.get().colorOf("red_wool")), lab[0], 3, "same lightness: " + grey);
         assertTrue(at(parse("#saturate[255][0][0]"), c, 0, 0, 0).startsWith("red_"), "white times red is red");
         assertTrue(at(parse("#saturate[red]"), c, 0, 0, 0).contains("red") || at(parse("#saturate[red]"), c, 0, 0, 0).contains("brown"),
             "a colour name works too");

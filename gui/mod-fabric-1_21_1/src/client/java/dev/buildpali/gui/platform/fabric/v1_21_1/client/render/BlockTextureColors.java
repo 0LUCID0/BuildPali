@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.accessor.SpriteContentsAccessor;
+import dev.buildpali.core.logic.edit.Oklab;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ExperienceDroppingBlock;
@@ -28,7 +29,7 @@ import java.util.function.Predicate;
 
 /**
  * What a block looks like, as one colour: the average of its top face's texture (tinted, as grass
- * and leaves are), read from the loaded resource pack — the same pixels the blueprint pictures
+ * and leaves are; averaged in linear light, see {@link Oklab}), read from the loaded resource pack — the same pixels the blueprint pictures
  * sample. {@link #buildingBlocks()} are the plain building blocks a gradient may step through:
  * opaque full cubes that don't fall, hold no block entity and aren't ores.
  */
@@ -76,13 +77,14 @@ public final class BlockTextureColors {
 
     /** The building block {@code ok} accepts whose colour is nearest {@code rgb}, or null. */
     public static Block nearest(int rgb, Predicate<Block> ok) {
+        double[] want = Oklab.fromRgb(rgb);
         Block best = null;
         double bestD = Double.MAX_VALUE;
         for (Block b : buildingBlocks()) {
             if (ok != null && !ok.test(b)) continue;
             int c = color(b);
             if (c < 0) continue;
-            double d = distance(rgb, c);
+            double d = Oklab.pickDistanceSq(want, Oklab.fromRgbCached(c));
             if (d < bestD) {
                 bestD = d;
                 best = b;
@@ -91,13 +93,9 @@ public final class BlockTextureColors {
         return best;
     }
 
-    /** "Redmean" colour distance, as the server's colour patterns use. */
+    /** How far apart two colours look, as the server's colour patterns measure it ({@link Oklab}). */
     public static double distance(int a, int c) {
-        int ar = (a >> 16) & 0xFF, ag = (a >> 8) & 0xFF, ab = a & 0xFF;
-        int cr = (c >> 16) & 0xFF, cg = (c >> 8) & 0xFF, cb = c & 0xFF;
-        double mean = (ar + cr) / 2.0;
-        double dr = ar - cr, dg = ag - cg, db = ab - cb;
-        return (2 + mean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - mean) / 256) * db * db;
+        return Oklab.distance(a, c);
     }
 
     private static int sample(Block block) {
@@ -111,28 +109,19 @@ public final class BlockTextureColors {
             NativeImage image = ((SpriteContentsAccessor) sprite.getContents()).buildpali$getImage();
             if (image == null) return -1;
             int w = sprite.getContents().getWidth(), h = sprite.getContents().getHeight();
-            long r = 0, g = 0, b = 0, n = 0;
+            // the game multiplies each texel by the tint before it is drawn, so tint first, then average
+            int tint = -1;
+            if (quad != null && quad.hasColor()) tint = mc.getBlockColors().getColor(state, null, null, quad.getTintIndex());
+            int tr = tint == -1 ? 255 : (tint >> 16) & 0xFF, tg = tint == -1 ? 255 : (tint >> 8) & 0xFF, tb = tint == -1 ? 255 : tint & 0xFF;
+            Oklab.Mean mean = new Oklab.Mean();
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
                     int abgr = image.getColor(x, y);
                     if ((abgr >>> 24) < 128) continue;
-                    r += abgr & 0xFF;
-                    g += (abgr >> 8) & 0xFF;
-                    b += (abgr >> 16) & 0xFF;
-                    n++;
+                    mean.add((abgr & 0xFF) * tr / 255, ((abgr >> 8) & 0xFF) * tg / 255, ((abgr >> 16) & 0xFF) * tb / 255);
                 }
             }
-            if (n == 0) return -1;
-            int rr = (int) (r / n), gg = (int) (g / n), bb = (int) (b / n);
-            if (quad != null && quad.hasColor()) {
-                int tint = mc.getBlockColors().getColor(state, null, null, quad.getTintIndex());
-                if (tint != -1) {
-                    rr = rr * ((tint >> 16) & 0xFF) / 255;
-                    gg = gg * ((tint >> 8) & 0xFF) / 255;
-                    bb = bb * (tint & 0xFF) / 255;
-                }
-            }
-            return (rr << 16) | (gg << 8) | bb;
+            return mean.rgb();
         } catch (RuntimeException e) {
             return -1;
         }

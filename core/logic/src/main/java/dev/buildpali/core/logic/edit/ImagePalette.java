@@ -8,13 +8,13 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The block nearest a colour, for pictures made of blocks (FastAsyncWorldEdit's //img): the 16
  * concretes, 16 wools and 17 terracottas, the blocks that tile flat in one colour, each by
- * the average colour of its texture. Nearness is "redmean", a cheap weighting of the three
- * channels by how the eye tells them apart.
+ * the average colour of its texture. Nearness is {@link Oklab#pickDistanceSq}.
  */
 public final class ImagePalette {
 
     private static final List<String> IDS = new ArrayList<String>();
     private static final List<int[]> RGB = new ArrayList<int[]>();
+    private static final List<double[]> LAB = new ArrayList<double[]>();
 
     static {
         add("white_concrete", 207, 213, 214); add("orange_concrete", 224, 97, 1);
@@ -49,6 +49,7 @@ public final class ImagePalette {
     private static void add(String id, int r, int g, int b) {
         IDS.add("minecraft:" + id);
         RGB.add(new int[]{r, g, b});
+        LAB.add(Oklab.fromRgb((r << 16) | (g << 8) | b));
     }
 
     /** FastAsyncWorldEdit's //gtexture: the palette blocks a player's colours may pick from. */
@@ -105,14 +106,12 @@ public final class ImagePalette {
     public static String nearest(int r, int g, int b, String playerId) {
         java.util.function.Predicate<String> allowed = playerId == null ? null : ALLOWED.get(playerId);
         if (allowed != null && count(allowed) == 0) allowed = null;
+        double[] want = Oklab.fromRgb(((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF));
         String best = IDS.get(0);
         double bestD = Double.MAX_VALUE;
         for (int i = 0; i < IDS.size(); i++) {
             if (allowed != null && !allowed.test(IDS.get(i))) continue;
-            int[] c = RGB.get(i);
-            double mean = (r + c[0]) / 2.0;
-            double dr = r - c[0], dg = g - c[1], db = b - c[2];
-            double d = (2 + mean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - mean) / 256) * db * db;
+            double d = Oklab.pickDistanceSq(want, LAB.get(i));
             if (d < bestD) {
                 bestD = d;
                 best = IDS.get(i);

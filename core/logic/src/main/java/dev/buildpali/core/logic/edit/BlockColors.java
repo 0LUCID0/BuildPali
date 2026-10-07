@@ -6,7 +6,7 @@ import java.util.function.Predicate;
 /**
  * Picking a building block by colour, from {@link PlatformBlockInfo#buildingColors()} (narrowed by
  * the player's //gtexture when it leaves any of them): FastAsyncWorldEdit's #darken, #lighten,
- * #desaturate, #saturate, #averagecolor and #anglecolor. Nearness is "redmean", as {@link ImagePalette}.
+ * #desaturate, #saturate, #averagecolor and #anglecolor. Nearness ({@link Oklab#pickDistanceSq}) and brightness are {@link Oklab}'s.
  */
 public final class BlockColors {
 
@@ -24,15 +24,9 @@ public final class BlockColors {
         return (int) Math.max(0, Math.min(255, Math.round(v)));
     }
 
-    /** Perceived brightness, 0..255. */
+    /** Perceived brightness (Oklab lightness), 0..255. */
     public static double luminance(int rgb) {
-        return 0.3 * r(rgb) + 0.59 * g(rgb) + 0.11 * b(rgb);
-    }
-
-    static double distance(int a, int c) {
-        double mean = (r(a) + r(c)) / 2.0;
-        double dr = r(a) - r(c), dg = g(a) - g(c), db = b(a) - b(c);
-        return (2 + mean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - mean) / 256) * db * db;
+        return Oklab.lightness(rgb) * 2.55;
     }
 
     /**
@@ -47,12 +41,13 @@ public final class BlockColors {
             for (String id : palette.keySet()) if (allowed.test(id)) { any = true; break; }
             if (!any) allowed = null;   // a //gtexture of none of these doesn't narrow them to nothing
         }
+        double[] want = Oklab.fromRgb(target);
         String best = null;
         double bestD = Double.MAX_VALUE;
         for (Map.Entry<String, Integer> e : palette.entrySet()) {
             if (allowed != null && !allowed.test(e.getKey())) continue;
             if (colorOk != null && !colorOk.test(e.getValue())) continue;
-            double d = distance(target, e.getValue());
+            double d = Oklab.pickDistanceSq(want, Oklab.fromRgbCached(e.getValue()));
             if (d < bestD) {
                 bestD = d;
                 best = e.getKey();

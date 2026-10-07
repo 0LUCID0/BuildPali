@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.creative;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.ColorFilterSystem.BlockColorData;
+import dev.buildpali.core.logic.edit.Oklab;
 import net.minecraft.block.Block;
 import net.minecraft.registry.Registries;
 
@@ -63,10 +64,9 @@ public class GradientBuilder {
         for (int i = 1; i < steps - 1; i++) {
             double t = (double) i / (steps - 1);
 
-            // 보간된 색상 계산
-            int r = (int) (startColor.red * (1 - t) + endColor.red * t);
-            int g = (int) (startColor.green * (1 - t) + endColor.green * t);
-            int b = (int) (startColor.blue * (1 - t) + endColor.blue * t);
+            // 보간된 색상 계산 (Oklab: 눈에 고른 간격)
+            int mixed = Oklab.mix(startColor.rgb(), endColor.rgb(), t);
+            int r = (mixed >> 16) & 0xFF, g = (mixed >> 8) & 0xFF, b = mixed & 0xFF;
 
             // 가장 유사한 블록 찾기
             Block closestBlock = findClosestBlock(r, g, b, filterMaterial);
@@ -196,8 +196,8 @@ public class GradientBuilder {
             })
             .sorted(Comparator.comparingDouble(block -> {
                 BlockColorData color = ColorFilterSystem.getBlockColor(block);
-                // 밝기 계산 (RGB 평균)
-                return (color.red + color.green + color.blue) / 3.0;
+                // 밝기 (Oklab 명도)
+                return Oklab.lightness(color.rgb());
             }))
             .collect(Collectors.toList());
 
