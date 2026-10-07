@@ -810,6 +810,7 @@ public final class EditorInteractionTestHarness {
         FormatCases.add(sweep);
         FaceTableCases.add(sweep);
         AxiomCompareCases.add(sweep);
+        ResourcePackCases.add(sweep);
         defined.addAll(sweep);
         java.util.Map<String, Case> byName = new java.util.HashMap<>();
         for (Case c : defined) {

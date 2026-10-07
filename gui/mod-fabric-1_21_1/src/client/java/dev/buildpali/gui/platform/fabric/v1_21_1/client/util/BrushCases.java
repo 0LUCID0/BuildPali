@@ -472,6 +472,8 @@ final class BrushCases {
         //     (waterlogged) 한다. 빼기는 물을 모두 없애고 계단도 말린다. 물리 끔이라 물은 흐르지 않는다.
         CASES.add(new Case("brush.fluid_ball", 126,
             () -> {
+                // the case needs physics off (water that doesn't spread): set here, not taken from whatever ran before
+                GuiEditorPackets.op("physics", "", 1, "off", "");
                 GuiEditorPackets.selectPos(1, regionMin(126).add(5, 5, 5));
                 GuiEditorPackets.selectPos(2, regionMin(126).add(5, 5, 5));
                 GuiEditorPackets.op("set", "oak_stairs[facing=east,half=bottom,waterlogged=false]");
@@ -514,7 +516,7 @@ final class BrushCases {
                 return (fluidWaterMid >= 20 && fluidLoggedMid && waterLeft == 0 && dry)
                     ? "PASS a water ball of " + fluidWaterMid + " sources waterlogged the stair; drain emptied it all and dried the stair"
                     : "FAIL water placed=" + fluidWaterMid + " stairWaterlogged=" + fluidLoggedMid + " waterAfterDrain=" + waterLeft
-                        + " stairDry=" + dry;
+                        + " stairDry=" + dry + " physicsOn=" + EditCases.serverPhysicsEnabled();
             }, 3));
 
         // 자유 그리기 — Axiom 의 Freehand Draw. 드래그는 몇 칸씩 떨어진 점으로 오는데, 같은 획의 가까운
