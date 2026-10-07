@@ -17,6 +17,12 @@ import java.util.List;
  * <p>The ladder minimises the sum of squared step costs over exactly the asked number of rungs: with a plain sum
  * one big jump costs no more than the small steps it skips (colour distance obeys the triangle inequality), while
  * squares favour even steps. No block is used twice.
+ *
+ * <p>A ladder between colourful ends keeps its colour: at each rung the colourfulness (Oklab chroma) to expect runs
+ * straight from the start's to the end's, and a block with less than {@link #KEEP_CHROMA} of it is left out there,
+ * so sand to orange terracotta doesn't dip through grey stone, nor yellow to blue through grey. Where the expected
+ * chroma is under {@link #GREY_CHROMA} the ladder is grey anyway (white to black) and anything goes. When the
+ * colourful blocks can't make the ladder, the rule is dropped ({@link Result#greyAllowed}).
  */
 public final class GradientLadder {
 
@@ -30,6 +36,10 @@ public final class GradientLadder {
      * boundary term the log of the colour step for flat blocks, and a log favours uneven steps.
      */
     public static final double EPSILON = 3;
+    /** Expected chroma (Oklab ×100) under which a rung may be grey: about twice the smallest step the eye sees. */
+    public static final double GREY_CHROMA = 4;
+    /** Share of the expected chroma a rung must keep. */
+    public static final double KEEP_CHROMA = 0.5;
 
     private GradientLadder() {}
 
@@ -37,10 +47,13 @@ public final class GradientLadder {
     public static final class Result {
         public final int[] rungs;
         public final double[] stepCosts;
+        /** Whether the colour rule had to be dropped (no colourful enough blocks for the rungs). */
+        public final boolean greyAllowed;
 
-        Result(int[] rungs, double[] stepCosts) {
+        Result(int[] rungs, double[] stepCosts, boolean greyAllowed) {
             this.rungs = rungs;
             this.stepCosts = stepCosts;
+            this.greyAllowed = greyAllowed;
         }
 
         /** The sum of squared step costs: what the ladder minimises. */
@@ -114,20 +127,48 @@ public final class GradientLadder {
             }
         }
         int steps = rungs - 1;
-        // banned[s][v]: v may not be the rung reached after s steps (to break a ladder that used a block twice)
+        Result kept = solveWithoutRepeats(faces, cost, start, end, steps, colourRule(faces, start, end, steps));
+        if (kept != null) return kept;
+        Result any = solveWithoutRepeats(faces, cost, start, end, steps, new boolean[steps + 1][n]);
+        if (any != null) return new Result(any.rungs, any.stepCosts, true);
+        return new Result(new int[]{start, end}, new double[]{cost[start][end]}, false);
+    }
+
+    /** Chroma (colourfulness, Oklab ×100) of a face's colour. */
+    public static double chroma(FaceFeatures f) {
+        return Math.sqrt(f.a * f.a + f.b * f.b);
+    }
+
+    /** banned[s][v] for the colour rule: v is too grey for the rung reached after s steps. */
+    static boolean[][] colourRule(List<FaceFeatures> faces, int start, int end, int steps) {
+        int n = faces.size();
         boolean[][] banned = new boolean[steps + 1][n];
-        for (int attempt = 0; attempt <= n; attempt++) {
+        double c0 = chroma(faces.get(start)), c1 = chroma(faces.get(end));
+        for (int s = 1; s < steps; s++) {
+            double t = s / (double) steps, expected = c0 + (c1 - c0) * t;
+            if (expected < GREY_CHROMA) continue;
+            for (int v = 0; v < n; v++) {
+                if (faces.get(v) != null && chroma(faces.get(v)) < KEEP_CHROMA * expected) banned[s][v] = true;
+            }
+        }
+        return banned;
+    }
+
+    /** The best ladder within {@code banned}, banning more until no block repeats; null when there is none. */
+    private static Result solveWithoutRepeats(List<FaceFeatures> faces, double[][] cost, int start, int end, int steps,
+                                              boolean[][] banned) {
+        for (int attempt = 0; attempt <= faces.size(); attempt++) {
             int[] path = solve(faces, cost, start, end, steps, banned);
-            if (path == null) break;
+            if (path == null) return null;
             int dup = firstRepeat(path);
             if (dup < 0) {
                 double[] sc = new double[steps];
                 for (int s = 0; s < steps; s++) sc[s] = cost[path[s]][path[s + 1]];
-                return new Result(path, sc);
+                return new Result(path, sc, false);
             }
             banned[dup][path[dup]] = true;
         }
-        return new Result(new int[]{start, end}, new double[]{cost[start][end]});
+        return null;
     }
 
     /** Layered shortest path of exactly {@code steps} steps by squared cost; null when none. */

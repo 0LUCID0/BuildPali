@@ -10,6 +10,7 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -108,5 +109,57 @@ class GradientLadderTest {
         assertThrows(IllegalArgumentException.class, () -> GradientLadder.ladder(faces, 0, 0, 3));
         List<FaceFeatures> withNull = Arrays.asList(grey(20), null, grey(80), grey(50));
         assertArrayEquals(new int[]{0, 3, 2}, GradientLadder.ladder(withNull, 0, 2, 5).rungs);
+    }
+
+    /** A flat face of Oklab (l, a, b). */
+    private static FaceFeatures lab(double l, double a, double b) {
+        int[] px = new int[256];
+        Arrays.fill(px, 0xFF000000 | Oklab.toRgb(l, a, b));
+        return TextureFeatures.compute(new int[][]{px}, 16);
+    }
+
+    /** A face of Oklab (l, a, b) with ±{@code spread} lightness noise. */
+    private static FaceFeatures noisyLab(double l, double a, double b, double spread, long seed) {
+        Random r = new Random(seed);
+        int[] px = new int[256];
+        for (int i = 0; i < 256; i++) px[i] = 0xFF000000 | Oklab.toRgb(l + (r.nextDouble() * 2 - 1) * spread, a, b);
+        return TextureFeatures.compute(new int[][]{px}, 16);
+    }
+
+    @Test
+    void aColourfulLadderDoesNotDipThroughGrey() {
+        // sandy to orange, both grainy; halfway a grainy grey (sand to andesite in the game) and a smooth warm block
+        FaceFeatures sandy = noisyLab(80, 1, 8, 8, 1), orange = noisyLab(60, 8, 10, 8, 2);
+        FaceFeatures grey = noisyLab(70, 0, 0.5, 8, 3), warm = lab(70, 5, 10);
+        List<FaceFeatures> faces = Arrays.asList(sandy, orange, grey, warm);
+        // the control: by cost alone the grey is the cheaper middle (its grain matches the ends)
+        double viaGrey = sq(GradientLadder.cost(sandy, grey)) + sq(GradientLadder.cost(grey, orange));
+        double viaWarm = sq(GradientLadder.cost(sandy, warm)) + sq(GradientLadder.cost(warm, orange));
+        assertTrue(viaGrey < viaWarm, "grey " + viaGrey + " vs warm " + viaWarm);
+        GradientLadder.Result r = GradientLadder.ladder(faces, 0, 1, 3);
+        assertArrayEquals(new int[]{0, 3, 1}, r.rungs);
+        assertFalse(r.greyAllowed);
+    }
+
+    @Test
+    void oppositeColoursGoRoundNotThroughGrey() {
+        FaceFeatures yellow = lab(85, -2, 16), blue = lab(50, -2, -18);
+        FaceFeatures grey = lab(68, -2, 0), green = lab(68, -14, 4);
+        GradientLadder.Result r = GradientLadder.ladder(Arrays.asList(yellow, blue, grey, green), 0, 1, 3);
+        assertArrayEquals(new int[]{0, 3, 1}, r.rungs);
+    }
+
+    @Test
+    void greyEndsMayUseGreysAndTheRuleGivesWayWhenItMust() {
+        // white to black: greys are the ladder
+        assertArrayEquals(new int[]{0, 2, 1}, GradientLadder.ladder(Arrays.asList(grey(90), grey(20), grey(55)), 0, 1, 3).rungs);
+        // only a grey to go between two colourful ends: used, and said so
+        GradientLadder.Result r = GradientLadder.ladder(Arrays.asList(lab(80, 1, 8), lab(60, 8, 10), lab(70, 0, 0.5)), 0, 1, 3);
+        assertArrayEquals(new int[]{0, 2, 1}, r.rungs);
+        assertTrue(r.greyAllowed);
+    }
+
+    private static double sq(double v) {
+        return v * v;
     }
 }
