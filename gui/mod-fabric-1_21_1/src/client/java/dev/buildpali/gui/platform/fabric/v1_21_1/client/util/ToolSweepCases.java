@@ -37,6 +37,10 @@ final class ToolSweepCases {
 
     private ToolSweepCases() {}
 
+    static java.util.Map<String, String> gradientGhost = new java.util.TreeMap<>();
+    static int gradientSphereCells = -1;
+    static int gradientGhostDrawn = -1;
+
     /** The regions: the mouse's and its twin (brushes), then the other tools' pair. */
     static final int A = 232, B = 233, C = 234, D = 235;
     /** Every brush paints with this radius. */
@@ -944,6 +948,7 @@ final class ToolSweepCases {
                 return (exact ? "PASS the line turned exactly the 8 floor cells from (2,9) to (9,9) gold" : "FAIL " + d.size() + " changed: " + sample(d) + seen + lineChat);
             }, 3));
 
+        // (the gradient ghost's cells, as the diff writes them, and the sphere-cut ghost's size)
         // the gradient tool: a row of the floor selected, two clicks at its ends, and the row painted in three bands
         // (t = (x - 2) / 7: gold to 0.33, iron to 0.67, diamond after); nothing outside the selection changes
         CASES.add(new Case("row.gradient", C,
@@ -967,6 +972,35 @@ final class ToolSweepCases {
                 clickTop(C, 2, 1, 9);
                 step(1, () -> seen.append(" start ").append(EditorState.get().gradientA == null ? "null"
                     : EditorState.get().gradientA.subtract(regionMin(C)).toShortString()));
+                // the ghost for the end the next click picks, and a sphere cut at 3 out (only 2..5 painted)
+                step(1, () -> {
+                    EditorState st = EditorState.get();
+                    BlockPos min = regionMin(C).add(2, 1, 9), max = regionMin(C).add(9, 1, 9), end = regionMin(C).add(9, 1, 9);
+                    gradientGhost = new java.util.TreeMap<>();
+                    var cells = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GradientGhost.cells(st, st.gradientA, end,
+                        st.gradientStops, MC.world, min, max);
+                    if (cells != null) {
+                        for (var e : cells.entrySet()) {
+                            BlockPos rel = e.getKey().add(min).subtract(regionMin(C));
+                            gradientGhost.put(rel.getX() + "," + rel.getY() + "," + rel.getZ(),
+                                "stone>" + net.minecraft.registry.Registries.BLOCK.getId(e.getValue().getBlock()).getPath());
+                        }
+                    }
+                    st.gradientSphere = true;
+                    st.gradientCut = true;
+                    var sphere = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GradientGhost.cells(st, st.gradientA,
+                        regionMin(C).add(5, 1, 9), st.gradientStops, MC.world, min, max);
+                    gradientSphereCells = sphere == null ? -1 : sphere.size();
+                    st.gradientSphere = false;
+                    st.gradientCut = false;
+                });
+                // the cursor on the end, the ghost drawn there, a picture of it, then the click
+                step(3, () -> cursorAt(new Vec3d(regionMin(C).getX() + 9.5, regionMin(C).getY() + 1.98, regionMin(C).getZ() + 9.5)));
+                step(8, () -> { });
+                step(1, () -> {
+                    gradientGhostDrawn = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GradientGhost.drawnCells();
+                    HarnessUi.screenshot("editor-test-gradient-ghost.png");
+                });
                 clickTop(C, 9, 1, 9);
                 waitSettled(C, () -> beforeA);
                 step(1, () -> {
@@ -982,8 +1016,13 @@ final class ToolSweepCases {
                 String[] want = {"gold_block", "gold_block", "gold_block", "iron_block", "iron_block", "diamond_block", "diamond_block", "diamond_block"};
                 boolean exact = d.size() == 8;
                 for (int x = 2; x <= 9; x++) exact &= ("stone>" + want[x - 2]).equals(d.get(x + ",1,9"));
-                return (exact ? "PASS the gradient painted the 8 selected floor cells gold, gold, gold, iron, iron, diamond, diamond, diamond"
-                    : "FAIL " + d.size() + " changed: " + sample(d) + seen + lineChat);
+                boolean ghostMatches = new java.util.TreeMap<>(d).equals(gradientGhost);
+                boolean sphereCut = gradientSphereCells == 4 && gradientGhostDrawn == 8;
+                return (exact && ghostMatches && sphereCut
+                    ? "PASS the gradient painted the 8 selected floor cells gold, gold, gold, iron, iron, diamond, diamond, diamond;"
+                        + " the ghost showed exactly those (drawn on screen with the cursor on the end: 8 cells); a sphere cut 3 out shows 4 cells"
+                    : "FAIL " + d.size() + " changed: " + sample(d) + "; ghost " + (ghostMatches ? "matched" : gradientGhost)
+                        + "; sphere cut cells " + gradientSphereCells + ", ghost drawn on screen with " + gradientGhostDrawn + seen + lineChat);
             }, 3));
 
         // the twin-checked tools: catenary, path, the shapes, text

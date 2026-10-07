@@ -31,7 +31,7 @@ import java.util.Map;
 /**
  * The viewport's block ghosts, one place for all: the shape tool's and the sphere brushes' (in their material, or as
  * outlines when it names no block), the clipboard's paste ghost (or its box until its blocks arrive), the move/clone
- * drag ghost, the selection point's cube and the tree's silhouette.
+ * drag ghost, the selection point's cube, the tree's silhouette and the gradient tool's painted selection.
  * <p>
  * The block ghosts are {@link GhostMesh}es: built once when what they show changes, then only drawn each frame where
  * they are (running every block's model every frame took 46 ms a frame for a 4096-block paste ghost). The cells come
@@ -111,6 +111,9 @@ public final class GhostBlockRenderer {
                     DRAG.draw(matrices, cam, min.add(offset[0], offset[1], offset[2]));
                 }
             }
+
+            // 7. the gradient tool picking its end: the selection as it would be painted
+            GradientGhost.render(matrices, cam, f);
         } finally {
             RenderSystem.disableBlend();
         }

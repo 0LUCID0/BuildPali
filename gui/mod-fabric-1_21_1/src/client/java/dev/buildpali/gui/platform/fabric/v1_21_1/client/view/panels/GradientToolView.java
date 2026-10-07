@@ -156,7 +156,8 @@ public final class GradientToolView {
 
     /** The second click: paints the selection from {@code a} to {@code b}. */
     public static void apply(EditorState st, BlockPos a, BlockPos b) {
-        List<String> stops = st.gradientStops != null && st.gradientStops.size() >= 2 ? st.gradientStops : ladder(st, a, b);
+        // the same blocks the ghost showed
+        List<String> stops = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GradientGhost.stops(st, a, b);
         if (stops.size() < 2) {
             st.showToast(Text.translatable("gui.toast.gradient_too_few").getString(), true);
             return;
