@@ -51,6 +51,10 @@ final class ModBlockCases {
     static final double MAX_TICK_MS = 50;
 
     static void add(List<Case> CASES) {
+        CASES.add(new Case("bench.dump_faces", 254,
+            () -> { },
+            () -> { },
+            ModBlockCases::dumpFaces, 0));
         CASES.add(new Case("mods.many_blocks", 254,
             () -> { },
             () -> {
@@ -129,6 +133,51 @@ final class ModBlockCases {
         if (differ > 0) fails.add("server table differs from the client's");
         if (longestTick > MAX_TICK_MS) fails.add(String.format(Locale.ROOT, "upload held a tick %.1f ms", longestTick));
         return (fails.isEmpty() ? "PASS " : "FAIL " + fails + " | ") + out;
+    }
+
+    /**
+     * Writes each building block's top face, as the measures see it (the 16×16 grid), to bench-faces/ in the run folder
+     * with faces.json: the ids and each one's 20 nearest by surface. For a page where a person judges which of two
+     * blocks is nearer a third — labels to set the surface measure's weights by, not taken from any measure.
+     */
+    private static String dumpFaces() {
+        java.nio.file.Path dir = MinecraftClient.getInstance().runDirectory.toPath().resolve("bench-faces");
+        List<Block> blocks = new ArrayList<>();
+        List<FaceFeatures> faces = new ArrayList<>();
+        for (Block b : BlockTextureColors.buildingBlocks()) {
+            FaceFeatures f = top(b);
+            if (f == null || f.aOpen > 0) continue;
+            blocks.add(b);
+            faces.add(f);
+        }
+        try {
+            java.nio.file.Files.createDirectories(dir);
+            StringBuilder json = new StringBuilder("[\n");
+            for (int i = 0; i < blocks.size(); i++) {
+                String path = Registries.BLOCK.getId(blocks.get(i)).getPath();
+                java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                FaceFeatures f = faces.get(i);
+                for (int y = 0; y < 16; y++) {
+                    for (int x = 0; x < 16; x++) {
+                        float[] c = f.cell(x, y);
+                        img.setRGB(x, y, c == null ? 0 : 0xFF000000 | dev.buildpali.core.logic.edit.Oklab.toRgb(c[0], c[1], c[2]));
+                    }
+                }
+                javax.imageio.ImageIO.write(img, "png", dir.resolve(path + ".png").toFile());
+                List<Integer> near = TextureSimilarity.nearest(f, faces, 20, TextureSimilarity.Mode.TEXTURE, i);
+                json.append("  {\"id\": \"").append(path).append("\", \"near\": [");
+                for (int k = 0; k < near.size(); k++) {
+                    if (k > 0) json.append(", ");
+                    json.append('"').append(Registries.BLOCK.getId(blocks.get(near.get(k))).getPath()).append('"');
+                }
+                json.append("]}").append(i + 1 < blocks.size() ? ",\n" : "\n");
+            }
+            json.append("]\n");
+            java.nio.file.Files.write(dir.resolve("faces.json"), json.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (java.io.IOException e) {
+            return "FAIL " + e;
+        }
+        return "PASS " + blocks.size() + " top faces written to " + dir;
     }
 
     private static double dist(int x, int y) {
