@@ -188,7 +188,8 @@ public final class GradientGhost {
         if (f.gradientStops != null && f.gradientStops.size() >= 2) return f.gradientStops;
         int dx = Math.abs(b.getX() - a.getX()), dy = Math.abs(b.getY() - a.getY()), dz = Math.abs(b.getZ() - a.getZ());
         boolean wall = dy >= Math.max(dx, dz);
-        Object k = List.of(Objects.toString(f.gradientFrom), Objects.toString(f.gradientTo), f.gradientSteps, wall);
+        Object k = List.of(Objects.toString(f.gradientFrom), Objects.toString(f.gradientTo), f.gradientSteps, wall,
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.EXCLUDED.toString());
         if (!k.equals(ladderKey)) {
             ladderStops = GradientToolView.ladder(f, a, b);
             ladderKey = k;

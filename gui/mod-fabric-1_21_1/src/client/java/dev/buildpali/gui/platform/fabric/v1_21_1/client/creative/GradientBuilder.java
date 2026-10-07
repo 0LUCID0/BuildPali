@@ -52,8 +52,8 @@ public class GradientBuilder {
     /**
      * 두 블록 사이의 그라데이션 생성. 건축 블록 가운데서 단계마다 가장 작은 차이로 이어지는 사다리를 고릅니다
      * ({@link GradientLadder}): 색뿐 아니라 거칠기와 맞닿는 가장자리가 얼마나 드러나는지도 봅니다.
-     * 바닥은 윗면으로, 벽은 네 옆면을 대표하는 면으로 잽니다({@link SideKinds}). 벽에는 앞면이 따로 있는 블록(화로,
-     * 조각된 호박)과 옆면이 제각각인 블록(제작대, 피스톤)을 넣지 않습니다. 시작·끝 블록은 그대로 씁니다.
+     * 바닥은 윗면으로, 벽은 네 옆면을 대표하는 면으로 잽니다({@link SideKinds}). 후보는 {@link CandidateFilter}의 플래그로
+     * 거르고, 벽에는 앞면이 따로 있거나 옆면이 제각각인 블록을 늘 넣지 않습니다. 시작·끝 블록은 그대로 씁니다.
      *
      * @param startBlock 시작 블록
      * @param endBlock 끝 블록
@@ -78,16 +78,16 @@ public class GradientBuilder {
         if (steps < 2) steps = 2;
         if (steps > 20) steps = 20; // 최대 20단계
 
+        // the player's candidate flags; a wall always leaves out blocks with a front apart or mixed sides
+        java.util.EnumSet<CandidateFilter.Flag> flags = java.util.EnumSet.copyOf(CandidateFilter.EXCLUDED);
+        if (surface == Surface.WALL) flags.add(CandidateFilter.Flag.FRONT);
         List<Block> blocks = new ArrayList<>();
         blocks.add(startBlock);
         blocks.add(endBlock);
         for (Block b : BlockTextureColors.buildingBlocks()) {
             if (b == startBlock || b == endBlock) continue;
             if (filterMaterial != null && ColorFilterSystem.getBlockColor(b).material != filterMaterial) continue;
-            if (surface == Surface.WALL) {
-                SideKinds.Kind kind = SideKinds.classify(BlockColorUpload.sides(b.getDefaultState())).kind;
-                if (kind == SideKinds.Kind.FRONT || kind == SideKinds.Kind.MIXED) continue;
-            }
+            if (CandidateFilter.excluded(b, flags)) continue;
             blocks.add(b);
         }
         List<FaceFeatures> faces = new ArrayList<>(blocks.size());

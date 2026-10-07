@@ -72,6 +72,7 @@ public final class PaletteReplaceView {
 
     public static void build(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(infoLabel(Text.translatable("gui.palette_replace.hint").getString()));
+        content.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.chips(onRebuild));
         content.child(fullWidthBtn(Text.translatable("gui.palette_replace.analyze").getString(), b -> {
             analyze();
             if (onRebuild != null) onRebuild.run();
@@ -205,10 +206,16 @@ public final class PaletteReplaceView {
         return null;
     }
 
+    /** The candidates of a shape family, less what the candidate flags leave out. */
     private static List<Block> pool(String family) {
-        if (family.equals("cube")) return BlockTextureColors.buildingBlocks();
         List<Block> out = new ArrayList<>();
-        for (Block b : Registries.BLOCK) if (family.equals(family(b))) out.add(b);
+        var flags = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.EXCLUDED;
+        Iterable<Block> all = family.equals("cube") ? BlockTextureColors.buildingBlocks() : Registries.BLOCK;
+        for (Block b : all) {
+            if (!family.equals("cube") && !family.equals(family(b))) continue;
+            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.excluded(b, flags)) continue;
+            out.add(b);
+        }
         return out;
     }
 

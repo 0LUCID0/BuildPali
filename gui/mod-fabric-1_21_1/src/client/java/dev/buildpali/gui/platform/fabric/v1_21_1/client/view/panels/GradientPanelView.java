@@ -69,6 +69,7 @@ public class GradientPanelView {
         }));
 
         content.child(buildSliderRow(Text.translatable("gui.panel.gradient.steps").getString(), 2, 16, gradientSteps, v -> gradientSteps = v));
+        content.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.chips(onRebuild));
 
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.gradient.presets_header").getString()));

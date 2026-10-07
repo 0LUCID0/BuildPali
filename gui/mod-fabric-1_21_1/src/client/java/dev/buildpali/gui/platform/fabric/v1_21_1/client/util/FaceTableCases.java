@@ -305,6 +305,11 @@ final class FaceTableCases {
                             }
                         }
                     }
+                    for (int k = 1; k < ladder.size() - 1; k++) {
+                        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.isFunctional(ladder.get(k))) {
+                            fails.add(name + " has the device " + Registries.BLOCK.getId(ladder.get(k)).getPath());
+                        }
+                    }
                     // a wall shows sides: no block with a front apart or mixed sides in it
                     if (surface == GradientBuilder.Surface.WALL) {
                         for (int k = 1; k < ladder.size() - 1; k++) {
@@ -338,7 +343,17 @@ final class FaceTableCases {
                     info.append(String.format(Locale.ROOT, " | %s %s L/C %s(cost %.2f, largest step %.1f; colour-only %s cost %.2f, largest step %.1f; %d ms)",
                         name, ids(ladder), ls, mine, myMax, ids(byColour), control, controlMax, ms));
                 }
-                return (fails.isEmpty() ? "PASS ends, rungs, no repeats, greys one way, colourful ladders keep their colour, jumps within the limit"
+                // the control: with every candidate flag off, the dirt to moss ladder takes devices again (copper bulbs)
+                var saved = java.util.EnumSet.copyOf(dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.EXCLUDED);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.EXCLUDED.clear();
+                surfaceNow = GradientBuilder.Surface.FLOOR;
+                List<Block> open = GradientBuilder.buildGradient(Blocks.DIRT, Blocks.MOSS_BLOCK, 4, null).blocks;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.EXCLUDED.addAll(saved);
+                boolean devices = false;
+                for (Block x : open) devices |= dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.isFunctional(x);
+                if (!devices) fails.add("with the flags off dirt>moss took no device " + ids(open) + " (the flag shows nothing)");
+                info.append(" | flags off, dirt>moss_block: ").append(ids(open));
+                return (fails.isEmpty() ? "PASS ends, rungs, no repeats, no devices (and with the flags off devices come back), greys one way, colourful ladders keep their colour, jumps within the limit"
                     : "FAIL " + String.join("; ", fails)) + info;
             }, 0));
     }
@@ -429,10 +444,12 @@ final class FaceTableCases {
                 FaceFeatures suggFace = sugg == null ? null : BlockFaceTable.face(sugg.getDefaultState(), Direction.UP);
                 boolean darker = suggFace != null && sugg != Blocks.DIRT && suggFace.l < dirtFace.l - 2
                     && sugg.getDefaultState().isOpaqueFullCube(net.minecraft.world.EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
-                boolean ok = counted && wrong == 0 && darker;
+                boolean noDevice = sugg != null && !dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.isFunctional(sugg);
+                boolean ok = counted && wrong == 0 && darker && noDevice;
                 return (ok ? "PASS" : "FAIL") + " counted [" + paletteCounts + "]; the swap left " + wrong + " of 36 cells wrong (0: stone and dirt"
                     + " traded places, no chain); with stone>deepslate dirt was offered " + paletteSuggested
-                    + (suggFace != null ? String.format(Locale.ROOT, " (L %.1f vs dirt %.1f)", suggFace.l, dirtFace.l) : "");
+                    + (suggFace != null ? String.format(Locale.ROOT, " (L %.1f vs dirt %.1f)", suggFace.l, dirtFace.l) : "")
+                    + (noDevice ? ", not a device" : ", a device");
             }, 3));
     }
 

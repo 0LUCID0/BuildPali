@@ -82,6 +82,10 @@ public final class GradientToolView {
             st.gradientSteps = v;
             st.gradientStops = null;
         }));
+        col.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.chips(() -> {
+            st.gradientStops = null;
+            if (onRebuild != null) onRebuild.run();
+        }));
 
         List<String> shown = st.gradientStops;
         if (shown == null || shown.isEmpty()) {
