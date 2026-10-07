@@ -55,6 +55,10 @@ final class ModBlockCases {
             () -> { },
             () -> { },
             ModBlockCases::dumpFaces, 0));
+        CASES.add(new Case("bench.human_labels", 254,
+            () -> { },
+            () -> { },
+            ModBlockCases::humanLabels, 0));
         CASES.add(new Case("mods.many_blocks", 254,
             () -> { },
             () -> {
@@ -178,6 +182,103 @@ final class ModBlockCases {
             return "FAIL " + e;
         }
         return "PASS " + blocks.size() + " top faces written to " + dir;
+    }
+
+    /** One judged triplet: anchor, left, right, where it came from, and the pick (b, c or same). */
+    record Label(String a, String b, String c, String src, String pick) {}
+
+    static List<Label> labels() {
+        List<Label> out = new ArrayList<>();
+        try (var in = ModBlockCases.class.getResourceAsStream("/assets/buildpali/bench/surface-labels.txt")) {
+            if (in == null) return out;
+            for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
+                line = line.trim();
+                if (line.isEmpty() || line.startsWith("#")) continue;
+                String[] w = line.split(" ");
+                if (w.length == 5) out.add(new Label(w[0], w[1], w[2], w[3], w[4]));
+            }
+        } catch (java.io.IOException e) {
+            return out;
+        }
+        return out;
+    }
+
+    /**
+     * How often a distance agrees with a person's judgements ({@code labels()}, the decided ones, repeats left out):
+     * the share of triplets where the picked block is the nearer one.
+     */
+    static double agreement(List<Label> ls, Distance d, Map<String, int[]> perSource) {
+        double right = 0;
+        int n = 0;
+        for (Label l : ls) {
+            if (l.src().equals("repeat") || l.pick().equals("same")) continue;
+            FaceFeatures a = top(block("minecraft:" + l.a())), b = top(block("minecraft:" + l.b())), c = top(block("minecraft:" + l.c()));
+            if (a == null || b == null || c == null) continue;
+            double db = d.of(a, b), dc = d.of(a, c);
+            // a tie says nothing: half
+            double ok = db == dc ? 0.5 : (l.pick().equals("b") ? db < dc : dc < db) ? 1 : 0;
+            n++;
+            right += ok;
+            if (perSource != null) {
+                int[] s = perSource.computeIfAbsent(l.src(), k -> new int[2]);
+                s[1]++;
+                if (ok == 1) s[0]++;
+            }
+        }
+        return n == 0 ? 0 : right / (double) n;
+    }
+
+    interface Distance {
+        double of(FaceFeatures a, FaceFeatures b);
+    }
+
+    private static String humanLabels() {
+        List<Label> ls = labels();
+        if (ls.isEmpty()) return "FAIL no labels";
+        int decided = 0;
+        for (Label l : ls) if (!l.src().equals("repeat") && !l.pick().equals("same")) decided++;
+        StringBuilder out = new StringBuilder();
+        Map<String, int[]> per = new TreeMap<>();
+        double tex = agreement(ls, (a, b) -> TextureSimilarity.distance(a, b, TextureSimilarity.Mode.TEXTURE), per);
+        out.append(String.format(Locale.ROOT, "%d decided triplets: TEXTURE %.3f (95%% range +-%.3f;", decided, tex, 1.96 * Math.sqrt(tex * (1 - tex) / decided)));
+        for (var e : per.entrySet()) out.append(String.format(Locale.ROOT, " %s %d/%d", e.getKey(), e.getValue()[0], e.getValue()[1]));
+        out.append(String.format(Locale.ROOT, "), LOOK %.3f", agreement(ls, (a, b) -> TextureSimilarity.distance(a, b, TextureSimilarity.Mode.LOOK), null)));
+        // the parts alone: which of them people go by
+        Map<String, Distance> parts = new java.util.LinkedHashMap<>();
+        parts.put("roughness", (a, b) -> Math.abs(a.dInternal - b.dInternal));
+        parts.put("contrast", (a, b) -> Math.abs(a.dGlobal - b.dGlobal));
+        parts.put("peak", (a, b) -> Math.abs(a.dPeak - b.dPeak));
+        parts.put("skew", (a, b) -> Math.abs(a.lSkew - b.lSkew));
+        parts.put("repeat", (a, b) -> Math.abs(a.pPeriod - b.pPeriod));
+        parts.put("seam", (a, b) -> Math.abs(a.sSeam - b.sSeam));
+        parts.put("border", (a, b) -> Math.abs(a.bevel - b.bevel));
+        parts.put("signature", (a, b) -> {
+            double[] sa = TextureSimilarity.signature(a), sb = TextureSimilarity.signature(b);
+            double s = 0;
+            for (int i = 0; i < sa.length; i++) s += (sa[i] - sb[i]) * (sa[i] - sb[i]);
+            return s;
+        });
+        parts.put("lightness", (a, b) -> Math.abs(a.l - b.l));
+        parts.put("design", (a, b) -> {
+            double d = dev.buildpali.core.logic.texture.NameAnalogy.design(a, b);
+            return Double.isNaN(d) ? 0.5 : 1 - d;
+        });
+        out.append(" | parts alone:");
+        for (var e : parts.entrySet()) out.append(String.format(Locale.ROOT, " %s %.3f", e.getKey(), agreement(ls, e.getValue(), null)));
+        // the person against themselves: the repeats
+        int same = 0, rep = 0;
+        for (Label r : ls) {
+            if (!r.src().equals("repeat")) continue;
+            for (Label o : ls) {
+                if (o == r || o.src().equals("repeat") || !o.a().equals(r.a()) || !o.b().equals(r.c()) || !o.c().equals(r.b())) continue;
+                rep++;
+                String pr = r.pick().equals("same") ? "same" : r.pick().equals("b") ? r.b() : r.c();
+                String po = o.pick().equals("same") ? "same" : o.pick().equals("b") ? o.b() : o.c();
+                if (pr.equals(po)) same++;
+            }
+        }
+        out.append(String.format(Locale.ROOT, " | the person's repeats %d/%d alike", same, rep));
+        return "PASS " + out;
     }
 
     private static double dist(int x, int y) {
