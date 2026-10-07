@@ -369,6 +369,8 @@ configurations.named("runtimeClasspath") {
 | `-PbpJvm="-XX:StartFlightRecording=filename=x.jfr,settings=profile"` | JVM 옵션 추가 (JFR 기록, 힙 크기 등) |
 | `-PnoScalableLux` | 게임 기본 빛 엔진으로 실행 (기본은 `libs/`의 ScalableLux를 함께 넣음) |
 | `-Pmoonrise` | ScalableLux 대신 `libs/`의 Moonrise로 실행 (호환 작업 중) |
+| `-PnoIo3d` | 3D I/O 모듈 없이 실행 (core만: 설계도는 `.nbt`만) |
+| `-Plitematica` | `libs/`의 Litematica와 MaLiLib을 함께 넣음. 하네스 `schem.reads_real_litematic`이 이때만 정의됨 |
 
 `libs/`의 외부 jar(Sodium, ScalableLux, Moonrise, WorldEdit)는 git에 올리지 않습니다. 실행할 때 mods 폴더로 복사됩니다.
 

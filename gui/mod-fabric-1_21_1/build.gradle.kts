@@ -398,6 +398,21 @@ tasks.register("prepareModsFolder") {
             engineLib.copyTo(modsDir.resolve(engineLib.name), overwrite = true)
             println("✅ Copied ${engineLib.name} -> mods folder")
         }
+
+        // -Plitematica: Litematica and its MaLiLib, so the harness can have Litematica itself write a .litematic and
+        // check BuildPali reads it (schem.reads_real_litematic). Kept out of git in libs/.
+        modsDir.listFiles { f -> f.name.startsWith("litematica-") || f.name.startsWith("malilib-") }?.forEach { it.delete() }
+        if (project.hasProperty("litematica")) {
+            for (prefix in listOf("litematica-", "malilib-")) {
+                val lib = libJar(prefix)
+                if (lib != null) {
+                    lib.copyTo(modsDir.resolve(lib.name), overwrite = true)
+                    println("✅ Copied ${lib.name} -> mods folder")
+                } else {
+                    println("⚠️ ${prefix}*.jar not in libs/ (-Plitematica)")
+                }
+            }
+        }
     }
 }
 

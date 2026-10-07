@@ -26,6 +26,8 @@
 - 개발 실행과 하네스에 3D I/O 모듈이 들어갑니다(`-PnoIo3d`로 뺌).
 - `3dio/logic/build`만 동기화 폴더 밖으로 연결되어 있지 않아 "Unable to delete directory"로 테스트가 실패하던 것을 다른 모듈처럼 연결했습니다.
 - 하네스 형식 케이스 4개: 구 모양 복사 보존, 바닐라 `StructureTemplate`이 우리 `.nbt`를 배치, 바닐라가 저장한 구조물 읽기, `.litematic` 읽기.
+- `-Plitematica`: Litematica 0.19.61과 MaLiLib을 개발 실행에 넣고, 하네스 `schem.reads_real_litematic`이 Litematica 자체 코드로 쓴 파일(Version 7, 팔레트 7개 = 3비트, 21번 칸이 long 두 개에 걸침)을 읽어 24칸과 상자 내용물을 비교합니다. 통과. 지운 예전 3D I/O 읽기(최소 4비트, 걸침 없음)는 같은 파일의 21번 칸을 공기로 읽었을 것입니다.
+- gui 단위 테스트: `AdaptiveContainerTest`가 owo 없는 테스트 실행에서 실패하던 것을, owo를 모르는 `gui/common`의 `ResponsiveLayoutBoundsTest`로 옮겨 `ResponsiveLayoutMath`를 직접 시험하게 했습니다. `AdaptiveContainer.fillWeightedPercent`의 별도 구현도 `ResponsiveLayoutMath`로 합쳤습니다. 전체 단위 테스트 실패 0.
 
 ---
 

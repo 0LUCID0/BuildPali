@@ -17,6 +17,7 @@ BuildPali가 함께 쓰는 모드와 어디서 부딪히는지, 어떻게 처리
 | Sodium | 0.8.13 | 지원 | `WorldRenderer.setupTerrain`을 통째로 바꿈 | GUI 믹스인 하나를 뺌 |
 | ScalableLux | 0.1.0.1 | 지원 | 하늘빛 표면 데이터가 없음 | null 처리 |
 | Moonrise | 0.1.0-beta.15 | 기본 동작 확인 | 빛 엔진과 플레이어 청크 로더를 바꿈 | 대체 경로와 전용 믹스인 |
+| Litematica | 0.19.61 | 파일 호환 | 비트 배열이 바닐라와 다름 | 3D I/O가 Litematica 방식(값이 long 두 개에 걸칠 수 있음)으로 읽음 |
 | WorldEdit | 7.3.8 | 함께 설치 가능 | 명령 이름, `//` 루트 | `//` 루트를 만들지 않음 |
 
 "지원"은 인게임 하네스로 확인했다는 뜻입니다. 개발 실행은 늘 Sodium과 ScalableLux를 함께 돌립니다.

@@ -163,6 +163,62 @@ final class FormatCases {
                     : "FAIL stair " + stair + " (south/bottom), gold " + gold + ", air above the stair " + air;
             }, 3));
 
+        // 5) a .litematic Litematica itself wrote (-Plitematica; defined only when Litematica is loaded): stairs facing,
+        //    a chest's contents, glass, an air cell and 7 states (3 bits: cell 21 crosses a long), cell for cell
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("litematica")) {
+            CASES.add(new Case("schem.reads_real_litematic", 253,
+                () -> {
+                    BlockPos a = realLitMin();
+                    selBox(a, a.add(3, 1, 2));
+                    runCommand("edit set stone");
+                    String[][] cells = {{"0,0,0", "gold_block"}, {"1,0,0", "diamond_block"}, {"2,0,0", "oak_stairs[facing=east,half=top]"},
+                        {"3,0,0", "chest[facing=north]"}, {"0,1,0", "glass"}, {"1,1,0", "air"}, {"1,1,2", "diamond_block"}};
+                    for (String[] c : cells) {
+                        String[] xyz = c[0].split(",");
+                        BlockPos p = a.add(Integer.parseInt(xyz[0]), Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2]));
+                        selBox(p, p);
+                        runCommand("edit set " + c[1]);
+                    }
+                },
+                () -> {
+                    fillChest(realLitMin().add(3, 0, 0));
+                    realLitError = null;
+                    realLitFeedback.setLength(0);
+                },
+                () -> {
+                    Boolean written = onServer(server -> {
+                        try {
+                            return writeWithLitematica(server.getOverworld());
+                        } catch (Exception e) {
+                            Throwable t = e instanceof java.lang.reflect.InvocationTargetException ite ? ite.getCause() : e;
+                            realLitError = String.valueOf(t);
+                            LOGGER.warn("[EditorTest] Litematica write failed", t);
+                            return false;
+                        }
+                    }, false);
+                    if (Boolean.TRUE.equals(written)) {
+                        GuiEditorPackets.schemLoad("fmt_real_lit.litematic");
+                        GuiEditorPackets.pasteAt(realLitPaste());
+                    } else if (realLitError == null) {
+                        realLitError = "writeToFile said no:" + realLitFeedback;
+                    }
+                },
+                () -> {
+                    if (realLitError != null) return "FAIL Litematica could not write the probe: " + realLitError;
+                    StringBuilder bad = new StringBuilder();
+                    for (int y = 0; y < 2; y++) for (int z = 0; z < 3; z++) for (int x = 0; x < 4; x++) {
+                        String want = serverState(realLitMin().add(x, y, z));
+                        String got = serverState(realLitPaste().add(x, y, z));
+                        if (!want.equals(got)) bad.append(' ').append(x).append(',').append(y).append(',').append(z).append(':').append(got).append("!=").append(want);
+                    }
+                    String chest = serverSlot0(realLitPaste().add(3, 0, 0));
+                    if (!"minecraft:diamond x5".equals(chest)) bad.append(" chest:").append(chest);
+                    return bad.length() == 0
+                        ? "PASS a .litematic Litematica 0.19 wrote (7 states, 3 bits, cell 21 across two longs) pasted all 24 cells right, chest with 5 diamonds"
+                        : "FAIL" + bad;
+                }, 9));
+        }
+
         // 4) Litematica (3D I/O module): 5 palette entries are 3 bits a cell, so cell 21 (bits 63-65) is split over two
         //    longs; cell 0 is air (a box's filler: left out)
         CASES.add(new Case("schem.reads_litematic", 252,
@@ -192,6 +248,51 @@ final class FormatCases {
                     ? "PASS a .litematic with 3-bit cells (cell 21 across two longs) pasted all 25 cells right, the air one left out"
                     : "FAIL" + bad;
             }, 1));
+    }
+
+    /** The probe box Litematica saves: 4 x 2 x 3 at region 253 (24 cells; 7 states is 3 bits, so cell 21 crosses a long). */
+    static BlockPos realLitMin() {
+        return regionMin(253).add(1, 1, 1);
+    }
+
+    /** Where the loaded probe is pasted. */
+    static BlockPos realLitPaste() {
+        return regionMin(253).add(1, 5, 1);
+    }
+
+    static String realLitError = null;
+    static final StringBuilder realLitFeedback = new StringBuilder();
+
+    /** Litematica's own writer, by reflection (no compile-time dependency): the probe box to fmt_real_lit.litematic. */
+    static boolean writeWithLitematica(net.minecraft.world.World world) throws Exception {
+        BlockPos a = realLitMin();
+        Class<?> areaCls = Class.forName("fi.dy.masa.litematica.selection.AreaSelection");
+        Object area = areaCls.getConstructor().newInstance();
+        areaCls.getMethod("setName", String.class).invoke(area, "fmt_real_lit");
+        Class<?> boxCls = Class.forName("fi.dy.masa.litematica.selection.Box");
+        Object box = boxCls.getConstructor(BlockPos.class, BlockPos.class, String.class).newInstance(a, a.add(3, 1, 2), "probe");
+        areaCls.getMethod("addSubRegionBox", boxCls, boolean.class).invoke(area, box, false);
+        areaCls.getMethod("setExplicitOrigin", BlockPos.class).invoke(area, a);
+        Class<?> infoCls = Class.forName("fi.dy.masa.litematica.schematic.LitematicaSchematic$SchematicSaveInfo");
+        // visibleOnly, includeSupportBlocks, ignoreEntities, fromSchematicWorld
+        Object info = infoCls.getConstructor(boolean.class, boolean.class, boolean.class, boolean.class).newInstance(false, false, true, false);
+        Class<?> consumerCls = Class.forName("fi.dy.masa.malilib.interfaces.IStringConsumer");
+        Object feedback = java.lang.reflect.Proxy.newProxyInstance(consumerCls.getClassLoader(), new Class<?>[]{consumerCls},
+            (proxy, m, args) -> {
+                if (args != null && args.length > 0) realLitFeedback.append(' ').append(args[0]);
+                return null;
+            });
+        Class<?> schCls = Class.forName("fi.dy.masa.litematica.schematic.LitematicaSchematic");
+        java.lang.reflect.Method create = null;
+        for (java.lang.reflect.Method m : schCls.getMethods()) {
+            if (m.getName().equals("createFromWorld") && m.getParameterCount() == 5) create = m;
+        }
+        if (create == null) throw new IllegalStateException("no createFromWorld(5) in this Litematica");
+        Object schematic = create.invoke(null, world, area, info, "BuildPali harness", feedback);
+        if (schematic == null) throw new IllegalStateException("Litematica made no schematic:" + realLitFeedback);
+        Object ok = schCls.getMethod("writeToFile", java.io.File.class, String.class, boolean.class)
+            .invoke(schematic, schemDir().toFile(), "fmt_real_lit", true);
+        return Boolean.TRUE.equals(ok);
     }
 
     static final String[] LIT_PALETTE = {"minecraft:air", "minecraft:stone", "minecraft:gold_block", "minecraft:oak_stairs",

@@ -70,6 +70,7 @@ buildpali.history,server.region.undo
 | Sodium 0.8.13 | 지원 | 개발 실행과 하네스가 항상 함께 돌림 |
 | ScalableLux 0.1.0.1 | 지원 | 하네스의 빛 테스트 8개 통과. 빛 계산 메모리가 크게 줄어듦(아래) |
 | WorldEdit 7.3.8 | 함께 설치 가능 | WorldEdit이 쓰는 명령 이름의 별칭은 `/bp <이름>`으로만 실행 |
+| Litematica 0.19.61 | 파일 호환 | Litematica가 저장한 `.litematic`을 3D I/O 모듈이 읽음(하네스로 확인). BuildPali의 `.nbt`는 구조물 블록과 Litematica가 열 수 있음 |
 | Moonrise 0.1.0-beta.15 | 기본 동작 확인 | 하네스의 빛·편집·자유 카메라 테스트, 넓은 편집 116/117 통과. Fabric API 0.110~0.115.x 필요 |
 
 **ScalableLux 효과:** 보기 거리 32청크, 같은 장면에서 측정했습니다.

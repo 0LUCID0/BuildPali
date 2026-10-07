@@ -172,9 +172,7 @@ public final class AdaptiveContainer {
      * @return Sizing.fill에 직접 대입 가능한 정수 백분율
      */
     public static int fillWeightedPercent(int containerWidth, double weight, int totalGapsPx) {
-        if (containerWidth <= totalGapsPx) return (int) Math.round(weight * 100.0);
-        int available = containerWidth - totalGapsPx;
-        return (int) Math.floor((double) available * weight / containerWidth * 100.0);
+        return ResponsiveLayoutMath.fillWeightedPercent(containerWidth, weight, totalGapsPx);
     }
 
     /**
