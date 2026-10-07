@@ -85,6 +85,99 @@ public final class GradientGhost {
         if (key != null && keyMin != null && MESH.builtFor(key)) MESH.draw(matrices, cam, keyMin);
     }
 
+    private static volatile double ringRadius = -1;
+    private static volatile int rings = 0;
+
+    /** The radius of the sphere's outer rings drawn last (-1: none). */
+    public static double ringRadius() {
+        return ringRadius;
+    }
+
+    /** How many rings were drawn with it. */
+    public static int rings() {
+        return rings;
+    }
+
+    /**
+     * The tool's guides from the start to {@code target}: a line split where the bands change, each part in its
+     * block's colour; for a sphere also its outer rings round the start (three great circles) and, level with the
+     * start, a ring where each band ends in that band's colour. Band edges follow the curve (eased when smooth).
+     */
+    static void renderGuides(MatrixStack m, net.minecraft.client.render.VertexConsumer lines, EditorState f, BlockPos target) {
+        List<String> stops = stops(f, f.gradientA, target);
+        if (stops == null || stops.size() < 2) return;
+        int n = stops.size();
+        double ax = f.gradientA.getX() + 0.5, ay = f.gradientA.getY() + 0.5, az = f.gradientA.getZ() + 0.5;
+        double bx = target.getX() + 0.5, by = target.getY() + 0.5, bz = target.getZ() + 0.5;
+        for (int i = 0; i < n; i++) {
+            double t0 = edge(i / (double) n, f.gradientSmooth), t1 = edge((i + 1) / (double) n, f.gradientSmooth);
+            float[] c = rgb(stops.get(i));
+            SelectionHandleRenderer.segment(m, lines, ax + (bx - ax) * t0, ay + (by - ay) * t0, az + (bz - az) * t0,
+                ax + (bx - ax) * t1, ay + (by - ay) * t1, az + (bz - az) * t1, c[0], c[1], c[2], 1f);
+        }
+        if (!f.gradientSphere) {
+            ringRadius = -1;
+            rings = 0;
+            return;
+        }
+        double r = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay) + (bz - az) * (bz - az));
+        if (r < 1e-6) return;
+        int drawn = 0;
+        for (int plane = 0; plane < 3; plane++) {
+            ring(m, lines, ax, ay, az, r, plane, 0.9f, 0.5f, 1f, 0.9f);
+            drawn++;
+        }
+        for (int i = 0; i < n - 1; i++) {
+            float[] c = rgb(stops.get(i));
+            ring(m, lines, ax, ay, az, r * edge((i + 1) / (double) n, f.gradientSmooth), 0, c[0], c[1], c[2], 1f);
+            drawn++;
+        }
+        ringRadius = r;
+        rings = drawn;
+    }
+
+    /** Where along the run (0..1) the curve reaches {@code u}: u itself, or the smooth curve's inverse. */
+    static double edge(double u, boolean smooth) {
+        if (!smooth) return u;
+        double lo = 0, hi = 1;
+        for (int k = 0; k < 40; k++) {
+            double mid = (lo + hi) / 2;
+            if (mid * mid * (3 - 2 * mid) < u) lo = mid;
+            else hi = mid;
+        }
+        return (lo + hi) / 2;
+    }
+
+    /** A circle of radius {@code r} round the point: plane 0 level (x-z), 1 north-south upright (y-z), 2 east-west (x-y). */
+    private static void ring(MatrixStack m, net.minecraft.client.render.VertexConsumer lines, double cx, double cy, double cz,
+                             double r, int plane, float red, float green, float blue, float alpha) {
+        int seg = Math.max(24, Math.min(96, (int) (r * 6)));
+        double px = 0, py = 0, pz = 0;
+        for (int k = 0; k <= seg; k++) {
+            double ang = 2 * Math.PI * k / seg, u = Math.cos(ang) * r, v = Math.sin(ang) * r;
+            double x = cx, y = cy, z = cz;
+            if (plane == 0) {
+                x += u;
+                z += v;
+            } else if (plane == 1) {
+                y += u;
+                z += v;
+            } else {
+                x += u;
+                y += v;
+            }
+            if (k > 0) SelectionHandleRenderer.segment(m, lines, px, py, pz, x, y, z, red, green, blue, alpha);
+            px = x;
+            py = y;
+            pz = z;
+        }
+    }
+
+    private static float[] rgb(String block) {
+        int c = BlockColorHelper.getColor(block);
+        return new float[]{((c >> 16) & 0xFF) / 255f, ((c >> 8) & 0xFF) / 255f, (c & 0xFF) / 255f};
+    }
+
     /** How many cells the ghost on screen was last built with (-1: none). */
     public static int drawnCells() {
         return drawnCells;

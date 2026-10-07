@@ -40,6 +40,8 @@ final class ToolSweepCases {
     static java.util.Map<String, String> gradientGhost = new java.util.TreeMap<>();
     static int gradientSphereCells = -1;
     static int gradientGhostDrawn = -1;
+    static int gradientRings = -1;
+    static double gradientRingRadius = -1;
 
     /** The regions: the mouse's and its twin (brushes), then the other tools' pair. */
     static final int A = 232, B = 233, C = 234, D = 235;
@@ -1001,6 +1003,16 @@ final class ToolSweepCases {
                     gradientGhostDrawn = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GradientGhost.drawnCells();
                     HarnessUi.screenshot("editor-test-gradient-ghost.png");
                 });
+                // the same end as a sphere: rings of radius 7 round the start (3 great circles + 2 band edges)
+                step(1, () -> EditorState.get().gradientSphere = true);
+                step(8, () -> { });
+                step(1, () -> {
+                    gradientRings = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GradientGhost.rings();
+                    gradientRingRadius = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GradientGhost.ringRadius();
+                    HarnessUi.screenshot("editor-test-gradient-sphere.png");
+                    EditorState.get().gradientSphere = false;
+                });
+                step(8, () -> { });
                 clickTop(C, 9, 1, 9);
                 waitSettled(C, () -> beforeA);
                 step(1, () -> {
@@ -1017,12 +1029,15 @@ final class ToolSweepCases {
                 boolean exact = d.size() == 8;
                 for (int x = 2; x <= 9; x++) exact &= ("stone>" + want[x - 2]).equals(d.get(x + ",1,9"));
                 boolean ghostMatches = new java.util.TreeMap<>(d).equals(gradientGhost);
-                boolean sphereCut = gradientSphereCells == 4 && gradientGhostDrawn == 8;
+                boolean sphereCut = gradientSphereCells == 4 && gradientGhostDrawn == 8
+                    && gradientRings == 5 && Math.abs(gradientRingRadius - 7) < 1e-6;
                 return (exact && ghostMatches && sphereCut
                     ? "PASS the gradient painted the 8 selected floor cells gold, gold, gold, iron, iron, diamond, diamond, diamond;"
-                        + " the ghost showed exactly those (drawn on screen with the cursor on the end: 8 cells); a sphere cut 3 out shows 4 cells"
+                        + " the ghost showed exactly those (drawn on screen with the cursor on the end: 8 cells); a sphere cut 3 out shows 4 cells;"
+                        + " as a sphere the end draws 3 rings of radius 7 round the start and 2 band edges"
                     : "FAIL " + d.size() + " changed: " + sample(d) + "; ghost " + (ghostMatches ? "matched" : gradientGhost)
-                        + "; sphere cut cells " + gradientSphereCells + ", ghost drawn on screen with " + gradientGhostDrawn + seen + lineChat);
+                        + "; sphere cut cells " + gradientSphereCells + ", ghost drawn on screen with " + gradientGhostDrawn
+                        + ", sphere rings " + gradientRings + " of radius " + gradientRingRadius + seen + lineChat);
             }, 3));
 
         // the twin-checked tools: catenary, path, the shapes, text

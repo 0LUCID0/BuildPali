@@ -141,7 +141,7 @@ public final class SelectionBoxRenderer {
                 }
             }
 
-            // 6b. Gradient tool: the start, and a line to the block under the cursor in the gradient's blocks' colours
+            // 6b. Gradient tool: the start, and to the block under the cursor a line in the bands' colours (a sphere: its rings)
             if ("gradient".equals(f.activeTool) && f.gradientA != null) {
                 VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                 SelectionHandleRenderer.renderBox(matrices, lines, f.gradientA, f.gradientA, 0.9f, 0.5f, 1f, 1f);
@@ -154,18 +154,7 @@ public final class SelectionBoxRenderer {
                 if (h != null && h.getType() != HitResult.Type.MISS) {
                     BlockPos target = h.getBlockPos();
                     SelectionHandleRenderer.renderBox(matrices, lines, target, target, 0.9f, 0.5f, 1f, 0.6f);
-                    java.util.List<String> stops = f.gradientStops;
-                    if (stops == null || stops.size() < 2) stops = java.util.List.of(f.gradientFrom, f.gradientTo);
-                    double ax = f.gradientA.getX() + 0.5, ay = f.gradientA.getY() + 0.5, az = f.gradientA.getZ() + 0.5;
-                    double bx = target.getX() + 0.5, by = target.getY() + 0.5, bz = target.getZ() + 0.5;
-                    for (int i = 0; i < stops.size(); i++) {
-                        double t0 = i / (double) stops.size(), t1 = (i + 1) / (double) stops.size();
-                        int c = BlockColorHelper.getColor(stops.get(i));
-                        SelectionHandleRenderer.segment(matrices, lines,
-                            ax + (bx - ax) * t0, ay + (by - ay) * t0, az + (bz - az) * t0,
-                            ax + (bx - ax) * t1, ay + (by - ay) * t1, az + (bz - az) * t1,
-                            ((c >> 16) & 0xFF) / 255f, ((c >> 8) & 0xFF) / 255f, (c & 0xFF) / 255f, 1f);
-                    }
+                    GradientGhost.renderGuides(matrices, lines, f, target);
                 }
             }
 
