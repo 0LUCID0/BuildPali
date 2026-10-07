@@ -1412,6 +1412,8 @@
   "gui.candidate.ore": "Ores",
   "gui.candidate.light": "Light sources",
   "gui.candidate.turned": "Turned patterns",
+  "gui.panel.palette.similar_look": "§7Blocks that look like it:",
+  "gui.panel.palette.similar_texture": "§7The same surface in other colours:",
   "gui.panel.tools.line": "Line",
   "gui.panel.tools.line.tip": "3D Line Tool: Click two points to connect straight line",
   "gui.panel.tools.cat": "Cat",

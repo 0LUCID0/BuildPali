@@ -76,6 +76,7 @@ final class FaceTableCases {
     static void add(List<Case> CASES) {
         addSideKinds(CASES);
         addPaletteReplace(CASES);
+        addSimilarBlocks(CASES);
         CASES.add(new Case("color.face_table", 254,
             () -> { },
             () -> {
@@ -451,6 +452,38 @@ final class FaceTableCases {
                     + (suggFace != null ? String.format(Locale.ROOT, " (L %.1f vs dirt %.1f)", suggFace.l, dirtFace.l) : "")
                     + (noDevice ? ", not a device" : ", a device");
             }, 3));
+    }
+
+    /**
+     * Similar blocks on the vanilla pack: oak planks looks like other planks; stone bricks' surface in other colours
+     * is other bricks, more of them than the blocks nearest it by colour alone (the control).
+     */
+    static void addSimilarBlocks(List<Case> CASES) {
+        CASES.add(new Case("palette.similar_blocks", 254,
+            () -> { },
+            () -> { },
+            () -> {
+                var look = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.SimilarBlocks.of(Blocks.OAK_PLANKS,
+                    dev.buildpali.core.logic.texture.TextureSimilarity.Mode.LOOK, 6);
+                var texture = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.SimilarBlocks.of(Blocks.STONE_BRICKS,
+                    dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE, 6);
+                // the control: the 6 building blocks nearest stone bricks' colour
+                FaceFeatures sb = top(Blocks.STONE_BRICKS);
+                List<Block> byColour = new ArrayList<>(BlockTextureColors.buildingBlocks());
+                byColour.remove(Blocks.STONE_BRICKS);
+                byColour.removeIf(b -> top(b) == null
+                    || dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.excluded(b,
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.EXCLUDED));
+                byColour.sort(java.util.Comparator.comparingDouble(b -> GradientLadder.colourStep(sb, top(b))));
+                byColour = byColour.subList(0, Math.min(6, byColour.size()));
+                int planks = 0, bricks = 0, colourBricks = 0;
+                for (Block b : look) if (Registries.BLOCK.getId(b).getPath().endsWith("_planks")) planks++;
+                for (Block b : texture) if (Registries.BLOCK.getId(b).getPath().contains("brick")) bricks++;
+                for (Block b : byColour) if (Registries.BLOCK.getId(b).getPath().contains("brick")) colourBricks++;
+                boolean ok = planks >= 2 && bricks >= 3 && bricks > colourBricks;
+                return (ok ? "PASS" : "FAIL") + " oak planks looks like " + ids(look) + " (" + planks + " planks); stone bricks' surface: "
+                    + ids(texture) + " (" + bricks + " bricks; by colour alone " + ids(byColour) + ", " + colourBricks + ")";
+            }, 0));
     }
 
     static final Direction[] SIDES = BlockColorUpload.SIDES;

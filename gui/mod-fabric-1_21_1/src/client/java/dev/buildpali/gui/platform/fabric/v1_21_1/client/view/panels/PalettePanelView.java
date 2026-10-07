@@ -57,6 +57,10 @@ public class PalettePanelView {
         activeRow.padding(Insets.of(1, 0, 3, 2));
         activeRow.child(active);
         content.child(activeRow);
+        // blocks like the material: in look, and the same surface in other colours
+        FlowLayout similar = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        content.child(similar);
+        fillSimilar(similar, active, st.brushBlock == null || st.brushBlock.isBlank() ? "stone" : st.brushBlock);
         String placeholder = Text.translatable("gui.panel.palette.search").getString();
         var search = Components.textBox(Sizing.fill(100), paletteQuery);
         search.setSuggestion(paletteQuery.isEmpty() ? placeholder : null);
@@ -64,15 +68,48 @@ public class PalettePanelView {
         FlowLayout grid = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         grid.gap(2);
         content.child(grid);
-        fillPalette(grid, active);
+        fillPalette(grid, active, similar);
         search.onChanged().subscribe(t -> {
             paletteQuery = t == null ? "" : t;
             search.setSuggestion(paletteQuery.isEmpty() ? placeholder : null);
-            fillPalette(grid, active);
+            fillPalette(grid, active, similar);
         });
     }
 
-    private static void fillPalette(FlowLayout grid, LabelComponent active) {
+    /** The two rows of blocks like {@code blockId} (look, then surface); a click picks one and moves the rows to it. */
+    private static void fillSimilar(FlowLayout box, LabelComponent active, String blockId) {
+        box.clearChildren();
+        Identifier key = Identifier.tryParse(blockId.contains(":") ? blockId : "minecraft:" + blockId);
+        if (key == null || !Registries.BLOCK.containsId(key)) return;
+        var block = Registries.BLOCK.get(key);
+        String[][] rows = {{"gui.panel.palette.similar_look", "LOOK"}, {"gui.panel.palette.similar_texture", "TEXTURE"}};
+        for (String[] r : rows) {
+            var list = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.SimilarBlocks.of(block,
+                dev.buildpali.core.logic.texture.TextureSimilarity.Mode.valueOf(r[1]), 10);
+            if (list.isEmpty()) continue;
+            box.child(infoLabel(Text.translatable(r[0]).getString()));
+            FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+            row.gap(2);
+            for (var b : list) {
+                var item = b.asItem();
+                if (item == Items.AIR) continue;
+                Identifier id = Registries.BLOCK.getId(b);
+                String pick = "minecraft".equals(id.getNamespace()) ? id.getPath() : id.toString();
+                var icon = Components.item(new ItemStack(item));
+                icon.tooltip(Text.literal(b.getName().getString() + " §8" + id));
+                icon.mouseDown().subscribe((mx, my, btn) -> {
+                    pickBlock(pick);
+                    active.text(Text.translatable("gui.panel.palette.active", pick));
+                    fillSimilar(box, active, pick);
+                    return true;
+                });
+                row.child(icon);
+            }
+            box.child(row);
+        }
+    }
+
+    private static void fillPalette(FlowLayout grid, LabelComponent active, FlowLayout similar) {
         grid.clearChildren();
         String q = paletteQuery.trim().toLowerCase(Locale.ROOT);
         int shown = 0;
@@ -92,6 +129,7 @@ public class PalettePanelView {
             icon.mouseDown().subscribe((mx, my, btn) -> {
                 pickBlock(blockId);
                 active.text(Text.translatable("gui.panel.palette.active", blockId));
+                fillSimilar(similar, active, blockId);
                 return true;
             });
             grid.child(icon);
