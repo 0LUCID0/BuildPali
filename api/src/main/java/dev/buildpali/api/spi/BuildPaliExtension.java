@@ -27,7 +27,7 @@ public interface BuildPaliExtension {
     /**
      * 모듈의 고유 식별자를 반환한다.
      *
-     * @return 모듈 ID (예: "3dio", "terrain", "gui", "ai")
+     * @return 모듈 ID (예: "gui", "terrain", "3dio", "ai")
      */
     String getModuleId();
 

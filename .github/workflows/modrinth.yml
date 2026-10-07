@@ -22,9 +22,9 @@ permissions:
 env:
   FABRIC_JARS: >-
     :core:mod-fabric-1_21_1:remapJar
-    :3dio:mod-fabric-1_21_1:remapJar
-    :terrain:mod-fabric-1_21_1:remapJar
     :gui:mod-fabric-1_21_1:remapJar
+    :terrain:mod-fabric-1_21_1:remapJar
+    :3dio:mod-fabric-1_21_1:remapJar
     :ai:mod-fabric-1_21_1:remapJar
 
 jobs:

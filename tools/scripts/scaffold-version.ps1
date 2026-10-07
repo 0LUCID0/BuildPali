@@ -37,14 +37,14 @@ $targets = @()
 if ($Platform -eq 'fabric' -or $Platform -eq 'both') {
   $targets += "core/mod-fabric-$versionUnder"
   $targets += "gui/mod-fabric-$versionUnder"
-  $targets += "ai/mod-fabric-$versionUnder"
   $targets += "3dio/mod-fabric-$versionUnder"
+  $targets += "ai/mod-fabric-$versionUnder"
 }
 if ($Platform -eq 'forge' -or $Platform -eq 'both') {
   $targets += "core/mod-forge-$versionUnder"
   $targets += "gui/mod-forge-$versionUnder"
-  $targets += "ai/mod-forge-$versionUnder"
   $targets += "3dio/mod-forge-$versionUnder"
+  $targets += "ai/mod-forge-$versionUnder"
 }
 
 foreach ($t in $targets) {

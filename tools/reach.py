@@ -50,7 +50,7 @@ for jn in ["gui/mod-fabric-1_21_1/src/client/resources/buildpali-gui.accessors.m
 entries.add("GuiClientInitializer")
 
 # also: gui classes named from core or api sources (cross-module use)
-for d in ("core", "api"):
+for d in ("api", "core"):
     for base, _, ns in os.walk(os.path.join(ROOT, d)):
         if "/build/" in base.replace("\\", "/") or "\build\\" in base: continue
         for n in ns:

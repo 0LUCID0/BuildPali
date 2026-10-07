@@ -26,9 +26,9 @@ public final class EditorBackendSyncManager {
     private static final Logger LOGGER = LoggerFactory.getLogger("BuildPali-BackendSync");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    public static final Path AI_CONFIG_PATH = Paths.get("config", "buildpali", "ai", "config.json");
     public static final Path CORE_CONFIG_PATH = Paths.get("config", "buildpali-core.json");
     public static final Path EDITOR_CONFIG_PATH = Paths.get("config", "buildpali-editor-settings.json");
+    public static final Path AI_CONFIG_PATH = Paths.get("config", "buildpali", "ai", "config.json");
 
     public static final String[] PROVIDER_URLS = {
         "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",

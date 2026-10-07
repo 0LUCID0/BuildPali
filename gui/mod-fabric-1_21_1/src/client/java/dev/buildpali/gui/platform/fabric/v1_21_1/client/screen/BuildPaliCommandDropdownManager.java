@@ -70,21 +70,21 @@ public class BuildPaliCommandDropdownManager {
     /** Every fixed entry of the dropdown (the editor test harness routes each one). */
     public static List<DropdownItem> getAllDropdownItems() {
         return List.of(
-            DropdownItem.of(Text.translatable("gui.dropdown.panel.ai").getString(), "jump:ai", "ai", "assistant", "generate", "bot"),
-            DropdownItem.of(Text.translatable("gui.dropdown.panel.terrain").getString(), "jump:terrain", "terrain", "trn", "noise", "land"),
-            DropdownItem.of(Text.translatable("gui.dropdown.panel.io").getString(), "jump:io", "io", "schem", "schematic", "litematica", "file"),
             DropdownItem.of(Text.translatable("gui.dropdown.panel.shape").getString(), "jump:shape", "shape", "sphere", "cylinder", "box", "cube"),
             DropdownItem.of(Text.translatable("gui.dropdown.panel.brush").getString(), "jump:brush", "brush", "smooth", "erode", "paint"),
             DropdownItem.of(Text.translatable("gui.dropdown.panel.nbt").getString(), "jump:nbt", "nbt", "tag", "data", "blockentity"),
             DropdownItem.of(Text.translatable("gui.dropdown.panel.creative").getString(), "jump:creative", "palette", "creative", "inv", "block", "gradient"),
-            DropdownItem.of(Text.translatable("gui.dropdown.panel.settings").getString(), "jump:settings", "settings", "set", "config", "key", "theme"),
             DropdownItem.of(Text.translatable("gui.dropdown.panel.hist").getString(), "jump:hist", "history", "hist", "undo", "redo"),
+            DropdownItem.of(Text.translatable("gui.dropdown.panel.jobs").getString(), "jump:jobs", "jobs", "task", "queue", "sys", "perf", "threads"),
+            DropdownItem.of(Text.translatable("gui.dropdown.panel.settings").getString(), "jump:settings", "settings", "set", "config", "key", "theme"),
+            DropdownItem.of(Text.translatable("gui.dropdown.panel.terrain").getString(), "jump:terrain", "terrain", "trn", "noise", "land"),
+            DropdownItem.of(Text.translatable("gui.dropdown.panel.io").getString(), "jump:io", "io", "schem", "schematic", "litematica", "file"),
+            DropdownItem.of(Text.translatable("gui.dropdown.panel.ai").getString(), "jump:ai", "ai", "assistant", "generate", "bot"),
             DropdownItem.of(Text.translatable("gui.dropdown.tool.sculpt").getString(), "tool:sculpt", "sculpt", "carve", "mold"),
             DropdownItem.of(Text.translatable("gui.dropdown.tool.extrude").getString(), "tool:extrude", "extrude", "pull", "push", "face"),
             DropdownItem.of(Text.translatable("gui.dropdown.tool.smooth").getString(), "tool:smooth", "smooth", "flat", "even"),
             DropdownItem.of(Text.translatable("gui.dropdown.tool.raise").getString(), "tool:raise", "raise", "up", "hill", "mountain"),
             DropdownItem.of(Text.translatable("gui.dropdown.tool.lower").getString(), "tool:lower", "lower", "down", "valley", "hole"),
-            DropdownItem.of(Text.translatable("gui.dropdown.panel.jobs").getString(), "jump:jobs", "jobs", "task", "queue", "sys", "perf", "threads"),
             DropdownItem.of(Text.translatable("gui.dropdown.sys.perf").getString(), "cmd:sys info", "perf", "fps", "tps", "memory"),
             DropdownItem.of(Text.translatable("gui.dropdown.sys.threads").getString(), "cmd:sys threads", "threads", "cpu", "async"),
             DropdownItem.of(Text.translatable("gui.dropdown.sys.reload").getString(), "cmd:sys reload", "reload", "refresh", "config")

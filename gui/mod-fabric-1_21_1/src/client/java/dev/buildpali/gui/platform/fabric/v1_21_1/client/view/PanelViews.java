@@ -19,9 +19,9 @@ public class PanelViews {
     public static BPPanelView getPanelView(DockablePanel.PanelType type) {
         if (type == null) return (c, m, r) -> c.child(infoLabel(Text.translatable("gui.panel.no_panel").getString()));
         return switch (type) {
-            case AI                     -> PanelViews::buildAiView;
             case TERRAIN, BRUSH         -> (c, m, r) -> { BrushPanelView.brushChoiceRow(c, r); BrushPanelView.buildBrushOptions(c, r); };
             case IO                     -> IoPanelView::buildIoView;
+            case AI                     -> PanelViews::buildAiView;
             case SELECTION              -> SelectionPanelView::buildSelectionView;
             case SHAPE                  -> (c, m, r) -> { ShapePanelView.shapeChoice(c, r); ShapePanelView.buildShapeOptions(c, r); };
             case NBT_EDITOR, PROPERTIES, BLOCK_STATE_INSPECTOR -> NbtPanelView::buildNbtView;

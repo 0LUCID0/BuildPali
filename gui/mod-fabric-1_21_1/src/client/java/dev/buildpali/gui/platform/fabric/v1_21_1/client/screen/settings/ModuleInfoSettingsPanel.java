@@ -56,8 +56,8 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         descLbl.horizontalSizing(Sizing.fill(100));
         bodyDashboard.child(descLbl);
 
-        String realGuiVer = getModVersion("buildpali-gui");
         String realCoreVer = getModVersion("buildpali-core");
+        String realGuiVer = getModVersion("buildpali-gui");
         String realTerrainVer = getModVersion("buildpali-terrain");
         String real3dioVer = getModVersion("buildpali-3dio");
         String realAiVer = getModVersion("buildpali-ai");

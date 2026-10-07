@@ -377,7 +377,7 @@ final class CommandCases {
                     for (String c : new java.util.LinkedHashSet<>(sent)) {
                         // the AI and terrain modules are optional: their buttons are only checked with them in
                         String head = c.split(" ", 2)[0];
-                        if (java.util.Set.of("ai", "terrain").contains(head) && bpNode != null && bpNode.getChild(head) == null) continue;
+                        if (java.util.Set.of("terrain", "ai").contains(head) && bpNode != null && bpNode.getChild(head) == null) continue;
                         var parse = dispatcher.parse("bp " + c, src);
                         String why = !parse.getExceptions().isEmpty()
                                 ? parse.getExceptions().values().iterator().next().getMessage()

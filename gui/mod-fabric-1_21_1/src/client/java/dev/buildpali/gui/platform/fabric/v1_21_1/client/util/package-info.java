@@ -36,7 +36,7 @@
  *       <li><strong>Key Methods:</strong> <code>applyMirrorFill()</code>, <code>toggleX()</code>, <code>toggleY()</code>, <code>toggleZ()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link ModuleAvailabilityRegistry}</strong> - 런타임에 어떤 BuildPali 선택적 모듈이 로드되어 있는지 확인하는 레지스트리.  모듈 분류      필수 종속 : buildpali-core — gui가 core에 종속이므로 항상 로드됨    선택적 : buildpali-ai, buildpali-terrain, buildpa...
+ *   <li><strong>{@link ModuleAvailabilityRegistry}</strong> - 런타임에 어떤 BuildPali 선택적 모듈이 로드되어 있는지 확인하는 레지스트리.  모듈 분류      필수 종속 : buildpali-core — gui가 core에 종속이므로 항상 로드됨    선택적 : buildpali-terrain, buildpali-3dio, buildpali-ai
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>isCoreLoaded()</code>, <code>isAiLoaded()</code>, <code>isTerrainLoaded()</code>, <code>is3dioLoaded()</code></li>
  *     </ul>

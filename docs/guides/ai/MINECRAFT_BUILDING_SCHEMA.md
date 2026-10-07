@@ -261,11 +261,11 @@ L = w1 * L_occ
 
 이 스키마는 다음 모듈과 연결하기 좋다.
 
-- `ai/logic` : 분류/생성/검증
 - `core/logic` : 명령과 실행 흐름
-- `3dio/logic` : schematic 입출력
 - `core/mod-fabric-1_21_1` : 실제 배치
 - `core/mod-forge-1_21_1` : Forge 연동
+- `3dio/logic` : schematic 입출력
+- `ai/logic` : 분류/생성/검증
 
 ---
 

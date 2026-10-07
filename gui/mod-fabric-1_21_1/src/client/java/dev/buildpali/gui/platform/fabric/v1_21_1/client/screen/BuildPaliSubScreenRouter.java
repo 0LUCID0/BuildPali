@@ -76,9 +76,9 @@ public class BuildPaliSubScreenRouter {
             p.activateRightPanel(DockablePanel.PanelType.PATTERN);
         });
         keys("sel", "selection", "multisel").open(p -> p.activateRightPanel(DockablePanel.PanelType.SELECTION));
-        keys("ai").open(p -> p.activateRightPanel(DockablePanel.PanelType.AI));
         keys("trn", "terrain").open(p -> p.activateRightPanel(DockablePanel.PanelType.TERRAIN));
         keys("io", "schem", "schematic").open(p -> p.activateRightPanel(DockablePanel.PanelType.IO));
+        keys("ai").open(p -> p.activateRightPanel(DockablePanel.PanelType.AI));
         keys("clip", "clipboard").open(p -> p.activateRightPanel(DockablePanel.PanelType.CLIPBOARD));
         keys("hist", "history").open(p -> p.activateRightPanel(DockablePanel.PanelType.HISTORY));
         keys("nbt", "prop", "properties").open(p -> p.activateRightPanel(DockablePanel.PanelType.NBT_EDITOR));
