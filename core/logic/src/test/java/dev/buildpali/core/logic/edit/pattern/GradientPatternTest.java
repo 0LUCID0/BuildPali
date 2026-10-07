@@ -115,5 +115,64 @@ class GradientPatternTest {
         assertThrows(IllegalArgumentException.class, () -> parse("#gradient[w][stone,dirt]"));
         assertThrows(IllegalArgumentException.class, () -> parse("#gradient[y][stone,dirt][5]"));
         assertThrows(IllegalArgumentException.class, () -> parse("#gradient[y]"));
+        assertThrows(IllegalArgumentException.class, () -> parse("#gradient[line:0,0,0][stone,dirt]"));
+        assertThrows(IllegalArgumentException.class, () -> parse("#gradient[line:0,0:9,0,0][stone,dirt]"));
+        assertThrows(IllegalArgumentException.class, () -> parse("#gradient[sphere:0,0,0:a,0,0][stone,dirt]"));
+        assertThrows(IllegalArgumentException.class, () -> parse("#gradient[y][stone,dirt][1][2][3]"));
+    }
+
+    @Test
+    void aLineRunsBetweenItsPointsWithoutASelection() {
+        // no selection bound: the points alone measure it
+        Pattern p = parse("#gradient[line:0,0,0:9,0,0][stone,dirt,grass_block]");
+        assertEquals("stone", at(p, 0, 0, 0));
+        assertEquals("stone", at(p, 2, 5, -7), "the same across every plane square to the line");
+        assertEquals("dirt", at(p, 4, 0, 0));
+        assertEquals("grass_block", at(p, 9, 0, 0));
+        assertEquals("grass_block", at(p, 20, 0, 0), "past the end: the end entry");
+        assertEquals("stone", at(p, -5, 0, 0), "before the start: the first entry");
+    }
+
+    @Test
+    void aSlantedLineMeasuresAlongItself() {
+        // from (0,0,0) to (6,6,0): a point's place is its projection on that direction
+        Pattern p = parse("#gradient[line:0,0,0:6,6,0][stone,dirt]");
+        assertEquals("stone", at(p, 2, 0, 0), "projection 1/6 of the way");
+        assertEquals("dirt", at(p, 6, 2, 0), "projection 2/3 of the way");
+        assertEquals("stone", at(p, 0, 5, 0), "projection 5/12 of the way: still the first half");
+    }
+
+    @Test
+    void aSphereRunsOutFromItsCentre() {
+        Pattern p = parse("#gradient[sphere:10,64,10:10,64,18][stone,dirt]");
+        assertEquals("stone", at(p, 10, 64, 10));
+        assertEquals("stone", at(p, 13, 64, 10), "3 of 8 out, any direction");
+        assertEquals("stone", at(p, 10, 67, 10));
+        assertEquals("dirt", at(p, 10, 64, 4), "6 of 8 out");
+        assertEquals("dirt", at(p, 30, 64, 10), "past the radius: the end entry");
+    }
+
+    @Test
+    void cutLeavesWhatIsPastTheEnds() {
+        Pattern p = parse("#gradient[line:0,0,0:9,0,0][stone,dirt][cut]");
+        assertEquals("stone", at(p, 0, 0, 0));
+        assertEquals("dirt", at(p, 9, 0, 0));
+        assertNull(at(p, 10, 0, 0), "past the end: kept");
+        assertNull(at(p, -1, 0, 0), "before the start: kept");
+        assertNull(at(parse("#gradient[sphere:0,0,0:4,0,0][stone][cut]"), 5, 0, 0));
+    }
+
+    @Test
+    void smoothWidensTheEndBands() {
+        // three entries over 0..12: linear bands 0-4, 4-8, 8-12; smooth eases, so the ends grow
+        Pattern linear = parse("#gradient[line:0,0,0:12,0,0][stone,dirt,grass_block]");
+        Pattern smooth = parse("#gradient[line:0,0,0:12,0,0][stone,dirt,grass_block][smooth]");
+        assertEquals("dirt", at(linear, 4, 0, 0));
+        assertEquals("stone", at(smooth, 4, 0, 0), "at 1/3 the smooth curve is still 0.26: the first entry");
+        assertEquals("dirt", at(smooth, 6, 0, 0), "the middle stays the middle");
+        assertEquals("grass_block", at(smooth, 12, 0, 0));
+        // flags in any order, with dither
+        Pattern all = parse("#gradient[line:0,0,0:12,0,0][stone,dirt][cut][smooth][dither]");
+        assertNull(at(all, 13, 0, 0));
     }
 }

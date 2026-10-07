@@ -69,6 +69,10 @@ final class UiCases {
             "intersect", "subtract", "chunk", "contract", "expand"}) {
             names.add(n);
         }
+        // and every tool's, read from the tool row and the command palette themselves (a name typed into a new tool
+        // that has no 16px file showed as the missing texture)
+        names.addAll(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.iconNames());
+        names.addAll(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteCatalog.toolIconNames());
         return names;
     }
 

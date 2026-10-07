@@ -42,6 +42,15 @@ final class FawePatternSyntax {
         }
     }
 
+    /** "x,y,z" as three numbers. */
+    private static double[] point(String s, String t) {
+        String[] c = s.split(",");
+        if (c.length != 3) {
+            throw new InputException("msg.parse.pattern.gradient_points", "#gradient line and sphere take two points, line:x,y,z:x,y,z - " + t, "text", t);
+        }
+        return new double[]{doubleArg(c[0], t), doubleArg(c[1], t), doubleArg(c[2], t)};
+    }
+
     private static void count(List<String> a, int min, int max, String usage, String t) {
         if (a.size() < min || a.size() > max) throw new IllegalArgumentException(usage + " — " + t);
     }
@@ -111,23 +120,42 @@ final class FawePatternSyntax {
 
         if (starts(lower, "#gradient[", "#grad[")) {
             List<String> a = args(t);
-            count(a, 2, 5, "#gradient[axis][list] ([dither], [from][to])", t);
+            count(a, 2, 7, "#gradient[axis][list] ([from][to], [dither], [smooth], [cut])", t);
             String ax = a.get(0).trim().toLowerCase(java.util.Locale.ROOT);
             boolean reversed = ax.startsWith("-");
             if (reversed) ax = ax.substring(1);
             GradientPattern.Axis axis;
-            if (ax.equals("x")) axis = GradientPattern.Axis.X;
+            double[] p1 = null, p2 = null;
+            if (ax.startsWith("line:") || ax.startsWith("sphere:")) {
+                String[] parts = ax.split(":");
+                if (parts.length != 3) {
+                    throw new InputException("msg.parse.pattern.gradient_points", "#gradient line and sphere take two points, line:x,y,z:x,y,z - " + t, "text", t);
+                }
+                p1 = point(parts[1], t);
+                p2 = point(parts[2], t);
+                ax = parts[0];
+            }
+            if (ax.equals("line") && p1 != null) axis = GradientPattern.Axis.LINE;
+            else if (ax.equals("sphere") && p1 != null) axis = GradientPattern.Axis.SPHERE;
+            else if (ax.equals("x")) axis = GradientPattern.Axis.X;
             else if (ax.equals("y")) axis = GradientPattern.Axis.Y;
             else if (ax.equals("z")) axis = GradientPattern.Axis.Z;
             else if (ax.equals("radial") || ax.equals("r")) axis = GradientPattern.Axis.RADIAL;
             else throw new InputException("msg.parse.pattern.gradient_axis_x_y_z_radial_y_high_low", "#gradient axis is x, y, z or radial (-y: high to low) - " + t, "text", t);
             java.util.List<String> rest = new java.util.ArrayList<>(a.subList(2, a.size()));
-            boolean dither = !rest.isEmpty() && rest.get(rest.size() - 1).trim().toLowerCase(java.util.Locale.ROOT).matches("dither|d");
-            if (dither) rest.remove(rest.size() - 1);
-            if (rest.size() == 1) throw new InputException("msg.parse.pattern.gradient_range_needs_from", "#gradient range needs [from][to] - " + t, "text", t);
+            boolean dither = false, smooth = false, cut = false;
+            for (java.util.Iterator<String> it = rest.iterator(); it.hasNext(); ) {
+                String flag = it.next().trim().toLowerCase(java.util.Locale.ROOT);
+                if (flag.equals("dither") || flag.equals("d")) dither = true;
+                else if (flag.equals("smooth")) smooth = true;
+                else if (flag.equals("cut")) cut = true;
+                else continue;
+                it.remove();
+            }
+            if (rest.size() == 1 || rest.size() > 2) throw new InputException("msg.parse.pattern.gradient_range_needs_from", "#gradient range needs [from][to] - " + t, "text", t);
             Double from = rest.size() == 2 ? doubleArg(rest.get(0), t) : null;
             Double to = rest.size() == 2 ? doubleArg(rest.get(1), t) : null;
-            return new GradientPattern(axis, reversed, entries(a.get(1), r, null), dither, from, to);
+            return new GradientPattern(axis, reversed, entries(a.get(1), r, null), dither, from, to, p1, p2, smooth, cut);
         }
         if (starts(lower, "#linear2d[", "#l2d[")) {
             List<String> a = args(t);

@@ -118,8 +118,16 @@ public final class PaletteCatalog {
         new ToolDef("line", "gui.panel.tools.line.tip", "line", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, EditorState::activateLineTool),
         new ToolDef("catenary", "gui.panel.tools.cat.tip", "t_catenary", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, EditorState::activateCatenaryTool),
         new ToolDef("path", "gui.panel.tools.path.tip", "path", BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, EditorState::activatePathTool),
+        new ToolDef("gradient", "gui.panel.tools.gradient.tip", "t_gradient", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, EditorState::activateGradientTool),
         new ToolDef("biome", "gui.panel.tools.biome.tip", "t_biome", BuildPaliOwoMainScreen.LeftToolMenu.BIOME, st -> st.activateBiomeTool(st.biomeToolId, false)),
         new ToolDef("clentaminator", "gui.panel.tools.clent.tip", "spray", BuildPaliOwoMainScreen.LeftToolMenu.CLENT, st -> st.activateClentaminator(null)));
+
+    /** The 16px icons of the command palette's tools. */
+    public static java.util.Set<String> toolIconNames() {
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        for (ToolDef t : TOOLS) out.add(t.icon());
+        return out;
+    }
 
     private static void addTools(List<PaletteEntry> out, BuildPaliOwoMainScreen screen) {
         for (ToolDef t : TOOLS) {

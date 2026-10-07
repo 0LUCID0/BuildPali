@@ -287,6 +287,28 @@ public class EditorToolState extends EditorToolInteractionState {
     public int catenaryThickness = 0;
     public String catenaryPattern = "chain";
 
+    // ── 그라데이션 그리기 도구 ───
+    /** The gradient tool's start point (its first click), or null. */
+    public BlockPos gradientA = null;
+    public boolean gradientSphere = false;
+    public boolean gradientSmooth = false;
+    public boolean gradientCut = false;
+    public boolean gradientDither = false;
+    /** Fill empty cells of the selection too (else only the blocks already there are repainted). */
+    public boolean gradientFill = false;
+    public String gradientFrom = "minecraft:stone";
+    public String gradientTo = "minecraft:deepslate";
+    public int gradientSteps = 5;
+    /** The blocks the gradient runs through; null: a ladder from gradientFrom to gradientTo, picked at the second click. */
+    public java.util.List<String> gradientStops = null;
+
+    public void activateGradientTool() {
+        deactivateActiveTool();
+        gradientA = null;
+        this.activeTool = "gradient";
+        showToast(Text.translatable("gui.toast.gradient_tool_active").getString(), false);
+    }
+
     public void activateLineTool() {
         deactivateActiveTool();
         lineStart = null;

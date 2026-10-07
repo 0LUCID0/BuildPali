@@ -101,6 +101,21 @@ public final class ActiveToolExecutionHandler {
                 return true;
             }
 
+            case "gradient": {
+                // first click the start, second the end: the selection is painted between them; a third starts over
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                if (state.gradientA == null) {
+                    state.gradientA = bhr.getBlockPos();
+                    state.showToast(GuiText.tr("gui.toast.gradient_tool_start", state.gradientA.getX(), state.gradientA.getY(),
+                        state.gradientA.getZ()).getString(), false);
+                } else {
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.GradientToolView.apply(state, state.gradientA, bhr.getBlockPos());
+                    state.gradientA = null;
+                }
+                return true;
+            }
+
             case "catenary": {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;

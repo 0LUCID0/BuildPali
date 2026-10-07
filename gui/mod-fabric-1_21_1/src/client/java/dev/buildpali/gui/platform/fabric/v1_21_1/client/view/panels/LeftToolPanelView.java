@@ -54,6 +54,8 @@ public class LeftToolPanelView {
             LinePanelView.buildLineView(col, mainScreen, onRebuild);
         } else if ("catenary".equals(st.activeTool)) {
             LinePanelView.buildCatenaryView(col, mainScreen, onRebuild);
+        } else if ("gradient".equals(st.activeTool)) {
+            GradientToolView.buildOptions(col, mainScreen, onRebuild);
         } else if ("path".equals(st.activeTool)) {
             BrushPanelView.pathSection(col, onRebuild);
         } else if (FeatureToolView.isActive(st)) {
@@ -103,6 +105,8 @@ public class LeftToolPanelView {
             text = Text.translatable("gui.panel.badge.line");
         } else if ("catenary".equals(st.activeTool)) {
             text = Text.translatable("gui.panel.badge.catenary");
+        } else if ("gradient".equals(st.activeTool)) {
+            text = Text.translatable("gui.panel.badge.gradient");
         } else if ("path".equals(st.activeTool)) {
             text = Text.translatable("gui.panel.badge.path");
         } else if (FeatureToolView.isActive(st)) {

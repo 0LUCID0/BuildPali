@@ -18,14 +18,20 @@ import dev.buildpali.core.logic.edit.PlayerEditState;
  *       noise instead of a hard edge (the same block always gets the same answer, so an undo and
  *       redo match);</li>
  *   <li>{@code #gradient[y][list][from][to]} runs between two coordinates on the axis (for radial,
- *       two distances from the box's centre) instead of the box's ends — what a brush needs.</li>
+ *       two distances from the box's centre) instead of the box's ends — what a brush needs;</li>
+ *   <li>{@code #gradient[line:x,y,z:x,y,z][list]} runs from the first point to the second, the same across every
+ *       plane square to that direction; {@code #gradient[sphere:x,y,z:x,y,z][list]} runs out from the first point,
+ *       the second point's distance being the last entry's (the gradient tool sends these);</li>
+ *   <li>{@code smooth} eases the run in and out (the end entries get wider bands); {@code cut} leaves the blocks
+ *       past either end as they are instead of giving them the end entries. Both go after the list, with
+ *       {@code dither}, in any order.</li>
  * </ul>
  * The box is the player's selection, bound before each edit ({@link PlayerEditState}); with
  * neither a box nor a range the pattern keeps every block as it is.
  */
 public class GradientPattern implements Pattern {
 
-    public enum Axis { X, Y, Z, RADIAL }
+    public enum Axis { X, Y, Z, RADIAL, LINE, SPHERE }
 
     private final Axis axis;
     private final boolean reversed;
@@ -33,8 +39,21 @@ public class GradientPattern implements Pattern {
     private final boolean dither;
     private final Double from;
     private final Double to;
+    private final double[] p1;
+    private final double[] p2;
+    private final boolean smooth;
+    private final boolean cut;
 
     public GradientPattern(Axis axis, boolean reversed, Pattern[] stops, boolean dither, Double from, Double to) {
+        this(axis, reversed, stops, dither, from, to, null, null, false, false);
+    }
+
+    /**
+     * {@code p1}, {@code p2}: the two points of a LINE or SPHERE (x, y, z each); {@code smooth}: ease in and out;
+     * {@code cut}: leave blocks past the ends as they are.
+     */
+    public GradientPattern(Axis axis, boolean reversed, Pattern[] stops, boolean dither, Double from, Double to,
+                           double[] p1, double[] p2, boolean smooth, boolean cut) {
         if (stops == null || stops.length == 0) throw new InputException("msg.parse.pattern.gradient_needs_list", "A gradient needs a list");
         if ((from == null) != (to == null)) throw new InputException("msg.parse.pattern.gradient_range_needs_both_ends", "A gradient range needs both ends");
         this.axis = axis;
@@ -43,6 +62,13 @@ public class GradientPattern implements Pattern {
         this.dither = dither;
         this.from = from;
         this.to = to;
+        if ((axis == Axis.LINE || axis == Axis.SPHERE) && (p1 == null || p2 == null || p1.length != 3 || p2.length != 3)) {
+            throw new InputException("msg.parse.pattern.gradient_needs_two_points", "A line or sphere gradient needs two points");
+        }
+        this.p1 = p1 == null ? null : p1.clone();
+        this.p2 = p2 == null ? null : p2.clone();
+        this.smooth = smooth;
+        this.cut = cut;
     }
 
     @Override
@@ -63,8 +89,29 @@ public class GradientPattern implements Pattern {
         return stops[band(t, pos)].apply(ctx, pos, currentBlock);
     }
 
-    /** Where {@code pos} lies from 0 (first entry) to 1 (last), or NaN with nothing to measure by. */
+    /**
+     * Where {@code pos} lies from 0 (first entry) to 1 (last), or NaN with nothing to measure by, or past an end
+     * when cut.
+     */
     double position(PatternContext ctx, BlockPos3i pos) {
+        double raw = rawPosition(ctx, pos);
+        if (Double.isNaN(raw)) return Double.NaN;
+        if (cut && (raw < -1e-9 || raw > 1 + 1e-9)) return Double.NaN;
+        double t = Math.max(0, Math.min(1, raw));
+        if (smooth) t = t * t * (3 - 2 * t);
+        return reversed ? 1 - t : t;
+    }
+
+    /** Where {@code pos} lies along the gradient, 0 at the start and 1 at the end, not clamped; NaN when unknown. */
+    private double rawPosition(PatternContext ctx, BlockPos3i pos) {
+        if (axis == Axis.LINE || axis == Axis.SPHERE) {
+            double dx = p2[0] - p1[0], dy = p2[1] - p1[1], dz = p2[2] - p1[2];
+            double px = pos.getX() - p1[0], py = pos.getY() - p1[1], pz = pos.getZ() - p1[2];
+            double len2 = dx * dx + dy * dy + dz * dz;
+            if (len2 < 1e-12) return 0;
+            if (axis == Axis.LINE) return (px * dx + py * dy + pz * dz) / len2;
+            return Math.sqrt((px * px + py * py + pz * pz) / len2);
+        }
         // bound when the edit starts, so moving the selection during a long edit changes nothing
         BlockPos3i[] box = ctx != null && ctx.getPlayer() != null
             ? PlayerEditState.selection(ctx.getPlayer().getUniqueId().toString()) : null;
@@ -98,9 +145,7 @@ public class GradientPattern implements Pattern {
                 return Double.NaN;
             }
         }
-        double t = hi == lo ? 0 : (v - lo) / (hi - lo);
-        t = Math.max(0, Math.min(1, t));
-        return reversed ? 1 - t : t;
+        return hi == lo ? 0 : (v - lo) / (hi - lo);
     }
 
     /** The entry for position {@code t}: equal bands, blended at their edges when dithered. */
@@ -124,7 +169,17 @@ public class GradientPattern implements Pattern {
 
     @Override
     public String toString() {
-        return "#gradient[" + (reversed ? "-" : "") + axis.name().toLowerCase(java.util.Locale.ROOT) + "]["
-            + stops.length + "]" + (dither ? "[dither]" : "") + (from != null ? "[" + from + "][" + to + "]" : "");
+        String ax = axis.name().toLowerCase(java.util.Locale.ROOT);
+        if (p1 != null) ax += ":" + point(p1) + ":" + point(p2);
+        return "#gradient[" + (reversed ? "-" : "") + ax + "][" + stops.length + "]" + (from != null ? "[" + from + "][" + to + "]" : "")
+            + (dither ? "[dither]" : "") + (smooth ? "[smooth]" : "") + (cut ? "[cut]" : "");
+    }
+
+    private static String point(double[] p) {
+        return fmt(p[0]) + "," + fmt(p[1]) + "," + fmt(p[2]);
+    }
+
+    private static String fmt(double v) {
+        return v == Math.rint(v) ? Long.toString((long) v) : Double.toString(v);
     }
 }

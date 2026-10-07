@@ -944,6 +944,48 @@ final class ToolSweepCases {
                 return (exact ? "PASS the line turned exactly the 8 floor cells from (2,9) to (9,9) gold" : "FAIL " + d.size() + " changed: " + sample(d) + seen + lineChat);
             }, 3));
 
+        // the gradient tool: a row of the floor selected, two clicks at its ends, and the row painted in three bands
+        // (t = (x - 2) / 7: gold to 0.33, iron to 0.67, diamond after); nothing outside the selection changes
+        CASES.add(new Case("row.gradient", C,
+            () -> {
+                terrain(C, "flat");
+                stage(C);
+                EditorState.get().gradientStops = new java.util.ArrayList<>(List.of("gold_block", "iron_block", "diamond_block"));
+                EditorState.get().gradientSphere = false;
+                EditorState.get().gradientSmooth = false;
+                EditorState.get().gradientCut = false;
+                EditorState.get().gradientDither = false;
+                EditorState.get().gradientFill = false;
+            },
+            () -> {
+                begin();
+                step(25, () -> { });
+                step(2, () -> FormatCases.selBox(regionMin(C).add(2, 1, 9), regionMin(C).add(9, 1, 9)));
+                step(10, () -> aimAtViewport());
+                step(2, () -> beforeA = snap(C));
+                pickTool("quick.tool.gradient");
+                clickTop(C, 2, 1, 9);
+                step(1, () -> seen.append(" start ").append(EditorState.get().gradientA == null ? "null"
+                    : EditorState.get().gradientA.subtract(regionMin(C)).toShortString()));
+                clickTop(C, 9, 1, 9);
+                waitSettled(C, () -> beforeA);
+                step(1, () -> {
+                    afterA = snap(C);
+                    lineChat = chatTail();
+                });
+            },
+            () -> { }, MouseCases::run,
+            () -> {
+                EditorState.get().gradientStops = null;
+                EditorState.get().deactivateActiveTool();
+                Map<String, String> d = diff(beforeA, afterA);
+                String[] want = {"gold_block", "gold_block", "gold_block", "iron_block", "iron_block", "diamond_block", "diamond_block", "diamond_block"};
+                boolean exact = d.size() == 8;
+                for (int x = 2; x <= 9; x++) exact &= ("stone>" + want[x - 2]).equals(d.get(x + ",1,9"));
+                return (exact ? "PASS the gradient painted the 8 selected floor cells gold, gold, gold, iron, iron, diamond, diamond, diamond"
+                    : "FAIL " + d.size() + " changed: " + sample(d) + seen + lineChat);
+            }, 3));
+
         // the twin-checked tools: catenary, path, the shapes, text
         twin(CASES, "row.catenary", "quick.tool.catenary",
             () -> {

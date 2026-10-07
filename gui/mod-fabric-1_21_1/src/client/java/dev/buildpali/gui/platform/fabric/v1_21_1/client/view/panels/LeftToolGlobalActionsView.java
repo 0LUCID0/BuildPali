@@ -81,6 +81,16 @@ public final class LeftToolGlobalActionsView {
 
     static final List<Group> GROUPS = buildGroups();
 
+    /** Every 16px icon the tool row draws: its groups' and their tools'. */
+    public static java.util.Set<String> iconNames() {
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        for (Group g : GROUPS) {
+            out.add(g.icon());
+            for (Tool t : g.tools()) out.add(t.icon());
+        }
+        return out;
+    }
+
     private static List<Group> buildGroups() {
         List<Group> out = new java.util.ArrayList<>();
         out.add(new Group("select", "g_select", "gui.tools.group.select", List.of(
@@ -112,6 +122,8 @@ public final class LeftToolGlobalActionsView {
                 c -> { c.st().activateCatenaryTool(); c.menu(LeftToolMenu.EDIT_CORE); }, c -> c.st().deactivateActiveTool()),
             new Tool("quick.tool.path", "path", "gui.panel.tools.path", st -> "path".equals(st.activeTool),
                 c -> { c.st().activatePathTool(); c.menu(LeftToolMenu.SHAPE_STAMP); }, c -> c.st().deactivateActiveTool()),
+            new Tool("quick.tool.gradient", "t_gradient", "gui.panel.tools.gradient", st -> "gradient".equals(st.activeTool),
+                c -> { c.st().activateGradientTool(); c.menu(LeftToolMenu.EDIT_CORE); }, c -> c.st().deactivateActiveTool()),
             brush("sweep", "string"))));
         List<Tool> shapes = new java.util.ArrayList<>();
         for (String t : ShapePanelView.SHAPE_TYPES) shapes.add(shape(t));

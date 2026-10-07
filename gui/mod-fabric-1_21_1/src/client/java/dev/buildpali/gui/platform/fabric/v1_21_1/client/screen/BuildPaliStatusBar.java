@@ -264,6 +264,7 @@ public class BuildPaliStatusBar {
                 case "path" -> parts.add(Part.icon("path", yellow));
                 case "line" -> parts.add(Part.icon("line", yellow));
                 case "catenary" -> parts.add(Part.icon("t_catenary", yellow));
+                case "gradient" -> parts.add(Part.icon("t_gradient", yellow));
                 case "ruler" -> parts.add(Part.icon("ruler", yellow));
                 case "clentaminator" -> {
                     parts.add(Part.icon("spray", yellow));
