@@ -140,4 +140,4 @@
 - **고친 영역의 묶음만 돌립니다:** `-PeditorTestOnly=a.*,b.c`. 전체 실행은 넓은 변경에만 합니다.
 - **하네스가 도는 동안 컴파일하지 않습니다.** GUI 모드는 build/classes에서 돕니다.
 - **빛 비교는 빛이 멈춘 뒤에 합니다(`HarnessLight.lightStable`).** Moonrise에서는 대기열이 비어도 계산 중일 수 있습니다.
-- 실행 옵션 전체는 [개발 환경 가이드 8절](dev-environment.md#8-gui-개발-실행하네스-옵션-guimod-fabric-1_21_1runclient)에 있습니다.
+- 실행 옵션 전체는 [실행 옵션](RUN_OPTIONS.md)에 있습니다.

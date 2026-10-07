@@ -361,17 +361,7 @@ configurations.named("runtimeClasspath") {
 
 ## 8. GUI 개발 실행·하네스 옵션 (`:gui:mod-fabric-1_21_1:runClient`)
 
-| 옵션 | 하는 일 |
-|------|------|
-| `-PeditorTest` | 편집기 하네스 실행 (지정 월드 자동 로드, 플레이어 이름은 `BuildPaliTest`로 고정) |
-| `-PeditorTestOnly=a.*,b` | 그 테스트만 (바뀐 부분의 테스트만 돌리는 것이 원칙) |
-| `-PbpLog=history:trace,edit:debug` | BuildPali 로그 수준을 영역별로 (`*:debug`는 전체). latest.log에 그 수준으로 나옴 |
-| `-PbpJvm="-XX:StartFlightRecording=filename=x.jfr,settings=profile"` | JVM 옵션 추가 (JFR 기록, 힙 크기 등) |
-| `-PnoScalableLux` | 게임 기본 빛 엔진으로 실행 (기본은 `libs/`의 ScalableLux를 함께 넣음) |
-| `-Pmoonrise` | ScalableLux 대신 `libs/`의 Moonrise로 실행 (호환 작업 중) |
-| `-PnoIo3d` | 3D I/O 모듈 없이 실행 (core만: 설계도는 `.nbt`만) |
-| `-Plitematica` | `libs/`의 Litematica와 MaLiLib을 함께 넣음. 하네스 `schem.reads_real_litematic`이 이때만 정의됨 |
+모든 실행 옵션(`-P`, `-D`)과 하네스 플래그, 자주 쓰는 조합은 [실행 옵션](RUN_OPTIONS.md)에 정리되어 있습니다.
 
-`libs/`의 외부 jar(Sodium, ScalableLux, Moonrise, WorldEdit)는 git에 올리지 않습니다. 실행할 때 mods 폴더로 복사됩니다.
 
 로깅 규칙: main 코드는 SLF4J(`buildpali-<영역>` 로거)만 씁니다. `./gradlew checkLogging`(`check`에 포함)이 `System.out/err`, `printStackTrace`, `java.util.logging`을 막습니다.

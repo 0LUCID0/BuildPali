@@ -44,6 +44,7 @@ BuildPali 프로젝트의 모든 정보는 사용자 및 LLM이 거시적인 조
 - 프로젝트 아키텍처 상세: [`docs/STRUCTURE.md`](STRUCTURE.md)
 - 런타임 구조(편집 흐름, 스레드, 빛): [`docs/guides/ARCHITECTURE_RUNTIME.md`](guides/ARCHITECTURE_RUNTIME.md)
 - 개발자 함정 모음: [`docs/guides/DEVELOPER_PITFALLS.md`](guides/DEVELOPER_PITFALLS.md)
+- 실행 옵션(개발 실행, 하네스, 서버 속성): [`docs/guides/RUN_OPTIONS.md`](guides/RUN_OPTIONS.md)
 - 🧠 엔지니어링 지식 베이스: [`docs/knowledge/README.md`](knowledge/README.md)
 
 ---

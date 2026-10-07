@@ -22,7 +22,8 @@ BuildPali 가이드를 목적별로 빠르게 찾기 위한 인덱스입니다.
 2. `docs/guides/ARCHITECTURE_RUNTIME.md` (편집 하나의 길, 스레드, 기록, 빛)
 3. `docs/guides/DEVELOPER_PITFALLS.md` (실제로 버그를 냈던 규칙)
 4. `docs/guides/MOD_COMPATIBILITY.md` (다른 모드와 부딪히는 곳)
-5. `docs/guides/dev-environment.md` (실행, 하네스 옵션)
+5. `docs/guides/dev-environment.md` (개발 환경 설정)
+   `docs/guides/RUN_OPTIONS.md` (실행 옵션: `-P`, `-D`, 하네스 플래그)
 6. 모듈별 루트 `README.md` (`api/`, `core/`, `3dio/`, `terrain/`, `ai/`, `gui/`, `ml/`)
 7. 모듈별 `package-info.java` Javadoc
 8. `docs/guides/gui-development/README.md`
@@ -33,6 +34,7 @@ BuildPali 가이드를 목적별로 빠르게 찾기 위한 인덱스입니다.
 - `ARCHITECTURE_RUNTIME.md`: 런타임 구조
 - `MOD_COMPATIBILITY.md`: 모드 호환성
 - `DEVELOPER_PITFALLS.md`: 개발자 함정 모음
+- `RUN_OPTIONS.md`: 실행 옵션
 
 ### 사용자 기능
 - `docs/guides/user-guides/README.md`
