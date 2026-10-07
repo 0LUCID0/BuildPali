@@ -77,9 +77,9 @@ public final class GradientGhost {
             lastBuild = System.nanoTime();
             drawnCells = cells == null ? -1 : cells.size();
             if (cells == null || cells.isEmpty()) {
-                MESH.buildBlocks(k, Map.of(), PreviewPalette.A_BLOCK);
+                MESH.buildBlocks(k, Map.of(), PreviewPalette.A_BLOCK_GRADIENT);
             } else {
-                MESH.buildBlocks(k, cells, PreviewPalette.A_BLOCK);
+                MESH.buildBlocks(k, cells, PreviewPalette.A_BLOCK_GRADIENT);
             }
         }
         if (key != null && keyMin != null && MESH.builtFor(key)) MESH.draw(matrices, cam, keyMin);

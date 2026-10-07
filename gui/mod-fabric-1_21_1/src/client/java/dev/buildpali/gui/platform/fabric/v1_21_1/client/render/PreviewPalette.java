@@ -50,4 +50,9 @@ public final class PreviewPalette {
     public static final float A_BLOCK   = 0.35f;
     /** Ghost blocks of a move/clone being dragged (a little more solid: the selection itself, moving). */
     public static final float A_BLOCK_DRAG = 0.45f;
+    /**
+     * Ghost blocks of the gradient tool's painted selection: more solid still, since its point is to tell the bands'
+     * blocks apart over the blocks they repaint.
+     */
+    public static final float A_BLOCK_GRADIENT = 0.75f;
 }
