@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
 import dev.buildpali.core.logic.texture.FaceFeatures;
+import dev.buildpali.core.logic.texture.NameAnalogy;
+import dev.buildpali.core.logic.texture.TextureSimilarity;
 import dev.buildpali.core.logic.texture.PaletteShift;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorHelper;
@@ -52,6 +54,8 @@ public final class PaletteReplaceView {
         public final String id;
         public final int count;
         public String target = "";
+        /** How the suggestion was made: "name", "colour", or "" (written by hand or none). */
+        public String how = "";
 
         Row(String id, int count) {
             this.id = id;
@@ -99,8 +103,18 @@ public final class PaletteReplaceView {
         label.color(Color.ofArgb(0xFFD0D4DA));
         label.horizontalSizing(Sizing.fill(40));
         row.child(w(label));
+        if (!r.how.isEmpty()) {
+            var how = Components.label(Text.translatable("gui.palette_replace.by_" + r.how));
+            how.color(Color.ofArgb(r.how.equals("name") ? 0xFF9FD89F : 0xFFB0B4BA));
+            OwoCompat.tooltip(how, Text.translatable("gui.palette_replace.by_" + r.how + "_tip"));
+            row.child(w(how));
+        }
         var box = Components.textBox(Sizing.expand(), r.target);
-        box.onChanged().subscribe(s -> r.target = s.trim());
+        box.onChanged().subscribe(s -> {
+            String t = s.trim();
+            if (!t.equals(r.target)) r.how = "";
+            r.target = t;
+        });
         row.child(w(box));
         var anchor = Components.button(Text.literal("◎"), b -> {
             suggest(r);
@@ -174,27 +188,59 @@ public final class PaletteReplaceView {
             status = Text.translatable("gui.palette_replace.anchor_needs_target").getString();
             return;
         }
-        FaceFeatures fa = top(from), ft = top(to);
-        if (fa == null || ft == null) return;
+        if (top(from) == null || top(to) == null) return;
         Map<String, List<Block>> pools = new HashMap<>();
         int filled = 0;
         for (Row r : ROWS) {
             if (r == anchor) continue;
             Block src = block(r.id);
-            FaceFeatures fs = src == null ? null : top(src);
-            if (fs == null) continue;
-            String family = family(src);
-            if (family == null) continue;
-            List<Block> pool = pools.computeIfAbsent(family, PaletteReplaceView::pool);
-            List<FaceFeatures> faces = new ArrayList<>(pool.size());
-            for (Block c : pool) faces.add(top(c));
-            int i = PaletteShift.pick(fs, fa, ft, faces);
-            if (i < 0) continue;
-            Block pick = pool.get(i);
-            r.target = pick == src ? "" : Registries.BLOCK.getId(pick).toString();
+            if (src == null) continue;
+            Suggestion s = suggestFor(src, from, to, pools);
+            if (s == null) continue;
+            r.target = s.block == src ? "" : Registries.BLOCK.getId(s.block).toString();
+            r.how = r.target.isEmpty() ? "" : s.byName ? "name" : "colour";
             if (!r.target.isEmpty()) filled++;
         }
         status = GuiText.tr("gui.palette_replace.suggested", filled).getString();
+    }
+
+    /** A suggested block and whether it came from the name analogy (else from colour and surface). */
+    public record Suggestion(Block block, boolean byName) {}
+
+    /**
+     * What {@code src} becomes when {@code from} becomes {@code to}, or null. First by name ({@link NameAnalogy}): the
+     * anchor's changed words swapped in src's name, taken when that block exists, is of src's shape family, isn't left
+     * out by the candidate flags and keeps src's surface as well as the anchor's change kept its own
+     * ({@link NameAnalogy#trusted}; a face too open to judge, a fence post's top, leaves it to the name); otherwise by colour and surface ({@link PaletteShift}) among src's shape family.
+     * {@code pools} caches the families' candidates between calls.
+     */
+    public static Suggestion suggestFor(Block src, Block from, Block to, Map<String, List<Block>> pools) {
+        FaceFeatures fa = top(from), ft = top(to), fs = top(src);
+        if (fa == null || ft == null || fs == null) return null;
+        String family = family(src);
+        if (family == null) return null;
+        Block analog = analog(src, from, to);
+        if (analog != null && family.equals(family(analog))
+            && !dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.excluded(analog,
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.EXCLUDED)) {
+            FaceFeatures fn = top(analog);
+            if (fn != null && NameAnalogy.trusted(TextureSimilarity.distance(fs, fn, TextureSimilarity.Mode.TEXTURE),
+                TextureSimilarity.distance(fa, ft, TextureSimilarity.Mode.TEXTURE), fs.aOpen)) return new Suggestion(analog, true);
+        }
+        List<Block> pool = pools.computeIfAbsent(family, PaletteReplaceView::pool);
+        List<FaceFeatures> faces = new ArrayList<>(pool.size());
+        for (Block c : pool) faces.add(top(c));
+        int i = PaletteShift.pick(fs, fa, ft, faces);
+        return i < 0 ? null : new Suggestion(pool.get(i), false);
+    }
+
+    /** The block named as src with the anchor's changed words swapped (same namespace throughout), or null. */
+    static Block analog(Block src, Block from, Block to) {
+        Identifier a = Registries.BLOCK.getId(from), t = Registries.BLOCK.getId(to), s = Registries.BLOCK.getId(src);
+        if (!a.getNamespace().equals(t.getNamespace()) || !a.getNamespace().equals(s.getNamespace())) return null;
+        String name = NameAnalogy.apply(s.getPath(), NameAnalogy.change(a.getPath(), t.getPath()));
+        Block b = name == null ? null : block(s.getNamespace() + ":" + name);
+        return b == src ? null : b;
     }
 
     /** The shape family a block's suggestions stay in: a name ending ("_stairs"), "cube" for a full block, or null. */

@@ -133,7 +133,7 @@ public final class BlockColorUpload {
             int top = rgb(st, Direction.UP), side = rgb(st, SIDES[sides.representative]), bottom = rgb(st, Direction.DOWN);
             if (top < 0 && side < 0 && bottom < 0) continue;
             FaceFeatures up = BlockFaceTable.face(st, Direction.UP);
-            int contrast = up == null ? -1 : (int) Math.round(up.dGlobal * 10);
+            int contrast = up == null ? -1 : (int) Math.round(up.contrast() * 10);
             faces.put(Registries.BLOCK.getId(b).toString(), new int[]{top, side, bottom, sides.kind.ordinal(), contrast});
         }
         return BlockColorTable.of(faces).format();

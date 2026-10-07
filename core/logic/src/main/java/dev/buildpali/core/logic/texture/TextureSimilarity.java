@@ -21,15 +21,18 @@ public final class TextureSimilarity {
 
     /** Weights: colour units per unit of each measure. */
     static final double W_ROUGH = 3, W_CONTRAST = 1.5, W_PERIOD = 12, W_OPEN = 20, W_BORDER = 8, W_SIGNATURE = 10;
+    /** Colour units per unit of lightness skew (dark mortar lines against light spots); set by color.family_scores' sweep (bricks 0.46 to 0.49, all 0.869 to 0.879; past 4 copper and logs lose). */
+    public static final double W_SKEW = 3;
 
     private TextureSimilarity() {}
 
     /** The distance between two faces (0 = alike). */
     public static double distance(FaceFeatures a, FaceFeatures b, Mode mode) {
-        return distance(a, signature(a), b, signature(b), mode);
+        return distance(a, signature(a), b, signature(b), mode, W_SKEW);
     }
 
-    private static double distance(FaceFeatures a, double[] sa, FaceFeatures b, double[] sb, Mode mode) {
+    /** {@link #distance(FaceFeatures, FaceFeatures, Mode)} with another weight for the skew: for the harness's sweep. */
+    public static double distance(FaceFeatures a, double[] sa, FaceFeatures b, double[] sb, Mode mode, double wSkew) {
         double d2 = 0;
         if (mode == Mode.LOOK) {
             double dl = a.l - b.l, da = a.a - b.a, db = a.b - b.b;
@@ -39,6 +42,7 @@ public final class TextureSimilarity {
         d2 += sq(W_CONTRAST * (a.dGlobal - b.dGlobal));
         d2 += sq(W_PERIOD * (a.pPeriod - b.pPeriod));
         d2 += sq(W_OPEN * (a.aOpen - b.aOpen));
+        d2 += sq(wSkew * (a.lSkew - b.lSkew));
         if (borderClass(a) != borderClass(b)) d2 += sq(W_BORDER);
         double s = 0;
         for (int i = 0; i < sa.length; i++) s += sq(sa[i] - sb[i]);
@@ -105,7 +109,7 @@ public final class TextureSimilarity {
         for (int i = 0; i < candidates.size(); i++) {
             FaceFeatures c = candidates.get(i);
             if (i == skip || c == null || c.rgb < 0) continue;
-            scored.add(new double[]{distance(target, st, c, signature(c), mode), i});
+            scored.add(new double[]{distance(target, st, c, signature(c), mode, W_SKEW), i});
         }
         scored.sort((x, y) -> Double.compare(x[0], y[0]));
         List<Integer> out = new ArrayList<Integer>();

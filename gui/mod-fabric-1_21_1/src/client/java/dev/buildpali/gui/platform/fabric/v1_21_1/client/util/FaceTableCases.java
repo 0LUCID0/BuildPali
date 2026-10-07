@@ -78,6 +78,7 @@ final class FaceTableCases {
         addPaletteReplace(CASES);
         addSimilarBlocks(CASES);
         addFamilyScores(CASES);
+        addNameAnalogy(CASES);
         addDeviceRule(CASES);
         addCountSphere(CASES);
         addOrient(CASES);
@@ -711,6 +712,79 @@ final class FaceTableCases {
     }
 
     /**
+     * The palette replace's name analogy over every colour pair: told X concrete becomes Y concrete, X terracotta should
+     * become Y terracotta by name, X wool Y wool; glazed terracotta (a different design in each colour) should fall back
+     * to colour; an anchor that changes family (red concrete to oak planks) gives no name picks at all; oak planks to
+     * spruce planks carries to the stairs, slab, fence and log by name.
+     */
+    static void addNameAnalogy(List<Case> CASES) {
+        CASES.add(new Case("palette.name_analogy", 254,
+            () -> { },
+            () -> { },
+            () -> {
+                java.util.Map<String, List<Block>> pools = new java.util.HashMap<>();
+                int tries = 0, terraHit = 0, terraName = 0, woolHit = 0, woolName = 0, glazedName = 0, glazedTries = 0;
+                StringBuilder glazedPassed = new StringBuilder();
+                for (String x : COLOURS) for (String y : COLOURS) {
+                    if (x.equals(y)) continue;
+                    Block from = block(x + "_concrete"), to = block(y + "_concrete");
+                    tries++;
+                    var t = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.suggestFor(block(x + "_terracotta"), from, to, pools);
+                    if (t != null && t.block() == block(y + "_terracotta")) terraHit++;
+                    if (t != null && t.byName()) terraName++;
+                    var wl = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.suggestFor(block(x + "_wool"), from, to, pools);
+                    if (wl != null && wl.block() == block(y + "_wool")) woolHit++;
+                    if (wl != null && wl.byName()) woolName++;
+                    Block gx = block(x + "_glazed_terracotta");
+                    if (gx == null) continue;
+                    glazedTries++;
+                    var g = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.suggestFor(gx, from, to, pools);
+                    if (g != null && g.byName()) {
+                        glazedName++;
+                        if (glazedPassed.length() < 300) glazedPassed.append(String.format(Locale.ROOT, " %s>%s(%.1f/%.1f)", x, y,
+                            dev.buildpali.core.logic.texture.TextureSimilarity.distance(top(gx), top(block(y + "_glazed_terracotta")),
+                                dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE),
+                            dev.buildpali.core.logic.texture.TextureSimilarity.distance(top(from), top(to),
+                                dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE)));
+                    }
+                }
+                // control: a change of family has no analogy
+                int controlName = 0;
+                for (String x : COLOURS) for (String fam : new String[]{"_terracotta", "_wool", "_glazed_terracotta"}) {
+                    Block src = block(x + fam);
+                    if (src == null) continue;
+                    var c = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.suggestFor(src,
+                        block("red_concrete"), block("oak_planks"), pools);
+                    if (c != null && c.byName()) controlName++;
+                }
+                // wood: oak to spruce carries to the shapes by name
+                StringBuilder wood = new StringBuilder();
+                int woodOk = 0;
+                String[] shapes = {"oak_stairs", "oak_slab", "oak_fence", "oak_log", "stripped_oak_log"};
+                for (String sh : shapes) {
+                    var c = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.suggestFor(block(sh),
+                        block("oak_planks"), block("spruce_planks"), pools);
+                    String want = sh.replace("oak", "spruce");
+                    boolean ok = c != null && c.byName() && c.block() == block(want);
+                    if (ok) woodOk++;
+                    else wood.append(' ').append(sh).append("->").append(c == null ? "none" : Registries.BLOCK.getId(c.block()).getPath()
+                        + (c.byName() ? "(name)" : "(colour)")).append(String.format(Locale.ROOT, "(%.1f/%.1f)",
+                        dev.buildpali.core.logic.texture.TextureSimilarity.distance(top(block(sh)), top(block(want)),
+                            dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE),
+                        dev.buildpali.core.logic.texture.TextureSimilarity.distance(top(block("oak_planks")), top(block("spruce_planks")),
+                            dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE)));
+                }
+                boolean ok = terraHit >= tries - 2 && woolHit >= 220 && glazedName == 0 && controlName == 0
+                    && woodOk == shapes.length;
+                return String.format(Locale.ROOT, (ok ? "PASS" : "FAIL")
+                        + " concrete X>Y: terracotta %d/%d right (%d by name), wool %d/%d right (%d by name), glazed by name %d/%d"
+                        + " (none):%s | control red concrete>oak planks: %d by name (none) | oak>spruce shapes %d/%d by name%s",
+                    terraHit, tries, terraName, woolHit, tries, woolName, glazedName, glazedTries, glazedPassed, controlName,
+                    woodOk, shapes.length, wood);
+            }, 0));
+    }
+
+    /**
      * Scores on families of vanilla blocks, to judge the measures' weights by more than a pair or two: how many of
      * each block's 5 nearest by surface (colour left out) are of its own family, and how often the palette replace,
      * told that X concrete becomes Y concrete, offers Y wool for X wool and Y terracotta for X terracotta; with the
@@ -787,8 +861,74 @@ final class FaceTableCases {
                     weights.append(String.format(Locale.ROOT, " w%.1f: wool %d terracotta %d;", w, ww, tt));
                 }
                 misses.append(" | surface weight:").append(weights);
-                boolean ok = total / n >= 0.85 && hitsWool >= 220 && hitsTerra >= 100;
-                return String.format(Locale.ROOT, (ok ? "PASS" : "FAIL") + " (at least 0.85, wool 220, terracotta 100) surface: %.2f of the 5 nearest are of the block's family (%d blocks):%s"
+                // surface distances inside a family, colour by colour: where same-design families and glazed terracotta part
+                StringBuilder within = new StringBuilder();
+                for (String fam : new String[]{"concrete", "wool", "terracotta", "glazed_terracotta"}) {
+                    List<Double> ds = new ArrayList<>();
+                    for (String x : COLOURS) for (String y : COLOURS) {
+                        if (x.compareTo(y) >= 0) continue;
+                        FaceFeatures fx = top(block(x + "_" + fam)), fy = top(block(y + "_" + fam));
+                        if (fx != null && fy != null) ds.add(dev.buildpali.core.logic.texture.TextureSimilarity.distance(fx, fy,
+                            dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE));
+                    }
+                    java.util.Collections.sort(ds);
+                    within.append(String.format(Locale.ROOT, " %s min %.1f med %.1f max %.1f;", fam, ds.get(0), ds.get(ds.size() / 2), ds.get(ds.size() - 1)));
+                }
+                List<Double> planks = new ArrayList<>();
+                String[] woods = {"oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo", "crimson", "warped"};
+                for (String x : woods) for (String y : woods) {
+                    if (x.compareTo(y) >= 0) continue;
+                    planks.add(dev.buildpali.core.logic.texture.TextureSimilarity.distance(top(block(x + "_planks")), top(block(y + "_planks")),
+                        dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE));
+                }
+                java.util.Collections.sort(planks);
+                within.append(String.format(Locale.ROOT, " planks min %.1f med %.1f max %.1f;", planks.get(0), planks.get(planks.size() / 2), planks.get(planks.size() - 1)));
+                misses.append(" | within families:").append(within);
+                // the skew's weight: precision at 5 over the same blocks, family by family, for a few weights
+                {
+                    List<Block> all = new ArrayList<>();
+                    List<FaceFeatures> af = new ArrayList<>();
+                    List<double[]> as = new ArrayList<>();
+                    for (Block b : BlockTextureColors.buildingBlocks()) {
+                        FaceFeatures f = top(b);
+                        if (f == null) continue;
+                        all.add(b);
+                        af.add(f);
+                        as.add(dev.buildpali.core.logic.texture.TextureSimilarity.signature(f));
+                    }
+                    StringBuilder sweep = new StringBuilder();
+                    for (double ws : new double[]{0, 1, 2, 3, 4, 6, 8}) {
+                        java.util.Map<String, double[]> pf = new java.util.TreeMap<>();
+                        for (int i = 0; i < all.size(); i++) {
+                            String fam = family(Registries.BLOCK.getId(all.get(i)).getPath());
+                            if (fam == null) continue;
+                            List<double[]> sc = new ArrayList<>();
+                            for (int j = 0; j < all.size(); j++) {
+                                if (j == i) continue;
+                                sc.add(new double[]{dev.buildpali.core.logic.texture.TextureSimilarity.distance(af.get(i), as.get(i), af.get(j), as.get(j),
+                                    dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE, ws), j});
+                            }
+                            sc.sort((x, y) -> Double.compare(x[0], y[0]));
+                            int same = 0;
+                            for (int k = 0; k < 5 && k < sc.size(); k++)
+                                if (fam.equals(family(Registries.BLOCK.getId(all.get((int) sc.get(k)[1])).getPath()))) same++;
+                            double[] acc = pf.computeIfAbsent(fam, k -> new double[2]);
+                            acc[0] += same / 5.0;
+                            acc[1]++;
+                        }
+                        double t = 0, c = 0;
+                        StringBuilder fams = new StringBuilder();
+                        for (var e : pf.entrySet()) {
+                            t += e.getValue()[0];
+                            c += e.getValue()[1];
+                            fams.append(String.format(Locale.ROOT, " %s %.2f", e.getKey(), e.getValue()[0] / e.getValue()[1]));
+                        }
+                        sweep.append(String.format(Locale.ROOT, " w%.0f: %.3f%s;", ws, t / c, fams));
+                    }
+                    misses.append(" | skew weight:").append(sweep);
+                }
+                boolean ok = total / n >= 0.87 && hitsWool >= 220 && hitsTerra >= 100;
+                return String.format(Locale.ROOT, (ok ? "PASS" : "FAIL") + " (at least 0.87, wool 220, terracotta 100) surface: %.2f of the 5 nearest are of the block's family (%d blocks):%s"
                     + " | palette: X>Y concrete offers Y wool %d/%d, Y terracotta %d/%d | nearest:%s", total / n, (int) n, surf, hitsWool, tries,
                     hitsTerra, tries, misses);
             }, 0));

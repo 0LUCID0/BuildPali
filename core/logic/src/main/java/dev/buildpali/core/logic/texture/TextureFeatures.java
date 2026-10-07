@@ -110,7 +110,9 @@ public final class TextureFeatures {
 
         float[] t16 = new float[cells * 3];
         for (int i = 0; i < cells * 3; i++) t16[i] = (float) meanLab[i];
+        double[] spread = peakAndSkew(meanLab, rep);
         return new FaceFeatures(rgb, new float[]{(float) rep[0], (float) rep[1], (float) rep[2]}, (float) dGlobal,
+            (float) spread[0], (float) spread[1],
             (float) dLocal, (float) dInternal, (float) sSeam, (float) period[0], (int) period[1], bevel,
             frameBorder, frameInner, (float) dFine, (float) aOpen, (float) dAnim, flags, t16);
     }
@@ -240,6 +242,45 @@ public final class TextureFeatures {
             k++;
         }
         return k == 0 ? 0 : sum / k;
+    }
+
+    /**
+     * {mean of the farthest 5% of the cells' distances from {@code c}, skew of their lightness} over the covered cells of the
+     * frames' mean picture; {0, 0} for a flat face.
+     */
+    static double[] peakAndSkew(double[] lab, double[] c) {
+        int cells = lab.length / 3;
+        double[] d = new double[cells];
+        double[] l = new double[cells];
+        int k = 0;
+        double mean = 0;
+        for (int i = 0; i < cells; i++) {
+            if (isOpen(lab, i)) continue;
+            double dl = lab[i * 3] - c[0], da = lab[i * 3 + 1] - c[1], db = lab[i * 3 + 2] - c[2];
+            d[k] = Math.sqrt(dl * dl + da * da + db * db);
+            l[k] = lab[i * 3];
+            mean += l[k];
+            k++;
+        }
+        if (k == 0) return new double[]{0, 0};
+        double[] sorted = java.util.Arrays.copyOf(d, k);
+        java.util.Arrays.sort(sorted);
+        // the mean of the farthest 5%: a percentile alone misses spots on fewer than 5% of the cells
+        int top = Math.max(1, (int) Math.ceil(0.05 * k));
+        double peak = 0;
+        for (int i = k - top; i < k; i++) peak += sorted[i];
+        peak /= top;
+        mean /= k;
+        double m2 = 0, m3 = 0;
+        for (int i = 0; i < k; i++) {
+            double v = l[i] - mean;
+            m2 += v * v;
+            m3 += v * v * v;
+        }
+        m2 /= k;
+        m3 /= k;
+        double skew = m2 < 0.25 ? 0 : m3 / Math.pow(m2, 1.5);   // under half a unit of spread: flat, no shape to speak of
+        return new double[]{peak, skew};
     }
 
     /** Mean distance of right and down neighbours, both inside [crop, 15 - crop], not wrapped. */

@@ -20,6 +20,16 @@ public final class FaceFeatures {
     public final float l, a, b;
     /** Mean distance of each 16×16 cell from the representative colour: contrast of the whole surface. */
     public final float dGlobal;
+    /**
+     * The mean distance of the farthest 5% of the cells from the representative colour: what {@link #dGlobal}'s mean hides
+     * when a few cells stand far out (a red mushroom block's white spots).
+     */
+    public final float dPeak;
+    /**
+     * The skew of the cells' lightness: below 0 when a few cells are much darker than the rest (mortar between
+     * bricks), above when a few are much lighter (spots), near 0 for even noise (wool, stone). 0 for a flat face.
+     */
+    public final float lSkew;
     /** Mean distance between neighbouring cells (inside the picture): roughness at one vanilla pixel. */
     public final float dLocal;
     /** {@link #dLocal} with a 1 or 2 cell border taken off; equal to it for no border or a frame. */
@@ -47,7 +57,7 @@ public final class FaceFeatures {
     /** The 16×16 picture as Oklab ×100, row by row (L, a, b per cell); NaN L for an open cell. */
     private final float[] t16;
 
-    FaceFeatures(int rgb, float[] lab, float dGlobal, float dLocal, float dInternal, float sSeam, float pPeriod,
+    FaceFeatures(int rgb, float[] lab, float dGlobal, float dPeak, float lSkew, float dLocal, float dInternal, float sSeam, float pPeriod,
                  int periodShift, int bevel, float[] frameBorder, float[] frameInner, float dFine, float aOpen,
                  float dAnim, int flags, float[] t16) {
         this.rgb = rgb;
@@ -55,6 +65,8 @@ public final class FaceFeatures {
         this.a = lab[1];
         this.b = lab[2];
         this.dGlobal = dGlobal;
+        this.dPeak = dPeak;
+        this.lSkew = lSkew;
         this.dLocal = dLocal;
         this.dInternal = dInternal;
         this.sSeam = sSeam;
@@ -68,6 +80,14 @@ public final class FaceFeatures {
         this.dAnim = dAnim;
         this.flags = flags;
         this.t16 = t16;
+    }
+
+    /**
+     * How busy the face looks for picking a flat colour: {@link #dGlobal}, or a third of {@link #dPeak} when that is more
+     * (a few far-out spots, a red mushroom block's white ones, show more than their share of the mean).
+     */
+    public float contrast() {
+        return Math.max(dGlobal, dPeak / 3);
     }
 
     public boolean has(int flag) {
@@ -111,7 +131,7 @@ public final class FaceFeatures {
     @Override
     public String toString() {
         return String.format(java.util.Locale.ROOT,
-            "#%06X L%.1f a%.1f b%.1f dG%.2f dL%.2f dI%.2f seam%.2f period%.2f@%d bevel%d fine%.2f open%.2f anim%.2f flags%d",
-            rgb, l, a, b, dGlobal, dLocal, dInternal, sSeam, pPeriod, periodShift, bevel, dFine, aOpen, dAnim, flags);
+            "#%06X L%.1f a%.1f b%.1f dG%.2f peak%.2f skew%.2f dL%.2f dI%.2f seam%.2f period%.2f@%d bevel%d fine%.2f open%.2f anim%.2f flags%d",
+            rgb, l, a, b, dGlobal, dPeak, lSkew, dLocal, dInternal, sSeam, pPeriod, periodShift, bevel, dFine, aOpen, dAnim, flags);
     }
 }

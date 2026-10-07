@@ -66,6 +66,8 @@
 |---|---|---|
 | 대표색 `rgb`, `l a b` | 원본 픽셀의 선형 평균(알파 가중) | 돌 `7E7E7E` |
 | `dGlobal` | 칸과 대표색 사이 거리의 평균 | 콘크리트 0.21, 돌 2.70 |
+| `dPeak` [새로] | 대표색에서 가장 먼 5% 칸의 거리 평균 | 드문 반점이 여기서 드러남 |
+| `lSkew` [새로] | 칸 명도의 왜도: 소수의 어두운 칸(줄눈)이면 음수, 소수의 밝은 칸(반점)이면 양수 | 고른 잡음 ≈ 0, 평평한 면 0 |
 | `dLocal` | 이웃한 칸끼리 거리의 평균 | 콘크리트 0.26, 돌 3.31 |
 | `dInternal` | 테두리 1~2칸을 떼고 잰 `dLocal` | 매끄러운 돌 1.67 |
 | `sSeam` | 감아 붙인 가장자리(15열↔0열, 15행↔0행) 거리 평균 | 석재 벽돌 13.0 |
@@ -101,9 +103,10 @@
 
 ## 5. 서버 색표 (`BlockColorTable`)
 
-- **형식:** 한 줄에 블록 하나입니다. `minecraft:furnace 727272 807F7F 727272 F 3.1`(윗면, 대표 옆면, 아랫면, 옆면 분류 S/T/F/M 또는 `-`, 윗면 대비 `dGlobal`). 뒤의 두 열은 없어도 읽습니다.
+- **형식:** 한 줄에 블록 하나입니다. `minecraft:furnace 727272 807F7F 727272 F 3.1`(윗면, 대표 옆면, 아랫면, 옆면 분류 S/T/F/M 또는 `-`, 윗면 대비). 뒤의 두 열은 없어도 읽습니다.
+- **대비 [바뀜]:** `max(dGlobal, dPeak / 3)`입니다(`FaceFeatures.contrast`). 평균만 쓰면 드문 반점이 묻힙니다.
 - **`#color` [바뀜]:** 건축 블록 전체에서 `pickDistanceSq + (2·대비)²`가 가장 작은 블록을 고릅니다(`BlockColors.nearestFlat`). 표에 대비가 없는 블록(다른 모드)은 3으로 칩니다. 이미지(`ImagePalette`)는 단색 49종을 그대로 씁니다.
-  - **한계:** 대비는 평균이라, 드문 반점(빨간 버섯 블록의 흰 점, 대비 3.8)을 작게 봅니다.
+  - 빨간 버섯 블록(흰 점)은 대비가 3.x에서 8.x로 올라, 빨강을 고를 때 빨간 양털(2.3)에 밀립니다. 자작나무 원목·나무도 검은 무늬 때문에 올랐습니다(나무 10.7 → 18.9). 고른 잡음 블록은 거의 그대로입니다.
 - **서버의 건축 블록 목록:** 블록 엔티티, 떨어지는 블록, 광석에 더해 기능 블록도 뺍니다(`FabricBlockInfo.isDevice`, GUI 플래그와 같은 목록).
 - **바닐라 표:** `core/logic/src/main/resources/dev/buildpali/core/logic/edit/vanilla_block_colors.txt` (363블록)
   - 하네스 `color.vanilla_table`이 실행 중인 게임의 면 표로 만들고, 표가 낡았는지 비교합니다.
@@ -169,6 +172,13 @@ C_boundary = S_AB / max(½(sSeam(A) + sSeam(B)), ε)      ε = 3
 - **원래 질감 유지 [초안에 없음]:** S와 C의 질감 거리(`TextureSimilarity` TEXTURE)에 `1.5 × max(0, 1 − A→T 질감 거리 / 20)`을 곱해 더합니다. 기준이 질감을 바꾸지 않으면(콘크리트→콘크리트) 테라코타는 테라코타로 가고, 기준이 질감을 바꾸면 이 항이 약해집니다.
 - **자기 자신 제외:** S 자신(같은 그림의 블록 포함)은 제안하지 않습니다. 그대로 두려면 줄을 비웁니다.
 - **거리:** `pickDistanceSq(want, C) + 거칠기² + 질감²`
+- **이름 유추 [새로] (`NameAnalogy`):** 색보다 먼저 이름을 봅니다.
+  - A와 T의 이름(경로)에서 앞이나 뒤가 같고 가운데 낱말만 다르면(`red_concrete` → `blue_concrete`: `red` → `blue`, `oak_planks` → `dark_oak_planks`: `oak` → `dark_oak`), S의 이름에서 같은 낱말을 통째로 바꿉니다(`red_terracotta` → `blue_terracotta`). `redstone_block`처럼 낱말의 일부는 바꾸지 않습니다.
+  - 공통 부분이 없으면(`red_concrete` → `oak_planks`, 계열이 바뀜) 유추하지 않습니다.
+  - 나온 이름이 실제 블록이고, S와 같은 모양 범주이고, 후보 플래그에 걸리지 않아야 합니다.
+  - **질감 확인:** 같은 낱말이 같은 그림을 보장하지 않습니다(유약 바른 테라코타는 색마다 무늬가 다름). 그래서 S→유추 블록의 질감 거리(TEXTURE)가 A→T의 질감 거리 이하일 때만 씁니다(`SURFACE_MARGIN` 0). 여유 1.5에서는 가장 가까운 유약 테라코타 12쌍(질감 4.1~5.1, 콘크리트 쌍 3.0~4.4)이 통과했고, 0에서는 하나도 통과하지 않습니다.
+  - 면의 절반 넘게 비어 있으면(울타리 기둥의 윗면) 그림이 작아 질감으로 판단하지 않고 이름을 따릅니다(`JUDGE_OPEN` 0.5). 참나무 울타리 → 가문비나무 울타리가 이 경우입니다(질감 12.6 대 판자 7.8).
+  - 그 밖에는 아래 색·질감 방식으로 고릅니다. GUI의 줄마다 "이름" 또는 "색" 표시가 붙습니다.
 - **범주:** 후보는 S와 같은 모양 범주에서만 찾습니다. 꽉 찬 블록은 꽉 찬 블록, 이름 끝이 `_stairs`, `_slab`, `_wall` 등인 블록은 같은 끝끼리입니다.
 - **적용:** 실제 적용은 서버의 `palette_replace` 작업입니다(`from>^to; ...`). 블록마다 원래 있던 것을 읽고 상태를 유지하는 한 번의 편집이라, 맞바꿔도 연쇄가 없습니다.
 
@@ -182,7 +192,17 @@ X 콘크리트 → Y 콘크리트를 기준으로 줬을 때의 결과입니다.
 | 색상 회전·채도 비율 | 223 | 66 |
 | + 질감 유지 1.5 | 234 | 101 |
 
-같은 하네스는 질감 유지 가중치 0~3을 함께 재고(1.5가 합이 가장 큼), 이 점수(양털 220, 테라코타 100, 아래 질감 정밀도 0.85)를 하한으로 검사합니다.
+같은 하네스는 질감 유지 가중치 0~3을 함께 재고(1.5가 합이 가장 큼), 이 점수(양털 220, 테라코타 100, 아래 질감 정밀도 0.87)를 하한으로 검사합니다.
+
+**이름 유추를 더한 점수 (하네스 `palette.name_analogy`)**
+
+| 항목 | 결과 |
+|---|---|
+| X 테라코타 → Y 테라코타 | 240/240 (238 이름) |
+| X 양털 → Y 양털 | 234/240 (145 이름, 나머지는 색으로 맞힘) |
+| 유약 바른 테라코타가 이름으로 | 0/240 (기준: 0) |
+| 대조: 빨간 콘크리트 → 참나무 판자일 때 이름으로 | 0 |
+| 참나무 판자 → 가문비나무 판자: 계단, 반 블록, 울타리, 원목, 벗긴 원목 | 5/5 이름 |
 
 ---
 
@@ -191,8 +211,9 @@ X 콘크리트 → Y 콘크리트를 기준으로 줬을 때의 결과입니다.
 색 거리 단위로 잰 거리입니다.
 ```
 d² = [LOOK일 때만] ΔE² + (3·ΔdInternal)² + (1.5·ΔdGlobal)² + (12·ΔpPeriod)² + (20·ΔaOpen)²
-     + [테두리 등급이 다르면] 8² + 10²·Σ(패턴 서명 차이)²
+     + (3·ΔlSkew)² + [테두리 등급이 다르면] 8² + 10²·Σ(패턴 서명 차이)²
 ```
+- **왜도 항 [새로]:** 가중치 3은 `color.family_scores`의 가중치 훑기(0~8)로 골랐습니다. 벽돌 0.46 → 0.49, 전체 0.869 → 0.879이고, 4를 넘으면 구리와 원목이 떨어집니다. 효과가 작습니다. 벽돌 계열은 여전히 가장 약합니다.
 - **패턴 서명:** 가로, 세로 방향 각각 간격 1~8의 명도 자기상관입니다(줄 평균을 빼고, 간격 0의 값으로 나눈 16개 값).
   - 색과 대비 세기에 영향을 받지 않습니다.
   - 벽돌의 줄 높이, 판자의 폭이 봉우리로 드러납니다.
@@ -222,7 +243,7 @@ d² = [LOOK일 때만] ΔE² + (3·ΔdInternal)² + (1.5·ΔdGlobal)² + (12·Δ
 
 | 종류 | 위치 |
 |---|---|
-| 단위 테스트 | `core/logic` `OklabTest`, `TextureFeaturesTest`, `SideKindsTest`, `BlockColorTableTest`, `GradientLadderTest`, `PaletteShiftTest`, `TextureSimilarityTest`, `GradientPatternTest` |
+| 단위 테스트 | `core/logic` `OklabTest`, `TextureFeaturesTest`, `SideKindsTest`, `BlockColorTableTest`, `GradientLadderTest`, `PaletteShiftTest`, `TextureSimilarityTest`, `NameAnalogyTest`, `GradientPatternTest` |
 | 하네스 | `color.face_table`, `color.side_kinds`, `color.vanilla_table`, `color.player_table`, `color.resource_pack`(실행 중에 만든 팩: 정확한 값과 `#color`), `color.hires_pack_timing`, `color.gradient_ladder`, `color.axiom_compare`(Axiom이 있을 때만), `palette.replace_section`, `palette.similar_blocks`, `row.gradient`, `util.gtexture_color` |
 
 - 단위 테스트에는 대조가 들어 있습니다. 규칙이 없으면 결과가 틀린 쪽으로 가는 것을 함께 확인합니다.
