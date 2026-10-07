@@ -145,6 +145,85 @@ public final class GradientToolView {
         return key != null && Registries.BLOCK.containsId(key) ? Registries.BLOCK.get(key) : null;
     }
 
+    /**
+     * The stops as they will be placed: a block whose picture turns with its facing (glazed terracotta) gets the facing
+     * that makes the seams smoothest ({@link dev.buildpali.core.logic.texture.FaceOrientation}), on the face that
+     * shows — the top of a floor, the side of a wall toward the camera — along the run from {@code a} to {@code b}.
+     * Unchanged for a sphere, without a selection, or when the run goes through the wall rather than along it.
+     */
+    public static List<String> oriented(EditorState st, BlockPos a, BlockPos b, List<String> stops) {
+        if (st.gradientSphere || st.selectionPos1 == null || st.selectionPos2 == null || stops == null || a == null || b == null) return stops;
+        net.minecraft.util.math.Direction shown = shownFace(st.selectionPos1, st.selectionPos2);
+        net.minecraft.util.math.Direction run = net.minecraft.util.math.Direction.getFacing(
+            b.getX() - a.getX(), b.getY() - a.getY(), b.getZ() - a.getZ());
+        if (run.getAxis() == shown.getAxis() || a.equals(b)) return stops;
+        dev.buildpali.core.logic.texture.FaceFeatures.Edge toward = edgeFor(shown, run);
+        List<List<dev.buildpali.core.logic.texture.FaceFeatures>> options = new ArrayList<>();
+        List<List<String>> names = new ArrayList<>();
+        net.minecraft.util.math.Direction[] ways = {net.minecraft.util.math.Direction.NORTH, net.minecraft.util.math.Direction.EAST,
+            net.minecraft.util.math.Direction.SOUTH, net.minecraft.util.math.Direction.WEST};
+        for (String id : stops) {
+            List<dev.buildpali.core.logic.texture.FaceFeatures> faces = new ArrayList<>();
+            List<String> ids = new ArrayList<>();
+            Block blk = block(id);
+            if (blk != null && turns(blk)) {
+                for (var w : ways) {
+                    var state = blk.getDefaultState().with(net.minecraft.state.property.Properties.HORIZONTAL_FACING, w);
+                    var f = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockFaceTable.face(state, shown);
+                    if (f == null) continue;
+                    faces.add(f);
+                    ids.add(Registries.BLOCK.getId(blk) + "[facing=" + w.asString() + "]");
+                }
+            }
+            if (faces.isEmpty()) {
+                var f = blk == null ? null : dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockFaceTable.face(blk.getDefaultState(), shown);
+                if (f == null) return stops;   // a stop with no face to compare: leave the ladder as it is
+                faces.add(f);
+                ids.add(id);
+            }
+            options.add(faces);
+            names.add(ids);
+        }
+        int[] pick = dev.buildpali.core.logic.texture.FaceOrientation.choose(options, toward);
+        List<String> out = new ArrayList<>();
+        for (int k = 0; k < pick.length; k++) out.add(names.get(k).get(pick[k]));
+        return out;
+    }
+
+    /** Whether the block's picture turns with a horizontal facing (its sides one picture turned: glazed terracotta). */
+    static boolean turns(Block blk) {
+        var st = blk.getDefaultState();
+        return st.contains(net.minecraft.state.property.Properties.HORIZONTAL_FACING)
+            && dev.buildpali.core.logic.texture.SideKinds.classify(
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorUpload.sides(st)).kind
+                == dev.buildpali.core.logic.texture.SideKinds.Kind.TURNED;
+    }
+
+    /**
+     * The face that shows: the selection's thinnest way (a floor shows its top, a wall its side), toward the camera.
+     */
+    public static net.minecraft.util.math.Direction shownFace(BlockPos p1, BlockPos p2) {
+        int tx = Math.abs(p1.getX() - p2.getX()), ty = Math.abs(p1.getY() - p2.getY()), tz = Math.abs(p1.getZ() - p2.getZ());
+        var cam = net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
+        double cx = (p1.getX() + p2.getX()) / 2.0 + 0.5, cy = (p1.getY() + p2.getY()) / 2.0 + 0.5, cz = (p1.getZ() + p2.getZ()) / 2.0 + 0.5;
+        if (ty <= tx && ty <= tz) return cam.y >= cy ? net.minecraft.util.math.Direction.UP : net.minecraft.util.math.Direction.DOWN;
+        if (tx <= tz) return cam.x >= cx ? net.minecraft.util.math.Direction.EAST : net.minecraft.util.math.Direction.WEST;
+        return cam.z >= cz ? net.minecraft.util.math.Direction.SOUTH : net.minecraft.util.math.Direction.NORTH;
+    }
+
+    /** The edge of {@code shown}'s picture that faces {@code world} (pictures as BlockFaceTable lays them). */
+    public static dev.buildpali.core.logic.texture.FaceFeatures.Edge edgeFor(net.minecraft.util.math.Direction shown,
+                                                                     net.minecraft.util.math.Direction world) {
+        double[] o = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockFaceTable.facePoint(shown, 0.5, 0.5, 0.5);
+        double[] p = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockFaceTable.facePoint(shown,
+            0.5 + world.getOffsetX(), 0.5 + world.getOffsetY(), 0.5 + world.getOffsetZ());
+        double du = p[0] - o[0], dv = p[1] - o[1];
+        if (Math.abs(du) >= Math.abs(dv)) {
+            return du > 0 ? dev.buildpali.core.logic.texture.FaceFeatures.Edge.RIGHT : dev.buildpali.core.logic.texture.FaceFeatures.Edge.LEFT;
+        }
+        return dv > 0 ? dev.buildpali.core.logic.texture.FaceFeatures.Edge.BOTTOM : dev.buildpali.core.logic.texture.FaceFeatures.Edge.TOP;
+    }
+
     /** {@code #gradient[line|sphere:a:b][stops]} with the tool's flags. */
     public static String pattern(EditorState st, BlockPos a, BlockPos b, List<String> stops) {
         StringBuilder list = new StringBuilder();
@@ -169,8 +248,8 @@ public final class GradientToolView {
 
     /** The second click: paints the selection from {@code a} to {@code b}. */
     public static void apply(EditorState st, BlockPos a, BlockPos b) {
-        // the same blocks the ghost showed
-        List<String> stops = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GradientGhost.stops(st, a, b);
+        // the same blocks the ghost showed (turned blocks facing their best way)
+        List<String> stops = oriented(st, a, b, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GradientGhost.stops(st, a, b));
         if (stops.size() < 2) {
             st.showToast(Text.translatable("gui.toast.gradient_too_few").getString(), true);
             return;
@@ -182,7 +261,6 @@ public final class GradientToolView {
         }
         if (st.gradientFill) GuiEditorPackets.op("set", pattern);
         else GuiEditorPackets.op("replace", pattern, 1, "", "#existing");
-        st.gradientStops = stops;
         st.showToast(GuiText.tr("gui.toast.gradient_tool_done", stops.size()).getString(), false);
     }
 }

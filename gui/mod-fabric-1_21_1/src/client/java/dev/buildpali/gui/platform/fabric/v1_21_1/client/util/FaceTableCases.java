@@ -80,6 +80,7 @@ final class FaceTableCases {
         addFamilyScores(CASES);
         addDeviceRule(CASES);
         addCountSphere(CASES);
+        addOrient(CASES);
         CASES.add(new Case("color.face_table", 254,
             () -> { },
             () -> {
@@ -526,6 +527,106 @@ final class FaceTableCases {
                 return (ok ? "PASS" : "FAIL") + " the signal / comparator rule caught " + caught + "; plain vanilla cubes it would take: "
                     + notListed;
             }, 0));
+    }
+
+    private static int orientStep, orientWait;
+    private static List<String> orientStops = List.of();
+    private static double orientCost = -1, orientDefaultCost = -1;
+
+    /**
+     * Turned blocks face their best way: a stone wall one block thick, glazed terracottas from bottom to top. Each gets
+     * a facing, the seams of the picks are no rougher than all facing north (the control), and the server places
+     * them facing that way.
+     */
+    static void addOrient(List<Case> CASES) {
+        CASES.add(new Case("color.gradient_orient", 259,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(259);
+                FormatCases.selBox(r.add(2, 1, 5), r.add(9, 8, 5));
+                runCommand("edit set stone");
+                orientStep = 0;
+                orientWait = 0;
+                orientStops = List.of();
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(259);
+                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                BlockPos a = r.add(5, 1, 5), b = r.add(5, 8, 5);
+                switch (orientStep) {
+                    case 0 -> {
+                        if (bpJobs() != 0 || !serverHas(r.add(9, 8, 5), "minecraft:stone") || ++orientWait < 10) return false;
+                        st.gradientSphere = false;
+                        st.gradientFill = false;
+                        st.gradientCut = false;
+                        st.gradientDither = false;
+                        st.gradientCurve = 0;
+                        st.gradientStops = new ArrayList<>(List.of("minecraft:white_glazed_terracotta",
+                            "minecraft:light_gray_glazed_terracotta", "minecraft:gray_glazed_terracotta"));
+                        orientStops = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.GradientToolView.oriented(st, a, b, st.gradientStops);
+                        // the seams of the picks and of all facing north, on the face that shows, along the run
+                        Direction shown = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.GradientToolView.shownFace(st.selectionPos1, st.selectionPos2);
+                        var toward = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.GradientToolView.edgeFor(shown, Direction.UP);
+                        orientCost = seams(orientStops, shown, toward);
+                        orientDefaultCost = seams(st.gradientStops, shown, toward);
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.GradientToolView.apply(st, a, b);
+                        orientStep = 1;
+                        return false;
+                    }
+                    case 1 -> {
+                        return bpJobs() == 0 && serverHas(r.add(5, 8, 5), "minecraft:gray_glazed_terracotta");
+                    }
+                    default -> {
+                        return true;
+                    }
+                }
+            },
+            () -> {
+                BlockPos r = regionMin(259);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().gradientStops = null;
+                // the bands bottom to top: rows 1-3, 4-5, 6-8 of the wall
+                int[] rows = {1, 5, 8};
+                boolean placed = orientStops.size() == 3;
+                StringBuilder got = new StringBuilder();
+                for (int k = 0; k < 3 && placed; k++) {
+                    String want = orientStops.get(k);
+                    String facing = want.contains("[facing=") ? want.substring(want.indexOf("[facing=") + 8, want.indexOf(']')) : "";
+                    final int y = rows[k];
+                    String at = onServer(sv -> {
+                        var s = sv.getOverworld().getBlockState(r.add(5, y, 5));
+                        return Registries.BLOCK.getId(s.getBlock()).getPath() + (s.contains(net.minecraft.state.property.Properties.HORIZONTAL_FACING)
+                            ? "/" + s.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).asString() : "");
+                    }, "?");
+                    got.append(at).append(' ');
+                    placed &= !facing.isEmpty() && at.endsWith("/" + facing);
+                }
+                boolean better = orientCost >= 0 && orientCost <= orientDefaultCost + 1e-9;
+                return (placed && better ? "PASS" : "FAIL") + String.format(Locale.ROOT,
+                    " picked %s, seams %.2f (all facing north %.2f); placed %s", orientStops, orientCost, orientDefaultCost, got);
+            }, 2));
+    }
+
+    /** The seams of {@code stops} (ids, maybe with a facing) in a run along {@code toward} on face {@code shown}. */
+    private static double seams(List<String> stops, Direction shown, FaceFeatures.Edge toward) {
+        List<FaceFeatures> faces = new ArrayList<>();
+        for (String id : stops) {
+            String bare = id.contains("[") ? id.substring(0, id.indexOf('[')) : id;
+            Block b = Registries.BLOCK.get(net.minecraft.util.Identifier.of(bare));
+            var state = b.getDefaultState();
+            if (id.contains("[facing=")) {
+                String w = id.substring(id.indexOf("[facing=") + 8, id.indexOf(']'));
+                state = state.with(net.minecraft.state.property.Properties.HORIZONTAL_FACING, Direction.byName(w));
+            }
+            faces.add(BlockFaceTable.face(state, shown));
+        }
+        var back = dev.buildpali.core.logic.texture.FaceOrientation.opposite(toward);
+        double t = 0;
+        for (int k = 0; k < faces.size(); k++) {
+            t += dev.buildpali.core.logic.texture.FaceOrientation.seam(faces.get(k), toward, faces.get(k), back);
+            if (k > 0) t += dev.buildpali.core.logic.texture.FaceOrientation.seam(faces.get(k - 1), toward, faces.get(k), back);
+        }
+        return t;
     }
 
     private static int sphereStep, sphereCountsBefore, sphereCounted = -1, sphereWait;

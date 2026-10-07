@@ -67,7 +67,7 @@ public final class GradientGhost {
         BlockPos b = target();
         if (b == null) return;
         BlockPos min = min(f.selectionPos1, f.selectionPos2), max = max(f.selectionPos1, f.selectionPos2);
-        List<String> stops = stops(f, f.gradientA, b);
+        List<String> stops = GradientToolView.oriented(f, f.gradientA, b, stops(f, f.gradientA, b));
         Object k = List.of(f.gradientA, b, min, max, stops, f.gradientSphere, f.gradientCurve, f.gradientCut, f.gradientDither, f.gradientFill);
         if (!k.equals(key) && (key == null || System.nanoTime() - lastBuild > MIN_REBUILD_NANOS)) {
             MinecraftClient mc = MinecraftClient.getInstance();
@@ -218,7 +218,7 @@ public final class GradientGhost {
                     }
                     Block blk = pattern.apply(null, BlockPos3i.of(x, y, z), null);
                     if (blk == null) continue;   // cut: past the ends stays
-                    BlockState st = states.computeIfAbsent(blk.getId(), GradientGhost::state);
+                    BlockState st = states.computeIfAbsent(blk.getId() + blk.getProperties(), k -> state(blk));
                     if (st == null) continue;
                     out.put(new BlockPos(x - min.getX(), y - min.getY(), z - min.getZ()), st);
                     if (out.size() >= MAX_CELLS) return out;
@@ -233,11 +233,24 @@ public final class GradientGhost {
         return false;
     }
 
-    private static BlockState state(String id) {
-        Identifier key = Identifier.tryParse(id);
+    /** The block as a state: its id, with the properties the pattern gave it (a turned block's facing). */
+    private static BlockState state(Block blk) {
+        Identifier key = Identifier.tryParse(blk.getId());
         if (key == null || !Registries.BLOCK.containsId(key)) return null;
         BlockState s = Registries.BLOCK.get(key).getDefaultState();
+        if (blk.getProperties() != null) {
+            for (var e : blk.getProperties().entrySet()) s = with(s, e.getKey(), e.getValue());
+        }
         return s.isAir() ? null : s;
+    }
+
+    private static <T extends Comparable<T>> BlockState with(BlockState s, net.minecraft.state.property.Property<T> p, String value) {
+        return p.parse(value).map(v -> s.with(p, v)).orElse(s);
+    }
+
+    private static BlockState with(BlockState s, String name, String value) {
+        var p = s.getBlock().getStateManager().getProperty(name);
+        return p == null ? s : with(s, p, value);
     }
 
     private static BlockPos min(BlockPos a, BlockPos b) {

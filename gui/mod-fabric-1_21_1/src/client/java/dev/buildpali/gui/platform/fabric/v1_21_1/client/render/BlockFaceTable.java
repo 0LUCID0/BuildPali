@@ -177,7 +177,7 @@ public final class BlockFaceTable {
      * Block-space point → {u, v, depth} on the face picture of {@code dir}, in the game's default face UVs
      * (u to the right and v down as seen from outside, sides upright); depth grows outwards, 1 on the block's face.
      */
-    static double[] facePoint(Direction dir, double x, double y, double z) {
+    public static double[] facePoint(Direction dir, double x, double y, double z) {
         return switch (dir) {
             case DOWN -> new double[]{x, 1 - z, 1 - y};
             case UP -> new double[]{x, z, y};
