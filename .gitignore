@@ -1,6 +1,7 @@
 # Ignore IDE, build and runtime artifacts
 /.gradle/
 /.idea/
+/.claude/
 /.classpath
 /.project
 /.settings/
@@ -15,8 +16,9 @@
 # Ignore logs and saves
 **/run/logs/
 # the platform module's unit tests write an empty logs/latest.log where they run
-core/mod-fabric-*/logs/
-gui/mod-fabric-*/logs/
+# (applies to every platform module: core, gui, ai, 3dio, terrain, ...)
+**/mod-fabric-*/logs/
+**/mod-forge-*/logs/
 **/run/saves/
 
 # Ignore generated and temp files
