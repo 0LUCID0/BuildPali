@@ -405,18 +405,18 @@ final class ModBlockCases {
 
     private static String iconsDistinct() {
         List<String> fails = new ArrayList<>();
-        var PI = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelIcons.class;
+        var PI = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons.class;
         // panels: every one has its own
-        if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelIcons.coversEveryPanel()) fails.add("a panel type has no icon");
+        if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons.coversEveryPanel()) fails.add("a panel type has no icon");
         Map<String, List<String>> panelsByIcon = new TreeMap<>();
         for (var t : dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.values()) {
-            String p = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelIcons.of(t).getPath();
+            String p = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons.of(t).getPath();
             panelsByIcon.computeIfAbsent(p.substring(p.lastIndexOf('/') + 1).replace(".png", ""), k -> new ArrayList<>()).add(t.name());
         }
         panelsByIcon.forEach((icon, types) -> { if (types.size() > 1) fails.add("panels share " + icon + ": " + types); });
         // sections: their keys exist, and an icon repeats only inside a family
         Map<String, List<String>> sectionsByIcon = new TreeMap<>();
-        for (var e : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelIcons.sections().entrySet()) {
+        for (var e : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons.sections().entrySet()) {
             if (!net.minecraft.util.Language.getInstance().hasTranslation(e.getKey())) fails.add("section key missing: " + e.getKey());
             sectionsByIcon.computeIfAbsent(e.getValue(), k -> new ArrayList<>()).add(e.getKey());
         }

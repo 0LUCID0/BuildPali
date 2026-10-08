@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.BuildPaliActivitySidebar;
+
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Insets;

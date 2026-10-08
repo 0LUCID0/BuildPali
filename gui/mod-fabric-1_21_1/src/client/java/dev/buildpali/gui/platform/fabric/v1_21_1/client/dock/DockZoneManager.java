@@ -2,7 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.dock;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelZone;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelZone;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 
 import java.util.EnumSet;

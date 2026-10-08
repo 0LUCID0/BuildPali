@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.color.BuildPaliColorPickerModal;
+
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.container.FlowLayout;
 

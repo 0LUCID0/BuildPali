@@ -1,5 +1,12 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.BuildPaliActivitySidebar;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.BuildPaliCommandDropdownManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliDockManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.DockNavigationCoordinator;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.DockSplitterHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelZone;
+
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.focus.FocusManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.GuiInputDispatcher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;

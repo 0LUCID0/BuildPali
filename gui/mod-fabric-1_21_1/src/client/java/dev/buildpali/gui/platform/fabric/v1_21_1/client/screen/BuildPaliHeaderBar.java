@@ -1,5 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.CommandCenterRouter;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelZone;
+
 import java.util.function.Consumer;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIImageButtonFactory;

@@ -5,9 +5,9 @@ import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.CommandCenterRouter;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.CommandCenterRouter;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.RightActivity;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.RightActivity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.BrushPanelView;
@@ -82,7 +82,7 @@ public final class PaletteCatalog {
 
     /** A section's own icon (PanelIcons), or its kind's when the map doesn't know it. */
     private static Identifier sectionIcon(String title, boolean selection) {
-        Identifier own = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelIcons.forSectionTitle(title);
+        Identifier own = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons.forSectionTitle(title);
         return own != null ? own : GuiIconResources.icon16(selection ? "g_select" : "fill");
     }
 
@@ -159,7 +159,7 @@ public final class PaletteCatalog {
         for (RightActivity act : RightActivity.values()) {
             for (DockablePanel.PanelType type : act.getPanelTypes()) {
                 out.add(new PaletteEntry(PaletteEntry.Kind.PANEL, "panel:" + type.name(), type.getDisplayName(),
-                    type.name().toLowerCase(Locale.ROOT).replace('_', ' '), Text.translatable(act.titleKey).getString(), dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelIcons.of(type), null,
+                    type.name().toLowerCase(Locale.ROOT).replace('_', ' '), Text.translatable(act.titleKey).getString(), dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons.of(type), null,
                     () -> screen.activateRightPanel(type)));
             }
         }

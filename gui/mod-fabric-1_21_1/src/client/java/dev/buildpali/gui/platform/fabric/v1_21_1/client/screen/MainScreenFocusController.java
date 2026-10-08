@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelZone;
+
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.focus.ChildFocusNavigator;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.focus.FocusManager;
 import io.wispforest.owo.ui.core.ParentComponent;

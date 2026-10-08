@@ -71,10 +71,10 @@ final class UiCases {
         }
         // the panels' and the work sections' own (PanelIcons)
         for (var type : dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.values()) {
-            String p = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelIcons.of(type).getPath();
+            String p = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons.of(type).getPath();
             names.add(p.substring(p.lastIndexOf('/') + 1).replace(".png", ""));
         }
-        names.addAll(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelIcons.sections().values());
+        names.addAll(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons.sections().values());
         // and every tool's, read from the tool row and the command palette themselves (a name typed into a new tool
         // that has no 16px file showed as the missing texture)
         names.addAll(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.iconNames());
@@ -87,7 +87,7 @@ final class UiCases {
     static int sideScaleWas;
 
     /** "left shown/hidden, right shown/hidden; buttons match/wrong (« »)". */
-    static String sideState(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliActivitySidebar side) {
+    static String sideState(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.BuildPaliActivitySidebar side) {
         boolean left = !side.isLeftDockCollapsed(), right = !side.isRightDockCollapsed();
         var lb = sideButton(false);
         var rb = sideButton(true);
@@ -1275,14 +1275,14 @@ final class UiCases {
                 for (var type : dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.values()) {
                     if (type == dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.SETTINGS) continue;
                     int n = 0;
-                    for (var a : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.LeftActivity.values()) if (a.matches(type)) n++;
-                    for (var a : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.RightActivity.values()) if (a.matches(type)) n++;
-                    if (n == 0 && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.LeftActivity.quickToolMenu(type) == null) missing.add(type.name());
-                    if (n > 0 && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.LeftActivity.quickToolMenu(type) != null) twice.add(type.name());
+                    for (var a : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.LeftActivity.values()) if (a.matches(type)) n++;
+                    for (var a : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.RightActivity.values()) if (a.matches(type)) n++;
+                    if (n == 0 && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.LeftActivity.quickToolMenu(type) == null) missing.add(type.name());
+                    if (n > 0 && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.LeftActivity.quickToolMenu(type) != null) twice.add(type.name());
                     if (n > 1) twice.add(type.name());
                 }
-                int left = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.LeftActivity.values().length + 1;   // and the quick tools
-                int right = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.RightActivity.values().length;
+                int left = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.LeftActivity.values().length + 1;   // and the quick tools
+                int right = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.RightActivity.values().length;
                 return (missing.isEmpty() && twice.isEmpty() ? "PASS every panel is in exactly one group (" + left + " on the left with the quick tools, "
                     + right + " on the right)" : "FAIL in no group " + missing + ", in two " + twice);
             }, 0));

@@ -1,7 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPanelDropdownHeader;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliPanelDropdownHeader;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;

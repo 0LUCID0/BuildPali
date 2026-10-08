@@ -184,7 +184,7 @@ public class WorldPanelView {
      * back.
      */
     private static void fillScene(FlowLayout scene, FlowLayout drawer) {
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliDockManager.dropFocusIn(scene);
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliDockManager.dropFocusIn(scene);
         scene.clearChildren();
         if (dialOpen) {   // the clock: a header with ← over the dial (the minute, the ticks, winding through days)
             var header = new DetailHeader("gui.panel.world.slice.clock", () -> {

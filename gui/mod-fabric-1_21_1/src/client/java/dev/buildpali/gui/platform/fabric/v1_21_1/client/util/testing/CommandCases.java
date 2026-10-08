@@ -323,11 +323,11 @@ final class CommandCases {
                     // listed entry and each kind of typed entry, through their one router. Its cmd: and
                     // tool: entries sent /bp words no command takes, and the schematic entry an unknown panel.
                     java.util.List<String> entries = new java.util.ArrayList<>();
-                    for (var item : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliCommandDropdownManager.getAllDropdownItems()) entries.add(item.command());
+                    for (var item : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.BuildPaliCommandDropdownManager.getAllDropdownItems()) entries.add(item.command());
                     entries.addAll(java.util.List.of("jump:io|load:audit", ":tp 0 64 0", ">sel info", "/bp sel info", "bp sel info",
                         "sel info", "@sel", "tool:sculpt", "tool:extrude"));
                     for (String e : entries) {
-                        var a = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.CommandCenterRouter.route(e);
+                        var a = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.CommandCenterRouter.route(e);
                         switch (a.kind()) {
                             case BP -> sent.add(a.arg());
                             case PANEL -> {

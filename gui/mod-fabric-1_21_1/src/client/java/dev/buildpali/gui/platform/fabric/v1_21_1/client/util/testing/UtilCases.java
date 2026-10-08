@@ -966,11 +966,11 @@ final class UtilCases {
                 for (String r : SLICE_RULES) {
                     String id = spotId(r);
                     if (!sliceSeen.contains(r + ";") && inView(slice, slice.spotPoint(id)) && t > 6) {
-                        boolean was = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPanelDropdownHeader.isDropdownOpen();
+                        boolean was = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliPanelDropdownHeader.isDropdownOpen();
                         int[] sp = slice.spotPoint(id);
                         clickOn(slice, sp);
                         sliceSeen += r + ";";
-                        if (!was && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPanelDropdownHeader.isDropdownOpen())
+                        if (!was && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliPanelDropdownHeader.isDropdownOpen())
                             sliceSeen += "MENU OPENED by " + r + " at " + (slice.x() + sp[0]) + "," + (slice.y() + sp[1]) + " under " + ToolCases.whatIsUnder(slice.x() + sp[0], slice.y() + sp[1]) + ";";
                     }
                 }
@@ -983,7 +983,7 @@ final class UtilCases {
                     int[] sp = slice.spotPoint("server");
                     clickOn(slice, sp);
                     sliceSeen += "server-open;";
-                    if (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPanelDropdownHeader.isDropdownOpen()) sliceSeen += "MENU OPENED by the open click at " + (slice.x() + sp[0]) + "," + (slice.y() + sp[1]) + " under " + ToolCases.whatIsUnder(slice.x() + sp[0], slice.y() + sp[1]) + ";";
+                    if (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliPanelDropdownHeader.isDropdownOpen()) sliceSeen += "MENU OPENED by the open click at " + (slice.x() + sp[0]) + "," + (slice.y() + sp[1]) + " under " + ToolCases.whatIsUnder(slice.x() + sp[0], slice.y() + sp[1]) + ";";
                     return false;
                 }
                 if (sliceSeen.contains("server-open") && !sliceSeen.contains("drawer:")) {
@@ -1009,7 +1009,7 @@ final class UtilCases {
                     }
                     clickOn(screen, screen.backPoint());
                     sliceSeen += "folded;";
-                    if (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPanelDropdownHeader.isDropdownOpen()) sliceSeen += "MENU OPENED by the fold click;";
+                    if (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliPanelDropdownHeader.isDropdownOpen()) sliceSeen += "MENU OPENED by the fold click;";
                 }
                 return sliceSeen.contains("folded;") || t >= 160;
             },

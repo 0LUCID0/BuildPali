@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.focus;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelZone;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelZone;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;

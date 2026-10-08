@@ -79,7 +79,7 @@ public final class DockLayoutStore {
         // the studio, selection and palette panels open in the left dock now: a saved right tab of one is dropped,
         // so a layout saved before the split comes back with them on the left (sizes and the rest as they were)
         right.getTabs().removeIf(t -> t != null && t.panel != null
-            && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.LeftActivity.isLeft(t.panel.panelType));
+            && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.LeftActivity.isLeft(t.panel.panelType));
 
         DockablePanel template = left.getActivePanel();
         if (template == null) {
