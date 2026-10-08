@@ -133,6 +133,83 @@ public final class AiAgentHandler {
         return Command.SINGLE_SUCCESS;
     }
 
+    /** Registers the player's current selection as a named object in the AI's memory (manual objectification). */
+    public static int objectAdd(CommandContext<ServerCommandSource> ctx, String name) {
+        ServerCommandSource source = ctx.getSource();
+        ServerPlayerEntity player = source.getPlayer();
+        if (player == null) {
+            source.sendError(Text.translatable("ai.common.players_only"));
+            return 0;
+        }
+        final String label = name == null ? "" : name.trim();
+        if (label.isEmpty()) {
+            source.sendError(Text.translatable("ai.object.name_required"));
+            return 0;
+        }
+        int[] b = AiContextSupport.getSelectionBounds(player);
+        if (b == null || b.length != 6) {
+            source.sendError(Text.translatable("ai.object.no_selection"));
+            return 0;
+        }
+        WorldObjectScanner.DetectedObject obj =
+                WorldObjectScanner.fromRegion(player.getServerWorld(), b[0], b[1], b[2], b[3], b[4], b[5]);
+        if (obj == null) {
+            source.sendError(Text.translatable("ai.object.region_invalid"));
+            return 0;
+        }
+        BlockPos from = player.getBlockPos();
+        String worldKey = player.getServerWorld().getRegistryKey().getValue().toString();
+        AiObjectInference.add(player.getUuidAsString(), worldKey,
+                new AiObjectInference.LabeledObject(obj, label), from);
+        final String line = obj.describe(from);
+        source.sendFeedback(() -> Text.translatable("ai.object.added", label, line), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** Removes remembered objects matching the given name from the AI's memory. */
+    public static int objectRemove(CommandContext<ServerCommandSource> ctx, String name) {
+        ServerCommandSource source = ctx.getSource();
+        ServerPlayerEntity player = source.getPlayer();
+        if (player == null) {
+            source.sendError(Text.translatable("ai.common.players_only"));
+            return 0;
+        }
+        final String label = name == null ? "" : name.trim();
+        if (label.isEmpty()) {
+            source.sendError(Text.translatable("ai.object.name_required"));
+            return 0;
+        }
+        int removed = AiObjectInference.remove(player.getUuidAsString(), label);
+        if (removed == 0) {
+            source.sendFeedback(() -> Text.translatable("ai.object.remove_none", label), false);
+            return 0;
+        }
+        source.sendFeedback(() -> Text.translatable("ai.object.removed", removed, label), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** Lists the objects currently remembered for the player (manual + inferred). */
+    public static int objectList(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource source = ctx.getSource();
+        ServerPlayerEntity player = source.getPlayer();
+        if (player == null) {
+            source.sendError(Text.translatable("ai.common.players_only"));
+            return 0;
+        }
+        List<String> lines = AiObjectInference.recent(player.getUuidAsString());
+        if (lines.isEmpty()) {
+            source.sendFeedback(() -> Text.translatable("ai.object.list_none"), false);
+            return Command.SINGLE_SUCCESS;
+        }
+        source.sendFeedback(() -> Text.translatable("ai.object.list_header", lines.size()), false);
+        int i = 1;
+        for (String line : lines) {
+            final int idx = i++;
+            source.sendFeedback(() -> Text.translatable("ai.scan.entry", idx, line), false);
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
     public static int approve(CommandContext<ServerCommandSource> ctx) {        ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {

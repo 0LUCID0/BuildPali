@@ -54,6 +54,16 @@ public final class AiCommands {
         ai.then(CommandManager.literal("objectify")
                 .executes(AiAgentHandler::objectify));
 
+        ai.then(CommandManager.literal("object")
+                .then(CommandManager.literal("add")
+                        .then(CommandManager.argument("name", StringArgumentType.greedyString())
+                                .executes(ctx -> AiAgentHandler.objectAdd(ctx, StringArgumentType.getString(ctx, "name")))))
+                .then(CommandManager.literal("remove")
+                        .then(CommandManager.argument("name", StringArgumentType.greedyString())
+                                .executes(ctx -> AiAgentHandler.objectRemove(ctx, StringArgumentType.getString(ctx, "name")))))
+                .then(CommandManager.literal("list")
+                        .executes(AiAgentHandler::objectList)));
+
         ai.then(CommandManager.literal("reload")
                 .executes(ctx -> {
                     getRuntime().reload();

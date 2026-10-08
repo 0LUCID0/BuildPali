@@ -72,6 +72,8 @@ public final class WorldObjectScanner {
     private static final int Y_ABOVE = 40;
     private static final int MIN_OBJECT_BLOCKS = 16;
     private static final int MAX_OBJECTS = 12;
+    /** Upper bound on a manually-selected region's volume, to keep the one-off scan cost bounded. */
+    private static final long MAX_REGION_VOLUME = 1_000_000L;
 
     /** Natural block registry paths not covered by the tag checks below. */
     private static final Set<String> NATURAL_PATHS = Set.of(
@@ -83,6 +85,46 @@ public final class WorldObjectScanner {
             "dead_bush", "fern", "large_fern", "short_grass", "tall_grass", "pointed_dripstone", "dripstone_block");
 
     private WorldObjectScanner() {}
+
+    /**
+     * Builds a single object from an explicit, player-chosen region (e.g. a selection), scanning the exact box for
+     * its material mix and block count. Bounds come straight from the selection so edit-invalidation stays precise.
+     * Returns {@code null} if the world is missing, the region is empty of blocks, or it exceeds the volume cap.
+     */
+    public static DetectedObject fromRegion(ServerWorld world, int ax, int ay, int az, int bx, int by, int bz) {
+        if (world == null) return null;
+        int minX = Math.min(ax, bx), minY = Math.min(ay, by), minZ = Math.min(az, bz);
+        int maxX = Math.max(ax, bx), maxY = Math.max(ay, by), maxZ = Math.max(az, bz);
+        long volume = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+        if (volume <= 0 || volume > MAX_REGION_VOLUME) return null;
+        try {
+            Map<String, Integer> materials = new HashMap<>();
+            int count = 0;
+            BlockPos.Mutable p = new BlockPos.Mutable();
+            for (int x = minX; x <= maxX; x++) {
+                for (int y = minY; y <= maxY; y++) {
+                    for (int z = minZ; z <= maxZ; z++) {
+                        BlockState s = world.getBlockState(p.set(x, y, z));
+                        if (s.isAir()) continue;
+                        count++;
+                        materials.merge(Registries.BLOCK.getId(s.getBlock()).getPath(), 1, Integer::sum);
+                    }
+                }
+            }
+            if (count == 0) return null;
+            String material = materials.entrySet().stream()
+                    .max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse("mixed");
+            String composition = materials.entrySet().stream()
+                    .sorted((a, b) -> Integer.compare(b.getValue(), a.getValue()))
+                    .limit(3)
+                    .map(e -> e.getKey() + " x" + e.getValue())
+                    .collect(Collectors.joining(", "));
+            String kind = classifyKind(maxX - minX + 1, maxY - minY + 1, maxZ - minZ + 1);
+            return new DetectedObject(minX, minY, minZ, maxX, maxY, maxZ, count, material, composition, kind);
+        } catch (Exception e) {
+            return null;
+        }
+    }
 
     /** Recognises structures around {@code center}; returns the largest objects first, empty if none/failure. */
     public static List<DetectedObject> scan(ServerWorld world, BlockPos center) {

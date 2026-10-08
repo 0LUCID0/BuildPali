@@ -161,6 +161,53 @@ public final class AiObjectInference {
         }
     }
 
+    /**
+     * Manually adds one labelled object to a player's memory, merging with any existing objects in the same world.
+     * Lets a player register a hand-picked region (e.g. their selection) as a named object the agent can reason about
+     * and that participates in edit-invalidation like inferred ones.
+     */
+    public static void add(String playerId, String worldKey, LabeledObject object, BlockPos from) {
+        if (playerId == null || worldKey == null || object == null) {
+            return;
+        }
+        CACHE.compute(playerId, (k, existing) -> {
+            List<LabeledObject> list = new ArrayList<>();
+            BlockPos origin = from;
+            if (existing != null && worldKey.equals(existing.worldKey())) {
+                list.addAll(existing.objects());
+                origin = existing.from();
+            }
+            list.add(object);
+            return new Cached(worldKey, origin, List.copyOf(list));
+        });
+    }
+
+    /** Removes remembered objects whose label matches {@code label} (case-insensitive); returns how many were removed. */
+    public static int remove(String playerId, String label) {
+        if (playerId == null || label == null) {
+            return 0;
+        }
+        int[] removed = {0};
+        CACHE.compute(playerId, (k, existing) -> {
+            if (existing == null) {
+                return null;
+            }
+            List<LabeledObject> kept = new ArrayList<>(existing.objects().size());
+            for (LabeledObject lo : existing.objects()) {
+                if (lo.label().equalsIgnoreCase(label)) {
+                    removed[0]++;
+                } else {
+                    kept.add(lo);
+                }
+            }
+            if (kept.isEmpty()) {
+                return null;
+            }
+            return new Cached(existing.worldKey(), existing.from(), List.copyOf(kept));
+        });
+        return removed[0];
+    }
+
     private static Map<Integer, String> parseLabels(String content) {
         Map<Integer, String> out = new HashMap<>();
         if (content == null || content.isBlank()) {
