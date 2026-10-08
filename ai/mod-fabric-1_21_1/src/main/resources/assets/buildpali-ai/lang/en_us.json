@@ -72,6 +72,7 @@
   "ai.agent.anchor_set": "[AI] Anchor set: X=%s, Y=%s, Z=%s",
   "ai.agent.planning": "[AI] Agent is planning the build...",
   "ai.agent.no_commands": "[AI] No commands to execute.",
+  "ai.agent.autoexec_denied": "[AI] Auto-apply is off for you (missing buildpali.ai.autoexecute) - previewing instead. Use /bp ai approve to apply.",
   "ai.plan.final_locked": "[AI] Current plan is finalized. Force restart with /bp ai plan start force <goal>",
   "ai.plan.creating": "[AI] Creating world plan...",
   "ai.plan.no_plan": "[AI] No plan. Run /bp ai plan start <goal> first.",

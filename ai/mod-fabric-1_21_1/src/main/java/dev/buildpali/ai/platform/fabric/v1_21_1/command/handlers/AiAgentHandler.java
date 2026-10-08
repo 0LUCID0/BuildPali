@@ -6,6 +6,7 @@ import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.*;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiCommandRunner;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport;
+import dev.buildpali.api.platform.PermissionUtil;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
@@ -21,8 +22,27 @@ public final class AiAgentHandler {
 
     private AiAgentHandler() {}
 
+    /** Permission required for the AI to edit the world without asking first (op level 2 fallback). */
+    private static final String PERM_AUTO_EXECUTE = "buildpali.ai.autoexecute";
+
     private static AiRuntime rt() {
         return BuildPaliAiFabricMod.getRuntime();
+    }
+
+    /**
+     * The effective auto-execute decision: the config's auto mode only proceeds for a source that holds
+     * {@code buildpali.ai.autoexecute} (op level 2 by default). Otherwise it falls back to ask/preview, so edit
+     * authority is both configurable and permission-gated via the Fabric permissions API.
+     */
+    private static boolean effectiveAutoExecute(ServerCommandSource source, AiConfig cfg) {
+        if (!cfg.isAutoExecute()) {
+            return false;
+        }
+        if (PermissionUtil.hasPermission(source, PERM_AUTO_EXECUTE, 2)) {
+            return true;
+        }
+        source.sendFeedback(() -> Text.translatable("ai.agent.autoexec_denied"), false);
+        return false;
     }
 
     /** status 는 {@link AiStatusHandler#executeStatus} 로 위임. */
@@ -196,7 +216,7 @@ public final class AiAgentHandler {
                         LOG.debug("Command {}: {}", i + 1, cmds.get(i));
                     }
 
-                    AiCommandRunner.executeCommandsSequentially(source, cmds, playerId, r, cfg.isAutoExecute());
+                    AiCommandRunner.executeCommandsSequentially(source, cmds, playerId, r, effectiveAutoExecute(source, cfg));
                 });
             } catch (Exception e) {
                 server.execute(() -> source.sendError(Text.translatable("ai.common.failed", e.getMessage())));
