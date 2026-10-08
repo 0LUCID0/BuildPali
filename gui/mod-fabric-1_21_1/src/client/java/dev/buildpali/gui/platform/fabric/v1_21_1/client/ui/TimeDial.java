@@ -43,8 +43,8 @@ import java.util.function.LongConsumer;
 public final class TimeDial extends BaseComponent {
 
     public static final int SIZE = 116;
-    /** The strip under the ring for the game time's two lines. */
-    private static final int GAME_H = 12;
+    /** The strip under the ring for the game time's two lines (room for them at whole size: see gameTimeScale). */
+    private static final int GAME_H = 18;
     public static final long MAX_TIME = 999_999_999L;   // what the server takes (nine digits)
     private static final int RING = 10;
     private static final int STEPS = 96;          // colour steps around the ring (runs of one colour are one fill)
@@ -585,18 +585,19 @@ public final class TimeDial extends BaseComponent {
             flowIcon(ctx, i, fx, fy, flowOn(i), over);
         }
 
-        // the game time, under the ring on the right (three-quarter size, right-aligned to the panel's edge)
+        // the game time, under the ring on the right (right-aligned to the panel's edge; three-quarter size only in the
+        // Latin font, see gameTimeScale)
         String[] game = gameTimeLines();
         boolean gameHovered = false;
         int[] box = gameTimeBox();
         if (game != null && box != null) {
-            float s = 0.75f;
+            float s = gameTimeScale(game);
             int right = x + box[2];
             int w0 = Math.round(font().getWidth(game[0]) * s), w1 = Math.round(font().getWidth(game[1]) * s);
             int top = y + box[1];
             gameHovered = mouseX >= x + box[0] && mouseX <= right && mouseY >= top && mouseY <= y + box[3];
             smallText(ctx, game[0], right - w0, top, s, gameHovered ? 0xFFFFFFFF : 0xFF8A8A9A);
-            smallText(ctx, game[1], right - w1, top + 7, s, gameHovered ? 0xFFB0B0BC : 0xFF6A6A7A);
+            smallText(ctx, game[1], right - w1, top + gameTimePitch(s), s, gameHovered ? 0xFFB0B0BC : 0xFF6A6A7A);
         }
 
         // the middle: the boxes (kept to the dial unless one is being typed in) on plates that light up under the
@@ -748,10 +749,24 @@ public final class TimeDial extends BaseComponent {
     public int[] gameTimeBox() {
         String[] game = gameTimeLines();
         if (game == null) return null;
-        int w = Math.round(Math.max(font().getWidth(game[0]), font().getWidth(game[1])) * 0.75f);
+        float s = gameTimeScale(game);
+        int w = Math.round(Math.max(font().getWidth(game[0]), font().getWidth(game[1])) * s);
         int right = Math.min(width - 1, width / 2 + SIZE / 2 + 6);
         int top = SIZE - 1;
-        return new int[]{right - w, top, right, top + 14};
+        return new int[]{right - w, top, right, top + 2 * gameTimePitch(s)};
+    }
+
+    /**
+     * The game time's text size: three-quarters while both lines are in the Latin font, whole otherwise — the unicode
+     * font (the Korean "시간", the ⌛) loses strokes at three-quarters and reads wrong (시간 as 시긴).
+     */
+    public static float gameTimeScale(String[] game) {
+        return GuiText.needsUnicodeFont(game[0]) || GuiText.needsUnicodeFont(game[1]) ? 1f : 0.75f;
+    }
+
+    /** The step from the first line to the second at text size {@code s}. */
+    private static int gameTimePitch(float s) {
+        return s < 1 ? 7 : 9;
     }
 
     /** Whether the game time's lines are clear of the ring (none of their box is within it). For the harness. */

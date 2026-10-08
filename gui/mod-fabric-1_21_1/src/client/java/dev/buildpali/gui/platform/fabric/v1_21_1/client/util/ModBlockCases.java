@@ -55,6 +55,29 @@ final class ModBlockCases {
             () -> { },
             () -> { },
             ModBlockCases::dumpFaces, 0));
+        CASES.add(new Case("ui.unicode_font_scale", 254,
+            () -> { },
+            () -> { },
+            () -> {
+                // auto's pick: {max, framebuffer w, h, unicode} -> expected; the unicode font keeps to even scales
+                int[][] cases = {
+                    {4, 1920, 1080, 1, 2}, {4, 1920, 1080, 0, 3},   // 1080p: Korean 2 (3 stretched its strokes), English 3
+                    {4, 3840, 2160, 1, 4}, {4, 3840, 2160, 0, 4},
+                    {6, 3840, 2160, 1, 6}, {3, 1280, 720, 1, 2}, {3, 1280, 720, 0, 2},
+                    {2, 854, 480, 1, 2}, {2, 854, 480, 0, 1}, {1, 640, 480, 1, 1}};
+                List<String> wrong = new ArrayList<>();
+                for (int[] c : cases) {
+                    int got = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.auto(c[0], c[1], c[2], c[3] == 1);
+                    if (got != c[4]) wrong.add(java.util.Arrays.toString(c) + " got " + got);
+                }
+                // the time dial's text: three-quarters only for Latin-font lines
+                String[] ko = {"12,345", "3시간 25분"}, en = {"12,345", "3h 25m"}, glyph = {"⌛ 12,345", "3h 25m"};
+                java.util.function.Function<String[], Float> dialScale = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDial::gameTimeScale;
+                if (dialScale.apply(ko) != 1f || dialScale.apply(glyph) != 1f || dialScale.apply(en) != 0.75f) wrong.add("dial text scale");
+                if (dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.needsUnicodeFont("Build tool éàü")) wrong.add("Latin accents taken for unicode");
+                return wrong.isEmpty() ? "PASS auto keeps the unicode font at even scales (1080p: Korean 2, English 3; 4K: 4), never 1;"
+                    + " the dial's text is three-quarter size only in the Latin font" : "FAIL " + wrong;
+            }, 0));
         CASES.add(new Case("bench.text_lab", 254,
             () -> { },
             () -> {

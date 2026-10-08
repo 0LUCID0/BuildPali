@@ -11,7 +11,9 @@ import net.minecraft.client.util.Window;
  * that leaves the editor at least {@link #MIN_W}x{@link #MIN_H}, so every window gives it the same proportions; the
  * settings can fix a scale instead. Whole scales only: Minecraft's font blurs at fractional ones. And never 1 in a
  * language written with the unicode font (Korean, Japanese, Chinese): its glyphs are 16px drawn at 8, so at scale 1
- * they lose half their strokes and can't be read (the vanilla game keeps even scales for that font too).
+ * they lose half their strokes and can't be read (the vanilla game keeps even scales for that font too). Auto also
+ * takes only even scales there: at 3 the 16px glyphs are stretched 1.5 times and their strokes come out 1 or 2 pixels
+ * (bench.text_lab: 78 runs of 1, 122 of 2 at scale 3; all 2 at scale 4). A scale fixed in the settings is kept as set.
  * <p>
  * It holds while the editor screen is open (MinecraftClientGuiScaleMixin swaps it in where the game sets its
  * scale); closing the editor gives the game its own back.
@@ -27,9 +29,19 @@ public final class EditorGuiScale {
         int setting = EditorState.get().editorGuiScale;
         if (setting > 0) return window.calculateScaleFactor(setting, forceUnicodeFont);
         int max = window.calculateScaleFactor(0, forceUnicodeFont);   // the game's own auto: the largest that fits 320x240
-        int least = Math.min(max, needsUnicodeGlyphs(forceUnicodeFont) ? 2 : 1);
+        return auto(max, window.getFramebufferWidth(), window.getFramebufferHeight(), needsUnicodeGlyphs(forceUnicodeFont));
+    }
+
+    /**
+     * Auto's pick for a framebuffer of {@code fbW}x{@code fbH} with the game's largest scale {@code max}: the largest whole
+     * scale that leaves at least {@link #MIN_W}x{@link #MIN_H}; with the unicode font ({@code unicode}) never 1 and only
+     * even scales, so its glyphs keep their strokes. A window too small for that gets the least scale it takes.
+     */
+    public static int auto(int max, int fbW, int fbH, boolean unicode) {
+        int least = Math.min(max, unicode ? 2 : 1);
         for (int s = max; s > least; s--) {
-            if (window.getFramebufferWidth() / s >= MIN_W && window.getFramebufferHeight() / s >= MIN_H) return s;
+            if (unicode && s % 2 == 1) continue;
+            if (fbW / s >= MIN_W && fbH / s >= MIN_H) return s;
         }
         return least;
     }
