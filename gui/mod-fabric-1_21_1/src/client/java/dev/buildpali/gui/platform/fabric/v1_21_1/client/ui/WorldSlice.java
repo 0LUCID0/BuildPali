@@ -269,8 +269,8 @@ public final class WorldSlice extends BaseComponent {
         if (s == null) {
             switch (sky) {
                 case "sun", "moon" -> {
+                    dragTod = Math.floorMod(shownTime(), DAY);   // capture the time now, while shownTime() still reads the world (dragging < 0)
                     dragging = sky.equals("sun") ? 0 : 1;
-                    dragTod = Math.floorMod(shownTime(), DAY);
                     dragMoved = false;
                 }
                 case "w0", "w1", "w2" -> onWeather.accept(TimeDial.WEATHER[sky.charAt(1) - '0']);
@@ -318,6 +318,8 @@ public final class WorldSlice extends BaseComponent {
     public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
         int bx = x + left(), by = y;
         long tod = Math.floorMod(shownTime(), DAY);
+        // an opaque base under the whole picture: translucent blocks (water) must blend with this, never the live world behind the GUI
+        ctx.fill(bx, by, bx + W, by + H, 0xFF0E1433);
         drawSky(ctx, bx, by, partialTicks);
         drawBodies(ctx, bx, by, tod);
         drawGround(ctx, bx, by);
