@@ -3,6 +3,9 @@ package dev.buildpali.ai.platform.fabric.v1_21_1.command;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
 /**
  * Tracks the execution completion of AI commands.
  * Allows waiting for a command to complete before executing the next one.
@@ -10,10 +13,11 @@ import org.slf4j.LoggerFactory;
 public class AiCommandExecutor {
     private static final Logger LOG = LoggerFactory.getLogger(AiCommandExecutor.class);
 
-    private volatile boolean isExecuting = false;
-    private volatile boolean isCompleted = false;
-    private volatile Exception lastError = null;
     private final long timeoutMs;
+    private volatile CountDownLatch latch = new CountDownLatch(1);
+    private volatile boolean started = false;
+    private volatile boolean failed = false;
+    private volatile Exception lastError = null;
 
     public AiCommandExecutor(long timeoutMs) {
         this.timeoutMs = timeoutMs;
@@ -23,9 +27,7 @@ public class AiCommandExecutor {
      * Mark the command as started
      */
     public void markStarted() {
-        this.isExecuting = true;
-        this.isCompleted = false;
-        this.lastError = null;
+        this.started = true;
         LOG.debug("Command execution started");
     }
 
@@ -33,9 +35,10 @@ public class AiCommandExecutor {
      * Mark the command as completed successfully
      */
     public void markCompleted() {
-        this.isExecuting = false;
-        this.isCompleted = true;
+        if (latch.getCount() == 0) return;   // already terminal (e.g. failed): keep the first outcome, don't clear an error
+        this.failed = false;
         this.lastError = null;
+        latch.countDown();
         LOG.debug("Command execution completed");
     }
 
@@ -43,9 +46,9 @@ public class AiCommandExecutor {
      * Mark the command as failed
      */
     public void markFailed(Exception error) {
-        this.isExecuting = false;
-        this.isCompleted = false;
+        this.failed = true;
         this.lastError = error;
+        latch.countDown();
         LOG.warn("Command execution failed", error);
     }
 
@@ -54,36 +57,30 @@ public class AiCommandExecutor {
      * @return true if command completed, false if timeout
      */
     public boolean waitForCompletion() {
-        long startTime = System.currentTimeMillis();
-        while (System.currentTimeMillis() - startTime < timeoutMs) {
-            if (isCompleted) {
-                LOG.debug("Command completed within timeout");
-                return true;
-            }
-            if (lastError != null) {
-                LOG.warn("Command failed", lastError);
+        try {
+            if (!latch.await(timeoutMs, TimeUnit.MILLISECONDS)) {
+                LOG.warn("Command completion timeout ({}ms)", timeoutMs);
                 return false;
             }
-            try {
-                Thread.sleep(100); // Check every 100ms
-            } catch (InterruptedException ignored) {}
+            return !failed;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         }
-        LOG.warn("Command completion timeout ({}ms)", timeoutMs);
-        return false;
     }
 
     /**
      * Check if command is currently executing
      */
     public boolean isExecuting() {
-        return isExecuting;
+        return started && latch.getCount() > 0;
     }
 
     /**
      * Check if command has completed
      */
     public boolean isCompleted() {
-        return isCompleted;
+        return latch.getCount() == 0 && !failed;
     }
 
     /**
@@ -97,8 +94,9 @@ public class AiCommandExecutor {
      * Reset the executor for reuse
      */
     public void reset() {
-        this.isExecuting = false;
-        this.isCompleted = false;
+        this.latch = new CountDownLatch(1);
+        this.started = false;
+        this.failed = false;
         this.lastError = null;
     }
 }

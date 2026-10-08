@@ -17,6 +17,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -37,14 +42,26 @@ public final class AiCommandRunner {
 
     private static final long COMMAND_EXECUTOR_TIMEOUT_MS = 15_000L;
     private static final long FINAL_UPDATE_DELAY_MS = 2_000L;
-    private static final long ASYNC_COMPLETION_TIMEOUT_MS = 30_000L;
-    private static final long ASYNC_COMPLETION_CHECK_INTERVAL_MS = 500L;
     private static final long ASYNC_COMPLETION_MIN_WAIT_MS = 3_000L;
-    private static final long ASYNC_INITIAL_WAIT_MS = 1_000L;
     private static final long SIMPLE_RUN_TIMEOUT_MS = 5_000L;
 
     /** 플레이어별 명령 실행 트래커. */
-    public static final Map<String, AiCommandExecutor> commandExecutors = new ConcurrentHashMap<>();
+    private static final Map<String, AiCommandExecutor> commandExecutors = new ConcurrentHashMap<>();
+
+    /** Shared daemon pools: scheduled settle-delays (async completion + final-update debounce) and blocking completion waiters. */
+    private static final ScheduledExecutorService SCHEDULER =
+            Executors.newScheduledThreadPool(2, daemonFactory("AI-Command-Sched"));
+    private static final ExecutorService WAIT_POOL =
+            Executors.newCachedThreadPool(daemonFactory("AI-Command-Waiter"));
+
+    private static ThreadFactory daemonFactory(String name) {
+        AtomicInteger n = new AtomicInteger();
+        return r -> {
+            Thread t = new Thread(r, name + "-" + n.incrementAndGet());
+            t.setDaemon(true);
+            return t;
+        };
+    }
 
     private AiCommandRunner() {}
 
@@ -93,16 +110,14 @@ public final class AiCommandRunner {
             source.sendFeedback(() -> Text.translatable("ai.run.build_complete"), false);
             source.sendFeedback(() -> Text.translatable("ai.run.updating"), false);
 
-            source.getServer().execute(() -> {
-                try { Thread.sleep(FINAL_UPDATE_DELAY_MS); } catch (InterruptedException ignored) {}
-
+            // let the last async edits settle, then apply final updates on the server thread.
+            // (never Thread.sleep the server thread: schedule off-thread, hop back on with server.execute)
+            SCHEDULER.schedule(() -> source.getServer().execute(() -> {
                 applyFinalUpdates(source, playerId);
-
                 source.sendFeedback(() -> Text.translatable("ai.run.update_done"), false);
-
                 commandExecutors.remove(playerId);
                 AiContextSupport.initialAnchorStrings.remove(playerId);
-            });
+            }), FINAL_UPDATE_DELAY_MS, TimeUnit.MILLISECONDS);
             return;
         }
 
@@ -142,66 +157,23 @@ public final class AiCommandRunner {
                 runSingleCommand(source, cmd, executor);
             } catch (Exception e) {
                 LOG.error("Error executing command: {}", cmd, e);
-                executor.markFailed(e);
+                executor.markFailed(e);   // preserves the failure; do not markCompleted() after (it would clear the error)
                 source.sendError(Text.translatable("ai.run.exec_error", cmd, e.getMessage()));
-                executor.markCompleted();
             }
 
             rt.recordAiCommand(playerId, cmd, cmd);
             recordToHistoryService(source.getServer(), playerId, cmd);
 
-            Thread waitThread = new Thread(() -> {
-                try {
-                    boolean completed = executor.waitForCompletion();
-
-                    if (!completed && executor.getLastError() == null) {
-                        LOG.warn("Command timeout after 15s, continuing to next command");
-                    }
-
-                    completedCommands.incrementAndGet();
-
-                    source.getServer().execute(() -> {
-                        try {
-                            ServerPlayerEntity p = source.getPlayer();
-                            ServerWorld world = source.getWorld();
-
-                            if (p != null && world != null) {
-                                BlockPos playerPos = p.getBlockPos();
-
-                                for (int dx = -4; dx <= 4; dx++) {
-                                    for (int dz = -4; dz <= 4; dz++) {
-                                        int chunkX = (playerPos.getX() >> 4) + dx;
-                                        int chunkZ = (playerPos.getZ() >> 4) + dz;
-                                        try {
-                                            var chunk = world.getChunk(chunkX, chunkZ);
-                                            if (chunk != null) chunk.setNeedsSaving(true);
-                                        } catch (Exception ignored) {}
-                                    }
-                                }
-
-                                try {
-                                    BlockPos.Mutable lightPos = new BlockPos.Mutable();
-                                    for (int x = playerPos.getX() - 16; x <= playerPos.getX() + 16; x += 8) {
-                                        for (int z = playerPos.getZ() - 16; z <= playerPos.getZ() + 16; z += 8) {
-                                            world.getLightingProvider().checkBlock(lightPos.set(x, playerPos.getY(), z));
-                                        }
-                                    }
-                                } catch (Exception ignored) {}
-                            }
-
-                            source.getServer().execute(() ->
-                                executeNextCommand(source, cmds, nextIndex, playerId, rt, autoExecute, completedCommands, totalCmds));
-                        } catch (Exception e) {
-                            LOG.error("Error during block update", e);
-                        }
-                    });
-                } catch (Exception e) {
-                    LOG.error("Error waiting for command completion", e);
+            WAIT_POOL.execute(() -> {
+                boolean completed = executor.waitForCompletion();
+                if (!completed && executor.getLastError() == null) {
+                    LOG.warn("Command timeout, continuing to next command");
                 }
+                completedCommands.incrementAndGet();
+                // per-command chunk/light refresh was redundant with applyFinalUpdates(); it now runs once at batch end
+                source.getServer().execute(() ->
+                        executeNextCommand(source, cmds, nextIndex, playerId, rt, autoExecute, completedCommands, totalCmds));
             });
-            waitThread.setName("AI-Command-Waiter-" + index);
-            waitThread.setDaemon(true);
-            waitThread.start();
         } else {
             source.sendFeedback(() -> Text.translatable("ai.run.confirm"), false);
             source.sendFeedback(() -> Text.translatable("ai.run.next_command", cmd), false);
@@ -267,35 +239,10 @@ public final class AiCommandRunner {
                 LOG.debug("Command dispatched: /{}", cleanCmd);
 
                 if (isAsyncCommand) {
-                    LOG.debug("Async command detected, waiting for block placement completion");
-                    Thread waitThread = new Thread(() -> {
-                        try {
-                            long startTime = System.currentTimeMillis();
-                            long timeout = ASYNC_COMPLETION_TIMEOUT_MS;
-                            long checkInterval = ASYNC_COMPLETION_CHECK_INTERVAL_MS;
-
-                            Thread.sleep(ASYNC_INITIAL_WAIT_MS);
-
-                            while (System.currentTimeMillis() - startTime < timeout) {
-                                Thread.sleep(checkInterval);
-                                long elapsed = System.currentTimeMillis() - startTime;
-                                if (elapsed >= ASYNC_COMPLETION_MIN_WAIT_MS) {
-                                    LOG.debug("Async command completed after {}ms: {}", elapsed, cleanCmd);
-                                    executor.markCompleted();
-                                    return;
-                                }
-                            }
-
-                            LOG.warn("Async command timeout after 30s, marking as completed: {}", cleanCmd);
-                            executor.markCompleted();
-                        } catch (InterruptedException e) {
-                            LOG.warn("Wait thread interrupted", e);
-                            executor.markCompleted();
-                        }
-                    });
-                    waitThread.setName("AI-Block-Wait-" + System.currentTimeMillis());
-                    waitThread.setDaemon(true);
-                    waitThread.start();
+                    // the dispatch kicks off async block placement; give it a fixed settle delay, then mark complete.
+                    // (the old busy-wait thread effectively did the same fixed ~min-wait before completing)
+                    LOG.debug("Async command dispatched; completing after settle delay: {}", cleanCmd);
+                    SCHEDULER.schedule(executor::markCompleted, ASYNC_COMPLETION_MIN_WAIT_MS, TimeUnit.MILLISECONDS);
                 } else {
                     LOG.debug("Command completed synchronously: {}", cleanCmd);
                     executor.markCompleted();
