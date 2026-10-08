@@ -113,7 +113,7 @@ public final class BuildPaliCommandPaletteModal {
         });
         ((Component) (Object) queryBox).id("palette.input");
         inputRow.child(w(queryBox));
-        var closeBtn = Components.button(Text.literal("✖"), b -> closeModal());
+        var closeBtn = Components.button(Text.literal("×"), b -> closeModal());
         size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
         closeBtn.renderer(ButtonComponent.Renderer.flat(0xFF2A2A2D, 0xFF3A3A3C, 0xFF141416));
         inputRow.child(w(closeBtn));

@@ -98,13 +98,13 @@ public final class SchematicBrowserListView {
         // 빵부스러기 바 업데이트
         if (breadcrumbBar != null) {
             String displayPath = folder.isEmpty() ? "/ (Root)" : "/" + folder;
-            var pathLbl = Components.label(Text.literal("📁 " + displayPath));
+            var pathLbl = Components.label(Text.literal("" + displayPath));
             pathLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
             pathLbl.sizing(Sizing.expand(), Sizing.content());
             breadcrumbBar.child(w(pathLbl));
 
             if (!folder.isEmpty()) {
-                var upBtn = Components.button(Text.literal("⬆ [..]"), b -> {
+                var upBtn = Components.button(Text.literal("↑ [..]"), b -> {
                     if (onPlayClickSound != null) onPlayClickSound.run();
                     SchematicListStore.setFolder(SchematicListStore.parentOf(folder));
                     rebuildList();
@@ -135,7 +135,7 @@ public final class SchematicBrowserListView {
 
         // ── Folders (always shown, no paging) ────────────────────────────────
         for (var row : folderRows) {
-            var folderBtn = Components.button(Text.literal("📁 " + row.label()), b -> {
+            var folderBtn = Components.button(Text.literal("" + row.label()), b -> {
                 if (onPlayClickSound != null) onPlayClickSound.run();
                 SchematicListStore.setFolder(row.path());
                 currentPage = 0;
@@ -159,7 +159,7 @@ public final class SchematicBrowserListView {
             var row = fileRows.get(fi);
             final String name = row.path();
             boolean isSel = name.equals(selected);
-            String label = (isSel ? "§e▸ " : "§7• ") + row.label()
+            String label = (isSel ? "§e▶ " : "§7• ") + row.label()
                     + (row.size() == null || row.size().isEmpty() ? "" : " §8(" + row.size() + ")");
 
             var fileBtn = Components.button(Text.literal(label), b -> {

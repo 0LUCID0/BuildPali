@@ -99,12 +99,12 @@ public final class BuildPaliDecisionModal {
         header.verticalAlignment(VerticalAlignment.CENTER);
 
         int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 18 + 6, 60, 92);
-        var titleLbl = Components.label(Text.literal("⚠️ ").append(resolveText(title)));
+        var titleLbl = Components.label(Text.literal("⚠ ").append(resolveText(title)));
         titleLbl.color(Color.ofArgb(accentColor));
         titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
-        var closeBtn = Components.button(Text.literal("✕"), b -> handleCancel());
+        var closeBtn = Components.button(Text.literal("×"), b -> handleCancel());
         size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
         closeBtn.renderer(EditorStyle.button());
         UIButtonStyler.markCustomRenderer(closeBtn);

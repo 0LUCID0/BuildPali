@@ -68,7 +68,7 @@ public class NbtPanelView {
 
     public static void buildNbtView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.nbt.header").getString()));
-        content.child(fullWidthBtn("🏷 " + Text.translatable("gui.nbt_editor.open_btn").getString(), b -> openEditor(mainScreen)));
+        content.child(fullWidthBtn("" + Text.translatable("gui.nbt_editor.open_btn").getString(), b -> openEditor(mainScreen)));
 
         var mc = MinecraftClient.getInstance();
         BlockPos target = CommandContextHelper.getCrosshairTarget();
@@ -100,7 +100,7 @@ public class NbtPanelView {
 
                     propRow.child(Components.label(Text.literal("§b" + prop.getName() + ": §f" + val.toString())).sizing(Sizing.expand(), Sizing.content()));
 
-                    var cycleBtn = Components.button(Text.literal("⟳"), b -> {
+                    var cycleBtn = Components.button(Text.literal("⇄"), b -> {
                         EditCommandHelper.sendQuickStateFlipCommand(prop.getName());
                         if (onRebuild != null) onRebuild.run();
                     });
@@ -132,8 +132,8 @@ public class NbtPanelView {
             Text.translatable("gui.panel.nbt.rotate_facing").getString(), b -> EditCommandHelper.sendQuickStateFlipCommand("facing")
         ));
         content.child(halfBtnRow(
-            "Axis ⟳", b -> EditCommandHelper.sendQuickStateFlipCommand("axis"),
-            "Waterlogged ⟳", b -> EditCommandHelper.sendQuickStateFlipCommand("waterlogged")
+            "Axis ⇄", b -> EditCommandHelper.sendQuickStateFlipCommand("axis"),
+            "Waterlogged ⇄", b -> EditCommandHelper.sendQuickStateFlipCommand("waterlogged")
         ));
 
         // Sign text editor
@@ -191,7 +191,7 @@ public class NbtPanelView {
         for (int i = 0; i < Math.min(8, near.size()); i++) {
             var e = near.get(i);
             boolean sel = e.getUuid().equals(st.displaySelected);
-            String label = (sel ? "§e▸ " : "§7• ") + e.getType().getName().getString()
+            String label = (sel ? "§e▶ " : "§7• ") + e.getType().getName().getString()
                 + " §8" + String.format(Locale.ROOT, "%.0fm", Math.sqrt(e.squaredDistanceTo(sortCenter.getX(), sortCenter.getY(), sortCenter.getZ())));
             content.child(fullWidthBtn(label, b -> {
                 st.displaySelected = e.getUuid();

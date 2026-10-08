@@ -66,7 +66,7 @@ public final class AccordionSection {
     }
 
     private String getHeaderText() {
-        return (expanded ? "▼ " : "► ") + title;
+        return (expanded ? "▼ " : "▶ ") + title;
     }
 
     public void toggle() {

@@ -286,7 +286,7 @@ public class BPViewBuilder {
             header.child(w(unitLabel));
         }
 
-        var resetBtn = Components.button(Text.literal("↺"), b -> {
+        var resetBtn = Components.button(Text.literal("⏪"), b -> {   // back to the default (a Latin-font glyph: ↺ broke at GUI scale 1)
             MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
             setValue.accept(current);
@@ -409,7 +409,7 @@ public class BPViewBuilder {
         }
 
         final int defaultIndex = nearestStopIndex(table, current);
-        var resetBtn = Components.button(Text.literal("↺"), b -> {
+        var resetBtn = Components.button(Text.literal("⏪"), b -> {   // back to the default (a Latin-font glyph: ↺ broke at GUI scale 1)
             MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
             setIndex.accept(defaultIndex);

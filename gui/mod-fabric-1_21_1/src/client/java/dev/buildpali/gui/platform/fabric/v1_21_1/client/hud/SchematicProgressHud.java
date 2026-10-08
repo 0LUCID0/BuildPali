@@ -73,7 +73,7 @@ public final class SchematicProgressHud {
 
         // Stats
         ctx.drawText(tr,
-            String.format("§a✓ %d  §c✗ %d  §6○ %d", p.correct, p.wrong, p.missing),
+            String.format("§a✔ %d  §c❌ %d  §6○ %d", p.correct, p.wrong, p.missing),
             panelX + pad, y, 0xFFFFFFFF, true);
         y += lineH + 4;
 

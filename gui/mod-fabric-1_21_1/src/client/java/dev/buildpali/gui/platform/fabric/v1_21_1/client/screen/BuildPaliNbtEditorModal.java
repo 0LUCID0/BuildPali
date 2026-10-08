@@ -108,18 +108,18 @@ public final class BuildPaliNbtEditorModal {
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
         header.verticalAlignment(VerticalAlignment.CENTER);
 
-        var titleLbl = Components.label(Text.literal("🏷 " + Text.translatable("gui.nbt_editor.title").getString()));
+        var titleLbl = Components.label(Text.literal("" + Text.translatable("gui.nbt_editor.title").getString()));
         titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         // what the buttons leave (a percentage guessed from an 80px button pushed ✖ out with a longer label)
         titleLbl.sizing(Sizing.expand(100), Sizing.content());
         header.child(w(titleLbl));
 
-        var formatBtn = Components.button(Text.literal("✨ " + Text.translatable("gui.nbt_editor.prettify").getString()), b -> prettifyNbt());
+        var formatBtn = Components.button(Text.literal("★ " + Text.translatable("gui.nbt_editor.prettify").getString()), b -> prettifyNbt());
         size(formatBtn, Sizing.content(), Sizing.fixed(20));
         formatBtn.renderer(EditorStyle.button());
         header.child(w(formatBtn));
 
-        var closeBtn = Components.button(Text.literal("✖"), b -> closeModal());
+        var closeBtn = Components.button(Text.literal("×"), b -> closeModal());
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
         closeBtn.renderer(EditorStyle.button());
         UIButtonStyler.markCustomRenderer(closeBtn);
@@ -185,7 +185,7 @@ public final class BuildPaliNbtEditorModal {
         cancelBtn.renderer(EditorStyle.button());
         footer.child(w(cancelBtn));
 
-        var applyBtn = Components.button(Text.literal("💾 " + Text.translatable("gui.modal.apply").getString() + " (Ctrl+Enter)"), b -> applyCurrentNbt());
+        var applyBtn = Components.button(Text.literal("" + Text.translatable("gui.modal.apply").getString() + " (Ctrl+Enter)"), b -> applyCurrentNbt());
         size(applyBtn, Sizing.fill(applyFill), Sizing.fixed(22));
         applyBtn.renderer(ButtonComponent.Renderer.flat(
                 0xFF2563EB,
@@ -260,7 +260,7 @@ public final class BuildPaliNbtEditorModal {
     private void validateNbt(String text) {
         if (statusLabel == null) return;
         if (text == null || text.isBlank()) {
-            statusLabel.text(Text.literal("⚠️ " + Text.translatable("gui.nbt_editor.status.empty_warn").getString()));
+            statusLabel.text(Text.literal("⚠ " + Text.translatable("gui.nbt_editor.status.empty_warn").getString()));
             statusLabel.color(Color.ofArgb(0xFFF59E0B));
             return;
         }
@@ -268,7 +268,7 @@ public final class BuildPaliNbtEditorModal {
         try {
             NbtCompound parsed = StringNbtReader.parse(text);
             int keyCount = parsed.getKeys().size();
-            statusLabel.text(Text.literal("✅ " + GuiText.tr("gui.nbt_editor.status.valid_count", keyCount).getString()));
+            statusLabel.text(Text.literal("✔ " + GuiText.tr("gui.nbt_editor.status.valid_count", keyCount).getString()));
             statusLabel.color(Color.ofArgb(0xFF10B981));
         } catch (Exception e) {
             String msg = e.getMessage();

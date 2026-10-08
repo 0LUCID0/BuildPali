@@ -52,13 +52,13 @@ public final class BuildPaliSubModal {
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         header.verticalAlignment(VerticalAlignment.CENTER);
 
-        var titleLabel = Components.label(Text.literal("✨ " + titleText));
+        var titleLabel = Components.label(Text.literal("★ " + titleText));
         titleLabel.color(Color.ofArgb(0xFFFFAA00));
         header.child(titleLabel);
 
         header.child(Components.label(Text.literal(" ")).sizing(Sizing.expand(), Sizing.content()));
 
-        var closeBtn = Components.button(Text.literal("✖"), b -> {
+        var closeBtn = Components.button(Text.literal("×"), b -> {
             closeSubModal();
             if (onClose != null) onClose.run();
         });

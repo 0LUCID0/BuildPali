@@ -101,14 +101,14 @@ public final class BuildPaliEntityPoseModal {
         header.verticalAlignment(VerticalAlignment.CENTER);
         header.margins(Insets.bottom(8));
 
-        LabelComponent title = Components.label(Text.literal("🧍 " + Text.translatable("gui.entity_pose_modal.title").getString()));
+        LabelComponent title = Components.label(Text.literal("" + Text.translatable("gui.entity_pose_modal.title").getString()));
         title.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
 
         statusLabel = Components.label(Text.literal("  [" + Text.translatable("gui.entity_pose_modal.status_precision").getString() + "]"));
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        ButtonComponent closeBtn = Components.button(Text.literal("✕"), btn -> {
+        ButtonComponent closeBtn = Components.button(Text.literal("×"), btn -> {
             if (onClose != null) onClose.run();
         });
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
@@ -129,23 +129,23 @@ public final class BuildPaliEntityPoseModal {
         pLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         presetBar.child(w(pLbl));
 
-        ButtonComponent pStand = Components.button(Text.literal("🧍 " + Text.translatable("gui.entity_pose_modal.preset.standing").getString()), b -> loadPoseStanding());
+        ButtonComponent pStand = Components.button(Text.literal("" + Text.translatable("gui.entity_pose_modal.preset.standing").getString()), b -> loadPoseStanding());
         size(pStand, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pStand));
 
-        ButtonComponent pRun = Components.button(Text.literal("🏃 " + Text.translatable("gui.entity_pose_modal.preset.running").getString()), b -> loadPoseRunning());
+        ButtonComponent pRun = Components.button(Text.literal("" + Text.translatable("gui.entity_pose_modal.preset.running").getString()), b -> loadPoseRunning());
         size(pRun, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pRun));
 
-        ButtonComponent pSword = Components.button(Text.literal("⚔️ " + Text.translatable("gui.entity_pose_modal.preset.combat").getString()), b -> loadPoseSword());
+        ButtonComponent pSword = Components.button(Text.literal("⚔ " + Text.translatable("gui.entity_pose_modal.preset.combat").getString()), b -> loadPoseSword());
         size(pSword, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pSword));
 
-        ButtonComponent pSalute = Components.button(Text.literal("🫡 " + Text.translatable("gui.entity_pose_modal.preset.salute").getString()), b -> loadPoseSalute());
+        ButtonComponent pSalute = Components.button(Text.literal("" + Text.translatable("gui.entity_pose_modal.preset.salute").getString()), b -> loadPoseSalute());
         size(pSalute, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pSalute));
 
-        ButtonComponent pSit = Components.button(Text.literal("🪑 " + Text.translatable("gui.entity_pose_modal.preset.sitting").getString()), b -> loadPoseSitting());
+        ButtonComponent pSit = Components.button(Text.literal("" + Text.translatable("gui.entity_pose_modal.preset.sitting").getString()), b -> loadPoseSitting());
         size(pSit, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pSit));
 
@@ -193,7 +193,7 @@ public final class BuildPaliEntityPoseModal {
         footer.margins(Insets.top(8));
         footer.gap(6);
 
-        ButtonComponent spawnBtn = Components.button(Text.literal("✨ " + Text.translatable("gui.entity_pose_modal.spawn_btn").getString()), b -> {
+        ButtonComponent spawnBtn = Components.button(Text.literal("★ " + Text.translatable("gui.entity_pose_modal.spawn_btn").getString()), b -> {
             spawnOrApplyArmorStand();
             playClickSound();
         });

@@ -112,14 +112,14 @@ public final class BuildPaliScatterStudioModal {
         header.verticalAlignment(VerticalAlignment.CENTER);
         header.margins(Insets.bottom(8));
 
-        LabelComponent title = Components.label(Text.literal("🌲 " + Text.translatable("gui.scatter_modal.title").getString()));
+        LabelComponent title = Components.label(Text.literal("" + Text.translatable("gui.scatter_modal.title").getString()));
         title.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
 
         statusLabel = Components.label(Text.literal("  [" + Text.translatable("gui.scatter_modal.status_desc").getString() + "]"));
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        ButtonComponent closeBtn = Components.button(Text.literal("✕"), btn -> {
+        ButtonComponent closeBtn = Components.button(Text.literal("×"), btn -> {
             if (onClose != null) onClose.run();
         });
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
@@ -140,19 +140,19 @@ public final class BuildPaliScatterStudioModal {
         pLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         presetBar.child(w(pLbl));
 
-        ButtonComponent pMeadow = Components.button(Text.literal("🌸 " + Text.translatable("gui.panel.world.preset.meadow").getString()), b -> loadPresetMeadow());
+        ButtonComponent pMeadow = Components.button(Text.literal("" + Text.translatable("gui.panel.world.preset.meadow").getString()), b -> loadPresetMeadow());
         size(pMeadow, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pMeadow));
 
-        ButtonComponent pForest = Components.button(Text.literal("🍂 " + Text.translatable("gui.panel.world.preset.forest_floor").getString()), b -> loadPresetForest());
+        ButtonComponent pForest = Components.button(Text.literal("" + Text.translatable("gui.panel.world.preset.forest_floor").getString()), b -> loadPresetForest());
         size(pForest, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pForest));
 
-        ButtonComponent pRocky = Components.button(Text.literal("🪨 " + Text.translatable("gui.panel.world.preset.rocky").getString()), b -> loadPresetRocky());
+        ButtonComponent pRocky = Components.button(Text.literal("" + Text.translatable("gui.panel.world.preset.rocky").getString()), b -> loadPresetRocky());
         size(pRocky, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pRocky));
 
-        ButtonComponent pDesert = Components.button(Text.literal("🏜️ " + Text.translatable("gui.panel.world.preset.desert").getString()), b -> loadPresetDesert());
+        ButtonComponent pDesert = Components.button(Text.literal("" + Text.translatable("gui.panel.world.preset.desert").getString()), b -> loadPresetDesert());
         size(pDesert, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pDesert));
 
@@ -227,7 +227,7 @@ public final class BuildPaliScatterStudioModal {
         footer.margins(Insets.top(8));
         footer.gap(6);
 
-        ButtonComponent scatterBtn = Components.button(Text.literal("✨ " + Text.translatable("gui.scatter_modal.btn_scatter").getString()), b -> {
+        ButtonComponent scatterBtn = Components.button(Text.literal("★ " + Text.translatable("gui.scatter_modal.btn_scatter").getString()), b -> {
             applyScatter();
             playClickSound();
         });
@@ -295,7 +295,7 @@ public final class BuildPaliScatterStudioModal {
             row.child(w(rowSpacer));
 
             if (items.size() > 1) {
-                ButtonComponent delBtn = Components.button(Text.literal("✕"), b -> {
+                ButtonComponent delBtn = Components.button(Text.literal("×"), b -> {
                     items.remove(index);
                     refreshItems();
                 });
@@ -316,7 +316,7 @@ public final class BuildPaliScatterStudioModal {
         items.add(new ScatterItem("oxeye_daisy", 5));
         surfaceMaskBox.text("grass_block,dirt,moss_block");
         refreshItems();
-        showStatus("🌸 " + Text.translatable("gui.scatter_modal.preset_loaded.meadow").getString(), 0x55FF55);
+        showStatus("" + Text.translatable("gui.scatter_modal.preset_loaded.meadow").getString(), 0x55FF55);
     }
 
     private void loadPresetForest() {
@@ -328,7 +328,7 @@ public final class BuildPaliScatterStudioModal {
         items.add(new ScatterItem("sweet_berry_bush", 10));
         surfaceMaskBox.text("podzol,coarse_dirt,dirt");
         refreshItems();
-        showStatus("🍂 " + Text.translatable("gui.scatter_modal.preset_loaded.forest").getString(), 0x55FF55);
+        showStatus("" + Text.translatable("gui.scatter_modal.preset_loaded.forest").getString(), 0x55FF55);
     }
 
     private void loadPresetRocky() {
@@ -339,7 +339,7 @@ public final class BuildPaliScatterStudioModal {
         items.add(new ScatterItem("gravel", 10));
         surfaceMaskBox.text("stone,cobblestone,gravel");
         refreshItems();
-        showStatus("🪨 " + Text.translatable("gui.scatter_modal.preset_loaded.rocky").getString(), 0xAAAAAA);
+        showStatus("" + Text.translatable("gui.scatter_modal.preset_loaded.rocky").getString(), 0xAAAAAA);
     }
 
     private void loadPresetDesert() {
@@ -349,7 +349,7 @@ public final class BuildPaliScatterStudioModal {
         items.add(new ScatterItem("sandstone_slab", 10));
         surfaceMaskBox.text("sand,red_sand");
         refreshItems();
-        showStatus("🏜️ " + Text.translatable("gui.scatter_modal.preset_loaded.desert").getString(), 0xFFFF55);
+        showStatus("" + Text.translatable("gui.scatter_modal.preset_loaded.desert").getString(), 0xFFFF55);
     }
 
     private void applyScatter() {

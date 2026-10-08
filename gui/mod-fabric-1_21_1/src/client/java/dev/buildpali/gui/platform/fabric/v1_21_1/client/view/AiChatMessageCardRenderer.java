@@ -76,7 +76,7 @@ public final class AiChatMessageCardRenderer {
             teamBadge.color(Color.ofArgb(0xFF14B8A6));
             metaRow.child(w(teamBadge));
         } else if (msg.channel == Channel.WHISPER) {
-            var whisperBadge = Components.label(Text.literal("🤫 "));
+            var whisperBadge = Components.label(Text.literal(""));
             metaRow.child(w(whisperBadge));
         }
 
@@ -114,7 +114,7 @@ public final class AiChatMessageCardRenderer {
         card.verticalAlignment(VerticalAlignment.CENTER);
         card.gap(3);
 
-        var iconLabel = Components.label(Text.literal("🏆 "));
+        var iconLabel = Components.label(Text.literal(""));
         card.child(w(iconLabel));
 
         var textLabel = Components.label(Text.literal(msg.senderName + " → [" + msg.content + "]"));
@@ -218,7 +218,7 @@ public final class AiChatMessageCardRenderer {
         card.verticalAlignment(VerticalAlignment.CENTER);
         card.gap(3);
 
-        var iconLabel = Components.label(Text.literal("📢"));
+        var iconLabel = Components.label(Text.literal(""));
         card.child(w(iconLabel));
 
         var contentLabel = Components.label(Text.literal(msg.content));

@@ -217,7 +217,7 @@ public final class SelectionGrabHandler {
             : GizmoLayout.of(f.selectionPos1, f.selectionPos2).ringAngle(GizmoLayout.axisIndex(grabbedAxis), ray[0], ray[1]);
         SelectionGrabDragController.beginRing(angle);
         snapshotFor(f.builderTool == null ? "" : f.builderTool);
-        f.showToast("§d↻ §f" + SelectionGrabPreviewHelper.axisLabel(grabbedAxis), false);
+        f.showToast("§d§f" + SelectionGrabPreviewHelper.axisLabel(grabbedAxis), false);
         return true;
     }
 
@@ -253,7 +253,7 @@ public final class SelectionGrabHandler {
         SelectionGrabDragController.resetRotateFlip();
         String bt = f.builderTool == null ? "" : f.builderTool;
         snapshotFor(bt);
-        f.showToast((bt.isEmpty() ? "§d⬚ §fObject Grab: §e" : "§d⬚ §f" + bt + ": §e")
+        f.showToast((bt.isEmpty() ? "§d□ §fObject Grab: §e" : "§d□ §f" + bt + ": §e")
                 + SelectionGrabPreviewHelper.axisLabel(grabbedAxis), false);
         return true;
     }

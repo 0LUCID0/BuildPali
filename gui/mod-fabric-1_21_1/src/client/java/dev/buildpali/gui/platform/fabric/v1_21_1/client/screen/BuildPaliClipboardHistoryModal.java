@@ -158,7 +158,7 @@ public final class BuildPaliClipboardHistoryModal {
         clearBtn.renderer(EditorStyle.button());
         header.child(w(clearBtn));
 
-        var closeBtn = Components.button(Text.literal("✖"), b -> closeModal());
+        var closeBtn = Components.button(Text.literal("×"), b -> closeModal());
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
         closeBtn.renderer(EditorStyle.button());
         UIButtonStyler.markCustomRenderer(closeBtn);
@@ -220,7 +220,7 @@ public final class BuildPaliClipboardHistoryModal {
             var entry = entries.get(i);
             boolean isSelected = (index == selectedIndex);
 
-            String label = (isSelected ? "▸ " : "• ") + GuiText.tr("gui.clipboard_history.row", entry.formattedTime(),
+            String label = (isSelected ? "▶ " : "• ") + GuiText.tr("gui.clipboard_history.row", entry.formattedTime(),
                     entry.width(), entry.height(), entry.depth(), entry.blockCount()).getString()
                     + (entry.current() ? "  ◆" : "");
 

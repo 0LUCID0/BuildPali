@@ -208,7 +208,7 @@ public final class FeatureToolView {
 
         FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         row.gap(3);
-        var open = Components.button(Text.literal(label(choice).getString() + " ▾"), b -> openPicker(onRebuild));
+        var open = Components.button(Text.literal(label(choice).getString() + " ▼"), b -> openPicker(onRebuild));
         size(open, Sizing.content(4), Sizing.fixed(18));
         tooltip(open, Text.translatable("gui.picker.feature.open_tip"));
         w(open).id("feature.picker_open");

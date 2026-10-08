@@ -104,7 +104,7 @@ public final class BuildPaliDeformStudioModal {
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        ButtonComponent closeBtn = Components.button(Text.literal("✕"), btn -> {
+        ButtonComponent closeBtn = Components.button(Text.literal("×"), btn -> {
             if (onClose != null) onClose.run();
         });
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
@@ -281,7 +281,7 @@ public final class BuildPaliDeformStudioModal {
                             setPreset(p.xExpr(), p.yExpr(), p.zExpr());
                         });
                         size(loadB, Sizing.content(), Sizing.fixed(18));
-                        ButtonComponent delB = Components.button(Text.literal("✕"), b -> {
+                        ButtonComponent delB = Components.button(Text.literal("×"), b -> {
                             DeformPresetStore.deletePreset(p.id());
                             this.run();
                         });

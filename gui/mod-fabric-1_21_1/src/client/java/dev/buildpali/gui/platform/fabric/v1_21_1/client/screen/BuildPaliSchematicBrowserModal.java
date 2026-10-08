@@ -94,12 +94,12 @@ public final class BuildPaliSchematicBrowserModal {
         header.verticalAlignment(VerticalAlignment.CENTER);
 
         int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 80 + 20 + 12, 50, 85);
-        var titleLbl = Components.label(Text.literal("📁 " + Text.translatable("gui.schematic_browser.title").getString()));
+        var titleLbl = Components.label(Text.literal("" + Text.translatable("gui.schematic_browser.title").getString()));
         titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
-        var refreshBtn = Components.button(Text.literal("🔄 " + Text.translatable("gui.panel.io.refresh").getString()), b -> {
+        var refreshBtn = Components.button(Text.literal("" + Text.translatable("gui.panel.io.refresh").getString()), b -> {
             playClickSound();
             GuiEditorPackets.schemList();
             rebuildList();
@@ -109,7 +109,7 @@ public final class BuildPaliSchematicBrowserModal {
         refreshBtn.renderer(EditorStyle.button());
         header.child(w(refreshBtn));
 
-        var closeBtn = Components.button(Text.literal("✖"), b -> closeModal());
+        var closeBtn = Components.button(Text.literal("×"), b -> closeModal());
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
         closeBtn.renderer(EditorStyle.button());
         UIButtonStyler.markCustomRenderer(closeBtn);
@@ -136,7 +136,7 @@ public final class BuildPaliSchematicBrowserModal {
         saveNameBox.setSuggestion("my_blueprint");
         saveBar.child(w(saveNameBox));
 
-        var saveBtn = Components.button(Text.literal("💾 " + Text.translatable("gui.panel.io.save").getString()), b -> {
+        var saveBtn = Components.button(Text.literal("" + Text.translatable("gui.panel.io.save").getString()), b -> {
             String name = saveNameBox.getText();
             if (name == null || name.isBlank()) return;
             playClickSound();

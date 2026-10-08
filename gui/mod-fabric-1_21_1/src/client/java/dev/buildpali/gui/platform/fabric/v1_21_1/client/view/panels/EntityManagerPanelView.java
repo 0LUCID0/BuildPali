@@ -39,7 +39,7 @@ public class EntityManagerPanelView {
 
     public static void buildEntityManagerView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.entity.header").getString()));
-        content.child(fullWidthBtn("🧍 " + Text.translatable("gui.entity_pose_modal.open_btn").getString(), b -> {
+        content.child(fullWidthBtn("" + Text.translatable("gui.entity_pose_modal.open_btn").getString(), b -> {
             if (mainScreen != null) mainScreen.modals().openEntityPoseModal();
         }));
 
@@ -116,7 +116,7 @@ public class EntityManagerPanelView {
 
         // Inline ArmorStand Pose
         content.child(separator());
-        content.child(sectionHeader("🧍 " + Text.translatable("gui.entity_pose_modal.title").getString()));
+        content.child(sectionHeader("" + Text.translatable("gui.entity_pose_modal.title").getString()));
 
         String[] joints = {
             Text.translatable("gui.panel.entity.joint.head").getString(),
@@ -173,7 +173,7 @@ public class EntityManagerPanelView {
         }));
 
         content.child(halfBtnRow(
-            "🫡 " + Text.translatable("gui.panel.entity.preset.salute").getString(), b -> {
+            "" + Text.translatable("gui.panel.entity.preset.salute").getString(), b -> {
                 standHeadPitch = -5; standHeadYaw = 0; standHeadRoll = 0;
                 standBodyPitch = 0; standBodyYaw = 0; standBodyRoll = 0;
                 standRArmPitch = -115; standRArmYaw = 45; standRArmRoll = 25;
@@ -182,7 +182,7 @@ public class EntityManagerPanelView {
                 standLLegPitch = 0; standLLegYaw = 0; standLLegRoll = 0;
                 if (onRebuild != null) onRebuild.run();
             },
-            "🚶 " + Text.translatable("gui.panel.entity.preset.run").getString(), b -> {
+            "" + Text.translatable("gui.panel.entity.preset.run").getString(), b -> {
                 standHeadPitch = 0; standHeadYaw = 0; standHeadRoll = 0;
                 standBodyPitch = 15; standBodyYaw = 0; standBodyRoll = 0;
                 standRArmPitch = -45; standRArmYaw = 0; standRArmRoll = 10;
@@ -193,7 +193,7 @@ public class EntityManagerPanelView {
             }
         ));
         content.child(halfBtnRow(
-            "⚔️ " + Text.translatable("gui.panel.entity.preset.combat").getString(), b -> {
+            "⚔ " + Text.translatable("gui.panel.entity.preset.combat").getString(), b -> {
                 standHeadPitch = -5; standHeadYaw = -10; standHeadRoll = 0;
                 standBodyPitch = 5; standBodyYaw = -15; standBodyRoll = 0;
                 standRArmPitch = -75; standRArmYaw = 35; standRArmRoll = 0;
@@ -202,7 +202,7 @@ public class EntityManagerPanelView {
                 standLLegPitch = -20; standLLegYaw = 0; standLLegRoll = -5;
                 if (onRebuild != null) onRebuild.run();
             },
-            "🪑 " + Text.translatable("gui.panel.entity.preset.sit").getString(), b -> {
+            "" + Text.translatable("gui.panel.entity.preset.sit").getString(), b -> {
                 standHeadPitch = 0; standHeadYaw = 0; standHeadRoll = 0;
                 standBodyPitch = 0; standBodyYaw = 0; standBodyRoll = 0;
                 standRArmPitch = -15; standRArmYaw = 0; standRArmRoll = 10;
@@ -218,7 +218,7 @@ public class EntityManagerPanelView {
         content.child(leverRow(Text.translatable("gui.panel.entity.no_base").getString(),
             () -> standNoBase, v -> standNoBase = v));
 
-        content.child(fullWidthBtn("✨ " + Text.translatable("gui.panel.entity.summon_pose").getString(), b -> {
+        content.child(fullWidthBtn("★ " + Text.translatable("gui.panel.entity.summon_pose").getString(), b -> {
             BlockPos targetPos = CommandContextHelper.getCrosshairTarget();
             if (targetPos == null) targetPos = BlockPos.ORIGIN;
             String poseSnbt = String.format(

@@ -123,7 +123,7 @@ public final class BuildPaliBlockPatternModal {
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fixed(1));
         header.child(spacer);
 
-        var closeBtn = Components.button(Text.literal("✖"), b -> closeModal());
+        var closeBtn = Components.button(Text.literal("×"), b -> closeModal());
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
         closeBtn.renderer(ButtonComponent.Renderer.flat(0xFF2E2E34, 0xFF42424A, 0xFF18181A));
         header.child(w(closeBtn));

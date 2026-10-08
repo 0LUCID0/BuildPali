@@ -132,7 +132,7 @@ public final class BuildPaliMultiGradientModal {
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        ButtonComponent closeBtn = Components.button(Text.literal("✕"), btn -> {
+        ButtonComponent closeBtn = Components.button(Text.literal("×"), btn -> {
             if (onClose != null) onClose.run();
         });
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
@@ -313,7 +313,7 @@ public final class BuildPaliMultiGradientModal {
             row.child(w(rowSpacer));
 
             if (stops.size() > 2) {
-                ButtonComponent delBtn = Components.button(Text.literal("✕"), b -> {
+                ButtonComponent delBtn = Components.button(Text.literal("×"), b -> {
                     stops.remove(index);
                     refreshStops();
                     refreshPreview();

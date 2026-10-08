@@ -36,7 +36,7 @@ public class GradientPanelView {
 
     public static void buildGradientView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.gradient.header").getString()));
-        content.child(fullWidthBtn("🌈 " + Text.translatable("gui.multi_gradient_modal.open_btn").getString(), b -> {
+        content.child(fullWidthBtn("" + Text.translatable("gui.multi_gradient_modal.open_btn").getString(), b -> {
             if (mainScreen != null) mainScreen.modals().openMultiGradientModal();
         }));
         content.child(infoLabel(Text.translatable("gui.panel.gradient.desc").getString()));
@@ -74,13 +74,13 @@ public class GradientPanelView {
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.gradient.presets_header").getString()));
         content.child(halfBtnRow(
-            "Stone ➔ Deepslate", b -> {
+            "Stone → Deepslate", b -> {
                 startBox.setText("minecraft:stone");
                 endBox.setText("minecraft:deepslate");
                 gradientStartBlock = "minecraft:stone";
                 gradientEndBlock = "minecraft:deepslate";
             },
-            "Sand ➔ Terracotta", b -> {
+            "Sand → Terracotta", b -> {
                 startBox.setText("minecraft:sand");
                 endBox.setText("minecraft:orange_terracotta");
                 gradientStartBlock = "minecraft:sand";
@@ -88,13 +88,13 @@ public class GradientPanelView {
             }
         ));
         content.child(halfBtnRow(
-            "Dirt ➔ Moss", b -> {
+            "Dirt → Moss", b -> {
                 startBox.setText("minecraft:dirt");
                 endBox.setText("minecraft:moss_block");
                 gradientStartBlock = "minecraft:dirt";
                 gradientEndBlock = "minecraft:moss_block";
             },
-            "Prismarine ➔ Dark", b -> {
+            "Prismarine → Dark", b -> {
                 startBox.setText("minecraft:prismarine");
                 endBox.setText("minecraft:dark_prismarine");
                 gradientStartBlock = "minecraft:prismarine";
@@ -112,7 +112,7 @@ public class GradientPanelView {
 
         // Inline Multi-Stop Ramp
         content.child(separator());
-        content.child(sectionHeader("🌈 " + Text.translatable("gui.multi_gradient_modal.title").getString()));
+        content.child(sectionHeader("" + Text.translatable("gui.multi_gradient_modal.title").getString()));
 
         FlowLayout previewBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(12));
         previewBar.surface((context, component) -> {
@@ -141,7 +141,7 @@ public class GradientPanelView {
         }
 
         content.child(halfBtnRow(
-            "🏰 " + Text.translatable("gui.panel.palette.preset.castle").getString(), b -> {
+            "" + Text.translatable("gui.panel.palette.preset.castle").getString(), b -> {
                 multiStops[0] = "deepslate_tiles"; multiStops[1] = "deepslate";
                 multiStops[2] = "tuff"; multiStops[3] = "stone"; multiStops[4] = "smooth_stone";
                 if (onRebuild != null) onRebuild.run();
@@ -153,12 +153,12 @@ public class GradientPanelView {
             }
         ));
         content.child(halfBtnRow(
-            "🏜️ " + Text.translatable("gui.panel.palette.preset.desert").getString(), b -> {
+            "" + Text.translatable("gui.panel.palette.preset.desert").getString(), b -> {
                 multiStops[0] = "terracotta"; multiStops[1] = "red_sandstone";
                 multiStops[2] = "sandstone"; multiStops[3] = "smooth_sandstone"; multiStops[4] = "sand";
                 if (onRebuild != null) onRebuild.run();
             },
-            "🌲 " + Text.translatable("gui.panel.palette.preset.cliff").getString(), b -> {
+            "" + Text.translatable("gui.panel.palette.preset.cliff").getString(), b -> {
                 multiStops[0] = "rooted_dirt"; multiStops[1] = "coarse_dirt";
                 multiStops[2] = "dirt"; multiStops[3] = "moss_block"; multiStops[4] = "grass_block";
                 if (onRebuild != null) onRebuild.run();
@@ -167,7 +167,7 @@ public class GradientPanelView {
 
         content.child(leverRow(Text.translatable("gui.panel.palette.dither").getString(),
             () -> multiGradientDither, v -> multiGradientDither = v));
-        content.child(fullWidthBtn("🚀 " + Text.translatable("gui.panel.palette.apply_gradient").getString(), b ->
+        content.child(fullWidthBtn("" + Text.translatable("gui.panel.palette.apply_gradient").getString(), b ->
             EditCommandHelper.sendGradientCommand(gradientAxis, java.util.Arrays.asList(multiStops), multiGradientDither, false)));
     }
 

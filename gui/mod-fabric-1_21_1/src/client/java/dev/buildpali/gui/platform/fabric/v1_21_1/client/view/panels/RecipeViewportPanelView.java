@@ -94,23 +94,23 @@ public class RecipeViewportPanelView {
         content.child(infoLabel(GuiText.tr("gui.panel.recipes.material", material()).getString()));
 
         content.child(separator());
-        content.child(sectionHeader("🏛 " + Text.translatable("gui.panel.recipes.pillar_title").getString()));
+        content.child(sectionHeader("" + Text.translatable("gui.panel.recipes.pillar_title").getString()));
         content.child(buildSliderRow(Text.translatable("gui.panel.recipes.height").getString(), 3, 24, recipePillarHeight, v -> recipePillarHeight = v));
         content.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_pillar").getString(), b -> build("pillar", recipePillarHeight, 0)));
 
         content.child(separator());
-        content.child(sectionHeader("⛩ " + Text.translatable("gui.panel.recipes.arch_title").getString()));
+        content.child(sectionHeader("" + Text.translatable("gui.panel.recipes.arch_title").getString()));
         content.child(buildSliderRow(Text.translatable("gui.panel.recipes.span").getString(), 3, 15, recipeArchSpan, v -> recipeArchSpan = v));
         content.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_arch").getString(), b -> build("arch", recipeArchSpan, 0)));
 
         content.child(separator());
-        content.child(sectionHeader("🌀 " + Text.translatable("gui.panel.recipes.spiral_title").getString()));
+        content.child(sectionHeader("" + Text.translatable("gui.panel.recipes.spiral_title").getString()));
         content.child(buildSliderRow(Text.translatable("gui.panel.recipes.radius").getString(), 2, 8, recipeSpiralRadius, v -> recipeSpiralRadius = v));
         content.child(buildSliderRow(Text.translatable("gui.panel.recipes.height").getString(), 4, 30, recipeSpiralHeight, v -> recipeSpiralHeight = v));
         content.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_spiral").getString(), b -> build("spiral", recipeSpiralRadius, recipeSpiralHeight)));
 
         content.child(separator());
-        content.child(sectionHeader("🏰 " + Text.translatable("gui.panel.recipes.wall_title").getString()));
+        content.child(sectionHeader("" + Text.translatable("gui.panel.recipes.wall_title").getString()));
         content.child(buildSliderRow(Text.translatable("gui.panel.recipes.length").getString(), 5, 50, recipeWallLength, v -> recipeWallLength = v));
         content.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_wall").getString(), b -> build("wall", recipeWallLength, 0)));
     }

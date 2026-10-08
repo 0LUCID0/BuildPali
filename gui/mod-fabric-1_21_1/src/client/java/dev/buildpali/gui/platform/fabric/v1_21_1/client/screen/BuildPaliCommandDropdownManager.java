@@ -143,7 +143,7 @@ public class BuildPaliCommandDropdownManager {
             for (String cmd : recent) {
                 if (PaletteHistoryStore.isPinned(cmd) || cmd.startsWith("entry:")) continue;   // palette items aren't commands
                 String mruLabel = Text.translatable("gui.dropdown.recent_prefix", cmd).getString();
-                currentDropdownMatches.add(DropdownItem.withShortcut(mruLabel, cmd, "Alt+↵"));
+                currentDropdownMatches.add(DropdownItem.withShortcut(mruLabel, cmd, "Alt+Enter"));
                 if (currentDropdownMatches.size() >= 8) break;
             }
             // MRU/핀이 없으면 기본 목록 표시

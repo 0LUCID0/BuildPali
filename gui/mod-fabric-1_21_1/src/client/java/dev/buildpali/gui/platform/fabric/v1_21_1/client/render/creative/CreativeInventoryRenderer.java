@@ -107,15 +107,15 @@ public class CreativeInventoryRenderer {
             status.viewport3D ? 0xFFDD00DD : 0xFF888888);
         context.drawTextWithShadow(textRenderer, "§e", buttonX + 60, buttonY,
             status.gradientBuilder ? 0xFFFFAA00 : 0xFF888888);
-        context.drawTextWithShadow(textRenderer, "§e⏱", buttonX + 80, buttonY,
+        context.drawTextWithShadow(textRenderer, "§e⌛", buttonX + 80, buttonY,
             status.history ? 0xFFFFAA00 : 0xFF888888);
 
         buttonY += 15;
 
         // 하단 줄: 5개 버튼 (기능 6-10)
-        context.drawTextWithShadow(textRenderer, "§a⚙", buttonX, buttonY,
+        context.drawTextWithShadow(textRenderer, "§a✎", buttonX, buttonY,
             status.propertyFilter ? 0xFF00FF00 : 0xFF888888);
-        context.drawTextWithShadow(textRenderer, "§c⭕", buttonX + 20, buttonY,
+        context.drawTextWithShadow(textRenderer, "§c○", buttonX + 20, buttonY,
             status.radialMenu ? 0xFFFF0000 : 0xFF888888);
         context.drawTextWithShadow(textRenderer, "§b", buttonX + 40, buttonY,
             status.customCollections ? 0xFF00AAFF : 0xFF888888);

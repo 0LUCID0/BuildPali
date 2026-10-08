@@ -109,7 +109,7 @@ public final class BuildPaliJobMonitorModal {
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        ButtonComponent closeBtn = Components.button(Text.literal("✕"), btn -> {
+        ButtonComponent closeBtn = Components.button(Text.literal("×"), btn -> {
             if (onClose != null) onClose.run();
         });
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
@@ -157,7 +157,7 @@ public final class BuildPaliJobMonitorModal {
         footer.margins(Insets.top(8));
         footer.gap(6);
 
-        ButtonComponent pauseAllBtn = Components.button(Text.literal("⏸️ " + Text.translatable("gui.job_monitor.btn_pause_all").getString()), b -> {
+        ButtonComponent pauseAllBtn = Components.button(Text.literal("⏸ " + Text.translatable("gui.job_monitor.btn_pause_all").getString()), b -> {
             SystemCommandHelper.sendJobAllCommand("pause");
             JobListStore.request();
             showStatus(Text.translatable("gui.job_monitor.status.paused_all").getString(), 0xFFFF55);
@@ -166,7 +166,7 @@ public final class BuildPaliJobMonitorModal {
         size(pauseAllBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(pauseAllBtn));
 
-        ButtonComponent resumeAllBtn = Components.button(Text.literal("▶️ " + Text.translatable("gui.job_monitor.btn_resume_all").getString()), b -> {
+        ButtonComponent resumeAllBtn = Components.button(Text.literal("▶ " + Text.translatable("gui.job_monitor.btn_resume_all").getString()), b -> {
             SystemCommandHelper.sendJobAllCommand("resume");
             JobListStore.request();
             showStatus(Text.translatable("gui.job_monitor.status.resumed_all").getString(), 0x55FF55);
@@ -292,7 +292,7 @@ public final class BuildPaliJobMonitorModal {
             size(pauseBtn, Sizing.content(), Sizing.fixed(18));
             row1.child(w(pauseBtn));
 
-            ButtonComponent cancelBtn = Components.button(Text.literal("✕ " + Text.translatable("gui.job_monitor.btn_cancel").getString()), b -> {
+            ButtonComponent cancelBtn = Components.button(Text.literal("× " + Text.translatable("gui.job_monitor.btn_cancel").getString()), b -> {
                 SystemCommandHelper.sendJobCancelCommand(number);
                 JobListStore.request();
                 showStatus(Text.translatable("gui.job_monitor.status.job_cancelled", number).getString(), 0xFF5555);

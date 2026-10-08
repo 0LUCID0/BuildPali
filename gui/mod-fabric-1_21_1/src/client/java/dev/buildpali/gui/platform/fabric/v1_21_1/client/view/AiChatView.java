@@ -82,14 +82,10 @@ public final class AiChatView {
             tooltip(newChatBtn, Text.translatable("gui.ai.chat.new_chat"));
             tabBar.child(w(newChatBtn));
 
-            var aiSetBtn = Components.button(Text.literal("⚙"), b -> {
-                BuildPaliOwoMainScreen.openSettings(BuildPaliSettingsModal.CAT_AI);
-            });
-            size(aiSetBtn, Sizing.fixed(18), Sizing.fixed(18));
-            aiSetBtn.renderer(ButtonComponent.Renderer.flat(0xFF2B2B36, 0xFFA855F7, 0xFF1E1E24));
-            aiSetBtn.textShadow(false);
-            tooltip(aiSetBtn, Text.translatable("gui.settings.cat.ai"));
-            tabBar.child(w(aiSetBtn));
+            tabBar.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIImageButtonFactory.create(
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.SETTINGS, 18,
+                Text.translatable("gui.settings.cat.ai").getString(),
+                b -> BuildPaliOwoMainScreen.openSettings(BuildPaliSettingsModal.CAT_AI)));
         } else if (activeChannel == Channel.WHISPER && (chatMgr.getSelectedWhisperPlayer() != null || chatMgr.getSelectedGroupId() != null)) {
             var backBtn = Components.button(Text.translatable("gui.omni_chat.whisper.back"), b -> {
                 chatMgr.setSelectedWhisperPlayer(null);
@@ -252,7 +248,7 @@ public final class AiChatView {
         AiChatInputController.bindInput(promptField, suggestionsBox, onRebuild);
         inputBox.child(w(promptField));
 
-        var sendBtn = Components.button(Text.literal("➤"), b -> AiChatInputController.executeSendMessage(onRebuild));
+        var sendBtn = Components.button(Text.literal("▶"), b -> AiChatInputController.executeSendMessage(onRebuild));
         size(sendBtn, Sizing.fixed(22), Sizing.fixed(20));
         sendBtn.renderer(ButtonComponent.Renderer.flat(0xFF2563EB, 0xFF3B82F6, 0xFF1D4ED8));
         tooltip(sendBtn, Text.translatable("gui.ai.section.send"));

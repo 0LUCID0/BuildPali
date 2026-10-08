@@ -105,12 +105,12 @@ public final class BuildPaliExportModal {
         header.verticalAlignment(VerticalAlignment.CENTER);
 
         int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 20 + 8, 60, 92);
-        var titleLbl = Components.label(Text.literal("📦 " + Text.translatable("gui.export_modal.title").getString()));
+        var titleLbl = Components.label(Text.literal("" + Text.translatable("gui.export_modal.title").getString()));
         titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
-        var closeBtn = Components.button(Text.literal("✖"), b -> closeModal());
+        var closeBtn = Components.button(Text.literal("×"), b -> closeModal());
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
         closeBtn.renderer(EditorStyle.button());
         UIButtonStyler.markCustomRenderer(closeBtn);
@@ -222,7 +222,7 @@ public final class BuildPaliExportModal {
         cancelBtn.renderer(EditorStyle.button());
         actions.child(w(cancelBtn));
 
-        var exportBtn = Components.button(Text.literal("🚀 " + Text.translatable("gui.export_modal.export_button").getString()), b -> executeExport());
+        var exportBtn = Components.button(Text.literal("" + Text.translatable("gui.export_modal.export_button").getString()), b -> executeExport());
         size(exportBtn, Sizing.fill(exportFill), Sizing.fixed(22));
         exportBtn.renderer(ButtonComponent.Renderer.flat(
                 0xFF2563EB,

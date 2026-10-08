@@ -185,9 +185,9 @@ public final class ToastNotificationManager {
 
             // 상태 아이콘
             String icon = switch (toastType) {
-                case SUCCESS -> "✓";
+                case SUCCESS -> "✔";
                 case WARNING -> "⚠";
-                case ERROR -> "✕";
+                case ERROR -> "×";
                 default -> "ℹ";
             };
             if (textRenderer != null) {

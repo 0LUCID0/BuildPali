@@ -464,3 +464,54 @@ tasks.register("checkLogging") {
     }
 }
 tasks.named("check") { dependsOn("checkLogging") }
+
+// UI symbols: characters past the Latin bitmaps (U+0250 on) in the GUI's text come from the game's unicode font,
+// 16px glyphs drawn at 8 that lose their strokes at GUI scale 1 (bench.text_lab / bench.symbol_lab). Hangul is
+// allowed (the editor keeps it at even scales); other symbols only if bench.symbol_lab found them in the Latin
+// bitmaps (bench/latin_font_symbols.txt). Checks the GUI's Java string literals and its en/ko lang values.
+tasks.register("checkUiSymbols") {
+    group = "verification"
+    description = "Fails on unicode-font symbols in the GUI's text (they break at GUI scale 1)"
+    val gui = project(":gui:mod-fabric-1_21_1").projectDir
+    val javaRoots = listOf("src/main/java", "src/client/java").map { gui.resolve(it) }.filter { it.isDirectory }
+    val langs = listOf("en_us", "ko_kr").map { gui.resolve("src/main/resources/assets/buildpali/lang/$it.json") }
+    val allowedFile = gui.resolve("src/main/resources/assets/buildpali/bench/latin_font_symbols.txt")
+    inputs.files(javaRoots.map { fileTree(it) { include("**/*.java") } }, langs, allowedFile)
+    doLast {
+        val allowed = allowedFile.readText().trim().codePoints().toArray().toSet()
+        // OmniChatManager's regexes match servers' chat formats; the harness (its files in client/util) draws these
+        // glyphs on purpose to measure them
+        val exempt = setOf("OmniChatManager.java")
+        fun harness(f: File) = f.parentFile.name == "util" && (f.name.endsWith("Cases.java") || f.name.startsWith("Harness")
+            || f.name.startsWith("Benchmark") || f.name.startsWith("EditSpeedBenchmark")
+            || f.name in setOf("EditorInteractionTestHarness.java", "MinecraftTestHarnessRunner.java", "LayoutAudit.java"))
+        fun hangul(c: Int) = c in 0xAC00..0xD7A3 || c in 0x3130..0x318F || c in 0x1100..0x11FF
+        fun bad(s: String) = s.codePoints().toArray().filter { it >= 0x250 && !hangul(it) && it !in allowed && it != 0xFEFF }
+            .joinToString("") { String(Character.toChars(it)) }
+        val hits = mutableListOf<String>()
+        val literal = Regex("\"((?:[^\"\\\\]|\\\\.)*)\"")
+        javaRoots.forEach { root ->
+            root.walkTopDown().filter { it.isFile && it.name.endsWith(".java") && it.name !in exempt && !harness(it) }.forEach { f ->
+                f.readLines().forEachIndexed { i, line ->
+                    val code = line.trim()
+                    if (code.startsWith("*") || code.startsWith("//") || code.startsWith("/*")) return@forEachIndexed
+                    literal.findAll(line).forEach { m ->
+                        val b = bad(m.groupValues[1])
+                        if (b.isNotEmpty()) hits += "${f.relativeTo(rootDir)}:${i + 1}: $b"
+                    }
+                }
+            }
+        }
+        val entry = Regex("^\\s*\"([^\"]+)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
+        langs.forEach { f ->
+            f.readLines().forEach { line ->
+                val m = entry.find(line) ?: return@forEach
+                val b = bad(m.groupValues[2])
+                if (b.isNotEmpty()) hits += "${f.name} ${m.groupValues[1]}: $b"
+            }
+        }
+        if (hits.isNotEmpty()) throw GradleException("Unicode-font symbols in GUI text (${hits.size}); use a Latin-font glyph "
+            + "(bench/latin_font_symbols.txt) or an icon texture:\n" + hits.joinToString("\n"))
+    }
+}
+tasks.named("check") { dependsOn("checkUiSymbols") }

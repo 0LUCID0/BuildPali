@@ -106,7 +106,7 @@ public class BuildPaliDockManager {
         FlowLayout leftSpacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
         leftHeader.child(leftSpacer);
 
-        var leftCloseBtn = Components.button(Text.literal("✕"), b -> {
+        var leftCloseBtn = Components.button(Text.literal("×"), b -> {
             if (mainScreen != null) mainScreen.toggleLeftDock();
         });
         size(leftCloseBtn, Sizing.fixed(18), Sizing.fixed(18));

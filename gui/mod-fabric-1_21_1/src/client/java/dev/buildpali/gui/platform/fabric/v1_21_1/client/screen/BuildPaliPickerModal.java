@@ -136,7 +136,7 @@ public final class BuildPaliPickerModal {
         titleLabel.color(Color.ofArgb(0xFFF4F4F5));
         header.child(w(titleLabel));
         header.child(Components.label(Text.empty()).sizing(Sizing.expand(), Sizing.content()));
-        var closeBtn = Components.button(Text.literal("✖"), b -> close());
+        var closeBtn = Components.button(Text.literal("×"), b -> close());
         size(closeBtn, Sizing.fixed(16), Sizing.fixed(16));
         closeBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
         header.child(w(closeBtn));

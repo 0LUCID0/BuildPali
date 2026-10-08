@@ -72,7 +72,7 @@ public final class SchematicBrowserDetailView {
             detailContainer.horizontalAlignment(HorizontalAlignment.CENTER);
             detailContainer.verticalAlignment(VerticalAlignment.CENTER);
 
-            var placeholder = Components.label(Text.literal("📦 " + Text.translatable("gui.schematic_browser.no_selection").getString()));
+            var placeholder = Components.label(Text.literal("" + Text.translatable("gui.schematic_browser.no_selection").getString()));
             placeholder.horizontalSizing(Sizing.fill(100));   // wraps in the details column
             placeholder.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             detailContainer.child(w(placeholder));
@@ -88,7 +88,7 @@ public final class SchematicBrowserDetailView {
         detailContainer.verticalAlignment(VerticalAlignment.TOP);
 
         // 1. 블루프린트 제목 및 위치
-        var nameLbl = Components.label(Text.literal("📄 " + selected));
+        var nameLbl = Components.label(Text.literal("" + selected));
         nameLbl.horizontalSizing(Sizing.fill(100));   // wraps in the details column
         nameLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         detailContainer.child(w(nameLbl));
@@ -141,7 +141,7 @@ public final class SchematicBrowserDetailView {
         actionRow.gap(6);
         actionRow.verticalAlignment(VerticalAlignment.CENTER);
 
-        var pasteBtn = Components.button(Text.literal("📍 " + Text.translatable("gui.panel.io.place").getString()), b -> {
+        var pasteBtn = Components.button(Text.literal("" + Text.translatable("gui.panel.io.place").getString()), b -> {
             if (onPlayClickSound != null) onPlayClickSound.run();
             ClipboardCommandHelper.sendPasteCommand();
             if (onCloseModal != null) onCloseModal.run();
@@ -158,7 +158,7 @@ public final class SchematicBrowserDetailView {
         tooltip(pasteBtn, Text.translatable("gui.schematic_browser.paste_tooltip"));
         actionRow.child(w(pasteBtn));
 
-        var deleteBtn = Components.button(Text.literal("🗑 ").append(Text.translatable("gui.panel.io.delete")), b -> {
+        var deleteBtn = Components.button(Text.literal("").append(Text.translatable("gui.panel.io.delete")), b -> {
             if (onPlayClickSound != null) onPlayClickSound.run();
             if (mainScreen != null) {
                 mainScreen.modals().openDecisionModal(

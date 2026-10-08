@@ -109,12 +109,12 @@ public final class BuildPaliColorPickerModal {
         header.verticalAlignment(VerticalAlignment.CENTER);
 
         int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 18 + 6, 60, 92);
-        var titleLbl = Components.label(Text.literal("🎨 " + Text.translatable("gui.color_picker.title").getString()));
+        var titleLbl = Components.label(Text.literal("" + Text.translatable("gui.color_picker.title").getString()));
         titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
-        var closeBtn = Components.button(Text.literal("✖"), b -> closeModal());
+        var closeBtn = Components.button(Text.literal("×"), b -> closeModal());
         size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
         closeBtn.renderer(EditorStyle.button());
         UIButtonStyler.markCustomRenderer(closeBtn);

@@ -33,11 +33,11 @@ public final class TextToolPanelView {
         content.child(buildSliderRow(Text.translatable("gui.panel.text.depth").getString(), 1, 8,
                 Math.clamp(st.textToolDepth, 1, 8), v -> st.textToolDepth = v));
         content.child(halfBtnRow(
-                (st.textToolFloor ? "§7" : "§e▸ ") + Text.translatable("gui.panel.text.wall").getString(), b -> {
+                (st.textToolFloor ? "§7" : "§e▶ ") + Text.translatable("gui.panel.text.wall").getString(), b -> {
                     st.textToolFloor = false;
                     if (onRebuild != null) onRebuild.run();
                 },
-                (st.textToolFloor ? "§e▸ " : "§7") + Text.translatable("gui.panel.text.floor").getString(), b -> {
+                (st.textToolFloor ? "§e▶ " : "§7") + Text.translatable("gui.panel.text.floor").getString(), b -> {
                     st.textToolFloor = true;
                     if (onRebuild != null) onRebuild.run();
                 }));

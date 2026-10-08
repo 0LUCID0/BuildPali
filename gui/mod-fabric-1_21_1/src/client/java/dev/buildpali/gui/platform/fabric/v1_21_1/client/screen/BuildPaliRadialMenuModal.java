@@ -31,7 +31,11 @@ public final class BuildPaliRadialMenuModal {
     private static final int CENTER_R = 22;
 
     private static final String[] PANEL_KEYS = {"sel", "shape", "ops", "brush", "pat", "mask", "hist", "set"};
-    private static final String[] ICONS = {"📦", "🔷", "🛠", "🖌", "🧱", "🎭", "⏪", "⚙"};
+    /** The wedges' icons (16px textures: the emoji they replaced came from the unicode font and broke at GUI scale 1). */
+    private static final net.minecraft.util.Identifier[] ICONS = {
+        GuiIconResources.icon16("selection"), GuiIconResources.icon16("shape"), GuiIconResources.icon16("tools"),
+        GuiIconResources.icon16("brush"), GuiIconResources.icon16("blocks"), GuiIconResources.icon16("t_pattern"),
+        GuiIconResources.icon16("history"), GuiIconResources.icon16("settings")};
     private static final String[] LABEL_KEYS = {
             "gui.radial.sel", "gui.radial.shape", "gui.radial.ops", "gui.radial.brush",
             "gui.radial.pat", "gui.radial.mask", "gui.radial.hist", "gui.radial.set"
@@ -141,9 +145,7 @@ public final class BuildPaliRadialMenuModal {
                 drawCircleBorder(context, ix, iy, ITEM_R, borderColor);
 
                 // 아이콘
-                String icon = ICONS[i];
-                int iconW = tr.getWidth(icon);
-                context.drawText(tr, icon, ix - iconW / 2, iy - 10, 0xFFFFFFFF, false);
+                GuiIconResources.draw(context, ICONS[i], ix - 8, iy - 17, 0xFFFFFFFF);   // above the label at iy + 2
 
                 // 라벨 텍스트 (다국어화)
                 String label = Text.translatable(LABEL_KEYS[i]).getString();

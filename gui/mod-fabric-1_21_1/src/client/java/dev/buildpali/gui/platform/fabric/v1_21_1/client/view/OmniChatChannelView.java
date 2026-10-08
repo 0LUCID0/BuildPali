@@ -186,12 +186,12 @@ public final class OmniChatChannelView {
             card.child(w(badge));
         }
 
-        var openBtn = Components.button(Text.literal("💬"), b -> {
+        var openBtn = Components.button(Text.empty(), b -> {   // the chat icon is drawn by the renderer
             chatMgr.setSelectedGroupId(group.id);
             if (onRebuild != null) onRebuild.run();
         });
         size(openBtn, Sizing.fixed(20), Sizing.fixed(18));
-        openBtn.renderer(ButtonComponent.Renderer.flat(0xFF059669, 0xFF10B981, 0xFF047857));
+        openBtn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.flatWithIcon(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16("chat"), 0xFF059669, 0xFF10B981, 0xFF047857));
         tooltip(openBtn, Text.literal(group.commandPrefix));
         card.child(w(openBtn));
 
@@ -225,12 +225,12 @@ public final class OmniChatChannelView {
             card.child(w(badge));
         }
 
-        var openBtn = Components.button(Text.literal("💬"), b -> {
+        var openBtn = Components.button(Text.empty(), b -> {   // the chat icon is drawn by the renderer
             chatMgr.setSelectedWhisperPlayer(playerName);
             if (onRebuild != null) onRebuild.run();
         });
         size(openBtn, Sizing.fixed(20), Sizing.fixed(18));
-        openBtn.renderer(ButtonComponent.Renderer.flat(0xFF2563EB, 0xFF3B82F6, 0xFF1D4ED8));
+        openBtn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.flatWithIcon(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16("chat"), 0xFF2563EB, 0xFF3B82F6, 0xFF1D4ED8));
         tooltip(openBtn, Text.translatable("gui.omni_chat.whisper.start_chat"));
         card.child(w(openBtn));
 

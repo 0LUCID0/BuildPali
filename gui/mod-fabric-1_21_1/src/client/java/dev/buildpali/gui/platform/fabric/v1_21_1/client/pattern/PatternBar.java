@@ -136,7 +136,7 @@ public final class PatternBar extends BaseComponent {
             int segW = s[2] - s[1];
             float scale = Math.min(1f, (height - 4) / 16f);
             int icon = Math.round(16 * scale);
-            String label = (e.isLocked() ? "🔒" : "") + shareText(m, e.getWeight());
+            String label = (e.isLocked() ? "◆" : "") + shareText(m, e.getWeight());   // ◆ locked (a Latin-font glyph; the tooltip says it)
             int tw = font.getWidth(label);
             boolean showIcon = icon >= 8 && segW >= icon + 4;
             boolean showText = height >= 10 && segW >= (showIcon ? icon + 6 : 4) + tw;
@@ -167,7 +167,8 @@ public final class PatternBar extends BaseComponent {
         }
         if (hovered >= 0) {
             var e = m.getEntries().get(hovered);
-            tooltip(Text.literal(e.getBlockId() + "  " + shareText(m, e.getWeight())));
+            tooltip(Text.literal(e.getBlockId() + "  " + shareText(m, e.getWeight())
+                + (e.isLocked() ? "  ◆ " + Text.translatable("gui.pattern.bar.locked").getString() : "")));
         } else if (model == null) {
             tooltip(Text.translatable("gui.pattern.bar.open_tip"));
         } else {

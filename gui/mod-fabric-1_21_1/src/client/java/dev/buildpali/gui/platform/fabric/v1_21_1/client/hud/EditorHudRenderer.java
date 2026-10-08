@@ -151,7 +151,7 @@ public final class EditorHudRenderer {
         if (f.hasActiveJob()) {
             long elapsed = (System.currentTimeMillis() - f.activeJobStartMs) / 1000;
             context.drawTextWithShadow(tr,
-                "§6⚙ §f" + f.activeJob + " §8(" + elapsed + "s)", cx, cy, 0xFFFFAA00);
+                "§6§f" + f.activeJob + " §8(" + elapsed + "s)", cx, cy, 0xFFFFAA00);
             cy += LINE_H;
             java.util.List<String> pending = f.getPendingJobs();
             for (int i = 0; i < Math.min(2, pending.size()); i++) {

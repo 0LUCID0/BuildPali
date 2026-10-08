@@ -79,7 +79,7 @@ public final class PatternPresetStorageBar {
         }
 
         // 현재 조합 즉시 저장 버튼
-        var saveBtn = Components.button(Text.literal("💾"), b -> {
+        var saveBtn = Components.button(Text.empty(), b -> {   // the save icon is drawn by the renderer
             String[] currentPresets = EditorConfigPersistenceManager.getUserPatternPresets();
             int target = 0;
             for (int i = 0; i < 4; i++) {
@@ -94,7 +94,7 @@ public final class PatternPresetStorageBar {
             if (onEntriesRebuild != null) onEntriesRebuild.run();
         });
         size(saveBtn, Sizing.fixed(18), Sizing.fixed(18));
-        saveBtn.renderer(ButtonComponent.Renderer.flat(0xFF283828, 0xFF3D563D, 0xFF141C14));
+        saveBtn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.flatWithIcon(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16("save"), 0xFF283828, 0xFF3D563D, 0xFF141C14));
         tooltip(saveBtn, Text.translatable("gui.pattern.storage.btn_save"));
         myPresetsRow.child(w(saveBtn));
 

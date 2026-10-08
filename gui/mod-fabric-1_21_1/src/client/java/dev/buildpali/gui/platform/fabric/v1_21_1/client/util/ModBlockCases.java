@@ -78,6 +78,56 @@ final class ModBlockCases {
                 return wrong.isEmpty() ? "PASS auto keeps the unicode font at even scales (1080p: Korean 2, English 3; 4K: 4), never 1;"
                     + " the dial's text is three-quarter size only in the Latin font" : "FAIL " + wrong;
             }, 0));
+        CASES.add(new Case("bench.symbol_ui_shots", 254,
+            () -> { },
+            () -> {
+                shotStep = 0;
+                shotTicks = 0;
+            },
+            () -> { },
+            () -> {
+                MinecraftClient mc = MinecraftClient.getInstance();
+                if (!(mc.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr)) {
+                    if (shotTicks++ == 0) mc.setScreen(new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen());
+                    return shotTicks > 200;
+                }
+                shotTicks++;
+                switch (shotStep) {
+                    case 0 -> {
+                        if (shotTicks < 20) return false;
+                        scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.AI);
+                        shotStep = 1;
+                        shotTicks = 0;
+                    }
+                    case 1 -> {
+                        if (shotTicks < 10) return false;
+                        HarnessUi.screenshot("symbol-ui-ai.png");
+                        scr.modals().openRadialMenuModal();
+                        shotStep = 2;
+                        shotTicks = 0;
+                    }
+                    case 2 -> {
+                        if (shotTicks < 10) return false;
+                        HarnessUi.screenshot("symbol-ui-radial.png");
+                        mc.setScreen(null);
+                        return true;
+                    }
+                    default -> { return true; }
+                }
+                return false;
+            },
+            () -> "PASS shots: symbol-ui-ai.png, symbol-ui-radial.png", 0));
+        CASES.add(new Case("bench.symbol_lab", 254,
+            () -> { },
+            () -> {
+                symStep = 0;
+                symTicks = 0;
+                labScaleWas = MinecraftClient.getInstance().options.getGuiScale().getValue();
+                labScreenWas = MinecraftClient.getInstance().currentScreen;
+            },
+            () -> { },
+            ModBlockCases::symbolLabStep,
+            () -> "PASS symbol lab shot at scales 1 and 2 (symbol-lab-<scale>.png, symbol-lab.json)", 0));
         CASES.add(new Case("bench.text_lab", 254,
             () -> { },
             () -> {
@@ -262,6 +312,71 @@ final class ModBlockCases {
                 + " px per character en %.2f ko %.2f; widest %s", pairs.size(), median(ratio), ratio.isEmpty() ? 0 : ratio.get(ratio.size() / 10),
             ratio.isEmpty() ? 0 : ratio.get(ratio.size() * 9 / 10), koLonger, median(perCharEn), median(perCharKo), widest));
         return "PASS " + out;
+    }
+
+    private static int symStep, symTicks, shotStep, shotTicks;
+
+    /** The symbols the GUI's text used (bench/symbols.txt), as code points. */
+    static int[] benchSymbols() {
+        try (var in = ModBlockCases.class.getResourceAsStream("/assets/buildpali/bench/symbols.txt")) {
+            if (in == null) return new int[0];
+            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).trim().replace("﻿", "").codePoints().toArray();
+        } catch (java.io.IOException e) {
+            return new int[0];
+        }
+    }
+
+    /** Each symbol alone in a 16x16 GUI-pixel cell, 16 to a row, shot at the game's GUI scales 1 and 2. */
+    private static boolean symbolLabStep() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (symStep >= 2) {
+            mc.options.getGuiScale().setValue(labScaleWas);
+            mc.setScreen(labScreenWas);
+            mc.onResolutionChanged();
+            return true;
+        }
+        if (symTicks == 0) {
+            mc.setScreen(new SymbolLabScreen());
+            mc.options.getGuiScale().setValue(symStep + 1);
+            mc.onResolutionChanged();
+        }
+        if (++symTicks == 8) {
+            HarnessUi.screenshot("symbol-lab-" + (int) mc.getWindow().getScaleFactor() + ".png");
+            StringBuilder json = new StringBuilder("[");
+            int[] cps = benchSymbols();
+            for (int i = 0; i < cps.length; i++) {
+                if (i > 0) json.append(", ");
+                json.append(String.format(Locale.ROOT, "{\"cp\": %d, \"x\": %d, \"y\": %d, \"w\": %d}", cps[i], 4 + (i % 16) * 16, 4 + (i / 16) * 16,
+                    mc.textRenderer.getWidth(new String(Character.toChars(cps[i])))));
+            }
+            json.append("]\n");
+            try {
+                java.nio.file.Files.write(mc.runDirectory.toPath().resolve("symbol-lab.json"), json.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } catch (java.io.IOException ignored) {
+                // the shots still tell
+            }
+            symStep++;
+            symTicks = 0;
+        }
+        return false;
+    }
+
+    static final class SymbolLabScreen extends net.minecraft.client.gui.screen.Screen {
+        SymbolLabScreen() {
+            super(net.minecraft.text.Text.literal("symbol lab"));
+        }
+
+        @Override
+        public void render(net.minecraft.client.gui.DrawContext ctx, int mouseX, int mouseY, float delta) {
+            ctx.fill(0, 0, width, height, 0xFF000000);
+            int[] cps = benchSymbols();
+            for (int i = 0; i < cps.length; i++) {
+                ctx.drawText(MinecraftClient.getInstance().textRenderer, new String(Character.toChars(cps[i])), 4 + (i % 16) * 16, 4 + (i / 16) * 16, 0xFFFFFFFF, false);
+            }
+        }
+
+        @Override
+        public void renderBackground(net.minecraft.client.gui.DrawContext ctx, int mouseX, int mouseY, float delta) { }
     }
 
     private static int labStep, labTicks, labScaleWas, labWidthWas, labHeightWas;

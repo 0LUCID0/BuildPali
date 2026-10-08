@@ -66,11 +66,11 @@ public class IoPanelView {
                 GuiEditorPackets.schemList();
                 if (onRebuild != null) onRebuild.run();
             },
-            "📁 " + Text.translatable("gui.schematic_browser.open_studio").getString(), b -> {
+            "" + Text.translatable("gui.schematic_browser.open_studio").getString(), b -> {
                 if (mainScreen != null) mainScreen.modals().openSchematicBrowserModal();
             }
         ));
-        content.child(fullWidthBtn("📦 " + Text.translatable("gui.export_modal.open_btn").getString(), b -> {
+        content.child(fullWidthBtn("" + Text.translatable("gui.export_modal.open_btn").getString(), b -> {
             if (mainScreen != null) mainScreen.modals().openExportModal();
         }));
 
@@ -193,7 +193,7 @@ public class IoPanelView {
         }
         for (var row : rows) {
             if (row.folder()) {
-                var folderBtn = fullWidthBtn("§6▸ " + row.label(), b -> {
+                var folderBtn = fullWidthBtn("§6▶ " + row.label(), b -> {
                     SchematicListStore.setFolder(row.path());
                     refill.run();
                 });
@@ -203,7 +203,7 @@ public class IoPanelView {
             }
             final String name = row.path();
             boolean isSel = name.equals(selected);
-            String label = (isSel ? "§e▸ " : "§7• ") + row.label()
+            String label = (isSel ? "§e▶ " : "§7• ") + row.label()
                     + (row.size() == null || row.size().isEmpty() ? "" : " §8(" + row.size() + ")");
             var fileBtn = fullWidthBtn(label, b -> {
                 SchematicListStore.setSelected(name);

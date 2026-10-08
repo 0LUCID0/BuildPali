@@ -109,9 +109,9 @@ public final class MaterialFieldView {
     }
 
     private static Component editorButton() {
-        var btn = Components.button(Text.literal("🎨"), b -> openEditor());
+        var btn = Components.button(Text.empty(), b -> openEditor());   // the palette icon is drawn by the renderer
         size(btn, Sizing.fixed(16), Sizing.fixed(16));
-        btn.renderer(ButtonComponent.Renderer.flat(0xFF282830, 0xFF3A3A42, 0xFF1A1A1E));
+        btn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.flatWithIcon(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16("palette"), 0xFF282830, 0xFF3A3A42, 0xFF1A1A1E));
         tooltip(btn, Text.translatable("gui.material.editor_tip"));
         return w(btn);
     }

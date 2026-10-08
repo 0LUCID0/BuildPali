@@ -24,10 +24,10 @@ public class OperationsPanelView {
     public static void buildOperationsView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         // 편집 도구: 대상 패턴만 정하고 채우기/비우기.
         content.child(MaterialFieldView.create());
-        content.child(fullWidthBtn("🔄 " + Text.translatable("gui.replace_modal.open_btn").getString(), b -> {
+        content.child(fullWidthBtn("" + Text.translatable("gui.replace_modal.open_btn").getString(), b -> {
             if (mainScreen != null) mainScreen.modals().openBlockReplaceModal();
         }));
-        content.child(fullWidthBtn("📐 " + Text.translatable("gui.deform_modal.open_btn").getString(), b -> {
+        content.child(fullWidthBtn("" + Text.translatable("gui.deform_modal.open_btn").getString(), b -> {
             if (mainScreen != null) mainScreen.modals().openDeformStudioModal();
         }));
         content.child(halfBtnRow(
@@ -60,7 +60,7 @@ public class OperationsPanelView {
 
         // Quick Crosshair Pick & Common Presets
         content.child(halfBtnRow(
-            "⌖ " + Text.translatable("gui.panel.edit.pick_from_crosshair").getString(), b -> {
+            "◎ " + Text.translatable("gui.panel.edit.pick_from_crosshair").getString(), b -> {
                 BlockPos target = CommandContextHelper.getCrosshairTarget();
                 var mc = MinecraftClient.getInstance();
                 if (target != null && mc.world != null) {
@@ -68,7 +68,7 @@ public class OperationsPanelView {
                     fromBox.setText(id);
                 }
             },
-            "⌖ " + Text.translatable("gui.panel.edit.pick_to_crosshair").getString(), b -> {
+            "◎ " + Text.translatable("gui.panel.edit.pick_to_crosshair").getString(), b -> {
                 BlockPos target = CommandContextHelper.getCrosshairTarget();
                 var mc = MinecraftClient.getInstance();
                 if (target != null && mc.world != null) {
@@ -78,12 +78,12 @@ public class OperationsPanelView {
             }
         ));
         content.child(halfBtnRow(
-            "Stone ➔ Deepslate", b -> { fromBox.setText("stone"); toBox.setText("deepslate"); },
-            "Oak ➔ Spruce", b -> { fromBox.setText("oak_planks"); toBox.setText("spruce_planks"); }
+            "Stone → Deepslate", b -> { fromBox.setText("stone"); toBox.setText("deepslate"); },
+            "Oak → Spruce", b -> { fromBox.setText("oak_planks"); toBox.setText("spruce_planks"); }
         ));
         content.child(halfBtnRow(
-            "Grass ➔ Moss", b -> { fromBox.setText("grass_block"); toBox.setText("moss_block"); },
-            "Sand ➔ Terracotta", b -> { fromBox.setText("sand"); toBox.setText("orange_terracotta"); }
+            "Grass → Moss", b -> { fromBox.setText("grass_block"); toBox.setText("moss_block"); },
+            "Sand → Terracotta", b -> { fromBox.setText("sand"); toBox.setText("orange_terracotta"); }
         ));
 
         final int[] replaceRadius = {0}; // 0 = selection, >0 = sphere at crosshair

@@ -58,7 +58,7 @@ public class MonitoringPanelView {
             EditorState.get().showToast(Text.translatable("gui.job_monitor.status.resumed_all").getString(), false);
         });
         size(resumeAll, Sizing.expand(33), Sizing.fixed(18));
-        var cancelAll = Components.button(Text.literal("✕ ").append(Text.translatable("gui.panel.monitor.cancel_all")), b -> {
+        var cancelAll = Components.button(Text.literal("× ").append(Text.translatable("gui.panel.monitor.cancel_all")), b -> {
             SystemCommandHelper.sendJobAllCommand("cancel");
             EditorState.get().showToast(Text.translatable("gui.job_monitor.status.cancelled_all").getString(), false);
         });
@@ -74,7 +74,7 @@ public class MonitoringPanelView {
 
         // [2] 시각적 액션 시퀀서 (GUI Action Sequencer)
         content.child(separator());
-        content.child(sectionHeader("🎬 " + Text.translatable("gui.action_studio.title").getString()));
+        content.child(sectionHeader("" + Text.translatable("gui.action_studio.title").getString()));
 
         var activeSeq = ActionSequenceStore.getActiveSequence();
         if (activeSeq != null) {
@@ -112,10 +112,10 @@ public class MonitoringPanelView {
                 EditorState.get().showToast(GuiText.tr("gui.action_studio.status_all", count).getString(), false);
             });
             size(runBtn, Sizing.expand(33), Sizing.fixed(18));
-            var recBtn = Components.button(Text.literal(ActionSequenceStore.isRecording() ? ("⏹ " + Text.translatable("gui.panel.monitor.rec_stop").getString()) : ("🔴 " + Text.translatable("gui.panel.monitor.rec_start").getString())), b -> {
+            var recBtn = Components.button(Text.literal(ActionSequenceStore.isRecording() ? ("⏹ " + Text.translatable("gui.panel.monitor.rec_stop").getString()) : ("● " + Text.translatable("gui.panel.monitor.rec_start").getString())), b -> {
                 boolean r = !ActionSequenceStore.isRecording();
                 ActionSequenceStore.setRecording(r);
-                b.setMessage(Text.literal(r ? ("⏹ " + Text.translatable("gui.panel.monitor.rec_stop").getString()) : ("🔴 " + Text.translatable("gui.panel.monitor.rec_start").getString())));
+                b.setMessage(Text.literal(r ? ("⏹ " + Text.translatable("gui.panel.monitor.rec_stop").getString()) : ("● " + Text.translatable("gui.panel.monitor.rec_start").getString())));
                 EditorState.get().showToast(Text.translatable(r ? "gui.action_studio.status_recording" : "gui.action_studio.status_rec_done").getString(), false);
             });
             size(recBtn, Sizing.expand(34), Sizing.fixed(18));
@@ -125,7 +125,7 @@ public class MonitoringPanelView {
             content.child(actCtrlRow);
         }
 
-        content.child(fullWidthBtn("🎬 " + Text.translatable("gui.action_studio.open_btn").getString(), b -> {
+        content.child(fullWidthBtn("" + Text.translatable("gui.action_studio.open_btn").getString(), b -> {
             if (mainScreen != null) mainScreen.modals().openActionStudioModal();
         }));
 

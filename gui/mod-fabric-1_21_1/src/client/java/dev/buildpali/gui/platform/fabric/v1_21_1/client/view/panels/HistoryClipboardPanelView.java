@@ -68,7 +68,7 @@ public class HistoryClipboardPanelView {
             final int steps = i + 1;
             final String label = historyRow(redo.get(i));
             FlowLayout card = buildTimelineCard(
-                "§8↷ " + label,
+                "§8→ " + label,
                 /* future */ 0xFF1A1A2A,
                 /* border  */ 0xFF2A2A3A,
                 /* icon    */ "§8"
@@ -108,7 +108,7 @@ public class HistoryClipboardPanelView {
             int alpha = Math.max(0x55, 0xCC - i * 0x18);
             int cardBg  = (alpha << 24) | 0x1E1E1E;
             int cardBdr = (Math.min(0xFF, alpha + 0x20) << 24) | 0x2E2E2E;
-            FlowLayout card = buildTimelineCard("§7↶ " + label, cardBg, cardBdr, "§7");
+            FlowLayout card = buildTimelineCard("§7← " + label, cardBg, cardBdr, "§7");
             card.mouseDown().subscribe((mx, my, btn) -> {
                 if (btn == 0) {
                     GuiEditorPackets.op("undo_to", steps);
@@ -162,7 +162,7 @@ public class HistoryClipboardPanelView {
             Text.translatable("gui.panel.clip.scale_down").getString(), b -> GuiEditorPackets.op("clip_scale", 50)));
         content.child(fullWidthBtn(Text.translatable("gui.panel.clip.paste").getString(), b -> ClipboardCommandHelper.sendPasteCommand()));
         content.child(fullWidthBtn(Text.translatable("gui.panel.clip.share_code").getString(), b -> GuiEditorPackets.bpCommand("schem code")));
-        content.child(fullWidthBtn("📋 " + Text.translatable("gui.clipboard_history.open_btn").getString(), b -> {
+        content.child(fullWidthBtn("" + Text.translatable("gui.clipboard_history.open_btn").getString(), b -> {
             if (mainScreen != null) mainScreen.modals().openClipboardHistoryModal();
         }));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));

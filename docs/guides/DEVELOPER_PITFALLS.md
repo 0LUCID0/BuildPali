@@ -110,6 +110,11 @@
 - **이유:** 그 경로 밖의 오버레이는 owo 배치 때문에 독이 그 위에 그려집니다.
 - **규칙:** `getActiveDimModalOverlay`에 등록합니다.
 
+### GUI 글에 유니코드 글꼴 기호(이모지 등)를 쓰지 않는다
+- **이유:** U+0250 이후의 문자는 게임의 유니코드 글꼴(16px 글리프를 8로 그림)에서 오며, GUI 배율 1에서 획이 빠지고 3에서는 고르지 않습니다(하네스 `bench.text_lab`, `bench.symbol_lab`). 한글은 편집기가 짝수 배율로 지킵니다.
+- **규칙:** 라틴 비트맵에 있는 기호(`bench/latin_font_symbols.txt`, 46자: → ← ▶ ▼ ✔ × ★ ⚠ 등)나 아이콘 텍스처(`GuiIconResources.icon16`, 기호만 있는 버튼은 `flatWithIcon`)를 씁니다. 0.75배 같은 분수 배율 글자도 쓰지 않습니다.
+- **검사:** `./gradlew checkUiSymbols`(`check`에 포함)가 GUI의 문자열 리터럴과 en/ko 언어 값에서 찾아 실패시킵니다. 새 기호는 `bench.symbol_lab`에서 비트맵으로 확인된 뒤 목록에 넣습니다.
+
 ---
 
 ## 문구와 로그

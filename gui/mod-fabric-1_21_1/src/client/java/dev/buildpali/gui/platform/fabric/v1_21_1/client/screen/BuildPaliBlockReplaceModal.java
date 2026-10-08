@@ -87,12 +87,12 @@ public final class BuildPaliBlockReplaceModal {
         header.verticalAlignment(VerticalAlignment.CENTER);
 
         int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 20 + 8, 60, 92);
-        var titleLbl = Components.label(Text.literal("🔄 " + Text.translatable("gui.replace_modal.title").getString()));
+        var titleLbl = Components.label(Text.literal("" + Text.translatable("gui.replace_modal.title").getString()));
         titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
-        var closeBtn = Components.button(Text.literal("✖"), b -> closeModal());
+        var closeBtn = Components.button(Text.literal("×"), b -> closeModal());
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
         closeBtn.renderer(EditorStyle.button());
         UIButtonStyler.markCustomRenderer(closeBtn);

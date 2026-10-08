@@ -205,7 +205,7 @@ public final class BuildPaliPanelDropdownHeader {
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
         headerBar.child(spacer);
 
-        var closeBtn = Components.button(Text.literal("✕"), b -> {
+        var closeBtn = Components.button(Text.literal("×"), b -> {
             closeOpen(left);
             if (onToggleCollapse != null) onToggleCollapse.run();
         });

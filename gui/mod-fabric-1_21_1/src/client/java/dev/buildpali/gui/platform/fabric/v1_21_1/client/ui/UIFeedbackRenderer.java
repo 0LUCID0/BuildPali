@@ -148,9 +148,9 @@ public class UIFeedbackRenderer {
 
         // 아이콘 (문자)
         String icon = switch (type) {
-            case "success" -> "✓";
+            case "success" -> "✔";
             case "warning" -> "⚠";
-            case "error" -> "✕";
+            case "error" -> "×";
             default -> "ℹ";
         };
         context.drawTextWithShadow(textRenderer, icon, x + 10, y + 16, borderColor);

@@ -124,7 +124,7 @@ public final class BuildPaliKeybindCheatSheetModal {
         header.verticalAlignment(VerticalAlignment.CENTER);
         header.gap(8);
 
-        var titleLbl = Components.label(Text.literal("⌨ " + Text.translatable("gui.cheat_sheet.title").getString()));
+        var titleLbl = Components.label(Text.literal("" + Text.translatable("gui.cheat_sheet.title").getString()));
         titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         titleLbl.sizing(Sizing.content(), Sizing.content());
         header.child(w(titleLbl));
@@ -144,7 +144,7 @@ public final class BuildPaliKeybindCheatSheetModal {
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fixed(1));
         header.child(spacer);
 
-        var closeBtn = Components.button(Text.literal("✖"), b -> closeModal());
+        var closeBtn = Components.button(Text.literal("×"), b -> closeModal());
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
         closeBtn.renderer(EditorStyle.button());
         UIButtonStyler.markCustomRenderer(closeBtn);
@@ -165,12 +165,12 @@ public final class BuildPaliKeybindCheatSheetModal {
         footer.verticalAlignment(VerticalAlignment.CENTER);
         footer.gap(8);
 
-        var hintLbl = Components.label(Text.literal("💡 " + Text.translatable("gui.cheat_sheet.hint").getString()));
+        var hintLbl = Components.label(Text.literal("" + Text.translatable("gui.cheat_sheet.hint").getString()));
         hintLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         hintLbl.sizing(Sizing.expand(), Sizing.content());
         footer.child(w(hintLbl));
 
-        var fullSettingsBtn = Components.button(Text.literal("⚙ " + Text.translatable("gui.cheat_sheet.open_settings").getString()), b -> {
+        var fullSettingsBtn = Components.button(Text.literal("" + Text.translatable("gui.cheat_sheet.open_settings").getString()), b -> {
             playClickSound();
             closeModal();
             if (mainScreen != null) {
@@ -193,8 +193,8 @@ public final class BuildPaliKeybindCheatSheetModal {
         contentGrid.clearChildren();
 
         // 3개 카테고리별 섹션 렌더링
-        renderCategorySection("🕹 3D Camera & Viewport Navigation", "camera");
-        renderCategorySection("🛠 Editor Tools & Selection", "edit");
+        renderCategorySection("3D Camera & Viewport Navigation", "camera");
+        renderCategorySection("Editor Tools & Selection", "edit");
         renderCategorySection("⚡ Global & Interface Hotkeys", "system");
 
         UIButtonStyler.apply(contentGrid);

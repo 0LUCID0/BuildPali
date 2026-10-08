@@ -356,18 +356,18 @@ public class BuildPaliStatusBar {
     private static String activeToolSummary(EditorState state) {
         String t = state.activeTool;
         if ((t == null || t.isBlank()) && state.builderTool != null && !state.builderTool.isEmpty()) {
-            return "Builder ▸ " + state.builderTool;
+            return "Builder ▶ " + state.builderTool;
         }
         if (t == null || t.isBlank()) return null;
         return switch (t) {
-            case "shape" -> "Shape ▸ " + state.shapePreviewType + " r" + Math.max(1, state.shapePreviewRadius);
-            case "left_brush" -> "Brush ▸ " + state.brushType + " r" + Math.max(1, state.brushRadius);
-            case "box_select" -> "Box Select ▸ drag";
+            case "shape" -> "Shape ▶ " + state.shapePreviewType + " r" + Math.max(1, state.shapePreviewRadius);
+            case "left_brush" -> "Brush ▶ " + state.brushType + " r" + Math.max(1, state.brushRadius);
+            case "box_select" -> "Box Select ▶ drag";
             case "wand" -> "Wand";
             case "sculpt" -> "Sculpt";
             case "biome_paint" -> "Biome";
             case "tree_plant" -> "Tree";
-            case "clentaminator" -> "Clentaminator ▸ " + state.clentMode + " r" + state.clentRadius;
+            case "clentaminator" -> "Clentaminator ▶ " + state.clentMode + " r" + state.clentRadius;
             default -> t.startsWith("sel_pos") ? ("Pos" + t.substring(7)) : t;
         };
     }

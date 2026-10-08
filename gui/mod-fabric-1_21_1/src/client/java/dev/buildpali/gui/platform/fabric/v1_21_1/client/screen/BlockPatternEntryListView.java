@@ -133,7 +133,7 @@ public final class BlockPatternEntryListView {
                 if (block != null && block != Blocks.AIR && !block.getDefaultState().getProperties().isEmpty()) {
                     stateBlock = block;
                     boolean open = OPEN.contains(entry);
-                    var propBtn = Components.button(Text.literal((open ? "▾ " : "▸ ")
+                    var propBtn = Components.button(Text.literal((open ? "▼ " : "▶ ")
                             + Text.translatable("gui.pattern.btn.properties").getString()), b -> {
                         if (!OPEN.remove(entry)) OPEN.add(entry);
                         if (playClickSound != null) playClickSound.run();
@@ -148,7 +148,7 @@ public final class BlockPatternEntryListView {
 
             // 삭제 버튼 (항목이 2개 이상일 때만 허용)
             if (entries.size() > 1) {
-                var delBtn = Components.button(Text.literal("✖"), b -> {
+                var delBtn = Components.button(Text.literal("×"), b -> {
                     model.removeEntry(index);
                     if (playClickSound != null) playClickSound.run();
                     if (onRebuildEntries != null) onRebuildEntries.run();

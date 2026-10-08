@@ -124,7 +124,7 @@ public final class BuildPaliSettingsModal {
         tooltip(searchBox, Text.translatable("gui.settings.search_tooltip"));
         header.child(w(searchBox));
 
-        var closeBtn = Components.button(Text.literal("✖"), b -> requestCloseModal());
+        var closeBtn = Components.button(Text.literal("×"), b -> requestCloseModal());
         size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
         closeBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
         tooltip(closeBtn, Text.translatable("gui.settings.close_tooltip"));

@@ -104,7 +104,7 @@ public final class BuildPaliActionStudioModal {
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        ButtonComponent closeBtn = Components.button(Text.literal("✕"), btn -> {
+        ButtonComponent closeBtn = Components.button(Text.literal("×"), btn -> {
             if (onClose != null) onClose.run();
         });
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
@@ -416,7 +416,7 @@ public final class BuildPaliActionStudioModal {
             size(downBtn, Sizing.fixed(18), Sizing.fixed(18));
             if (index == actions.size() - 1) downBtn.active = false;
 
-            ButtonComponent delBtn = Components.button(Text.literal("✕"), b -> {
+            ButtonComponent delBtn = Components.button(Text.literal("×"), b -> {
                 active.removeAction(index);
                 refreshActionTimeline();
             });

@@ -204,7 +204,7 @@ public final class DeformStudioSection {
                         size(loadBtn, Sizing.fill(100), Sizing.fixed(18));
                         tooltip(loadBtn, Text.literal("X': " + p.xExpr() + "\nY': " + p.yExpr() + "\nZ': " + p.zExpr()));
 
-                        ButtonComponent delBtn = Components.button(Text.literal("✕"), b -> {
+                        ButtonComponent delBtn = Components.button(Text.literal("×"), b -> {
                             DeformPresetStore.deletePreset(p.id());
                             this.run();
                         });
