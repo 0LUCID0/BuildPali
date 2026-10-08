@@ -41,9 +41,11 @@ public final class MainScreenInitCoordinator {
         navigationCoordinator.syncActiveRightPanelTypeFromTabState(screen.getTabStateManager());
         screen.rebuildAllDockTabs();
         screen.selectLeftToolMenu(navigationCoordinator.getLeftToolMenu());
-        if (!initResult.restored()) {
-            screen.activateRightPanel(DockablePanel.PanelType.PROPERTIES);
-        }
+        // Re-activate the right panel on every init (symmetric with the left tool menu above). On a resize the screen
+        // re-inits with restored==true; without this the right dock keeps its type but never re-shows its content.
+        screen.activateRightPanel(initResult.restored()
+                ? navigationCoordinator.getActiveRightPanelType()
+                : DockablePanel.PanelType.PROPERTIES);
 
         AdaptiveContainer.relayoutAll();
 
