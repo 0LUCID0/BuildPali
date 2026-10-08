@@ -16,9 +16,9 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBru
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.PullBrush;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.StructureBrush;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SweepBrush;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushRecipes;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.ScrollActions;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ScrollActions;
 import net.minecraft.command.CommandSource;
 import net.minecraft.command.argument.IdentifierArgumentType;
 import net.minecraft.registry.Registries;

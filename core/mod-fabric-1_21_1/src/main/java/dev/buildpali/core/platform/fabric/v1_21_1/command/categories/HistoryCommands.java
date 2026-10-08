@@ -25,8 +25,8 @@ import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.core.logic.history.ChangeSetImpl;
 import dev.buildpali.core.logic.history.CompoundChangeSet;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.HistoryBrowse;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.HistoryRollback;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.HistoryBrowse;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.HistoryRollback;
 import net.minecraft.command.CommandSource;
 
 /**

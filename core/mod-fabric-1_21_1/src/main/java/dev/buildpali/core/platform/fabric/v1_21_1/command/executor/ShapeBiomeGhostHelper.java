@@ -5,7 +5,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 import net.minecraft.block.BlockState;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.command.ServerCommandSource;

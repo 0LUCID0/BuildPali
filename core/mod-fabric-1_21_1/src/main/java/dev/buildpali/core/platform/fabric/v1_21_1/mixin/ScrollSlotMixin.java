@@ -1,6 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.mixin;
 
-import dev.buildpali.core.platform.fabric.v1_21_1.service.ScrollActions;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ScrollActions;
 import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
 import net.minecraft.network.packet.s2c.play.UpdateSelectedSlotS2CPacket;
 import net.minecraft.server.network.ServerPlayNetworkHandler;

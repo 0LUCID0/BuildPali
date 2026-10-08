@@ -7,7 +7,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushManager;
 import dev.buildpali.core.logic.brush.BrushTool;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushHistoryService;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 

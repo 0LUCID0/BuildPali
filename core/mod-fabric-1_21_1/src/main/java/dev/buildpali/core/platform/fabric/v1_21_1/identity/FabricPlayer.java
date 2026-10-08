@@ -54,7 +54,7 @@ public class FabricPlayer implements Player {
 
     @Override
     public void sendMessage(String message) {
-        minecraftPlayer.sendMessage(Text.literal(dev.buildpali.core.platform.fabric.v1_21_1.service.LocalizationService.groupBlockCounts(message)), false);
+        minecraftPlayer.sendMessage(Text.literal(dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService.groupBlockCounts(message)), false);
     }
 
     @Override

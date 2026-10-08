@@ -20,7 +20,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import dev.buildpali.core.logic.command.alias.AliasParameterParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushRecipes;
 
 /**
  * Alias command registration - /bp alias add/list/remove/share/unshare

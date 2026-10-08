@@ -35,7 +35,7 @@ final class PermissionCases {
     }
 
     static Class<?> service() throws ReflectiveOperationException {
-        return Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.service.PermissionService");
+        return Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService");
     }
 
     /** BuildPaliCoreFabricMod.hasPermission for the player (core by reflection: not on this module's compile path). */

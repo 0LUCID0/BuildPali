@@ -6,7 +6,7 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.SchematicManagerState;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardPool;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardPool;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;

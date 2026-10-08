@@ -3,7 +3,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1;
 import dev.buildpali.core.logic.materials.UnmappedLegacyCollector;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.BuildPaliBridge;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionPersistenceService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionPersistenceService;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockInfo;
 import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;

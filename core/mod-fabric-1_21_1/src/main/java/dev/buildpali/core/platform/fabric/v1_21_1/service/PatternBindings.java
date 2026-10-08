@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
+
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;

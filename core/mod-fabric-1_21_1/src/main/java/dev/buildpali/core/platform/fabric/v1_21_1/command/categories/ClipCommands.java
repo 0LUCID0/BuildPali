@@ -14,7 +14,7 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
 
 /**
  * Clipboard commands with full argument support.

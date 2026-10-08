@@ -6,13 +6,13 @@ import dev.buildpali.api.region.CuboidRegion;
 import dev.buildpali.api.region.Region;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 
 import java.util.List;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.LocalizationService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 
 /**
  * 선택 영역 저장/조회/삭제 및 불리언(합집합, 교집합, 차집합) 연산 전담 핸들러.

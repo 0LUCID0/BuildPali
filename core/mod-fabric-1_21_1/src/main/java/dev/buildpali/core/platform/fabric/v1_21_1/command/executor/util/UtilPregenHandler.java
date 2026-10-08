@@ -2,7 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util;
 
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
 import net.minecraft.server.command.ServerCommandSource;

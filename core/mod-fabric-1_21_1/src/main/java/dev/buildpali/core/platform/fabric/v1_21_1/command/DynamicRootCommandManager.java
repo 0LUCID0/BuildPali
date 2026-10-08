@@ -20,7 +20,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.buildpali.core.logic.command.alias.AliasParameterParser;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushRecipes;
 
 /**
  * Manages runtime dynamic root slash commands (/name and //name) on the Brigadier dispatcher.

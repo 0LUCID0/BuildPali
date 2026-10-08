@@ -15,9 +15,9 @@ import com.mojang.brigadier.context.StringRange;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.Suggestions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.CommandScripts;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.SysConfig;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.SysReport;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.CommandScripts;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.SysConfig;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.SysReport;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace;
 import net.minecraft.command.CommandSource;
 

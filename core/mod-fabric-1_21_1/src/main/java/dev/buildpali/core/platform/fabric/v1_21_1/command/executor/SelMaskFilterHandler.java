@@ -163,7 +163,7 @@ public final class SelMaskFilterHandler {
     }
 
     /** The selection's blocks: a block set's, or a box's non-air ones (none for a box over {@link #MAX_PAINTED}). */
-    private static java.util.Set<BlockPos3i> currentBlocks(ServerPlayerEntity player, dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService selection) {
+    private static java.util.Set<BlockPos3i> currentBlocks(ServerPlayerEntity player, dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService selection) {
         java.util.Set<BlockPos3i> out = new java.util.HashSet<>();
         if (selection.getActiveRegion() instanceof BlockSetRegion set) {
             for (BlockPos3i p : set.positions()) out.add(p);

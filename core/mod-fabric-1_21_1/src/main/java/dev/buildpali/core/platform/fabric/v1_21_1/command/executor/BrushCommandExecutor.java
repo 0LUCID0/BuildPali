@@ -8,7 +8,7 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.core.logic.brush.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushHistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;

@@ -12,7 +12,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilBiom
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilEntityCleanupHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilPlayerConfigHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EditOperations;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;

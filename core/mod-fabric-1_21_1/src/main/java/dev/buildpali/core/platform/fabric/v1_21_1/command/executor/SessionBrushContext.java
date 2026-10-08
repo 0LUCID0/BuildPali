@@ -135,7 +135,7 @@ final class SessionBrushContext implements BrushTool.BrushContext {
     public void sendMessage(String message) {
         if (player != null && message != null) {
             // the brushes' own English sentences: their block counts grouped like every message's
-            player.sendMessage(Text.literal(dev.buildpali.core.platform.fabric.v1_21_1.service.LocalizationService.groupBlockCounts(message)), false);
+            player.sendMessage(Text.literal(dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService.groupBlockCounts(message)), false);
         }
     }
 

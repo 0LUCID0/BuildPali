@@ -5,7 +5,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.clipboard.EntityClipboard;
 import dev.buildpali.core.logic.clipboard.EntityClipboard.EntityEntry;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.player.PlayerEntity;

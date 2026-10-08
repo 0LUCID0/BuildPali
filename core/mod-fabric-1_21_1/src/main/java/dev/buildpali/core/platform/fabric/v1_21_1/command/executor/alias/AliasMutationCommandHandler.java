@@ -6,7 +6,7 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushRecipes;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 

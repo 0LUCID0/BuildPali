@@ -13,7 +13,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgume
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.BlueprintInstallPayload;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;

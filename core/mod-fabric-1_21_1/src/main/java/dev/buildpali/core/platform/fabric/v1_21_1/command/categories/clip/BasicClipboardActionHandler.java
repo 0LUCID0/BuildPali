@@ -4,7 +4,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
 import dev.buildpali.api.world.BlockPos3i;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -12,7 +12,7 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardHistory;
 
 /**
  * Handles basic clipboard manipulation and delegations to ShapeCommands.

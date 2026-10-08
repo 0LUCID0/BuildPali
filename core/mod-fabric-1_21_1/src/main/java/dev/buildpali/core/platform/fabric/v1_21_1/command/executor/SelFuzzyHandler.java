@@ -5,7 +5,7 @@ import dev.buildpali.api.region.BlockSetRegion;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.FuzzySelector;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.LocalizationService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import net.minecraft.block.BlockState;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.command.ServerCommandSource;

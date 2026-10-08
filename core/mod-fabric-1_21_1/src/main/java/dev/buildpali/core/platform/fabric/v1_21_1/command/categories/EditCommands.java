@@ -15,14 +15,14 @@ import net.minecraft.server.command.ServerCommandSource;
 
 import java.util.function.Function;
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EditOperations;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.RemapSuggestionProvider;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.ArgsService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.BlockUpdates;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.RegenEngine;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SnowSmoothing;

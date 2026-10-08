@@ -4,7 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.buildpali.core.logic.command.alias.AliasArgs;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.ArgsService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.command.ServerCommandSource;
 

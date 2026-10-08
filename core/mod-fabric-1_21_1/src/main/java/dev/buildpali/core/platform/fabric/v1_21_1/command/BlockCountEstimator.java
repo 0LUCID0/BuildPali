@@ -2,7 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.shape.*;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 
 import java.util.Locale;
 import dev.buildpali.api.world.BlockPos3i;

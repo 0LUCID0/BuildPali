@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.network.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.*;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.ServerSculptHandler;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;

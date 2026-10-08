@@ -1,7 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.mixin;
 
 import com.mojang.brigadier.ParseResults;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushRecipes;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import org.spongepowered.asm.mixin.Mixin;

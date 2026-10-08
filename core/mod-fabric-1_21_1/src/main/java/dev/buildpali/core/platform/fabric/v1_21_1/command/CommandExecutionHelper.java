@@ -3,8 +3,8 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.ArgsService;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.MacroService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.MacroService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.ServerPreflightManager;
 import net.minecraft.server.command.ServerCommandSource;
 

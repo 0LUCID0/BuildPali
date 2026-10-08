@@ -2,15 +2,15 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history;
 
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushHistoryService;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionHistoryService;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
 import java.util.Locale;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardHistory;
 
 /**
  * Handles unified undo, redo, clear all, and summary status.

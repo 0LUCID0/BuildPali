@@ -23,7 +23,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.SpeedEstimator;
 import dev.buildpali.core.platform.fabric.v1_21_1.concurrency.FabricScheduler;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -41,7 +41,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import dev.buildpali.api.region.Region;
 import dev.buildpali.core.logic.expression.ExpressionBudget;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushExtras;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
 
@@ -103,7 +103,7 @@ public final class ShapeCommandExecutor {
             // the selection it was issued on.
             final IssuedSelection issued = IssuedSelection.capture(BuildPaliCoreFabricMod.getPlayerSelection(playerId));
             // and as a whole, to put back when the edit is undone (a move -s, an extrude moves it with the blocks)
-            final var selectionBefore = dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService.snapshot(playerId);
+            final var selectionBefore = dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService.snapshot(playerId);
             // where a command without coordinates places: the player, or //placement's choice
             final BlockPos3i issuedPos = Placement.resolve(player);
             final Direction issuedFacing = player.getHorizontalFacing();
@@ -113,7 +113,7 @@ public final class ShapeCommandExecutor {
             JobFootprint footprint = footprint(word, finalCoords, issued, world, playerId);
             long volume = footprint.known() ? issued.volume() : -1;
             workQueue.startJob(footprint, word, volume, slot -> {
-                dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService.jobStarting(playerId, selectionBefore);
+                dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService.jobStarting(playerId, selectionBefore);
                 executeAsync(source, player, world, playerId, finalCmd, finalCoords, slot,
                     issued, issuedPos, issuedFacing, workQueue, onComplete);
             });

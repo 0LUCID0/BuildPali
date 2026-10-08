@@ -2,7 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history;
 
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushHistoryService;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 

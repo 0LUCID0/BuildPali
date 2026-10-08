@@ -14,7 +14,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandRecursionGuard;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.MacroService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.MacroService;
 
 import java.util.List;
 

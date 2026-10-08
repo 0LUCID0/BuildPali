@@ -107,12 +107,12 @@ public final class SessionEditRunner {
         // the selection as the edit is issued: the caller may move it right after (a turn, an extrude), and the
         // edit's undo puts it back
         String pid = player.getUuidAsString();
-        var before = dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService.snapshot(pid);
+        var before = dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService.snapshot(pid);
         PlayerWorkQueue.getOrCreate(pid)
             .startJob(slot -> {
                 Runnable run = () -> {
                     ran.set(true);
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService.jobStarting(pid, before);
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService.jobStarting(pid, before);
                     try {
                         java.util.concurrent.CompletableFuture<?> done = edit.get();
                         if (done == null) slot.release();
