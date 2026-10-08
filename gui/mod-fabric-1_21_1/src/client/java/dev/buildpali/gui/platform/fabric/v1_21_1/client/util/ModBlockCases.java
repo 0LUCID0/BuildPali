@@ -55,6 +55,10 @@ final class ModBlockCases {
             () -> { },
             () -> { },
             ModBlockCases::dumpFaces, 0));
+        CASES.add(new Case("bench.text_metrics", 254,
+            () -> { },
+            () -> { },
+            ModBlockCases::textMetrics, 0));
         CASES.add(new Case("bench.human_labels", 254,
             () -> { },
             () -> { },
@@ -182,6 +186,59 @@ final class ModBlockCases {
             return "FAIL " + e;
         }
         return "PASS " + blocks.size() + " top faces written to " + dir;
+    }
+
+    /**
+     * Text widths in the game's font, for planning the panels' type: glyph advances of Latin and Hangul, and the AI
+     * panel's strings (gui.ai.*, gui.omni_chat.*, gui.panel.ai.*) in English and Korean, read from both lang files.
+     */
+    private static String textMetrics() {
+        var font = MinecraftClient.getInstance().textRenderer;
+        StringBuilder out = new StringBuilder();
+        out.append("fontHeight ").append(font.fontHeight).append(" | advances:");
+        for (String s : new String[]{"a", "e", "i", "m", "w", "W", "0", " ", "가", "한", "글", "뷁", "가나다라", "abcd", "건축 도구", "Build tool"}) {
+            out.append(String.format(Locale.ROOT, " [%s]=%d", s, font.getWidth(s)));
+        }
+        Map<String, String> en = langFile("en_us"), ko = langFile("ko_kr");
+        List<double[]> pairs = new ArrayList<>();
+        List<String> widest = new ArrayList<>();
+        int koLonger = 0;
+        for (var e : en.entrySet()) {
+            String k = e.getKey();
+            if (!(k.startsWith("gui.ai.") || k.startsWith("gui.omni_chat.") || k.startsWith("gui.panel.ai."))) continue;
+            String kv = ko.get(k);
+            if (kv == null) continue;
+            String a = e.getValue().replaceAll("§.", "").replaceAll("%(\\d\\$)?[sd]", "00"), b = kv.replaceAll("§.", "").replaceAll("%(\\d\\$)?[sd]", "00");
+            int we = font.getWidth(a), wk = font.getWidth(b);
+            pairs.add(new double[]{we, wk, a.length(), b.length()});
+            if (wk > we) koLonger++;
+            if (Math.max(we, wk) > 160 && widest.size() < 4) widest.add(k + " en " + we + " ko " + wk);
+        }
+        List<Double> ratio = new ArrayList<>(), perCharEn = new ArrayList<>(), perCharKo = new ArrayList<>();
+        for (double[] p : pairs) {
+            if (p[0] > 0) ratio.add(p[1] / p[0]);
+            if (p[2] > 0) perCharEn.add(p[0] / p[2]);
+            if (p[3] > 0) perCharKo.add(p[1] / p[3]);
+        }
+        Collections.sort(ratio);
+        Collections.sort(perCharEn);
+        Collections.sort(perCharKo);
+        out.append(String.format(Locale.ROOT, " | AI panel strings %d: ko/en width median %.2f (%.2f..%.2f), ko wider in %d;"
+                + " px per character en %.2f ko %.2f; widest %s", pairs.size(), median(ratio), ratio.isEmpty() ? 0 : ratio.get(ratio.size() / 10),
+            ratio.isEmpty() ? 0 : ratio.get(ratio.size() * 9 / 10), koLonger, median(perCharEn), median(perCharKo), widest));
+        return "PASS " + out;
+    }
+
+    private static Map<String, String> langFile(String code) {
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        try (var in = ModBlockCases.class.getResourceAsStream("/assets/buildpali/lang/" + code + ".json")) {
+            if (in == null) return out;
+            var obj = com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            for (var e : obj.entrySet()) if (e.getValue().isJsonPrimitive()) out.put(e.getKey(), e.getValue().getAsString());
+        } catch (java.io.IOException | RuntimeException e) {
+            return out;
+        }
+        return out;
     }
 
     /** One judged triplet: anchor, left, right, where it came from, and the pick (b, c or same). */
