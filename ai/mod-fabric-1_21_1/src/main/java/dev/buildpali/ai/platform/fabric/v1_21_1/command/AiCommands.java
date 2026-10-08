@@ -139,6 +139,7 @@ public final class AiCommands {
                                 .executes(ctx -> AiConfigHandler.setModel(ctx, StringArgumentType.getString(ctx, "model")))))
                 .then(CommandManager.literal("localModel")
                         .then(CommandManager.argument("model", StringArgumentType.greedyString())
+                                .suggests((ctx, builder) -> LocalModelCache.suggestLocalModels(builder))
                                 .executes(ctx -> AiConfigHandler.setLocalModel(ctx, StringArgumentType.getString(ctx, "model")))))
                 .then(CommandManager.literal("apiKey")
                         .then(CommandManager.argument("key", StringArgumentType.greedyString())
