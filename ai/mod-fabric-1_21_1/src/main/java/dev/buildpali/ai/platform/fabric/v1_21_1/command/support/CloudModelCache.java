@@ -20,15 +20,10 @@ import java.util.concurrent.TimeUnit;
  * Detects cloud (OpenAI-compatible) models from the provider's {@code /v1/models} endpoint when an API key is set,
  * caches the result, and feeds Brigadier suggestions. Mirrors {@link LocalModelCache} for the local (Ollama) side.
  *
- * <p>When no key is configured it falls back to a small static list of well-known model ids, since the endpoint
- * cannot be queried without credentials.</p>
+ * <p>Without a key the endpoint can't be queried, so no suggestions are offered (the argument still accepts any
+ * typed value). No model names are hard-coded.</p>
  */
 public final class CloudModelCache {
-
-    /** Shown when no API key is set (the endpoint can't be listed without one). */
-    private static final List<String> FALLBACK = List.of(
-            "gpt-4o", "gpt-4o-mini", "o1-preview", "o1-mini", "gpt-4-turbo",
-            "claude-3-5-sonnet-latest", "claude-3-5-haiku-latest");
 
     private static final HttpClient CLIENT = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
@@ -117,32 +112,30 @@ public final class CloudModelCache {
     }
 
     /**
-     * Suggests detected cloud models when {@code apiKey} is set; otherwise the static fallback list.
+     * Suggests detected cloud models when {@code apiKey} is set; otherwise offers nothing (no hard-coded names).
      * Safe to call from a Brigadier suggestion callback (blocks briefly only on a cold cache).
      */
     public static CompletableFuture<Suggestions> suggestCloudModels(SuggestionsBuilder builder, String apiKey, String baseUrl) {
-        String remaining = builder.getRemaining().trim();
-        List<String> models;
         if (apiKey == null || apiKey.isBlank()) {
-            models = FALLBACK;
-        } else {
-            String fp = fingerprint(apiKey, baseUrl);
-            models = cached;
-            if (isStale(fp)) {
-                if (models.isEmpty() || !fp.equals(cachedFor)) {
-                    try {
-                        models = refreshAsync(apiKey, baseUrl, fp).get(5, TimeUnit.SECONDS);
-                    } catch (Exception e) {
-                        models = cached;
-                    }
-                } else {
-                    refreshAsync(apiKey, baseUrl, fp);
-                }
-            }
-            if (models.isEmpty()) models = FALLBACK;   // key present but endpoint unreachable
+            return builder.buildFuture();   // no key → can't list the endpoint; suggest nothing rather than stale names
         }
+        String remaining = builder.getRemaining().trim();
+        String fp = fingerprint(apiKey, baseUrl);
+        List<String> models = cached;
+        if (isStale(fp)) {
+            if (models.isEmpty() || !fp.equals(cachedFor)) {
+                try {
+                    models = refreshAsync(apiKey, baseUrl, fp).get(5, TimeUnit.SECONDS);
+                } catch (Exception e) {
+                    models = cached;
+                }
+            } else {
+                refreshAsync(apiKey, baseUrl, fp);
+            }
+        }
+        String lower = remaining.toLowerCase(java.util.Locale.ROOT);
         for (String m : models) {
-            if (remaining.isEmpty() || m.toLowerCase(java.util.Locale.ROOT).startsWith(remaining.toLowerCase(java.util.Locale.ROOT))) {
+            if (remaining.isEmpty() || m.toLowerCase(java.util.Locale.ROOT).startsWith(lower)) {
                 builder.suggest(m);
             }
         }
