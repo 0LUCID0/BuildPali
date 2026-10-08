@@ -392,7 +392,17 @@ public final class WorldSlice extends BaseComponent {
             String state = on == null ? "…" : Text.translatable(on ? "gui.panel.world.dial.on" : "gui.panel.world.dial.off").getString();
             line = Text.translatable(labelKey(hovered)).getString() + " · " + state + (n != null ? " (" + n + ")" : "");
         }
-        ctx.drawText(font, font.trimToWidth(line, width), x + left(), by + H + 2, color, false);
+        String shown = font.trimToWidth(line, width);
+        if (isInBoundingBox(mouseX, mouseY)) {
+            // float the caption by the cursor, over a dark strip, so it stays visible even when the tall picture is scrolled past the panel's edge
+            int tw = font.getWidth(shown);
+            int tx = Math.max(x + 1, Math.min(mouseX + 8, x + width - tw - 2));
+            int ty = Math.max(y + 1, Math.min(mouseY + 10, y + H + CAPTION - 10));
+            ctx.fill(tx - 2, ty - 2, tx + tw + 2, ty + 10, 0xD0000000);
+            ctx.drawText(font, shown, tx, ty, color, false);
+        } else {
+            ctx.drawText(font, shown, x + left(), by + H + 2, color, false);
+        }
     }
 
     /** The sky behind the land, as the time dial colours its ring for the world's time and weather now. */
