@@ -107,6 +107,7 @@ public final class AiAgentHandler {
         }
 
         String playerId = player.getUuidAsString();
+        String worldKey = player.getServerWorld().getRegistryKey().getValue().toString();
         String localeCode = AiContextSupport.getPlayerLocaleCode(player);
         source.sendFeedback(() -> Text.translatable("ai.objectify.progress", objects.size()), false);
 
@@ -115,7 +116,7 @@ public final class AiAgentHandler {
             try {
                 List<AiObjectInference.LabeledObject> labelled =
                         AiObjectInference.label(r.getService(), cfg, objects, from, localeCode);
-                AiObjectInference.remember(playerId, labelled, from);
+                AiObjectInference.remember(playerId, worldKey, labelled, from);
                 server.execute(() -> {
                     source.sendFeedback(() -> Text.translatable("ai.objectify.header", labelled.size()), false);
                     int i = 1;

@@ -32,11 +32,13 @@ public final class AiObjectInference {
         }
     }
 
-    /** Cached labelling result; kept short-lived so stale structure names don't mislead the agent. */
-    private record CachedLabels(long stampMs, List<String> lines) {}
+    /** Cached labelling for a player: the world it was taken in, the viewer origin and the labelled objects.
+     *  Persistent (no time expiry) — entries live until an edit near an object invalidates them. */
+    private record Cached(String worldKey, BlockPos from, List<LabeledObject> objects) {}
 
-    private static final long CACHE_TTL_MS = 5 * 60 * 1000L;
-    private static final Map<String, CachedLabels> CACHE = new ConcurrentHashMap<>();
+    /** How far from an object's bounds an edit still counts as "touching" it (blocks). */
+    private static final int INVALIDATE_MARGIN = 2;
+    private static final Map<String, Cached> CACHE = new ConcurrentHashMap<>();
 
     private static final Pattern LABEL_LINE = Pattern.compile("^\\s*(\\d+)\\s*[:.)\\-]\\s*(.+?)\\s*$");
 
@@ -90,32 +92,73 @@ public final class AiObjectInference {
         return result;
     }
 
-    /** Caches the viewer-relative semantic lines for a player so the agent context can reuse them briefly. */
-    public static void remember(String playerId, List<LabeledObject> labelled, BlockPos from) {
+    /**
+     * Caches the labelled objects for a player so the agent context can reuse them. The entry persists until an edit
+     * near one of the objects invalidates it (see {@link #invalidateAround}) or the player re-objectifies.
+     */
+    public static void remember(String playerId, String worldKey,
+                                List<LabeledObject> labelled, BlockPos from) {
         if (playerId == null || labelled == null || labelled.isEmpty()) {
             return;
         }
-        List<String> lines = new ArrayList<>(labelled.size());
-        for (LabeledObject lo : labelled) {
-            lines.add(lo.describe(from));
-        }
-        CACHE.put(playerId, new CachedLabels(System.currentTimeMillis(), List.copyOf(lines)));
+        CACHE.put(playerId, new Cached(worldKey, from, List.copyOf(labelled)));
     }
 
-    /** Returns the fresh semantic object lines for a player, or an empty list if none/expired. */
+    /** Returns the semantic object lines for a player, or an empty list if none remembered. */
     public static List<String> recent(String playerId) {
         if (playerId == null) {
             return List.of();
         }
-        CachedLabels cached = CACHE.get(playerId);
+        Cached cached = CACHE.get(playerId);
         if (cached == null) {
             return List.of();
         }
-        if (System.currentTimeMillis() - cached.stampMs() > CACHE_TTL_MS) {
-            CACHE.remove(playerId);
-            return List.of();
+        List<String> lines = new ArrayList<>(cached.objects().size());
+        for (LabeledObject lo : cached.objects()) {
+            lines.add(lo.describe(cached.from()));
         }
-        return cached.lines();
+        return lines;
+    }
+
+    /**
+     * Drops any remembered object whose region (bounds + {@value #INVALIDATE_MARGIN} margin) contains the edited
+     * position in the given world, across all players. The vicinity of an edited object is no longer trustworthy, so
+     * it is deleted; the agent context then falls back to a fresh geometric scan until the player re-objectifies.
+     */
+    public static void invalidateAround(String worldKey, int x, int y, int z) {
+        if (worldKey == null || CACHE.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<String, Cached> e : CACHE.entrySet()) {
+            Cached cached = e.getValue();
+            if (!worldKey.equals(cached.worldKey())) {
+                continue;
+            }
+            List<LabeledObject> kept = new ArrayList<>(cached.objects().size());
+            boolean removed = false;
+            for (LabeledObject lo : cached.objects()) {
+                if (lo.object().touches(x, y, z, INVALIDATE_MARGIN)) {
+                    removed = true;
+                } else {
+                    kept.add(lo);
+                }
+            }
+            if (!removed) {
+                continue;
+            }
+            if (kept.isEmpty()) {
+                CACHE.remove(e.getKey(), cached);
+            } else {
+                CACHE.put(e.getKey(), new Cached(cached.worldKey(), cached.from(), List.copyOf(kept)));
+            }
+        }
+    }
+
+    /** Forgets a player's remembered objects entirely (e.g. when the player disconnects or re-scans). */
+    public static void invalidatePlayer(String playerId) {
+        if (playerId != null) {
+            CACHE.remove(playerId);
+        }
     }
 
     private static Map<Integer, String> parseLabels(String content) {

@@ -36,6 +36,13 @@ public final class WorldObjectScanner {
         public int centerX() { return (minX + maxX) / 2; }
         public int centerZ() { return (minZ + maxZ) / 2; }
 
+        /** True if {@code (x,y,z)} lies within this object's bounds expanded by {@code margin} on every axis. */
+        public boolean touches(int x, int y, int z, int margin) {
+            return x >= minX - margin && x <= maxX + margin
+                    && y >= minY - margin && y <= maxY + margin
+                    && z >= minZ - margin && z <= maxZ + margin;
+        }
+
         /** A one-line description relative to the viewer, e.g. "stone_bricks building 12x8x10 ~14 blocks N". */
         public String describe(BlockPos from) {
             return String.format(Locale.ROOT, "%s %s %dx%dx%d (~%d blocks) %s at (%d,%d,%d)",
