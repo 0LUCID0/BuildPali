@@ -81,7 +81,9 @@ public final class SteveDetail extends DetailScreen {
             ctx.fill(bx, by + r, bx + W, by + r + 1, 0xFF000000 | c);
         }
         BedDetail.ground(ctx, bx, by + GROUND, by + H);
+        GameArt.block(ctx, "blue_ice", bx, by + GROUND, GameArt.WATER);          // opaque backing: water_still is translucent and would show the live world through the GUI
         GameArt.block(ctx, "water_still", bx, by + GROUND, GameArt.WATER);
+        GameArt.block(ctx, "blue_ice", bx + 16, by + GROUND, GameArt.WATER);
         GameArt.block(ctx, "water_still", bx + 16, by + GROUND, GameArt.WATER);
         var m = ctx.getMatrices();
         m.push();

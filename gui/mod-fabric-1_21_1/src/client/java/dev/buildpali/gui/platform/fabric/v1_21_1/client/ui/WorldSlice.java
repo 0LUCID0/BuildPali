@@ -178,11 +178,6 @@ public final class WorldSlice extends BaseComponent {
         return (px < CLIFF * B ? PLATEAU : LOW) * B;
     }
 
-    /** An opaque ARGB from an rgb tint (0..1 each), so a translucent block can't let the world behind the GUI show through. */
-    private static int opaque(float[] c) {
-        return 0xFF000000 | ((int) (c[0] * 255) << 16) | ((int) (c[1] * 255) << 8) | (int) (c[2] * 255);
-    }
-
     /** The middle of weather icon {@code i} in the sky's top right (an L, as on the dial), relative to the picture. */
     private static int[] weatherAt(int i) {
         int r = W - 2 - TimeDial.ICON / 2, step = TimeDial.ICON + 3;
@@ -478,7 +473,9 @@ public final class WorldSlice extends BaseComponent {
         item(ctx, "totem_of_undying", bx + 2 * B, by + B, 16, col("invuln"));
         phantom(ctx, bx + 5 * B + 1, by + B + 4, col("insomnia"));
         // the plateau: water in the ground (and the air it takes), Steve, powder snow, fire, the feather of a fall
-        block(ctx, "water_still", bx, by + PLATEAU * B, mul(WATER, col("drown")));
+        float[] drown = mul(WATER, col("drown"));
+        block(ctx, "blue_ice", bx, by + PLATEAU * B, drown);   // opaque backing block: water_still is translucent and would otherwise show the live world through the GUI
+        block(ctx, "water_still", bx, by + PLATEAU * B, drown);
         gui(ctx, "hud/air", bx + 3, by + 3 * B + 3, 9, 9, col("drown"));
         steve(ctx, bx + B - 1, by + 2 * B - 2, ON);
         block(ctx, "powder_snow", bx + 2 * B, by + 3 * B, col("freeze"));
@@ -515,8 +512,8 @@ public final class WorldSlice extends BaseComponent {
         rail(ctx, bx + 4 * B, by + 15 * B - 3);
         minecart(ctx, bx + 4 * B - 1, by + 15 * B - 3 - 9, col("cart"));
         float[] pool = mul(WATER, col("water"));
-        // an opaque backing first: this water sits below the sky's fill, so the translucent sprite alone would let the real world show through the GUI
-        ctx.fill(bx + 5 * B, by + 15 * B, bx + 6 * B, by + 16 * B, opaque(pool));
+        // an opaque backing block in the same sprite layer: water_still is translucent and would otherwise show the live world through the GUI
+        block(ctx, "blue_ice", bx + 5 * B, by + 15 * B, pool);
         block(ctx, "water_still", bx + 5 * B, by + 15 * B, pool);
         creeper(ctx, bx + 6 * B + 3, by + 15 * B - 28, col("creeper"));
         ctx.fill(bx + 6 * B, by + 15 * B, bx + 7 * B, by + 15 * B + 4, lit("grief") ? 0xFF100C08 : 0x66100C08);   // the crater
