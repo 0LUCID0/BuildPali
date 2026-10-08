@@ -65,6 +65,7 @@ public final class WorldSlice extends BaseComponent {
     /** A drag of the sun (0) or the moon (1), or -1; the time of day it's at; a time just set, until the world shows it. */
     private int dragging = -1;
     private int dragTod;
+    private boolean dragMoved;
     private long pendingTime = -1, pendingSince;
 
     /**
@@ -177,6 +178,11 @@ public final class WorldSlice extends BaseComponent {
         return (px < CLIFF * B ? PLATEAU : LOW) * B;
     }
 
+    /** An opaque ARGB from an rgb tint (0..1 each), so a translucent block can't let the world behind the GUI show through. */
+    private static int opaque(float[] c) {
+        return 0xFF000000 | ((int) (c[0] * 255) << 16) | ((int) (c[1] * 255) << 8) | (int) (c[2] * 255);
+    }
+
     /** The middle of weather icon {@code i} in the sky's top right (an L, as on the dial), relative to the picture. */
     private static int[] weatherAt(int i) {
         int r = W - 2 - TimeDial.ICON / 2, step = TimeDial.ICON + 3;
@@ -265,6 +271,7 @@ public final class WorldSlice extends BaseComponent {
                 case "sun", "moon" -> {
                     dragging = sky.equals("sun") ? 0 : 1;
                     dragTod = Math.floorMod(shownTime(), DAY);
+                    dragMoved = false;
                 }
                 case "w0", "w1", "w2" -> onWeather.accept(TimeDial.WEATHER[sky.charAt(1) - '0']);
                 case "f0", "f1" -> {
@@ -286,6 +293,7 @@ public final class WorldSlice extends BaseComponent {
         if (dragging < 0) return false;
         int tod = todAt(mouseX - left(), mouseY);
         dragTod = dragging == 0 ? tod : Math.floorMod(tod + DAY / 2, DAY);   // the moon is half a day from the sun
+        dragMoved = true;
         return true;
     }
 
@@ -293,8 +301,11 @@ public final class WorldSlice extends BaseComponent {
     public boolean onMouseUp(double mouseX, double mouseY, int button) {
         super.onMouseUp(mouseX, mouseY, button);
         if (dragging < 0) return false;
-        long time = Math.floorDiv(worldTime(), DAY) * DAY + dragTod;   // that time of the day shown
+        boolean moved = dragMoved;
         dragging = -1;
+        dragMoved = false;
+        if (!moved) return true;   // a click alone doesn't set the time; only dragging the sun or moon does
+        long time = Math.floorDiv(worldTime(), DAY) * DAY + dragTod;   // that time of the day shown
         pendingTime = time;
         pendingSince = System.currentTimeMillis();
         onTime.accept(time);
@@ -501,7 +512,10 @@ public final class WorldSlice extends BaseComponent {
         itemDepth(ctx, "item/arrow", bx + 3 * B + 2, by + 13 * B + 7, 12, null, col("arrow"));
         rail(ctx, bx + 4 * B, by + 15 * B - 3);
         minecart(ctx, bx + 4 * B - 1, by + 15 * B - 3 - 9, col("cart"));
-        block(ctx, "water_still", bx + 5 * B, by + 15 * B, mul(WATER, col("water")));
+        float[] pool = mul(WATER, col("water"));
+        // an opaque backing first: this water sits below the sky's fill, so the translucent sprite alone would let the real world show through the GUI
+        ctx.fill(bx + 5 * B, by + 15 * B, bx + 6 * B, by + 16 * B, opaque(pool));
+        block(ctx, "water_still", bx + 5 * B, by + 15 * B, pool);
         creeper(ctx, bx + 6 * B + 3, by + 15 * B - 28, col("creeper"));
         ctx.fill(bx + 6 * B, by + 15 * B, bx + 7 * B, by + 15 * B + 4, lit("grief") ? 0xFF100C08 : 0x66100C08);   // the crater
         dropped(ctx, "item/gunpowder", bx + 7 * B, by + 16 * B, 12, col("loot"));
