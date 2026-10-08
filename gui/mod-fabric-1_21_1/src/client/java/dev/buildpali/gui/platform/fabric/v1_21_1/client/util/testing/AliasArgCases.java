@@ -1,0 +1,237 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing;
+
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.command.CommandOutput;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.MouseCases.*;
+
+/**
+ * Alias arguments, run as the player types them: the same alias the same both ways (/bp name and /name), defaults,
+ * name=value, the errors naming the missing or wrong argument with the usage line, {@code {@pos}}, and the
+ * suggestions for the argument under the cursor.
+ */
+final class AliasArgCases {
+
+    private AliasArgCases() {}
+
+    static final StringBuilder seen = new StringBuilder();
+    static final List<String> problems = new ArrayList<>();
+
+    /** One command as the player, on the server thread; its chat lines. */
+    static List<String> run(String command) {
+        MinecraftServer server = MC.getServer();
+        List<String> got = new ArrayList<>();
+        server.submitAndJoin(() -> {
+            ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
+            var out = new CommandOutput() {
+                @Override public void sendMessage(Text message) { got.add(message.getString()); }
+                @Override public boolean shouldReceiveFeedback() { return true; }
+                @Override public boolean shouldTrackOutput() { return true; }
+                @Override public boolean shouldBroadcastConsoleToOps() { return false; }
+            };
+            server.getCommandManager().executeWithPrefix(sp.getCommandSource().withOutput(out), command);
+        });
+        return got;
+    }
+
+    /** The suggestions the game offers for {@code input} (no leading slash) at its end. */
+    static List<String> suggest(String input) {
+        MinecraftServer server = MC.getServer();
+        List<String> got = new ArrayList<>();
+        server.submitAndJoin(() -> {
+            ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
+            var d = server.getCommandManager().getDispatcher();
+            try {
+                for (var s : d.getCompletionSuggestions(d.parse(input, sp.getCommandSource())).get().getList()) got.add(s.getText());
+            } catch (Exception e) {
+                got.add("! " + e);
+            }
+        });
+        return got;
+    }
+
+    /** The player's pos1 as "x y z" (core's selection, by reflection: not on this module's compile path). */
+    static String pos1() {
+        MinecraftServer server = MC.getServer();
+        String[] out = {null};
+        server.submitAndJoin(() -> {
+            try {
+                Object sel = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod")
+                    .getMethod("getPlayerSelection", String.class).invoke(null, MC.player.getUuidAsString());
+                Object p = sel.getClass().getMethod("getPos1").invoke(sel);
+                if (p != null) {
+                    out[0] = p.getClass().getMethod("getX").invoke(p) + " " + p.getClass().getMethod("getY").invoke(p) + " "
+                        + p.getClass().getMethod("getZ").invoke(p);
+                }
+            } catch (ReflectiveOperationException e) {
+                out[0] = "! " + e;
+            }
+        });
+        return out[0];
+    }
+
+    /** An alias name the last root mount found another mod's (core's RootAliasCommands.notMounted, by reflection). */
+    @SuppressWarnings("unchecked")
+    static String takenName() {
+        try {
+            var m = (java.util.Map<String, ?>) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands")
+                .getField("notMounted").get(null);
+            for (var e : m.entrySet()) if (String.valueOf(e.getValue()).equals("TAKEN")) return e.getKey();
+        } catch (ReflectiveOperationException ignored) { }
+        return null;
+    }
+
+    static void expectPos(String label, String command, String want) {
+        List<String> chat = run(command);
+        String got = pos1();
+        seen.append(' ').append(label).append('=').append(got);
+        if (!want.equals(got)) problems.add(label + ": " + command + " set pos1 to " + got + ", not " + want + " " + chat);
+    }
+
+    /** {@code command} refused: pos1 untouched, and the chat names each of {@code mentions}. */
+    static void expectRefused(String label, String command, String... mentions) {
+        String before = pos1();
+        List<String> chat = run(command);
+        String all = String.join(" | ", chat);
+        seen.append(' ').append(label).append("=[").append(all).append(']');
+        if (!java.util.Objects.equals(before, pos1())) problems.add(label + ": " + command + " still ran (pos1 " + pos1() + ")");
+        for (String m : mentions) if (!all.contains(m)) problems.add(label + ": the message lacks '" + m + "': " + all);
+    }
+
+    static void expectSuggest(String label, String input, List<String> want, List<String> not) {
+        List<String> got = suggest(input);
+        seen.append(' ').append(label).append('=').append(got.size() > 12 ? got.subList(0, 12) + "..." : got);
+        for (String w : want) if (!got.contains(w)) problems.add(label + ": '" + input + "' does not suggest " + w + " " + got);
+        for (String n : not) if (got.contains(n)) problems.add(label + ": '" + input + "' suggests " + n);
+    }
+
+    static void add(List<Case> CASES) {
+        CASES.add(new Case("commands.alias_args_one_way", 245,
+            () -> { },
+            () -> {
+                begin();
+                step(2, () -> {
+                    seen.setLength(0);
+                    problems.clear();
+                    for (String n : new String[]{"bpt_n", "bpt_s", "bpt_h", "bpt_p", "bpt_bad"}) run("/bp sys alias remove " + n);
+                    for (String add : new String[]{"bpt_n bp sel pos1", "bpt_s bp sel pos1 {x:int} {y:int} {z:int=5}",
+                            "bpt_h bp sel pos1 {@pos}", "bpt_p bp edit set {b:pattern}"}) {
+                        seen.append(" add ").append(add, 0, 5).append('=').append(run("/bp sys alias add " + add));
+                    }
+                });
+                step(4, () -> {
+                    // no placeholders: the words go after it, both ways (/bp dropped them)
+                    expectPos("bp_words", "/bp bpt_n 10 64 -3", "10 64 -3");
+                    expectPos("root_words", "/bpt_n 11 65 -4", "11 65 -4");
+                    // defaults, by name, the same both ways
+                    expectPos("bp_default", "/bp bpt_s 1 2", "1 2 5");
+                    expectPos("root_default", "/bpt_s 1 2", "1 2 5");
+                    expectPos("by_name", "/bpt_s z=9 3 4", "3 4 9");
+                    // refused, naming the argument and the usage
+                    String usage = "/bp bpt_s <x:int> <y:int> [z:int=5]";
+                    expectRefused("missing", "/bp bpt_s 1", "<y:int>", usage);
+                    expectRefused("missing_root", "/bpt_s 1", "<y:int>", "/bpt_s <x:int> <y:int> [z:int=5]");
+                    expectRefused("type", "/bp bpt_s a 2", "x", "int", usage);
+                    expectRefused("extra", "/bp bpt_s 1 2 3 4", "4", usage);
+                    // the player's situation
+                    var b = MC.player.getBlockPos();
+                    expectPos("at_pos", "/bp bpt_h", b.getX() + " " + b.getY() + " " + b.getZ());
+                    // suggestions for the place under the cursor
+                    expectSuggest("sug_default", "bp bpt_s 1 2 ", List.of("5", "z="), List.of("x=", "y="));
+                    expectSuggest("sug_names", "bp bpt_s ", List.of("x=", "y=", "z="), List.of());
+                    expectSuggest("sug_pattern", "bp bpt_p gla", List.of("glass", "glass_pane"), List.of("stone"));
+                    expectSuggest("sug_root", "bpt_s 1 2 ", List.of("5"), List.of());
+                    // a pattern that is no block
+                    expectRefused("bad_pattern", "/bp bpt_p notablock_xyz", "pattern");
+                    // a type that is none is refused when the alias is made
+                    List<String> bad = run("/bp sys alias add bpt_bad bp edit set {b:myBlocks}");
+                    seen.append(" bad_type=").append(bad);
+                    if (!String.join(" ", bad).toLowerCase(java.util.Locale.ROOT).contains("myblocks")) problems.add("bad_type: not refused: " + bad);
+                    if (!run("/bp bpt_bad stone").toString().contains("bpt_bad")) problems.add("bad_type: the alias was made");
+                });
+                step(2, () -> {
+                    for (String n : new String[]{"bpt_n", "bpt_s", "bpt_h", "bpt_p", "bpt_bad"}) run("/bp sys alias remove " + n);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen, 0));
+
+        // /bp sys alias info (usage, root status, context values, the macro hint), listroot's names that are not roots,
+        // export to a file and the clipboard line, import from either, and the editor's palette list
+        CASES.add(new Case("commands.alias_info_transfer_palette", 246,
+            () -> { },
+            () -> {
+                begin();
+                step(2, () -> {
+                    seen.setLength(0);
+                    problems.clear();
+                    for (String n : new String[]{"bpt_t", "bpt_u", "bpt_v"}) run("/bp sys alias remove " + n);
+                    run("/bp sys alias add bpt_t bp gen sphere {b:pattern} {r:int=4} {@hand}");
+                });
+                step(10, () -> {
+                    String info = String.join(" | ", run("/bp sys alias info bpt_t"));
+                    seen.append(" info=[").append(info).append(']');
+                    for (String want : new String[]{"/bp bpt_t <b:pattern> [r:int=4]", "@hand", "/bp sys macro", "/bpt_t <b:pattern>"}) {
+                        if (!info.contains(want)) problems.add("info lacks " + want);
+                    }
+                    // a name another mod has: info and listroot say to run it as /bp <name>
+                    String taken = takenName();
+                    seen.append(" taken=").append(taken);
+                    if (taken == null) {
+                        problems.add("no alias name was taken by another mod (WorldEdit is in the dev run)");
+                    } else {
+                        String ti = String.join(" | ", run("/bp sys alias info " + taken));
+                        if (!ti.contains("/bp " + taken)) problems.add("info of " + taken + " does not say /bp " + taken + ": " + ti);
+                        String lr = String.join(" | ", run("/bp sys alias listroot"));
+                        if (!lr.contains(taken)) problems.add("listroot does not name " + taken);
+                    }
+                    // the palette list came to the editor with the usage
+                    var a = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AliasListStore.get();
+                    boolean listed = false;
+                    for (var x : a) if (x.name().equals("bpt_t") && x.usage().equals("/bp bpt_t <b:pattern> [r:int=4]")) listed = true;
+                    seen.append(" palette=").append(a.size());
+                    if (!listed) problems.add("the editor's alias list lacks bpt_t with its usage (" + a.size() + " rows)");
+                });
+                step(2, () -> {
+                    // export, then import it back from the file; import a line; a bad type is skipped
+                    long before = System.currentTimeMillis() / 1000;
+                    String ex = String.join(" | ", run("/bp sys alias export bpt_t"));
+                    seen.append(" export=[").append(ex).append(']');
+                    java.nio.file.Path dir = MC.runDirectory.toPath().resolve("config/buildpali/alias_exports");
+                    java.nio.file.Path file = null;
+                    try (var files = java.nio.file.Files.list(dir)) {
+                        file = files.filter(f -> f.getFileName().toString().startsWith("aliases-"))
+                            .max(java.util.Comparator.comparingLong(f -> f.toFile().lastModified())).orElse(null);
+                    } catch (Exception e) {
+                        problems.add("no export folder: " + e);
+                    }
+                    String json = "";
+                    try { json = file == null ? "" : java.nio.file.Files.readString(file); } catch (Exception ignored) { }
+                    if (!json.contains("bpt_t") || !json.contains("{r:int=4}")) problems.add("the export file lacks the alias: " + json);
+                    run("/bp sys alias remove bpt_t");
+                    String im = String.join(" | ", run("/bp sys alias import " + (file == null ? "nofile" : file.getFileName())));
+                    seen.append(" import_file=[").append(im).append(']');
+                    if (!String.join(" ", run("/bp sys alias info bpt_t")).contains("{r:int=4}")) problems.add("not back from the file: " + im);
+                    String line = "{\"buildpali_aliases\":1,\"aliases\":{\"bpt_u\":\"bp sel pos1\",\"bpt_v\":\"bp edit set {b:nosuchtype}\"}}";
+                    String il = String.join(" | ", run("/bp sys alias import " + line));
+                    seen.append(" import_line=[").append(il).append(']');
+                    expectPos("imported_runs", "/bp bpt_u 7 70 -7", "7 70 -7");
+                    if (!il.contains("bpt_v")) problems.add("the bad type was not reported skipped: " + il);
+                    if (String.join(" ", run("/bp sys alias info bpt_v")).contains("nosuchtype")) problems.add("the bad type was imported");
+                });
+                step(2, () -> {
+                    for (String n : new String[]{"bpt_t", "bpt_u", "bpt_v"}) run("/bp sys alias remove " + n);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen, 0));
+    }
+}

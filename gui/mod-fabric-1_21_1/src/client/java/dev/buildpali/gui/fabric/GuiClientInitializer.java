@@ -12,8 +12,8 @@ import net.minecraft.client.MinecraftClient;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.CapabilityClient;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AnnotationRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MinecraftTestHarnessRunner;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.MinecraftTestHarnessRunner;
 
 /**
  * Fabric client entry point for BuildPali GUI.
