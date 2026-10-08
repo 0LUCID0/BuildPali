@@ -6,9 +6,11 @@ import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.*;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiCommandRunner;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport;
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.WorldObjectScanner;
 import dev.buildpali.api.platform.PermissionUtil;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.text.Text;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,6 +50,30 @@ public final class AiAgentHandler {
     /** status 는 {@link AiStatusHandler#executeStatus} 로 위임. */
     public static int status(CommandContext<ServerCommandSource> ctx) {
         return AiStatusHandler.executeStatus(ctx);
+    }
+
+    /** Recognises nearby block clusters as structures and lists them to the player (object-level world view). */
+    public static int scan(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource source = ctx.getSource();
+        ServerPlayerEntity player = source.getPlayer();
+        if (player == null) {
+            source.sendError(Text.translatable("ai.common.players_only"));
+            return 0;
+        }
+        List<WorldObjectScanner.DetectedObject> objects = WorldObjectScanner.scan(player.getServerWorld(), player.getBlockPos());
+        if (objects.isEmpty()) {
+            source.sendFeedback(() -> Text.translatable("ai.scan.none"), false);
+            return Command.SINGLE_SUCCESS;
+        }
+        source.sendFeedback(() -> Text.translatable("ai.scan.header", objects.size()), false);
+        BlockPos from = player.getBlockPos();
+        int i = 1;
+        for (WorldObjectScanner.DetectedObject o : objects) {
+            final int idx = i++;
+            final String line = o.describe(from);
+            source.sendFeedback(() -> Text.translatable("ai.scan.entry", idx, line), false);
+        }
+        return Command.SINGLE_SUCCESS;
     }
 
     public static int approve(CommandContext<ServerCommandSource> ctx) {

@@ -48,6 +48,9 @@ public final class AiCommands {
         ai.then(CommandManager.literal("status")
                 .executes(AiStatusHandler::executeStatus));
 
+        ai.then(CommandManager.literal("scan")
+                .executes(AiAgentHandler::scan));
+
         ai.then(CommandManager.literal("reload")
                 .executes(ctx -> {
                     getRuntime().reload();

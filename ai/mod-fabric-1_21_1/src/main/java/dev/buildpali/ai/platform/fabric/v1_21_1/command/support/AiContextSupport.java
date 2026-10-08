@@ -139,6 +139,19 @@ public final class AiContextSupport {
             ctx.append("Weather: ").append(world.isRaining() ? (world.isThundering() ? "thunderstorm" : "rain") : "clear").append("\n");
             ctx.append("Light Level: ").append(world.getLightLevel(pos)).append("/15\n");
 
+            // object-level view: recognise nearby block clusters as structures the AI can reason about by name
+            try {
+                List<WorldObjectScanner.DetectedObject> objects = WorldObjectScanner.scan(world, pos);
+                if (!objects.isEmpty()) {
+                    ctx.append("\nNearby structures (recognised objects, largest first):\n");
+                    int shown = 0;
+                    for (WorldObjectScanner.DetectedObject o : objects) {
+                        if (shown++ >= 6) break;
+                        ctx.append("  - ").append(o.describe(pos)).append("\n");
+                    }
+                }
+            } catch (Exception ignored) {}
+
             BlockRegistrySnapshot registrySnapshot = discoverBlockRegistry(world);
             ctx.append("\nBlock Registry Analysis:\n");
             ctx.append("  - Allowed blocks: ").append(registrySnapshot.allowedBlocks().size()).append("\n");
