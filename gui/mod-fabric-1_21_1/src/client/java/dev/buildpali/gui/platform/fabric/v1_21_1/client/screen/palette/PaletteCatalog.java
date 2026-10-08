@@ -61,7 +61,7 @@ public final class PaletteCatalog {
     private static void addAliases(List<PaletteEntry> out) {
         for (var a : dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AliasListStore.get()) {
             out.add(new PaletteEntry(PaletteEntry.Kind.COMMAND, "alias:" + a.name(), a.usage(), a.name() + " alias",
-                Text.translatable("gui.palette.alias_owner", a.owner()).getString(), GuiIconResources.icon16("chat"),
+                Text.translatable("gui.palette.alias_owner", a.owner()).getString(), GuiIconResources.icon16("command"),
                 "/bp " + a.name() + " ", null));
         }
     }
@@ -75,9 +75,15 @@ public final class PaletteCatalog {
             boolean selection = selectionTitles.contains(title);
             out.add(new PaletteEntry(selection ? PaletteEntry.Kind.SELECTION : PaletteEntry.Kind.OPERATION, "section:" + title, title,
                 "", Text.translatable("gui.palette.opens_window").getString(),
-                GuiIconResources.icon16(selection ? "selection" : "edit"), null,
+                sectionIcon(title, selection), null,
                 () -> screen.modals().openSection(title)));
         }
+    }
+
+    /** A section's own icon (PanelIcons), or its kind's when the map doesn't know it. */
+    private static Identifier sectionIcon(String title, boolean selection) {
+        Identifier own = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelIcons.forSectionTitle(title);
+        return own != null ? own : GuiIconResources.icon16(selection ? "g_select" : "fill");
     }
 
     /** The titles of the sections the selection work is made of, in order. */
@@ -107,7 +113,7 @@ public final class PaletteCatalog {
         new ToolDef("ruler", "gui.panel.tools.ruler.tip", "ruler", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateRulerTool),
         new ToolDef("eyedropper", "gui.tools.eyedropper.tip", "t_eyedropper", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, st -> st.activeTool = "eyedropper"),
         new ToolDef("click_replace", "gui.tools.click_replace.tip", "t_replace_one", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, st -> st.activeTool = "click_replace"),
-        new ToolDef("brush", "gui.palette.tool.brush", "sphere", BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT, st -> {
+        new ToolDef("brush", "gui.palette.tool.brush", "brush", BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT, st -> {
             if (!BrushPanelView.INTERACTIVE_BRUSHES.contains(st.brushType)) st.brushType = "sphere";
             BrushPanelView.armBrushPaint(st);
         }),
@@ -153,13 +159,13 @@ public final class PaletteCatalog {
         for (RightActivity act : RightActivity.values()) {
             for (DockablePanel.PanelType type : act.getPanelTypes()) {
                 out.add(new PaletteEntry(PaletteEntry.Kind.PANEL, "panel:" + type.name(), type.getDisplayName(),
-                    type.name().toLowerCase(Locale.ROOT).replace('_', ' '), Text.translatable(act.titleKey).getString(), act.icon, null,
+                    type.name().toLowerCase(Locale.ROOT).replace('_', ' '), Text.translatable(act.titleKey).getString(), dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelIcons.of(type), null,
                     () -> screen.activateRightPanel(type)));
             }
         }
         // the windows and the mode the palette used to have buttons for, which no panel or tool above opens
         String[][] extras = {{"panel:settings", "gui.palette.action.settings", "jump:settings", "settings"},
-            {"tool:sculpt", "gui.palette.action.sculpt", "tool:sculpt", "brush"}};
+            {"tool:sculpt", "gui.palette.action.sculpt", "tool:sculpt", "g_sculpt"}};
         for (String[] x : extras) {
             String label = Text.translatable(x[1]).getString().replaceFirst("^[^\\p{L}\\p{N}]+", "");
             var route = CommandCenterRouter.route(x[2]);
@@ -190,7 +196,7 @@ public final class PaletteCatalog {
             String args = "";
             for (String u : usage) if (!u.isBlank() && (args.isEmpty() || u.length() < args.length())) args = u;
             out.add(new PaletteEntry(PaletteEntry.Kind.COMMAND, "cmd:" + path, "/" + path + (args.isEmpty() ? "" : " " + args), path,
-                "", GuiIconResources.icon16("chat"), "/" + path + " ", null));
+                "", GuiIconResources.icon16("command"), "/" + path + " ", null));
         }
         if (depth >= 4) return;
         for (CommandNode<CommandSource> child : node.getChildren()) {

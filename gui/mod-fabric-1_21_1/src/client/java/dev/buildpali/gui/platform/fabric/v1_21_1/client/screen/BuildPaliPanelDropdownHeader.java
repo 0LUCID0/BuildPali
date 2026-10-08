@@ -51,37 +51,37 @@ public final class BuildPaliPanelDropdownHeader {
     }
 
     public static final PanelMenuItem[] MENU_ITEMS = {
-        new PanelMenuItem(DockablePanel.PanelType.AI, "gui.dropdown_header.ai.title", "gui.dropdown_header.ai.desc", GuiIconResources.AI),
-        new PanelMenuItem(DockablePanel.PanelType.PROPERTIES, "gui.dropdown_header.properties.title", "gui.dropdown_header.properties.desc", GuiIconResources.CLIPBOARD),
-        new PanelMenuItem(DockablePanel.PanelType.BLOCK_STATE_INSPECTOR, "gui.dropdown_header.state_inspect.title", "gui.dropdown_header.state_inspect.desc", GuiIconResources.TOOLS),
-        new PanelMenuItem(DockablePanel.PanelType.BLOCK_VIEWPORT_3D, "gui.dropdown_header.viewport3d.title", "gui.dropdown_header.viewport3d.desc", GuiIconResources.MATERIAL),
-        new PanelMenuItem(DockablePanel.PanelType.HISTORY, "gui.dropdown_header.history.title", "gui.dropdown_header.history.desc", GuiIconResources.HISTORY),
-        new PanelMenuItem(DockablePanel.PanelType.BLOCK_HISTORY, "gui.dropdown_header.block_hist.title", "gui.dropdown_header.block_hist.desc", GuiIconResources.HISTORY),
-        new PanelMenuItem(DockablePanel.PanelType.REGION_INFO, "gui.dropdown_header.region.title", "gui.dropdown_header.region.desc", GuiIconResources.HELP),
-        new PanelMenuItem(DockablePanel.PanelType.NBT_EDITOR, "gui.panel.type.nbt_editor", "gui.panel.type.nbt_editor", GuiIconResources.TOOLS),
-        new PanelMenuItem(DockablePanel.PanelType.OBJECT, "gui.dropdown_header.object.title", "gui.dropdown_header.object.desc", GuiIconResources.SETBLOCK),
-        new PanelMenuItem(DockablePanel.PanelType.GENERATE, "gui.dropdown_header.gen.title", "gui.dropdown_header.gen.desc", GuiIconResources.TOOLS),
-        new PanelMenuItem(DockablePanel.PanelType.RECIPE_VIEWER, "gui.dropdown_header.recipes.title", "gui.dropdown_header.recipes.desc", GuiIconResources.TOOLS),
-        new PanelMenuItem(DockablePanel.PanelType.SELECTION, "gui.dropdown_header.sel.title", "gui.dropdown_header.sel.desc", GuiIconResources.HELP),
-        new PanelMenuItem(DockablePanel.PanelType.SHAPE, "gui.dropdown_header.shape.title", "gui.dropdown_header.shape.desc", GuiIconResources.MATERIAL),
-        new PanelMenuItem(DockablePanel.PanelType.OPERATIONS, "gui.dropdown_header.operations.title", "gui.dropdown_header.operations.desc", GuiIconResources.SETBLOCK),
-        new PanelMenuItem(DockablePanel.PanelType.BRUSH, "gui.dropdown_header.brush.title", "gui.dropdown_header.brush.desc", GuiIconResources.BRUSH),
-        new PanelMenuItem(DockablePanel.PanelType.CLIPBOARD, "gui.dropdown_header.clip.title", "gui.dropdown_header.clip.desc", GuiIconResources.CLIPBOARD),
-        new PanelMenuItem(DockablePanel.PanelType.TERRAIN, "gui.dropdown_header.terrain.title", "gui.dropdown_header.terrain.desc", GuiIconResources.WORLD),
-        new PanelMenuItem(DockablePanel.PanelType.IO, "gui.dropdown_header.io.title", "gui.dropdown_header.io.desc", GuiIconResources.TOOLS),
-        new PanelMenuItem(DockablePanel.PanelType.WORLD, "gui.dropdown_header.world.title", "gui.dropdown_header.world.desc", GuiIconResources.SETTINGS),
-        new PanelMenuItem(DockablePanel.PanelType.BIOME, "gui.dropdown_header.biome.title", "gui.dropdown_header.biome.desc", GuiIconResources.WORLD),
-        new PanelMenuItem(DockablePanel.PanelType.PATTERN, "gui.dropdown_header.pattern.title", "gui.dropdown_header.pattern.desc", GuiIconResources.PALETTE),
-        new PanelMenuItem(DockablePanel.PanelType.MASK, "gui.dropdown_header.mask.title", "gui.dropdown_header.mask.desc", GuiIconResources.HELP),
-        new PanelMenuItem(DockablePanel.PanelType.GRADIENT_BUILDER, "gui.dropdown_header.gradient.title", "gui.dropdown_header.gradient.desc", GuiIconResources.PALETTE),
-        new PanelMenuItem(DockablePanel.PanelType.COLOR_FILTER, "gui.dropdown_header.color.title", "gui.dropdown_header.color.desc", GuiIconResources.PALETTE),
-        new PanelMenuItem(DockablePanel.PanelType.PROPERTY_FILTER, "gui.dropdown_header.prop_filter.title", "gui.dropdown_header.prop_filter.desc", GuiIconResources.TOOLS),
-        new PanelMenuItem(DockablePanel.PanelType.PALETTE_MANAGER, "gui.dropdown_header.palette_mgr.title", "gui.dropdown_header.palette_mgr.desc", GuiIconResources.PALETTE),
-        new PanelMenuItem(DockablePanel.PanelType.CUSTOM_COLLECTION, "gui.dropdown_header.fav.title", "gui.dropdown_header.fav.desc", GuiIconResources.MATERIAL),
-        new PanelMenuItem(DockablePanel.PanelType.ENTITY_MANAGER, "gui.dropdown_header.entity.title", "gui.dropdown_header.entity.desc", GuiIconResources.TOOLS),
-        new PanelMenuItem(DockablePanel.PanelType.INVENTORY, "gui.dropdown_header.palette.title", "gui.dropdown_header.palette.desc", GuiIconResources.TOOLS),
-        new PanelMenuItem(DockablePanel.PanelType.CREATIVE, "gui.panel.type.creative", "gui.panel.type.creative", GuiIconResources.MATERIAL),
-        new PanelMenuItem(DockablePanel.PanelType.MONITORING, "gui.dropdown_header.jobs.title", "gui.dropdown_header.jobs.desc", GuiIconResources.SETTINGS),
+        new PanelMenuItem(DockablePanel.PanelType.AI, "gui.dropdown_header.ai.title", "gui.dropdown_header.ai.desc", PanelIcons.of(DockablePanel.PanelType.AI)),
+        new PanelMenuItem(DockablePanel.PanelType.PROPERTIES, "gui.dropdown_header.properties.title", "gui.dropdown_header.properties.desc", PanelIcons.of(DockablePanel.PanelType.PROPERTIES)),
+        new PanelMenuItem(DockablePanel.PanelType.BLOCK_STATE_INSPECTOR, "gui.dropdown_header.state_inspect.title", "gui.dropdown_header.state_inspect.desc", PanelIcons.of(DockablePanel.PanelType.BLOCK_STATE_INSPECTOR)),
+        new PanelMenuItem(DockablePanel.PanelType.BLOCK_VIEWPORT_3D, "gui.dropdown_header.viewport3d.title", "gui.dropdown_header.viewport3d.desc", PanelIcons.of(DockablePanel.PanelType.BLOCK_VIEWPORT_3D)),
+        new PanelMenuItem(DockablePanel.PanelType.HISTORY, "gui.dropdown_header.history.title", "gui.dropdown_header.history.desc", PanelIcons.of(DockablePanel.PanelType.HISTORY)),
+        new PanelMenuItem(DockablePanel.PanelType.BLOCK_HISTORY, "gui.dropdown_header.block_hist.title", "gui.dropdown_header.block_hist.desc", PanelIcons.of(DockablePanel.PanelType.BLOCK_HISTORY)),
+        new PanelMenuItem(DockablePanel.PanelType.REGION_INFO, "gui.dropdown_header.region.title", "gui.dropdown_header.region.desc", PanelIcons.of(DockablePanel.PanelType.REGION_INFO)),
+        new PanelMenuItem(DockablePanel.PanelType.NBT_EDITOR, "gui.panel.type.nbt_editor", "gui.panel.type.nbt_editor", PanelIcons.of(DockablePanel.PanelType.NBT_EDITOR)),
+        new PanelMenuItem(DockablePanel.PanelType.OBJECT, "gui.dropdown_header.object.title", "gui.dropdown_header.object.desc", PanelIcons.of(DockablePanel.PanelType.OBJECT)),
+        new PanelMenuItem(DockablePanel.PanelType.GENERATE, "gui.dropdown_header.gen.title", "gui.dropdown_header.gen.desc", PanelIcons.of(DockablePanel.PanelType.GENERATE)),
+        new PanelMenuItem(DockablePanel.PanelType.RECIPE_VIEWER, "gui.dropdown_header.recipes.title", "gui.dropdown_header.recipes.desc", PanelIcons.of(DockablePanel.PanelType.RECIPE_VIEWER)),
+        new PanelMenuItem(DockablePanel.PanelType.SELECTION, "gui.dropdown_header.sel.title", "gui.dropdown_header.sel.desc", PanelIcons.of(DockablePanel.PanelType.SELECTION)),
+        new PanelMenuItem(DockablePanel.PanelType.SHAPE, "gui.dropdown_header.shape.title", "gui.dropdown_header.shape.desc", PanelIcons.of(DockablePanel.PanelType.SHAPE)),
+        new PanelMenuItem(DockablePanel.PanelType.OPERATIONS, "gui.dropdown_header.operations.title", "gui.dropdown_header.operations.desc", PanelIcons.of(DockablePanel.PanelType.OPERATIONS)),
+        new PanelMenuItem(DockablePanel.PanelType.BRUSH, "gui.dropdown_header.brush.title", "gui.dropdown_header.brush.desc", PanelIcons.of(DockablePanel.PanelType.BRUSH)),
+        new PanelMenuItem(DockablePanel.PanelType.CLIPBOARD, "gui.dropdown_header.clip.title", "gui.dropdown_header.clip.desc", PanelIcons.of(DockablePanel.PanelType.CLIPBOARD)),
+        new PanelMenuItem(DockablePanel.PanelType.TERRAIN, "gui.dropdown_header.terrain.title", "gui.dropdown_header.terrain.desc", PanelIcons.of(DockablePanel.PanelType.TERRAIN)),
+        new PanelMenuItem(DockablePanel.PanelType.IO, "gui.dropdown_header.io.title", "gui.dropdown_header.io.desc", PanelIcons.of(DockablePanel.PanelType.IO)),
+        new PanelMenuItem(DockablePanel.PanelType.WORLD, "gui.dropdown_header.world.title", "gui.dropdown_header.world.desc", PanelIcons.of(DockablePanel.PanelType.WORLD)),
+        new PanelMenuItem(DockablePanel.PanelType.BIOME, "gui.dropdown_header.biome.title", "gui.dropdown_header.biome.desc", PanelIcons.of(DockablePanel.PanelType.BIOME)),
+        new PanelMenuItem(DockablePanel.PanelType.PATTERN, "gui.dropdown_header.pattern.title", "gui.dropdown_header.pattern.desc", PanelIcons.of(DockablePanel.PanelType.PATTERN)),
+        new PanelMenuItem(DockablePanel.PanelType.MASK, "gui.dropdown_header.mask.title", "gui.dropdown_header.mask.desc", PanelIcons.of(DockablePanel.PanelType.MASK)),
+        new PanelMenuItem(DockablePanel.PanelType.GRADIENT_BUILDER, "gui.dropdown_header.gradient.title", "gui.dropdown_header.gradient.desc", PanelIcons.of(DockablePanel.PanelType.GRADIENT_BUILDER)),
+        new PanelMenuItem(DockablePanel.PanelType.COLOR_FILTER, "gui.dropdown_header.color.title", "gui.dropdown_header.color.desc", PanelIcons.of(DockablePanel.PanelType.COLOR_FILTER)),
+        new PanelMenuItem(DockablePanel.PanelType.PROPERTY_FILTER, "gui.dropdown_header.prop_filter.title", "gui.dropdown_header.prop_filter.desc", PanelIcons.of(DockablePanel.PanelType.PROPERTY_FILTER)),
+        new PanelMenuItem(DockablePanel.PanelType.PALETTE_MANAGER, "gui.dropdown_header.palette_mgr.title", "gui.dropdown_header.palette_mgr.desc", PanelIcons.of(DockablePanel.PanelType.PALETTE_MANAGER)),
+        new PanelMenuItem(DockablePanel.PanelType.CUSTOM_COLLECTION, "gui.dropdown_header.fav.title", "gui.dropdown_header.fav.desc", PanelIcons.of(DockablePanel.PanelType.CUSTOM_COLLECTION)),
+        new PanelMenuItem(DockablePanel.PanelType.ENTITY_MANAGER, "gui.dropdown_header.entity.title", "gui.dropdown_header.entity.desc", PanelIcons.of(DockablePanel.PanelType.ENTITY_MANAGER)),
+        new PanelMenuItem(DockablePanel.PanelType.INVENTORY, "gui.dropdown_header.palette.title", "gui.dropdown_header.palette.desc", PanelIcons.of(DockablePanel.PanelType.INVENTORY)),
+        new PanelMenuItem(DockablePanel.PanelType.CREATIVE, "gui.panel.type.creative", "gui.panel.type.creative", PanelIcons.of(DockablePanel.PanelType.CREATIVE)),
+        new PanelMenuItem(DockablePanel.PanelType.MONITORING, "gui.dropdown_header.jobs.title", "gui.dropdown_header.jobs.desc", PanelIcons.of(DockablePanel.PanelType.MONITORING)),
     };
 
     /** The left dock header's dropdown, open or not (the right's is {@code dropdownOpen}). */
@@ -283,6 +283,6 @@ public final class BuildPaliPanelDropdownHeader {
         for (PanelMenuItem item : MENU_ITEMS) {
             if (item.type() == type) return item;
         }
-        return new PanelMenuItem(type, type.translationKey, "gui.dropdown_header.default_title", GuiIconResources.HELP);
+        return new PanelMenuItem(type, type.translationKey, "gui.dropdown_header.default_title", PanelIcons.of(type));
     }
 }

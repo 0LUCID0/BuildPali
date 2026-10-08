@@ -77,7 +77,7 @@ public final class LeftToolGlobalActionsView {
 
     /** The brush groups' icons, set before GROUPS is built (each stands for what its brushes do, not for one of them). */
     private static final java.util.Map<String, String> BRUSH_GROUP_ICON = java.util.Map.of(
-        "form", "g_fill", "sculpt", "g_sculpt", "terrain", "world", "paint", "brush", "scatter", "g_scatter");
+        "form", "g_fill", "sculpt", "g_sculpt", "terrain", "world", "paint", "g_paint", "scatter", "g_scatter");
 
     static final List<Group> GROUPS = buildGroups();
 
@@ -87,6 +87,16 @@ public final class LeftToolGlobalActionsView {
         for (Group g : GROUPS) {
             out.add(g.icon());
             for (Tool t : g.tools()) out.add(t.icon());
+        }
+        return out;
+    }
+
+    /** What each icon in the tool row stands for: {"group" or "tool", id, lang key, icon}. For the harness. */
+    public static List<String[]> iconUses() {
+        List<String[]> out = new java.util.ArrayList<>();
+        for (Group g : GROUPS) {
+            out.add(new String[]{"group", g.id(), g.key(), g.icon()});
+            for (Tool t : g.tools()) out.add(new String[]{"tool", t.id(), t.key(), t.icon()});
         }
         return out;
     }

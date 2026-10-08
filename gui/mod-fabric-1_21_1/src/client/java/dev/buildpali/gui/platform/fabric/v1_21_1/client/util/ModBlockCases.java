@@ -78,6 +78,40 @@ final class ModBlockCases {
                 return wrong.isEmpty() ? "PASS auto keeps the unicode font at even scales (1080p: Korean 2, English 3; 4K: 4), never 1;"
                     + " the dial's text is three-quarter size only in the Latin font" : "FAIL " + wrong;
             }, 0));
+        CASES.add(new Case("ui.icons_distinct", 254,
+            () -> { },
+            () -> { },
+            ModBlockCases::iconsDistinct, 0));
+        CASES.add(new Case("bench.icon_map", 254,
+            () -> { },
+            () -> { },
+            () -> {
+                // what each 16px icon stands for where the GUI builds its lists: the tool row and the command centre
+                StringBuilder out = new StringBuilder();
+                for (String[] u : dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.iconUses()) {
+                    out.append("toolrow.").append(u[0]).append('\t').append(u[1]).append('\t')
+                        .append(net.minecraft.text.Text.translatable(u[2]).getString()).append('\t').append(u[3]).append('\n');
+                }
+                MinecraftClient mc = MinecraftClient.getInstance();
+                var scr = mc.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen s ? s
+                    : new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen();
+                int palette = 0;
+                for (var e : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteCatalog.entries(scr)) {
+                    if (e.icon() == null || e.kind() == dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteEntry.Kind.COMMAND) continue;
+                    String path = e.icon().getPath();
+                    String name = path.substring(path.lastIndexOf('/') + 1).replace(".png", "");
+                    out.append("palette.").append(e.kind().name().toLowerCase(Locale.ROOT)).append('\t').append(e.id()).append('\t')
+                        .append(e.label()).append('\t').append(path.contains("icons16") ? name : "[" + path + "]").append('\n');
+                    palette++;
+                }
+                try {
+                    java.nio.file.Files.write(mc.runDirectory.toPath().resolve("icon-map.tsv"), out.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                } catch (java.io.IOException e) {
+                    return "FAIL " + e;
+                }
+                return "PASS icon map written (tool row " + dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.iconUses().size()
+                    + ", command centre " + palette + ")";
+            }, 0));
         CASES.add(new Case("bench.symbol_ui_shots", 254,
             () -> { },
             () -> {
@@ -109,7 +143,8 @@ final class ModBlockCases {
                     case 2 -> {
                         if (shotTicks < 10) return false;
                         HarnessUi.screenshot("symbol-ui-radial.png");
-                        mc.setScreen(null);
+                        // the editor stays open for the cases after this one: close only the radial menu, by a fresh editor
+                        mc.setScreen(new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen());
                         return true;
                     }
                     default -> { return true; }
@@ -312,6 +347,106 @@ final class ModBlockCases {
                 + " px per character en %.2f ko %.2f; widest %s", pairs.size(), median(ratio), ratio.isEmpty() ? 0 : ratio.get(ratio.size() / 10),
             ratio.isEmpty() ? 0 : ratio.get(ratio.size() * 9 / 10), koLonger, median(perCharEn), median(perCharKo), widest));
         return "PASS " + out;
+    }
+
+    /** Sections that share an icon on purpose: parts of one panel, or one act in two places (PanelIcons' comments). */
+    static final List<java.util.Set<String>> SECTION_FAMILIES = List.of(
+        java.util.Set.of("gui.panel.prop_filter.header", "gui.panel.prop_filter.actions_header"),
+        java.util.Set.of("gui.panel.color.header", "gui.panel.color.actions_header"),
+        java.util.Set.of("gui.panel.object.replace_header", "gui.panel.edit.replace"),
+        java.util.Set.of("gui.panel.gradient.header", "gui.panel.gradient.presets_header", "gui.multi_gradient_modal.title"));
+
+    /** An icon's covered pixels (alpha over 40), or null when it can't be read. */
+    static boolean[] iconMask(String name) {
+        var id = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16(name);
+        var res = MinecraftClient.getInstance().getResourceManager().getResource(id);
+        if (res.isEmpty()) return null;
+        try (var in = res.get().getInputStream(); var img = net.minecraft.client.texture.NativeImage.read(in)) {
+            boolean[] m = new boolean[256];
+            for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) m[y * 16 + x] = ((img.getColor(x, y) >>> 24) & 0xFF) > 40;
+            return m;
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
+    /** The share of the larger icon's ink that differs between two masks. */
+    static double maskDifference(boolean[] a, boolean[] b) {
+        int diff = 0, inkA = 0, inkB = 0;
+        for (int i = 0; i < 256; i++) {
+            if (a[i] != b[i]) diff++;
+            if (a[i]) inkA++;
+            if (b[i]) inkB++;
+        }
+        return diff / (double) Math.max(1, Math.max(inkA, inkB));
+    }
+
+    /** Look-alike pairs among {@code names} (different icons whose pictures differ in under 15% of their ink). */
+    static List<String> lookAlikes(java.util.Collection<String> names, List<String> unreadable) {
+        List<String> distinct = new ArrayList<>(new java.util.TreeSet<>(names));
+        Map<String, boolean[]> masks = new HashMap<>();
+        for (String n : distinct) {
+            boolean[] m = iconMask(n);
+            if (m == null) unreadable.add(n);
+            else masks.put(n, m);
+        }
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < distinct.size(); i++) {
+            for (int j = i + 1; j < distinct.size(); j++) {
+                boolean[] a = masks.get(distinct.get(i)), b = masks.get(distinct.get(j));
+                if (a == null || b == null) continue;
+                double d = maskDifference(a, b);
+                if (d < 0.15) out.add(String.format(Locale.ROOT, "%s~%s %.0f%%", distinct.get(i), distinct.get(j), d * 100));
+            }
+        }
+        return out;
+    }
+
+    private static String iconsDistinct() {
+        List<String> fails = new ArrayList<>();
+        var PI = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelIcons.class;
+        // panels: every one has its own
+        if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelIcons.coversEveryPanel()) fails.add("a panel type has no icon");
+        Map<String, List<String>> panelsByIcon = new TreeMap<>();
+        for (var t : dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.values()) {
+            String p = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelIcons.of(t).getPath();
+            panelsByIcon.computeIfAbsent(p.substring(p.lastIndexOf('/') + 1).replace(".png", ""), k -> new ArrayList<>()).add(t.name());
+        }
+        panelsByIcon.forEach((icon, types) -> { if (types.size() > 1) fails.add("panels share " + icon + ": " + types); });
+        // sections: their keys exist, and an icon repeats only inside a family
+        Map<String, List<String>> sectionsByIcon = new TreeMap<>();
+        for (var e : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelIcons.sections().entrySet()) {
+            if (!net.minecraft.util.Language.getInstance().hasTranslation(e.getKey())) fails.add("section key missing: " + e.getKey());
+            sectionsByIcon.computeIfAbsent(e.getValue(), k -> new ArrayList<>()).add(e.getKey());
+        }
+        sectionsByIcon.forEach((icon, keys) -> {
+            if (keys.size() > 1 && SECTION_FAMILIES.stream().noneMatch(f -> f.containsAll(keys))) fails.add("sections share " + icon + ": " + keys);
+        });
+        // the tool row: groups and tools all apart
+        Map<String, List<String>> rowByIcon = new TreeMap<>();
+        for (String[] u : dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.iconUses()) {
+            rowByIcon.computeIfAbsent(u[3], k -> new ArrayList<>()).add(u[1]);
+        }
+        rowByIcon.forEach((icon, ids) -> { if (ids.size() > 1) fails.add("tool row shares " + icon + ": " + ids); });
+        // pictures: no two different icons in one list nearly alike
+        List<String> unreadable = new ArrayList<>();
+        List<String> panelLook = lookAlikes(panelsByIcon.keySet(), unreadable);
+        List<String> rowLook = lookAlikes(rowByIcon.keySet(), unreadable);
+        java.util.Set<String> sectionIcons = new java.util.TreeSet<>(sectionsByIcon.keySet());
+        List<String> sectionLook = lookAlikes(sectionIcons, unreadable);
+        if (!panelLook.isEmpty()) fails.add("panel icons alike: " + panelLook);
+        if (!rowLook.isEmpty()) fails.add("tool row icons alike: " + rowLook);
+        if (!sectionLook.isEmpty()) fails.add("section icons alike: " + sectionLook);
+        if (!unreadable.isEmpty()) fails.add("icons that don't load: " + unreadable);
+        // the control: the gradient tool's icon with five pixels turned is caught as alike
+        boolean[] g = iconMask("t_gradient"), g2 = g == null ? null : g.clone();
+        if (g2 != null) for (int i = 0; i < 5; i++) g2[i * 37 % 256] = !g2[i * 37 % 256];
+        boolean controlCaught = g != null && maskDifference(g, g2) < 0.15;
+        if (!controlCaught) fails.add("control: a near copy wasn't caught");
+        return fails.isEmpty()
+            ? "PASS " + panelsByIcon.size() + " panels, " + sectionsByIcon.size() + " section icons (families: " + SECTION_FAMILIES.size()
+                + "), " + rowByIcon.size() + " tool row icons, each its own and none alike; a near copy is caught"
+            : "FAIL " + fails;
     }
 
     private static int symStep, symTicks, shotStep, shotTicks;

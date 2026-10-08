@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.container.Containers;
@@ -33,9 +34,10 @@ public final class BuildPaliRadialMenuModal {
     private static final String[] PANEL_KEYS = {"sel", "shape", "ops", "brush", "pat", "mask", "hist", "set"};
     /** The wedges' icons (16px textures: the emoji they replaced came from the unicode font and broke at GUI scale 1). */
     private static final net.minecraft.util.Identifier[] ICONS = {
-        GuiIconResources.icon16("selection"), GuiIconResources.icon16("shape"), GuiIconResources.icon16("tools"),
-        GuiIconResources.icon16("brush"), GuiIconResources.icon16("blocks"), GuiIconResources.icon16("t_pattern"),
-        GuiIconResources.icon16("history"), GuiIconResources.icon16("settings")};
+        PanelIcons.of(DockablePanel.PanelType.SELECTION), PanelIcons.of(DockablePanel.PanelType.SHAPE),
+        PanelIcons.of(DockablePanel.PanelType.OPERATIONS), PanelIcons.of(DockablePanel.PanelType.BRUSH),
+        PanelIcons.of(DockablePanel.PanelType.PATTERN), PanelIcons.of(DockablePanel.PanelType.MASK),
+        PanelIcons.of(DockablePanel.PanelType.HISTORY), PanelIcons.of(DockablePanel.PanelType.SETTINGS)};
     private static final String[] LABEL_KEYS = {
             "gui.radial.sel", "gui.radial.shape", "gui.radial.ops", "gui.radial.brush",
             "gui.radial.pat", "gui.radial.mask", "gui.radial.hist", "gui.radial.set"

@@ -117,7 +117,7 @@ public class BuildPaliStatusBar {
         Item tool = toolItem(state);
         int fps = client.getCurrentFps();
         int fpsColor = fps >= 45 ? 0xFF86EFAC : 0xFFF87171;
-        Item fpsItem = new Item(java.util.List.of(Part.icon("monitoring", fpsColor), Part.text(String.valueOf(fps), fpsColor)),
+        Item fpsItem = new Item(java.util.List.of(Part.icon("fps", fpsColor), Part.text(String.valueOf(fps), fpsColor)),
             Text.literal(fps + " FPS"));
         Item coords = null;
         if (client.player != null) {
@@ -257,9 +257,9 @@ public class BuildPaliStatusBar {
                 case "structure_place" -> parts.add(Part.icon("t_house", yellow));
                 case "feature_place" -> parts.add(Part.icon("t_feature", yellow));
                 case "text_place" -> parts.add(Part.icon("text", yellow));
-                case "sculpt" -> parts.add(Part.icon("sphere", yellow));   // in-game sculpt mode paints spheres
+                case "sculpt" -> parts.add(Part.icon("g_sculpt", yellow));   // in-game sculpt mode paints spheres
                 case "biome_paint" -> parts.add(Part.icon("t_biome", yellow));
-                case "tree_plant" -> parts.add(Part.icon("t_feature", yellow));
+                case "tree_plant" -> parts.add(Part.icon("tree", yellow));
                 case "lasso_select" -> parts.add(Part.icon("lasso", yellow));
                 case "path" -> parts.add(Part.icon("path", yellow));
                 case "line" -> parts.add(Part.icon("line", yellow));

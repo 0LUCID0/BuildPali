@@ -14,17 +14,17 @@ import java.util.Set;
  * the AI. {@link LeftActivity} holds what you make with; every panel belongs to exactly one group of the two.
  */
 public enum RightActivity {
-    INSPECTOR("gui.activity.inspector", GuiIconResources.CUBE, DockablePanel.PanelType.PROPERTIES,
+    INSPECTOR("gui.activity.inspector", PanelIcons.of(DockablePanel.PanelType.PROPERTIES), DockablePanel.PanelType.PROPERTIES,
         DockablePanel.PanelType.PROPERTIES, DockablePanel.PanelType.BLOCK_STATE_INSPECTOR,
         DockablePanel.PanelType.BLOCK_VIEWPORT_3D, DockablePanel.PanelType.NBT_EDITOR,
         DockablePanel.PanelType.REGION_INFO, DockablePanel.PanelType.BLOCK_HISTORY,
         DockablePanel.PanelType.ENTITY_MANAGER),
-    LIBRARY("gui.activity.library", GuiIconResources.icon16("folder"), DockablePanel.PanelType.IO,
+    LIBRARY("gui.activity.library", PanelIcons.of(DockablePanel.PanelType.IO), DockablePanel.PanelType.IO,
         DockablePanel.PanelType.IO, DockablePanel.PanelType.CLIPBOARD,
         DockablePanel.PanelType.HISTORY, DockablePanel.PanelType.RECIPE_VIEWER),
-    WORLD_JOBS("gui.activity.world_jobs", GuiIconResources.WORLD, DockablePanel.PanelType.WORLD,
+    WORLD_JOBS("gui.activity.world_jobs", PanelIcons.of(DockablePanel.PanelType.WORLD), DockablePanel.PanelType.WORLD,
         DockablePanel.PanelType.WORLD, DockablePanel.PanelType.MONITORING),
-    AI("gui.activity.ai", GuiIconResources.AI, DockablePanel.PanelType.AI,
+    AI("gui.activity.ai", PanelIcons.of(DockablePanel.PanelType.AI), DockablePanel.PanelType.AI,
         DockablePanel.PanelType.AI);
 
     public final String titleKey;

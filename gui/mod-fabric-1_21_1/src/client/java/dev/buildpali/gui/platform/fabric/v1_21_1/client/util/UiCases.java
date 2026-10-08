@@ -65,10 +65,16 @@ final class UiCases {
         for (String n : new String[]{"tools", "brush", "blocks", "palette", "world", "settings", "ai", "copy", "history",
             "help", "undo", "redo", "close", "setblock", "trash", "search", "monitoring", "cube", "cut", "paste", "fill",
             "air", "deselect", "selection", "magic", "lasso", "ruler", "extrude", "rotate", "move", "flip", "sphere",
-            "smooth", "noise", "cylinder", "sphere_stamp", "tree", "line", "catenary", "path", "stack", "union",
-            "intersect", "subtract", "chunk", "contract", "expand"}) {
+            "smooth", "noise", "cylinder", "command", "tree", "line", "catenary", "path", "stack", "union",
+            "intersect", "subtract", "chunk", "contract", "expand", "g_sculpt", "fps"}) {
             names.add(n);
         }
+        // the panels' and the work sections' own (PanelIcons)
+        for (var type : dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.values()) {
+            String p = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelIcons.of(type).getPath();
+            names.add(p.substring(p.lastIndexOf('/') + 1).replace(".png", ""));
+        }
+        names.addAll(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.PanelIcons.sections().values());
         // and every tool's, read from the tool row and the command palette themselves (a name typed into a new tool
         // that has no 16px file showed as the missing texture)
         names.addAll(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.iconNames());

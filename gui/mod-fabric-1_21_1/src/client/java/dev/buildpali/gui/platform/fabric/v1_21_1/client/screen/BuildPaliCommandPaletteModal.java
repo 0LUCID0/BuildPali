@@ -203,7 +203,7 @@ public final class BuildPaliCommandPaletteModal {
                 list.child(groupLabel(Text.translatable("gui.palette.no_match").getString()));
                 // a bare line still runs as a /bp command, as the palette did before
                 String asCommand = "/bp " + q;
-                if (!q.isEmpty()) addRow(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16("chat"),
+                if (!q.isEmpty()) addRow(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16("command"),
                     asCommand, Text.translatable("gui.palette.run_as_command").getString(), () -> runCommand(asCommand));
             }
         }
@@ -223,7 +223,7 @@ public final class BuildPaliCommandPaletteModal {
                 addEntryRow(e, true);
             } else {
                 String c = r.startsWith("/") ? r : "/" + r;
-                addRow(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16("chat"), c,
+                addRow(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16("command"), c,
                     Text.translatable("gui.palette.kind.command").getString(), () -> setQuery(c.endsWith(" ") ? c : c + " "));
             }
             shown++;
