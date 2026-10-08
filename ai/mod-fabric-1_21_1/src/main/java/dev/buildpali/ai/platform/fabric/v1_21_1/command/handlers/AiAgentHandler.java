@@ -6,6 +6,7 @@ import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.*;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiCommandRunner;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport;
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiObjectInference;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.WorldObjectScanner;
 import dev.buildpali.api.platform.PermissionUtil;
 import net.minecraft.server.command.ServerCommandSource;
@@ -76,8 +77,62 @@ public final class AiAgentHandler {
         return Command.SINGLE_SUCCESS;
     }
 
-    public static int approve(CommandContext<ServerCommandSource> ctx) {
+    /**
+     * Model-based reasoning objectification: recognises nearby clusters geometrically, then asks the configured
+     * model to infer a semantic label for each (house, tower, bridge…). Results are reported and cached so the
+     * agent context can refer to structures by name. The model call runs off-thread.
+     */
+    public static int objectify(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource source = ctx.getSource();
+        ServerPlayerEntity player = source.getPlayer();
+        if (player == null) {
+            source.sendError(Text.translatable("ai.common.players_only"));
+            return 0;
+        }
+
+        AiRuntime r = rt();
+        AiConfig cfg = r.getConfig();
+        if (!cfg.hasApiKey()) {
+            source.sendError(Text.translatable(
+                    cfg.isUseLocalLlm() ? "ai.common.api_local_missing" : "ai.common.api_openai_missing",
+                    r.getLoader().getConfigPath().toString()));
+            return 0;
+        }
+
+        BlockPos from = player.getBlockPos();
+        List<WorldObjectScanner.DetectedObject> objects = WorldObjectScanner.scan(player.getServerWorld(), from);
+        if (objects.isEmpty()) {
+            source.sendFeedback(() -> Text.translatable("ai.scan.none"), false);
+            return Command.SINGLE_SUCCESS;
+        }
+
+        String playerId = player.getUuidAsString();
+        String localeCode = AiContextSupport.getPlayerLocaleCode(player);
+        source.sendFeedback(() -> Text.translatable("ai.objectify.progress", objects.size()), false);
+
+        var server = source.getServer();
+        CompletableFuture.runAsync(() -> {
+            try {
+                List<AiObjectInference.LabeledObject> labelled =
+                        AiObjectInference.label(r.getService(), cfg, objects, from, localeCode);
+                AiObjectInference.remember(playerId, labelled, from);
+                server.execute(() -> {
+                    source.sendFeedback(() -> Text.translatable("ai.objectify.header", labelled.size()), false);
+                    int i = 1;
+                    for (AiObjectInference.LabeledObject lo : labelled) {
+                        final int idx = i++;
+                        final String line = lo.describe(from);
+                        source.sendFeedback(() -> Text.translatable("ai.scan.entry", idx, line), false);
+                    }
+                });
+            } catch (Exception e) {
+                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", e.getMessage())));
+            }
+        });
+        return Command.SINGLE_SUCCESS;
+    }
+
+    public static int approve(CommandContext<ServerCommandSource> ctx) {        ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
             source.sendError(Text.translatable("ai.common.players_only"));

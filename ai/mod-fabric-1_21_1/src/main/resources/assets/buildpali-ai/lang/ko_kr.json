@@ -75,6 +75,8 @@
   "ai.scan.none": "[AI] 주변에 인식 가능한 구조물이 없습니다(자연 지형만).",
   "ai.scan.header": "[AI] 주변에서 구조물 %s개를 인식했습니다:",
   "ai.scan.entry": "[AI]  %s. %s",
+  "ai.objectify.progress": "[AI] 인식된 구조물 %s개를 추론하는 중…",
+  "ai.objectify.header": "[AI] 객체 %s개를 인식했습니다:",
   "ai.agent.autoexec_denied": "[AI] 자동 적용 권한이 없어(buildpali.ai.autoexecute) 미리보기로 전환합니다. /bp ai approve 로 적용하세요.",
   "ai.plan.final_locked": "[AI] 현재 계획은 확정되었습니다. 새로 시작하려면 /bp ai plan start force <목표>",
   "ai.plan.creating": "[AI] 월드 계획을 세우는 중...",

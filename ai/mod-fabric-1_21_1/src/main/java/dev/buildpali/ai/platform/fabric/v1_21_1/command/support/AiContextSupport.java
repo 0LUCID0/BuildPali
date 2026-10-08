@@ -139,15 +139,26 @@ public final class AiContextSupport {
             ctx.append("Weather: ").append(world.isRaining() ? (world.isThundering() ? "thunderstorm" : "rain") : "clear").append("\n");
             ctx.append("Light Level: ").append(world.getLightLevel(pos)).append("/15\n");
 
-            // object-level view: recognise nearby block clusters as structures the AI can reason about by name
+            // object-level view: prefer model-inferred semantic labels (/bp ai objectify) when fresh, else the
+            // raw geometric clusters, so the agent can reason about "the watchtower to the north" by name.
             try {
-                List<WorldObjectScanner.DetectedObject> objects = WorldObjectScanner.scan(world, pos);
-                if (!objects.isEmpty()) {
-                    ctx.append("\nNearby structures (recognised objects, largest first):\n");
+                List<String> semantic = AiObjectInference.recent(player.getUuidAsString());
+                if (!semantic.isEmpty()) {
+                    ctx.append("\nNearby structures (model-recognised objects):\n");
                     int shown = 0;
-                    for (WorldObjectScanner.DetectedObject o : objects) {
+                    for (String line : semantic) {
                         if (shown++ >= 6) break;
-                        ctx.append("  - ").append(o.describe(pos)).append("\n");
+                        ctx.append("  - ").append(line).append("\n");
+                    }
+                } else {
+                    List<WorldObjectScanner.DetectedObject> objects = WorldObjectScanner.scan(world, pos);
+                    if (!objects.isEmpty()) {
+                        ctx.append("\nNearby structures (recognised objects, largest first):\n");
+                        int shown = 0;
+                        for (WorldObjectScanner.DetectedObject o : objects) {
+                            if (shown++ >= 6) break;
+                            ctx.append("  - ").append(o.describe(pos)).append("\n");
+                        }
                     }
                 }
             } catch (Exception ignored) {}

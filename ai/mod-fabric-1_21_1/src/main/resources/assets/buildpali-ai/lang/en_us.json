@@ -75,6 +75,8 @@
   "ai.scan.none": "[AI] No recognisable structures nearby (only natural terrain).",
   "ai.scan.header": "[AI] Recognised %s structure(s) nearby:",
   "ai.scan.entry": "[AI]  %s. %s",
+  "ai.objectify.progress": "[AI] Reasoning about %s detected structure(s)…",
+  "ai.objectify.header": "[AI] Recognised %s object(s):",
   "ai.agent.autoexec_denied": "[AI] Auto-apply is off for you (missing buildpali.ai.autoexecute) - previewing instead. Use /bp ai approve to apply.",
   "ai.plan.final_locked": "[AI] Current plan is finalized. Force restart with /bp ai plan start force <goal>",
   "ai.plan.creating": "[AI] Creating world plan...",

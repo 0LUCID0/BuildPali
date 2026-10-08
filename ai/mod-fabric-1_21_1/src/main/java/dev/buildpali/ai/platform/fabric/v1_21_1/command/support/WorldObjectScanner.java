@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Reads a bounded region of the world and recognises connected clusters of player-placed (non-natural) blocks as
@@ -26,9 +27,9 @@ import java.util.Set;
  */
 public final class WorldObjectScanner {
 
-    /** A recognised structure: its bounds, size, dominant material and a coarse shape kind. */
+    /** A recognised structure: its bounds, size, dominant material, material mix and a coarse shape kind. */
     public record DetectedObject(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
-                                 int blockCount, String material, String kind) {
+                                 int blockCount, String material, String composition, String kind) {
         public int sizeX() { return maxX - minX + 1; }
         public int sizeY() { return maxY - minY + 1; }
         public int sizeZ() { return maxZ - minZ + 1; }
@@ -39,6 +40,13 @@ public final class WorldObjectScanner {
         public String describe(BlockPos from) {
             return String.format(Locale.ROOT, "%s %s %dx%dx%d (~%d blocks) %s at (%d,%d,%d)",
                     material, kind, sizeX(), sizeY(), sizeZ(), blockCount,
+                    direction(from.getX(), from.getZ()), centerX(), minY, centerZ());
+        }
+
+        /** A compact line for an LLM classification prompt (dimensions, material mix, shape, position). */
+        public String promptLine(int idx, BlockPos from) {
+            return String.format(Locale.ROOT, "%d. %dx%dx%d, blocks: %s, shape=%s, %s at (%d,%d,%d)",
+                    idx, sizeX(), sizeY(), sizeZ(), composition, kind,
                     direction(from.getX(), from.getZ()), centerX(), minY, centerZ());
         }
 
@@ -157,8 +165,13 @@ public final class WorldObjectScanner {
 
         String material = materials.entrySet().stream()
                 .max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse("mixed");
+        String composition = materials.entrySet().stream()
+                .sorted((a, b) -> Integer.compare(b.getValue(), a.getValue()))
+                .limit(3)
+                .map(e -> e.getKey() + " x" + e.getValue())
+                .collect(Collectors.joining(", "));
         String kind = classifyKind(maxX - minX + 1, maxY - minY + 1, maxZ - minZ + 1);
-        return new DetectedObject(minX, minY, minZ, maxX, maxY, maxZ, count, material, kind);
+        return new DetectedObject(minX, minY, minZ, maxX, maxY, maxZ, count, material, composition, kind);
     }
 
     private static String classifyKind(int sx, int sy, int sz) {
