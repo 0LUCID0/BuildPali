@@ -15,8 +15,10 @@ import net.minecraft.text.Text;
 
 
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
+import dev.buildpali.ai.platform.fabric.v1_21_1.ai.BpCommandSet;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 
 /**
@@ -70,6 +72,13 @@ public class BuildPaliAiFabricMod implements ModInitializer {
             CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
                 AiCommands.register(dispatcher);
             });
+
+            // Learn the real `bp` subcommand set once the full tree is built (start + after /reload),
+            // so AI output is validated against actual commands instead of a hard-coded list.
+            ServerLifecycleEvents.SERVER_STARTED.register(server ->
+                    BpCommandSet.learnFrom(server.getCommandManager().getDispatcher()));
+            ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) ->
+                    BpCommandSet.learnFrom(server.getCommandManager().getDispatcher()));
 
             // 4. Register help dynamically via reflection (no compile-time dependency on core:mod-fabric)
             registerHelpCategory();

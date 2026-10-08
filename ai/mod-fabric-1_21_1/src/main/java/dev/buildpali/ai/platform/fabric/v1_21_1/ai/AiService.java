@@ -23,10 +23,6 @@ public final class AiService {
     private static final Logger LOG = LoggerFactory.getLogger(AiService.class);
     private static final java.util.regex.Pattern NEWLINE_PATTERN = java.util.regex.Pattern.compile("\\r?\\n");
 
-    /** Top-level {@code bp} subcommands the AI is allowed to emit; anything else is prose/hallucination and dropped. */
-    private static final java.util.Set<String> KNOWN_SUBCOMMANDS = java.util.Set.of(
-            "gen", "shape", "edit", "sel", "clip", "terrain", "brush", "util", "schem");
-
     private final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .build();
@@ -300,7 +296,7 @@ public final class AiService {
             String sub = trimmed.substring(3).trim();
             int sp = sub.indexOf(' ');
             String head = (sp >= 0 ? sub.substring(0, sp) : sub).toLowerCase(Locale.ROOT);
-            if (!KNOWN_SUBCOMMANDS.contains(head)) {
+            if (!BpCommandSet.isKnown(head)) {
                 LOG.debug("Skip non-build line {} (unknown subcommand '{}'): {}", lineNum, head, line);
                 continue;
             }
