@@ -15,7 +15,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.stream.Collectors;
 
 /**
  * Minimal OpenAI/local LLM chat client for generating BuildPali commands.
@@ -23,6 +22,10 @@ import java.util.stream.Collectors;
 public final class AiService {
     private static final Logger LOG = LoggerFactory.getLogger(AiService.class);
     private static final java.util.regex.Pattern NEWLINE_PATTERN = java.util.regex.Pattern.compile("\\r?\\n");
+
+    /** Top-level {@code bp} subcommands the AI is allowed to emit; anything else is prose/hallucination and dropped. */
+    private static final java.util.Set<String> KNOWN_SUBCOMMANDS = java.util.Set.of(
+            "gen", "shape", "edit", "sel", "clip", "terrain", "brush", "util", "schem");
 
     private final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
@@ -122,14 +125,20 @@ public final class AiService {
             boolean conversational
     ) throws Exception {
         JsonObject body = new JsonObject();
+        boolean reasoning = false;
         if (config.isUseLocalLlm()) {
             body.addProperty("model", config.getLocalLlmModel());
             body.addProperty("stream", false);
         } else {
-            body.addProperty("model", config.getModel());
+            String model = config.getModel();
+            body.addProperty("model", model);
+            reasoning = isReasoningModel(model);
         }
-        body.addProperty("temperature", config.getTemperature());
-        body.addProperty("max_tokens", config.getMaxTokens());
+        if (!reasoning) {
+            body.addProperty("temperature", config.getTemperature());   // o-series reasoning models reject temperature
+        }
+        // reasoning models renamed the token cap to max_completion_tokens; sending max_tokens is a 400
+        body.addProperty(reasoning ? "max_completion_tokens" : "max_tokens", config.getMaxTokens());
 
         JsonArray messages = new JsonArray();
         JsonObject sys = new JsonObject();
@@ -219,10 +228,22 @@ public final class AiService {
                 }
             }
 
+            LOG.warn("LLM response has no content field: {}", abbreviate(body));
             return "";
         } catch (Exception e) {
+            LOG.warn("Failed to parse LLM response ({}): {}", e.getMessage(), abbreviate(body));
             return "";
         }
+    }
+
+    private static String abbreviate(String s) {
+        if (s == null) return "null";
+        return s.length() > 500 ? s.substring(0, 500) + "…" : s;
+    }
+
+    private static boolean isReasoningModel(String model) {
+        if (model == null) return false;
+        return model.toLowerCase(Locale.ROOT).matches("^o\\d.*");   // o1, o3, o4, … (OpenAI reasoning family)
     }
 
     private List<String> extractCommands(String raw) {
@@ -276,10 +297,18 @@ public final class AiService {
                 continue;
             }
 
+            String sub = trimmed.substring(3).trim();
+            int sp = sub.indexOf(' ');
+            String head = (sp >= 0 ? sub.substring(0, sp) : sub).toLowerCase(Locale.ROOT);
+            if (!KNOWN_SUBCOMMANDS.contains(head)) {
+                LOG.debug("Skip non-build line {} (unknown subcommand '{}'): {}", lineNum, head, line);
+                continue;
+            }
+
             commands.add("@offset 0 0 0 " + trimmed);
         }
 
-        return commands.stream().distinct().collect(Collectors.toList());
+        return commands;   // keep order and legitimate repeats (no distinct(): identical ops can be intentional)
     }
 
     private static String languageNameFromLocale(String localeCode) {
