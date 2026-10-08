@@ -14,7 +14,7 @@ public class AiCommandExecutor {
     private static final Logger LOG = LoggerFactory.getLogger(AiCommandExecutor.class);
 
     private final long timeoutMs;
-    private volatile CountDownLatch latch = new CountDownLatch(1);
+    private final CountDownLatch latch = new CountDownLatch(1);
     private volatile boolean started = false;
     private volatile boolean failed = false;
     private volatile Exception lastError = null;
@@ -88,15 +88,5 @@ public class AiCommandExecutor {
      */
     public Exception getLastError() {
         return lastError;
-    }
-
-    /**
-     * Reset the executor for reuse
-     */
-    public void reset() {
-        this.latch = new CountDownLatch(1);
-        this.started = false;
-        this.failed = false;
-        this.lastError = null;
     }
 }

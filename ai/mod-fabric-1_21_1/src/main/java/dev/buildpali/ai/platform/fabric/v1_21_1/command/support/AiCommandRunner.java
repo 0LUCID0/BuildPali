@@ -104,8 +104,6 @@ public final class AiCommandRunner {
                                            final boolean autoExecute,
                                            final AtomicInteger completedCommands,
                                            final int totalCommands) {
-        AiCommandExecutor executor = commandExecutors.computeIfAbsent(playerId, k -> new AiCommandExecutor(COMMAND_EXECUTOR_TIMEOUT_MS));
-
         if (index >= cmds.size()) {
             source.sendFeedback(() -> Text.translatable("ai.run.build_complete"), false);
             source.sendFeedback(() -> Text.translatable("ai.run.updating"), false);
@@ -150,7 +148,9 @@ public final class AiCommandRunner {
         source.sendFeedback(() -> Text.literal(progressMsg), false);
 
         if (autoExecute) {
-            executor.reset();
+            // a fresh executor per command: a late scheduled completion can only touch this command's latch, never the next one's
+            final AiCommandExecutor executor = new AiCommandExecutor(COMMAND_EXECUTOR_TIMEOUT_MS);
+            commandExecutors.put(playerId, executor);
             executor.markStarted();
 
             try {
