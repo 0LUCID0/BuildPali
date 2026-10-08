@@ -64,7 +64,8 @@ public final class WorldSlice extends BaseComponent {
     private final java.util.function.BooleanSupplier dialOpen;
     /** A drag of the sun (0) or the moon (1), or -1; the time of day it's at; a time just set, until the world shows it. */
     private int dragging = -1;
-    private int dragTod;
+    private long dragTime;
+    private double dragLastTod;
     private boolean dragMoved;
     private long pendingTime = -1, pendingSince;
 
@@ -140,7 +141,7 @@ public final class WorldSlice extends BaseComponent {
     /** The time the sky shows: a drag, a time just set (until the world has it, 2 s at most), else the world's. */
     public long shownTime() {
         long world = worldTime();
-        if (dragging >= 0) return Math.floorDiv(world, DAY) * DAY + dragTod;
+        if (dragging >= 0) return dragTime;
         if (pendingTime >= 0) {
             if (Math.abs(world - pendingTime) > 200 && System.currentTimeMillis() - pendingSince < 2000) return pendingTime;
             pendingTime = -1;
@@ -264,7 +265,8 @@ public final class WorldSlice extends BaseComponent {
         if (s == null) {
             switch (sky) {
                 case "sun", "moon" -> {
-                    dragTod = Math.floorMod(shownTime(), DAY);   // capture the time now, while shownTime() still reads the world (dragging < 0)
+                    dragTime = shownTime();   // capture the current world time while shownTime() still reads the world (dragging < 0)
+                    dragLastTod = Math.floorMod(dragTime, DAY);
                     dragging = sky.equals("sun") ? 0 : 1;
                     dragMoved = false;
                 }
@@ -286,8 +288,13 @@ public final class WorldSlice extends BaseComponent {
     public boolean onMouseDrag(double mouseX, double mouseY, double deltaX, double deltaY, int button) {
         super.onMouseDrag(mouseX, mouseY, deltaX, deltaY, button);
         if (dragging < 0) return false;
-        int tod = todAt(mouseX - left(), mouseY);
-        dragTod = dragging == 0 ? tod : Math.floorMod(tod + DAY / 2, DAY);   // the moon is half a day from the sun
+        int raw = todAt(mouseX - left(), mouseY);
+        double eff = dragging == 0 ? raw : Math.floorMod(raw + DAY / 2, DAY);   // the moon is half a day from the sun
+        double step = eff - dragLastTod;   // wind the whole world time, the short way round, clamped so it never falls below 0
+        if (step > DAY / 2.0) step -= DAY;
+        if (step < -DAY / 2.0) step += DAY;
+        dragTime = Math.max(0, Math.min(TimeDial.MAX_TIME, dragTime + Math.round(step)));
+        dragLastTod = eff;
         dragMoved = true;
         return true;
     }
@@ -300,7 +307,7 @@ public final class WorldSlice extends BaseComponent {
         dragging = -1;
         dragMoved = false;
         if (!moved) return true;   // a click alone doesn't set the time; only dragging the sun or moon does
-        long time = Math.floorDiv(worldTime(), DAY) * DAY + dragTod;   // that time of the day shown
+        long time = dragTime;   // the wound time, already clamped to [0, MAX_TIME]
         pendingTime = time;
         pendingSince = System.currentTimeMillis();
         onTime.accept(time);
