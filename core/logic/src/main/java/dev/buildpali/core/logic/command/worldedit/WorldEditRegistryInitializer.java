@@ -1,5 +1,53 @@
 package dev.buildpali.core.logic.command.worldedit;
 
+import dev.buildpali.core.logic.command.worldedit.selection.CavesSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.CenterSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.CloneSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.CountSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.DeformSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.DistrSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.FacesSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.FallSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.FillSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.FloraSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.GenerateSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.GreenSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.HollowSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.LaySelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.LayersSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.LightSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.LineSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.MazeSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.MoveSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.NaturalizeSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.NoiseSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.OreSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.OresSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.OutlineSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.OverlaySelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.RemapSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.ReplaceSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandRegistry;
+import dev.buildpali.core.logic.command.worldedit.selection.SetSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.SmoothSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.SnowSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.StackSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.SwapSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.ThawSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.WallsSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.shape.BlobShapeCommand;
+import dev.buildpali.core.logic.command.worldedit.shape.CircleShapeCommand;
+import dev.buildpali.core.logic.command.worldedit.shape.ConeShapeCommand;
+import dev.buildpali.core.logic.command.worldedit.shape.CuboidShapeCommand;
+import dev.buildpali.core.logic.command.worldedit.shape.CylinderShapeCommand;
+import dev.buildpali.core.logic.command.worldedit.shape.DomeShapeCommand;
+import dev.buildpali.core.logic.command.worldedit.shape.EllipsoidShapeCommand;
+import dev.buildpali.core.logic.command.worldedit.shape.PyramidShapeCommand;
+import dev.buildpali.core.logic.command.worldedit.shape.ShapeCommandRegistry;
+import dev.buildpali.core.logic.command.worldedit.shape.SphereShapeCommand;
+import dev.buildpali.core.logic.command.worldedit.shape.TorusShapeCommand;
+import dev.buildpali.core.logic.command.worldedit.shape.TreeShapeCommand;
+
 /**
  * Initializes and populates shape and selection command registries.
  */

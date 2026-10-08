@@ -1,0 +1,86 @@
+package dev.buildpali.core.logic.command.worldedit.selection;
+
+import dev.buildpali.core.logic.command.worldedit.CommandResult;
+
+import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.logic.pos.PackedPos;
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * Set command - fills the selection with a pattern.
+ * Usage: /bp set <block>
+ */
+public class SetSelectionCommand implements SelectionCommand {
+
+    @Override
+    public String getId() {
+        return "set";
+    }
+
+    @Override
+    public String getPatternString() {
+        return "^(?://|/?bp\\s+)?set\\s+(\\S+)$";
+    }
+
+    @Override
+    public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
+        if (!context.hasSelection()) {
+            return CompletableFuture.completedFuture(
+                CommandResult.refused("msg.engine.no_selection")
+            );
+        }
+
+        String blockPattern = context.getGroup(1);
+
+        return executeSet(context, blockPattern);
+    }
+
+    @Override
+    public String getUsageMessage() {
+        return "Usage: /bp set <block>\n" +
+                "Fills the selection with the specified block/pattern.\n" +
+                "Example: /bp set stone\n" +
+                "Example: /bp set 50%stone,50%dirt\n" +
+                "Note: Requires a selection (use /bp pos1 and /bp pos2)";
+    }
+
+    private CompletableFuture<CommandResult> executeSet(
+            SelectionCommandContext context,
+            String blockPattern) {
+
+        // Parse pattern
+        Pattern pattern;
+        try {
+            pattern = PatternParser.parse(
+                blockPattern,
+                context.getBlockProvider()::getBlock
+            );
+        } catch (IllegalArgumentException e) {
+            return CompletableFuture.completedFuture(
+                CommandResult.refused("msg.engine.bad_pattern", "detail", e)
+            );
+        }
+
+        SelectionCommandContext.SelectionBounds bounds = context.getBounds();
+        int[] blockCount = {0};
+        if (pattern.readsCurrentBlock() && context.getWorldAccess() != null) {   // ^type reads each block it replaces
+            context.getWorldAccess().prefetch(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ());
+        }
+
+        // Fill selection with pattern, a section at a time: a section the fill covers is replaced whole
+        PackedPos.forEachBySection(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ(),
+            (x, y, z) -> {
+                context.getSession().setBlockWithPattern(BlockPos3i.of(x, y, z), pattern);
+                blockCount[0]++;
+            });
+
+        final int count = blockCount[0];
+        return context.getSession().commit().thenApply(result ->
+            new CommandResult(true, String.format(
+                "Set %d blocks", count
+            ))
+        );
+    }
+}

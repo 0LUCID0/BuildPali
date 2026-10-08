@@ -1,5 +1,10 @@
 package dev.buildpali.core.logic.command.worldedit;
 
+import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandContext;
+import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandRegistry;
+import dev.buildpali.core.logic.command.worldedit.shape.ShapeCommandContext;
+import dev.buildpali.core.logic.command.worldedit.shape.ShapeCommandRegistry;
+
 import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;

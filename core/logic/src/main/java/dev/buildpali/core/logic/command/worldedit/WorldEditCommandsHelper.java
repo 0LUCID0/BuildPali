@@ -1,4 +1,8 @@
 package dev.buildpali.core.logic.command.worldedit;
+
+import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.shape.ShapeCommand;
+import dev.buildpali.core.logic.command.worldedit.shape.ShapeCommandContext;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
