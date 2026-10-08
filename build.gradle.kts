@@ -70,10 +70,12 @@ subprojects {
             exclude(group = "io.github.llamalad7", module = "mixinextras-fabric")
         }
         // CVE-2025-12183 + CVE-2025-66566: lz4-java <= 1.8.1 OOB memory + info leak → patched fork
+        // CVE-2026-106449/106450/106451/106452/106453: DoS (heap/CPU/stack exhaustion) + native lib
+        // extraction race (HIGH) in at.yawk.lz4 <= 1.11.3 → patched in 1.11.4
         resolutionStrategy.dependencySubstitution {
             substitute(module("org.lz4:lz4-java"))
-                .using(module("at.yawk.lz4:lz4-java:1.11.1"))
-                .because("CVE-2025-12183 + CVE-2025-66566: security fixes in at.yawk.lz4 >= 1.10.1")
+                .using(module("at.yawk.lz4:lz4-java:1.11.4"))
+                .because("CVE-2025-12183 + CVE-2025-66566 + CVE-2026-106449/106450/106451/106452/106453: security fixes in at.yawk.lz4 >= 1.11.4")
         }
         // CVE-2025-67030: plexus-utils Directory Traversal vulnerability in extractFile method → force patched version >= 3.6.1
         // CVE-2026-42583 + CVE-2026-44249: Netty resource exhaustion + IPv6 bypass
