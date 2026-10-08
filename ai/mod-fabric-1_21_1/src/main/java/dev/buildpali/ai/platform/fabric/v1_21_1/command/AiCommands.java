@@ -18,6 +18,7 @@ import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiConfig;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.LocalModelCache;
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.CloudModelCache;
 import dev.buildpali.api.platform.PermissionUtil;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
@@ -128,14 +129,10 @@ public final class AiCommands {
                                 .executes(ctx -> AiConfigHandler.setUseLocal(ctx, StringArgumentType.getString(ctx, "enabled")))))
                 .then(CommandManager.literal("model")
                         .then(CommandManager.argument("model", StringArgumentType.word())
-                                .suggests((ctx, builder) -> {
-                                    builder.suggest("gpt-4o");
-                                    builder.suggest("o1-preview");
-                                    builder.suggest("o1-mini");
-                                    builder.suggest("gpt-4");
-                                    builder.suggest("gpt-3.5-turbo");
-                                    return builder.buildFuture();
-                                })
+                                .suggests((ctx, builder) -> CloudModelCache.suggestCloudModels(
+                                        builder,
+                                        getRuntime().getConfig().getOpenAiApiKey(),
+                                        getRuntime().getConfig().getBaseUrl()))
                                 .executes(ctx -> AiConfigHandler.setModel(ctx, StringArgumentType.getString(ctx, "model")))))
                 .then(CommandManager.literal("localModel")
                         .then(CommandManager.argument("model", StringArgumentType.greedyString())
