@@ -55,6 +55,18 @@ final class ModBlockCases {
             () -> { },
             () -> { },
             ModBlockCases::dumpFaces, 0));
+        CASES.add(new Case("bench.text_lab", 254,
+            () -> { },
+            () -> {
+                labStep = -1;
+                labTicks = 0;
+                labScales.clear();
+                labScaleWas = MinecraftClient.getInstance().options.getGuiScale().getValue();
+                labScreenWas = MinecraftClient.getInstance().currentScreen;
+            },
+            () -> { },
+            ModBlockCases::textLabStep,
+            () -> "PASS text lab shot at scales " + labScales + " (text-lab-<scale>.png, text-lab.json in the run folder)", 0));
         CASES.add(new Case("bench.text_metrics", 254,
             () -> { },
             () -> { },
@@ -227,6 +239,134 @@ final class ModBlockCases {
                 + " px per character en %.2f ko %.2f; widest %s", pairs.size(), median(ratio), ratio.isEmpty() ? 0 : ratio.get(ratio.size() / 10),
             ratio.isEmpty() ? 0 : ratio.get(ratio.size() * 9 / 10), koLonger, median(perCharEn), median(perCharKo), widest));
         return "PASS " + out;
+    }
+
+    private static int labStep, labTicks, labScaleWas, labWidthWas, labHeightWas;
+    private static net.minecraft.client.gui.screen.Screen labScreenWas;
+    private static final List<Integer> labScales = new ArrayList<>();
+
+    /** Steps the text lab through the editor GUI scales 1..4 (those the window takes), one shot each; true when done. */
+    private static boolean textLabStep() {
+        // the game's own GUI scale: the editor's applies only while the editor screen is open
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (labStep < 0) {   // a 1920x1080 window first, so scales 3 and 4 fit
+            if (labTicks == 0) {
+                labWidthWas = mc.getWindow().getWidth();
+                labHeightWas = mc.getWindow().getHeight();
+                mc.getWindow().setWindowedSize(1920, 1080);
+            }
+            if (++labTicks >= 15) {
+                labStep = 0;
+                labTicks = 0;
+            }
+            return false;
+        }
+        if (labStep >= 4) {
+            mc.options.getGuiScale().setValue(labScaleWas);
+            mc.getWindow().setWindowedSize(labWidthWas, labHeightWas);
+            mc.setScreen(labScreenWas);
+            mc.onResolutionChanged();
+            return true;
+        }
+        if (labTicks == 0) {
+            mc.setScreen(new TextLabScreen());
+            mc.options.getGuiScale().setValue(labStep + 1);
+            mc.onResolutionChanged();
+        }
+        labTicks++;
+        if (labTicks == 8) {
+            int f = (int) mc.getWindow().getScaleFactor();
+            if (!labScales.contains(f)) {
+                labScales.add(f);
+                HarnessUi.screenshot("text-lab-" + f + ".png");
+                writeLabLayout();
+            }
+            labStep++;
+            labTicks = 0;
+        }
+        return false;
+    }
+
+    /** The lab's rows: what each draws, where (GUI pixels), at what text scale and with or without shadow. */
+    record LabRow(String id, String text, int x, int y, float scale, boolean shadow, int wrapWidth) {}
+
+    static List<LabRow> labRows() {
+        Map<String, String> en = langFile("en_us"), ko = langFile("ko_kr");
+        String koPara = ko.getOrDefault("gui.panel.ai.welcome", "").replaceAll("§.", "");
+        String enPara = en.getOrDefault("gui.panel.ai.welcome", "").replaceAll("§.", "");
+        List<LabRow> rows = new ArrayList<>();
+        int y = 4;
+        rows.add(new LabRow("latin", "Build tool 0123 gjpqy", 4, y, 1, false, 0)); y += 14;
+        rows.add(new LabRow("hangul", "건축 도구 뷁쀏 한글", 4, y, 1, false, 0)); y += 14;
+        rows.add(new LabRow("mixed", "건축 tool 도구 Ag", 4, y, 1, false, 0)); y += 14;
+        rows.add(new LabRow("symbols", "🤖 ⛰ 📦 📢 🏆 🤫 ⏳ ⌛ ➤ ⚙ ◎ 🧩 🎨 ✅ ❌", 4, y, 1, false, 0)); y += 14;
+        rows.add(new LabRow("hangul_shadow", "건축 도구 뷁쀏", 4, y, 1, true, 0)); y += 14;
+        rows.add(new LabRow("latin_shadow", "Build tool gjpqy", 4, y, 1, true, 0)); y += 14;
+        rows.add(new LabRow("hangul_075", "1시간 30분 건축", 4, y, 0.75f, false, 0)); y += 12;
+        rows.add(new LabRow("latin_075", "1h 30m build", 4, y, 0.75f, false, 0)); y += 12;
+        rows.add(new LabRow("hangul_para", koPara, 4, y, 1, false, 150)); y += 50;
+        rows.add(new LabRow("latin_para", enPara, 4, y, 1, false, 150));
+        return rows;
+    }
+
+    private static void writeLabLayout() {
+        var font = MinecraftClient.getInstance().textRenderer;
+        StringBuilder json = new StringBuilder("{\"fontHeight\": " + font.fontHeight + ", \"rows\": [\n");
+        List<LabRow> rows = labRows();
+        for (int i = 0; i < rows.size(); i++) {
+            LabRow r = rows.get(i);
+            int lines = r.wrapWidth() > 0 ? font.wrapLines(net.minecraft.text.Text.literal(r.text()), r.wrapWidth()).size() : 1;
+            int w = r.wrapWidth() > 0 ? r.wrapWidth() : Math.round(font.getWidth(r.text()) * r.scale());
+            // segments of the mixed row: where each word starts and ends (GUI px), for the baseline check
+            StringBuilder segs = new StringBuilder();
+            if (r.id().equals("mixed")) {
+                int x = r.x();
+                for (String word : r.text().split(" ")) {
+                    int ww = font.getWidth(word);
+                    if (segs.length() > 0) segs.append(", ");
+                    segs.append(String.format(Locale.ROOT, "[\"%s\", %d, %d]", word, x, x + ww));
+                    x += ww + font.getWidth(" ");
+                }
+            }
+            json.append(String.format(Locale.ROOT, "  {\"id\": \"%s\", \"x\": %d, \"y\": %d, \"w\": %d, \"lines\": %d, \"scale\": %.2f, \"shadow\": %b, \"segments\": [%s]}%s\n",
+                r.id(), r.x(), r.y(), w, lines, r.scale(), r.shadow(), segs, i + 1 < rows.size() ? "," : ""));
+        }
+        json.append("]}\n");
+        try {
+            java.nio.file.Files.write(MinecraftClient.getInstance().runDirectory.toPath().resolve("text-lab.json"),
+                json.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (java.io.IOException ignored) {
+            // the shots still tell
+        }
+    }
+
+    /** A plain black screen with the lab's rows: white text drawn the game's way at each row's place and scale. */
+    static final class TextLabScreen extends net.minecraft.client.gui.screen.Screen {
+        TextLabScreen() {
+            super(net.minecraft.text.Text.literal("text lab"));
+        }
+
+        @Override
+        public void render(net.minecraft.client.gui.DrawContext ctx, int mouseX, int mouseY, float delta) {
+            ctx.fill(0, 0, width, height, 0xFF000000);
+            var font = MinecraftClient.getInstance().textRenderer;
+            for (LabRow r : labRows()) {
+                if (r.wrapWidth() > 0) {
+                    ctx.drawTextWrapped(font, net.minecraft.text.Text.literal(r.text()), r.x(), r.y(), r.wrapWidth(), 0xFFFFFFFF);
+                } else if (r.scale() != 1) {
+                    ctx.getMatrices().push();
+                    ctx.getMatrices().translate(r.x(), r.y(), 0);
+                    ctx.getMatrices().scale(r.scale(), r.scale(), 1);
+                    ctx.drawText(font, r.text(), 0, 0, 0xFFFFFFFF, r.shadow());
+                    ctx.getMatrices().pop();
+                } else {
+                    ctx.drawText(font, r.text(), r.x(), r.y(), 0xFFFFFFFF, r.shadow());
+                }
+            }
+        }
+
+        @Override
+        public void renderBackground(net.minecraft.client.gui.DrawContext ctx, int mouseX, int mouseY, float delta) { }
     }
 
     private static Map<String, String> langFile(String code) {
