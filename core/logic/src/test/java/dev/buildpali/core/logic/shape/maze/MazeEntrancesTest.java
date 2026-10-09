@@ -42,6 +42,13 @@ class MazeEntrancesTest {
         assertEquals("up", bad.getMessage(), "the refusal names the item");
         assertThrows(IllegalArgumentException.class, () -> MazeEntrances.parse("99"));
         assertThrows(IllegalArgumentException.class, () -> MazeEntrances.parse("2,n"), "a count is given alone");
+        MazeEntrances block = MazeEntrances.parse("120/-45,n");
+        assertTrue(block.places().get(0).isBlock());
+        assertEquals(120.5, block.places().get(0).x());
+        assertEquals(-44.5, block.places().get(0).z());
+        assertEquals("120/-45", block.places().get(0).label());
+        assertEquals(Collections.singletonList(0.0), block.bearings());
+        assertThrows(IllegalArgumentException.class, () -> MazeEntrances.parse("12/"));
     }
 
     // ------------------------------------------------------------------ ring mazes
@@ -91,7 +98,7 @@ class MazeEntrancesTest {
         assertNotNull(ring(Shape.QUARTER, MazeEntrances.parse("e,s"), 1));
         MazeEntrances.Outside out = assertThrows(MazeEntrances.Outside.class,
             () -> ring(Shape.QUARTER, MazeEntrances.parse("nw"), 1));
-        assertEquals(315.0, out.bearing);
+        assertEquals(315.0, out.place.bearing());
         // a half on the north side faces east, south and west, not north
         assertNotNull(ring(Shape.HALF, MazeEntrances.parse("e,s,w"), 1));
         assertThrows(MazeEntrances.Outside.class, () -> ring(Shape.HALF, MazeEntrances.parse("n"), 1));
@@ -171,7 +178,77 @@ class MazeEntrancesTest {
         assertThrows(IllegalArgumentException.class, () -> box("dfs", MazeEntrances.parse("in")));
     }
 
+    @Test
+    void aBlockOpensTheOuterWallRightThere() {
+        for (Shape shape : new Shape[]{Shape.CIRCLE, Shape.QUARTER}) {
+            // the geometry does not depend on the carving: read it off a closed maze
+            PolarMaze.Result probe = ring(shape, MazeEntrances.count(0), 5);
+            Drawing d0 = drawing(probe);
+            int last = probe.grid().rings() - 1, n = probe.grid().count(last);
+            double span = probe.grid().sweep / n, band = d0.inner(last + 1) + 0.5;
+            int tried = 0;
+            for (int j = 0; j < n; j++) {
+                double lo = j * span + 1.0 / band, hi = (j + 1) * span - (j == n - 1 && shape != Shape.CIRCLE ? 1.0 / band : 0);
+                if ((hi - lo) * band < 5) continue;   // room for a 3-wide door at one end and a wall at the other
+                // a block on the line through the low end of the cell's open stretch (one corridor-half in)
+                double askA = lo + 1.5 / band, far = hi - 1.0 / band;
+                int[] at = column(probe, askA, band);
+                PolarMaze.Result m = ring(shape, MazeEntrances.parse(at[0] + "/" + at[1]), 5);
+                String what = shape + " cell " + j + " block " + at[0] + "/" + at[1];
+                assertEquals(Collections.singletonList(probe.grid().id(last, j)), m.entrances(), what);
+                Drawing dm = drawing(m);
+                assertEquals(Column.OPEN, dm.at(at[0] + 0.5, at[1] + 0.5), what + ": open where asked");
+                int[] other = column(probe, far, band);
+                assertEquals(Column.WALL, dm.at(other[0] + 0.5, other[1] + 0.5),
+                    what + ": the far end of the same cell stays wall (not opened in the middle or everywhere)");
+                assertEquals(allCells(m), cellsReached(dm, m.doors().get(0)), what + ": a real way in");
+                tried++;
+            }
+            assertTrue(tried > 0, shape + ": some outer cell is wide enough to tell the ends apart");
+        }
+    }
+
+    @Test
+    void aBlockOnAWallSlidesIntoTheNearestRoom() {
+        // a place in line with a wall between two outer rooms still opens a walkable door
+        PolarMaze.Result probe = ring(Shape.CIRCLE, MazeEntrances.count(0), 6);
+        Drawing d0 = drawing(probe);
+        int last = probe.grid().rings() - 1;
+        double band = d0.inner(last + 1) + 0.5, span = probe.grid().sweep / probe.grid().count(last);
+        int[] onWall = column(probe, 2 * span + 0.3 / band, band);   // just past the boundary: on cell 2's side wall
+        PolarMaze.Result m = ring(Shape.CIRCLE, MazeEntrances.parse(onWall[0] + "/" + onWall[1]), 6);
+        assertEquals(allCells(m), cellsReached(drawing(m), m.doors().get(0)));
+    }
+
+    @Test
+    void boxPlacesOpenAtTheBlock() {
+        // rooms are 3 wide from x = 1 every 4: 1-3, 5-7, 9-11, ...; the north edge is z = 0
+        Box room = box("dfs", MazeEntrances.parse("6/0"));
+        assertEquals(1, room.doors.size());
+        assertEquals(6, room.doors.get(0).getX(), "the door starts at the block asked for");
+        assertEquals(MIN, room.doors.get(0).getZ());
+        assertEquals(room.roomCount(), room.reachedFrom(room.doors.get(0)).size());
+        // control: a different block on the same room opens a different door
+        Box other = box("dfs", MazeEntrances.parse("5/0"));
+        assertEquals(5, other.doors.get(0).getX());
+        // in line with the wall between rooms 1-3 and 5-7: the door slides into a room and still leads in
+        Box wall = box("dfs", MazeEntrances.parse("4/0"));
+        int x = wall.doors.get(0).getX();
+        assertTrue(x == 2 || x == 5, "slid into a room, at " + x);
+        assertEquals(wall.roomCount(), wall.reachedFrom(wall.doors.get(0)).size());
+        // a block off to the west opens the west side
+        Box west = box("dfs", MazeEntrances.parse("-5/14"));
+        assertEquals(MIN, west.doors.get(0).getX());
+    }
+
     // ------------------------------------------------------------------ helpers
+
+    /** The block column at arc angle {@code a} and radius {@code r} of {@code m}'s layout. */
+    private static int[] column(PolarMaze.Result m, double a, double r) {
+        double w = m.layout().start() + a;
+        return new int[]{(int) Math.floor(m.layout().ox() + r * Math.cos(w)), (int) Math.floor(m.layout().oz() + r * Math.sin(w))};
+    }
+
 
     private static PolarMaze.Result ring(Shape shape, MazeEntrances ways, long seed) {
         return PolarMaze.generate(MIN, 64, MIN, MAX_X, 64, MAX_Z, shape, 3, 1, "dfs", Double.NaN, Double.NaN, ways,
@@ -179,7 +256,7 @@ class MazeEntrancesTest {
     }
 
     private static Drawing drawing(PolarMaze.Result m) {
-        return new Drawing(m.grid(), m.passages(), m.layout(), 3, 1, new HashSet<>(m.entrances()), m.inner());
+        return new Drawing(m.grid(), m.passages(), m.layout(), 3, 1, m.doorAngles(), m.inner());
     }
 
     private static Set<Integer> allCells(PolarMaze.Result m) {

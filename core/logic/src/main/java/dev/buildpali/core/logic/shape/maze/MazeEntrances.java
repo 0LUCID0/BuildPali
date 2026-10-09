@@ -15,34 +15,58 @@ import java.util.Set;
  * <ul>
  *   <li>a lone number: that many ways in, spread evenly round the outside ({@code 0} closes the maze);</li>
  *   <li>otherwise, comma-separated places: a compass point ({@code n ne e se s sw w nw}), a bearing in degrees
- *       clockwise from north ({@code 45d}), or {@code in} - a half or quarter round maze's way out through its flat
- *       side or corner, from the centre room.</li>
+ *       clockwise from north ({@code 45d}), a world block {@code X/Z} (the way in opens on the outer wall where it
+ *       meets the line from the maze's centre to that block, or for a box maze the edge point nearest it), or
+ *       {@code in} - a half or quarter round maze's way out through its flat side or corner, from the centre room.</li>
  * </ul>
- * Without {@code -e} a maze has one way in at a random place.
+ * A place opens right there; where that is a wall between two rooms the doorway slides just far enough into the nearer
+ * room to be walkable. Without {@code -e} a maze has one way in at a random place.
  */
 public final class MazeEntrances {
 
     /** The most ways in a count asks for. */
     public static final int MAX_COUNT = 32;
 
-    private final int count;            // -1: placed by bearings
-    private final List<Double> bearings;
+    /** One place asked for: a bearing (degrees clockwise from north) or a world block column. */
+    public static final class Place {
+        final double bearing;    // NaN for a block
+        final double x, z;       // the block's centre; NaN for a bearing
+
+        private Place(double bearing, double x, double z) {
+            this.bearing = bearing;
+            this.x = x;
+            this.z = z;
+        }
+
+        public boolean isBlock() { return Double.isNaN(bearing); }
+        public double bearing() { return bearing; }
+        public double x() { return x; }
+        public double z() { return z; }
+
+        /** How the refusal names it: "45" for a bearing, "120/-45" for a block. */
+        public String label() {
+            return isBlock() ? (long) Math.floor(x) + "/" + (long) Math.floor(z) : String.valueOf(Math.round(bearing));
+        }
+    }
+
+    private final int count;            // -1: placed; -2: random
+    private final List<Place> places;
     private final boolean inner;
 
-    private MazeEntrances(int count, List<Double> bearings, boolean inner) {
+    private MazeEntrances(int count, List<Place> places, boolean inner) {
         this.count = count;
-        this.bearings = bearings;
+        this.places = places;
         this.inner = inner;
     }
 
     /** One way in at a random place (the default). */
     public static MazeEntrances random() {
-        return new MazeEntrances(-2, Collections.<Double>emptyList(), false);
+        return new MazeEntrances(-2, Collections.<Place>emptyList(), false);
     }
 
     /** {@code n} ways in spread evenly. */
     public static MazeEntrances count(int n) {
-        return new MazeEntrances(n, Collections.<Double>emptyList(), false);
+        return new MazeEntrances(n, Collections.<Place>emptyList(), false);
     }
 
     /**
@@ -53,23 +77,29 @@ public final class MazeEntrances {
     public static MazeEntrances parse(String spec) {
         if (spec == null || spec.trim().isEmpty()) return random();
         String[] items = spec.trim().toLowerCase(Locale.ROOT).split(",");
-        if (items.length == 1 && items[0].matches("\\d+")) {
-            int n = Integer.parseInt(items[0]);
-            if (n > MAX_COUNT) throw new IllegalArgumentException(items[0]);
+        if (items.length == 1 && items[0].trim().matches("\\d+")) {
+            int n = Integer.parseInt(items[0].trim());
+            if (n > MAX_COUNT) throw new IllegalArgumentException(items[0].trim());
             return count(n);
         }
-        List<Double> bearings = new ArrayList<>();
+        List<Place> places = new ArrayList<>();
         boolean inner = false;
         for (String raw : items) {
             String item = raw.trim();
             if (item.isEmpty()) continue;
             if (item.equals("in")) { inner = true; continue; }
+            if (item.matches("-?\\d+/-?\\d+")) {
+                int slash = item.indexOf('/');
+                places.add(new Place(Double.NaN, Long.parseLong(item.substring(0, slash)) + 0.5,
+                    Long.parseLong(item.substring(slash + 1)) + 0.5));
+                continue;
+            }
             Double b = compass(item);
             if (b == null && item.matches("-?\\d+(\\.\\d+)?d")) b = Double.parseDouble(item.substring(0, item.length() - 1));
             if (b == null) throw new IllegalArgumentException(item);
-            bearings.add(((b % 360) + 360) % 360);
+            places.add(new Place(((b % 360) + 360) % 360, Double.NaN, Double.NaN));
         }
-        return new MazeEntrances(-1, bearings, inner);
+        return new MazeEntrances(-1, places, inner);
     }
 
     private static Double compass(String s) {
@@ -90,8 +120,14 @@ public final class MazeEntrances {
     public boolean isRandom() { return count == -2; }
     /** The evenly spread count, or -1 when places are given. */
     public int count() { return count < 0 ? -1 : count; }
-    /** The bearings asked for, degrees clockwise from north. */
-    public List<Double> bearings() { return bearings; }
+    /** The places asked for, in order. */
+    public List<Place> places() { return places; }
+    /** The bearings among the places, degrees clockwise from north. */
+    public List<Double> bearings() {
+        List<Double> out = new ArrayList<>();
+        for (Place p : places) if (!p.isBlock()) out.add(p.bearing);
+        return out;
+    }
     /** The way out through a half or quarter's flat side or corner. */
     public boolean inner() { return inner; }
 
@@ -101,61 +137,83 @@ public final class MazeEntrances {
         return new double[]{Math.sin(r), -Math.cos(r)};
     }
 
-    /** A bearing that falls outside a half or quarter round maze's arc. */
+    /** A place that falls outside a half or quarter round maze's arc. */
     public static final class Outside extends IllegalArgumentException {
-        public final double bearing;
+        public final Place place;
 
-        public Outside(double bearing) {
-            super("bearing " + bearing);
-            this.bearing = bearing;
+        public Outside(Place place) {
+            super("outside " + place.label());
+            this.place = place;
         }
     }
 
     // ------------------------------------------------------------------ box mazes
 
     /**
-     * Opens the ways in of a box maze: for each place, the room nearest that point of the box's edge gets a doorway
-     * (as wide as the corridors, at most 2) cut straight out through every wall column to the outside. Returns the
-     * walls left and, through {@code doors}, one floor column per doorway at the box edge.
+     * Opens the ways in of a box maze. Each place gives a point on the box's edge (a bearing: where the line from the
+     * centre leaves the box; a block: the edge point nearest it); the doorway (as wide as the corridors, at most 2) is
+     * cut there, straight out from the room behind that stretch of edge through every wall column - slid along the
+     * edge into the nearest room when the point faces a wall between rooms. Returns the walls left and, through
+     * {@code doors}, one floor column per doorway at the box edge.
      */
     public List<BlockPos3i> openBox(List<BlockPos3i> walls, List<MazeAlgorithm.Room> rooms,
                                     int minX, int minZ, int maxX, int maxZ, java.util.Random random,
                                     List<BlockPos3i> doors) {
         if (inner) throw new IllegalArgumentException("in");
-        List<Double> places = new ArrayList<>(bearings);
-        if (isRandom()) places.add(random.nextDouble() * 360);
-        else if (count > 0) for (int k = 0; k < count; k++) places.add(k * 360.0 / count);
-        if (places.isEmpty() || rooms == null || rooms.isEmpty()) return walls;
+        List<Place> asked = new ArrayList<>(places);
+        if (isRandom()) asked.add(new Place(random.nextDouble() * 360, Double.NaN, Double.NaN));
+        else if (count > 0) for (int k = 0; k < count; k++) asked.add(new Place(k * 360.0 / count, Double.NaN, Double.NaN));
+        if (asked.isEmpty() || rooms == null || rooms.isEmpty()) return walls;
 
-        double cx = (minX + maxX + 1) / 2.0, cz = (minZ + maxZ + 1) / 2.0;
-        double hw = (maxX + 1 - minX) / 2.0, hd = (maxZ + 1 - minZ) / 2.0;
+        double x0 = minX, z0 = minZ, x1 = maxX + 1, z1 = maxZ + 1;
+        double cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
         Set<Long> cut = new HashSet<>();
         Set<String> used = new HashSet<>();
         int y0 = walls.isEmpty() ? 0 : walls.get(0).getY();
-        for (double bearing : places) {
-            double[] dir = direction(bearing);
-            // where the ray from the centre leaves the box, and which side that is
-            double tx = dir[0] == 0 ? Double.MAX_VALUE : hw / Math.abs(dir[0]);
-            double tz = dir[1] == 0 ? Double.MAX_VALUE : hd / Math.abs(dir[1]);
-            boolean xSide = tx < tz;   // leaves through the east or west side
-            double t = Math.min(tx, tz);
-            double hitX = cx + dir[0] * t, hitZ = cz + dir[1] * t;
-            int sign = xSide ? (dir[0] > 0 ? 1 : -1) : (dir[1] > 0 ? 1 : -1);
+        for (Place place : asked) {
+            // the edge point and its side: xSide = the east or west side, sign = which of the two
+            double hitX, hitZ;
+            boolean xSide;
+            int sign;
+            if (place.isBlock()) {
+                double[] gap = {place.z - z0, x1 - place.x, z1 - place.z, place.x - x0};   // n, e, s, w
+                int side = 0;
+                for (int s = 1; s < 4; s++) if (Math.abs(gap[s]) < Math.abs(gap[side])) side = s;
+                xSide = side == 1 || side == 3;
+                sign = side == 1 || side == 2 ? 1 : -1;
+                hitX = Math.max(x0, Math.min(x1, place.x));
+                hitZ = Math.max(z0, Math.min(z1, place.z));
+            } else {
+                double[] dir = direction(place.bearing);
+                double tx = Math.abs(dir[0]) < 1e-12 ? Double.MAX_VALUE : (x1 - x0) / 2 / Math.abs(dir[0]);
+                double tz = Math.abs(dir[1]) < 1e-12 ? Double.MAX_VALUE : (z1 - z0) / 2 / Math.abs(dir[1]);
+                xSide = tx < tz;
+                double t = Math.min(tx, tz);
+                hitX = cx + dir[0] * t;
+                hitZ = cz + dir[1] * t;
+                sign = xSide ? (dir[0] > 0 ? 1 : -1) : (dir[1] > 0 ? 1 : -1);
+            }
+            double along = xSide ? hitZ : hitX;
 
+            // the rooms nearest that side, and among them the one whose stretch of edge is nearest the point
             MazeAlgorithm.Room best = null;
             double bestScore = Double.MAX_VALUE;
             for (MazeAlgorithm.Room r : rooms) {
                 double gap = xSide ? (sign > 0 ? maxX - (r.x + r.width - 1) : r.x - minX)
                                    : (sign > 0 ? maxZ - (r.z + r.depth - 1) : r.z - minZ);
-                double along = xSide ? Math.abs(r.z + r.depth / 2.0 - hitZ) : Math.abs(r.x + r.width / 2.0 - hitX);
-                double score = gap * 1000 + along;
+                double lo = xSide ? r.z : r.x, hi = lo + (xSide ? r.depth : r.width);
+                double off = along < lo ? lo - along : along > hi ? along - hi : 0;
+                double score = gap * 1000 + off;
                 if (score < bestScore) { bestScore = score; best = r; }
             }
-            if (best == null || !used.add(best.x + "," + best.z + "," + xSide + sign)) continue;
+            if (best == null) continue;
 
-            int span = xSide ? best.depth : best.width;
+            int lo = xSide ? best.z : best.x, span = xSide ? best.depth : best.width;
             int width = Math.min(2, span);
-            int start = (xSide ? best.z : best.x) + (span - width) / 2;
+            // centred on the point, kept inside the room's stretch of edge
+            int start = (int) Math.floor(along - width / 2.0 + 0.5);
+            start = Math.max(lo, Math.min(lo + span - width, start));
+            if (!used.add((xSide ? "x" : "z") + sign + ":" + start)) continue;
             BlockPos3i door = null;
             for (int w = 0; w < width; w++) {
                 int across = start + w;

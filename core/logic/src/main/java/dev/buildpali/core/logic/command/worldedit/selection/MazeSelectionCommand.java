@@ -36,7 +36,7 @@ public class MazeSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?((?:\\s+-[ase]\\s+[\\w,.]+)*)"
+        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?((?:\\s+-[ase]\\s+[\\w,./-]+)*)"
             + "(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$";
     }
 
@@ -110,7 +110,7 @@ public class MazeSelectionCommand implements SelectionCommand {
                     towardX, towardZ, ways, ThreadLocalRandom.current());
             } catch (MazeEntrances.Outside outside) {
                 return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_entrance_outside",
-                    "bearing", Math.round(outside.bearing), "shape", shape.id()));
+                    "place", outside.place.label(), "shape", shape.id()));
             }
             if (polar == null) {
                 return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_too_small",

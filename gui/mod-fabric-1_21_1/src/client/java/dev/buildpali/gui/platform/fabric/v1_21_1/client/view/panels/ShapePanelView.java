@@ -189,6 +189,15 @@ public class ShapePanelView {
                 var waysBox = Components.textBox(Sizing.fill(100), currentGenMazeWays);
                 waysBox.onChanged().subscribe(v -> currentGenMazeWays = v == null ? "" : v.trim());
                 content.child(w(waysBox));
+                // the block under the crosshair as a place: the way in opens on the wall right there
+                content.child(fullWidthBtn(Text.translatable("gui.panel.gen.maze_ways_aim").getString(), b -> {
+                    var aimed = dev.buildpali.gui.integration.CommandContextHelper.getCrosshairTarget();
+                    if (aimed == null) return;
+                    String place = aimed.getX() + "/" + aimed.getZ();
+                    currentGenMazeWays = currentGenMazeWays.isEmpty() || currentGenMazeWays.matches("\\d+")
+                        ? place : currentGenMazeWays + "," + place;
+                    if (onRebuild != null) onRebuild.run();
+                }));
                 content.child(infoLabel(Text.translatable("gui.panel.gen.maze_ways_hint").getString()));
                 content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_maze").getString(), b -> {
                     GenCommandHelper.sendGenMazeCommand(currentGenMazeMaterial, currentGenMazeCorridor, currentGenMazeWall,

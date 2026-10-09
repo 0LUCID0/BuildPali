@@ -79,7 +79,7 @@ class PolarMazeTest {
                     assertNotNull(m, what);
                     assertTrue(m.grid().rings() >= 2, what);
                     assertNotNull(m.entranceAt(), what + ": the outer wall has a way in");
-                    Drawing draw = new Drawing(m.grid(), m.passages(), m.layout(), size[0], size[1], new HashSet<>(m.entrances()), false);
+                    Drawing draw = new Drawing(m.grid(), m.passages(), m.layout(), size[0], size[1], m.doorAngles(), false);
 
                     // every cell reached from the entrance
                     assertEquals(allCells(m.grid()), cellsReached(draw, m.entranceAt()), what);
@@ -88,7 +88,7 @@ class PolarMazeTest {
                     long cut = m.passages().iterator().next();
                     Set<Long> less = new HashSet<>(m.passages());
                     less.remove(cut);
-                    Drawing cutDraw = new Drawing(m.grid(), less, m.layout(), size[0], size[1], new HashSet<>(m.entrances()), false);
+                    Drawing cutDraw = new Drawing(m.grid(), less, m.layout(), size[0], size[1], m.doorAngles(), false);
                     Set<Integer> expected = reachableCells(m.grid(), less, m.entrance(), -1);
                     assertTrue(expected.size() < m.grid().size(), what + ": the cut splits the tree");
                     assertEquals(expected, cellsReached(cutDraw, m.entranceAt()), what + ": cut passage " + cut);
@@ -104,7 +104,7 @@ class PolarMazeTest {
             for (int[] size : SIZES) for (double[] aim : TOWARD) {
                 PolarMaze.Result m = PolarMaze.generate(MIN, 64, MIN, MAX_X, 64, MAX_Z, shape, size[0], size[1], "dfs",
                     aim[0], aim[1], new Random(7));
-                Drawing shut = new Drawing(m.grid(), Collections.<Long>emptySet(), m.layout(), size[0], size[1], Collections.<Integer>emptySet(), false);
+                Drawing shut = new Drawing(m.grid(), Collections.<Long>emptySet(), m.layout(), size[0], size[1], Collections.<Integer, Double>emptyMap(), false);
                 Set<Long> seen = new HashSet<>();
                 for (int c = 0; c < m.grid().size(); c++) {
                     int[] at = column(shut, c);
@@ -144,7 +144,7 @@ class PolarMazeTest {
     void oneBlockCorridorsAreWidened() {
         PolarMaze.Result m = PolarMaze.generate(0, 0, 0, 40, 0, 36, Shape.CIRCLE, 1, 1, "dfs", Double.NaN, Double.NaN, new Random(2));
         assertEquals(PolarMaze.MIN_ROOM, m.blocks().getActualRoomWidth());
-        Drawing draw = new Drawing(m.grid(), m.passages(), m.layout(), PolarMaze.MIN_ROOM, 1, new HashSet<>(m.entrances()), false);
+        Drawing draw = new Drawing(m.grid(), m.passages(), m.layout(), PolarMaze.MIN_ROOM, 1, m.doorAngles(), false);
         assertEquals(allCells(m.grid()), cellsReached(draw, m.entranceAt()));
     }
 
@@ -181,7 +181,7 @@ class PolarMazeTest {
                 TOWARD[seed][0], TOWARD[seed][1], new Random(64 + seed));
             for (long e : m.passages()) {
                 int a = (int) (e >>> 32), b = (int) e;
-                Drawing one = new Drawing(m.grid(), Collections.singleton(e), m.layout(), size[0], size[1], Collections.<Integer>emptySet(), false);
+                Drawing one = new Drawing(m.grid(), Collections.singleton(e), m.layout(), size[0], size[1], Collections.<Integer, Double>emptyMap(), false);
                 int[] pa = column(one, a), pb = column(one, b);
                 assertTrue(PolarMaze.reach(one, MIN, MIN, MAX_X, MAX_Z, pa[0], pa[1]).contains(PolarMaze.col(pb[0], pb[1])),
                     shape + " room " + size[0] + " wall " + size[1] + " aim " + seed + ": passage " + a + "-" + b + " (rings "

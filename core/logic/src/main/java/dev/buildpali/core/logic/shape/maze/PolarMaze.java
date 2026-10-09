@@ -319,10 +319,10 @@ public final class PolarMaze {
         final Layout at;
         final int room, wall, cell;
         final double core;
-        final Set<Integer> entrances;   // outer-ring cells whose outer wall is open
+        final java.util.Map<Integer, Double> entrances;   // outer-ring cell -> the arc angle its door opens at (NaN: middle)
         final boolean inner;            // the centre room opens through the flat side or corner
 
-        Drawing(Grid g, Set<Long> open, Layout at, int room, int wall, Set<Integer> entrances, boolean inner) {
+        Drawing(Grid g, Set<Long> open, Layout at, int room, int wall, java.util.Map<Integer, Double> entrances, boolean inner) {
             this.g = g;
             this.open = open;
             this.at = at;
@@ -364,8 +364,9 @@ public final class PolarMaze {
                 int n = g.count(rings - 1);
                 double span = g.sweep / n;
                 int j = Math.min(n - 1, (int) (a / span));
-                if (!entrances.contains(g.id(rings - 1, j))) return Column.WALL;
-                return d * Math.abs(a - roomMid(rings - 1, j, d)) <= room / 2.0 ? Column.OPEN : Column.WALL;
+                Double asked = entrances.get(g.id(rings - 1, j));
+                if (asked == null) return Column.WALL;
+                return d * Math.abs(a - doorAngle(rings - 1, j, d, asked)) <= room / 2.0 ? Column.OPEN : Column.WALL;
             }
 
             int ring = d < core ? 0 : Math.min(rings - 1, 1 + (int) ((d - core) / cell));
@@ -410,6 +411,25 @@ public final class PolarMaze {
             return j * span + (span + low - high) / 2;
         }
 
+        /**
+         * Where cell {@code j}'s outer doorway is centred at radius {@code d}: at {@code asked} (an arc angle; NaN for
+         * the room's middle), slid just inside the room's open stretch - past its counter-clockwise wall and, for the
+         * last cell of a half or quarter, short of the straight side - so a place on a wall still gives a walkable door.
+         */
+        double doorAngle(int ring, int j, double d, double asked) {
+            if (Double.isNaN(asked)) return roomMid(ring, j, d);
+            int n = g.count(ring);
+            double span = g.sweep / n;
+            double half = room / 2.0 / d;
+            double lo = j * span + (n > 1 || !g.wrap ? wall / d : 0) + half;
+            double hi = (j + 1) * span - (!g.wrap && j == n - 1 ? wall / d : 0) - half;
+            if (lo > hi) return roomMid(ring, j, d);
+            // a full ring's cell 0 starts at angle 0: an angle just under a full turn belongs to it from below
+            double a = asked;
+            if (g.wrap && j == 0 && a > Math.PI) a -= 2 * Math.PI;
+            return Math.max(lo, Math.min(hi, a));
+        }
+
         /** Whether a point is on the centre room's way out (a half or quarter with {@code in}). */
         boolean innerDoor(double d, double a) {
             return inner && !g.wrap && d < core && d * Math.abs(Math.sin(a - g.sweep / 2)) <= room / 2.0;
@@ -445,18 +465,21 @@ public final class PolarMaze {
         private final String algorithm;
         private final Layout layout;
         private final List<Integer> entrances;
+        private final java.util.Map<Integer, Double> doorAt;
         private final List<BlockPos3i> doors;
         private final boolean inner;
         private final BlockPos3i innerAt;
 
         Result(MazeAlgorithm.MazeResult blocks, Grid grid, Set<Long> passages, String algorithm,
-               Layout layout, List<Integer> entrances, List<BlockPos3i> doors, boolean inner, BlockPos3i innerAt) {
+               Layout layout, java.util.LinkedHashMap<Integer, Double> doorAt, List<BlockPos3i> doors, boolean inner,
+               BlockPos3i innerAt) {
             this.blocks = blocks;
             this.grid = grid;
             this.passages = passages;
             this.algorithm = algorithm;
             this.layout = layout;
-            this.entrances = entrances;
+            this.entrances = new ArrayList<>(doorAt.keySet());
+            this.doorAt = doorAt;
             this.doors = doors;
             this.inner = inner;
             this.innerAt = innerAt;
@@ -470,6 +493,8 @@ public final class PolarMaze {
         public Layout layout() { return layout; }
         /** The outer-ring cells the ways in open from, in the order asked. */
         public List<Integer> entrances() { return entrances; }
+        /** Each way-in cell's door angle along the arc (NaN: the room's middle), for redrawing. */
+        public java.util.Map<Integer, Double> doorAngles() { return doorAt; }
         /** One floor column in each outer opening, in the order of {@link #entrances()}. */
         public List<BlockPos3i> doors() { return doors; }
         /** The first way in's cell, or -1 for a closed outer wall. */
@@ -513,8 +538,9 @@ public final class PolarMaze {
         Grid g = grid(rings, shape, core(shape, cell, wall), cell, wall);
         String used = algorithmFor(algorithm);
         Set<Long> open = carve(g, used, random);
-        List<Integer> entrances = entranceCells(g, at, ways, random);
-        Drawing draw = new Drawing(g, open, at, room, wall, new HashSet<>(entrances), ways.inner());
+        java.util.LinkedHashMap<Integer, Double> doorAt = entranceCells(g, at, ways, random);
+        List<Integer> entrances = new ArrayList<>(doorAt.keySet());
+        Drawing draw = new Drawing(g, open, at, room, wall, doorAt, ways.inner());
 
         int height = maxY - minY + 1;
         List<BlockPos3i> walls = new ArrayList<>();
@@ -547,32 +573,43 @@ public final class PolarMaze {
         blocks.withActualSize(room, room, String.valueOf(room), false);
         List<BlockPos3i> doors = new ArrayList<>();
         for (int e : entrances) doors.add(doorOf.get(e));
-        return new Result(blocks, g, open, used, at, entrances, doors, ways.inner(), innerAt);
+        return new Result(blocks, g, open, used, at, doorAt, doors, ways.inner(), innerAt);
     }
 
     /**
-     * The outer-ring cells {@code ways} opens, each once, in the order asked: a random one; a count spread evenly (a
-     * round maze from north round clockwise, a half or quarter across its arc); or the cells the bearings point at.
+     * The outer-ring cells {@code ways} opens, each once, in the order asked, with the arc angle to open at: a random
+     * cell or a count spread evenly (a round maze from north round clockwise, a half or quarter across its arc) open in
+     * the room's middle (NaN); a bearing or a block opens where its line from the centre crosses the outer wall.
+     *
+     * @throws MazeEntrances.Outside for a place off a half or quarter's arc
      */
-    static List<Integer> entranceCells(Grid g, Layout at, MazeEntrances ways, Random random) {
+    static java.util.LinkedHashMap<Integer, Double> entranceCells(Grid g, Layout at, MazeEntrances ways, Random random) {
         int last = g.rings() - 1, n = g.count(last);
         double span = g.sweep / n;
-        java.util.LinkedHashSet<Integer> cells = new java.util.LinkedHashSet<>();
+        java.util.LinkedHashMap<Integer, Double> cells = new java.util.LinkedHashMap<>();
         if (ways.isRandom()) {
-            cells.add(g.id(last, random.nextInt(n)));
+            cells.put(g.id(last, random.nextInt(n)), Double.NaN);
         } else if (ways.count() >= 0) {
             for (int k = 0; k < ways.count(); k++) {
                 double a = g.wrap ? arcAngle(at, k * 360.0 / ways.count()) : (k + 0.5) * g.sweep / ways.count();
-                cells.add(g.id(last, Math.min(n - 1, (int) (a / span))));
+                cells.putIfAbsent(g.id(last, Math.min(n - 1, (int) (a / span))), Double.NaN);
             }
         } else {
-            for (double bearing : ways.bearings()) {
-                double a = arcAngle(at, bearing);
-                if (!g.wrap && a > g.sweep + 1e-9) throw new MazeEntrances.Outside(bearing);
-                cells.add(g.id(last, Math.min(n - 1, (int) (a / span))));
+            for (MazeEntrances.Place place : ways.places()) {
+                double a = place.isBlock() ? blockAngle(at, place.x(), place.z()) : arcAngle(at, place.bearing());
+                if (!g.wrap && a > g.sweep + 1e-9) throw new MazeEntrances.Outside(place);
+                cells.putIfAbsent(g.id(last, Math.min(n - 1, (int) (a / span))), Math.min(a, g.sweep));
             }
         }
-        return new ArrayList<>(cells);
+        return cells;
+    }
+
+    /** The arc angle of the line from the maze's centre to a world point, in [0, 2π). */
+    static double blockAngle(Layout at, double x, double z) {
+        double a = Math.atan2(z - at.oz(), x - at.ox()) - at.start();
+        a %= 2 * Math.PI;
+        if (a < 0) a += 2 * Math.PI;
+        return 2 * Math.PI - a < 1e-9 ? 0 : a;
     }
 
     /** A compass bearing as an angle along the maze's arc (from where its sweep starts), in [0, 2π). */

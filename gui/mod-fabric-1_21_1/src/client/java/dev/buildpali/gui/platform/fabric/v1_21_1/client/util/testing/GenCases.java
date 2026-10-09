@@ -474,7 +474,10 @@ final class GenCases {
             () -> {
                 BlockPos c = mazeCentre();
                 String aim = xyz(c.add(0, 1, 0)).replace(',', ' ');
-                String[] away = {"ne", "nw", "se", "sw"};   // each quarter's way in faces away from the pond
+                // each quarter's way in faces away from the pond; the north-east one at a given block on its outer wall
+                // (the ring there is 18-19 blocks out from the corner at (4, -3); this block's middle is 18.7 out)
+                BlockPos door = c.add(19, 1, -14);
+                String[] away = {door.getX() + "/" + door.getZ(), "nw", "se", "sw"};
                 int[][] boxes = mazeBoxes();
                 for (int i = 0; i < boxes.length; i++) {
                     int[] b = boxes[i];
@@ -531,6 +534,11 @@ final class GenCases {
                 // a lane in a snowy biome freezes some of the pond: ice counts as pond
                 BlockPos[] pondBox = {c.add(-3, 0, -3), c.add(3, 0, 3)};
                 int pond = countIn(pondBox, "minecraft:water") + countIn(pondBox, "minecraft:ice");
+                // the north-east way in opened at the block asked for, with outer wall still standing to either side of it
+                BlockPos door = c.add(19, 1, -14);
+                if (!serverHas(door, "minecraft:air")) fails.append(" NE: the block asked for (").append(xyz(door)).append(") is not open");
+                if (!serverHas(c.add(7, 1, -22), "minecraft:oak_leaves"))   // the same outer wall, in its first cell
+                    fails.append(" NE: the outer wall far from the door is open too");
                 if (pond != 37) fails.append(" pond ").append(pond).append("/37 water or ice");
                 mazeReport = info.toString().trim();
                 return fails.length() == 0

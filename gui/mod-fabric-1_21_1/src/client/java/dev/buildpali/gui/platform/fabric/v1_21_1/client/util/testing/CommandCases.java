@@ -212,6 +212,7 @@ final class CommandCases {
                     GenCommandHelper.sendGenMazeCommand("stone", 3, 1, "kruskal", "circle", "n,s");
                     GenCommandHelper.sendGenMazeCommand("stone", 2, 1, "dfs", "quarter", "se,in");
                     GenCommandHelper.sendGenMazeCommand("stone", 3, 1, "prim", "rect", "4");
+                    GenCommandHelper.sendGenMazeCommand("stone", 3, 1, "dfs", "circle", "-12/-40,n");
                     GenCommandHelper.sendGenHeightmapFileCommand("height.png", "stone", 32);
                     GenCommandHelper.sendGenLayersCommand("grass_block,dirt,stone");
                     SystemCommandHelper.sendSchematicSaveCommand("audit");
