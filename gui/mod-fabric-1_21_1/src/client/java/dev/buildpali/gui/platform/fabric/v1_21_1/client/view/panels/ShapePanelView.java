@@ -20,6 +20,11 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
 public class ShapePanelView {
 
     private static String currentGenType = "ore";
+
+    /** Shows one generator (ore, noise, caves, maze) in the operations panel's generate section. */
+    public static void showGenerator(String type) {
+        currentGenType = type;
+    }
     private static String currentGenOreMaterial = "iron_ore";
     private static int currentGenOreSize = 8;
     private static int currentGenOreCount = 16;
