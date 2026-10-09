@@ -490,6 +490,7 @@ public final class PolarMaze {
         private final List<BlockPos3i> climbs;
         private final MazeLevels levels;
         private int door = MazeStyle.DEFAULT_DOOR;
+        private BlockPos3i goal;
 
         Result(MazeAlgorithm.MazeResult blocks, Grid grid, Set<Long> passages, String algorithm,
                Layout layout, java.util.LinkedHashMap<Integer, Double> doorAt, List<BlockPos3i> doors, boolean inner,
@@ -537,6 +538,8 @@ public final class PolarMaze {
         public MazeLevels levels() { return levels; }
         /** The doorway width used. */
         public int door() { return door; }
+        /** The middle of the room farthest from the first way in, on its level's floor layer. */
+        public BlockPos3i goal() { return goal; }
     }
 
     /**
@@ -588,8 +591,18 @@ public final class PolarMaze {
         String used = algorithmFor(algorithm);
         MazeLevels.Graph all = new MazeLevels.Graph(g, levels.count());
         Set<Long> open = levels.count() == 1 ? carve(g, used, random) : all.carve(used, style.upShare(), random);
+        // loops: dead ends opened into a neighbour on their own level (the ways up stay as asked)
+        open = MazePaths.braid(levels.count() == 1 ? g : all, open, style.braid(), random,
+            (a, b) -> levels.count() == 1 || !all.vertical(a, b));
         int door = style.curvedDoorFor(room);
-        java.util.LinkedHashMap<Integer, Double> doorAt = entranceCells(g, at, ways, random);
+        // the ways in of each level (a place can name its level; the ground has the random one and counts)
+        List<java.util.LinkedHashMap<Integer, Double>> doorsByLevel = new ArrayList<>();
+        for (int l = 0; l < levels.count(); l++) {
+            MazeEntrances wl = ways.onLevel(l, levels.count());
+            if (wl == null) throw new IllegalArgumentException("level");
+            doorsByLevel.add(entranceCells(g, at, wl, random));
+        }
+        java.util.LinkedHashMap<Integer, Double> doorAt = doorsByLevel.get(0);
         List<Integer> entrances = new ArrayList<>(doorAt.keySet());
 
         List<BlockPos3i> walls = new ArrayList<>();
@@ -599,9 +612,9 @@ public final class PolarMaze {
         BlockPos3i innerAt = null;
         double innerBest = Double.MAX_VALUE;
         for (int l = 0; l < levels.count(); l++) {
-            // the ways in are on the ground level only
+            // the way out through the flat side or corner is the ground level's
             Drawing draw = new Drawing(g, levels.count() == 1 ? open : all.onLevel(open, l), at, room, wall,
-                l == 0 ? doorAt : java.util.Collections.<Integer, Double>emptyMap(), l == 0 && ways.inner(), door);
+                doorsByLevel.get(l), l == 0 && ways.inner(), door);
             int y0 = levels.floor(l), y1 = levels.top(l);
             Set<Long> holes = new HashSet<>();
             if (l + 1 < levels.count()) {
@@ -622,14 +635,13 @@ public final class PolarMaze {
                         continue;
                     }
                     floor.add(BlockPos3i.of(x, y0, z));
-                    if (l > 0) continue;
                     double d = Math.hypot(x + 0.5 - at.ox(), z + 0.5 - at.oz());
                     double a = draw.angle(x + 0.5, z + 0.5);
                     if (d >= draw.inner(rings)) {
                         int n = g.count(rings - 1);
                         int j = Math.min(n - 1, (int) (a / (g.sweep / n)));
-                        doorOf.putIfAbsent(g.id(rings - 1, j), BlockPos3i.of(x, y0, z));
-                    } else if (draw.innerDoor(d, a) && d < innerBest) {
+                        doorOf.putIfAbsent(l * g.size() + g.id(rings - 1, j), BlockPos3i.of(x, y0, z));
+                    } else if (l == 0 && draw.innerDoor(d, a) && d < innerBest) {
                         innerBest = d;
                         innerAt = BlockPos3i.of(x, y0, z);
                     }
@@ -640,9 +652,16 @@ public final class PolarMaze {
         blocks.withActualSize(room, room, String.valueOf(room), false);
         List<BlockPos3i> doors = new ArrayList<>();
         for (int e : entrances) doors.add(doorOf.get(e));
+        // ways in on the upper levels come after the ground's
+        for (int l = 1; l < levels.count(); l++) for (int e : doorsByLevel.get(l).keySet()) doors.add(doorOf.get(l * g.size() + e));
         Result result = new Result(blocks, g, open, used, at, doorAt, doors, ways.inner(), innerAt,
             levels.count() == 1 ? g : all, climbs, levels);
         result.door = door;
+        // the goal: the room farthest from the first way in, along the passages (from the centre with none)
+        int far = MazePaths.farthest(levels.count() == 1 ? g : all, open, entrances.isEmpty() ? 0 : entrances.get(0));
+        Drawing plain = new Drawing(g, open, at, room, wall, java.util.Collections.<Integer, Double>emptyMap(), false, door);
+        double[] mid = plain.middle(far % g.size());
+        result.goal = BlockPos3i.of((int) Math.floor(mid[0]), levels.floor(far / g.size()), (int) Math.floor(mid[1]));
         return result;
     }
 

@@ -21,7 +21,7 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * Maze selection command.
  * Usage: maze <block> <roomSize> [wallThick] [-a algo] [-s rect|circle|half|quarter] [-e ways] [-l levels] [-v up%]
- * [-w doorway] [-r seed] [x y z]
+ * [-w doorway] [-r seed] [-b loops%] [-g goalBlock] [-c scaffolding|ladder] [-d easy|normal|hard] [x y z]
  * (the options in any order; {@code -e}: see {@link MazeEntrances})
  *
  * <p>The box maze fills the selection; a round one is centred in it, a half one stands its flat side on the selection
@@ -38,7 +38,7 @@ public class MazeSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?((?:\\s+-[aselwvr]\\s+[\\w,./-]+)*)"
+        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?((?:\\s+-[aselwvrbgcd]\\s+[\\w,./:-]+)*)"
             + "(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$";
     }
 
@@ -116,13 +116,40 @@ public class MazeSelectionCommand implements SelectionCommand {
                 context.getActiveMask(), context.getGlobalMask(), pos, wBlock);
             placed++;
         }
-        // 3. Scaffolding up through the holes between levels (no facing to get wrong, and it does not block a corridor)
+        // 3. Scaffolding up through the holes between levels (no facing to get wrong, and it does not block a corridor),
+        //    or ladders against the wall west of them
         if (!built.climbs.isEmpty()) {
             Block scaffold = context.getBlockProvider().getBlock("minecraft:scaffolding[distance=0,bottom=false]");
             for (BlockPos3i pos : built.climbs) {
                 WorldEditCommandsHelper.setBlockIfWithin(context.getSession(), context.getWorldAccess(),
                     context.getActiveMask(), context.getGlobalMask(), pos, scaffold);
             }
+        }
+        if (!built.ladders.isEmpty()) {
+            Block ladder = context.getBlockProvider().getBlock("minecraft:ladder[facing=east]");
+            for (BlockPos3i pos : built.ladders) {
+                WorldEditCommandsHelper.setBlockIfWithin(context.getSession(), context.getWorldAccess(),
+                    context.getActiveMask(), context.getGlobalMask(), pos, ladder);
+            }
+        }
+        // 4. The goal: a block in the room farthest from the way in
+        String goalNote = "";
+        if (built.goal != null) {
+            String g = built.goalBlock;
+            int gs = g.indexOf('[');
+            boolean gNamed = (gs < 0 ? g : g.substring(0, gs)).contains(":");
+            Block goal;
+            try {
+                goal = context.getBlockProvider().getBlock(gNamed ? g : "minecraft:" + g);
+            } catch (IllegalArgumentException unknown) {
+                goal = null;
+            }
+            if (goal == null) {
+                return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.unknown_block", "block", g));
+            }
+            WorldEditCommandsHelper.setBlockIfWithin(context.getSession(), context.getWorldAccess(),
+                context.getActiveMask(), context.getGlobalMask(), built.goal, goal);
+            goalNote = "; goal at " + built.goal.getX() + " " + built.goal.getY() + " " + built.goal.getZ();
         }
 
         StringBuilder notes = new StringBuilder();
@@ -132,6 +159,8 @@ public class MazeSelectionCommand implements SelectionCommand {
         notes.append(", seed=").append(built.seed);
         if (built.widened) notes.append("; corridors widened to ").append(PolarMaze.MIN_ROOM).append(" (curves need 2)");
         if (masked != null && built.fitted) notes.append("; fitted inside the mask");
+        if (built.scaffoldingForLadders) notes.append("; scaffolding instead of ladders (a round maze's walls curve)");
+        notes.append(goalNote);
         final int wallCount = placed;
         final String text = built.clearsBox
             ? String.format("Maze generated: %d wall blocks, %d rooms (algo=%s, ways in=%d%s)", wallCount, built.roomCount,

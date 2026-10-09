@@ -76,6 +76,8 @@ public final class RegionMaze {
         private final MazeGraph graph;
         private final List<BlockPos3i> climbs;
         private final MazeLevels levels;
+        List<BlockPos3i> ladders = new ArrayList<>();
+        BlockPos3i goal;
 
         Result(MazeAlgorithm.MazeResult blocks, Cells cells, Set<Long> passages, String algorithm, int dropped,
                List<BlockPos3i> doors, List<BlockPos3i> roomMiddles, MazeGraph graph, List<BlockPos3i> climbs,
@@ -111,6 +113,10 @@ public final class RegionMaze {
         public MazeLevels levels() { return levels; }
         /** The doorway width used. */
         public int door() { return cells.door; }
+        /** Ladders (facing east, against the wall west of them): ways up when ladders were asked for. */
+        public List<BlockPos3i> ladders() { return ladders; }
+        /** The middle of the room farthest from the first way in, on its level's floor layer. */
+        public BlockPos3i goal() { return goal; }
     }
 
     /** Whether the selection fills its whole box where people walk (then it is a plain box maze). */
@@ -232,6 +238,9 @@ public final class RegionMaze {
         String used = PolarMaze.algorithmFor(algorithm);
         MazeLevels.Graph all = new MazeLevels.Graph(cells, levels.count());
         Set<Long> open = levels.count() == 1 ? PolarMaze.carve(cells, used, random) : all.carve(used, style.upShare(), random);
+        // loops: dead ends opened into a neighbour on their own level (the ways up stay as asked)
+        open = MazePaths.braid(levels.count() == 1 ? cells : all, open, style.braid(), random,
+            (a, b) -> levels.count() == 1 || !all.vertical(a, b));
 
         List<BlockPos3i> middles = new ArrayList<>(bestSize);
         for (int id = 0; id < bestSize; id++) {
@@ -241,9 +250,16 @@ public final class RegionMaze {
         List<BlockPos3i> floor = new ArrayList<>();
         List<BlockPos3i> climbs = new ArrayList<>();
         List<BlockPos3i> doors = new ArrayList<>();
+        List<BlockPos3i> ladders = new ArrayList<>();
+        List<Integer> doorCells = new ArrayList<>();
         for (int l = 0; l < levels.count(); l++) {
-            byte[] col = draw(cells, levels.count() == 1 ? open : all.onLevel(open, l), w, d);
-            if (l == 0) doors = openWays(cells, col, d, minX, levels.floor(0), minZ, ways, random);
+            Set<Long> here = levels.count() == 1 ? open : all.onLevel(open, l);
+            byte[] col = draw(cells, here, w, d);
+            MazeEntrances wl = ways.onLevel(l, levels.count());
+            if (wl == null) throw new IllegalArgumentException("level");
+            List<Integer> cellsHere = new ArrayList<>();
+            doors.addAll(openWays(cells, col, d, minX, levels.floor(l), minZ, wl, random, cellsHere));
+            for (int c : cellsHere) doorCells.add(l * bestSize + c);
             int y0 = levels.floor(l), y1 = levels.top(l);
             for (int x = 0; x < w; x++) {
                 for (int z = 0; z < d; z++) {
@@ -258,9 +274,11 @@ public final class RegionMaze {
                 // the slab over this level, with a hole and a scaffolding column at each passage up
                 Set<Long> holes = new HashSet<>();
                 for (int c : all.upFrom(open, l)) {
-                    int hx = cells.roomX(c) + room / 2, hz = cells.roomZ(c) + room / 2;
+                    int[] ladder = style.climb() == MazeStyle.Climb.LADDER ? ladderSpot(cells, c, col, d) : null;
+                    int hx = ladder != null ? ladder[0] : cells.roomX(c) + room / 2;
+                    int hz = ladder != null ? ladder[1] : cells.roomZ(c) + room / 2;
                     holes.add(PolarMaze.col(hx, hz));
-                    for (int y = y0; y <= levels.slab(l); y++) climbs.add(BlockPos3i.of(minX + hx, y, minZ + hz));
+                    for (int y = y0; y <= levels.slab(l); y++) (ladder != null ? ladders : climbs).add(BlockPos3i.of(minX + hx, y, minZ + hz));
                 }
                 for (int x = 0; x < w; x++) {
                     for (int z = 0; z < d; z++) {
@@ -273,8 +291,29 @@ public final class RegionMaze {
         }
         MazeAlgorithm.MazeResult blocks = new MazeAlgorithm.MazeResult(walls, floor, new ArrayList<BlockPos3i>(), null);
         blocks.withActualSize(room, room, String.valueOf(room), false);
-        return new Result(blocks, cells, open, used, total - bestSize, doors, middles,
+        Result result = new Result(blocks, cells, open, used, total - bestSize, doors, middles,
             levels.count() == 1 ? cells : all, climbs, levels);
+        result.ladders = ladders;
+        // the goal: the room farthest from the first way in, along the passages (from the first room with none)
+        MazeGraph graph = levels.count() == 1 ? cells : all;
+        int far = MazePaths.farthest(graph, open, doorCells.isEmpty() ? 0 : doorCells.get(0));
+        int fl = far / bestSize, fc = far % bestSize;
+        result.goal = BlockPos3i.of(minX + cells.roomX(fc) + room / 2, levels.floor(fl), minZ + cells.roomZ(fc) + room / 2);
+        return result;
+    }
+
+    /**
+     * Where a ladder up from cell {@code c} goes: the room's west column, on a row whose west wall is solid (not a
+     * doorway) on this level - the ladder faces east against it. Null when every row of that wall is a doorway.
+     */
+    static int[] ladderSpot(Cells cells, int c, byte[] col, int d) {
+        int x = cells.roomX(c), z0 = cells.roomZ(c);
+        for (int z = z0; z < z0 + cells.room; z++) {
+            boolean solid = true;
+            for (int k = 1; k <= cells.wall && solid; k++) solid = col[(x - k) * d + z] == 1;
+            if (solid) return new int[]{x, z};
+        }
+        return null;
     }
 
     /** One level's columns from its passages: 0 outside, 1 wall, 2 open. */
@@ -311,7 +350,7 @@ public final class RegionMaze {
      * side. Each door is the doorway width, cut through the side's wall.
      */
     static List<BlockPos3i> openWays(Cells cells, byte[] col, int d, int minX, int minY, int minZ,
-                                     MazeEntrances ways, Random random) {
+                                     MazeEntrances ways, Random random, List<Integer> doorCells) {
         int room = cells.room;
         // the edge sides: cell id, direction 0..3 (+x, -x, +z, -z)
         int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -371,7 +410,10 @@ public final class RegionMaze {
             }
             if (!used.add(side[0] + ":" + side[1])) continue;
             BlockPos3i door = cutDoor(cells, col, d, side, along, minX, minY, minZ);
-            if (door != null) doors.add(door);
+            if (door != null) {
+                doors.add(door);
+                doorCells.add(side[0]);
+            }
         }
         return doors;
     }

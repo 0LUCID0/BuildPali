@@ -18,6 +18,8 @@ import java.util.Set;
  *       clockwise from north ({@code 45d}), a world block {@code X/Z} (the way in opens on the outer wall where it
  *       meets the line from the maze's centre to that block, or for a box maze the edge point nearest it), or
  *       {@code in} - a half or quarter round maze's way out through its flat side or corner, from the centre room.</li>
+ *   <li>in a maze of several levels a place can name its level: {@code 3:n} (levels count from 1 at the bottom) or
+ *       {@code top:n}; without one it is the ground level.</li>
  * </ul>
  * A place opens right there; where that is a wall between two rooms the doorway slides just far enough into the nearer
  * room to be walkable. Without {@code -e} a maze has one way in at a random place.
@@ -26,16 +28,32 @@ public final class MazeEntrances {
 
     /** The most ways in a count asks for. */
     public static final int MAX_COUNT = 32;
+    /** A place's level when it says {@code top:}. */
+    public static final int TOP = -1;
 
     /** One place asked for: a bearing (degrees clockwise from north) or a world block column. */
     public static final class Place {
         final double bearing;    // NaN for a block
         final double x, z;       // the block's centre; NaN for a bearing
+        final int level;         // 0 the ground, TOP the top level
 
         private Place(double bearing, double x, double z) {
+            this(bearing, x, z, 0);
+        }
+
+        private Place(double bearing, double x, double z, int level) {
             this.bearing = bearing;
             this.x = x;
             this.z = z;
+            this.level = level;
+        }
+
+        /** The level (0 the ground), {@link #TOP} for the top one. */
+        public int level() { return level; }
+
+        /** Whether it is on level {@code l} of {@code levels}. */
+        public boolean on(int l, int levels) {
+            return level == l || (level == TOP && l == levels - 1);
         }
 
         public boolean isBlock() { return Double.isNaN(bearing); }
@@ -88,16 +106,26 @@ public final class MazeEntrances {
             String item = raw.trim();
             if (item.isEmpty()) continue;
             if (item.equals("in")) { inner = true; continue; }
+            // a level in front: "3:n" (from 1 at the bottom) or "top:n"
+            int level = 0;
+            int colon = item.indexOf(':');
+            if (colon > 0) {
+                String lv = item.substring(0, colon);
+                if (lv.equals("top")) level = TOP;
+                else if (lv.matches("\\d{1,2}") && Integer.parseInt(lv) >= 1) level = Integer.parseInt(lv) - 1;
+                else throw new IllegalArgumentException(item);
+                item = item.substring(colon + 1);
+            }
             if (item.matches("-?\\d+/-?\\d+")) {
                 int slash = item.indexOf('/');
                 places.add(new Place(Double.NaN, Long.parseLong(item.substring(0, slash)) + 0.5,
-                    Long.parseLong(item.substring(slash + 1)) + 0.5));
+                    Long.parseLong(item.substring(slash + 1)) + 0.5, level));
                 continue;
             }
             Double b = compass(item);
             if (b == null && item.matches("-?\\d+(\\.\\d+)?d")) b = Double.parseDouble(item.substring(0, item.length() - 1));
-            if (b == null) throw new IllegalArgumentException(item);
-            places.add(new Place(((b % 360) + 360) % 360, Double.NaN, Double.NaN));
+            if (b == null) throw new IllegalArgumentException(raw.trim());
+            places.add(new Place(((b % 360) + 360) % 360, Double.NaN, Double.NaN, level));
         }
         return new MazeEntrances(-1, places, inner);
     }
@@ -122,6 +150,27 @@ public final class MazeEntrances {
     public int count() { return count < 0 ? -1 : count; }
     /** The places asked for, in order. */
     public List<Place> places() { return places; }
+
+    /**
+     * The ways in on level {@code l} of {@code levels}: the random one and a count are the ground's, places their own
+     * level's. Null when a place names a level the maze does not have.
+     */
+    public MazeEntrances onLevel(int l, int levels) {
+        List<Place> here = new ArrayList<>();
+        for (Place p : places) {
+            if (p.level != TOP && p.level >= levels) return null;
+            if (p.on(l, levels)) here.add(p);
+        }
+        if (l == 0) return new MazeEntrances(count, here, inner);
+        return new MazeEntrances(-1, here, false);
+    }
+
+    /** The highest level a place names (0 when none name one above the ground; TOP counts as the top). */
+    public int highestLevel(int levels) {
+        int top = 0;
+        for (Place p : places) top = Math.max(top, p.level == TOP ? levels - 1 : p.level);
+        return top;
+    }
     /** The bearings among the places, degrees clockwise from north. */
     public List<Double> bearings() {
         List<Double> out = new ArrayList<>();

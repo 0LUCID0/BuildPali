@@ -24,7 +24,8 @@ import java.util.Map;
  * ({@link MazeBuilder}), so with the seed fixed (turning the preview on fixes one) the preview is the maze that the
  * button makes - for a box selection with no mask, which is all the client knows of.
  *
- * <p>The preview draws each level's walls on its walking layer and the scaffolding where the ways up are.</p>
+ * <p>The preview draws each level's walls on its walking layer, the scaffolding or ladders where the ways up are,
+ * and the goal block.</p>
  */
 public final class MazePreview {
 
@@ -35,7 +36,15 @@ public final class MazePreview {
     public static String shape = "rect";
     public static String ways = "";
     public static int levels = 1;
-    public static int up = 10;
+    public static int up = 2;
+    /** Share of dead ends opened into loops, percent. */
+    public static int braid = 0;
+    /** A block for the room farthest from the way in; blank for none. */
+    public static String goal = "";
+    /** scaffolding or ladder. */
+    public static String climb = "scaffolding";
+    /** easy, normal, hard, or blank: fills in what is left as it was. */
+    public static String difficulty = "";
     public static int door = 2;
     public static String seed = "";
     /** Whether the preview is drawn. */
@@ -68,6 +77,18 @@ public final class MazePreview {
             o.put('v', String.valueOf(up));
         }
         if (door > 0) o.put('w', String.valueOf(door));
+        boolean preset = difficulty != null && !difficulty.isEmpty();
+        if (preset) {
+            // the difficulty chooses these: leave them out
+            o.remove('a');
+            o.remove('v');
+        } else if (braid > 0) {
+            o.put('b', String.valueOf(braid));
+        }
+        String g = goal == null ? "" : goal.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_:]", "");
+        if (!g.isEmpty()) o.put('g', g);
+        if (levels > 1 && climb.equals("ladder")) o.put('c', "ladder");
+        if (preset) o.put('d', difficulty);
         String r = seed == null ? "" : seed.trim();
         if (r.matches("-?\\d{1,18}")) o.put('r', r);
         return o;
@@ -103,6 +124,11 @@ public final class MazePreview {
             if (walkLayers.contains(p.getY())) out.put(new BlockPos(p.getX() - min.getX(), p.getY() - min.getY(), p.getZ() - min.getZ()), wallState);
         }
         for (BlockPos3i p : b.climbs) out.put(new BlockPos(p.getX() - min.getX(), p.getY() - min.getY(), p.getZ() - min.getZ()), scaffold);
+        BlockState ladder = Blocks.LADDER.getDefaultState().with(net.minecraft.block.LadderBlock.FACING, net.minecraft.util.math.Direction.EAST);
+        for (BlockPos3i p : b.ladders) out.put(new BlockPos(p.getX() - min.getX(), p.getY() - min.getY(), p.getZ() - min.getZ()), ladder);
+        if (b.goal != null) {
+            out.put(new BlockPos(b.goal.getX() - min.getX(), b.goal.getY() - min.getY(), b.goal.getZ() - min.getZ()), state(b.goalBlock));
+        }
         drawn = out.size();
         refusal = null;
         return out;
@@ -126,7 +152,7 @@ public final class MazePreview {
         BlockPos max = new BlockPos(Math.max(f.selectionPos1.getX(), f.selectionPos2.getX()),
             Math.max(f.selectionPos1.getY(), f.selectionPos2.getY()), Math.max(f.selectionPos1.getZ(), f.selectionPos2.getZ()));
         BlockPos toward = shape.equals("half") || shape.equals("quarter") ? CommandContextHelper.getCrosshairTarget() : null;
-        Object k = List.of(min, max, String.valueOf(toward), material, room, wall, options().toString());
+        Object k = List.of(min, max, String.valueOf(toward), material, room, wall, new java.util.TreeMap<>(options()).toString());
         if (!k.equals(key) && (key == null || System.nanoTime() - lastBuild > MIN_REBUILD_NANOS)) {
             Map<BlockPos, BlockState> cells = cells(min, max, toward);
             key = k;

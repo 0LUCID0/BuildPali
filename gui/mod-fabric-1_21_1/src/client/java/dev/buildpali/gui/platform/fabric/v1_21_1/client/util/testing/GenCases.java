@@ -241,11 +241,11 @@ final class GenCases {
             for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
                 for (int l = 0; l < levels - 1 && x >= fx0 && z >= fz0 && x <= fx && z <= fz; l++) {
                     var st = at.apply(new int[]{x, z}, 3 * l + 2);
-                    if (st.isOf(Blocks.SCAFFOLDING)) {
-                        for (int y = 3 * l; y <= 3 * l + 2; y++) if (!at.apply(new int[]{x, z}, y).isOf(Blocks.SCAFFOLDING)) { shortScaffold++; break; }
+                    if (climbable(st)) {
+                        for (int y = 3 * l; y <= 3 * l + 2; y++) if (!climbable(at.apply(new int[]{x, z}, y))) { shortScaffold++; break; }
                     } else if (!st.isOf(Blocks.STONE_BRICKS)) openSlab++;
                 }
-                for (int y = 0; y < 9; y++) if (at.apply(new int[]{x, z}, y).isOf(Blocks.SCAFFOLDING)) scaffolds++;
+                for (int y = 0; y < 9; y++) if (climbable(at.apply(new int[]{x, z}, y))) scaffolds++;
             }
             // standable spots, with a ring of ground round the box (x, z from -1 to size)
             int span = size + 2;
@@ -257,7 +257,7 @@ final class GenCases {
                 if (!inBox && l > 0) continue;
                 boolean free = !at.apply(new int[]{x, z}, y).isOf(Blocks.STONE_BRICKS) && !at.apply(new int[]{x, z}, y + 1).isOf(Blocks.STONE_BRICKS);
                 var below = at.apply(new int[]{x, z}, y - 1);
-                boolean floor = l == 0 || below.isOf(Blocks.STONE_BRICKS) || below.isOf(Blocks.SCAFFOLDING);
+                boolean floor = l == 0 || below.isOf(Blocks.STONE_BRICKS) || climbable(below);
                 stand[(i * span + k) * levels + l] = free && floor;
                 if (free && floor && inBox) total++;
             }
@@ -272,6 +272,39 @@ final class GenCases {
             }
             return new int[]{openSlab, shortScaffold, total, sealed, upFlat, scaffolds};
         }, new int[]{-1, -1, -1, -1, -1, -1});
+    }
+
+    /** Scaffolding or a ladder: what the maze's ways up are made of. */
+    static boolean climbable(net.minecraft.block.BlockState st) {
+        return st.isOf(Blocks.SCAFFOLDING) || st.isOf(Blocks.LADDER);
+    }
+
+    /**
+     * gen.maze_hard_ladders_goal: {ladders, ladders without a stone brick west of them or not facing east, gold blocks,
+     * open columns in the top level's north wall row}.
+     */
+    static int[] laddersAndGoal(BlockPos min) {
+        return onServer(server -> {
+            var world = server.getOverworld();
+            int ladders = 0, loose = 0, gold = 0, topOpen = 0;
+            int northRow = 21;
+            for (int x = 0; x < 21; x++) for (int z = 0; z < 21; z++) {
+                if (world.getBlockState(min.add(x, 6, z)).isOf(Blocks.STONE_BRICKS)) northRow = Math.min(northRow, z);
+                for (int y = 0; y < 9; y++) {
+                    var st = world.getBlockState(min.add(x, y, z));
+                    if (st.isOf(Blocks.GOLD_BLOCK)) gold++;
+                    if (!st.isOf(Blocks.LADDER)) continue;
+                    ladders++;
+                    boolean facesEast = st.get(net.minecraft.block.LadderBlock.FACING) == net.minecraft.util.math.Direction.EAST;
+                    if (!facesEast || !world.getBlockState(min.add(x - 1, y, z)).isOf(Blocks.STONE_BRICKS)) loose++;
+                }
+            }
+            // the top level's north wall: the stone brick row nearest north at its floor layer, with a gap
+            for (int x = 1; x < 20; x++) {
+                if (world.getBlockState(min.add(x, 6, northRow)).isAir() && world.getBlockState(min.add(x, 7, northRow)).isAir()) topOpen++;
+            }
+            return new int[]{ladders, loose, gold, topOpen};
+        }, new int[]{-1, -1, -1, -1});
     }
 
     /** From the ground just south of the box: side steps on a level, and up or down a scaffolding column when climbing. */
@@ -290,8 +323,8 @@ final class GenCases {
             for (int[] st : steps) next.add(new int[]{q[0] + st[0], q[1] + st[1], q[2]});
             if (climbing) {
                 int x = q[0] - 1, z = q[1] - 1;
-                if (q[2] + 1 < levels && world.getBlockState(min.add(x, 3 * q[2] + 2, z)).isOf(Blocks.SCAFFOLDING)) next.add(new int[]{q[0], q[1], q[2] + 1});
-                if (q[2] > 0 && world.getBlockState(min.add(x, 3 * q[2] - 1, z)).isOf(Blocks.SCAFFOLDING)) next.add(new int[]{q[0], q[1], q[2] - 1});
+                if (q[2] + 1 < levels && climbable(world.getBlockState(min.add(x, 3 * q[2] + 2, z)))) next.add(new int[]{q[0], q[1], q[2] + 1});
+                if (q[2] > 0 && climbable(world.getBlockState(min.add(x, 3 * q[2] - 1, z)))) next.add(new int[]{q[0], q[1], q[2] - 1});
             }
             for (int[] n : next) {
                 if (n[0] < 0 || n[1] < 0 || n[0] >= span || n[1] >= span) continue;
@@ -1007,5 +1040,42 @@ final class GenCases {
                 }
                 return fails.length() == 0 ? "PASS each maze is its preview, cell for cell;" + info : "FAIL" + fails + " |" + info;
             }, 5));
+
+        // 어려운 입체 미로 - 21x9x21 상자에 -d hard -c ladder -g gold_block -e s,top:n. 사다리는 모두 동쪽을 보고 서쪽
+        //     돌벽돌에 붙어 있고, 금 블록(목표)이 하나, 맨 위층 북쪽 벽이 뚫려 있으며, 세 층의 설 수 있는 곳 모두 남쪽 입구에서
+        //     사다리로 닿는다. 대조: 오르내리지 않으면 위층에는 하나도 닿지 않는다.
+        CASES.add(new Case("gen.maze_hard_ladders_goal", 318,
+            () -> {
+                BlockPos m = regionMin(318).add(1, 1, 1);
+                runCommand("sel mode cuboid");
+                runCommand("util mask");
+                runCommand("sel pos1 " + xyz(m.add(-2, -1, -2)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(m.add(22, -1, 22)).replace(',', ' '));
+                runCommand("edit set grass_block");
+            },
+            () -> {
+                BlockPos m = regionMin(318).add(1, 1, 1);
+                runCommand("sel pos1 " + xyz(m).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
+                runCommand("gen maze stone_bricks 2 1 -l 3 -d hard -c ladder -g gold_block -e s,top:n -r 9");
+            },
+            () -> {
+                BlockPos m = regionMin(318).add(1, 1, 1);
+                int[] w = walkLevels(m);
+                int[] lg = laddersAndGoal(m);
+                String info = "spots " + w[2] + ", unreached " + w[3] + ", upper without climbing " + w[4] + ", ladders " + lg[0]
+                    + " (loose " + lg[1] + "), gold " + lg[2] + ", top north gap " + lg[3] + ", open slab " + w[0];
+                StringBuilder fails = new StringBuilder();
+                // hard is 1% ways up: one per level boundary; a room whose west wall is all doorway takes scaffolding
+                // instead, so at least one whole ladder column (3 high)
+                if (lg[0] < 3 || lg[0] % 3 != 0) fails.append(" want whole ladder columns");
+                if (lg[1] != 0) fails.append(" ladders not against a wall facing east");
+                if (lg[2] != 1) fails.append(" want one goal block");
+                if (lg[3] < 1) fails.append(" no way in on the top level's north side");
+                if (w[0] != 0) fails.append(" holes in a slab");
+                if (w[3] != 0) fails.append(" spots not reached");
+                if (w[4] != 0) fails.append(" upper levels reached without climbing");
+                return fails.length() == 0 ? "PASS a hard 3-level maze climbed by ladders, a goal and a top way in; " + info : "FAIL" + fails + " | " + info;
+            }, 4));
     }
 }

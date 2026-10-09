@@ -215,6 +215,10 @@ final class CommandCases {
                     GenCommandHelper.sendGenMazeCommand("stone", 3, 1, "dfs", "circle", "-12/-40,n");
                     GenCommandHelper.sendGenMazeCommand("stone", 2, 1, "kruskal", "rect", "s", 3);
                     GenCommandHelper.sendGenMazeCommand("stone", 2, 1, "grow", "circle", "", 2, 25, 3, "42");
+                    java.util.Map<Character, String> extras = new java.util.LinkedHashMap<>();
+                    extras.put('l', "3"); extras.put('d', "hard"); extras.put('c', "ladder"); extras.put('g', "gold_block");
+                    extras.put('e', "s,top:n"); extras.put('b', "20");
+                    GenCommandHelper.sendGenMazeCommand("stone", 2, 1, extras);
                     GenCommandHelper.sendGenHeightmapFileCommand("height.png", "stone", 32);
                     GenCommandHelper.sendGenLayersCommand("grass_block,dirt,stone");
                     SystemCommandHelper.sendSchematicSaveCommand("audit");
