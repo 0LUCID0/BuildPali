@@ -317,6 +317,57 @@ final class GenCases {
         }, "");
     }
 
+    /**
+     * gen.maze_under_mask: in the 21 x 21 box from {@code min} at head height... walking from the box's edge through air,
+     * how many maze spots (air with stone bricks on both sides along its row and its column) are reached, and how many
+     * of the 3 x 3 x 3 stone pillar's blocks are still stone.
+     */
+    static int[] maskMazeWalk(BlockPos min) {
+        return onServer(server -> {
+            var world = server.getOverworld();
+            int size = 21;
+            boolean[] solid = new boolean[size * size], brick = new boolean[size * size];
+            for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
+                var st = world.getBlockState(min.add(x, 0, z));
+                brick[x * size + z] = st.isOf(Blocks.STONE_BRICKS);
+                solid[x * size + z] = !st.isAir();
+            }
+            boolean[] maze = new boolean[size * size];
+            for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
+                if (solid[x * size + z]) continue;
+                boolean w = false, e = false, n = false, so = false;
+                for (int a = 0; a < x; a++) w |= brick[a * size + z];
+                for (int a = x + 1; a < size; a++) e |= brick[a * size + z];
+                for (int b = 0; b < z; b++) n |= brick[x * size + b];
+                for (int b = z + 1; b < size; b++) so |= brick[x * size + b];
+                maze[x * size + z] = w && e && n && so;
+            }
+            boolean[] seen = new boolean[size * size];
+            java.util.ArrayDeque<int[]> todo = new java.util.ArrayDeque<>();
+            for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
+                boolean edge = x == 0 || z == 0 || x == size - 1 || z == size - 1;
+                if (edge && !solid[x * size + z]) { seen[x * size + z] = true; todo.add(new int[]{x, z}); }
+            }
+            int[][] steps = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+            while (!todo.isEmpty()) {
+                int[] q = todo.poll();
+                for (int[] st : steps) {
+                    int x = q[0] + st[0], z = q[1] + st[1];
+                    if (x < 0 || z < 0 || x >= size || z >= size || solid[x * size + z] || seen[x * size + z]) continue;
+                    seen[x * size + z] = true;
+                    todo.add(new int[]{x, z});
+                }
+            }
+            int reached = 0, mazeSpots = 0;
+            for (int i = 0; i < size * size; i++) if (maze[i]) { mazeSpots++; if (seen[i]) reached++; }
+            int pillar = 0;
+            for (int x = 9; x <= 11; x++) for (int z = 9; z <= 11; z++) for (int y = 0; y < 3; y++) {
+                if (world.getBlockState(min.add(x, y, z)).isOf(Blocks.STONE)) pillar++;
+            }
+            return new int[]{reached, mazeSpots, pillar};
+        }, new int[]{-1, -1, -1});
+    }
+
     static void add(List<Case> CASES) {
         // 바이옴 도구 — 바이옴 패널을 열면 빠른 도구의 바이옴 옵션이 열리고, "바이옴 ▾" 가 고르기 모달을 연다(스크린샷).
         //     거기서 사막을 누르면 도구가 사막으로 켜진다.
@@ -832,5 +883,49 @@ final class GenCases {
                     ? "PASS seed 42 twice gives the same maze, 43 another; the north way in is 3 wide; north edge " + north
                     : "FAIL" + fails;
             }, 6));
+
+        // 마스크 아래 미로 - 가운데 돌기둥(3x3x3)이 있는 두 상자에 마스크 "air"(공기만 바꿈)로 미로. 미로는 마스크가 허락한 곳에
+        //     맞춰져 기둥을 피하고, 기둥은 그대로이며, 입구 없이(-e 0) 만든 쪽은 바깥에서 미로 안으로 하나도 못 들어간다
+        //     (마스크가 벽을 빼서 생긴 틈이 없음). 대조: 남쪽 입구(-e s)를 낸 쪽은 들어간다.
+        CASES.add(new Case("gen.maze_under_mask", 309,
+            () -> {
+                runCommand("sel mode cuboid");
+                runCommand("util mask");
+                runCommand("sel pos1 " + xyz(regionMin(309)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(regionMin(310).add(22, 0, 22)).replace(',', ' '));
+                runCommand("edit set grass_block");
+                for (int r : new int[]{309, 310}) {
+                    BlockPos m = regionMin(r).add(1, 1, 1);
+                    runCommand("sel pos1 " + xyz(m.add(9, 0, 9)).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(m.add(11, 2, 11)).replace(',', ' '));
+                    runCommand("edit set stone");
+                }
+            },
+            () -> {
+                runCommand("util mask air");
+                String[] ways = {"0", "s"};
+                int[] regions = {309, 310};
+                for (int i = 0; i < 2; i++) {
+                    BlockPos m = regionMin(regions[i]).add(1, 1, 1);
+                    runCommand("sel pos1 " + xyz(m).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
+                    runCommand("gen maze stone_bricks 3 1 -e " + ways[i] + " -r 5");
+                }
+                runCommand("util mask");
+            },
+            () -> {
+                int[] closed = maskMazeWalk(regionMin(309).add(1, 1, 1));
+                int[] open = maskMazeWalk(regionMin(310).add(1, 1, 1));
+                String info = "closed: reached " + closed[0] + "/" + closed[1] + " pillar " + closed[2]
+                    + "; open: reached " + open[0] + "/" + open[1] + " pillar " + open[2];
+                StringBuilder fails = new StringBuilder();
+                if (closed[1] < 50 || open[1] < 50) fails.append(" too little maze");
+                if (closed[0] != 0) fails.append(" the closed maze leaks");
+                if (open[0] == 0) fails.append(" the open maze cannot be entered");
+                if (closed[2] != 27 || open[2] != 27) fails.append(" the pillar was touched");
+                return fails.length() == 0
+                    ? "PASS under the mask the maze fits round the pillar: closed is sealed, open is entered, pillar whole; " + info
+                    : "FAIL" + fails + " | " + info;
+            }, 7));
     }
 }

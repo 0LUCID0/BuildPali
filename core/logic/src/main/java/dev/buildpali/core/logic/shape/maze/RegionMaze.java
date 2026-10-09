@@ -167,8 +167,12 @@ public final class RegionMaze {
         boolean[] in = new boolean[w * d];
         for (int x = 0; x < w; x++) {
             for (int z = 0; z < d; z++) {
+                // where people walk on every level, and the slabs between (a gap in a slab is a way down nobody made)
                 boolean ok = true;
-                for (int l = 0; ok && l < levels.count(); l++) ok = walkable(region, minX + x, minZ + z, levels.floor(l), levels.top(l));
+                for (int l = 0; ok && l < levels.count(); l++) {
+                    ok = walkable(region, minX + x, minZ + z, levels.floor(l), levels.top(l));
+                    if (ok && l + 1 < levels.count()) ok = region.test(BlockPos3i.of(minX + x, levels.slab(l), minZ + z));
+                }
                 in[x * d + z] = ok;
             }
         }

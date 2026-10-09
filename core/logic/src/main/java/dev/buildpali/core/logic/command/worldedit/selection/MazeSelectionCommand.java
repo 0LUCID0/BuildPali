@@ -128,14 +128,19 @@ public class MazeSelectionCommand implements SelectionCommand {
         String used = algo;
         int doorCount;
         List<BlockPos3i> climbs = new ArrayList<>();
-        // a box maze in a selection that is not a plain box (cylinder, polygon, ...) takes the selection's shape; one
-        // in levels is built the same way (the box generator is one floor only)
-        boolean cutToShape = box && !RegionMaze.fillsBox(context.getRegion(), bounds.minX(), bounds.minY(), bounds.minZ(),
+        // where the masks let the maze write (the block there now must pass them); null: no mask
+        java.util.function.Predicate<BlockPos3i> masked = maskAllows(context);
+        java.util.function.Predicate<BlockPos3i> region = context.getRegion();
+        if (masked != null) region = region == null ? masked : region.and(masked);
+        // a box maze in a selection that is not a plain box (cylinder, polygon, ...) takes the selection's shape, and one
+        // under a mask fits inside what the mask allows (walls the mask left out would be gaps); one in levels is built
+        // the same way (the box generator is one floor only)
+        boolean cutToShape = box && !RegionMaze.fillsBox(region, bounds.minX(), bounds.minY(), bounds.minZ(),
             bounds.maxX(), bounds.maxY(), bounds.maxZ());
         boolean shaped = box && (cutToShape || levelCount > 1);
         if (shaped) {
             RegionMaze.Result cut = RegionMaze.generate(bounds.minX(), bounds.minY(), bounds.minZ(),
-                bounds.maxX(), bounds.maxY(), bounds.maxZ(), context.getRegion(), roomSize, wallThick, algo, ways,
+                bounds.maxX(), bounds.maxY(), bounds.maxZ(), region, roomSize, wallThick, algo, ways,
                 levels, style, random);
             if (cut == null) {
                 return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_too_small",
@@ -177,6 +182,14 @@ public class MazeSelectionCommand implements SelectionCommand {
                     "shape", shape.id(), "size", minimumSide(shape, roomSize, wallThick)));
             }
             result = polar.blocks();
+            if (masked != null) {
+                // a round maze cannot drop cells and keep its shape: refuse rather than leave gaps in its walls
+                int cutOut = maskedColumns(result, levels, masked);
+                if (cutOut > 0) {
+                    return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_mask",
+                        "shape", shape.id(), "columns", cutOut));
+                }
+            }
             walls = result.getWallPositions();
             used = polar.algorithm();
             doorCount = polar.entrances().size() + (polar.inner() ? 1 : 0);
@@ -234,14 +247,44 @@ public class MazeSelectionCommand implements SelectionCommand {
         }
         notes.append(", seed=").append(seed);
         if (!box && roomSize < PolarMaze.MIN_ROOM) notes.append("; corridors widened to ").append(PolarMaze.MIN_ROOM).append(" (curves need 2)");
-        if (context.getActiveMask() != null || context.getGlobalMask() != null) {
-            notes.append("; a mask is on: walls it leaves out stay open");
-        }
+        if (masked != null && box) notes.append("; fitted inside the mask");
         final String levelNote = notes.toString();
         return context.getSession().commit().thenApply(r -> box && !shaped
             ? new CommandResult(true, String.format("Maze generated: %d wall blocks, %d rooms (algo=%s, ways in=%d%s)", wallCount, roomCount, algoUsed, ways1, levelNote))
             : new CommandResult(true, String.format("Maze generated: %d wall blocks (shape=%s, algo=%s, ways in=%d%s)", wallCount, shapeUsed, algoUsed, ways1, levelNote))
         );
+    }
+
+    /** The active and global masks as one test on a spot (with the block there now); null when neither is set. */
+    static java.util.function.Predicate<BlockPos3i> maskAllows(SelectionCommandContext context) {
+        final dev.buildpali.core.logic.edit.mask.Mask active = context.getActiveMask(), global = context.getGlobalMask();
+        if (active == null && global == null) return null;
+        return pos -> {
+            Block cur = context.getWorldAccess().getBlock(pos);
+            String id = cur != null ? cur.getId() : "minecraft:air";
+            return (active == null || active.test(pos, id)) && (global == null || global.test(pos, id));
+        };
+    }
+
+    /**
+     * Columns of a maze the masks leave out somewhere people rely on: the two walking layers of each level, and the
+     * slab between levels.
+     */
+    static int maskedColumns(MazeResult result, MazeLevels levels, java.util.function.Predicate<BlockPos3i> allows) {
+        java.util.Set<Long> columns = new java.util.HashSet<>();
+        for (BlockPos3i p : result.getWallPositions()) columns.add(((long) p.getX() << 32) ^ (p.getZ() & 0xffffffffL));
+        for (BlockPos3i p : result.getFloorPositions()) columns.add(((long) p.getX() << 32) ^ (p.getZ() & 0xffffffffL));
+        int out = 0;
+        for (long c : columns) {
+            int x = (int) (c >> 32), z = (int) c;
+            boolean ok = true;
+            for (int l = 0; ok && l < levels.count(); l++) {
+                for (int y = levels.floor(l); ok && y <= Math.min(levels.top(l), levels.floor(l) + 1); y++) ok = allows.test(BlockPos3i.of(x, y, z));
+                if (ok && l + 1 < levels.count()) ok = allows.test(BlockPos3i.of(x, levels.slab(l), z));
+            }
+            if (!ok) out++;
+        }
+        return out;
     }
 
     /** {@code -a dfs -s circle -e n,s} as option letter to value (a later repeat wins). */

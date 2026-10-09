@@ -119,6 +119,27 @@ class MazeLevelsTest {
     }
 
     @Test
+    void aSlabSpotTheSelectionLeavesOutDropsItsCell() {
+        // everything allowed but the slab between the two levels at (15, 15): a hole there would drop people through,
+        // so no cell may cover that column
+        MazeLevels lv = MazeLevels.of(2, Y, Y + 5);
+        java.util.function.Predicate<BlockPos3i> region = p -> !(p.getX() == 15 && p.getZ() == 15 && p.getY() == lv.slab(0));
+        RegionMaze.Result m = RegionMaze.generate(MIN, Y, MIN, MAX, Y + 5, MAX, region, 3, 1, "dfs",
+            MazeEntrances.count(1), lv, new Random(3));
+        for (BlockPos3i p : m.blocks().getWallPositions()) assertFalse(p.getX() == 15 && p.getZ() == 15, "a wall at " + p);
+        for (BlockPos3i p : m.blocks().getFloorPositions()) assertFalse(p.getX() == 15 && p.getZ() == 15, "a floor at " + p);
+        Walk walk = new Walk(m.blocks().getWallPositions(), m.climbs(), lv);
+        walk.assertSlabsClosedButHoles(m.blocks().getFloorPositions(), "with a gap");
+        // control: allowed there, the column is part of the maze
+        RegionMaze.Result whole = RegionMaze.generate(MIN, Y, MIN, MAX, Y + 5, MAX, p -> true, 3, 1, "dfs",
+            MazeEntrances.count(1), lv, new Random(3));
+        boolean used = false;
+        for (BlockPos3i p : whole.blocks().getWallPositions()) used |= p.getX() == 15 && p.getZ() == 15;
+        for (BlockPos3i p : whole.blocks().getFloorPositions()) used |= p.getX() == 15 && p.getZ() == 15;
+        assertTrue(used);
+    }
+
+    @Test
     void oneLevelIsTheSameAsBefore() {
         RegionMaze.Result m = RegionMaze.generate(MIN, Y, MIN, MAX, Y + 2, MAX, p -> true, 3, 1, "dfs",
             MazeEntrances.count(1), new Random(2));
