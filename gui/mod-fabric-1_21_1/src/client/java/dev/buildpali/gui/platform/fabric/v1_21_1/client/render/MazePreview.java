@@ -29,7 +29,8 @@ import java.util.Map;
  */
 public final class MazePreview {
 
-    public static String material = "stone";
+    /** The walls' pattern when set (tests); null: the material every tool shares. */
+    public static String material = null;
     public static int room = 3;
     public static int wall = 1;
     public static String algo = "dfs";
@@ -66,6 +67,11 @@ public final class MazePreview {
     private static volatile String refusal = null;
 
     private MazePreview() {}
+
+    /** The walls' pattern: {@link #material} when set, else the material every tool shares. */
+    public static String material() {
+        return material != null ? material : dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get();
+    }
 
     /** The command's options from the settings, in the order the command line puts them. */
     public static Map<Character, String> options() {
@@ -115,7 +121,7 @@ public final class MazePreview {
      */
     public static void generate() {
         fixSeed();
-        dev.buildpali.gui.integration.GenCommandHelper.sendGenMazeCommand(material, room, wall, options());
+        dev.buildpali.gui.integration.GenCommandHelper.sendGenMazeCommand(material(), room, wall, options());
         if (seedPicked) {
             seed = "";
             fixSeed();
@@ -139,10 +145,19 @@ public final class MazePreview {
         }
         java.util.Set<Integer> walkLayers = new java.util.HashSet<>();
         for (BlockPos3i f : b.floors) walkLayers.add(f.getY());
-        BlockState wallState = state(material), scaffold = Blocks.SCAFFOLDING.getDefaultState();
+        // the walls in the material's pattern, block by block (a mix shows as a mix)
+        dev.buildpali.api.edit.pattern.Pattern pattern = pattern(material());
+        Map<String, BlockState> states = new HashMap<>();
+        BlockState scaffold = Blocks.SCAFFOLDING.getDefaultState(), fallback = Blocks.STONE.getDefaultState();
         Map<BlockPos, BlockState> out = new HashMap<>();
         for (BlockPos3i p : b.walls) {
-            if (walkLayers.contains(p.getY())) out.put(new BlockPos(p.getX() - min.getX(), p.getY() - min.getY(), p.getZ() - min.getZ()), wallState);
+            if (!walkLayers.contains(p.getY())) continue;
+            BlockState st = fallback;
+            if (pattern != null) {
+                dev.buildpali.api.world.Block blk = pattern.apply(null, p, null);
+                if (blk != null) st = states.computeIfAbsent(blk.getId() + blk.getProperties(), k -> state(blk.getId()));
+            }
+            out.put(new BlockPos(p.getX() - min.getX(), p.getY() - min.getY(), p.getZ() - min.getZ()), st);
         }
         for (BlockPos3i p : b.climbs) out.put(new BlockPos(p.getX() - min.getX(), p.getY() - min.getY(), p.getZ() - min.getZ()), scaffold);
         BlockState ladder = Blocks.LADDER.getDefaultState().with(net.minecraft.block.LadderBlock.FACING, net.minecraft.util.math.Direction.EAST);
@@ -153,6 +168,16 @@ public final class MazePreview {
         drawn = out.size();
         refusal = null;
         return out;
+    }
+
+    /** The material as a pattern ("60%stone,40%andesite"), or null when it does not read as one. */
+    static dev.buildpali.api.edit.pattern.Pattern pattern(String text) {
+        try {
+            return dev.buildpali.core.logic.edit.pattern.PatternParser.parse(text,
+                name -> dev.buildpali.api.world.impl.SimpleBlock.of(name.contains(":") ? name : "minecraft:" + name));
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /** The block a material names (states in [...] dropped), stone when it names none. */
@@ -173,7 +198,7 @@ public final class MazePreview {
         BlockPos max = new BlockPos(Math.max(f.selectionPos1.getX(), f.selectionPos2.getX()),
             Math.max(f.selectionPos1.getY(), f.selectionPos2.getY()), Math.max(f.selectionPos1.getZ(), f.selectionPos2.getZ()));
         BlockPos toward = shape.equals("half") || shape.equals("quarter") ? CommandContextHelper.getCrosshairTarget() : null;
-        Object k = List.of(min, max, String.valueOf(toward), material, room, wall, new java.util.TreeMap<>(options()).toString());
+        Object k = List.of(min, max, String.valueOf(toward), material(), room, wall, new java.util.TreeMap<>(options()).toString());
         if (!k.equals(key) && (key == null || System.nanoTime() - lastBuild > MIN_REBUILD_NANOS)) {
             Map<BlockPos, BlockState> cells = cells(min, max, toward);
             key = k;

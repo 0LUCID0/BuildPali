@@ -171,10 +171,8 @@ public class ShapePanelView {
      * Generate, then the details. A left click in the world generates too.
      */
     public static void buildMazeOptions(FlowLayout content, Runnable onRebuild) {
-        content.child(infoLabel(Text.translatable("gui.panel.gen.maze_material").getString()));
-        var mazeMat = Components.textBox(Sizing.fill(100), dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material);
-        mazeMat.onChanged().subscribe(v -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material = (v == null || v.isBlank()) ? "stone" : v.trim());
-        content.child(w(mazeMat));
+        // the material every tool shares: its bar, its text, the pattern editor
+        content.child(MaterialFieldView.create());
         // the preview: the same options and builder as the server, a seed fixed so it is the maze the button makes
         content.child(fullWidthBtn(Text.translatable(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.on ? "gui.panel.gen.maze_preview_off" : "gui.panel.gen.maze_preview_on").getString(), b -> {
             dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.on = !dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.on;

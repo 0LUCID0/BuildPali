@@ -53,18 +53,10 @@ public class MazeSelectionCommand implements SelectionCommand {
         int wallThick = context.getGroup(3) != null ? Integer.parseInt(context.getGroup(3)) : 1;
         java.util.Map<Character, String> options = options(context.getGroup(4));
 
-        int stateAt = blockId.indexOf('[');
-        boolean named = (stateAt < 0 ? blockId : blockId.substring(0, stateAt)).contains(":");
-        Block wallBlock;
-        try {
-            wallBlock = context.getBlockProvider().getBlock(named ? blockId : "minecraft:" + blockId);
-        } catch (IllegalArgumentException unknown) {
-            wallBlock = null;
-        }
-        if (wallBlock == null) {
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.unknown_block", "block", blockId));
-        }
-        final Block wBlock = wallBlock;
+        // the walls are a pattern, as every tool's material is ("stone", "60%stone,40%andesite", "oak_leaves[persistent=true]")
+        WorldEditCommandsHelper.SelectionParseResult parsed = WorldEditCommandsHelper.parseSelectionPattern(blockId, context.getBlockProvider());
+        if (parsed.pattern() == null) return parsed.error();
+        final dev.buildpali.api.edit.pattern.Pattern wallPattern = parsed.pattern();
         Block air = context.getBlockProvider().getBlock("minecraft:air");
         SelectionBounds bounds = context.getBounds();
 
@@ -112,8 +104,8 @@ public class MazeSelectionCommand implements SelectionCommand {
         // 2. Place wall blocks
         int placed = 0;
         for (BlockPos3i pos : built.walls) {
-            WorldEditCommandsHelper.setBlockIfWithin(context.getSession(), context.getWorldAccess(),
-                context.getActiveMask(), context.getGlobalMask(), pos, wBlock);
+            if (masked != null && !masked.test(pos)) continue;
+            context.getSession().setBlockWithPattern(pos, wallPattern);
             placed++;
         }
         // 3. Scaffolding up through the holes between levels (no facing to get wrong, and it does not block a corridor),

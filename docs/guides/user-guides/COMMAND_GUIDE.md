@@ -304,7 +304,8 @@
 
 #### 미로 (Maze) — 선택 영역 필요
 ```bash
-/bp gen maze <벽블록> [방크기] [벽두께] [옵션...] [x y z]
+/bp gen maze <벽 패턴> [방크기] [벽두께] [옵션...] [x y z]
+# 벽 패턴: 블록 하나(stone) 또는 섞임(50%stone,50%andesite), 상태 포함(oak_leaves[persistent=true])
 
 # 옵션 (순서 자유)
 #   -a <알고리즘>   dfs(기본), prim, kruskal, grow, div, eller, bsp

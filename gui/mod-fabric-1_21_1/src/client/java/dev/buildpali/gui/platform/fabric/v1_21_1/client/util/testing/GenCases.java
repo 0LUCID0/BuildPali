@@ -431,6 +431,54 @@ final class GenCases {
         }, new int[]{-1, -1});
     }
 
+    /**
+     * gen.maze_pattern_walls: the 21 x 21 maze from {@code min} one layer up: {stone, andesite, other solid blocks,
+     * maze spots (air with wall both ways along its row and column) reached from outside the box}.
+     */
+    static int[] patternMazeCounts(BlockPos min) {
+        return onServer(server -> {
+            var world = server.getOverworld();
+            int size = 21, stone = 0, andesite = 0, other = 0;
+            boolean[] solid = new boolean[size * size];
+            for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
+                var st = world.getBlockState(min.add(x, 0, z));
+                if (st.isOf(Blocks.STONE)) stone++;
+                else if (st.isOf(Blocks.ANDESITE)) andesite++;
+                else if (!st.isAir()) other++;
+                solid[x * size + z] = !st.isAir();
+            }
+            boolean[] maze = new boolean[size * size];
+            for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
+                if (solid[x * size + z]) continue;
+                boolean w = false, e = false, n = false, so = false;
+                for (int a = 0; a < x; a++) w |= solid[a * size + z];
+                for (int a = x + 1; a < size; a++) e |= solid[a * size + z];
+                for (int b = 0; b < z; b++) n |= solid[x * size + b];
+                for (int b = z + 1; b < size; b++) so |= solid[x * size + b];
+                maze[x * size + z] = w && e && n && so;
+            }
+            boolean[] seen = new boolean[size * size];
+            java.util.ArrayDeque<int[]> todo = new java.util.ArrayDeque<>();
+            for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
+                boolean edge = x == 0 || z == 0 || x == size - 1 || z == size - 1;
+                if (edge && !solid[x * size + z]) { seen[x * size + z] = true; todo.add(new int[]{x, z}); }
+            }
+            int[][] steps = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+            while (!todo.isEmpty()) {
+                int[] q = todo.poll();
+                for (int[] st : steps) {
+                    int x = q[0] + st[0], z = q[1] + st[1];
+                    if (x < 0 || z < 0 || x >= size || z >= size || solid[x * size + z] || seen[x * size + z]) continue;
+                    seen[x * size + z] = true;
+                    todo.add(new int[]{x, z});
+                }
+            }
+            int reached = 0, spots = 0;
+            for (int i = 0; i < size * size; i++) if (maze[i]) { spots++; if (seen[i]) reached++; }
+            return new int[]{stone, andesite, other, reached, spots};
+        }, new int[]{-1, -1, -1, -1, -1});
+    }
+
     static void add(List<Case> CASES) {
         // 바이옴 도구 — 바이옴 패널을 열면 빠른 도구의 바이옴 옵션이 열리고, "바이옴 ▾" 가 고르기 모달을 연다(스크린샷).
         //     거기서 사막을 누르면 도구가 사막으로 켜진다.
@@ -1021,6 +1069,7 @@ final class GenCases {
                         dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.options()));
                 }
                 previewSettings("rect", 1, "");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material = null;   // back to the shared material
             },
             () -> {
                 StringBuilder info = new StringBuilder(), fails = new StringBuilder();
@@ -1109,5 +1158,42 @@ final class GenCases {
                 return drawn > 0 ? "PASS maze panel shot (maze-panel.png), preview drew " + drawn + " cells"
                     : "FAIL the preview drew nothing (" + drawn + ", " + dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.refusal() + ")";
             }, 2));
+
+        // 패턴 재질 미로 - 모든 도구가 쓰는 재질처럼 벽도 패턴: 50%stone,50%andesite 로 만들면 벽은 돌과 안산암만이고
+        //     각각 30~70%, 남쪽 입구로 미로 안 모든 칸에 닿는다(벽이 패턴이어도 막힌 곳은 막힘). 미리보기도 같은 섞임을 보인다.
+        CASES.add(new Case("gen.maze_pattern_walls", 336,
+            () -> {
+                runCommand("sel mode cuboid");
+                runCommand("util mask");
+                runCommand("sel pos1 " + xyz(regionMin(336)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(regionMin(336).add(22, 0, 22)).replace(',', ' '));
+                runCommand("edit set grass_block");
+            },
+            () -> {
+                BlockPos m = regionMin(336).add(1, 1, 1);
+                runCommand("sel pos1 " + xyz(m).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
+                runCommand("gen maze 50%stone,50%andesite 2 1 -e s -r 3");
+            },
+            () -> {
+                int[] c = patternMazeCounts(regionMin(336).add(1, 1, 1));
+                // the preview of the same material shows both blocks
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material = "50%stone,50%andesite";
+                BlockPos m = regionMin(336).add(1, 1, 1);
+                var cells = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.cells(m, m.add(20, 2, 20), null);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material = null;
+                long pStone = cells == null ? 0 : cells.values().stream().filter(st -> st.isOf(Blocks.STONE)).count();
+                long pAndesite = cells == null ? 0 : cells.values().stream().filter(st -> st.isOf(Blocks.ANDESITE)).count();
+                int walls = c[0] + c[1];
+                String info = "stone " + c[0] + ", andesite " + c[1] + ", other " + c[2] + ", reached " + c[3] + "/" + c[4]
+                    + "; preview stone " + pStone + ", andesite " + pAndesite;
+                StringBuilder fails = new StringBuilder();
+                if (walls < 100) fails.append(" too few walls");
+                if (c[2] != 0) fails.append(" other blocks in the walls");
+                if (walls > 0 && (c[0] < walls * 0.3 || c[1] < walls * 0.3)) fails.append(" the mix is off");
+                if (c[3] != c[4] || c[4] < 50) fails.append(" not every maze spot reached from the way in");
+                if (pStone == 0 || pAndesite == 0) fails.append(" the preview does not show the mix");
+                return fails.length() == 0 ? "PASS the walls take the pattern; " + info : "FAIL" + fails + " | " + info;
+            }, 4));
     }
 }

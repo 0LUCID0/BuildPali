@@ -76,10 +76,10 @@ public final class GenCommandHelper {
         CommandContextHelper.sendCommand(mazeCommand(wallBlock, roomSize, wallThickness, options) + (coords.isEmpty() ? "" : " " + coords));
     }
 
-    /** The maze command line (no "/bp", no aim point) for the material, sizes and options. */
-    public static String mazeCommand(String wallBlock, int roomSize, int wallThickness, java.util.Map<Character, String> options) {
+    /** The maze command line (no "/bp", no aim point) for the walls' pattern, sizes and options. */
+    public static String mazeCommand(String wallPattern, int roomSize, int wallThickness, java.util.Map<Character, String> options) {
         StringBuilder cmd = new StringBuilder(String.format("gen maze %s %d %d",
-            CommandContextHelper.sanitizeCommandToken(wallBlock), roomSize, wallThickness));
+            CommandContextHelper.patternToken(wallPattern), roomSize, wallThickness));
         for (java.util.Map.Entry<Character, String> o : options.entrySet()) {
             cmd.append(" -").append(o.getKey()).append(' ').append(o.getValue().replaceAll("[^a-zA-Z0-9,./-]", ""));
         }
