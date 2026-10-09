@@ -28,8 +28,9 @@ public class ShapePanelView {
     private static double currentGenCavesThreshold = 0.5;
     private static String currentGenMazeMaterial = "stone";
     private static int currentGenMazeCorridor = 3;
-    private static int currentGenMazeWallHeight = 1;
+    private static int currentGenMazeWall = 1;
     private static String currentGenMazeAlgo = "backtracker";
+    private static String currentGenMazeShape = "rect";
     private static boolean objectCopyMode = false;
 
     /**
@@ -167,11 +168,24 @@ public class ShapePanelView {
                 mazeMat.onChanged().subscribe(v -> currentGenMazeMaterial = (v == null || v.isBlank()) ? "stone" : v.trim());
                 content.child(w(mazeMat));
                 content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_corridor").getString(), 1, 10, currentGenMazeCorridor, v -> currentGenMazeCorridor = v));
-                content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_height").getString(), 1, 10, currentGenMazeWallHeight, v -> currentGenMazeWallHeight = v));
+                content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_wall").getString(), 1, 10, currentGenMazeWall, v -> currentGenMazeWall = v));
                 String[] algos = { "backtracker", "kruskal", "prim" };
                 content.child(optionChips(algos, aIdx -> currentGenMazeAlgo = algos[aIdx]));
+                // the outline: the box itself, or a round, half or quarter round one fitted into it
+                content.child(infoLabel(Text.translatable("gui.panel.gen.maze_shape").getString()));
+                String[] shapes = { "rect", "circle", "half", "quarter" };
+                String[] shapeLabels = new String[shapes.length];
+                for (int i = 0; i < shapes.length; i++) shapeLabels[i] = Text.translatable("gui.maze.shape." + shapes[i]).getString();
+                content.child(optionChips(shapeLabels, java.util.Arrays.asList(shapes).indexOf(currentGenMazeShape), sIdx -> {
+                    currentGenMazeShape = shapes[sIdx];
+                    if (onRebuild != null) onRebuild.run();
+                }));
+                if (currentGenMazeShape.equals("half") || currentGenMazeShape.equals("quarter")) {
+                    content.child(infoLabel(Text.translatable("gui.panel.gen.maze_aim").getString()));
+                }
                 content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_maze").getString(), b -> {
-                    GenCommandHelper.sendGenMazeCommand(currentGenMazeMaterial, currentGenMazeCorridor, currentGenMazeWallHeight, currentGenMazeAlgo);
+                    GenCommandHelper.sendGenMazeCommand(currentGenMazeMaterial, currentGenMazeCorridor, currentGenMazeWall,
+                        currentGenMazeAlgo, currentGenMazeShape);
                 }));
             }
         }

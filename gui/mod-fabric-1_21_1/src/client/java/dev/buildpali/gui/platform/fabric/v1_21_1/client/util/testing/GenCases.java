@@ -71,6 +71,70 @@ final class GenCases {
     /** biome.panel_picks_biome: ticks since it opened the panel. */
     static int biomeStep;
 
+    /** gen.maze_quarters_round_pond: what each quarter's walk found, filled by the verify. */
+    static String mazeReport = "";
+    /** gen.maze_quarters_round_pond: ticks waited for the view after the editor closed (chunks to draw). */
+    static int mazeShotWait = 0;
+
+    /**
+     * The scene's centre (the pond) and floor level: regions 264-266, 270-272 and 276-278 are a free 49 x 49 square
+     * (the last case region is 259).
+     */
+    static BlockPos mazeCentre() {
+        return regionMin(264).add(24, 1, 24);
+    }
+
+    /** The four quarter boxes around the pond: {min, max} at the floor, then the inward direction of their pond corner. */
+    static int[][] mazeBoxes() {
+        // x0, z0, x1, z1 relative to the centre; sx, sz point from the pond corner into the box
+        return new int[][]{
+            {4, -23, 23, -4, 1, -1},    // north-east
+            {-23, -23, -4, -4, -1, -1}, // north-west
+            {4, 4, 23, 23, 1, 1},       // south-east
+            {-23, 4, -4, 23, -1, 1},    // south-west
+        };
+    }
+
+    /**
+     * One quarter, walked on the server at head height above the floor: from the box corner away from the pond (outside
+     * the quarter), side steps through anything but leaves. Returns {leaf columns, open columns not reached, steps to the
+     * room by the pond (-1: not reached), straight-line steps to it}.
+     */
+    static int[] walkQuarter(BlockPos c, int[] b) {
+        return onServer(server -> {
+            var world = server.getOverworld();
+            int x0 = c.getX() + b[0], z0 = c.getZ() + b[1], x1 = c.getX() + b[2], z1 = c.getZ() + b[3];
+            int y = c.getY() + 1;
+            int w = x1 - x0 + 1, d = z1 - z0 + 1;
+            boolean[] leaf = new boolean[w * d];
+            int leaves = 0;
+            for (int x = 0; x < w; x++) for (int z = 0; z < d; z++) {
+                var st = world.getBlockState(new BlockPos(x0 + x, y, z0 + z));
+                if (st.isOf(Blocks.OAK_LEAVES)) { leaf[x * d + z] = true; leaves++; }
+            }
+            // start: the far corner (away from the pond); goal: the room just inside the pond corner
+            int sx = b[4] > 0 ? w - 1 : 0, sz = b[5] > 0 ? d - 1 : 0;
+            int gx = b[4] > 0 ? 1 : w - 2, gz = b[5] > 0 ? 1 : d - 2;
+            int[] dist = new int[w * d];
+            java.util.Arrays.fill(dist, -1);
+            java.util.ArrayDeque<int[]> todo = new java.util.ArrayDeque<>();
+            if (!leaf[sx * d + sz]) { dist[sx * d + sz] = 0; todo.add(new int[]{sx, sz}); }
+            int[][] steps = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+            while (!todo.isEmpty()) {
+                int[] q = todo.poll();
+                for (int[] st : steps) {
+                    int x = q[0] + st[0], z = q[1] + st[1];
+                    if (x < 0 || z < 0 || x >= w || z >= d || leaf[x * d + z] || dist[x * d + z] >= 0) continue;
+                    dist[x * d + z] = dist[q[0] * d + q[1]] + 1;
+                    todo.add(new int[]{x, z});
+                }
+            }
+            int sealed = 0;
+            for (int i = 0; i < w * d; i++) if (!leaf[i] && dist[i] < 0) sealed++;
+            return new int[]{leaves, sealed, dist[gx * d + gz], Math.abs(gx - sx) + Math.abs(gz - sz)};
+        }, new int[]{-1, -1, -1, -1});
+    }
+
     static void add(List<Case> CASES) {
         // 바이옴 도구 — 바이옴 패널을 열면 빠른 도구의 바이옴 옵션이 열리고, "바이옴 ▾" 가 고르기 모달을 연다(스크린샷).
         //     거기서 사막을 누르면 도구가 사막으로 켜진다.
@@ -379,5 +443,92 @@ final class GenCases {
                     : "FAIL facing=" + recipeFacing + " legs=" + legs + " open=" + open + " keystone=" + keystone
                         + " wall=" + wall + " merlons=" + merlons + " notBehind=" + notBehind;
             }, 2));
+
+        // 원형·사분원 미로 - 가운데 연못을 두고 네 방향에 나뭇잎(persistent) 사분원 미로. 각 사분원의 모서리가 연못을
+        //     향하고(조준점 = 연못 가운데), 바깥 호의 입구로 들어가 연못 옆 중심 방까지 걸어갈 수 있어야 한다:
+        //     잎 기둥은 사분원 안에만 서고, 상자 바깥 모서리(사분원 밖)의 등불은 그대로이며(원형 미로는 자기 기둥만
+        //     비운다), 빈 칸은 모두 이어지고(막힌 방 없음), 중심 방까지의 걸음은 직선 거리보다 길다(벽이 길을 꺾는다).
+        CASES.add(new Case("gen.maze_quarters_round_pond", 264,
+            () -> {
+                BlockPos c = mazeCentre();
+                runCommand("sel pos1 " + xyz(c.add(-24, 0, -24)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(c.add(24, 0, 24)).replace(',', ' '));
+                runCommand("edit set grass_block");
+                runCommand("sel pos1 " + xyz(c.add(-3, -1, -3)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(c.add(3, -1, 3)).replace(',', ' '));
+                runCommand("edit set sand");
+                // a round pond: 5 x 5 with a 3-wide strip on each side
+                int[][] water = {{-2, -2, 2, 2}, {-1, -3, 1, -3}, {-1, 3, 1, 3}, {-3, -1, -3, 1}, {3, -1, 3, 1}};
+                for (int[] w : water) {
+                    runCommand("sel pos1 " + xyz(c.add(w[0], 0, w[1])).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(c.add(w[2], 0, w[3])).replace(',', ' '));
+                    runCommand("edit set water");
+                }
+                // a lantern on each box's far corner: outside the quarter, so the maze must leave it
+                for (int[] b : mazeBoxes()) {
+                    int fx = b[4] > 0 ? b[2] : b[0], fz = b[5] > 0 ? b[3] : b[1];
+                    setOne(c.add(fx, 1, fz), "lantern");
+                }
+            },
+            () -> {
+                BlockPos c = mazeCentre();
+                String aim = xyz(c.add(0, 1, 0)).replace(',', ' ');
+                for (int[] b : mazeBoxes()) {
+                    runCommand("sel pos1 " + xyz(c.add(b[0], 1, b[1])).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(c.add(b[2], 3, b[3])).replace(',', ' '));
+                    runCommand("gen maze oak_leaves[persistent=true] 2 1 -a dfs -s quarter " + aim);
+                }
+                // the picture: the selection off the scene, the editor closed (reopened after), the player south of the
+                // pond and high up, looking north and down
+                runCommand("sel pos1 " + xyz(c.add(0, -40, 0)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(c.add(0, -40, 0)).replace(',', ' '));
+                MC.setScreen(null);
+                MC.options.hudHidden = true;
+                mazeShotWait = 0;
+                teleportLooking(c.add(0, 30, 24), 180f, 52f);
+            },
+            () -> { },
+            () -> playerNear(mazeCentre().add(0, 30, 24), 2.5) && ++mazeShotWait > 60,
+            () -> {
+                BlockPos c = mazeCentre();
+                screenshot("maze-quarters-pond.png");
+                MC.options.hudHidden = false;
+                MC.setScreen(new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen());
+                StringBuilder fails = new StringBuilder(), info = new StringBuilder();
+                String[] names = {"NE", "NW", "SE", "SW"};
+                int[][] boxes = mazeBoxes();
+                int walked = 0, straight = 0;
+                for (int i = 0; i < boxes.length; i++) {
+                    int[] b = boxes[i];
+                    int[] walk = walkQuarter(c, b);
+                    int px = b[4] > 0 ? b[0] : b[2], pz = b[5] > 0 ? b[1] : b[3];      // the pond corner
+                    int fx = b[4] > 0 ? b[2] : b[0], fz = b[5] > 0 ? b[3] : b[1];      // the far corner
+                    boolean cornerLeaf = serverHas(c.add(px, 1, pz), "minecraft:oak_leaves");
+                    boolean lantern = serverHas(c.add(fx, 1, fz), "minecraft:lantern");
+                    boolean persistent = onServer(server -> {
+                        var st = server.getOverworld().getBlockState(c.add(px, 2, pz));
+                        return st.isOf(Blocks.OAK_LEAVES) && st.get(Properties.PERSISTENT);
+                    }, false);
+                    info.append(' ').append(names[i]).append(" leaves ").append(walk[0]).append(" sealed ").append(walk[1])
+                        .append(" steps ").append(walk[2]).append('/').append(walk[3]);
+                    if (walk[0] < 100) fails.append(' ').append(names[i]).append(": only ").append(walk[0]).append(" leaf columns");
+                    if (walk[1] != 0) fails.append(' ').append(names[i]).append(": ").append(walk[1]).append(" open cells walled off");
+                    if (walk[2] < 0) fails.append(' ').append(names[i]).append(": the room by the pond is out of reach");
+                    else { walked += walk[2]; straight += walk[3]; }
+                    if (!cornerLeaf) fails.append(' ').append(names[i]).append(": the pond corner is not wall (wrong way round)");
+                    if (!lantern) fails.append(' ').append(names[i]).append(": the far-corner lantern was cleared");
+                    if (!persistent) fails.append(' ').append(names[i]).append(": leaves not persistent");
+                }
+                // the walls bend the way: one quarter's random entrance can sit near the straight line, all four cannot
+                if (walked <= straight + 8) fails.append(" no detour: ").append(walked).append(" steps for ").append(straight).append(" straight");
+                // a lane in a snowy biome freezes some of the pond: ice counts as pond
+                BlockPos[] pondBox = {c.add(-3, 0, -3), c.add(3, 0, 3)};
+                int pond = countIn(pondBox, "minecraft:water") + countIn(pondBox, "minecraft:ice");
+                if (pond != 37) fails.append(" pond ").append(pond).append("/37 water or ice");
+                mazeReport = info.toString().trim();
+                return fails.length() == 0
+                    ? "PASS four leaf quarter mazes face the pond; every open cell joins, the room by the pond is reached by a detour;" + info
+                    : "FAIL" + fails + " |" + info;
+            }, 17));
     }
 }

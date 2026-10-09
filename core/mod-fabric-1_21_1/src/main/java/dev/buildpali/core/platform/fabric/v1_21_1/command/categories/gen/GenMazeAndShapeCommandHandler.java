@@ -19,7 +19,7 @@ public final class GenMazeAndShapeCommandHandler {
     private GenMazeAndShapeCommandHandler() {}
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
-        // /bp gen maze <wallBlock> [roomSize] [wallThickness] [-a algorithm] [x y z]
+        // /bp gen maze <wallBlock> [roomSize] [wallThickness] [-a algorithm] [-s rect|circle|half|quarter] [x y z]
         gen.then(CommandManager.literal("maze")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "maze"))
             .then(CommandManager.argument("wallBlock", PatternArgumentType.pattern())
@@ -27,9 +27,8 @@ public final class GenMazeAndShapeCommandHandler {
                 .then(CommandManager.argument("roomSize", IntegerArgumentType.integer(1, 50))
                     .executes(ctx -> GenExecutionHelper.executeMaze(ctx, IntegerArgumentType.getInteger(ctx, "roomSize"), 1, "dfs", null))
                     .then(CommandManager.argument("wallThickness", IntegerArgumentType.integer(1, 10))
-                        .executes(ctx -> GenExecutionHelper.executeMaze(ctx,
-                            IntegerArgumentType.getInteger(ctx, "roomSize"),
-                            IntegerArgumentType.getInteger(ctx, "wallThickness"), "dfs", null))
+                        .executes(ctx -> maze(ctx, "dfs", null, null))
+                        .then(mazeShape(ctx -> "dfs"))
                         .then(CommandManager.literal("-a")
                             .then(CommandManager.argument("algorithm", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
@@ -42,18 +41,10 @@ public final class GenMazeAndShapeCommandHandler {
                                     builder.suggest("eller");
                                     return builder.buildFuture();
                                 })
-                                .executes(ctx -> GenExecutionHelper.executeMaze(ctx,
-                                    IntegerArgumentType.getInteger(ctx, "roomSize"),
-                                    IntegerArgumentType.getInteger(ctx, "wallThickness"),
-                                    StringArgumentType.getString(ctx, "algorithm"), null))
-                                .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                                    .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                                        .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                                            .executes(ctx -> GenExecutionHelper.executeMaze(ctx,
-                                                IntegerArgumentType.getInteger(ctx, "roomSize"),
-                                                IntegerArgumentType.getInteger(ctx, "wallThickness"),
-                                                StringArgumentType.getString(ctx, "algorithm"),
-                                                GenExecutionHelper.getCoords(ctx))))))))))));
+                                .executes(ctx -> maze(ctx, StringArgumentType.getString(ctx, "algorithm"), null, null))
+                                .then(mazeShape(ctx -> StringArgumentType.getString(ctx, "algorithm")))
+                                .then(mazeCoords(ctx -> maze(ctx, StringArgumentType.getString(ctx, "algorithm"), null,
+                                    GenExecutionHelper.getCoords(ctx))))))))));
 
         // /bp gen blob <pattern> <radius> [frequency amplitude] [x y z]
         gen.then(CommandManager.literal("blob")
@@ -145,6 +136,32 @@ public final class GenMazeAndShapeCommandHandler {
                             .executes(ctx -> GenExecutionHelper.executeCaves(ctx,
                                 DoubleArgumentType.getDouble(ctx, "density"),
                                 GenExecutionHelper.getCoords(ctx))))))));
+    }
+
+    private static int maze(CommandContext<ServerCommandSource> ctx, String algorithm, String shape, int[] coords) {
+        return GenExecutionHelper.executeMaze(ctx, IntegerArgumentType.getInteger(ctx, "roomSize"),
+            IntegerArgumentType.getInteger(ctx, "wallThickness"), algorithm, shape, coords);
+    }
+
+    /** {@code -s <shape> [x y z]}: rect, or a round, half or quarter maze (the point picks the side or corner). */
+    private static LiteralArgumentBuilder<ServerCommandSource> mazeShape(java.util.function.Function<CommandContext<ServerCommandSource>, String> algorithm) {
+        return CommandManager.literal("-s")
+            .then(CommandManager.argument("shape", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    for (String s : new String[]{"rect", "circle", "half", "quarter"}) builder.suggest(s);
+                    return builder.buildFuture();
+                })
+                .executes(ctx -> maze(ctx, algorithm.apply(ctx), StringArgumentType.getString(ctx, "shape"), null))
+                .then(mazeCoords(ctx -> maze(ctx, algorithm.apply(ctx), StringArgumentType.getString(ctx, "shape"),
+                    GenExecutionHelper.getCoords(ctx)))));
+    }
+
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<ServerCommandSource, Integer> mazeCoords(
+            com.mojang.brigadier.Command<ServerCommandSource> run) {
+        return CommandManager.argument("x", IntegerArgumentType.integer())
+            .then(CommandManager.argument("y", IntegerArgumentType.integer())
+                .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                    .executes(run)));
     }
 
     public static int blob(CommandContext<ServerCommandSource> ctx, double frequency, double amplitude, int[] coords) {

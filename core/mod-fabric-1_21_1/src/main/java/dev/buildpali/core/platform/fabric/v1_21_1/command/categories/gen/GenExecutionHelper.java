@@ -28,8 +28,15 @@ public final class GenExecutionHelper {
     }
 
     public static int executeMaze(CommandContext<ServerCommandSource> ctx, int roomSize, int wallThickness, String algorithm, int[] coords) {
+        return executeMaze(ctx, roomSize, wallThickness, algorithm, null, coords);
+    }
+
+    /** {@code shape}: rect (null), circle, half or quarter; {@code coords} also say which way a half or quarter faces. */
+    public static int executeMaze(CommandContext<ServerCommandSource> ctx, int roomSize, int wallThickness, String algorithm,
+                                  String shape, int[] coords) {
         String wallBlock = PatternArgumentType.getPattern(ctx, "wallBlock");
         String cmd = "maze " + wallBlock + " " + roomSize + " " + wallThickness + " -a " + algorithm;
+        if (shape != null) cmd += " -s " + shape;
         if (coords != null) {
             cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
         }
