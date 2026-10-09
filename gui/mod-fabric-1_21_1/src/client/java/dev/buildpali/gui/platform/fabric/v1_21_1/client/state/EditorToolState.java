@@ -303,6 +303,14 @@ public class EditorToolState extends EditorToolInteractionState {
     /** The blocks the gradient runs through; null: a ladder from gradientFrom to gradientTo, picked at the second click. */
     public java.util.List<String> gradientStops = null;
 
+    /** The maze tool: its options in the tool column, its preview on the selection, a click makes it. */
+    public void activateMazeTool() {
+        deactivateActiveTool();
+        this.activeTool = "maze";
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.fixSeed();
+        showToast(Text.translatable("gui.toast.maze_tool_active").getString(), false);
+    }
+
     public void activateGradientTool() {
         deactivateActiveTool();
         gradientA = null;

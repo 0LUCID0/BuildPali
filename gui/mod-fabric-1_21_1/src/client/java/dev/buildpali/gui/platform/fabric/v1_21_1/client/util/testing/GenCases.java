@@ -1078,8 +1078,8 @@ final class GenCases {
                 return fails.length() == 0 ? "PASS a hard 3-level maze climbed by ladders, a goal and a top way in; " + info : "FAIL" + fails + " | " + info;
             }, 4));
 
-        // 미로 패널 사진 - 작업 패널을 미로 생성기로 열고, 선택 영역 위 미리보기를 켠 채 찍는다(패널이 넘치거나 겹치는지
-        //     눈으로 보는 용도). 패널과 미리보기가 그려졌는지만 확인한다.
+        // 미로 도구 사진 - 왼쪽 도구 줄의 미로 도구를 들고(설정은 도구 칸, 미리보기는 선택 영역 위) 찍는다. 패널이 넘치거나
+        //     겹치는지 눈으로 보는 용도이고, 미리보기가 그려졌는지만 확인한다.
         CASES.add(new Case("bench.maze_panel_shot", 330,
             () -> {
                 BlockPos m = regionMin(330).add(1, 1, 1);
@@ -1089,14 +1089,11 @@ final class GenCases {
                 teleportLooking(m.add(8, 14, 26), 180f, 40f);
             },
             () -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView.showGenerator("maze");
+                // the maze tool in hand: its options in the tool column, its preview on the selection
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.levels = 1;
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.on = true;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.fixSeed();
-                // the generators section on its own, the way the command palette opens it
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    scr.modals().openSection(net.minecraft.text.Text.translatable("gui.panel.gen.header").getString());
-                }
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().activateMazeTool();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.GENERATE);
                 // the editor's own camera too, looking at the selection
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.setView(
                     net.minecraft.util.math.Vec3d.ofCenter(regionMin(330).add(9, 15, 27)), 180f, 40f);
@@ -1107,7 +1104,7 @@ final class GenCases {
             () -> {
                 screenshot("maze-panel.png");
                 int drawn = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.drawn();
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.on = false;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().deactivateActiveTool();
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.seed = "";
                 return drawn > 0 ? "PASS maze panel shot (maze-panel.png), preview drew " + drawn + " cells"
                     : "FAIL the preview drew nothing (" + drawn + ", " + dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.refusal() + ")";

@@ -101,6 +101,16 @@ public final class ActiveToolExecutionHandler {
                 return true;
             }
 
+            case "maze": {
+                // the maze the preview shows, on the selection (a half or quarter faces the block clicked)
+                if (state.selectionPos1 == null || state.selectionPos2 == null) {
+                    state.showToast(Text.translatable("gui.toast.maze_needs_selection").getString(), true);
+                    return true;
+                }
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.generate();
+                return true;
+            }
+
             case "gradient": {
                 // first click the start, second the end: the selection is painted between them; a third starts over
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();

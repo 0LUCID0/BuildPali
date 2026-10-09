@@ -64,6 +64,8 @@ public class LeftToolPanelView {
             StructureToolView.buildOptions(col, onRebuild);
         } else if ("text_place".equals(st.activeTool)) {
             TextToolPanelView.buildTextSection(col, onRebuild);
+        } else if ("maze".equals(st.activeTool)) {
+            ShapePanelView.buildMazeOptions(col, onRebuild);
         } else if ("biome_paint".equals(st.activeTool)) {
             BiomePanelView.buildBiomeOptions(col, onRebuild);
         } else if ("clentaminator".equals(st.activeTool)) {
@@ -117,6 +119,8 @@ public class LeftToolPanelView {
             text = Text.translatable("gui.panel.badge.structure_named", StructureToolView.label(StructureToolView.choice()));
         } else if ("text_place".equals(st.activeTool)) {
             text = Text.translatable("gui.panel.badge.text");
+        } else if ("maze".equals(st.activeTool)) {
+            text = Text.translatable("gui.panel.badge.maze");
         } else if ("biome_paint".equals(st.activeTool)) {
             text = Text.translatable("gui.panel.badge.biome_named", BiomePanelView.biomeName(st.biomeToolId));
         } else if ("clentaminator".equals(st.activeTool)) {

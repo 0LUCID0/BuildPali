@@ -121,6 +121,7 @@ public final class PaletteCatalog {
         new ToolDef("feature", "gui.panel.tools.tree.tip", "t_feature", BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, st -> FeatureToolView.arm()),
         new ToolDef("structure", "gui.panel.tools.structure.tip", "t_house", BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, st -> StructureToolView.arm()),
         new ToolDef("text", "gui.panel.tools.text.tip", "text", BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, EditorState::activateTextPlaceTool),
+        new ToolDef("maze", "gui.panel.tools.maze.tip", "t_maze", BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, EditorState::activateMazeTool),
         new ToolDef("line", "gui.panel.tools.line.tip", "line", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, EditorState::activateLineTool),
         new ToolDef("catenary", "gui.panel.tools.cat.tip", "t_catenary", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, EditorState::activateCatenaryTool),
         new ToolDef("path", "gui.panel.tools.path.tip", "path", BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, EditorState::activatePathTool),

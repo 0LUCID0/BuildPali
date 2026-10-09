@@ -47,8 +47,10 @@ public final class MazePreview {
     public static String difficulty = "";
     public static int door = 2;
     public static String seed = "";
-    /** Whether the preview is drawn. */
-    public static boolean on = false;
+    /** Whether the preview is drawn while the maze tool is in hand. */
+    public static boolean on = true;
+    /** Whether the seed was picked here (not typed): then each maze made is followed by a new one in the preview. */
+    private static boolean seedPicked = false;
 
     /** A selection with a bigger footprint than this is not previewed (the build is done on the render thread). */
     static final long MAX_AREA = 160L * 160L;
@@ -98,6 +100,25 @@ public final class MazePreview {
     public static void fixSeed() {
         if (seed == null || !seed.trim().matches("-?\\d{1,18}")) {
             seed = String.valueOf(java.util.concurrent.ThreadLocalRandom.current().nextLong(1, 1_000_000_000L));
+            seedPicked = true;
+        }
+    }
+
+    /** The seed was typed in: keep it after a maze is made. */
+    public static void seedTyped() {
+        seedPicked = false;
+    }
+
+    /**
+     * Makes the maze the preview shows (the maze tool's click and its Generate button), then - when the seed was picked
+     * here, not typed - picks the next one, so the preview moves on to a new maze.
+     */
+    public static void generate() {
+        fixSeed();
+        dev.buildpali.gui.integration.GenCommandHelper.sendGenMazeCommand(material, room, wall, options());
+        if (seedPicked) {
+            seed = "";
+            fixSeed();
         }
     }
 
@@ -146,7 +167,7 @@ public final class MazePreview {
 
     /** Draws the preview when it is on and there is a selection. */
     static void render(MatrixStack matrices, Vec3d cam, EditorState f) {
-        if (!on || f.selectionPos1 == null || f.selectionPos2 == null) return;
+        if (!on || !"maze".equals(f.activeTool) || f.selectionPos1 == null || f.selectionPos2 == null) return;
         BlockPos min = new BlockPos(Math.min(f.selectionPos1.getX(), f.selectionPos2.getX()),
             Math.min(f.selectionPos1.getY(), f.selectionPos2.getY()), Math.min(f.selectionPos1.getZ(), f.selectionPos2.getZ()));
         BlockPos max = new BlockPos(Math.max(f.selectionPos1.getX(), f.selectionPos2.getX()),

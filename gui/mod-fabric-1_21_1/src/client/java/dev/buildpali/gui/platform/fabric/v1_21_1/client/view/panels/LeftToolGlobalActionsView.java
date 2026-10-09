@@ -144,7 +144,9 @@ public final class LeftToolGlobalActionsView {
             new Tool("quick.tool.structure", "t_house", "gui.panel.tools.structure", StructureToolView::isActive,
                 c -> { StructureToolView.arm(); c.menu(LeftToolMenu.GENERATE); }, c -> c.st().deactivateActiveTool()),
             simple("text", "text", "gui.panel.tools.text", st -> "text_place".equals(st.activeTool),
-                EditorState::activateTextPlaceTool, LeftToolMenu.SHAPE_STAMP))));
+                EditorState::activateTextPlaceTool, LeftToolMenu.SHAPE_STAMP),
+            simple("maze", "t_maze", "gui.panel.tools.maze", st -> "maze".equals(st.activeTool),
+                EditorState::activateMazeTool, LeftToolMenu.GENERATE))));
         out.add(new Group("world", "g_world", "gui.tools.group.world", List.of(
             simple("biome", "t_biome", "gui.panel.tools.biome", st -> "biome_paint".equals(st.activeTool),
                 st -> st.activateBiomeTool(st.biomeToolId, false), LeftToolMenu.BIOME),
