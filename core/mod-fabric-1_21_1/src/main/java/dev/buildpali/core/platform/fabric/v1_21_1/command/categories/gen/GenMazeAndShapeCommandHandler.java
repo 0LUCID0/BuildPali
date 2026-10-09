@@ -20,7 +20,8 @@ public final class GenMazeAndShapeCommandHandler {
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
         // /bp gen maze <wallBlock> [roomSize] [wallThickness] [options...] - options in any order, then [x y z]:
-        //   -a <algorithm>, -s rect|circle|half|quarter, -e <ways in> (a count, or n,ne,...,45d,X/Z,in), -l <levels>
+        //   -a <algorithm>, -s rect|circle|half|quarter, -e <ways in> (a count, or n,ne,...,45d,X/Z,in), -l <levels>,
+        //   -v <percent of rooms with a way up>, -w <doorway width>, -r <seed>
         gen.then(CommandManager.literal("maze")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "maze"))
             .then(CommandManager.argument("wallBlock", PatternArgumentType.pattern())
@@ -143,7 +144,10 @@ public final class GenMazeAndShapeCommandHandler {
             case "-s": values = new String[]{"rect", "circle", "half", "quarter"}; break;
             case "-e": values = new String[]{"1", "2", "4", "0", "n", "n,s", "e,w", "ne,sw", "45d", "in", "n,in"}; break;
             case "-l": values = new String[]{"2", "3", "4"}; break;
-            default: values = new String[]{"-a", "-s", "-e", "-l"};
+            case "-v": values = new String[]{"5", "10", "20", "40"}; break;
+            case "-w": values = new String[]{"1", "2", "3"}; break;
+            case "-r": values = new String[]{"1", "42", "2026"}; break;
+            default: values = new String[]{"-a", "-s", "-e", "-l", "-v", "-w", "-r"};
         }
         var at = builder.createOffset(builder.getStart() + cut);
         for (String v : values) if (v.startsWith(last)) at.suggest(v);

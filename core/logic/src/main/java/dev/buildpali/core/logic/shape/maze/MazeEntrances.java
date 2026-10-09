@@ -151,7 +151,7 @@ public final class MazeEntrances {
 
     /**
      * Opens the ways in of a box maze. Each place gives a point on the box's edge (a bearing: where the line from the
-     * centre leaves the box; a block: the edge point nearest it); the doorway (as wide as the corridors, at most 2) is
+     * centre leaves the box; a block: the edge point nearest it); the doorway (the doorway width, within the room) is
      * cut there, straight out from the room behind that stretch of edge through every wall column - slid along the
      * edge into the nearest room when the point faces a wall between rooms. Returns the walls left and, through
      * {@code doors}, one floor column per doorway at the box edge.
@@ -159,6 +159,13 @@ public final class MazeEntrances {
     public List<BlockPos3i> openBox(List<BlockPos3i> walls, List<MazeAlgorithm.Room> rooms,
                                     int minX, int minZ, int maxX, int maxZ, java.util.Random random,
                                     List<BlockPos3i> doors) {
+        return openBox(walls, rooms, minX, minZ, maxX, maxZ, random, doors, MazeStyle.DEFAULT_DOOR);
+    }
+
+    /** {@link #openBox} with doorways {@code door} wide (kept within the room). */
+    public List<BlockPos3i> openBox(List<BlockPos3i> walls, List<MazeAlgorithm.Room> rooms,
+                                    int minX, int minZ, int maxX, int maxZ, java.util.Random random,
+                                    List<BlockPos3i> doors, int doorWidth) {
         if (inner) throw new IllegalArgumentException("in");
         List<Place> asked = new ArrayList<>(places);
         if (isRandom()) asked.add(new Place(random.nextDouble() * 360, Double.NaN, Double.NaN));
@@ -209,7 +216,7 @@ public final class MazeEntrances {
             if (best == null) continue;
 
             int lo = xSide ? best.z : best.x, span = xSide ? best.depth : best.width;
-            int width = Math.min(2, span);
+            int width = Math.max(1, Math.min(doorWidth, span));
             // centred on the point, kept inside the room's stretch of edge
             int start = (int) Math.floor(along - width / 2.0 + 0.5);
             start = Math.max(lo, Math.min(lo + span - width, start));

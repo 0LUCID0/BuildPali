@@ -5,6 +5,7 @@ import dev.buildpali.core.logic.command.worldedit.WorldEditCommandsHelper;
 import dev.buildpali.core.logic.shape.maze.MazeAlgorithm.MazeResult;
 import dev.buildpali.core.logic.shape.maze.MazeEntrances;
 import dev.buildpali.core.logic.shape.maze.MazeLevels;
+import dev.buildpali.core.logic.shape.maze.MazeStyle;
 import dev.buildpali.core.logic.shape.maze.PolarMaze;
 import dev.buildpali.core.logic.shape.maze.RegionMaze;
 import dev.buildpali.core.logic.shape.maze.UltimateMazeGenerator;
@@ -17,12 +18,14 @@ import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandCont
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Maze selection command.
- * Usage: maze <block> <roomSize> [wallThick] [-a algo] [-s rect|circle|half|quarter] [-e ways] [x y z]
+ * Usage: maze <block> <roomSize> [wallThick] [-a algo] [-s rect|circle|half|quarter] [-e ways] [-l levels] [-v up%]
+ * [-w doorway] [-r seed] [x y z]
  * (the options in any order; {@code -e}: see {@link MazeEntrances})
  *
  * <p>The box maze fills the selection; a round one is centred in it, a half one stands its flat side on the selection
@@ -39,7 +42,7 @@ public class MazeSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?((?:\\s+-[asel]\\s+[\\w,./-]+)*)"
+        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?((?:\\s+-[aselwvr]\\s+[\\w,./-]+)*)"
             + "(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$";
     }
 
@@ -75,6 +78,27 @@ public class MazeSelectionCommand implements SelectionCommand {
             return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_levels",
                 "levels", levelText, "max", MazeLevels.MAX_LEVELS));
         }
+        // -w doorway width, -v share of rooms with a way up (percent), -r seed
+        int door = MazeStyle.DEFAULT_DOOR;
+        double upShare = MazeStyle.DEFAULT_UP_SHARE;
+        long seed;
+        try {
+            if (options.containsKey('w')) {
+                door = Integer.parseInt(options.get('w'));
+                if (door < 1 || door > 50) throw new NumberFormatException();
+            }
+            if (options.containsKey('v')) {
+                double pct = Double.parseDouble(options.get('v'));
+                if (pct < 0 || pct > 100) throw new NumberFormatException();
+                upShare = pct / 100;
+            }
+            seed = options.containsKey('r') ? Long.parseLong(options.get('r')) : ThreadLocalRandom.current().nextLong();
+        } catch (NumberFormatException bad) {
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_number",
+                "w", options.getOrDefault('w', "-"), "v", options.getOrDefault('v', "-"), "r", options.getOrDefault('r', "-")));
+        }
+        MazeStyle style = new MazeStyle(door, upShare);
+        Random random = new Random(seed);
         SelectionBounds box0 = context.getBounds();
         MazeLevels levels = MazeLevels.of(levelCount, box0.minY(), box0.maxY());
         if (levels == null) {
@@ -112,7 +136,7 @@ public class MazeSelectionCommand implements SelectionCommand {
         if (shaped) {
             RegionMaze.Result cut = RegionMaze.generate(bounds.minX(), bounds.minY(), bounds.minZ(),
                 bounds.maxX(), bounds.maxY(), bounds.maxZ(), context.getRegion(), roomSize, wallThick, algo, ways,
-                levels, ThreadLocalRandom.current());
+                levels, style, random);
             if (cut == null) {
                 return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_too_small",
                     "shape", "selection", "size", 2 * (roomSize + wallThick) + wallThick));
@@ -124,10 +148,11 @@ public class MazeSelectionCommand implements SelectionCommand {
             climbs = cut.climbs();
         } else if (box) {
             result = new UltimateMazeGenerator().generate(bounds.minX(), bounds.minY(), bounds.minZ(),
-                bounds.maxX(), bounds.maxY(), bounds.maxZ(), String.valueOf(roomSize), wallThick, algo, 0L);
+                bounds.maxX(), bounds.maxY(), bounds.maxZ(), String.valueOf(roomSize), wallThick, algo,
+                seed == 0 ? 1L : seed, door);
             List<BlockPos3i> doors = new ArrayList<>();
             walls = ways.openBox(result.getWallPositions() != null ? result.getWallPositions() : new ArrayList<BlockPos3i>(),
-                result.getRooms(), bounds.minX(), bounds.minZ(), bounds.maxX(), bounds.maxZ(), ThreadLocalRandom.current(), doors);
+                result.getRooms(), bounds.minX(), bounds.minZ(), bounds.maxX(), bounds.maxZ(), random, doors, door);
             doorCount = doors.size();
         } else {
             double towardX = Double.NaN, towardZ = Double.NaN;
@@ -142,7 +167,7 @@ public class MazeSelectionCommand implements SelectionCommand {
             try {
                 polar = PolarMaze.generate(bounds.minX(), bounds.minY(), bounds.minZ(),
                     bounds.maxX(), bounds.maxY(), bounds.maxZ(), shape, roomSize, wallThick, algo,
-                    towardX, towardZ, ways, levels, ThreadLocalRandom.current());
+                    towardX, towardZ, ways, levels, style, random);
             } catch (MazeEntrances.Outside outside) {
                 return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_entrance_outside",
                     "place", outside.place.label(), "shape", shape.id()));
@@ -202,9 +227,19 @@ public class MazeSelectionCommand implements SelectionCommand {
         final String algoUsed = used;
         final int ways1 = doorCount;
         final String shapeUsed = cutToShape ? "selection" : box ? "rect" : shape.id();
-        final String levelNote = levelCount > 1 ? ", levels=" + levelCount + ", ways up=" + climbs.size() / Math.max(1, levels.slab(0) - levels.floor(0) + 1) : "";
+        StringBuilder notes = new StringBuilder();
+        if (levelCount > 1) {
+            notes.append(", levels=").append(levelCount)
+                .append(", ways up=").append(climbs.size() / Math.max(1, levels.slab(0) - levels.floor(0) + 1));
+        }
+        notes.append(", seed=").append(seed);
+        if (!box && roomSize < PolarMaze.MIN_ROOM) notes.append("; corridors widened to ").append(PolarMaze.MIN_ROOM).append(" (curves need 2)");
+        if (context.getActiveMask() != null || context.getGlobalMask() != null) {
+            notes.append("; a mask is on: walls it leaves out stay open");
+        }
+        final String levelNote = notes.toString();
         return context.getSession().commit().thenApply(r -> box && !shaped
-            ? new CommandResult(true, String.format("Maze generated: %d wall blocks, %d rooms (algo=%s, ways in=%d)", wallCount, roomCount, algoUsed, ways1))
+            ? new CommandResult(true, String.format("Maze generated: %d wall blocks, %d rooms (algo=%s, ways in=%d%s)", wallCount, roomCount, algoUsed, ways1, levelNote))
             : new CommandResult(true, String.format("Maze generated: %d wall blocks (shape=%s, algo=%s, ways in=%d%s)", wallCount, shapeUsed, algoUsed, ways1, levelNote))
         );
     }

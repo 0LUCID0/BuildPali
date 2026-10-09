@@ -13,27 +13,34 @@ import java.util.function.Predicate;
 
 /**
  * A box-style maze cut to the selection's own shape (cylinder, ellipsoid, polygon, ...): the usual grid of cells
- * ({@code room} wide rooms with {@code wall} thick walls between) laid over the selection's box, keeping only the cells
- * whose whole block - room and the walls round it - lies inside the selection where people walk (the bottom two layers),
- * and of those the largest group joined side to side. A spanning tree of the kept cells is carved (dfs, prim, kruskal
- * or grow), so the edge of the shape is wall everywhere except where {@code -e} opens it.
+ * ({@code room} wide rooms with {@code wall} thick walls between), centred on the selection's box, keeping only the cells
+ * whose whole block - room and the walls round it - lies inside the selection where people walk (the bottom two layers
+ * of every level), and of those the largest group joined side to side. A spanning tree of the kept cells is carved
+ * (dfs, prim, kruskal or grow), so the edge of the shape is wall everywhere except where {@code -e} opens it.
  */
 public final class RegionMaze {
 
     private RegionMaze() {}
 
-    /** The kept cells: grid position for each id, and which cells share a wall. */
+    /** The kept cells: grid position for each id, which cells share a wall, and where the grid sits in the box. */
     public static final class Cells implements MazeGraph {
         final int gw, gh;
         final int[] idAt;        // gx * gh + gz -> id, or -1
         final int[] gx, gz;
+        final int ox, oz;        // box-local offset of the grid (it is centred)
+        final int room, wall, door;
 
-        Cells(int gw, int gh, int[] idAt, int[] gx, int[] gz) {
+        Cells(int gw, int gh, int[] idAt, int[] gx, int[] gz, int ox, int oz, int room, int wall, int door) {
             this.gw = gw;
             this.gh = gh;
             this.idAt = idAt;
             this.gx = gx;
             this.gz = gz;
+            this.ox = ox;
+            this.oz = oz;
+            this.room = room;
+            this.wall = wall;
+            this.door = door;
         }
 
         public int size() { return gx.length; }
@@ -51,6 +58,10 @@ public final class RegionMaze {
             }
             return out;
         }
+
+        /** Box-local x and z of cell {@code id}'s room corner. */
+        int roomX(int id) { return ox + gx[id] * (room + wall) + wall; }
+        int roomZ(int id) { return oz + gz[id] * (room + wall) + wall; }
     }
 
     /** A finished maze: its blocks, the cells and passages it was drawn from, and its ways in. */
@@ -69,9 +80,6 @@ public final class RegionMaze {
         Result(MazeAlgorithm.MazeResult blocks, Cells cells, Set<Long> passages, String algorithm, int dropped,
                List<BlockPos3i> doors, List<BlockPos3i> roomMiddles, MazeGraph graph, List<BlockPos3i> climbs,
                MazeLevels levels) {
-            this.graph = graph;
-            this.climbs = climbs;
-            this.levels = levels;
             this.blocks = blocks;
             this.cells = cells;
             this.passages = passages;
@@ -79,6 +87,9 @@ public final class RegionMaze {
             this.dropped = dropped;
             this.doors = doors;
             this.roomMiddles = roomMiddles;
+            this.graph = graph;
+            this.climbs = climbs;
+            this.levels = levels;
         }
 
         public MazeAlgorithm.MazeResult blocks() { return blocks; }
@@ -98,6 +109,8 @@ public final class RegionMaze {
         public List<BlockPos3i> climbs() { return climbs; }
         /** The levels' heights. */
         public MazeLevels levels() { return levels; }
+        /** The doorway width used. */
+        public int door() { return cells.door; }
     }
 
     /** Whether the selection fills its whole box where people walk (then it is a plain box maze). */
@@ -128,20 +141,28 @@ public final class RegionMaze {
                                   Predicate<BlockPos3i> region, int room, int wall, String algorithm,
                                   MazeEntrances ways, Random random) {
         return generate(minX, minY, minZ, maxX, maxY, maxZ, region, room, wall, algorithm, ways,
-            MazeLevels.of(1, minY, maxY), random);
+            MazeLevels.of(1, minY, maxY), MazeStyle.DEFAULT, random);
     }
 
-    /**
-     * {@link #generate} in {@code levels} levels (see {@link MazeLevels}); the ways in open on the ground level.
-     */
+    /** {@link #generate} in {@code levels} levels (see {@link MazeLevels}) with the default style. */
     public static Result generate(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
                                   Predicate<BlockPos3i> region, int room, int wall, String algorithm,
                                   MazeEntrances ways, MazeLevels levels, Random random) {
+        return generate(minX, minY, minZ, maxX, maxY, maxZ, region, room, wall, algorithm, ways, levels,
+            MazeStyle.DEFAULT, random);
+    }
+
+    /** {@link #generate} in {@code levels} levels, doorways and ways up as {@code style} says; ways in on the ground. */
+    public static Result generate(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
+                                  Predicate<BlockPos3i> region, int room, int wall, String algorithm,
+                                  MazeEntrances ways, MazeLevels levels, MazeStyle style, Random random) {
         if (ways.inner()) throw new IllegalArgumentException("in");
         if (region == null) region = p -> true;
         int w = maxX - minX + 1, d = maxZ - minZ + 1, cell = room + wall;
         int gw = (w - wall) / cell, gh = (d - wall) / cell;
         if (gw < 1 || gh < 1) return null;
+        // the grid centred in the box: what does not divide into cells is split between the two sides
+        int ox = (w - (gw * cell + wall)) / 2, oz = (d - (gh * cell + wall)) / 2;
 
         boolean[] in = new boolean[w * d];
         for (int x = 0; x < w; x++) {
@@ -157,8 +178,8 @@ public final class RegionMaze {
         for (int cx = 0; cx < gw; cx++) {
             for (int cz = 0; cz < gh; cz++) {
                 boolean ok = true;
-                for (int x = cx * cell; ok && x < cx * cell + cell + wall; x++) {
-                    for (int z = cz * cell; z < cz * cell + cell + wall; z++) {
+                for (int x = ox + cx * cell; ok && x < ox + cx * cell + cell + wall; x++) {
+                    for (int z = oz + cz * cell; z < oz + cz * cell + cell + wall; z++) {
                         if (!in[x * d + z]) { ok = false; break; }
                     }
                 }
@@ -203,22 +224,22 @@ public final class RegionMaze {
                 n++;
             }
         }
-        Cells cells = new Cells(gw, gh, idAt, gxs, gzs);
+        Cells cells = new Cells(gw, gh, idAt, gxs, gzs, ox, oz, room, wall, style.doorFor(room));
         String used = PolarMaze.algorithmFor(algorithm);
         MazeLevels.Graph all = new MazeLevels.Graph(cells, levels.count());
-        Set<Long> open = PolarMaze.carve(levels.count() == 1 ? cells : all, used, random);
+        Set<Long> open = levels.count() == 1 ? PolarMaze.carve(cells, used, random) : all.carve(used, style.upShare(), random);
 
         List<BlockPos3i> middles = new ArrayList<>(bestSize);
         for (int id = 0; id < bestSize; id++) {
-            middles.add(BlockPos3i.of(minX + gxs[id] * cell + wall + room / 2, minY, minZ + gzs[id] * cell + wall + room / 2));
+            middles.add(BlockPos3i.of(minX + cells.roomX(id) + room / 2, minY, minZ + cells.roomZ(id) + room / 2));
         }
         List<BlockPos3i> walls = new ArrayList<>();
         List<BlockPos3i> floor = new ArrayList<>();
         List<BlockPos3i> climbs = new ArrayList<>();
         List<BlockPos3i> doors = new ArrayList<>();
         for (int l = 0; l < levels.count(); l++) {
-            byte[] col = draw(cells, levels.count() == 1 ? open : all.onLevel(open, l), w, d, room, wall);
-            if (l == 0) doors = openWays(cells, col, w, d, minX, levels.floor(0), minZ, room, wall, ways, random);
+            byte[] col = draw(cells, levels.count() == 1 ? open : all.onLevel(open, l), w, d);
+            if (l == 0) doors = openWays(cells, col, d, minX, levels.floor(0), minZ, ways, random);
             int y0 = levels.floor(l), y1 = levels.top(l);
             for (int x = 0; x < w; x++) {
                 for (int z = 0; z < d; z++) {
@@ -233,7 +254,7 @@ public final class RegionMaze {
                 // the slab over this level, with a hole and a scaffolding column at each passage up
                 Set<Long> holes = new HashSet<>();
                 for (int c : all.upFrom(open, l)) {
-                    int hx = gxs[c] * cell + wall + room / 2, hz = gzs[c] * cell + wall + room / 2;
+                    int hx = cells.roomX(c) + room / 2, hz = cells.roomZ(c) + room / 2;
                     holes.add(PolarMaze.col(hx, hz));
                     for (int y = y0; y <= levels.slab(l); y++) climbs.add(BlockPos3i.of(minX + hx, y, minZ + hz));
                 }
@@ -253,17 +274,17 @@ public final class RegionMaze {
     }
 
     /** One level's columns from its passages: 0 outside, 1 wall, 2 open. */
-    static byte[] draw(Cells cells, Set<Long> open, int w, int d, int room, int wall) {
-        int cell = room + wall, width = Math.min(2, room);
+    static byte[] draw(Cells cells, Set<Long> open, int w, int d) {
+        int room = cells.room, wall = cells.wall, width = cells.door;
         byte[] col = new byte[w * d];
         for (int id = 0; id < cells.size(); id++) {
-            int bx = cells.gx[id] * cell, bz = cells.gz[id] * cell;
-            for (int x = bx; x < bx + cell + wall; x++) for (int z = bz; z < bz + cell + wall; z++) {
+            int bx = cells.roomX(id) - wall, bz = cells.roomZ(id) - wall;
+            for (int x = bx; x < bx + room + 2 * wall; x++) for (int z = bz; z < bz + room + 2 * wall; z++) {
                 if (col[x * d + z] == 0) col[x * d + z] = 1;
             }
         }
         for (int id = 0; id < cells.size(); id++) {
-            int rx = cells.gx[id] * cell + wall, rz = cells.gz[id] * cell + wall;
+            int rx = cells.roomX(id), rz = cells.roomZ(id);
             for (int x = rx; x < rx + room; x++) for (int z = rz; z < rz + room; z++) col[x * d + z] = 2;
             int east = cells.at(cells.gx[id] + 1, cells.gz[id]);
             if (east >= 0 && open.contains(PolarMaze.key(id, east))) {
@@ -283,18 +304,18 @@ public final class RegionMaze {
      * Opens the ways in on the shape's edge: every side of a kept cell with no kept cell beyond it is a place a door can
      * go. A bearing takes the side farthest out that way from the maze's middle (and facing that way), a block the side
      * nearest it, with the door slid along to face the block; a count spreads bearings evenly, no {@code -e} one random
-     * side. Each door is as wide as the corridors (at most 2), cut through the side's wall.
+     * side. Each door is the doorway width, cut through the side's wall.
      */
-    static List<BlockPos3i> openWays(Cells cells, byte[] col, int w, int d, int minX, int minY, int minZ,
-                                     int room, int wall, MazeEntrances ways, Random random) {
-        int cell = room + wall;
+    static List<BlockPos3i> openWays(Cells cells, byte[] col, int d, int minX, int minY, int minZ,
+                                     MazeEntrances ways, Random random) {
+        int room = cells.room;
         // the edge sides: cell id, direction 0..3 (+x, -x, +z, -z)
         int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
         List<int[]> sides = new ArrayList<>();
         double mx = 0, mz = 0;
         for (int id = 0; id < cells.size(); id++) {
-            mx += cells.gx[id] * cell + wall + room / 2.0;
-            mz += cells.gz[id] * cell + wall + room / 2.0;
+            mx += cells.roomX(id) + room / 2.0;
+            mz += cells.roomZ(id) + room / 2.0;
             for (int k = 0; k < 4; k++) {
                 if (cells.at(cells.gx[id] + dirs[k][0], cells.gz[id] + dirs[k][1]) < 0) sides.add(new int[]{id, k});
             }
@@ -303,7 +324,6 @@ public final class RegionMaze {
         mz /= cells.size();
         if (sides.isEmpty()) return new ArrayList<>();
 
-        List<MazeEntrances.Place> asked = new ArrayList<>(ways.places());
         List<double[]> targets = new ArrayList<>();   // {bearing or NaN, x, z} in box-local coordinates
         if (ways.isRandom()) {
             int[] s = sides.get(random.nextInt(sides.size()));
@@ -311,7 +331,7 @@ public final class RegionMaze {
         } else if (ways.count() > 0) {
             for (int k = 0; k < ways.count(); k++) targets.add(new double[]{k * 360.0 / ways.count(), Double.NaN, Double.NaN});
         }
-        for (MazeEntrances.Place p : asked) {
+        for (MazeEntrances.Place p : ways.places()) {
             targets.add(p.isBlock() ? new double[]{Double.NaN, p.x() - minX, p.z() - minZ} : new double[]{p.bearing(), Double.NaN, Double.NaN});
         }
 
@@ -329,7 +349,7 @@ public final class RegionMaze {
                 for (int[] s : sides) {
                     int[] o = dirs[s[1]];
                     if (o[0] * dir[0] + o[1] * dir[1] <= 1e-9) continue;   // faces away
-                    double[] mid = sideMiddle(cells, s, room, wall);
+                    double[] mid = sideMiddle(cells, s);
                     double score = (mid[0] - mx) * dir[0] + (mid[1] - mz) * dir[1]
                         - 0.01 * Math.abs((mid[0] - mx) * dir[1] - (mid[1] - mz) * dir[0]);   // farthest out, nearest the line
                     if (score > bestScore) { bestScore = score; side = s; }
@@ -339,23 +359,23 @@ public final class RegionMaze {
                 side = null;
                 double bestDist = Double.MAX_VALUE;
                 for (int[] s : sides) {
-                    double[] mid = sideMiddle(cells, s, room, wall);
+                    double[] mid = sideMiddle(cells, s);
                     double dist = Math.hypot(mid[0] - t[1], mid[1] - t[2]);
                     if (dist < bestDist) { bestDist = dist; side = s; }
                 }
                 along = dirs[side[1]][0] != 0 ? t[2] : t[1];
             }
             if (!used.add(side[0] + ":" + side[1])) continue;
-            BlockPos3i door = cutDoor(cells, col, d, side, along, room, wall, minX, minY, minZ);
+            BlockPos3i door = cutDoor(cells, col, d, side, along, minX, minY, minZ);
             if (door != null) doors.add(door);
         }
         return doors;
     }
 
     /** The middle of a cell's side, box-local, on the outer face of its wall. */
-    static double[] sideMiddle(Cells cells, int[] side, int room, int wall) {
-        int cell = room + wall;
-        double rx = cells.gx[side[0]] * cell + wall, rz = cells.gz[side[0]] * cell + wall;
+    static double[] sideMiddle(Cells cells, int[] side) {
+        int room = cells.room, wall = cells.wall;
+        double rx = cells.roomX(side[0]), rz = cells.roomZ(side[0]);
         switch (side[1]) {
             case 0: return new double[]{rx + room + wall, rz + room / 2.0};
             case 1: return new double[]{rx - wall, rz + room / 2.0};
@@ -365,10 +385,9 @@ public final class RegionMaze {
     }
 
     /** Opens a door through a cell's side wall; returns its outermost floor column. */
-    static BlockPos3i cutDoor(Cells cells, byte[] col, int d, int[] side, double along, int room, int wall,
-                              int minX, int minY, int minZ) {
-        int cell = room + wall, width = Math.min(2, room);
-        int rx = cells.gx[side[0]] * cell + wall, rz = cells.gz[side[0]] * cell + wall;
+    static BlockPos3i cutDoor(Cells cells, byte[] col, int d, int[] side, double along, int minX, int minY, int minZ) {
+        int room = cells.room, wall = cells.wall, width = cells.door;
+        int rx = cells.roomX(side[0]), rz = cells.roomZ(side[0]);
         boolean xSide = side[1] < 2;
         int lo = xSide ? rz : rx;
         int start = Double.isNaN(along) ? lo + (room - width) / 2 : (int) Math.floor(along - width / 2.0 + 0.5);

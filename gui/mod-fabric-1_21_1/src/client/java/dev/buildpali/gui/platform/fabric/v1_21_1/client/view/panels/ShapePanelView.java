@@ -33,6 +33,9 @@ public class ShapePanelView {
     private static String currentGenMazeShape = "rect";
     private static String currentGenMazeWays = "";
     private static int currentGenMazeLevels = 1;
+    private static int currentGenMazeUp = 10;
+    private static int currentGenMazeDoor = 2;
+    private static String currentGenMazeSeed = "";
     private static boolean objectCopyMode = false;
 
     /**
@@ -171,8 +174,15 @@ public class ShapePanelView {
                 content.child(w(mazeMat));
                 content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_corridor").getString(), 1, 10, currentGenMazeCorridor, v -> currentGenMazeCorridor = v));
                 content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_wall").getString(), 1, 10, currentGenMazeWall, v -> currentGenMazeWall = v));
-                String[] algos = { "backtracker", "kruskal", "prim" };
-                content.child(optionChips(algos, aIdx -> currentGenMazeAlgo = algos[aIdx]));
+                // every algorithm the command takes (round and shaped mazes use dfs for div, eller and bsp)
+                String[] algos = dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.GeneratePanelState.GEN_MAZE_ALGO_IDS;
+                String[] algoLabels = dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.GeneratePanelState.getGenMazeAlgoLabels();
+                int algoAt = java.util.Arrays.asList(algos).indexOf(currentGenMazeAlgo.equals("backtracker") ? "dfs" : currentGenMazeAlgo);
+                content.child(optionChips(algoLabels, algoAt, aIdx -> {
+                    currentGenMazeAlgo = algos[aIdx];
+                    if (onRebuild != null) onRebuild.run();
+                }));
+                content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_door").getString(), 1, 10, currentGenMazeDoor, v -> currentGenMazeDoor = v));
                 // the outline: the box itself, or a round, half or quarter round one fitted into it
                 content.child(infoLabel(Text.translatable("gui.panel.gen.maze_shape").getString()));
                 String[] shapes = { "rect", "circle", "half", "quarter" };
@@ -187,6 +197,7 @@ public class ShapePanelView {
                 }
                 // floors stacked in the selection's height (3 blocks each), joined by scaffolding
                 content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_levels").getString(), 1, 8, currentGenMazeLevels, v -> currentGenMazeLevels = v));
+                content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_up").getString(), 0, 100, currentGenMazeUp, v -> currentGenMazeUp = v));
                 // the ways in: blank = one at random, a count, or places (n,e,s,w,ne..., 45d, and in for a half or quarter)
                 content.child(infoLabel(Text.translatable("gui.panel.gen.maze_ways").getString()));
                 var waysBox = Components.textBox(Sizing.fill(100), currentGenMazeWays);
@@ -202,9 +213,15 @@ public class ShapePanelView {
                     if (onRebuild != null) onRebuild.run();
                 }));
                 content.child(infoLabel(Text.translatable("gui.panel.gen.maze_ways_hint").getString()));
+                // a seed builds the same maze again; blank for a new one each time
+                content.child(infoLabel(Text.translatable("gui.panel.gen.maze_seed").getString()));
+                var seedBox = Components.textBox(Sizing.fill(100), currentGenMazeSeed);
+                seedBox.onChanged().subscribe(v -> currentGenMazeSeed = v == null ? "" : v.trim());
+                content.child(w(seedBox));
                 content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_maze").getString(), b -> {
                     GenCommandHelper.sendGenMazeCommand(currentGenMazeMaterial, currentGenMazeCorridor, currentGenMazeWall,
-                        currentGenMazeAlgo, currentGenMazeShape, currentGenMazeWays, currentGenMazeLevels);
+                        currentGenMazeAlgo, currentGenMazeShape, currentGenMazeWays, currentGenMazeLevels,
+                        currentGenMazeUp, currentGenMazeDoor, currentGenMazeSeed);
                 }));
             }
         }

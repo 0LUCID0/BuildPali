@@ -25,6 +25,14 @@ public class RecursiveBacktrackingMaze implements MazeAlgorithm {
     // Strategy to use for grid generation (default: DFS)
     private MazeStrategy strategy;
 
+    /** Doorway width between rooms; 0 for the usual (2, or the room if narrower). */
+    private int doorWidth = 0;
+
+    /** Sets the doorway width between rooms (kept within the room); 0 for the usual. */
+    public void setDoorWidth(int doorWidth) {
+        this.doorWidth = Math.max(0, doorWidth);
+    }
+
     public RecursiveBacktrackingMaze() {
         this.strategy = new RecursiveBacktrackingStrategy();
     }
@@ -80,6 +88,11 @@ public class RecursiveBacktrackingMaze implements MazeAlgorithm {
         // Generate block positions from wall data
         int actualWidth = wallThickness + gridW * cellWidth;
         int actualDepth = wallThickness + gridH * cellDepth;
+        // centred in the selection: what does not divide into cells is split between the two sides
+        minX += Math.max(0, (regionWidth - actualWidth) / 2);
+        minZ += Math.max(0, (regionDepth - actualDepth) / 2);
+        int doorH = doorWidth > 0 ? Math.min(doorWidth, roomDepth) : Math.min(2, roomDepth);
+        int doorV = doorWidth > 0 ? Math.min(doorWidth, roomWidth) : Math.min(2, roomWidth);
 
         // Use BitSet for wall grid (memory efficient)
         BitSet isWall = new BitSet(actualWidth * actualDepth);
@@ -103,8 +116,8 @@ public class RecursiveBacktrackingMaze implements MazeAlgorithm {
                 if (!mazeGrid.hasRightWall(gx, gz) && gx < gridW - 1) {
                     int passageX = roomStartX + roomWidth;
                     int roomCenterZ = roomStartZ + (roomDepth - 1) / 2;
-                    int passageWidth = Math.min(2, roomDepth);
-                    int passageStartZ = roomCenterZ - (passageWidth - 1) / 2;
+                    int passageWidth = doorH;
+                    int passageStartZ = roomStartZ + (roomDepth - passageWidth) / 2;
 
                     for (int t = 0; t < wallThickness; t++) {
                         int px = passageX + t;
@@ -121,8 +134,8 @@ public class RecursiveBacktrackingMaze implements MazeAlgorithm {
                 if (!mazeGrid.hasBottomWall(gx, gz) && gz < gridH - 1) {
                     int roomCenterX = roomStartX + (roomWidth - 1) / 2;
                     int passageZ = roomStartZ + roomDepth;
-                    int passageWidth = Math.min(2, roomWidth);
-                    int passageStartX = roomCenterX - (passageWidth - 1) / 2;
+                    int passageWidth = doorV;
+                    int passageStartX = roomStartX + (roomWidth - passageWidth) / 2;
 
                     for (int t = 0; t < wallThickness; t++) {
                         int pz = passageZ + t;
@@ -161,8 +174,8 @@ public class RecursiveBacktrackingMaze implements MazeAlgorithm {
         result.withActualSize(roomWidth, roomDepth, spec.toString(), wasAdjusted);
 
         // 복도 폭 정보
-        int hCorridorWidth = Math.min(2, roomDepth);
-        int vCorridorWidth = Math.min(2, roomWidth);
+        int hCorridorWidth = doorH;
+        int vCorridorWidth = doorV;
         result.withActualCorridorWidth(hCorridorWidth, vCorridorWidth);
 
         return result;

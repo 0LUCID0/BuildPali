@@ -768,6 +768,7 @@ public final class EditorInteractionTestHarness {
         "gen.maze_quarters_round_pond",
         "gen.maze_in_cylinder_selection",
         "gen.maze_three_levels",
+        "gen.maze_seed_and_doors",
         "settings.ai_provider_key",
         "settings.pages_apply",
         "creative.hotbar_history",

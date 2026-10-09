@@ -228,28 +228,36 @@ public final class BlockCountEstimator {
             } catch (Exception ignored) {}
         }
 
+        String shape = "rect";
+        int levels = 1;
         for (int i = 0; i < parts.length - 1; i++) {
-            if (parts[i].equalsIgnoreCase("-a")) {
-                algorithm = parts[i + 1].toLowerCase(Locale.ROOT);
-                break;
+            String flag = parts[i].toLowerCase(Locale.ROOT), value = parts[i + 1].toLowerCase(Locale.ROOT);
+            if (flag.equals("-a")) algorithm = value;
+            else if (flag.equals("-s")) shape = value;
+            else if (flag.equals("-l")) {
+                try { levels = Math.max(1, Integer.parseInt(value)); } catch (NumberFormatException ignored) {}
             }
         }
 
-        int totalVolume = sizeX * sizeY * sizeZ;
+        // the maze's footprint: the box, or the round, half or quarter round fitted into it
+        double footprint;
+        switch (shape) {
+            case "circle", "round" -> footprint = Math.PI * Math.pow(Math.min(sizeX, sizeZ) / 2.0, 2);
+            case "half", "semicircle" -> footprint = Math.PI * Math.pow(Math.min(sizeX / 2.0, sizeZ), 2) / 2;
+            case "quarter" -> footprint = Math.PI * Math.pow(Math.min(sizeX, sizeZ), 2) / 4;
+            default -> footprint = (double) sizeX * sizeZ;
+        }
         int cellSize = roomSize + wallThickness;
-
-        return switch (algorithm) {
-            case "bsp", "grow" -> (int) (totalVolume * 0.45);
-            case "div" -> (int) (totalVolume * 0.65);
-            default -> {
-                double wallRatio = (double) (wallThickness * 2) / cellSize;
-                int wallBlocks = (int) (sizeX * sizeZ * sizeY * wallRatio);
-                if (sizeY > 2) {
-                    wallBlocks += sizeX * sizeZ * 2;
-                }
-                yield Math.min(wallBlocks, totalVolume);
-            }
-        };
+        // walls take about wall/cell of each row and column: 2 * wall/cell of the floor, each wall the full height
+        double wallShare = Math.min(1, (wallThickness * 2.0) / cellSize);
+        long blocks;
+        if (shape.equals("rect") && levels == 1 && (algorithm.equals("bsp") || algorithm.equals("grow") || algorithm.equals("div"))) {
+            blocks = (long) (footprint * sizeY * (algorithm.equals("div") ? 0.65 : 0.45));
+        } else {
+            blocks = (long) (footprint * sizeY * wallShare);
+            if (levels > 1) blocks += (long) (footprint * (levels - 1));   // the slabs between levels
+        }
+        return (int) Math.min(blocks, (long) sizeX * sizeY * sizeZ);
     }
 }
 

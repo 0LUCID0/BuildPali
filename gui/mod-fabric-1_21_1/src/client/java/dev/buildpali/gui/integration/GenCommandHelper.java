@@ -87,6 +87,15 @@ public final class GenCommandHelper {
     /** {@code levels}: floors stacked in the selection's height, joined by scaffolding (1 = one floor). */
     public static void sendGenMazeCommand(String wallBlock, int roomSize, int wallThickness, String algorithm, String shape,
                                           String ways, int levels) {
+        sendGenMazeCommand(wallBlock, roomSize, wallThickness, algorithm, shape, ways, levels, -1, 0, "");
+    }
+
+    /**
+     * {@code upPercent}: share of rooms with a way up (-1 for the usual); {@code door}: doorway width (0 for the usual);
+     * {@code seed}: blank for a new maze, or a number to build the same one again.
+     */
+    public static void sendGenMazeCommand(String wallBlock, int roomSize, int wallThickness, String algorithm, String shape,
+                                          String ways, int levels, int upPercent, int door, String seed) {
         String coords = CommandContextHelper.crosshairCoords();
         String cmd = String.format("gen maze %s %d %d -a %s",
             CommandContextHelper.sanitizeCommandToken(wallBlock), roomSize, wallThickness, algorithm);
@@ -94,6 +103,10 @@ public final class GenCommandHelper {
         String w = ways == null ? "" : ways.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9,./-]", "");
         if (!w.isEmpty()) cmd += " -e " + w;
         if (levels > 1) cmd += " -l " + levels;
+        if (levels > 1 && upPercent >= 0) cmd += " -v " + upPercent;
+        if (door > 0) cmd += " -w " + door;
+        String r = seed == null ? "" : seed.trim();
+        if (r.matches("-?\\d{1,18}")) cmd += " -r " + r;
         if (!coords.isEmpty()) cmd += " " + coords;
         CommandContextHelper.sendCommand(cmd);
     }

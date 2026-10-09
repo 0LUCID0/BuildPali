@@ -304,16 +304,33 @@
 
 #### 미로 (Maze) — 선택 영역 필요
 ```bash
-/bp gen maze <벽블록> [방크기] [벽두께] [-a 알고리즘]
+/bp gen maze <벽블록> [방크기] [벽두께] [옵션...] [x y z]
 
-# 알고리즘: dfs, prim, kruskal, bsp, grow, div, eller
+# 옵션 (순서 자유)
+#   -a <알고리즘>   dfs(기본), prim, kruskal, grow, div, eller, bsp
+#                   원형·선택 모양·여러 층에서는 dfs/prim/kruskal/grow (div·eller·bsp는 dfs로)
+#   -s <모양>       rect(기본: 선택 영역 모양), circle, half, quarter
+#   -e <입구>       개수(3, 0은 닫힘) 또는 위치 목록: n ne e se s sw w nw, 45d(북쪽 기준 시계 방향 각도),
+#                   X/Z(그 블록 자리에), in(반원·사분원의 중심 방에서 평평한 변/모서리로)
+#                   없으면 무작위 1개
+#   -l <층 수>      선택 높이를 나눠 쌓은 입체 미로(층마다 높이 3 이상), 층 사이는 비계
+#   -v <퍼센트>     층마다 위층으로 가는 방의 비율 (기본 10)
+#   -w <너비>       문·통로 너비 (기본 2, 방보다 넓지 않게, 곡선에서는 2 이상)
+#   -r <시드>       같은 시드면 같은 미로 (결과 메시지에 쓴 시드가 나옴)
+#   x y z           반원·사분원이 향할 지점 (GUI는 조준한 블록을 보냄)
+
 # 예시
-/bp gen maze stone                       # 기본 설정 (방크기=5, 두께=1, dfs)
-/bp gen maze oak_log 10 2               # 방크기 10, 벽두께 2
-/bp gen maze stone 5 1 -a prim          # Prim 알고리즘
-/bp gen maze stone 8 2 -a eller         # Eller 알고리즘
+/bp gen maze stone 3 1                          # 상자 미로, 입구 무작위 1개
+/bp gen maze stone 5 1 -a prim                  # Prim 알고리즘
+/bp gen maze stone_bricks 2 1 -s circle -e n,s  # 원형, 북·남 입구
+/bp gen maze oak_leaves[persistent=true] 2 1 -s quarter -e ne,in   # 사분원, 바깥 입구 + 모서리 출구
+/bp gen maze stone 3 1 -e 120/-45               # 그 블록 자리에 입구
+/bp gen maze stone_bricks 2 1 -l 3 -v 20 -e s   # 3층, 방의 20%에 위층 길
+/bp gen maze stone 3 1 -w 3 -r 42               # 문 너비 3, 시드 42
 ```
-> 선택 영역(pos1/pos2)을 먼저 설정해야 합니다. 선택 영역 안에 미로가 생성됩니다.
+> 선택 영역(pos1/pos2)을 먼저 설정해야 합니다. 원기둥·타원체·다각형 선택이면 미로가 그 모양을 따릅니다(방과 둘레 벽이 통째로 들어가는 칸만 씀). 벽 높이는 선택 영역 높이입니다.
+> 마스크가 켜져 있으면 마스크가 뺀 자리에는 벽이 서지 않아 미로가 샐 수 있습니다(결과 메시지가 알려 줌).
+> 미로마다 모든 방이 정확히 한 길로 이어집니다(여러 층이면 층을 오가는 길까지 포함).
 
 #### 수식 기반 생성 (Generate) — 선택 영역 필요
 ```bash
@@ -610,7 +627,7 @@
 ```bash
 /bp gen curve waypoint [x y z]           # 웨이포인트 추가
 /bp gen curve run <pattern> [t] [thick]  # 곡선 생성
-/bp gen maze stone -a prim               # 미로 (7 알고리즘)
+/bp gen maze stone 3 1 -a prim -s circle   # 미로 (7 알고리즘, 4 모양, 입구·층 옵션)
 ```
 
 > **스크립팅 대신 매크로**: `/bp sys macro record <이름>` → 실행 → `/bp sys macro stop`  

@@ -20,7 +20,7 @@ import java.util.Set;
  * gets more cells once its inner edge is long enough for them to stay at least one cell wide. The cells and their
  * neighbours form a graph, a spanning tree of it is carved (each cell reachable from every other by exactly one way),
  * and the tree is drawn into block columns: a cell owns the wall band on its inner edge and the wall on its
- * counter-clockwise side, an open passage cuts a doorway as wide as the corridor through the wall it shares.
+ * counter-clockwise side, an open passage cuts a doorway (the {@link MazeStyle} width) through the wall it shares.
  * The outer wall opens where {@link MazeEntrances} says (one random place by default); a half or quarter can also open
  * from the centre room out through its flat side or corner.</p>
  */
@@ -189,7 +189,10 @@ public final class PolarMaze {
             List<Integer> fresh = new ArrayList<>();
             for (int n : g.neighbours(cell)) if (!seen[n]) fresh.add(n);
             if (fresh.isEmpty()) {
-                active.remove(at);
+                // the last cell fills the gap instead of shifting the list (O(1)); the backtracker always takes the last, so
+                // it is unchanged, and the growing tree's newest cell just moves into the gap of a random pick
+                active.set(at, active.get(active.size() - 1));
+                active.remove(active.size() - 1);
                 continue;
             }
             int next = fresh.get(random.nextInt(fresh.size()));
@@ -322,7 +325,15 @@ public final class PolarMaze {
         final java.util.Map<Integer, Double> entrances;   // outer-ring cell -> the arc angle its door opens at (NaN: middle)
         final boolean inner;            // the centre room opens through the flat side or corner
 
+        final int door;                 // doorway width
+
         Drawing(Grid g, Set<Long> open, Layout at, int room, int wall, java.util.Map<Integer, Double> entrances, boolean inner) {
+            this(g, open, at, room, wall, entrances, inner, MazeStyle.DEFAULT.curvedDoorFor(room));
+        }
+
+        Drawing(Grid g, Set<Long> open, Layout at, int room, int wall, java.util.Map<Integer, Double> entrances, boolean inner,
+                int door) {
+            this.door = door;
             this.g = g;
             this.open = open;
             this.at = at;
@@ -366,7 +377,7 @@ public final class PolarMaze {
                 int j = Math.min(n - 1, (int) (a / span));
                 Double asked = entrances.get(g.id(rings - 1, j));
                 if (asked == null) return Column.WALL;
-                return d * Math.abs(a - doorAngle(rings - 1, j, d, asked)) <= room / 2.0 ? Column.OPEN : Column.WALL;
+                return d * Math.abs(a - doorAngle(rings - 1, j, d, asked)) <= door / 2.0 ? Column.OPEN : Column.WALL;
             }
 
             int ring = d < core ? 0 : Math.min(rings - 1, 1 + (int) ((d - core) / cell));
@@ -378,9 +389,9 @@ public final class PolarMaze {
 
             // the band on the inner edge, with a doorway into the cell inside when that passage is open
             if (ring > 0 && t < wall) {
-                boolean door = open.contains(key(id, g.parent(id)))
-                    && d * Math.abs(a - roomMid(ring, j, d)) <= room / 2.0;
-                if (!door) return Column.WALL;
+                boolean doorway = open.contains(key(id, g.parent(id)))
+                    && d * Math.abs(a - roomMid(ring, j, d)) <= door / 2.0;
+                if (!doorway) return Column.WALL;
             }
 
             // the wall on the counter-clockwise side, open along the room when that passage is open
@@ -388,12 +399,12 @@ public final class PolarMaze {
                 double past = a - j * span;
                 if (offRay(d, past) < wall) {
                     int side = g.id(ring, j > 0 ? j - 1 : n - 1);
-                    boolean door = open.contains(key(id, side)) && t >= wall;
-                    if (!door) return Column.WALL;
+                    boolean doorway = open.contains(key(id, side)) && sideDoor(t);
+                    if (!doorway) return Column.WALL;
                 }
             } else if (n == 2 && j == 0 && g.wrap) {
                 // two cells in a full ring share both sides: the wall at angle 0 too
-                if (offRay(d, a) < wall && !(open.contains(key(id, g.id(ring, 1))) && t >= wall)) return Column.WALL;
+                if (offRay(d, a) < wall && !(open.contains(key(id, g.id(ring, 1))) && sideDoor(t))) return Column.WALL;
             }
             return Column.OPEN;
         }
@@ -420,7 +431,7 @@ public final class PolarMaze {
             if (Double.isNaN(asked)) return roomMid(ring, j, d);
             int n = g.count(ring);
             double span = g.sweep / n;
-            double half = room / 2.0 / d;
+            double half = door / 2.0 / d;
             double lo = j * span + (n > 1 || !g.wrap ? wall / d : 0) + half;
             double hi = (j + 1) * span - (!g.wrap && j == n - 1 ? wall / d : 0) - half;
             if (lo > hi) return roomMid(ring, j, d);
@@ -430,9 +441,15 @@ public final class PolarMaze {
             return Math.max(lo, Math.min(hi, a));
         }
 
+        /** Whether a point {@code t} out from a ring's inner edge is in the doorway through a side wall (centred in the room). */
+        boolean sideDoor(double t) {
+            double from = wall + (room - door) / 2.0;
+            return t >= from && t < from + door;
+        }
+
         /** Whether a point is on the centre room's way out (a half or quarter with {@code in}). */
         boolean innerDoor(double d, double a) {
-            return inner && !g.wrap && d < core && d * Math.abs(Math.sin(a - g.sweep / 2)) <= room / 2.0;
+            return inner && !g.wrap && d < core && d * Math.abs(Math.sin(a - g.sweep / 2)) <= door / 2.0;
         }
 
         /** Where ring {@code i} starts, out from the centre. */
@@ -472,6 +489,7 @@ public final class PolarMaze {
         private final MazeGraph graph;
         private final List<BlockPos3i> climbs;
         private final MazeLevels levels;
+        private int door = MazeStyle.DEFAULT_DOOR;
 
         Result(MazeAlgorithm.MazeResult blocks, Grid grid, Set<Long> passages, String algorithm,
                Layout layout, java.util.LinkedHashMap<Integer, Double> doorAt, List<BlockPos3i> doors, boolean inner,
@@ -517,6 +535,8 @@ public final class PolarMaze {
         public List<BlockPos3i> climbs() { return climbs; }
         /** The levels' heights. */
         public MazeLevels levels() { return levels; }
+        /** The doorway width used. */
+        public int door() { return door; }
     }
 
     /**
@@ -549,6 +569,15 @@ public final class PolarMaze {
     public static Result generate(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
                                   Shape shape, int room, int wall, String algorithm,
                                   double towardX, double towardZ, MazeEntrances ways, MazeLevels levels, Random random) {
+        return generate(minX, minY, minZ, maxX, maxY, maxZ, shape, room, wall, algorithm, towardX, towardZ, ways, levels,
+            MazeStyle.DEFAULT, random);
+    }
+
+    /** {@link #generate} in {@code levels} levels, doorways and ways up as {@code style} says; ways in on the ground. */
+    public static Result generate(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
+                                  Shape shape, int room, int wall, String algorithm,
+                                  double towardX, double towardZ, MazeEntrances ways, MazeLevels levels, MazeStyle style,
+                                  Random random) {
         if (ways.inner() && shape == Shape.CIRCLE) throw new IllegalArgumentException("in");
         room = Math.max(MIN_ROOM, room);
         Layout at = Layout.fit(shape, minX, minZ, maxX, maxZ, towardX, towardZ);
@@ -558,7 +587,8 @@ public final class PolarMaze {
         Grid g = grid(rings, shape, core(shape, cell, wall), cell, wall);
         String used = algorithmFor(algorithm);
         MazeLevels.Graph all = new MazeLevels.Graph(g, levels.count());
-        Set<Long> open = carve(levels.count() == 1 ? g : all, used, random);
+        Set<Long> open = levels.count() == 1 ? carve(g, used, random) : all.carve(used, style.upShare(), random);
+        int door = style.curvedDoorFor(room);
         java.util.LinkedHashMap<Integer, Double> doorAt = entranceCells(g, at, ways, random);
         List<Integer> entrances = new ArrayList<>(doorAt.keySet());
 
@@ -571,7 +601,7 @@ public final class PolarMaze {
         for (int l = 0; l < levels.count(); l++) {
             // the ways in are on the ground level only
             Drawing draw = new Drawing(g, levels.count() == 1 ? open : all.onLevel(open, l), at, room, wall,
-                l == 0 ? doorAt : java.util.Collections.<Integer, Double>emptyMap(), l == 0 && ways.inner());
+                l == 0 ? doorAt : java.util.Collections.<Integer, Double>emptyMap(), l == 0 && ways.inner(), door);
             int y0 = levels.floor(l), y1 = levels.top(l);
             Set<Long> holes = new HashSet<>();
             if (l + 1 < levels.count()) {
@@ -610,8 +640,10 @@ public final class PolarMaze {
         blocks.withActualSize(room, room, String.valueOf(room), false);
         List<BlockPos3i> doors = new ArrayList<>();
         for (int e : entrances) doors.add(doorOf.get(e));
-        return new Result(blocks, g, open, used, at, doorAt, doors, ways.inner(), innerAt,
+        Result result = new Result(blocks, g, open, used, at, doorAt, doors, ways.inner(), innerAt,
             levels.count() == 1 ? g : all, climbs, levels);
+        result.door = door;
+        return result;
     }
 
     /**

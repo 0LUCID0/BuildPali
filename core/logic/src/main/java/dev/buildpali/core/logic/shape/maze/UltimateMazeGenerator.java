@@ -62,6 +62,25 @@ public class UltimateMazeGenerator {
     }
 
     /**
+     * {@link #generate(int, int, int, int, int, int, String, int, String, long)} with doorways {@code doorWidth} wide
+     * between rooms (0 for the usual); a dungeon layout (bsp) keeps its own.
+     */
+    public MazeAlgorithm.MazeResult generate(
+            int minX, int minY, int minZ,
+            int maxX, int maxY, int maxZ,
+            String sizeSpec,
+            int wallThickness,
+            String algorithmOverride,
+            long seed,
+            int doorWidth) {
+        RoomSizeSpec spec = RoomSizeSpec.parse(sizeSpec);
+        MazeAlgorithm algorithm = MazeAlgorithmFactory.getAlgorithm(spec, algorithmOverride);
+        if (algorithm instanceof RecursiveBacktrackingMaze) ((RecursiveBacktrackingMaze) algorithm).setDoorWidth(doorWidth);
+        Random random = (seed != 0) ? new Random(seed) : java.util.concurrent.ThreadLocalRandom.current();
+        return algorithm.generate(minX, minY, minZ, maxX, maxY, maxZ, spec, wallThickness, random);
+    }
+
+    /**
      * Generates a maze with a pre-parsed RoomSizeSpec.
      */
     public MazeAlgorithm.MazeResult generate(

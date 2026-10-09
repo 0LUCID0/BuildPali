@@ -231,12 +231,15 @@ final class GenCases {
                 (xz, y) -> world.getBlockState(min.add(xz[0], y, xz[1]));
             int openSlab = 0, shortScaffold = 0, scaffolds = 0;
             // the maze's own footprint: the span of the ground floor's walls (cells that do not fit leave a margin)
-            int fx = 0, fz = 0;
+            // (the maze is centred, so the margin can be on either side)
+            int fx0 = size, fz0 = size, fx = 0, fz = 0;
             for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
-                if (at.apply(new int[]{x, z}, 0).isOf(Blocks.STONE_BRICKS)) { fx = Math.max(fx, x); fz = Math.max(fz, z); }
+                if (at.apply(new int[]{x, z}, 0).isOf(Blocks.STONE_BRICKS)) {
+                    fx0 = Math.min(fx0, x); fz0 = Math.min(fz0, z); fx = Math.max(fx, x); fz = Math.max(fz, z);
+                }
             }
             for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
-                for (int l = 0; l < levels - 1 && x <= fx && z <= fz; l++) {
+                for (int l = 0; l < levels - 1 && x >= fx0 && z >= fz0 && x <= fx && z <= fz; l++) {
                     var st = at.apply(new int[]{x, z}, 3 * l + 2);
                     if (st.isOf(Blocks.SCAFFOLDING)) {
                         for (int y = 3 * l; y <= 3 * l + 2; y++) if (!at.apply(new int[]{x, z}, y).isOf(Blocks.SCAFFOLDING)) { shortScaffold++; break; }
@@ -299,6 +302,19 @@ final class GenCases {
             }
         }
         return seen;
+    }
+
+    /** gen.maze_seed_and_doors: the stone pattern one above the floor of the 13 x 13 maze from {@code min}, as text. */
+    static String mazePattern(BlockPos min) {
+        return onServer(server -> {
+            var world = server.getOverworld();
+            StringBuilder sb = new StringBuilder();
+            for (int z = 0; z < 13; z++) {
+                for (int x = 0; x < 13; x++) sb.append(world.getBlockState(min.add(x, 0, z)).isOf(Blocks.STONE) ? '#' : '.');
+                sb.append('/');
+            }
+            return sb.toString();
+        }, "");
     }
 
     static void add(List<Case> CASES) {
@@ -778,5 +794,43 @@ final class GenCases {
                     ? "PASS three levels joined by scaffolding: every spot on every level reached from the south door, none upstairs without climbing; " + info
                     : "FAIL" + fails + " | " + info;
             }, 4));
+
+        // 미로 시드와 문 너비 - 같은 명령에 같은 시드(-r 42)면 같은 미로, 다른 시드(-r 43)면 다른 미로(대조).
+        //     -w 3 이면 북쪽 입구가 정확히 3칸 열린다(나머지 북쪽 벽은 막힘).
+        CASES.add(new Case("gen.maze_seed_and_doors", 306,
+            () -> {
+                runCommand("sel mode cuboid");
+                runCommand("sel pos1 " + xyz(regionMin(306)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(regionMin(308).add(16, 0, 16)).replace(',', ' '));
+                runCommand("edit set grass_block");
+            },
+            () -> {
+                int[] regions = {306, 307, 308};
+                String[] seeds = {"42", "42", "43"};
+                for (int i = 0; i < 3; i++) {
+                    BlockPos m = regionMin(regions[i]).add(1, 1, 1);
+                    runCommand("sel pos1 " + xyz(m).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(m.add(12, 2, 12)).replace(',', ' '));
+                    runCommand("gen maze stone 3 1 -w 3 -e n -r " + seeds[i]);
+                }
+            },
+            () -> {
+                String a = mazePattern(regionMin(306).add(1, 1, 1));
+                String b = mazePattern(regionMin(307).add(1, 1, 1));
+                String c = mazePattern(regionMin(308).add(1, 1, 1));
+                String north = a.isEmpty() ? "" : a.substring(0, 13);
+                int open = 0, runs = 0;
+                for (int x = 0; x < 13; x++) {
+                    if (north.charAt(x) == '.') { open++; if (x == 0 || north.charAt(x - 1) != '.') runs++; }
+                }
+                StringBuilder fails = new StringBuilder();
+                if (a.isEmpty() || a.indexOf('#') < 0) fails.append(" no maze");
+                if (!a.equals(b)) fails.append(" the same seed gave another maze");
+                if (a.equals(c)) fails.append(" another seed gave the same maze");
+                if (open != 3 || runs != 1) fails.append(" north edge ").append(north).append(" (want one gap 3 wide)");
+                return fails.length() == 0
+                    ? "PASS seed 42 twice gives the same maze, 43 another; the north way in is 3 wide; north edge " + north
+                    : "FAIL" + fails;
+            }, 6));
     }
 }
