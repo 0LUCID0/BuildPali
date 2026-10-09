@@ -229,13 +229,15 @@ public final class BlockCountEstimator {
         }
 
         String shape = "rect";
-        int levels = 1;
+        int levels = 1, door = 2;
         for (int i = 0; i < parts.length - 1; i++) {
             String flag = parts[i].toLowerCase(Locale.ROOT), value = parts[i + 1].toLowerCase(Locale.ROOT);
             if (flag.equals("-a")) algorithm = value;
             else if (flag.equals("-s")) shape = value;
             else if (flag.equals("-l")) {
                 try { levels = Math.max(1, Integer.parseInt(value)); } catch (NumberFormatException ignored) {}
+            } else if (flag.equals("-w")) {
+                try { door = Math.max(1, Integer.parseInt(value)); } catch (NumberFormatException ignored) {}
             }
         }
 
@@ -248,8 +250,10 @@ public final class BlockCountEstimator {
             default -> footprint = (double) sizeX * sizeZ;
         }
         int cellSize = roomSize + wallThickness;
-        // walls take about wall/cell of each row and column: 2 * wall/cell of the floor, each wall the full height
-        double wallShare = Math.min(1, (wallThickness * 2.0) / cellSize);
+        // a cell is its room and its share of the walls round it, less about one doorway (a tree has one passage per
+        // cell); each wall stands the full height
+        double wallShare = (cellSize * (double) cellSize - roomSize * (double) roomSize
+            - Math.min(door, roomSize) * (double) wallThickness) / (cellSize * (double) cellSize);
         long blocks;
         if (shape.equals("rect") && levels == 1 && (algorithm.equals("bsp") || algorithm.equals("grow") || algorithm.equals("div"))) {
             blocks = (long) (footprint * sizeY * (algorithm.equals("div") ? 0.65 : 0.45));

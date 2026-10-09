@@ -1,4 +1,4 @@
-package dev.buildpali.core.platform.fabric.v1_21_1.service;
+package dev.buildpali.core.platform.fabric.v1_21_1.service.system;
 
 import org.junit.jupiter.api.Test;
 
