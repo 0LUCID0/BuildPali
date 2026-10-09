@@ -1,0 +1,206 @@
+package dev.buildpali.core.logic.shape.maze;
+
+import dev.buildpali.api.world.BlockPos3i;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.function.Predicate;
+
+/**
+ * One maze from the {@code /bp gen maze} options, worked out without touching the world: the command builds with it
+ * and so does the GUI's preview, so with the same options, seed, selection and aim the preview is the maze.
+ *
+ * <p>Options are the command's: {@code a} algorithm, {@code s} shape, {@code e} ways in, {@code l} levels,
+ * {@code v} share of rooms with a way up (percent), {@code w} doorway width, {@code r} seed.</p>
+ */
+public final class MazeBuilder {
+
+    private MazeBuilder() {}
+
+    /** What was built, or why not (a message key and its arguments). */
+    public static final class Built {
+        public final List<BlockPos3i> walls, floors, climbs;
+        public final String algorithm, shape;
+        public final int waysIn, levels, roomCount;
+        /** Ways up between levels (one scaffolding column each). */
+        public final int waysUp;
+        public final long seed;
+        /** A box maze made by the box generator: its whole box is cleared first (the others clear only their columns). */
+        public final boolean clearsBox;
+        /** Fitted to a selection shape or mask (a box maze that is not a plain box). */
+        public final boolean fitted;
+        public final boolean widened;
+        public final String refusal;
+        public final Object[] refusalArgs;
+
+        private Built(List<BlockPos3i> walls, List<BlockPos3i> floors, List<BlockPos3i> climbs, String algorithm,
+                      String shape, int waysIn, int levels, int roomCount, long seed, boolean clearsBox, boolean fitted,
+                      boolean widened, Set<Integer> slabs) {
+            this.walls = walls;
+            this.floors = floors;
+            this.climbs = climbs;
+            this.algorithm = algorithm;
+            this.shape = shape;
+            this.waysIn = waysIn;
+            this.levels = levels;
+            this.roomCount = roomCount;
+            this.seed = seed;
+            this.clearsBox = clearsBox;
+            this.fitted = fitted;
+            this.widened = widened;
+            int up = 0;
+            for (BlockPos3i c : climbs) if (slabs.contains(c.getY())) up++;
+            this.waysUp = up;
+            this.refusal = null;
+            this.refusalArgs = new Object[0];
+        }
+
+        private Built(String refusal, Object... args) {
+            this.walls = this.floors = this.climbs = Collections.emptyList();
+            this.algorithm = this.shape = null;
+            this.waysIn = this.levels = this.roomCount = this.waysUp = 0;
+            this.seed = 0;
+            this.clearsBox = this.fitted = this.widened = false;
+            this.refusal = refusal;
+            this.refusalArgs = args;
+        }
+
+        public boolean refused() { return refusal != null; }
+    }
+
+    /**
+     * Builds the maze in the box.
+     *
+     * @param options    the option letters and their values as the command takes them
+     * @param region     where it may build (the selection's shape and the masks), null for the whole box
+     * @param towardX,towardZ where a half or quarter faces (NaN: the default side or corner)
+     * @param randomSeed the seed when {@code -r} is not given
+     */
+    public static Built build(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, int room, int wall,
+                              Map<Character, String> options, Predicate<BlockPos3i> region,
+                              double towardX, double towardZ, long randomSeed) {
+        String algo = options.containsKey('a') ? options.get('a') : "dfs";
+        String shapeName = (options.containsKey('s') ? options.get('s') : "rect").toLowerCase(Locale.ROOT);
+        boolean box = shapeName.equals("rect") || shapeName.equals("box") || shapeName.equals("square");
+        PolarMaze.Shape shape = box ? null : PolarMaze.Shape.parse(shapeName);
+        if (!box && shape == null) return new Built("msg.engine.maze_shape", "shape", shapeName);
+        MazeEntrances ways;
+        try {
+            ways = MazeEntrances.parse(options.get('e'));
+        } catch (IllegalArgumentException bad) {
+            return new Built("msg.engine.maze_entrance", "item", bad.getMessage());
+        }
+        if (ways.inner() && (box || shape == PolarMaze.Shape.CIRCLE)) return new Built("msg.engine.maze_entrance_in", "shape", shapeName);
+        String levelText = options.containsKey('l') ? options.get('l') : "1";
+        int levelCount = levelText.matches("\\d{1,3}") ? Integer.parseInt(levelText) : -1;
+        if (levelCount < 1 || levelCount > MazeLevels.MAX_LEVELS) {
+            return new Built("msg.engine.maze_levels", "levels", levelText, "max", MazeLevels.MAX_LEVELS);
+        }
+        int door = MazeStyle.DEFAULT_DOOR;
+        double upShare = MazeStyle.DEFAULT_UP_SHARE;
+        long seed;
+        try {
+            if (options.containsKey('w')) {
+                door = Integer.parseInt(options.get('w'));
+                if (door < 1 || door > 50) throw new NumberFormatException();
+            }
+            if (options.containsKey('v')) {
+                double pct = Double.parseDouble(options.get('v'));
+                if (pct < 0 || pct > 100) throw new NumberFormatException();
+                upShare = pct / 100;
+            }
+            seed = options.containsKey('r') ? Long.parseLong(options.get('r')) : randomSeed;
+        } catch (NumberFormatException bad) {
+            return new Built("msg.engine.maze_number", "w", dash(options.get('w')), "v", dash(options.get('v')),
+                "r", dash(options.get('r')));
+        }
+        MazeLevels levels = MazeLevels.of(levelCount, minY, maxY);
+        if (levels == null) {
+            return new Built("msg.engine.maze_levels_height", "levels", levelCount,
+                "height", levelCount * MazeLevels.MIN_LEVEL_HEIGHT, "have", maxY - minY + 1);
+        }
+        MazeStyle style = new MazeStyle(door, upShare);
+        Random random = new Random(seed);
+
+        if (box) {
+            boolean fitted = !RegionMaze.fillsBox(region, minX, minY, minZ, maxX, maxY, maxZ);
+            if (fitted || levelCount > 1) {
+                RegionMaze.Result cut = RegionMaze.generate(minX, minY, minZ, maxX, maxY, maxZ, region, room, wall, algo,
+                    ways, levels, style, random);
+                if (cut == null) return new Built("msg.engine.maze_too_small", "shape", "selection", "size", 2 * (room + wall) + wall);
+                return new Built(cut.blocks().getWallPositions(), cut.blocks().getFloorPositions(), cut.climbs(),
+                    cut.algorithm(), fitted ? "selection" : "rect", cut.doors().size(), levelCount, cut.cells().size(),
+                    seed, false, fitted, false, slabs(levels));
+            }
+            MazeAlgorithm.MazeResult result = new UltimateMazeGenerator().generate(minX, minY, minZ, maxX, maxY, maxZ,
+                String.valueOf(room), wall, algo, seed == 0 ? 1L : seed, door);
+            List<BlockPos3i> doors = new ArrayList<>();
+            List<BlockPos3i> walls = ways.openBox(result.getWallPositions() != null ? result.getWallPositions()
+                : new ArrayList<BlockPos3i>(), result.getRooms(), minX, minZ, maxX, maxZ, random, doors, door);
+            return new Built(walls, result.getFloorPositions() != null ? result.getFloorPositions() : new ArrayList<BlockPos3i>(),
+                new ArrayList<BlockPos3i>(), algo, "rect", doors.size(), 1, result.getRoomCount(), seed, true, false, false,
+                slabs(levels));
+        }
+
+        PolarMaze.Result polar;
+        try {
+            polar = PolarMaze.generate(minX, minY, minZ, maxX, maxY, maxZ, shape, room, wall, algo, towardX, towardZ,
+                ways, levels, style, random);
+        } catch (MazeEntrances.Outside outside) {
+            return new Built("msg.engine.maze_entrance_outside", "place", outside.place.label(), "shape", shape.id());
+        }
+        if (polar == null) return new Built("msg.engine.maze_too_small", "shape", shape.id(), "size", minimumSide(shape, room, wall));
+        if (region != null) {
+            // a round maze cannot drop cells and keep its shape: refuse rather than leave gaps in its walls
+            int cutOut = cutColumns(polar.blocks(), levels, region);
+            if (cutOut > 0) return new Built("msg.engine.maze_mask", "shape", shape.id(), "columns", cutOut);
+        }
+        return new Built(polar.blocks().getWallPositions(), polar.blocks().getFloorPositions(), polar.climbs(),
+            polar.algorithm(), shape.id(), polar.entrances().size() + (polar.inner() ? 1 : 0), levelCount,
+            polar.grid().size(), seed, false, false, room < PolarMaze.MIN_ROOM, slabs(levels));
+    }
+
+    private static Set<Integer> slabs(MazeLevels levels) {
+        Set<Integer> out = new HashSet<>();
+        for (int l = 0; l + 1 < levels.count(); l++) out.add(levels.slab(l));
+        return out;
+    }
+
+    private static String dash(String v) {
+        return v == null ? "-" : v;
+    }
+
+    /**
+     * Columns of a maze that {@code allows} leaves out somewhere people rely on: the two walking layers of each level,
+     * and the slab between levels.
+     */
+    public static int cutColumns(MazeAlgorithm.MazeResult result, MazeLevels levels, Predicate<BlockPos3i> allows) {
+        Set<Long> columns = new HashSet<>();
+        for (BlockPos3i p : result.getWallPositions()) columns.add(PolarMaze.col(p.getX(), p.getZ()));
+        for (BlockPos3i p : result.getFloorPositions()) columns.add(PolarMaze.col(p.getX(), p.getZ()));
+        int out = 0;
+        for (long c : columns) {
+            int x = (int) (c >> 32), z = (int) c;
+            boolean ok = true;
+            for (int l = 0; ok && l < levels.count(); l++) {
+                for (int y = levels.floor(l); ok && y <= Math.min(levels.top(l), levels.floor(l) + 1); y++) ok = allows.test(BlockPos3i.of(x, y, z));
+                if (ok && l + 1 < levels.count()) ok = allows.test(BlockPos3i.of(x, levels.slab(l), z));
+            }
+            if (!ok) out++;
+        }
+        return out;
+    }
+
+    /** The smallest selection side (blocks) that holds two rings of {@code shape}. */
+    public static int minimumSide(PolarMaze.Shape shape, int room, int wall) {
+        int cell = Math.max(PolarMaze.MIN_ROOM, room) + wall;
+        double radius = PolarMaze.core(shape, cell, wall) + cell + wall;
+        return (int) Math.ceil(shape == PolarMaze.Shape.QUARTER ? radius : 2 * radius);
+    }
+}

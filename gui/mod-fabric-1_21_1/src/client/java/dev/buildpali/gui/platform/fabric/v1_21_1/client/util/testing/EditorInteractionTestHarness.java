@@ -770,6 +770,7 @@ public final class EditorInteractionTestHarness {
         "gen.maze_three_levels",
         "gen.maze_seed_and_doors",
         "gen.maze_under_mask",
+        "gen.maze_preview_is_the_maze",
         "settings.ai_provider_key",
         "settings.pages_apply",
         "creative.hotbar_history",

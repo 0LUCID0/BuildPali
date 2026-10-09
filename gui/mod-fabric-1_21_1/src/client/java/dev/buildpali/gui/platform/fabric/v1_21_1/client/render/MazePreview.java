@@ -1,0 +1,149 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
+
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.shape.maze.MazeBuilder;
+import dev.buildpali.gui.integration.CommandContextHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * The maze panel's settings and their preview. The panel edits these, the Generate button sends exactly
+ * {@link #options()}, and the preview builds the maze from the same options with the same builder the server uses
+ * ({@link MazeBuilder}), so with the seed fixed (turning the preview on fixes one) the preview is the maze that the
+ * button makes - for a box selection with no mask, which is all the client knows of.
+ *
+ * <p>The preview draws each level's walls on its walking layer and the scaffolding where the ways up are.</p>
+ */
+public final class MazePreview {
+
+    public static String material = "stone";
+    public static int room = 3;
+    public static int wall = 1;
+    public static String algo = "dfs";
+    public static String shape = "rect";
+    public static String ways = "";
+    public static int levels = 1;
+    public static int up = 10;
+    public static int door = 2;
+    public static String seed = "";
+    /** Whether the preview is drawn. */
+    public static boolean on = false;
+
+    /** A selection with a bigger footprint than this is not previewed (the build is done on the render thread). */
+    static final long MAX_AREA = 160L * 160L;
+    /** Rebuilds no more often than this while things change. */
+    private static final long MIN_REBUILD_NANOS = 150_000_000L;
+
+    private static final GhostMesh MESH = GhostMesh.blocks();
+    private static Object key;
+    private static BlockPos keyMin;
+    private static long lastBuild;
+    /** What the last build drew (cells), or why it did not: -1 none yet, -2 refused, -3 too big. */
+    private static volatile int drawn = -1;
+    private static volatile String refusal = null;
+
+    private MazePreview() {}
+
+    /** The command's options from the settings, in the order the command line puts them. */
+    public static Map<Character, String> options() {
+        Map<Character, String> o = new LinkedHashMap<>();
+        o.put('a', algo.equals("backtracker") ? "dfs" : algo);
+        if (!shape.equals("rect")) o.put('s', shape);
+        String w = ways == null ? "" : ways.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9,./-]", "");
+        if (!w.isEmpty()) o.put('e', w);
+        if (levels > 1) {
+            o.put('l', String.valueOf(levels));
+            o.put('v', String.valueOf(up));
+        }
+        if (door > 0) o.put('w', String.valueOf(door));
+        String r = seed == null ? "" : seed.trim();
+        if (r.matches("-?\\d{1,18}")) o.put('r', r);
+        return o;
+    }
+
+    /** Fixes a seed when there is none, so the preview and the maze made after it are the same. */
+    public static void fixSeed() {
+        if (seed == null || !seed.trim().matches("-?\\d{1,18}")) {
+            seed = String.valueOf(java.util.concurrent.ThreadLocalRandom.current().nextLong(1, 1_000_000_000L));
+        }
+    }
+
+    /** The cells to draw, relative to the selection's low corner; null with {@link #drawn} saying why. */
+    public static Map<BlockPos, BlockState> cells(BlockPos min, BlockPos max, BlockPos toward) {
+        if ((long) (max.getX() - min.getX() + 1) * (max.getZ() - min.getZ() + 1) > MAX_AREA) {
+            drawn = -3;
+            refusal = null;
+            return null;
+        }
+        MazeBuilder.Built b = MazeBuilder.build(min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ(),
+            Math.max(1, room), Math.max(1, wall), options(), null,
+            toward == null ? Double.NaN : toward.getX() + 0.5, toward == null ? Double.NaN : toward.getZ() + 0.5, 0L);
+        if (b.refused()) {
+            drawn = -2;
+            refusal = b.refusal;
+            return null;
+        }
+        java.util.Set<Integer> walkLayers = new java.util.HashSet<>();
+        for (BlockPos3i f : b.floors) walkLayers.add(f.getY());
+        BlockState wallState = state(material), scaffold = Blocks.SCAFFOLDING.getDefaultState();
+        Map<BlockPos, BlockState> out = new HashMap<>();
+        for (BlockPos3i p : b.walls) {
+            if (walkLayers.contains(p.getY())) out.put(new BlockPos(p.getX() - min.getX(), p.getY() - min.getY(), p.getZ() - min.getZ()), wallState);
+        }
+        for (BlockPos3i p : b.climbs) out.put(new BlockPos(p.getX() - min.getX(), p.getY() - min.getY(), p.getZ() - min.getZ()), scaffold);
+        drawn = out.size();
+        refusal = null;
+        return out;
+    }
+
+    /** The block a material names (states in [...] dropped), stone when it names none. */
+    static BlockState state(String name) {
+        String id = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+        int at = id.indexOf('[');
+        if (at >= 0) id = id.substring(0, at);
+        Identifier ident = Identifier.tryParse(id.contains(":") ? id : "minecraft:" + id);
+        if (ident == null || !Registries.BLOCK.containsId(ident)) return Blocks.STONE.getDefaultState();
+        return Registries.BLOCK.get(ident).getDefaultState();
+    }
+
+    /** Draws the preview when it is on and there is a selection. */
+    static void render(MatrixStack matrices, Vec3d cam, EditorState f) {
+        if (!on || f.selectionPos1 == null || f.selectionPos2 == null) return;
+        BlockPos min = new BlockPos(Math.min(f.selectionPos1.getX(), f.selectionPos2.getX()),
+            Math.min(f.selectionPos1.getY(), f.selectionPos2.getY()), Math.min(f.selectionPos1.getZ(), f.selectionPos2.getZ()));
+        BlockPos max = new BlockPos(Math.max(f.selectionPos1.getX(), f.selectionPos2.getX()),
+            Math.max(f.selectionPos1.getY(), f.selectionPos2.getY()), Math.max(f.selectionPos1.getZ(), f.selectionPos2.getZ()));
+        BlockPos toward = shape.equals("half") || shape.equals("quarter") ? CommandContextHelper.getCrosshairTarget() : null;
+        Object k = List.of(min, max, String.valueOf(toward), material, room, wall, options().toString());
+        if (!k.equals(key) && (key == null || System.nanoTime() - lastBuild > MIN_REBUILD_NANOS)) {
+            Map<BlockPos, BlockState> cells = cells(min, max, toward);
+            key = k;
+            keyMin = min;
+            lastBuild = System.nanoTime();
+            MESH.buildBlocks(k, cells == null ? Map.of() : cells, PreviewPalette.A_BLOCK);
+        }
+        if (key != null && keyMin != null && MESH.builtFor(key)) MESH.draw(matrices, cam, keyMin);
+    }
+
+    /** Cells the last preview drew; -1 none yet, -2 the options were refused ({@link #refusal()}), -3 too big. */
+    public static int drawn() {
+        return drawn;
+    }
+
+    /** The message key the builder refused the options with, or null. */
+    public static String refusal() {
+        return refusal;
+    }
+}

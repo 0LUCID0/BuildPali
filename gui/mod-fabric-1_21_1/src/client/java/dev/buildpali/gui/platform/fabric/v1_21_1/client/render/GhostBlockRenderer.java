@@ -114,6 +114,9 @@ public final class GhostBlockRenderer {
 
             // 7. the gradient tool picking its end: the selection as it would be painted
             GradientGhost.render(matrices, cam, f);
+
+            // 8. the maze panel's preview: the maze its Generate button would make
+            MazePreview.render(matrices, cam, f);
         } finally {
             RenderSystem.disableBlend();
         }

@@ -368,6 +368,36 @@ final class GenCases {
         }, new int[]{-1, -1, -1});
     }
 
+    /** gen.maze_preview_is_the_maze: the previews worked out before Generate, per region, with another seed's as the control. */
+    static final java.util.Map<Integer, java.util.Map<BlockPos, net.minecraft.block.BlockState>> mazePreviews = new java.util.HashMap<>();
+    static final java.util.Map<Integer, java.util.Map<BlockPos, net.minecraft.block.BlockState>> mazePreviewsOther = new java.util.HashMap<>();
+
+    /** Sets the maze panel's settings for one of the preview checks. */
+    static void previewSettings(String shape, int levels, String seed) {
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material = "stone_bricks";
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.room = 2;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.wall = 1;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.algo = "prim";
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.shape = shape;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.ways = "s";
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.levels = levels;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.up = 20;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.door = 2;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.seed = seed;
+    }
+
+    /** Cells of a preview that the world does not match: {mismatched, cells}. */
+    static int[] previewAgainstWorld(BlockPos min, java.util.Map<BlockPos, net.minecraft.block.BlockState> cells) {
+        return onServer(server -> {
+            var world = server.getOverworld();
+            int bad = 0;
+            for (var e : cells.entrySet()) {
+                if (world.getBlockState(min.add(e.getKey())).getBlock() != e.getValue().getBlock()) bad++;
+            }
+            return new int[]{bad, cells.size()};
+        }, new int[]{-1, -1});
+    }
+
     static void add(List<Case> CASES) {
         // 바이옴 도구 — 바이옴 패널을 열면 빠른 도구의 바이옴 옵션이 열리고, "바이옴 ▾" 가 고르기 모달을 연다(스크린샷).
         //     거기서 사막을 누르면 도구가 사막으로 켜진다.
@@ -927,5 +957,55 @@ final class GenCases {
                     ? "PASS under the mask the maze fits round the pillar: closed is sealed, open is entered, pillar whole; " + info
                     : "FAIL" + fails + " | " + info;
             }, 7));
+
+        // 미로 미리보기 = 결과 - 패널 설정으로 미리보기를 먼저 만들고(서버와 같은 빌더, 같은 시드), 같은 설정으로 생성
+        //     버튼의 명령을 보낸 뒤 미리보기의 모든 칸(벽 재질, 비계)이 세계와 같아야 한다. 상자 미로(prim)와 2층 원형 미로.
+        //     대조: 다른 시드의 미리보기는 세계와 다르다.
+        CASES.add(new Case("gen.maze_preview_is_the_maze", 312,
+            () -> {
+                runCommand("sel mode cuboid");
+                runCommand("util mask");
+                runCommand("sel pos1 " + xyz(regionMin(312)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(regionMin(313).add(22, 0, 22)).replace(',', ' '));
+                runCommand("edit set grass_block");
+            },
+            () -> {
+                Object[][] runs = {{312, "rect", 1, 2}, {313, "circle", 2, 5}};
+                for (Object[] r : runs) {
+                    int region = (Integer) r[0];
+                    BlockPos min = regionMin(region).add(1, 1, 1), max = min.add(20, (Integer) r[3], 20);
+                    previewSettings((String) r[1], (Integer) r[2], "778");
+                    mazePreviewsOther.put(region, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.cells(min, max, null));
+                    previewSettings((String) r[1], (Integer) r[2], "777");
+                    mazePreviews.put(region, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.cells(min, max, null));
+                    runCommand("sel pos1 " + xyz(min).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(max).replace(',', ' '));
+                    // the Generate button's own command line, run in order after the selection (its packet path can
+                    // overtake the selection commands)
+                    runCommand(GenCommandHelper.mazeCommand(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material,
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.room,
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.wall,
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.options()));
+                }
+                previewSettings("rect", 1, "");
+            },
+            () -> {
+                StringBuilder info = new StringBuilder(), fails = new StringBuilder();
+                for (int region : new int[]{312, 313}) {
+                    BlockPos min = regionMin(region).add(1, 1, 1);
+                    var cells = mazePreviews.get(region);
+                    var other = mazePreviewsOther.get(region);
+                    if (cells == null || other == null) { fails.append(" region ").append(region).append(": no preview"); continue; }
+                    int[] same = previewAgainstWorld(min, cells), diff = previewAgainstWorld(min, other);
+                    long scaffold = cells.values().stream().filter(st -> st.isOf(Blocks.SCAFFOLDING)).count();
+                    info.append(" ").append(region).append(": ").append(same[0]).append("/").append(same[1])
+                        .append(" off (scaffolding ").append(scaffold).append("), other seed ").append(diff[0]).append("/").append(diff[1]).append(" off;");
+                    if (same[1] < 50) fails.append(" region ").append(region).append(": preview too small");
+                    if (same[0] != 0) fails.append(" region ").append(region).append(": the maze differs from its preview");
+                    if (diff[0] == 0) fails.append(" region ").append(region).append(": another seed's preview matches too");
+                    if (region == 313 && scaffold == 0) fails.append(" no scaffolding in the 2-level preview");
+                }
+                return fails.length() == 0 ? "PASS each maze is its preview, cell for cell;" + info : "FAIL" + fails + " |" + info;
+            }, 5));
     }
 }

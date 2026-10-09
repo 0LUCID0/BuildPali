@@ -67,6 +67,25 @@ public final class GenCommandHelper {
         CommandContextHelper.sendCommand("util biomelist");   // "gen generatebiome list" painted a biome called "list"
     }
 
+    /**
+     * The maze with the options exactly as given (letter to value), as the maze panel and its preview have them; a half
+     * or quarter faces the block under the crosshair.
+     */
+    public static void sendGenMazeCommand(String wallBlock, int roomSize, int wallThickness, java.util.Map<Character, String> options) {
+        String coords = CommandContextHelper.crosshairCoords();
+        CommandContextHelper.sendCommand(mazeCommand(wallBlock, roomSize, wallThickness, options) + (coords.isEmpty() ? "" : " " + coords));
+    }
+
+    /** The maze command line (no "/bp", no aim point) for the material, sizes and options. */
+    public static String mazeCommand(String wallBlock, int roomSize, int wallThickness, java.util.Map<Character, String> options) {
+        StringBuilder cmd = new StringBuilder(String.format("gen maze %s %d %d",
+            CommandContextHelper.sanitizeCommandToken(wallBlock), roomSize, wallThickness));
+        for (java.util.Map.Entry<Character, String> o : options.entrySet()) {
+            cmd.append(" -").append(o.getKey()).append(' ').append(o.getValue().replaceAll("[^a-zA-Z0-9,./-]", ""));
+        }
+        return cmd.toString();
+    }
+
     public static void sendGenMazeCommand(String wallBlock, int roomSize, int wallThickness, String algorithm) {
         sendGenMazeCommand(wallBlock, roomSize, wallThickness, algorithm, "rect");
     }
