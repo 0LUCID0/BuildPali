@@ -1,4 +1,4 @@
-package dev.buildpali.core.logic.command.worldedit;
+package dev.buildpali.core.logic.command.worldedit.selection;
 
 import org.junit.jupiter.api.Test;
 

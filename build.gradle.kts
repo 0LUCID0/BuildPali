@@ -481,12 +481,10 @@ tasks.register("checkUiSymbols") {
     inputs.files(javaRoots.map { fileTree(it) { include("**/*.java") } }, langs, allowedFile)
     doLast {
         val allowed = allowedFile.readText().trim().codePoints().toArray().toSet()
-        // OmniChatManager's regexes match servers' chat formats; the harness (its files in client/util) draws these
-        // glyphs on purpose to measure them
+        // OmniChatManager's regexes match servers' chat formats; the harness (client/util/testing, nothing but harness
+        // code since the util split) draws these glyphs on purpose to measure them
         val exempt = setOf("OmniChatManager.java")
-        fun harness(f: File) = f.parentFile.name == "util" && (f.name.endsWith("Cases.java") || f.name.startsWith("Harness")
-            || f.name.startsWith("Benchmark") || f.name.startsWith("EditSpeedBenchmark")
-            || f.name in setOf("EditorInteractionTestHarness.java", "MinecraftTestHarnessRunner.java", "LayoutAudit.java"))
+        fun harness(f: File) = f.parentFile.name == "testing" && f.parentFile.parentFile.name == "util"
         fun hangul(c: Int) = c in 0xAC00..0xD7A3 || c in 0x3130..0x318F || c in 0x1100..0x11FF
         fun bad(s: String) = s.codePoints().toArray().filter { it >= 0x250 && !hangul(it) && it !in allowed && it != 0xFEFF }
             .joinToString("") { String(Character.toChars(it)) }
