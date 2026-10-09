@@ -32,6 +32,7 @@ public class ShapePanelView {
     private static String currentGenMazeAlgo = "backtracker";
     private static String currentGenMazeShape = "rect";
     private static String currentGenMazeWays = "";
+    private static int currentGenMazeLevels = 1;
     private static boolean objectCopyMode = false;
 
     /**
@@ -184,6 +185,8 @@ public class ShapePanelView {
                 if (currentGenMazeShape.equals("half") || currentGenMazeShape.equals("quarter")) {
                     content.child(infoLabel(Text.translatable("gui.panel.gen.maze_aim").getString()));
                 }
+                // floors stacked in the selection's height (3 blocks each), joined by scaffolding
+                content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_levels").getString(), 1, 8, currentGenMazeLevels, v -> currentGenMazeLevels = v));
                 // the ways in: blank = one at random, a count, or places (n,e,s,w,ne..., 45d, and in for a half or quarter)
                 content.child(infoLabel(Text.translatable("gui.panel.gen.maze_ways").getString()));
                 var waysBox = Components.textBox(Sizing.fill(100), currentGenMazeWays);
@@ -201,7 +204,7 @@ public class ShapePanelView {
                 content.child(infoLabel(Text.translatable("gui.panel.gen.maze_ways_hint").getString()));
                 content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_maze").getString(), b -> {
                     GenCommandHelper.sendGenMazeCommand(currentGenMazeMaterial, currentGenMazeCorridor, currentGenMazeWall,
-                        currentGenMazeAlgo, currentGenMazeShape, currentGenMazeWays);
+                        currentGenMazeAlgo, currentGenMazeShape, currentGenMazeWays, currentGenMazeLevels);
                 }));
             }
         }

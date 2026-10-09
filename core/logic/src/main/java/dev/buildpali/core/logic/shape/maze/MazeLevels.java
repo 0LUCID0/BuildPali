@@ -1,0 +1,93 @@
+package dev.buildpali.core.logic.shape.maze;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * A maze in several levels ({@code -l}): the selection's height split into floors, each a copy of the same floor plan.
+ * The cells of all levels form one graph - a cell's neighbours on its own level plus the same cell on the level above
+ * and below - so the carvers make one tree through all of them: any two rooms, on any levels, are joined by exactly one
+ * way. A passage up is a hole in the floor slab with a scaffolding column from the lower floor up through the hole.
+ *
+ * <p>Heights: each level is {@code levelHeight} layers - walls, then the slab that is the next level's floor - and the
+ * top level takes what is left, walls to the top of the selection with no slab over it.</p>
+ */
+public final class MazeLevels {
+
+    /** The most levels {@code -l} takes. */
+    public static final int MAX_LEVELS = 16;
+    /** Layers a level needs: two to walk in and the slab above. */
+    public static final int MIN_LEVEL_HEIGHT = 3;
+
+    private final int levels, minY, maxY, levelHeight;
+
+    private MazeLevels(int levels, int minY, int maxY) {
+        this.levels = levels;
+        this.minY = minY;
+        this.maxY = maxY;
+        this.levelHeight = (maxY - minY + 1) / levels;
+    }
+
+    /** {@code levels} levels in {@code minY..maxY}, or null when a level would be lower than {@link #MIN_LEVEL_HEIGHT}. */
+    public static MazeLevels of(int levels, int minY, int maxY) {
+        if (levels < 1 || levels > MAX_LEVELS) return null;
+        if (levels > 1 && (maxY - minY + 1) / levels < MIN_LEVEL_HEIGHT) return null;
+        return new MazeLevels(levels, minY, maxY);
+    }
+
+    public int count() { return levels; }
+
+    /** The layer people walk in on level {@code l} (its lowest wall layer). */
+    public int floor(int l) { return minY + l * levelHeight; }
+
+    /** The top wall layer of level {@code l}. */
+    public int top(int l) { return l == levels - 1 ? maxY : slab(l) - 1; }
+
+    /** The slab over level {@code l} (the next one's floor); only below the top level. */
+    public int slab(int l) { return floor(l) + levelHeight - 1; }
+
+    /** The cell graph of every level: id {@code level * n + cell}. */
+    public static final class Graph implements MazeGraph {
+        final MazeGraph plan;
+        final int levels, n;
+
+        public Graph(MazeGraph plan, int levels) {
+            this.plan = plan;
+            this.levels = levels;
+            this.n = plan.size();
+        }
+
+        public int size() { return n * levels; }
+
+        public List<Integer> neighbours(int id) {
+            int l = id / n, c = id % n;
+            List<Integer> out = new ArrayList<>();
+            for (int m : plan.neighbours(c)) out.add(l * n + m);
+            if (l > 0) out.add(id - n);
+            if (l + 1 < levels) out.add(id + n);
+            return out;
+        }
+
+        /** The passages on level {@code l}, as plan edge keys. */
+        public Set<Long> onLevel(Set<Long> open, int l) {
+            Set<Long> out = new HashSet<>();
+            for (long e : open) {
+                int a = (int) (e >>> 32), b = (int) e;
+                if (a / n == l && b / n == l) out.add(PolarMaze.key(a % n, b % n));
+            }
+            return out;
+        }
+
+        /** The plan cells with a passage up from level {@code l}. */
+        public Set<Integer> upFrom(Set<Long> open, int l) {
+            Set<Integer> out = new HashSet<>();
+            for (long e : open) {
+                int a = (int) (e >>> 32), b = (int) e;
+                if (a / n == l && b == a + n) out.add(a % n);
+            }
+            return out;
+        }
+    }
+}

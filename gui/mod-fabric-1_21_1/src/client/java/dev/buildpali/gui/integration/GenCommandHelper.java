@@ -81,12 +81,19 @@ public final class GenCommandHelper {
      */
     public static void sendGenMazeCommand(String wallBlock, int roomSize, int wallThickness, String algorithm, String shape,
                                           String ways) {
+        sendGenMazeCommand(wallBlock, roomSize, wallThickness, algorithm, shape, ways, 1);
+    }
+
+    /** {@code levels}: floors stacked in the selection's height, joined by scaffolding (1 = one floor). */
+    public static void sendGenMazeCommand(String wallBlock, int roomSize, int wallThickness, String algorithm, String shape,
+                                          String ways, int levels) {
         String coords = CommandContextHelper.crosshairCoords();
         String cmd = String.format("gen maze %s %d %d -a %s",
             CommandContextHelper.sanitizeCommandToken(wallBlock), roomSize, wallThickness, algorithm);
         if (shape != null && !shape.equals("rect")) cmd += " -s " + shape;
         String w = ways == null ? "" : ways.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9,./-]", "");
         if (!w.isEmpty()) cmd += " -e " + w;
+        if (levels > 1) cmd += " -l " + levels;
         if (!coords.isEmpty()) cmd += " " + coords;
         CommandContextHelper.sendCommand(cmd);
     }

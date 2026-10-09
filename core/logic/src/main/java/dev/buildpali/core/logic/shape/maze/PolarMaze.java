@@ -469,10 +469,16 @@ public final class PolarMaze {
         private final List<BlockPos3i> doors;
         private final boolean inner;
         private final BlockPos3i innerAt;
+        private final MazeGraph graph;
+        private final List<BlockPos3i> climbs;
+        private final MazeLevels levels;
 
         Result(MazeAlgorithm.MazeResult blocks, Grid grid, Set<Long> passages, String algorithm,
                Layout layout, java.util.LinkedHashMap<Integer, Double> doorAt, List<BlockPos3i> doors, boolean inner,
-               BlockPos3i innerAt) {
+               BlockPos3i innerAt, MazeGraph graph, List<BlockPos3i> climbs, MazeLevels levels) {
+            this.graph = graph;
+            this.climbs = climbs;
+            this.levels = levels;
             this.blocks = blocks;
             this.grid = grid;
             this.passages = passages;
@@ -505,6 +511,12 @@ public final class PolarMaze {
         public boolean inner() { return inner; }
         /** The floor column of that way out nearest the corner or flat side, or null. */
         public BlockPos3i innerAt() { return innerAt; }
+        /** The graph carved: the rings, or for several levels every level's rings. */
+        public MazeGraph graph() { return graph; }
+        /** Scaffolding: each passage up is a column from the lower floor up through the hole in the slab. */
+        public List<BlockPos3i> climbs() { return climbs; }
+        /** The levels' heights. */
+        public MazeLevels levels() { return levels; }
     }
 
     /**
@@ -529,6 +541,14 @@ public final class PolarMaze {
     public static Result generate(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
                                   Shape shape, int room, int wall, String algorithm,
                                   double towardX, double towardZ, MazeEntrances ways, Random random) {
+        return generate(minX, minY, minZ, maxX, maxY, maxZ, shape, room, wall, algorithm, towardX, towardZ, ways,
+            MazeLevels.of(1, minY, maxY), random);
+    }
+
+    /** {@link #generate} in {@code levels} levels (see {@link MazeLevels}); the ways in open on the ground level. */
+    public static Result generate(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
+                                  Shape shape, int room, int wall, String algorithm,
+                                  double towardX, double towardZ, MazeEntrances ways, MazeLevels levels, Random random) {
         if (ways.inner() && shape == Shape.CIRCLE) throw new IllegalArgumentException("in");
         room = Math.max(MIN_ROOM, room);
         Layout at = Layout.fit(shape, minX, minZ, maxX, maxZ, towardX, towardZ);
@@ -537,34 +557,51 @@ public final class PolarMaze {
         if (rings < 2) return null;
         Grid g = grid(rings, shape, core(shape, cell, wall), cell, wall);
         String used = algorithmFor(algorithm);
-        Set<Long> open = carve(g, used, random);
+        MazeLevels.Graph all = new MazeLevels.Graph(g, levels.count());
+        Set<Long> open = carve(levels.count() == 1 ? g : all, used, random);
         java.util.LinkedHashMap<Integer, Double> doorAt = entranceCells(g, at, ways, random);
         List<Integer> entrances = new ArrayList<>(doorAt.keySet());
-        Drawing draw = new Drawing(g, open, at, room, wall, doorAt, ways.inner());
 
-        int height = maxY - minY + 1;
         List<BlockPos3i> walls = new ArrayList<>();
         List<BlockPos3i> floor = new ArrayList<>();
+        List<BlockPos3i> climbs = new ArrayList<>();
         java.util.Map<Integer, BlockPos3i> doorOf = new java.util.HashMap<>();
         BlockPos3i innerAt = null;
         double innerBest = Double.MAX_VALUE;
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                Column c = draw.at(x + 0.5, z + 0.5);
-                if (c == Column.OUTSIDE) continue;
-                if (c == Column.WALL) {
-                    for (int y = 0; y < height; y++) walls.add(BlockPos3i.of(x, minY + y, z));
-                } else {
-                    floor.add(BlockPos3i.of(x, minY, z));
+        for (int l = 0; l < levels.count(); l++) {
+            // the ways in are on the ground level only
+            Drawing draw = new Drawing(g, levels.count() == 1 ? open : all.onLevel(open, l), at, room, wall,
+                l == 0 ? doorAt : java.util.Collections.<Integer, Double>emptyMap(), l == 0 && ways.inner());
+            int y0 = levels.floor(l), y1 = levels.top(l);
+            Set<Long> holes = new HashSet<>();
+            if (l + 1 < levels.count()) {
+                for (int c : all.upFrom(open, l)) {
+                    double[] m = draw.middle(c);
+                    int hx = (int) Math.floor(m[0]), hz = (int) Math.floor(m[1]);
+                    holes.add(col(hx, hz));
+                    for (int y = y0; y <= levels.slab(l); y++) climbs.add(BlockPos3i.of(hx, y, hz));
+                }
+            }
+            for (int x = minX; x <= maxX; x++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    Column c = draw.at(x + 0.5, z + 0.5);
+                    if (c == Column.OUTSIDE) continue;
+                    if (l + 1 < levels.count() && !holes.contains(col(x, z))) walls.add(BlockPos3i.of(x, levels.slab(l), z));
+                    if (c == Column.WALL) {
+                        for (int y = y0; y <= y1; y++) walls.add(BlockPos3i.of(x, y, z));
+                        continue;
+                    }
+                    floor.add(BlockPos3i.of(x, y0, z));
+                    if (l > 0) continue;
                     double d = Math.hypot(x + 0.5 - at.ox(), z + 0.5 - at.oz());
                     double a = draw.angle(x + 0.5, z + 0.5);
                     if (d >= draw.inner(rings)) {
                         int n = g.count(rings - 1);
                         int j = Math.min(n - 1, (int) (a / (g.sweep / n)));
-                        doorOf.putIfAbsent(g.id(rings - 1, j), BlockPos3i.of(x, minY, z));
+                        doorOf.putIfAbsent(g.id(rings - 1, j), BlockPos3i.of(x, y0, z));
                     } else if (draw.innerDoor(d, a) && d < innerBest) {
                         innerBest = d;
-                        innerAt = BlockPos3i.of(x, minY, z);
+                        innerAt = BlockPos3i.of(x, y0, z);
                     }
                 }
             }
@@ -573,7 +610,8 @@ public final class PolarMaze {
         blocks.withActualSize(room, room, String.valueOf(room), false);
         List<BlockPos3i> doors = new ArrayList<>();
         for (int e : entrances) doors.add(doorOf.get(e));
-        return new Result(blocks, g, open, used, at, doorAt, doors, ways.inner(), innerAt);
+        return new Result(blocks, g, open, used, at, doorAt, doors, ways.inner(), innerAt,
+            levels.count() == 1 ? g : all, climbs, levels);
     }
 
     /**

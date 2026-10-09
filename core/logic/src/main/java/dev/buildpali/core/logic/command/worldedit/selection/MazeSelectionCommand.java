@@ -4,6 +4,7 @@ import dev.buildpali.core.logic.command.worldedit.CommandResult;
 import dev.buildpali.core.logic.command.worldedit.WorldEditCommandsHelper;
 import dev.buildpali.core.logic.shape.maze.MazeAlgorithm.MazeResult;
 import dev.buildpali.core.logic.shape.maze.MazeEntrances;
+import dev.buildpali.core.logic.shape.maze.MazeLevels;
 import dev.buildpali.core.logic.shape.maze.PolarMaze;
 import dev.buildpali.core.logic.shape.maze.RegionMaze;
 import dev.buildpali.core.logic.shape.maze.UltimateMazeGenerator;
@@ -38,7 +39,7 @@ public class MazeSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?((?:\\s+-[ase]\\s+[\\w,./-]+)*)"
+        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?((?:\\s+-[asel]\\s+[\\w,./-]+)*)"
             + "(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$";
     }
 
@@ -68,6 +69,19 @@ public class MazeSelectionCommand implements SelectionCommand {
         if (ways.inner() && (box || shape == PolarMaze.Shape.CIRCLE)) {
             return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_entrance_in", "shape", shapeName));
         }
+        String levelText = options.getOrDefault('l', "1");
+        int levelCount = levelText.matches("\\d{1,3}") ? Integer.parseInt(levelText) : -1;
+        if (levelCount < 1 || levelCount > MazeLevels.MAX_LEVELS) {
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_levels",
+                "levels", levelText, "max", MazeLevels.MAX_LEVELS));
+        }
+        SelectionBounds box0 = context.getBounds();
+        MazeLevels levels = MazeLevels.of(levelCount, box0.minY(), box0.maxY());
+        if (levels == null) {
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_levels_height",
+                "levels", levelCount, "height", levelCount * MazeLevels.MIN_LEVEL_HEIGHT,
+                "have", box0.maxY() - box0.minY() + 1));
+        }
 
         int stateAt = blockId.indexOf('[');
         boolean named = (stateAt < 0 ? blockId : blockId.substring(0, stateAt)).contains(":");
@@ -89,13 +103,16 @@ public class MazeSelectionCommand implements SelectionCommand {
         List<BlockPos3i> walls;
         String used = algo;
         int doorCount;
-        // a box maze in a selection that is not a plain box (cylinder, polygon, ...) takes the selection's shape
-        boolean shaped = box && !RegionMaze.fillsBox(context.getRegion(), bounds.minX(), bounds.minY(), bounds.minZ(),
+        List<BlockPos3i> climbs = new ArrayList<>();
+        // a box maze in a selection that is not a plain box (cylinder, polygon, ...) takes the selection's shape; one
+        // in levels is built the same way (the box generator is one floor only)
+        boolean cutToShape = box && !RegionMaze.fillsBox(context.getRegion(), bounds.minX(), bounds.minY(), bounds.minZ(),
             bounds.maxX(), bounds.maxY(), bounds.maxZ());
+        boolean shaped = box && (cutToShape || levelCount > 1);
         if (shaped) {
             RegionMaze.Result cut = RegionMaze.generate(bounds.minX(), bounds.minY(), bounds.minZ(),
                 bounds.maxX(), bounds.maxY(), bounds.maxZ(), context.getRegion(), roomSize, wallThick, algo, ways,
-                ThreadLocalRandom.current());
+                levels, ThreadLocalRandom.current());
             if (cut == null) {
                 return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_too_small",
                     "shape", "selection", "size", 2 * (roomSize + wallThick) + wallThick));
@@ -104,6 +121,7 @@ public class MazeSelectionCommand implements SelectionCommand {
             walls = result.getWallPositions();
             used = cut.algorithm();
             doorCount = cut.doors().size();
+            climbs = cut.climbs();
         } else if (box) {
             result = new UltimateMazeGenerator().generate(bounds.minX(), bounds.minY(), bounds.minZ(),
                 bounds.maxX(), bounds.maxY(), bounds.maxZ(), String.valueOf(roomSize), wallThick, algo, 0L);
@@ -124,7 +142,7 @@ public class MazeSelectionCommand implements SelectionCommand {
             try {
                 polar = PolarMaze.generate(bounds.minX(), bounds.minY(), bounds.minZ(),
                     bounds.maxX(), bounds.maxY(), bounds.maxZ(), shape, roomSize, wallThick, algo,
-                    towardX, towardZ, ways, ThreadLocalRandom.current());
+                    towardX, towardZ, ways, levels, ThreadLocalRandom.current());
             } catch (MazeEntrances.Outside outside) {
                 return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_entrance_outside",
                     "place", outside.place.label(), "shape", shape.id()));
@@ -137,6 +155,7 @@ public class MazeSelectionCommand implements SelectionCommand {
             walls = result.getWallPositions();
             used = polar.algorithm();
             doorCount = polar.entrances().size() + (polar.inner() ? 1 : 0);
+            climbs = polar.climbs();
         }
 
         // 1. Clear with air: the whole box for a box maze, only the maze's own columns for a round or shaped one
@@ -169,15 +188,24 @@ public class MazeSelectionCommand implements SelectionCommand {
                 placed++;
             }
         }
+        // 3. Scaffolding up through the holes between levels (no facing to get wrong, and it does not block a corridor)
+        if (!climbs.isEmpty()) {
+            Block scaffold = context.getBlockProvider().getBlock("minecraft:scaffolding[distance=0,bottom=false]");
+            for (BlockPos3i pos : climbs) {
+                WorldEditCommandsHelper.setBlockIfWithin(context.getSession(), context.getWorldAccess(),
+                    context.getActiveMask(), context.getGlobalMask(), pos, scaffold);
+            }
+        }
 
         final int wallCount = placed;
         final int roomCount = result.getRoomCount();
         final String algoUsed = used;
         final int ways1 = doorCount;
-        final String shapeUsed = shaped ? "selection" : box ? "rect" : shape.id();
+        final String shapeUsed = cutToShape ? "selection" : box ? "rect" : shape.id();
+        final String levelNote = levelCount > 1 ? ", levels=" + levelCount + ", ways up=" + climbs.size() / Math.max(1, levels.slab(0) - levels.floor(0) + 1) : "";
         return context.getSession().commit().thenApply(r -> box && !shaped
             ? new CommandResult(true, String.format("Maze generated: %d wall blocks, %d rooms (algo=%s, ways in=%d)", wallCount, roomCount, algoUsed, ways1))
-            : new CommandResult(true, String.format("Maze generated: %d wall blocks (shape=%s, algo=%s, ways in=%d)", wallCount, shapeUsed, algoUsed, ways1))
+            : new CommandResult(true, String.format("Maze generated: %d wall blocks (shape=%s, algo=%s, ways in=%d%s)", wallCount, shapeUsed, algoUsed, ways1, levelNote))
         );
     }
 

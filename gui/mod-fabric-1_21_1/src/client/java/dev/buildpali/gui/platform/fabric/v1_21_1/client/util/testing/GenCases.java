@@ -211,6 +211,96 @@ final class GenCases {
         return seen;
     }
 
+    /** gen.maze_three_levels: regions 294/295/300/301 (free); the box's low corner, one above the grass. */
+    static BlockPos levelMazeMin() {
+        return regionMin(294).add(1, 1, 1);
+    }
+
+    /**
+     * The 3-level maze (box 21 x 9 x 21 from levelMazeMin) walked on the server. A spot on level l (floor layer
+     * min.y + 3l) is standable when the two blocks there are not stone bricks and the one under is solid (the ground, a
+     * slab or scaffolding). Returns {slab columns in the maze's footprint that are neither stone bricks nor scaffolding, scaffolding columns that
+     * do not reach down to their floor, standable spots on all levels, of those not reached from outside the south edge,
+     * upper-level spots reached without climbing, scaffolding blocks}.
+     */
+    static int[] walkLevels(BlockPos min) {
+        return onServer(server -> {
+            var world = server.getOverworld();
+            int size = 21, levels = 3;
+            java.util.function.BiFunction<int[], Integer, net.minecraft.block.BlockState> at =
+                (xz, y) -> world.getBlockState(min.add(xz[0], y, xz[1]));
+            int openSlab = 0, shortScaffold = 0, scaffolds = 0;
+            // the maze's own footprint: the span of the ground floor's walls (cells that do not fit leave a margin)
+            int fx = 0, fz = 0;
+            for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
+                if (at.apply(new int[]{x, z}, 0).isOf(Blocks.STONE_BRICKS)) { fx = Math.max(fx, x); fz = Math.max(fz, z); }
+            }
+            for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
+                for (int l = 0; l < levels - 1 && x <= fx && z <= fz; l++) {
+                    var st = at.apply(new int[]{x, z}, 3 * l + 2);
+                    if (st.isOf(Blocks.SCAFFOLDING)) {
+                        for (int y = 3 * l; y <= 3 * l + 2; y++) if (!at.apply(new int[]{x, z}, y).isOf(Blocks.SCAFFOLDING)) { shortScaffold++; break; }
+                    } else if (!st.isOf(Blocks.STONE_BRICKS)) openSlab++;
+                }
+                for (int y = 0; y < 9; y++) if (at.apply(new int[]{x, z}, y).isOf(Blocks.SCAFFOLDING)) scaffolds++;
+            }
+            // standable spots, with a ring of ground round the box (x, z from -1 to size)
+            int span = size + 2;
+            boolean[] stand = new boolean[span * span * levels];
+            int total = 0;
+            for (int i = 0; i < span; i++) for (int k = 0; k < span; k++) for (int l = 0; l < levels; l++) {
+                int x = i - 1, z = k - 1, y = 3 * l;
+                boolean inBox = x >= 0 && z >= 0 && x < size && z < size;
+                if (!inBox && l > 0) continue;
+                boolean free = !at.apply(new int[]{x, z}, y).isOf(Blocks.STONE_BRICKS) && !at.apply(new int[]{x, z}, y + 1).isOf(Blocks.STONE_BRICKS);
+                var below = at.apply(new int[]{x, z}, y - 1);
+                boolean floor = l == 0 || below.isOf(Blocks.STONE_BRICKS) || below.isOf(Blocks.SCAFFOLDING);
+                stand[(i * span + k) * levels + l] = free && floor;
+                if (free && floor && inBox) total++;
+            }
+            boolean[] all = walkSpots(stand, span, levels, min, world, true);
+            boolean[] flat = walkSpots(stand, span, levels, min, world, false);
+            int sealed = 0, upFlat = 0;
+            for (int i = 1; i <= size; i++) for (int k = 1; k <= size; k++) for (int l = 0; l < levels; l++) {
+                int a = (i * span + k) * levels + l;
+                if (!stand[a]) continue;
+                if (!all[a]) sealed++;
+                if (l > 0 && flat[a]) upFlat++;
+            }
+            return new int[]{openSlab, shortScaffold, total, sealed, upFlat, scaffolds};
+        }, new int[]{-1, -1, -1, -1, -1, -1});
+    }
+
+    /** From the ground just south of the box: side steps on a level, and up or down a scaffolding column when climbing. */
+    static boolean[] walkSpots(boolean[] stand, int span, int levels, BlockPos min, net.minecraft.server.world.ServerWorld world,
+                               boolean climbing) {
+        boolean[] seen = new boolean[stand.length];
+        java.util.ArrayDeque<int[]> todo = new java.util.ArrayDeque<>();
+        for (int i = 0; i < span; i++) {
+            int a = (i * span + (span - 1)) * levels;
+            if (stand[a]) { seen[a] = true; todo.add(new int[]{i, span - 1, 0}); }
+        }
+        int[][] steps = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        while (!todo.isEmpty()) {
+            int[] q = todo.poll();
+            java.util.List<int[]> next = new java.util.ArrayList<>();
+            for (int[] st : steps) next.add(new int[]{q[0] + st[0], q[1] + st[1], q[2]});
+            if (climbing) {
+                int x = q[0] - 1, z = q[1] - 1;
+                if (q[2] + 1 < levels && world.getBlockState(min.add(x, 3 * q[2] + 2, z)).isOf(Blocks.SCAFFOLDING)) next.add(new int[]{q[0], q[1], q[2] + 1});
+                if (q[2] > 0 && world.getBlockState(min.add(x, 3 * q[2] - 1, z)).isOf(Blocks.SCAFFOLDING)) next.add(new int[]{q[0], q[1], q[2] - 1});
+            }
+            for (int[] n : next) {
+                if (n[0] < 0 || n[1] < 0 || n[0] >= span || n[1] >= span) continue;
+                int a = (n[0] * span + n[1]) * levels + n[2];
+                if (!stand[a] || seen[a]) continue;
+                seen[a] = true;
+                todo.add(n);
+            }
+        }
+        return seen;
+    }
+
     static void add(List<Case> CASES) {
         // 바이옴 도구 — 바이옴 패널을 열면 빠른 도구의 바이옴 옵션이 열리고, "바이옴 ▾" 가 고르기 모달을 연다(스크린샷).
         //     거기서 사막을 누르면 도구가 사막으로 켜진다.
@@ -655,5 +745,38 @@ final class GenCases {
                     ? "PASS the maze follows the cylinder: walls only inside, one way in on the north, every cell reached; " + info
                     : "FAIL" + fails + " | " + info;
             }, 5));
+
+        // 입체 미로 - 21x9x21 상자에 -l 3: 층마다 높이 3(걸을 두 칸 + 위층 바닥), 층 사이는 비계 기둥. 바닥 판은 구멍(비계)
+        //     말고는 막혀 있고, 비계는 아래층 바닥부터 구멍까지 서 있으며(떨어지지 않음), 남쪽 입구로 들어가 세 층의 설 수
+        //     있는 곳 모두에 닿는다. 대조: 오르내리지 않으면 위층에는 하나도 닿지 않는다.
+        CASES.add(new Case("gen.maze_three_levels", 294,
+            () -> {
+                BlockPos m = levelMazeMin();
+                runCommand("sel mode cuboid");
+                runCommand("sel pos1 " + xyz(m.add(-2, -1, -2)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(m.add(22, -1, 22)).replace(',', ' '));
+                runCommand("edit set grass_block");
+            },
+            () -> {
+                BlockPos m = levelMazeMin();
+                runCommand("sel pos1 " + xyz(m).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
+                runCommand("gen maze stone_bricks 2 1 -l 3 -e s");
+            },
+            () -> {
+                int[] w = walkLevels(levelMazeMin());
+                String info = "spots " + w[2] + ", unreached " + w[3] + ", upper reached without climbing " + w[4]
+                    + ", scaffolding " + w[5] + ", open slab " + w[0] + ", short scaffolding " + w[1];
+                StringBuilder fails = new StringBuilder();
+                if (w[5] < 6) fails.append(" too little scaffolding");
+                if (w[0] != 0) fails.append(" holes in a slab with no scaffolding");
+                if (w[1] != 0) fails.append(" scaffolding not reaching its floor (fell?)");
+                if (w[2] < 200) fails.append(" too few spots");
+                if (w[3] != 0) fails.append(" spots not reached");
+                if (w[4] != 0) fails.append(" upper levels reached without climbing");
+                return fails.length() == 0
+                    ? "PASS three levels joined by scaffolding: every spot on every level reached from the south door, none upstairs without climbing; " + info
+                    : "FAIL" + fails + " | " + info;
+            }, 4));
     }
 }

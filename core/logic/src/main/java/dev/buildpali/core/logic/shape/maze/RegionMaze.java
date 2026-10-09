@@ -62,9 +62,16 @@ public final class RegionMaze {
         private final int dropped;
         private final List<BlockPos3i> doors;
         private final List<BlockPos3i> roomMiddles;
+        private final MazeGraph graph;
+        private final List<BlockPos3i> climbs;
+        private final MazeLevels levels;
 
         Result(MazeAlgorithm.MazeResult blocks, Cells cells, Set<Long> passages, String algorithm, int dropped,
-               List<BlockPos3i> doors, List<BlockPos3i> roomMiddles) {
+               List<BlockPos3i> doors, List<BlockPos3i> roomMiddles, MazeGraph graph, List<BlockPos3i> climbs,
+               MazeLevels levels) {
+            this.graph = graph;
+            this.climbs = climbs;
+            this.levels = levels;
             this.blocks = blocks;
             this.cells = cells;
             this.passages = passages;
@@ -83,8 +90,14 @@ public final class RegionMaze {
         public int dropped() { return dropped; }
         /** One floor column in each way in, at its outer end. */
         public List<BlockPos3i> doors() { return doors; }
-        /** A floor column in the middle of each kept cell's room, by id. */
+        /** A floor column in the middle of each kept cell's room, by id (on the ground level). */
         public List<BlockPos3i> roomMiddles() { return roomMiddles; }
+        /** The graph carved: the cells, or for several levels every level's cells. */
+        public MazeGraph graph() { return graph; }
+        /** Scaffolding: each passage up is a column from the lower floor up through the hole in the slab. */
+        public List<BlockPos3i> climbs() { return climbs; }
+        /** The levels' heights. */
+        public MazeLevels levels() { return levels; }
     }
 
     /** Whether the selection fills its whole box where people walk (then it is a plain box maze). */
@@ -114,13 +127,30 @@ public final class RegionMaze {
     public static Result generate(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
                                   Predicate<BlockPos3i> region, int room, int wall, String algorithm,
                                   MazeEntrances ways, Random random) {
+        return generate(minX, minY, minZ, maxX, maxY, maxZ, region, room, wall, algorithm, ways,
+            MazeLevels.of(1, minY, maxY), random);
+    }
+
+    /**
+     * {@link #generate} in {@code levels} levels (see {@link MazeLevels}); the ways in open on the ground level.
+     */
+    public static Result generate(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
+                                  Predicate<BlockPos3i> region, int room, int wall, String algorithm,
+                                  MazeEntrances ways, MazeLevels levels, Random random) {
         if (ways.inner()) throw new IllegalArgumentException("in");
+        if (region == null) region = p -> true;
         int w = maxX - minX + 1, d = maxZ - minZ + 1, cell = room + wall;
         int gw = (w - wall) / cell, gh = (d - wall) / cell;
         if (gw < 1 || gh < 1) return null;
 
         boolean[] in = new boolean[w * d];
-        for (int x = 0; x < w; x++) for (int z = 0; z < d; z++) in[x * d + z] = walkable(region, minX + x, minZ + z, minY, maxY);
+        for (int x = 0; x < w; x++) {
+            for (int z = 0; z < d; z++) {
+                boolean ok = true;
+                for (int l = 0; ok && l < levels.count(); l++) ok = walkable(region, minX + x, minZ + z, levels.floor(l), levels.top(l));
+                in[x * d + z] = ok;
+            }
+        }
 
         // cells whose whole block (room and the walls round it) is in the shape
         boolean[] fits = new boolean[gw * gh];
@@ -175,51 +205,78 @@ public final class RegionMaze {
         }
         Cells cells = new Cells(gw, gh, idAt, gxs, gzs);
         String used = PolarMaze.algorithmFor(algorithm);
-        Set<Long> open = PolarMaze.carve(cells, used, random);
+        MazeLevels.Graph all = new MazeLevels.Graph(cells, levels.count());
+        Set<Long> open = PolarMaze.carve(levels.count() == 1 ? cells : all, used, random);
 
-        // columns: 0 outside, 1 wall, 2 open
-        byte[] col = new byte[w * d];
-        int width = Math.min(2, room);
         List<BlockPos3i> middles = new ArrayList<>(bestSize);
         for (int id = 0; id < bestSize; id++) {
-            int bx = gxs[id] * cell, bz = gzs[id] * cell;
-            for (int x = bx; x < bx + cell + wall; x++) for (int z = bz; z < bz + cell + wall; z++) {
-                if (col[x * d + z] == 0) col[x * d + z] = 1;
-            }
+            middles.add(BlockPos3i.of(minX + gxs[id] * cell + wall + room / 2, minY, minZ + gzs[id] * cell + wall + room / 2));
         }
-        for (int id = 0; id < bestSize; id++) {
-            int rx = gxs[id] * cell + wall, rz = gzs[id] * cell + wall;
-            for (int x = rx; x < rx + room; x++) for (int z = rz; z < rz + room; z++) col[x * d + z] = 2;
-            middles.add(BlockPos3i.of(minX + rx + room / 2, minY, minZ + rz + room / 2));
-            int east = cells.at(gxs[id] + 1, gzs[id]);
-            if (east >= 0 && open.contains(PolarMaze.key(id, east))) {
-                int z0 = rz + (room - width) / 2;
-                for (int x = rx + room; x < rx + room + wall; x++) for (int z = z0; z < z0 + width; z++) col[x * d + z] = 2;
-            }
-            int south = cells.at(gxs[id], gzs[id] + 1);
-            if (south >= 0 && open.contains(PolarMaze.key(id, south))) {
-                int x0 = rx + (room - width) / 2;
-                for (int z = rz + room; z < rz + room + wall; z++) for (int x = x0; x < x0 + width; x++) col[x * d + z] = 2;
-            }
-        }
-
-        List<BlockPos3i> doors = openWays(cells, col, w, d, minX, minY, minZ, room, wall, ways, random);
-
-        int height = maxY - minY + 1;
         List<BlockPos3i> walls = new ArrayList<>();
         List<BlockPos3i> floor = new ArrayList<>();
-        for (int x = 0; x < w; x++) {
-            for (int z = 0; z < d; z++) {
-                if (col[x * d + z] == 1) {
-                    for (int y = 0; y < height; y++) walls.add(BlockPos3i.of(minX + x, minY + y, minZ + z));
-                } else if (col[x * d + z] == 2) {
-                    floor.add(BlockPos3i.of(minX + x, minY, minZ + z));
+        List<BlockPos3i> climbs = new ArrayList<>();
+        List<BlockPos3i> doors = new ArrayList<>();
+        for (int l = 0; l < levels.count(); l++) {
+            byte[] col = draw(cells, levels.count() == 1 ? open : all.onLevel(open, l), w, d, room, wall);
+            if (l == 0) doors = openWays(cells, col, w, d, minX, levels.floor(0), minZ, room, wall, ways, random);
+            int y0 = levels.floor(l), y1 = levels.top(l);
+            for (int x = 0; x < w; x++) {
+                for (int z = 0; z < d; z++) {
+                    if (col[x * d + z] == 1) {
+                        for (int y = y0; y <= y1; y++) walls.add(BlockPos3i.of(minX + x, y, minZ + z));
+                    } else if (col[x * d + z] == 2) {
+                        floor.add(BlockPos3i.of(minX + x, y0, minZ + z));
+                    }
+                }
+            }
+            if (l + 1 < levels.count()) {
+                // the slab over this level, with a hole and a scaffolding column at each passage up
+                Set<Long> holes = new HashSet<>();
+                for (int c : all.upFrom(open, l)) {
+                    int hx = gxs[c] * cell + wall + room / 2, hz = gzs[c] * cell + wall + room / 2;
+                    holes.add(PolarMaze.col(hx, hz));
+                    for (int y = y0; y <= levels.slab(l); y++) climbs.add(BlockPos3i.of(minX + hx, y, minZ + hz));
+                }
+                for (int x = 0; x < w; x++) {
+                    for (int z = 0; z < d; z++) {
+                        if (col[x * d + z] != 0 && !holes.contains(PolarMaze.col(x, z))) {
+                            walls.add(BlockPos3i.of(minX + x, levels.slab(l), minZ + z));
+                        }
+                    }
                 }
             }
         }
         MazeAlgorithm.MazeResult blocks = new MazeAlgorithm.MazeResult(walls, floor, new ArrayList<BlockPos3i>(), null);
         blocks.withActualSize(room, room, String.valueOf(room), false);
-        return new Result(blocks, cells, open, used, total - bestSize, doors, middles);
+        return new Result(blocks, cells, open, used, total - bestSize, doors, middles,
+            levels.count() == 1 ? cells : all, climbs, levels);
+    }
+
+    /** One level's columns from its passages: 0 outside, 1 wall, 2 open. */
+    static byte[] draw(Cells cells, Set<Long> open, int w, int d, int room, int wall) {
+        int cell = room + wall, width = Math.min(2, room);
+        byte[] col = new byte[w * d];
+        for (int id = 0; id < cells.size(); id++) {
+            int bx = cells.gx[id] * cell, bz = cells.gz[id] * cell;
+            for (int x = bx; x < bx + cell + wall; x++) for (int z = bz; z < bz + cell + wall; z++) {
+                if (col[x * d + z] == 0) col[x * d + z] = 1;
+            }
+        }
+        for (int id = 0; id < cells.size(); id++) {
+            int rx = cells.gx[id] * cell + wall, rz = cells.gz[id] * cell + wall;
+            for (int x = rx; x < rx + room; x++) for (int z = rz; z < rz + room; z++) col[x * d + z] = 2;
+            int east = cells.at(cells.gx[id] + 1, cells.gz[id]);
+            if (east >= 0 && open.contains(PolarMaze.key(id, east))) {
+                int z0 = rz + (room - width) / 2;
+                for (int x = rx + room; x < rx + room + wall; x++) for (int z = z0; z < z0 + width; z++) col[x * d + z] = 2;
+            }
+            int south = cells.at(cells.gx[id], cells.gz[id] + 1);
+            if (south >= 0 && open.contains(PolarMaze.key(id, south))) {
+                int x0 = rx + (room - width) / 2;
+                for (int z = rz + room; z < rz + room + wall; z++) for (int x = x0; x < x0 + width; x++) col[x * d + z] = 2;
+            }
+        }
+        return col;
     }
 
     /**

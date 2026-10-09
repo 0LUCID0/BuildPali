@@ -413,7 +413,7 @@ final class HelpDefaultCategories {
         registry.put("gen", CategoryHelp.builder()
             .desc("help.category.gen.desc")
             .example("/bp gen maze", "/bp gen generate stone x^2+y^2+z^2<100")
-            .cmd(CommandHelp.builder("maze <wallBlock> [roomSize] [wallThickness] [-a algo] [-s rect|circle|half|quarter] [-e ways]").desc("help.cmd.gen.maze").build())
+            .cmd(CommandHelp.builder("maze <wallBlock> [roomSize] [wallThickness] [-a algo] [-s rect|circle|half|quarter] [-e ways] [-l levels]").desc("help.cmd.gen.maze").build())
             .cmd(CommandHelp.builder("generate <pattern> <expression>").desc("help.cmd.gen.generate").build())
             .cmd(CommandHelp.builder("generatebiome <biome>").desc("help.cmd.gen.generatebiome").build())
             .cmd(CommandHelp.builder("heightmap <file> <pattern> [maxHeight]").desc("help.cmd.gen.heightmap").build())
