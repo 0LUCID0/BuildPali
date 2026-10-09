@@ -1602,6 +1602,8 @@
   "gui.panel.gen.maze_wall": "Wall Thickness",
   "gui.panel.gen.maze_shape": "Shape (walls are the selection height)",
   "gui.panel.gen.maze_aim": "Faces the side or corner nearest the block you aim at",
+  "gui.panel.gen.maze_ways": "Ways in",
+  "gui.panel.gen.maze_ways_hint": "Blank: one at random. A count (3, 0 = closed) or places: n,e,s,w,ne,... 45d, in",
   "gui.maze.shape.rect": "Box",
   "gui.maze.shape.circle": "Round",
   "gui.maze.shape.half": "Half",

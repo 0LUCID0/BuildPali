@@ -31,6 +31,16 @@ public final class GenExecutionHelper {
         return executeMaze(ctx, roomSize, wallThickness, algorithm, null, coords);
     }
 
+    /**
+     * {@code options}: "-a dfs -s circle -e n,s" in any order, optionally ending in "x y z" (which way a half or quarter
+     * faces); the engine reads and checks them.
+     */
+    public static int executeMazeOptions(CommandContext<ServerCommandSource> ctx, int roomSize, int wallThickness, String options) {
+        String wallBlock = PatternArgumentType.getPattern(ctx, "wallBlock");
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx,
+            "maze " + wallBlock + " " + roomSize + " " + wallThickness + " " + options.trim());
+    }
+
     /** {@code shape}: rect (null), circle, half or quarter; {@code coords} also say which way a half or quarter faces. */
     public static int executeMaze(CommandContext<ServerCommandSource> ctx, int roomSize, int wallThickness, String algorithm,
                                   String shape, int[] coords) {

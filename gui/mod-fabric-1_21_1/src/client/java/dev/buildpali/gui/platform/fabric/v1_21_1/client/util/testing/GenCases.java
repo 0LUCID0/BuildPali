@@ -98,7 +98,7 @@ final class GenCases {
     /**
      * One quarter, walked on the server at head height above the floor: from the box corner away from the pond (outside
      * the quarter), side steps through anything but leaves. Returns {leaf columns, open columns not reached, steps to the
-     * room by the pond (-1: not reached), straight-line steps to it}.
+     * pond corner (-1: not reached), straight-line steps to it}.
      */
     static int[] walkQuarter(BlockPos c, int[] b) {
         return onServer(server -> {
@@ -112,9 +112,9 @@ final class GenCases {
                 var st = world.getBlockState(new BlockPos(x0 + x, y, z0 + z));
                 if (st.isOf(Blocks.OAK_LEAVES)) { leaf[x * d + z] = true; leaves++; }
             }
-            // start: the far corner (away from the pond); goal: the room just inside the pond corner
+            // start: the far corner (away from the pond); goal: the pond corner, where "in" opens the centre room
             int sx = b[4] > 0 ? w - 1 : 0, sz = b[5] > 0 ? d - 1 : 0;
-            int gx = b[4] > 0 ? 1 : w - 2, gz = b[5] > 0 ? 1 : d - 2;
+            int gx = b[4] > 0 ? 0 : w - 1, gz = b[5] > 0 ? 0 : d - 1;
             int[] dist = new int[w * d];
             java.util.Arrays.fill(dist, -1);
             java.util.ArrayDeque<int[]> todo = new java.util.ArrayDeque<>();
@@ -445,7 +445,8 @@ final class GenCases {
             }, 2));
 
         // 원형·사분원 미로 - 가운데 연못을 두고 네 방향에 나뭇잎(persistent) 사분원 미로. 각 사분원의 모서리가 연못을
-        //     향하고(조준점 = 연못 가운데), 바깥 호의 입구로 들어가 연못 옆 중심 방까지 걸어갈 수 있어야 한다:
+        //     향하고(조준점 = 연못 가운데), 바깥 호에서 연못 반대쪽으로 난 입구(-e ne 등)로 들어가 중심 방을 지나
+        //     연못 쪽 모서리 출구(in)로 나올 수 있어야 한다:
         //     잎 기둥은 사분원 안에만 서고, 상자 바깥 모서리(사분원 밖)의 등불은 그대로이며(원형 미로는 자기 기둥만
         //     비운다), 빈 칸은 모두 이어지고(막힌 방 없음), 중심 방까지의 걸음은 직선 거리보다 길다(벽이 길을 꺾는다).
         CASES.add(new Case("gen.maze_quarters_round_pond", 264,
@@ -473,10 +474,13 @@ final class GenCases {
             () -> {
                 BlockPos c = mazeCentre();
                 String aim = xyz(c.add(0, 1, 0)).replace(',', ' ');
-                for (int[] b : mazeBoxes()) {
+                String[] away = {"ne", "nw", "se", "sw"};   // each quarter's way in faces away from the pond
+                int[][] boxes = mazeBoxes();
+                for (int i = 0; i < boxes.length; i++) {
+                    int[] b = boxes[i];
                     runCommand("sel pos1 " + xyz(c.add(b[0], 1, b[1])).replace(',', ' '));
                     runCommand("sel pos2 " + xyz(c.add(b[2], 3, b[3])).replace(',', ' '));
-                    runCommand("gen maze oak_leaves[persistent=true] 2 1 -a dfs -s quarter " + aim);
+                    runCommand("gen maze oak_leaves[persistent=true] 2 1 -a dfs -s quarter -e " + away[i] + ",in " + aim);
                 }
                 // the picture: the selection off the scene, the editor closed (reopened after), the player south of the
                 // pond and high up, looking north and down
@@ -503,19 +507,22 @@ final class GenCases {
                     int[] walk = walkQuarter(c, b);
                     int px = b[4] > 0 ? b[0] : b[2], pz = b[5] > 0 ? b[1] : b[3];      // the pond corner
                     int fx = b[4] > 0 ? b[2] : b[0], fz = b[5] > 0 ? b[3] : b[1];      // the far corner
-                    boolean cornerLeaf = serverHas(c.add(px, 1, pz), "minecraft:oak_leaves");
+                    boolean cornerOpen = serverHas(c.add(px, 1, pz), "minecraft:air");
+                    // the corner beside it along the pond side is still the quarter's straight wall
+                    boolean sideLeaf = serverHas(c.add(px + 3 * b[4], 1, pz), "minecraft:oak_leaves");
                     boolean lantern = serverHas(c.add(fx, 1, fz), "minecraft:lantern");
                     boolean persistent = onServer(server -> {
-                        var st = server.getOverworld().getBlockState(c.add(px, 2, pz));
+                        var st = server.getOverworld().getBlockState(c.add(px + 3 * b[4], 2, pz));
                         return st.isOf(Blocks.OAK_LEAVES) && st.get(Properties.PERSISTENT);
                     }, false);
                     info.append(' ').append(names[i]).append(" leaves ").append(walk[0]).append(" sealed ").append(walk[1])
                         .append(" steps ").append(walk[2]).append('/').append(walk[3]);
                     if (walk[0] < 100) fails.append(' ').append(names[i]).append(": only ").append(walk[0]).append(" leaf columns");
                     if (walk[1] != 0) fails.append(' ').append(names[i]).append(": ").append(walk[1]).append(" open cells walled off");
-                    if (walk[2] < 0) fails.append(' ').append(names[i]).append(": the room by the pond is out of reach");
+                    if (walk[2] < 0) fails.append(' ').append(names[i]).append(": no way through to the pond corner");
                     else { walked += walk[2]; straight += walk[3]; }
-                    if (!cornerLeaf) fails.append(' ').append(names[i]).append(": the pond corner is not wall (wrong way round)");
+                    if (!cornerOpen) fails.append(' ').append(names[i]).append(": the pond corner is not open (in missing or wrong way round)");
+                    if (!sideLeaf) fails.append(' ').append(names[i]).append(": the straight wall along the pond is missing");
                     if (!lantern) fails.append(' ').append(names[i]).append(": the far-corner lantern was cleared");
                     if (!persistent) fails.append(' ').append(names[i]).append(": leaves not persistent");
                 }
@@ -527,7 +534,7 @@ final class GenCases {
                 if (pond != 37) fails.append(" pond ").append(pond).append("/37 water or ice");
                 mazeReport = info.toString().trim();
                 return fails.length() == 0
-                    ? "PASS four leaf quarter mazes face the pond; every open cell joins, the room by the pond is reached by a detour;" + info
+                    ? "PASS four leaf quarter mazes face the pond; in from the far side, out at the pond corner by a detour; every open cell joins;" + info
                     : "FAIL" + fails + " |" + info;
             }, 17));
     }

@@ -31,6 +31,7 @@ public class ShapePanelView {
     private static int currentGenMazeWall = 1;
     private static String currentGenMazeAlgo = "backtracker";
     private static String currentGenMazeShape = "rect";
+    private static String currentGenMazeWays = "";
     private static boolean objectCopyMode = false;
 
     /**
@@ -183,9 +184,15 @@ public class ShapePanelView {
                 if (currentGenMazeShape.equals("half") || currentGenMazeShape.equals("quarter")) {
                     content.child(infoLabel(Text.translatable("gui.panel.gen.maze_aim").getString()));
                 }
+                // the ways in: blank = one at random, a count, or places (n,e,s,w,ne..., 45d, and in for a half or quarter)
+                content.child(infoLabel(Text.translatable("gui.panel.gen.maze_ways").getString()));
+                var waysBox = Components.textBox(Sizing.fill(100), currentGenMazeWays);
+                waysBox.onChanged().subscribe(v -> currentGenMazeWays = v == null ? "" : v.trim());
+                content.child(w(waysBox));
+                content.child(infoLabel(Text.translatable("gui.panel.gen.maze_ways_hint").getString()));
                 content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_maze").getString(), b -> {
                     GenCommandHelper.sendGenMazeCommand(currentGenMazeMaterial, currentGenMazeCorridor, currentGenMazeWall,
-                        currentGenMazeAlgo, currentGenMazeShape);
+                        currentGenMazeAlgo, currentGenMazeShape, currentGenMazeWays);
                 }));
             }
         }

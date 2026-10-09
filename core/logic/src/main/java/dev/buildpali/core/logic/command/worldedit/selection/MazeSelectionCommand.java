@@ -3,6 +3,7 @@ package dev.buildpali.core.logic.command.worldedit.selection;
 import dev.buildpali.core.logic.command.worldedit.CommandResult;
 import dev.buildpali.core.logic.command.worldedit.WorldEditCommandsHelper;
 import dev.buildpali.core.logic.shape.maze.MazeAlgorithm.MazeResult;
+import dev.buildpali.core.logic.shape.maze.MazeEntrances;
 import dev.buildpali.core.logic.shape.maze.PolarMaze;
 import dev.buildpali.core.logic.shape.maze.UltimateMazeGenerator;
 
@@ -11,13 +12,16 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandContext.SelectionBounds;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Maze selection command.
- * Usage: maze <block> <roomSize> [wallThick] [-a algo] [-s rect|circle|half|quarter] [x y z]
+ * Usage: maze <block> <roomSize> [wallThick] [-a algo] [-s rect|circle|half|quarter] [-e ways] [x y z]
+ * (the options in any order; {@code -e}: see {@link MazeEntrances})
  *
  * <p>The box maze fills the selection; a round one is centred in it, a half one stands its flat side on the selection
  * side nearest {@code x y z} (the crosshair the GUI sends, else the player) and a quarter one its corner on the nearest
@@ -32,7 +36,7 @@ public class MazeSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?(?:\\s+-a\\s+(\\w+))?(?:\\s+-s\\s+(\\w+))?"
+        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?((?:\\s+-[ase]\\s+[\\w,.]+)*)"
             + "(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$";
     }
 
@@ -45,12 +49,22 @@ public class MazeSelectionCommand implements SelectionCommand {
         String blockId = context.getGroup(1);
         int roomSize = Integer.parseInt(context.getGroup(2));
         int wallThick = context.getGroup(3) != null ? Integer.parseInt(context.getGroup(3)) : 1;
-        String algo = context.getGroup(4) != null ? context.getGroup(4) : "dfs";
-        String shapeName = context.getGroup(5) != null ? context.getGroup(5).toLowerCase(Locale.ROOT) : "rect";
+        java.util.Map<Character, String> options = options(context.getGroup(4));
+        String algo = options.getOrDefault('a', "dfs");
+        String shapeName = options.getOrDefault('s', "rect").toLowerCase(Locale.ROOT);
         boolean box = shapeName.equals("rect") || shapeName.equals("box") || shapeName.equals("square");
         PolarMaze.Shape shape = box ? null : PolarMaze.Shape.parse(shapeName);
         if (!box && shape == null) {
             return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_shape", "shape", shapeName));
+        }
+        MazeEntrances ways;
+        try {
+            ways = MazeEntrances.parse(options.get('e'));
+        } catch (IllegalArgumentException bad) {
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_entrance", "item", bad.getMessage()));
+        }
+        if (ways.inner() && (box || shape == PolarMaze.Shape.CIRCLE)) {
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_entrance_in", "shape", shapeName));
         }
 
         int stateAt = blockId.indexOf('[');
@@ -70,28 +84,42 @@ public class MazeSelectionCommand implements SelectionCommand {
         SelectionBounds bounds = context.getBounds();
 
         MazeResult result;
+        List<BlockPos3i> walls;
         String used = algo;
+        int doorCount;
         if (box) {
             result = new UltimateMazeGenerator().generate(bounds.minX(), bounds.minY(), bounds.minZ(),
                 bounds.maxX(), bounds.maxY(), bounds.maxZ(), String.valueOf(roomSize), wallThick, algo, 0L);
+            List<BlockPos3i> doors = new ArrayList<>();
+            walls = ways.openBox(result.getWallPositions() != null ? result.getWallPositions() : new ArrayList<BlockPos3i>(),
+                result.getRooms(), bounds.minX(), bounds.minZ(), bounds.maxX(), bounds.maxZ(), ThreadLocalRandom.current(), doors);
+            doorCount = doors.size();
         } else {
             double towardX = Double.NaN, towardZ = Double.NaN;
-            if (context.getGroup(6) != null) {
-                towardX = Integer.parseInt(context.getGroup(6)) + 0.5;
-                towardZ = Integer.parseInt(context.getGroup(8)) + 0.5;
+            if (context.getGroup(5) != null) {
+                towardX = Integer.parseInt(context.getGroup(5)) + 0.5;
+                towardZ = Integer.parseInt(context.getGroup(7)) + 0.5;
             } else if (context.getPlacement() != null) {
                 towardX = context.getPlacement().getX() + 0.5;
                 towardZ = context.getPlacement().getZ() + 0.5;
             }
-            PolarMaze.Result polar = PolarMaze.generate(bounds.minX(), bounds.minY(), bounds.minZ(),
-                bounds.maxX(), bounds.maxY(), bounds.maxZ(), shape, roomSize, wallThick, algo,
-                towardX, towardZ, ThreadLocalRandom.current());
+            PolarMaze.Result polar;
+            try {
+                polar = PolarMaze.generate(bounds.minX(), bounds.minY(), bounds.minZ(),
+                    bounds.maxX(), bounds.maxY(), bounds.maxZ(), shape, roomSize, wallThick, algo,
+                    towardX, towardZ, ways, ThreadLocalRandom.current());
+            } catch (MazeEntrances.Outside outside) {
+                return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_entrance_outside",
+                    "bearing", Math.round(outside.bearing), "shape", shape.id()));
+            }
             if (polar == null) {
                 return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_too_small",
                     "shape", shape.id(), "size", minimumSide(shape, roomSize, wallThick)));
             }
             result = polar.blocks();
+            walls = result.getWallPositions();
             used = polar.algorithm();
+            doorCount = polar.entrances().size() + (polar.inner() ? 1 : 0);
         }
 
         // 1. Clear with air: the whole box for a box maze, only the maze's own columns for a round one
@@ -117,8 +145,8 @@ public class MazeSelectionCommand implements SelectionCommand {
 
         // 2. Place wall blocks
         int placed = 0;
-        if (result.getWallPositions() != null) {
-            for (BlockPos3i pos : result.getWallPositions()) {
+        if (walls != null) {
+            for (BlockPos3i pos : walls) {
                 WorldEditCommandsHelper.setBlockIfWithin(context.getSession(), context.getWorldAccess(),
                     context.getActiveMask(), context.getGlobalMask(), pos, wBlock);
                 placed++;
@@ -128,11 +156,23 @@ public class MazeSelectionCommand implements SelectionCommand {
         final int wallCount = placed;
         final int roomCount = result.getRoomCount();
         final String algoUsed = used;
+        final int ways1 = doorCount;
         final String shapeUsed = box ? "rect" : shape.id();
         return context.getSession().commit().thenApply(r -> box
-            ? new CommandResult(true, String.format("Maze generated: %d wall blocks, %d rooms (algo=%s)", wallCount, roomCount, algoUsed))
-            : new CommandResult(true, String.format("Maze generated: %d wall blocks (shape=%s, algo=%s)", wallCount, shapeUsed, algoUsed))
+            ? new CommandResult(true, String.format("Maze generated: %d wall blocks, %d rooms (algo=%s, ways in=%d)", wallCount, roomCount, algoUsed, ways1))
+            : new CommandResult(true, String.format("Maze generated: %d wall blocks (shape=%s, algo=%s, ways in=%d)", wallCount, shapeUsed, algoUsed, ways1))
         );
+    }
+
+    /** {@code -a dfs -s circle -e n,s} as option letter to value (a later repeat wins). */
+    static java.util.Map<Character, String> options(String group) {
+        java.util.Map<Character, String> out = new java.util.HashMap<>();
+        if (group == null) return out;
+        String[] t = group.trim().split("\\s+");
+        for (int i = 0; i + 1 < t.length; i += 2) {
+            if (t[i].length() == 2 && t[i].charAt(0) == '-') out.put(t[i].charAt(1), t[i + 1]);
+        }
+        return out;
     }
 
     /** The smallest selection side (blocks) that holds two rings of {@code shape}. */
@@ -144,6 +184,6 @@ public class MazeSelectionCommand implements SelectionCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: maze <block> <roomSize> [wallThick] [-a algo] [-s rect|circle|half|quarter]\nExample: maze stone 3 1 -a dfs -s circle";
+        return "Usage: maze <block> <roomSize> [wallThick] [-a algo] [-s rect|circle|half|quarter] [-e ways]\nExample: maze stone 3 1 -s circle -e n,s";
     }
 }

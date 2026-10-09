@@ -19,7 +19,8 @@ public final class GenMazeAndShapeCommandHandler {
     private GenMazeAndShapeCommandHandler() {}
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
-        // /bp gen maze <wallBlock> [roomSize] [wallThickness] [-a algorithm] [-s rect|circle|half|quarter] [x y z]
+        // /bp gen maze <wallBlock> [roomSize] [wallThickness] [options...] - options in any order, then [x y z]:
+        //   -a <algorithm>, -s rect|circle|half|quarter, -e <ways in> (a count, or n,ne,...,45d,in)
         gen.then(CommandManager.literal("maze")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "maze"))
             .then(CommandManager.argument("wallBlock", PatternArgumentType.pattern())
@@ -27,24 +28,15 @@ public final class GenMazeAndShapeCommandHandler {
                 .then(CommandManager.argument("roomSize", IntegerArgumentType.integer(1, 50))
                     .executes(ctx -> GenExecutionHelper.executeMaze(ctx, IntegerArgumentType.getInteger(ctx, "roomSize"), 1, "dfs", null))
                     .then(CommandManager.argument("wallThickness", IntegerArgumentType.integer(1, 10))
-                        .executes(ctx -> maze(ctx, "dfs", null, null))
-                        .then(mazeShape(ctx -> "dfs"))
-                        .then(CommandManager.literal("-a")
-                            .then(CommandManager.argument("algorithm", StringArgumentType.word())
-                                .suggests((ctx, builder) -> {
-                                    builder.suggest("dfs");
-                                    builder.suggest("prim");
-                                    builder.suggest("kruskal");
-                                    builder.suggest("bsp");
-                                    builder.suggest("grow");
-                                    builder.suggest("div");
-                                    builder.suggest("eller");
-                                    return builder.buildFuture();
-                                })
-                                .executes(ctx -> maze(ctx, StringArgumentType.getString(ctx, "algorithm"), null, null))
-                                .then(mazeShape(ctx -> StringArgumentType.getString(ctx, "algorithm")))
-                                .then(mazeCoords(ctx -> maze(ctx, StringArgumentType.getString(ctx, "algorithm"), null,
-                                    GenExecutionHelper.getCoords(ctx))))))))));
+                        .executes(ctx -> GenExecutionHelper.executeMaze(ctx,
+                            IntegerArgumentType.getInteger(ctx, "roomSize"),
+                            IntegerArgumentType.getInteger(ctx, "wallThickness"), "dfs", null))
+                        .then(CommandManager.argument("options", StringArgumentType.greedyString())
+                            .suggests(GenMazeAndShapeCommandHandler::suggestMazeOptions)
+                            .executes(ctx -> GenExecutionHelper.executeMazeOptions(ctx,
+                                IntegerArgumentType.getInteger(ctx, "roomSize"),
+                                IntegerArgumentType.getInteger(ctx, "wallThickness"),
+                                StringArgumentType.getString(ctx, "options"))))))));
 
         // /bp gen blob <pattern> <radius> [frequency amplitude] [x y z]
         gen.then(CommandManager.literal("blob")
@@ -138,30 +130,23 @@ public final class GenMazeAndShapeCommandHandler {
                                 GenExecutionHelper.getCoords(ctx))))))));
     }
 
-    private static int maze(CommandContext<ServerCommandSource> ctx, String algorithm, String shape, int[] coords) {
-        return GenExecutionHelper.executeMaze(ctx, IntegerArgumentType.getInteger(ctx, "roomSize"),
-            IntegerArgumentType.getInteger(ctx, "wallThickness"), algorithm, shape, coords);
-    }
-
-    /** {@code -s <shape> [x y z]}: rect, or a round, half or quarter maze (the point picks the side or corner). */
-    private static LiteralArgumentBuilder<ServerCommandSource> mazeShape(java.util.function.Function<CommandContext<ServerCommandSource>, String> algorithm) {
-        return CommandManager.literal("-s")
-            .then(CommandManager.argument("shape", StringArgumentType.word())
-                .suggests((ctx, builder) -> {
-                    for (String s : new String[]{"rect", "circle", "half", "quarter"}) builder.suggest(s);
-                    return builder.buildFuture();
-                })
-                .executes(ctx -> maze(ctx, algorithm.apply(ctx), StringArgumentType.getString(ctx, "shape"), null))
-                .then(mazeCoords(ctx -> maze(ctx, algorithm.apply(ctx), StringArgumentType.getString(ctx, "shape"),
-                    GenExecutionHelper.getCoords(ctx)))));
-    }
-
-    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<ServerCommandSource, Integer> mazeCoords(
-            com.mojang.brigadier.Command<ServerCommandSource> run) {
-        return CommandManager.argument("x", IntegerArgumentType.integer())
-            .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                    .executes(run)));
+    /** Suggests the next maze option: a flag, or after one its values. */
+    static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestMazeOptions(
+            CommandContext<ServerCommandSource> ctx, com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+        String typed = builder.getRemaining();
+        int cut = typed.lastIndexOf(' ') + 1;
+        String before = typed.substring(0, cut).trim(), last = typed.substring(cut);
+        String flag = before.isEmpty() ? "" : before.substring(before.lastIndexOf(' ') + 1);
+        String[] values;
+        switch (flag) {
+            case "-a": values = new String[]{"dfs", "prim", "kruskal", "grow", "div", "eller", "bsp"}; break;
+            case "-s": values = new String[]{"rect", "circle", "half", "quarter"}; break;
+            case "-e": values = new String[]{"1", "2", "4", "0", "n", "n,s", "e,w", "ne,sw", "45d", "in", "n,in"}; break;
+            default: values = new String[]{"-a", "-s", "-e"};
+        }
+        var at = builder.createOffset(builder.getStart() + cut);
+        for (String v : values) if (v.startsWith(last)) at.suggest(v);
+        return at.buildFuture();
     }
 
     public static int blob(CommandContext<ServerCommandSource> ctx, double frequency, double amplitude, int[] coords) {

@@ -71,12 +71,22 @@ public final class GenCommandHelper {
         sendGenMazeCommand(wallBlock, roomSize, wallThickness, algorithm, "rect");
     }
 
-    /** {@code shape}: rect, circle, half or quarter; a half or quarter faces the block under the crosshair. */
     public static void sendGenMazeCommand(String wallBlock, int roomSize, int wallThickness, String algorithm, String shape) {
+        sendGenMazeCommand(wallBlock, roomSize, wallThickness, algorithm, shape, "");
+    }
+
+    /**
+     * {@code shape}: rect, circle, half or quarter; a half or quarter faces the block under the crosshair.
+     * {@code ways}: the ways in - blank for one at random, a count, or places such as "n,s", "45d", "in".
+     */
+    public static void sendGenMazeCommand(String wallBlock, int roomSize, int wallThickness, String algorithm, String shape,
+                                          String ways) {
         String coords = CommandContextHelper.crosshairCoords();
         String cmd = String.format("gen maze %s %d %d -a %s",
             CommandContextHelper.sanitizeCommandToken(wallBlock), roomSize, wallThickness, algorithm);
         if (shape != null && !shape.equals("rect")) cmd += " -s " + shape;
+        String w = ways == null ? "" : ways.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9,.]", "");
+        if (!w.isEmpty()) cmd += " -e " + w;
         if (!coords.isEmpty()) cmd += " " + coords;
         CommandContextHelper.sendCommand(cmd);
     }

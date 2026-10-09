@@ -69,16 +69,17 @@ public class RecursiveBacktrackingMaze implements MazeAlgorithm {
         int cellWidth = roomWidth + wallThickness;
         int cellDepth = roomDepth + wallThickness;
 
-        // Calculate grid dimensions
-        int gridW = Math.max(2, regionWidth / cellWidth);
-        int gridH = Math.max(2, regionDepth / cellDepth);
+        // Calculate grid dimensions: a wall border on the west and north too (each cell owns only its east and south
+        // walls, so without it the rooms along those two sides stood open to the outside)
+        int gridW = Math.max(2, (regionWidth - wallThickness) / cellWidth);
+        int gridH = Math.max(2, (regionDepth - wallThickness) / cellDepth);
 
         // Generate maze grid using strategy
         MazeStrategy.MazeGrid mazeGrid = strategy.generate(gridW, gridH, random);
 
         // Generate block positions from wall data
-        int actualWidth = gridW * cellWidth;
-        int actualDepth = gridH * cellDepth;
+        int actualWidth = wallThickness + gridW * cellWidth;
+        int actualDepth = wallThickness + gridH * cellDepth;
 
         // Use BitSet for wall grid (memory efficient)
         BitSet isWall = new BitSet(actualWidth * actualDepth);
@@ -89,8 +90,8 @@ public class RecursiveBacktrackingMaze implements MazeAlgorithm {
         // Carve out rooms and passages
         for (int gx = 0; gx < gridW; gx++) {
             for (int gz = 0; gz < gridH; gz++) {
-                int roomStartX = gx * cellWidth;
-                int roomStartZ = gz * cellDepth;
+                int roomStartX = wallThickness + gx * cellWidth;
+                int roomStartZ = wallThickness + gz * cellDepth;
 
                 // Carve room interior
                 MazeUtils.carveRoom(isWall, roomStartX, roomStartZ, roomWidth, roomDepth, actualDepth);

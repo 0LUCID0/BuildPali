@@ -209,6 +209,9 @@ final class CommandCases {
                     GenCommandHelper.sendBiomeSetCommand("minecraft:plains");
                     GenCommandHelper.sendBiomeListCommand();
                     GenCommandHelper.sendGenMazeCommand("stone", 3, 1, "backtracker");
+                    GenCommandHelper.sendGenMazeCommand("stone", 3, 1, "kruskal", "circle", "n,s");
+                    GenCommandHelper.sendGenMazeCommand("stone", 2, 1, "dfs", "quarter", "se,in");
+                    GenCommandHelper.sendGenMazeCommand("stone", 3, 1, "prim", "rect", "4");
                     GenCommandHelper.sendGenHeightmapFileCommand("height.png", "stone", 32);
                     GenCommandHelper.sendGenLayersCommand("grass_block,dirt,stone");
                     SystemCommandHelper.sendSchematicSaveCommand("audit");
