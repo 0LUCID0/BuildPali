@@ -75,6 +75,8 @@ final class GenCases {
     static String mazeReport = "";
     /** gen.maze_quarters_round_pond: ticks waited for the view after the editor closed (chunks to draw). */
     static int mazeShotWait = 0;
+    /** bench.maze_panel_shot: the window's size before it, put back after. */
+    static int[] mazeShotSize;
 
     /**
      * The scene's centre (the pond) and floor level: regions 264-266, 270-272 and 276-278 are a free 49 x 49 square
@@ -1138,6 +1140,10 @@ final class GenCases {
                 teleportLooking(m.add(8, 14, 26), 180f, 40f);
             },
             () -> {
+                // a 1920 x 1080 window (a usual screen; the harness's own is small), the details folded
+                mazeShotSize = new int[]{MC.getWindow().getWidth(), MC.getWindow().getHeight()};
+                MC.getWindow().setWindowedSize(1920, 1080);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView.showMazeDetails(false);
                 // the maze tool in hand: its options in the tool column, its preview on the selection
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.levels = 1;
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.on = true;
@@ -1148,14 +1154,21 @@ final class GenCases {
                     net.minecraft.util.math.Vec3d.ofCenter(regionMin(330).add(9, 15, 27)), 180f, 40f);
                 mazeShotWait = 0;
             },
-            () -> { },
+            () -> {
+                // folded first, then the details unfolded for the second picture
+                screenshot("maze-panel.png");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView.showMazeDetails(true);
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.GENERATE);
+            },
             () -> playerNear(regionMin(330).add(9, 15, 27), 2.5) && ++mazeShotWait > 60,
             () -> {
-                screenshot("maze-panel.png");
+                screenshot("maze-panel-details.png");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView.showMazeDetails(false);
+                if (mazeShotSize != null) MC.getWindow().setWindowedSize(mazeShotSize[0], mazeShotSize[1]);
                 int drawn = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.drawn();
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().deactivateActiveTool();
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.seed = "";
-                return drawn > 0 ? "PASS maze panel shot (maze-panel.png), preview drew " + drawn + " cells"
+                return drawn > 0 ? "PASS maze tool shots at 1920x1080 (maze-panel.png folded, maze-panel-details.png unfolded), preview drew " + drawn + " cells"
                     : "FAIL the preview drew nothing (" + drawn + ", " + dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.refusal() + ")";
             }, 2));
 

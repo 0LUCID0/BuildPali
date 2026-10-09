@@ -23,6 +23,11 @@ public class ShapePanelView {
     /** Whether the maze tool's details (levels, algorithm, ways in, goal, seed, ...) are shown. */
     private static boolean mazeDetails = false;
 
+    /** Folds or unfolds the maze tool's details (the harness's screenshots). */
+    public static void showMazeDetails(boolean show) {
+        mazeDetails = show;
+    }
+
     /** Shows one generator (ore, noise, caves, maze) in the operations panel's generate section. */
     public static void showGenerator(String type) {
         currentGenType = type;
