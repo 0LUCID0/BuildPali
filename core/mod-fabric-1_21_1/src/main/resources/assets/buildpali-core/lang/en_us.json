@@ -29,7 +29,7 @@
   "help.cmd.macro.stop": "Stop recording",
   "help.cmd.args.global.remove": "Remove global shortcut",
   "help.cmd.args.global.add": "Add global shortcut",
-  "help.cmd.gen.maze": "Generate a maze in the selection: a box, or round, half or quarter round (-s; a half or quarter faces the point you aim at). -e sets the ways in: a count (3, 0 = closed) or places n, ne, ..., 45d, a block X/Z, and in (a half or quarter's flat side or corner)",
+  "help.cmd.gen.maze": "Generate a maze in the selection: a box (in a cylinder, ellipsoid or polygon selection, that shape), or round, half or quarter round (-s; a half or quarter faces the point you aim at). -e sets the ways in: a count (3, 0 = closed) or places n, ne, ..., 45d, a block X/Z, and in (a half or quarter's flat side or corner)",
   "help.cmd.args.global.list": "List global shortcuts",
   "help.cmd.nav.descend": "Go down one floor",
   "help.cmd.nav.ascend": "Go up one floor",

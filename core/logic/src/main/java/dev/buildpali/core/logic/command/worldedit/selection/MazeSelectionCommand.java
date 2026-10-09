@@ -5,6 +5,7 @@ import dev.buildpali.core.logic.command.worldedit.WorldEditCommandsHelper;
 import dev.buildpali.core.logic.shape.maze.MazeAlgorithm.MazeResult;
 import dev.buildpali.core.logic.shape.maze.MazeEntrances;
 import dev.buildpali.core.logic.shape.maze.PolarMaze;
+import dev.buildpali.core.logic.shape.maze.RegionMaze;
 import dev.buildpali.core.logic.shape.maze.UltimateMazeGenerator;
 
 
@@ -25,7 +26,8 @@ import java.util.concurrent.ThreadLocalRandom;
  *
  * <p>The box maze fills the selection; a round one is centred in it, a half one stands its flat side on the selection
  * side nearest {@code x y z} (the crosshair the GUI sends, else the player) and a quarter one its corner on the nearest
- * corner. Walls are the selection's full height.</p>
+ * corner. A box maze in a selection that is not a plain box (a cylinder, polygon, ...) takes the selection's shape
+ * ({@link RegionMaze}). Walls are the selection's full height.</p>
  */
 public class MazeSelectionCommand implements SelectionCommand {
 
@@ -87,7 +89,22 @@ public class MazeSelectionCommand implements SelectionCommand {
         List<BlockPos3i> walls;
         String used = algo;
         int doorCount;
-        if (box) {
+        // a box maze in a selection that is not a plain box (cylinder, polygon, ...) takes the selection's shape
+        boolean shaped = box && !RegionMaze.fillsBox(context.getRegion(), bounds.minX(), bounds.minY(), bounds.minZ(),
+            bounds.maxX(), bounds.maxY(), bounds.maxZ());
+        if (shaped) {
+            RegionMaze.Result cut = RegionMaze.generate(bounds.minX(), bounds.minY(), bounds.minZ(),
+                bounds.maxX(), bounds.maxY(), bounds.maxZ(), context.getRegion(), roomSize, wallThick, algo, ways,
+                ThreadLocalRandom.current());
+            if (cut == null) {
+                return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.maze_too_small",
+                    "shape", "selection", "size", 2 * (roomSize + wallThick) + wallThick));
+            }
+            result = cut.blocks();
+            walls = result.getWallPositions();
+            used = cut.algorithm();
+            doorCount = cut.doors().size();
+        } else if (box) {
             result = new UltimateMazeGenerator().generate(bounds.minX(), bounds.minY(), bounds.minZ(),
                 bounds.maxX(), bounds.maxY(), bounds.maxZ(), String.valueOf(roomSize), wallThick, algo, 0L);
             List<BlockPos3i> doors = new ArrayList<>();
@@ -122,9 +139,9 @@ public class MazeSelectionCommand implements SelectionCommand {
             doorCount = polar.entrances().size() + (polar.inner() ? 1 : 0);
         }
 
-        // 1. Clear with air: the whole box for a box maze, only the maze's own columns for a round one
+        // 1. Clear with air: the whole box for a box maze, only the maze's own columns for a round or shaped one
         if (air != null) {
-            if (box) {
+            if (box && !shaped) {
                 for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
                     for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
                         for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
@@ -157,8 +174,8 @@ public class MazeSelectionCommand implements SelectionCommand {
         final int roomCount = result.getRoomCount();
         final String algoUsed = used;
         final int ways1 = doorCount;
-        final String shapeUsed = box ? "rect" : shape.id();
-        return context.getSession().commit().thenApply(r -> box
+        final String shapeUsed = shaped ? "selection" : box ? "rect" : shape.id();
+        return context.getSession().commit().thenApply(r -> box && !shaped
             ? new CommandResult(true, String.format("Maze generated: %d wall blocks, %d rooms (algo=%s, ways in=%d)", wallCount, roomCount, algoUsed, ways1))
             : new CommandResult(true, String.format("Maze generated: %d wall blocks (shape=%s, algo=%s, ways in=%d)", wallCount, shapeUsed, algoUsed, ways1))
         );

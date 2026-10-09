@@ -69,7 +69,7 @@ public final class PolarMaze {
     // ------------------------------------------------------------------ cell graph
 
     /** Rings of cells; cell ids run ring by ring, ring 0 (one cell) first. */
-    public static final class Grid {
+    public static final class Grid implements MazeGraph {
         final int[] counts;
         final int[] first;
         final boolean wrap;
@@ -166,7 +166,7 @@ public final class PolarMaze {
     }
 
     /** A spanning tree of the grid by {@code algorithm} (see {@link #algorithmFor}): the set of open passages. */
-    public static Set<Long> carve(Grid g, String algorithm, Random random) {
+    public static Set<Long> carve(MazeGraph g, String algorithm, Random random) {
         switch (algorithmFor(algorithm)) {
             case "prim": return prim(g, random);
             case "kruskal": return kruskal(g, random);
@@ -176,7 +176,7 @@ public final class PolarMaze {
     }
 
     /** Growing tree: take the newest cell with probability {@code newest}, a random one otherwise (1 = backtracker). */
-    private static Set<Long> growingTree(Grid g, Random random, double newest) {
+    private static Set<Long> growingTree(MazeGraph g, Random random, double newest) {
         Set<Long> open = new HashSet<>();
         boolean[] seen = new boolean[g.size()];
         List<Integer> active = new ArrayList<>();
@@ -201,7 +201,7 @@ public final class PolarMaze {
     }
 
     /** Prim: grow from one cell, each step joining a random cell next to the tree to a random tree cell beside it. */
-    private static Set<Long> prim(Grid g, Random random) {
+    private static Set<Long> prim(MazeGraph g, Random random) {
         Set<Long> open = new HashSet<>();
         boolean[] in = new boolean[g.size()];
         boolean[] queued = new boolean[g.size()];
@@ -223,7 +223,7 @@ public final class PolarMaze {
     }
 
     /** Kruskal: every wall in random order, opened when it joins two parts not yet joined. */
-    private static Set<Long> kruskal(Grid g, Random random) {
+    private static Set<Long> kruskal(MazeGraph g, Random random) {
         int[] root = new int[g.size()];
         for (int i = 0; i < root.length; i++) root[i] = i;
         List<Long> edges = g.edges();

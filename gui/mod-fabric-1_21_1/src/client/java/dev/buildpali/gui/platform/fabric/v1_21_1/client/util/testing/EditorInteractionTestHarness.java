@@ -766,6 +766,7 @@ public final class EditorInteractionTestHarness {
         "gen.recipe_pillar_spiral",
         "gen.recipe_arch_wall",
         "gen.maze_quarters_round_pond",
+        "gen.maze_in_cylinder_selection",
         "settings.ai_provider_key",
         "settings.pages_apply",
         "creative.hotbar_history",

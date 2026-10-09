@@ -1605,7 +1605,7 @@
   "gui.panel.gen.maze_ways": "입구",
   "gui.panel.gen.maze_ways_aim": "+ 조준한 블록",
   "gui.panel.gen.maze_ways_hint": "비우면 무작위 1개. 개수(3, 0은 닫힘) 또는 위치: n,e,s,w,ne,... 45d, X/Z(그 자리에 뚫림), in",
-  "gui.maze.shape.rect": "상자",
+  "gui.maze.shape.rect": "선택 모양",
   "gui.maze.shape.circle": "원형",
   "gui.maze.shape.half": "반원",
   "gui.maze.shape.quarter": "사분원",

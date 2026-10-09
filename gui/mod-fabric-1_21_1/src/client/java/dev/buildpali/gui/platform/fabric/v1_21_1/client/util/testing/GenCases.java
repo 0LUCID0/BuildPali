@@ -135,6 +135,82 @@ final class GenCases {
         }, new int[]{-1, -1, -1, -1});
     }
 
+    /** gen.maze_in_cylinder_selection: regions 282/283/288/289 (free), the cylinder's centre at floor level. */
+    static BlockPos cylMazeCentre() {
+        return regionMin(282).add(18, 1, 18);
+    }
+
+    static final int CYL_R = 17;
+
+    /**
+     * The cylinder maze walked on the server at head height. Maze air is air with stone on both sides along its row and
+     * its column (the kept cells make a shape with no dents across, so that is inside the outer wall; the air left between
+     * the wall's steps and the round edge is not). Returns {stone columns outside the cylinder, maze air not reached
+     * from outside, maze air reached from outside going only through the north half, the same through the south half,
+     * stone columns inside}.
+     */
+    static int[] walkCylinder(BlockPos c) {
+        return onServer(server -> {
+            var world = server.getOverworld();
+            int r = CYL_R, size = 2 * r + 3;
+            boolean[] stone = new boolean[size * size];
+            int outsideStone = 0, insideStone = 0;
+            for (int i = 0; i < size; i++) for (int k = 0; k < size; k++) {
+                int dx = i - r - 1, dz = k - r - 1;
+                stone[i * size + k] = world.getBlockState(c.add(dx, 1, dz)).isOf(Blocks.STONE);
+                if (stone[i * size + k]) { if (dx * dx + dz * dz <= r * r) insideStone++; else outsideStone++; }
+            }
+            boolean[] maze = new boolean[size * size];
+            for (int i = 0; i < size; i++) for (int k = 0; k < size; k++) {
+                if (stone[i * size + k]) continue;
+                boolean w = false, e = false, n = false, s = false;
+                for (int a = 0; a < i; a++) w |= stone[a * size + k];
+                for (int a = i + 1; a < size; a++) e |= stone[a * size + k];
+                for (int b = 0; b < k; b++) n |= stone[i * size + b];
+                for (int b = k + 1; b < size; b++) s |= stone[i * size + b];
+                maze[i * size + k] = w && e && n && s;
+            }
+            int sealed = 0, viaNorth = 0, viaSouth = 0;
+            boolean[] all = flood(stone, maze, size, -1, r);
+            boolean[] north = flood(stone, maze, size, 0, r);
+            boolean[] south = flood(stone, maze, size, 1, r);
+            for (int at = 0; at < size * size; at++) {
+                if (!maze[at]) continue;
+                if (!all[at]) sealed++;
+                if (north[at]) viaNorth++;
+                if (south[at]) viaSouth++;
+            }
+            return new int[]{outsideStone, sealed, viaNorth, viaSouth, insideStone};
+        }, new int[]{-1, -1, -1, -1, -1});
+    }
+
+    /**
+     * Side steps from every non-maze, non-stone column through anything but stone; {@code half} 0 keeps to the north
+     * half (z at or north of the centre), 1 to the south half, -1 anywhere.
+     */
+    static boolean[] flood(boolean[] stone, boolean[] maze, int size, int half, int r) {
+        boolean[] seen = new boolean[size * size];
+        java.util.ArrayDeque<int[]> todo = new java.util.ArrayDeque<>();
+        java.util.function.IntPredicate allowedRow = k -> half < 0 || (half == 0 ? k - r - 1 <= 0 : k - r - 1 >= 0);
+        for (int i = 0; i < size; i++) for (int k = 0; k < size; k++) {
+            int at = i * size + k;
+            if (!maze[at] && !stone[at] && allowedRow.test(k)) { seen[at] = true; todo.add(new int[]{i, k}); }
+        }
+        int[][] steps = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        while (!todo.isEmpty()) {
+            int[] q = todo.poll();
+            for (int[] st : steps) {
+                int i = q[0] + st[0], k = q[1] + st[1];
+                if (i < 0 || k < 0 || i >= size || k >= size || !allowedRow.test(k)) continue;
+                int at = i * size + k;
+                if (stone[at] || seen[at]) continue;
+                seen[at] = true;
+                todo.add(new int[]{i, k});
+            }
+        }
+        return seen;
+    }
+
     static void add(List<Case> CASES) {
         // 바이옴 도구 — 바이옴 패널을 열면 빠른 도구의 바이옴 옵션이 열리고, "바이옴 ▾" 가 고르기 모달을 연다(스크린샷).
         //     거기서 사막을 누르면 도구가 사막으로 켜진다.
@@ -545,5 +621,39 @@ final class GenCases {
                     ? "PASS four leaf quarter mazes face the pond; in from the far side, out at the pond corner by a detour; every open cell joins;" + info
                     : "FAIL" + fails + " |" + info;
             }, 17));
+
+        // 선택 영역 모양 미로 - 원기둥 선택(sel cyl)에서 상자 미로를 만들면 원기둥 모양을 따른다: 벽은 모두 원기둥 안,
+        //     상자 모서리(원기둥 밖)의 등불은 그대로(상자 전체를 비우지 않음), 안쪽 빈 칸은 모두 바깥과 이어지고,
+        //     원기둥 가장자리가 열린 곳은 -e n 으로 연 북쪽 입구뿐이다.
+        CASES.add(new Case("gen.maze_in_cylinder_selection", 282,
+            () -> {
+                BlockPos c = cylMazeCentre();
+                runCommand("sel mode cuboid");
+                runCommand("sel pos1 " + xyz(c.add(-18, 0, -18)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(c.add(18, 0, 18)).replace(',', ' '));
+                runCommand("edit set grass_block");
+                setOne(c.add(-17, 1, -17), "lantern");   // a box corner outside the cylinder
+            },
+            () -> {
+                BlockPos c = cylMazeCentre();
+                runCommand("sel cyl " + c.getX() + " " + (c.getY() + 1) + " " + c.getZ() + " " + CYL_R + " 3");
+                runCommand("gen maze stone 2 1 -e n");
+            },
+            () -> {
+                BlockPos c = cylMazeCentre();
+                int[] w = walkCylinder(c);
+                boolean lantern = serverHas(c.add(-17, 1, -17), "minecraft:lantern");
+                String info = "stone in " + w[4] + " out " + w[0] + ", sealed " + w[1] + ", maze reached via north " + w[2] + " via south " + w[3];
+                StringBuilder fails = new StringBuilder();
+                if (w[4] < 150) fails.append(" too little maze");
+                if (w[0] != 0) fails.append(" walls outside the cylinder");
+                if (w[1] != 0) fails.append(" open cells walled off");
+                if (w[2] == 0) fails.append(" no way in on the north side");
+                if (w[3] != 0) fails.append(" a way in on the south side (the edge should be closed there)");
+                if (!lantern) fails.append(" the box corner outside the cylinder was cleared");
+                return fails.length() == 0
+                    ? "PASS the maze follows the cylinder: walls only inside, one way in on the north, every cell reached; " + info
+                    : "FAIL" + fails + " | " + info;
+            }, 5));
     }
 }

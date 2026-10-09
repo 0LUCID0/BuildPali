@@ -55,6 +55,18 @@ public class SelectionCommandContext {
         return placement;
     }
 
+    /** The selection's own shape (a cylinder, polygon, ...; null: just the box); it also filters the writes. */
+    private java.util.function.Predicate<BlockPos3i> region;
+
+    public SelectionCommandContext withRegion(java.util.function.Predicate<BlockPos3i> region) {
+        this.region = region;
+        return this;
+    }
+
+    public java.util.function.Predicate<BlockPos3i> getRegion() {
+        return region;
+    }
+
     public Mask getActiveMask() {
         return activeMask;
     }

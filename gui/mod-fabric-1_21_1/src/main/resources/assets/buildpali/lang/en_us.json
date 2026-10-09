@@ -1605,7 +1605,7 @@
   "gui.panel.gen.maze_ways": "Ways in",
   "gui.panel.gen.maze_ways_aim": "+ Aimed block",
   "gui.panel.gen.maze_ways_hint": "Blank: one at random. A count (3, 0 = closed) or places: n,e,s,w,ne,... 45d, X/Z (opens right there), in",
-  "gui.maze.shape.rect": "Box",
+  "gui.maze.shape.rect": "Selection",
   "gui.maze.shape.circle": "Round",
   "gui.maze.shape.half": "Half",
   "gui.maze.shape.quarter": "Quarter",
