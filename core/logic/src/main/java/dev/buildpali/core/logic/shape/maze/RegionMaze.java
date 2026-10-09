@@ -59,6 +59,30 @@ public final class RegionMaze {
             return out;
         }
 
+        /** Whether every cell of the grid was kept (a plain box): the row algorithms can carve it. */
+        public boolean fullGrid() {
+            return size() == gw * gh;
+        }
+
+        /**
+         * Recursive division and Eller's algorithm on a full grid, as the box generator carves them (they work on rows,
+         * not on any graph): the passages, or null when the algorithm is another one or the grid is not full.
+         */
+        Set<Long> carveGrid(String algorithm, Random random) {
+            String a = gridAlgorithm(algorithm);
+            if (a == null || !fullGrid()) return null;
+            MazeStrategy.MazeGrid grid = MazeStrategyFactory.get(a).generate(gw, gh, random);
+            Set<Long> open = new HashSet<>();
+            for (int x = 0; x < gw; x++) {
+                for (int z = 0; z < gh; z++) {
+                    int id = at(x, z);
+                    if (x + 1 < gw && !grid.hasRightWall(x, z)) open.add(PolarMaze.key(id, at(x + 1, z)));
+                    if (z + 1 < gh && !grid.hasBottomWall(x, z)) open.add(PolarMaze.key(id, at(x, z + 1)));
+                }
+            }
+            return open;
+        }
+
         /** Box-local x and z of cell {@code id}'s room corner. */
         int roomX(int id) { return ox + gx[id] * (room + wall) + wall; }
         int roomZ(int id) { return oz + gz[id] * (room + wall) + wall; }
@@ -78,6 +102,7 @@ public final class RegionMaze {
         private final MazeLevels levels;
         List<BlockPos3i> ladders = new ArrayList<>();
         BlockPos3i goal;
+        int firstDoorCell;
 
         Result(MazeAlgorithm.MazeResult blocks, Cells cells, Set<Long> passages, String algorithm, int dropped,
                List<BlockPos3i> doors, List<BlockPos3i> roomMiddles, MazeGraph graph, List<BlockPos3i> climbs,
@@ -117,6 +142,16 @@ public final class RegionMaze {
         public List<BlockPos3i> ladders() { return ladders; }
         /** The middle of the room farthest from the first way in, on its level's floor layer. */
         public BlockPos3i goal() { return goal; }
+        /** The graph cell the first way in opens from (0 when there is none). */
+        public int firstDoorCell() { return firstDoorCell; }
+    }
+
+    /** "div" or "eller" for the row algorithms (by any of their names), else null. */
+    static String gridAlgorithm(String algorithm) {
+        String a = algorithm == null ? "" : algorithm.trim().toLowerCase(java.util.Locale.ROOT);
+        if (a.equals("div") || a.equals("division")) return "div";
+        if (a.equals("eller")) return "eller";
+        return null;
     }
 
     /** Whether the selection fills its whole box where people walk (then it is a plain box maze). */
@@ -235,7 +270,8 @@ public final class RegionMaze {
             }
         }
         Cells cells = new Cells(gw, gh, idAt, gxs, gzs, ox, oz, room, wall, style.doorFor(room));
-        String used = PolarMaze.algorithmFor(algorithm);
+        // the row algorithms on a full grid, the graph ones otherwise (div and eller fall back to dfs on a cut shape)
+        String used = cells.fullGrid() && gridAlgorithm(algorithm) != null ? gridAlgorithm(algorithm) : PolarMaze.algorithmFor(algorithm);
         MazeLevels.Graph all = new MazeLevels.Graph(cells, levels.count());
         Set<Long> open = levels.count() == 1 ? PolarMaze.carve(cells, used, random) : all.carve(used, style.upShare(), random);
         // loops: dead ends opened into a neighbour on their own level (the ways up stay as asked)
@@ -296,7 +332,8 @@ public final class RegionMaze {
         result.ladders = ladders;
         // the goal: the room farthest from the first way in, along the passages (from the first room with none)
         MazeGraph graph = levels.count() == 1 ? cells : all;
-        int far = MazePaths.farthest(graph, open, doorCells.isEmpty() ? 0 : doorCells.get(0));
+        result.firstDoorCell = doorCells.isEmpty() ? 0 : doorCells.get(0);
+        int far = MazePaths.farthest(graph, open, result.firstDoorCell);
         int fl = far / bestSize, fc = far % bestSize;
         result.goal = BlockPos3i.of(minX + cells.roomX(fc) + room / 2, levels.floor(fl), minZ + cells.roomZ(fc) + room / 2);
         return result;

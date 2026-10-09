@@ -230,12 +230,15 @@ public final class BlockCountEstimator {
 
         String shape = "rect";
         int levels = 1, door = 2;
+        double loops = 0;
         for (int i = 0; i < parts.length - 1; i++) {
             String flag = parts[i].toLowerCase(Locale.ROOT), value = parts[i + 1].toLowerCase(Locale.ROOT);
             if (flag.equals("-a")) algorithm = value;
             else if (flag.equals("-s")) shape = value;
             else if (flag.equals("-l")) {
                 try { levels = Math.max(1, Integer.parseInt(value)); } catch (NumberFormatException ignored) {}
+            } else if (flag.equals("-b")) {
+                try { loops = Math.max(0, Math.min(100, Double.parseDouble(value))) / 100; } catch (NumberFormatException ignored) {}
             } else if (flag.equals("-w")) {
                 try { door = Math.max(1, Integer.parseInt(value)); } catch (NumberFormatException ignored) {}
             }
@@ -252,8 +255,9 @@ public final class BlockCountEstimator {
         int cellSize = roomSize + wallThickness;
         // a cell is its room and its share of the walls round it, less about one doorway (a tree has one passage per
         // cell); each wall stands the full height
+        // loops open about a third of the cells' dead ends (a tree has about that many) by one more doorway each
         double wallShare = (cellSize * (double) cellSize - roomSize * (double) roomSize
-            - Math.min(door, roomSize) * (double) wallThickness) / (cellSize * (double) cellSize);
+            - Math.min(door, roomSize) * (double) wallThickness * (1 + loops / 3)) / (cellSize * (double) cellSize);
         long blocks;
         if (shape.equals("rect") && levels == 1 && (algorithm.equals("bsp") || algorithm.equals("grow") || algorithm.equals("div"))) {
             blocks = (long) (footprint * sizeY * (algorithm.equals("div") ? 0.65 : 0.45));

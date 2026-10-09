@@ -52,13 +52,112 @@ class MazeExtrasTest {
         easy.put('d', "easy");
         own.put('d', "hard");
         own.put('a', "prim");
-        assertEquals("dfs", build(hard).algorithm);
-        assertEquals("kruskal", build(easy).algorithm);
+        assertTrue(java.util.Arrays.asList("div", "grow", "dfs").contains(build(hard).algorithm), "hard picks a measured candidate");
+        assertEquals("prim", build(easy).algorithm);
         assertEquals("prim", build(own).algorithm, "an algorithm given wins over the difficulty");
         Map<Character, String> bad = new HashMap<>();
         bad.put('d', "extreme");
         assertEquals("msg.engine.maze_difficulty", build(bad).refusal);
         assertEquals(0.02, MazeStyle.DEFAULT.upShare(), 1e-9, "the usual share of ways up is low (each is a shortcut)");
+    }
+
+    @Test
+    void eachDifficultyIsHarderThanTheOneBefore() {
+        // the way from the door to the goal times the wrong turns offered on it, over 8 seeds, one level and three
+        for (int levels : new int[]{1, 3}) {
+            double[] score = new double[3];
+            String[] names = {"easy", "normal", "hard"};
+            for (int d = 0; d < 3; d++) {
+                for (int seed = 1; seed <= 8; seed++) {
+                    Map<Character, String> o = new HashMap<>();
+                    o.put('d', names[d]);
+                    o.put('e', "s");
+                    o.put('l', String.valueOf(levels));
+                    o.put('r', String.valueOf(seed));
+                    int top = levels == 1 ? Y + 2 : Y + 8;
+                    // 1-wide corridors: a block with three open sides is a junction (with wider ones every room block is)
+                    MazeBuilder.Built b = MazeBuilder.build(0, Y, 0, 60, top, 60, 1, 1, o, null, Double.NaN, Double.NaN, 1);
+                    assertNull(b.refusal, names[d]);
+                    score[d] += difficulty(b, levels, top);
+                }
+            }
+            assertTrue(score[0] < score[1] && score[1] < score[2],
+                levels + " level(s): easy " + score[0] + " < normal " + score[1] + " < hard " + score[2]);
+        }
+        // control: written-out options win, so "hard" with kruskal is no longer the hard maze's algorithm
+        Map<Character, String> o = new HashMap<>();
+        o.put('d', "hard");
+        o.put('a', "kruskal");
+        assertEquals("kruskal", build(o).algorithm);
+    }
+
+    /** Walk the built blocks: steps from the door to the goal times the junctions passed on the way. */
+    private static double difficulty(MazeBuilder.Built b, int levels, int top) {
+        MazeLevels lv = MazeLevels.of(levels, Y, top);
+        Set<String> wall = new HashSet<>(), climb = new HashSet<>();
+        for (BlockPos3i p : b.walls) wall.add(p.getX() + "," + p.getY() + "," + p.getZ());
+        for (BlockPos3i p : b.climbs) climb.add(p.getX() + "," + p.getY() + "," + p.getZ());
+        // spots: (x, level, z) where the floor layer and the one above are free
+        java.util.function.Function<int[], Boolean> free = q -> q[0] >= 0 && q[2] >= 0 && q[0] <= 60 && q[2] <= 60
+            && !wall.contains(q[0] + "," + lv.floor(q[1]) + "," + q[2]) && !wall.contains(q[0] + "," + (lv.floor(q[1]) + 1) + "," + q[2])
+            && (q[1] == 0 || wall.contains(q[0] + "," + lv.slab(q[1] - 1) + "," + q[2]) || climb.contains(q[0] + "," + lv.slab(q[1] - 1) + "," + q[2]));
+        BlockPos3i door = null;
+        for (BlockPos3i f : b.floors) if (f.getY() == Y && (door == null || f.getZ() > door.getZ())) door = f;
+        Map<String, String> parent = new HashMap<>();
+        Map<String, Integer> depth = new HashMap<>();
+        ArrayDeque<int[]> todo = new ArrayDeque<>();
+        String start = door.getX() + ",0," + door.getZ();
+        parent.put(start, null);
+        depth.put(start, 0);
+        todo.add(new int[]{door.getX(), 0, door.getZ()});
+        int[][] steps = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}};
+        Map<String, Integer> openSides = new HashMap<>();
+        while (!todo.isEmpty()) {
+            int[] q = todo.poll();
+            List<int[]> next = new ArrayList<>();
+            for (int[] st : steps) next.add(new int[]{q[0] + st[0], q[1], q[2] + st[2]});
+            if (q[1] + 1 < levels && climb.contains(q[0] + "," + lv.slab(q[1]) + "," + q[2])) next.add(new int[]{q[0], q[1] + 1, q[2]});
+            if (q[1] > 0 && climb.contains(q[0] + "," + lv.slab(q[1] - 1) + "," + q[2])) next.add(new int[]{q[0], q[1] - 1, q[2]});
+            int sides = 0;
+            for (int[] n : next) {
+                if (!free.apply(n)) continue;
+                sides++;
+                String k = n[0] + "," + n[1] + "," + n[2];
+                if (parent.containsKey(k)) continue;
+                parent.put(k, q[0] + "," + q[1] + "," + q[2]);
+                depth.put(k, depth.get(q[0] + "," + q[1] + "," + q[2]) + 1);
+                todo.add(n);
+            }
+            openSides.put(q[0] + "," + q[1] + "," + q[2], sides);
+        }
+        // the goal: the spot farthest from the door (what -g marks)
+        String far = start;
+        for (String k : depth.keySet()) if (depth.get(k) > depth.get(far)) far = k;
+        int junctions = 0;   // wrong turns: every open side but the way in and the way on
+        for (String k = far; k != null; k = parent.get(k)) if (openSides.getOrDefault(k, 0) >= 3) junctions += openSides.get(k) - 2;
+        return depth.get(far) * (double) Math.max(1, junctions);
+    }
+
+    @Test
+    void hardIsTheHardestCandidateOfThisMaze() {
+        // control: each candidate built on its own with the same seed is no harder than what hard picked
+        for (int seed = 1; seed <= 4; seed++) {
+            Map<Character, String> o = new HashMap<>();
+            o.put('d', "hard");
+            o.put('e', "s");
+            o.put('r', String.valueOf(seed));
+            MazeBuilder.Built hard = MazeBuilder.build(0, Y, 0, 60, Y + 2, 60, 3, 1, o, null, Double.NaN, Double.NaN, 1);
+            for (String cand : new String[]{"div", "grow", "dfs"}) {
+                Map<Character, String> c = new HashMap<>();
+                c.put('a', cand);
+                c.put('e', "s");
+                c.put('v', "1");
+                c.put('g', "gold_block");   // the graph builder, so it is measured
+                c.put('r', String.valueOf(seed));
+                MazeBuilder.Built b = MazeBuilder.build(0, Y, 0, 60, Y + 2, 60, 3, 1, c, null, Double.NaN, Double.NaN, 1);
+                assertTrue(b.difficulty <= hard.difficulty + 1e-9, "seed " + seed + ": " + cand + " " + b.difficulty + " > hard " + hard.difficulty);
+            }
+        }
     }
 
     @Test

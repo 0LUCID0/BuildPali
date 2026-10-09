@@ -1607,6 +1607,8 @@
   "gui.panel.gen.maze_up": "Rooms with a way up, in percent",
   "gui.panel.gen.maze_door": "Doorway width",
   "gui.panel.gen.maze_preview_on": "Show preview",
+  "gui.panel.gen.maze_details_show": "More settings: levels, algorithm, ways in, goal, seed",
+  "gui.panel.gen.maze_details_hide": "Fewer settings",
   "gui.panel.tools.maze": "Maze",
   "gui.panel.tools.maze.tip": "Maze in the selection: set it up in the tool column, see it in the world, click to make it",
   "gui.panel.badge.maze": "Maze: click to make it",

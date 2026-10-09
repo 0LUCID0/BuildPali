@@ -167,6 +167,10 @@ public final class PolarMaze {
 
     /** A spanning tree of the grid by {@code algorithm} (see {@link #algorithmFor}): the set of open passages. */
     public static Set<Long> carve(MazeGraph g, String algorithm, Random random) {
+        if (g instanceof RegionMaze.Cells) {
+            Set<Long> rows = ((RegionMaze.Cells) g).carveGrid(algorithm, random);
+            if (rows != null) return rows;
+        }
         switch (algorithmFor(algorithm)) {
             case "prim": return prim(g, random);
             case "kruskal": return kruskal(g, random);

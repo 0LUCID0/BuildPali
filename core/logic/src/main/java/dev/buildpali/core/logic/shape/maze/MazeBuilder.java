@@ -21,13 +21,19 @@ import java.util.function.Predicate;
  * ends opened into loops (percent), {@code g} a block marking the room farthest from the way in, {@code c} how people
  * climb between levels (scaffolding or ladder), {@code d} a difficulty that fills in what the others leave out.</p>
  *
- * <p>Difficulties, from measured paths (the longest path and the turns on it): {@code easy} - kruskal, short paths and
- * many branches, a quarter of the dead ends opened into loops, 10% ways up; {@code normal} - the growing tree, 3% ways
- * up; {@code hard} - the backtracker, whose single path runs through about half the maze, 1% ways up.</p>
+ * <p>Difficulties, measured as the way from the door to the goal times the wrong turns offered on it: {@code easy} -
+ * Prim (the shortest ways) with a quarter of the dead ends opened into loops (loops are shortcuts) and 10% ways up;
+ * {@code normal} - Kruskal, 3% ways up; {@code hard} - 1% ways up and, of division (where the full grid is), the
+ * growing tree and the backtracker, the one that makes this maze hardest, each built with the same seed and measured:
+ * which wins depends on the size (on 3-wide rooms division leads up to a 61-block box, the backtracker's long way
+ * catches up by 101).</p>
  */
 public final class MazeBuilder {
 
     private MazeBuilder() {}
+
+    /** The hard difficulty's algorithm, chosen once the shape and levels are known. */
+    private static final String HARD = "*hard*";
 
     /** What was built, or why not (a message key and its arguments). */
     public static final class Built {
@@ -85,6 +91,9 @@ public final class MazeBuilder {
             this.refusalArgs = args;
         }
 
+        /** The way from the first way in to the farthest room times the wrong turns on it (0 when not measured). */
+        public double difficulty;
+
         /** Ladders were asked for but a round maze got scaffolding. */
         public boolean scaffoldingForLadders;
 
@@ -102,15 +111,22 @@ public final class MazeBuilder {
     public static Built build(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, int room, int wall,
                               Map<Character, String> options, Predicate<BlockPos3i> region,
                               double towardX, double towardZ, long randomSeed) {
+        return build(minX, minY, minZ, maxX, maxY, maxZ, room, wall, options, region, towardX, towardZ, randomSeed, false);
+    }
+
+    /** {@link #build}; {@code measured}: a box maze goes through the graph builder, so its difficulty can be measured. */
+    private static Built build(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, int room, int wall,
+                               Map<Character, String> options, Predicate<BlockPos3i> region,
+                               double towardX, double towardZ, long randomSeed, boolean measured) {
         // a difficulty fills in what the options leave out
         options = new java.util.HashMap<>(options);
         String preset = options.containsKey('d') ? options.get('d').toLowerCase(Locale.ROOT) : null;
         if (preset != null) {
             String[] fill;
             switch (preset) {
-                case "easy": fill = new String[]{"kruskal", "25", "10"}; break;
-                case "normal": fill = new String[]{"grow", "0", "3"}; break;
-                case "hard": fill = new String[]{"dfs", "0", "1"}; break;
+                case "easy": fill = new String[]{"prim", "25", "10"}; break;
+                case "normal": fill = new String[]{"kruskal", "0", "3"}; break;
+                case "hard": fill = new String[]{HARD, "0", "1"}; break;
                 default: return new Built("msg.engine.maze_difficulty", "difficulty", preset);
             }
             options.putIfAbsent('a', fill[0]);
@@ -167,6 +183,22 @@ public final class MazeBuilder {
             return new Built("msg.engine.maze_levels_height", "levels", levelCount,
                 "height", levelCount * MazeLevels.MIN_LEVEL_HEIGHT, "have", maxY - minY + 1);
         }
+        if (HARD.equals(algo)) {
+            // build each candidate with the same seed, keep the hardest (division needs the full grid: a plain box)
+            boolean plainBox = box && RegionMaze.fillsBox(region, minX, minY, minZ, maxX, maxY, maxZ);
+            String[] candidates = plainBox ? new String[]{"div", "grow", "dfs"} : new String[]{"grow", "dfs"};
+            Built hardest = null;
+            for (String cand : candidates) {
+                Map<Character, String> o = new java.util.HashMap<>(options);
+                o.remove('d');
+                o.put('a', cand);
+                o.put('r', String.valueOf(seed));
+                Built b = build(minX, minY, minZ, maxX, maxY, maxZ, room, wall, o, region, towardX, towardZ, randomSeed, true);
+                if (b.refused()) return b;
+                if (hardest == null || b.difficulty > hardest.difficulty) hardest = b;
+            }
+            return hardest;
+        }
         MazeStyle style = new MazeStyle(door, upShare, braid, climb);
         if (ways.highestLevel(levelCount) >= levelCount) return new Built("msg.engine.maze_entrance_level", "levels", levelCount);
         String goalBlock = options.get('g');
@@ -175,7 +207,7 @@ public final class MazeBuilder {
         if (box) {
             boolean fitted = !RegionMaze.fillsBox(region, minX, minY, minZ, maxX, maxY, maxZ);
             // the box generator makes one plain floor: levels, loops, a goal or ways in above the ground need the graph
-            if (fitted || levelCount > 1 || braid > 0 || goalBlock != null) {
+            if (fitted || levelCount > 1 || braid > 0 || goalBlock != null || measured) {
                 RegionMaze.Result cut;
                 try {
                     cut = RegionMaze.generate(minX, minY, minZ, maxX, maxY, maxZ, region, room, wall, algo, ways, levels,
@@ -188,6 +220,7 @@ public final class MazeBuilder {
                     cut.algorithm(), fitted ? "selection" : "rect", cut.doors().size(), levelCount, cut.cells().size(),
                     seed, false, fitted, false, slabs(levels), cut.ladders());
                 if (goalBlock != null) { built.goal = cut.goal(); built.goalBlock = goalBlock; }
+                built.difficulty = MazePaths.difficulty(cut.graph(), cut.passages(), cut.firstDoorCell());
                 return built;
             }
             MazeAlgorithm.MazeResult result = new UltimateMazeGenerator().generate(minX, minY, minZ, maxX, maxY, maxZ,
@@ -221,6 +254,7 @@ public final class MazeBuilder {
             polar.grid().size(), seed, false, false, room < PolarMaze.MIN_ROOM, slabs(levels), Collections.<BlockPos3i>emptyList());
         built.scaffoldingForLadders = climb == MazeStyle.Climb.LADDER && levelCount > 1;
         if (goalBlock != null) { built.goal = polar.goal(); built.goalBlock = goalBlock; }
+        built.difficulty = MazePaths.difficulty(polar.graph(), polar.passages(), polar.entrance() < 0 ? 0 : polar.entrance());
         return built;
     }
 

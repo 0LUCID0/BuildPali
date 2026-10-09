@@ -86,6 +86,28 @@ public final class MazePaths {
         return dist;
     }
 
+    /**
+     * How hard the way from {@code from} to the farthest cell is: its length times the wrong turns offered on it (at
+     * each cell on the way, every passage but the one in and the one on).
+     */
+    public static double difficulty(MazeGraph g, Set<Long> open, int from) {
+        int[] dist = distances(g, open, from);
+        int far = from;
+        for (int c = 0; c < dist.length; c++) if (dist[c] > dist[far]) far = c;
+        int[] deg = degrees(g, open);
+        int wrong = 0;
+        for (int c = far; c != from; ) {
+            if (deg[c] >= 3) wrong += deg[c] - 2;
+            int next = -1;
+            for (int n : g.neighbours(c)) {
+                if (open.contains(PolarMaze.key(c, n)) && dist[n] == dist[c] - 1) { next = n; break; }
+            }
+            if (next < 0) break;
+            c = next;
+        }
+        return dist[far] * (double) Math.max(1, wrong);
+    }
+
     /** The cell farthest from {@code from} along the passages (the lowest id among equals). */
     public static int farthest(MazeGraph g, Set<Long> open, int from) {
         int[] dist = distances(g, open, from);
