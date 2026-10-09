@@ -10,6 +10,8 @@ import java.util.Random;
 import java.util.Set;
 import java.util.function.BiPredicate;
 
+import dev.buildpali.api.world.BlockPos3i;
+
 /** Walking a carved maze's graph: loops added to dead ends, and how far every room is from one. */
 public final class MazePaths {
 
@@ -106,6 +108,64 @@ public final class MazePaths {
             c = next;
         }
         return dist[far] * (double) Math.max(1, wrong);
+    }
+
+    /**
+     * The shortest way from {@code goal} out of the maze, block by block on the walking layers, from the goal to the
+     * spot in the way in (the walls' open side): what {@code -p} marks. Steps go to a side spot on the same level, or up
+     * and down where a scaffolding column or ladder crosses the slab. Empty when the goal is not on a walking layer or
+     * there is no way in.
+     *
+     * @param floors the walking layer's open spots of every level
+     * @param walls  the wall blocks (a spot beside the maze is neither a wall nor a floor)
+     * @param climbs scaffolding and ladder blocks
+     */
+    public static List<BlockPos3i> solution(List<BlockPos3i> floors, List<BlockPos3i> walls, List<BlockPos3i> climbs,
+                                            MazeLevels levels, BlockPos3i goal) {
+        if (goal == null) return Collections.emptyList();
+        Set<BlockPos3i> floor = new HashSet<>(floors), wall = new HashSet<>(walls), climb = new HashSet<>(climbs);
+        if (!floor.contains(goal)) return Collections.emptyList();
+        java.util.Map<BlockPos3i, BlockPos3i> from = new java.util.HashMap<>();
+        from.put(goal, goal);
+        ArrayDeque<BlockPos3i> todo = new ArrayDeque<>(Collections.singletonList(goal));
+        int[][] sides = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        BlockPos3i out = null;
+        while (!todo.isEmpty() && out == null) {
+            BlockPos3i p = todo.poll();
+            List<BlockPos3i> next = new ArrayList<>(6);
+            for (int[] s : sides) {
+                BlockPos3i n = BlockPos3i.of(p.getX() + s[0], p.getY(), p.getZ() + s[1]);
+                if (!floor.contains(n) && !wall.contains(n)) { out = p; break; }   // past the wall: outside
+                next.add(n);
+            }
+            if (out != null) break;
+            int l = levelOf(levels, p.getY());
+            if (l + 1 < levels.count() && climb.contains(BlockPos3i.of(p.getX(), levels.slab(l), p.getZ()))) {
+                next.add(BlockPos3i.of(p.getX(), levels.floor(l + 1), p.getZ()));
+            }
+            if (l > 0 && climb.contains(BlockPos3i.of(p.getX(), levels.slab(l - 1), p.getZ()))) {
+                next.add(BlockPos3i.of(p.getX(), levels.floor(l - 1), p.getZ()));
+            }
+            for (BlockPos3i n : next) {
+                if (floor.contains(n) && !from.containsKey(n)) {
+                    from.put(n, p);
+                    todo.add(n);
+                }
+            }
+        }
+        if (out == null) return Collections.emptyList();
+        List<BlockPos3i> path = new ArrayList<>();
+        for (BlockPos3i p = out; ; p = from.get(p)) {
+            path.add(p);
+            if (p.equals(goal)) break;
+        }
+        Collections.reverse(path);
+        return path;
+    }
+
+    private static int levelOf(MazeLevels levels, int y) {
+        for (int l = levels.count() - 1; l > 0; l--) if (y >= levels.floor(l)) return l;
+        return 0;
     }
 
     /** The cell farthest from {@code from} along the passages (the lowest id among equals). */

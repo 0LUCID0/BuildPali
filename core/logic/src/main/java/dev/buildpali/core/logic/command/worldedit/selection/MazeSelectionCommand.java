@@ -21,13 +21,14 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * Maze selection command.
  * Usage: maze <block> <roomSize> [wallThick] [-a algo] [-s rect|circle|half|quarter] [-e ways] [-l levels] [-v up%]
- * [-w doorway] [-r seed] [-b loops%] [-g goalBlock] [-c scaffolding|ladder] [-d easy|normal|hard] [x y z]
+ * [-w doorway] [-r seed] [-b loops%] [-g goalBlock] [-c scaffolding|ladder] [-d easy|normal|hard] [-p pathBlock] [x y z]
  * (the options in any order; {@code -e}: see {@link MazeEntrances})
  *
  * <p>The box maze fills the selection; a round one is centred in it, a half one stands its flat side on the selection
  * side nearest {@code x y z} (the crosshair the GUI sends, else the player) and a quarter one its corner on the nearest
  * corner. A box maze in a selection that is not a plain box (a cylinder, polygon, ...) takes the selection's shape
- * ({@link RegionMaze}). Walls are the selection's full height.</p>
+ * ({@link RegionMaze}); a round one leaves out the rooms the selection's shape or a mask cuts. Walls are the
+ * selection's full height.</p>
  */
 public class MazeSelectionCommand implements SelectionCommand {
 
@@ -38,7 +39,7 @@ public class MazeSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?((?:\\s+-[aselwvrbgcd]\\s+[\\w,./:-]+)*)"
+        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?((?:\\s+-[aselwvrbgcdp]\\s+[\\w,./:-]+)*)"
             + "(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$";
     }
 
@@ -124,18 +125,22 @@ public class MazeSelectionCommand implements SelectionCommand {
                     context.getActiveMask(), context.getGlobalMask(), pos, ladder);
             }
         }
-        // 4. The goal: a block in the room farthest from the way in
+        // 4. The solution: a block along the shortest way from the goal room out (on the walking layer)
+        if (!built.path.isEmpty()) {
+            Block mark = block(context, built.pathBlock);
+            if (mark == null) {
+                return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.unknown_block", "block", built.pathBlock));
+            }
+            for (BlockPos3i pos : built.path) {
+                WorldEditCommandsHelper.setBlockIfWithin(context.getSession(), context.getWorldAccess(),
+                    context.getActiveMask(), context.getGlobalMask(), pos, mark);
+            }
+        }
+        // 5. The goal: a block in the room farthest from the way in
         String goalNote = "";
         if (built.goal != null) {
             String g = built.goalBlock;
-            int gs = g.indexOf('[');
-            boolean gNamed = (gs < 0 ? g : g.substring(0, gs)).contains(":");
-            Block goal;
-            try {
-                goal = context.getBlockProvider().getBlock(gNamed ? g : "minecraft:" + g);
-            } catch (IllegalArgumentException unknown) {
-                goal = null;
-            }
+            Block goal = block(context, g);
             if (goal == null) {
                 return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.unknown_block", "block", g));
             }
@@ -150,8 +155,17 @@ public class MazeSelectionCommand implements SelectionCommand {
         }
         notes.append(", seed=").append(built.seed);
         if (built.widened) notes.append("; corridors widened to ").append(PolarMaze.MIN_ROOM).append(" (curves need 2)");
-        if (masked != null && built.fitted) notes.append("; fitted inside the mask");
+        if (built.fitted) {
+            notes.append("; fitted to the ").append(masked != null ? "mask" : "selection").append(" (")
+                .append(built.roomCount).append(" rooms left)");
+        }
+        if (built.fellBackFrom != null) {
+            notes.append("; ").append(built.fellBackFrom).append(" needs a full box, built with ").append(built.algorithm);
+        }
         if (built.scaffoldingForLadders) notes.append("; scaffolding instead of ladders (a round maze's walls curve)");
+        if (built.pathBlock != null) {
+            notes.append(built.path.isEmpty() ? "; no way in, so no path" : "; path " + built.path.size() + " blocks");
+        }
         notes.append(goalNote);
         final int wallCount = placed;
         final String text = built.clearsBox
@@ -160,6 +174,17 @@ public class MazeSelectionCommand implements SelectionCommand {
             : String.format("Maze generated: %d wall blocks (shape=%s, algo=%s, ways in=%d%s)", wallCount, built.shape,
                 built.algorithm, built.waysIn, notes);
         return context.getSession().commit().thenApply(r -> new CommandResult(true, text));
+    }
+
+    /** The block a name gives ("gold_block", "minecraft:red_carpet", "ladder[facing=east]"), null when unknown. */
+    private static Block block(SelectionCommandContext context, String name) {
+        int at = name.indexOf('[');
+        boolean named = (at < 0 ? name : name.substring(0, at)).contains(":");
+        try {
+            return context.getBlockProvider().getBlock(named ? name : "minecraft:" + name);
+        } catch (IllegalArgumentException unknown) {
+            return null;
+        }
     }
 
     /** The active and global masks as one test on a spot (with the block there now); null when neither is set. */

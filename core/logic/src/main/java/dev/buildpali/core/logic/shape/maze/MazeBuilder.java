@@ -19,7 +19,10 @@ import java.util.function.Predicate;
  * <p>Options are the command's: {@code a} algorithm, {@code s} shape, {@code e} ways in, {@code l} levels,
  * {@code v} share of rooms with a way up (percent), {@code w} doorway width, {@code r} seed, {@code b} share of dead
  * ends opened into loops (percent), {@code g} a block marking the room farthest from the way in, {@code c} how people
- * climb between levels (scaffolding or ladder), {@code d} a difficulty that fills in what the others leave out.</p>
+ * climb between levels (scaffolding or ladder), {@code d} a difficulty that fills in what the others leave out,
+ * {@code p} a block laid along the shortest way from that room out (the solution: a carpet, say).</p>
+ *
+ * <p>A round maze the selection's shape or a mask cuts leaves those rooms out and keeps the largest joined part.</p>
  *
  * <p>Difficulties, measured as the way from the door to the goal times the wrong turns offered on it: {@code easy} -
  * Prim (the shortest ways) with a quarter of the dead ends opened into loops (loops are shortcuts) and 10% ways up;
@@ -44,6 +47,12 @@ public final class MazeBuilder {
         public BlockPos3i goal;
         /** The goal block's name, when one was asked for. */
         public String goalBlock;
+        /** Where the solution block goes (from the goal room to the way in), when {@code -p} asked for one. */
+        public List<BlockPos3i> path = Collections.emptyList();
+        /** The solution block's name, when one was asked for. */
+        public String pathBlock;
+        /** The algorithm asked for when it could not be used here (division and Eller need a full box), else null. */
+        public String fellBackFrom;
         public final String algorithm, shape;
         public final int waysIn, levels, roomCount;
         /** Ways up between levels (one scaffolding column each). */
@@ -202,12 +211,13 @@ public final class MazeBuilder {
         MazeStyle style = new MazeStyle(door, upShare, braid, climb);
         if (ways.highestLevel(levelCount) >= levelCount) return new Built("msg.engine.maze_entrance_level", "levels", levelCount);
         String goalBlock = options.get('g');
+        String pathBlock = options.get('p');
         Random random = new Random(seed);
 
         if (box) {
             boolean fitted = !RegionMaze.fillsBox(region, minX, minY, minZ, maxX, maxY, maxZ);
             // the box generator makes one plain floor: levels, loops, a goal or ways in above the ground need the graph
-            if (fitted || levelCount > 1 || braid > 0 || goalBlock != null || measured) {
+            if (fitted || levelCount > 1 || braid > 0 || goalBlock != null || pathBlock != null || measured) {
                 RegionMaze.Result cut;
                 try {
                     cut = RegionMaze.generate(minX, minY, minZ, maxX, maxY, maxZ, region, room, wall, algo, ways, levels,
@@ -221,6 +231,8 @@ public final class MazeBuilder {
                     seed, false, fitted, false, slabs(levels), cut.ladders());
                 if (goalBlock != null) { built.goal = cut.goal(); built.goalBlock = goalBlock; }
                 built.difficulty = MazePaths.difficulty(cut.graph(), cut.passages(), cut.firstDoorCell());
+                solve(built, pathBlock, levels, cut.goal());
+                built.fellBackFrom = fellBack(algo, cut.algorithm());
                 return built;
             }
             MazeAlgorithm.MazeResult result = new UltimateMazeGenerator().generate(minX, minY, minZ, maxX, maxY, maxZ,
@@ -233,29 +245,66 @@ public final class MazeBuilder {
                 slabs(levels), Collections.<BlockPos3i>emptyList());
         }
 
-        PolarMaze.Result polar;
+        PolarMaze.Result polar = null;
         try {
-            polar = PolarMaze.generate(minX, minY, minZ, maxX, maxY, maxZ, shape, room, wall, algo, towardX, towardZ,
-                ways, levels, style, random);
+            // cells the selection's shape or a mask cuts are left out; when pulling the outline in by a block or two
+            // (a round maze in a cylinder selection as wide) leaves nothing cut, that one is made instead
+            PolarMaze.CutAway cutAway = null;
+            for (int in = 0; in <= (region == null ? 0 : 2); in++) {
+                if (maxX - minX < 2 * in || maxZ - minZ < 2 * in) break;
+                PolarMaze.Result r;
+                try {
+                    r = PolarMaze.generate(minX + in, minY, minZ + in, maxX - in, maxY, maxZ - in, shape, room, wall, algo,
+                        towardX, towardZ, ways, levels, style, region, new Random(seed));
+                } catch (PolarMaze.CutAway cut) {
+                    if (in == 0) cutAway = cut;
+                    continue;
+                }
+                if (r == null) break;
+                if (polar == null) polar = r;
+                if (!r.cut()) { polar = r; break; }
+            }
+            if (polar == null && cutAway != null) return new Built("msg.engine.maze_mask", "shape", shape.id());
         } catch (MazeEntrances.Outside outside) {
             return new Built("msg.engine.maze_entrance_outside", "place", outside.place.label(), "shape", shape.id());
         } catch (IllegalArgumentException level) {
             return new Built("msg.engine.maze_entrance_level", "levels", levelCount);
         }
         if (polar == null) return new Built("msg.engine.maze_too_small", "shape", shape.id(), "size", minimumSide(shape, room, wall));
-        if (region != null) {
-            // a round maze cannot drop cells and keep its shape: refuse rather than leave gaps in its walls
-            int cutOut = cutColumns(polar.blocks(), levels, region);
-            if (cutOut > 0) return new Built("msg.engine.maze_mask", "shape", shape.id(), "columns", cutOut);
-        }
         // ladders need a flat wall to stand against; a round maze's walls curve, so it keeps scaffolding
         Built built = new Built(polar.blocks().getWallPositions(), polar.blocks().getFloorPositions(), polar.climbs(),
             polar.algorithm(), shape.id(), polar.doors().size() + (polar.inner() ? 1 : 0), levelCount,
-            polar.grid().size(), seed, false, false, room < PolarMaze.MIN_ROOM, slabs(levels), Collections.<BlockPos3i>emptyList());
+            polar.roomCount(), seed, false, polar.cut(), room < PolarMaze.MIN_ROOM, slabs(levels), Collections.<BlockPos3i>emptyList());
         built.scaffoldingForLadders = climb == MazeStyle.Climb.LADDER && levelCount > 1;
         if (goalBlock != null) { built.goal = polar.goal(); built.goalBlock = goalBlock; }
-        built.difficulty = MazePaths.difficulty(polar.graph(), polar.passages(), polar.entrance() < 0 ? 0 : polar.entrance());
+        built.difficulty = MazePaths.difficulty(polar.graph(), polar.passages(), polar.startCell());
+        solve(built, pathBlock, levels, polar.goal());
+        built.fellBackFrom = fellBack(algo, polar.algorithm());
         return built;
+    }
+
+    /** The solution: {@code block} from the goal room out, when asked for. */
+    private static void solve(Built built, String block, MazeLevels levels, BlockPos3i goal) {
+        if (block == null) return;
+        List<BlockPos3i> climbs = new ArrayList<>(built.climbs);
+        climbs.addAll(built.ladders);
+        Set<BlockPos3i> skip = new HashSet<>(climbs);
+        if (built.goal != null) skip.add(built.goal);
+        List<BlockPos3i> path = new ArrayList<>();
+        // not over the scaffolding or ladders, nor the goal block
+        for (BlockPos3i p : MazePaths.solution(built.floors, built.walls, climbs, levels, goal)) if (!skip.contains(p)) path.add(p);
+        built.path = path;
+        built.pathBlock = block;
+    }
+
+    /** {@code asked} when {@code used} is another algorithm (a row one on a cut shape or rings), else null. */
+    static String fellBack(String asked, String used) {
+        if (asked == null || used == null) return null;
+        String a = asked.trim().toLowerCase(Locale.ROOT);
+        if (a.equals("backtracker")) a = "dfs";
+        if (a.equals("growing")) a = "grow";
+        if (a.equals("division")) a = "div";
+        return a.equals(used) ? null : a;
     }
 
     private static Set<Integer> slabs(MazeLevels levels) {

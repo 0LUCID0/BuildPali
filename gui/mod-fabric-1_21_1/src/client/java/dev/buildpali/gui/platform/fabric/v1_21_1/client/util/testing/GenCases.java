@@ -407,6 +407,45 @@ final class GenCases {
     static final java.util.Map<Integer, java.util.Map<BlockPos, net.minecraft.block.BlockState>> mazePreviews = new java.util.HashMap<>();
     static final java.util.Map<Integer, java.util.Map<BlockPos, net.minecraft.block.BlockState>> mazePreviewsOther = new java.util.HashMap<>();
 
+    /** gen.maze_preview_cut_shape: how many selection blocks the client had when it made the preview. */
+    static int mazeShapeKnown = -1;
+
+    /**
+     * gen.maze_solution_path: on the 21 x 21 maze's walking layer from {@code min}, {red carpets, carpets joined (side
+     * by side) to one beside the gold block, carpets on the south row, gold blocks}.
+     */
+    static int[] pathWalk(BlockPos min) {
+        return onServer(server -> {
+            var world = server.getOverworld();
+            int size = 21;
+            boolean[] carpet = new boolean[size * size];
+            int carpets = 0, south = 0, gold = 0, gx = -1, gz = -1;
+            for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
+                var st = world.getBlockState(min.add(x, 0, z));
+                if (st.isOf(Blocks.RED_CARPET)) { carpet[x * size + z] = true; carpets++; if (z == size - 1) south++; }
+                if (st.isOf(Blocks.GOLD_BLOCK)) { gold++; gx = x; gz = z; }
+            }
+            int joined = 0;
+            if (gx >= 0) {
+                boolean[] seen = new boolean[size * size];
+                java.util.ArrayDeque<int[]> todo = new java.util.ArrayDeque<>();
+                todo.add(new int[]{gx, gz});
+                int[][] steps = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+                while (!todo.isEmpty()) {
+                    int[] q = todo.poll();
+                    for (int[] st : steps) {
+                        int x = q[0] + st[0], z = q[1] + st[1];
+                        if (x < 0 || z < 0 || x >= size || z >= size || !carpet[x * size + z] || seen[x * size + z]) continue;
+                        seen[x * size + z] = true;
+                        joined++;
+                        todo.add(new int[]{x, z});
+                    }
+                }
+            }
+            return new int[]{carpets, joined, south, gold};
+        }, new int[]{-1, -1, -1, -1});
+    }
+
     /** Sets the maze panel's settings for one of the preview checks. */
     static void previewSettings(String shape, int levels, String seed) {
         dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material = "stone_bricks";
@@ -829,7 +868,8 @@ final class GenCases {
                     int[] b = boxes[i];
                     runCommand("sel pos1 " + xyz(c.add(b[0], 1, b[1])).replace(',', ' '));
                     runCommand("sel pos2 " + xyz(c.add(b[2], 3, b[3])).replace(',', ' '));
-                    runCommand("gen maze oak_leaves[persistent=true] 2 1 -a dfs -s quarter -e " + away[i] + ",in " + aim);
+                    // fixed seeds: unseeded quarters this small sometimes all run nearly straight (160 for 152 once)
+                    runCommand("gen maze oak_leaves[persistent=true] 2 1 -a dfs -s quarter -e " + away[i] + ",in -r " + (11 + i) + " " + aim);
                 }
                 // the picture: the selection off the scene, the editor closed (reopened after), the player south of the
                 // pond and high up, looking north and down
@@ -1140,10 +1180,10 @@ final class GenCases {
                 teleportLooking(m.add(8, 14, 26), 180f, 40f);
             },
             () -> {
-                // a 1920 x 1080 window (a usual screen; the harness's own is small), the details folded
+                // a 1920 x 1080 window (a usual screen; the harness's own is small), the groups folded
                 mazeShotSize = new int[]{MC.getWindow().getWidth(), MC.getWindow().getHeight()};
                 MC.getWindow().setWindowedSize(1920, 1080);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView.showMazeDetails(false);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView.showMazeSection(-1);
                 // the maze tool in hand: its options in the tool column, its preview on the selection
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.levels = 1;
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.on = true;
@@ -1155,20 +1195,20 @@ final class GenCases {
                 mazeShotWait = 0;
             },
             () -> {
-                // folded first, then the details unfolded for the second picture
+                // folded first, then the biggest group (ways in, goal, path) open for the second picture
                 screenshot("maze-panel.png");
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView.showMazeDetails(true);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView.showMazeSection(2);
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.GENERATE);
             },
             () -> playerNear(regionMin(330).add(9, 15, 27), 2.5) && ++mazeShotWait > 60,
             () -> {
                 screenshot("maze-panel-details.png");
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView.showMazeDetails(false);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView.showMazeSection(-1);
                 if (mazeShotSize != null) MC.getWindow().setWindowedSize(mazeShotSize[0], mazeShotSize[1]);
                 int drawn = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.drawn();
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().deactivateActiveTool();
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.seed = "";
-                return drawn > 0 ? "PASS maze tool shots at 1920x1080 (maze-panel.png folded, maze-panel-details.png unfolded), preview drew " + drawn + " cells"
+                return drawn > 0 ? "PASS maze tool shots at 1920x1080 (maze-panel.png folded, maze-panel-details.png with the ways group open), preview drew " + drawn + " cells"
                     : "FAIL the preview drew nothing (" + drawn + ", " + dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.refusal() + ")";
             }, 2));
 
@@ -1207,6 +1247,126 @@ final class GenCases {
                 if (c[3] != c[4] || c[4] < 50) fails.append(" not every maze spot reached from the way in");
                 if (pStone == 0 || pAndesite == 0) fails.append(" the preview does not show the mix");
                 return fails.length() == 0 ? "PASS the walls take the pattern; " + info : "FAIL" + fails + " | " + info;
+            }, 4));
+
+        // 마스크에 잘린 원형 미로 - 가운데 돌기둥(3x3x3)이 있는 두 상자에 마스크 "air"로 원형 미로. 전에는 거절했지만 이제
+        //     잘린 방을 빼고 만든다: 기둥은 그대로, 입구 없이(-e 0) 만든 쪽은 바깥에서 하나도 못 들어가고(빠진 방 둘레에도 벽),
+        //     대조로 남쪽 입구(-e s)를 낸 쪽은 들어간다.
+        CASES.add(new Case("gen.maze_round_cut_by_mask", 340,
+            () -> {
+                runCommand("sel mode cuboid");
+                runCommand("util mask");
+                runCommand("sel pos1 " + xyz(regionMin(340)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(regionMin(341).add(22, 0, 22)).replace(',', ' '));
+                runCommand("edit set grass_block");
+                for (int r : new int[]{340, 341}) {
+                    BlockPos m = regionMin(r).add(1, 1, 1);
+                    runCommand("sel pos1 " + xyz(m.add(9, 0, 9)).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(m.add(11, 2, 11)).replace(',', ' '));
+                    runCommand("edit set stone");
+                }
+            },
+            () -> {
+                runCommand("util mask air");
+                String[] ways = {"0", "s"};
+                int[] regions = {340, 341};
+                for (int i = 0; i < 2; i++) {
+                    BlockPos m = regionMin(regions[i]).add(1, 1, 1);
+                    runCommand("sel pos1 " + xyz(m).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
+                    runCommand("gen maze stone_bricks 2 1 -s circle -e " + ways[i] + " -r 5");
+                }
+                runCommand("util mask");
+            },
+            () -> {
+                int[] closed = maskMazeWalk(regionMin(340).add(1, 1, 1));
+                int[] open = maskMazeWalk(regionMin(341).add(1, 1, 1));
+                String info = "closed: reached " + closed[0] + "/" + closed[1] + " pillar " + closed[2]
+                    + "; open: reached " + open[0] + "/" + open[1] + " pillar " + open[2];
+                StringBuilder fails = new StringBuilder();
+                if (closed[1] < 30 || open[1] < 30) fails.append(" too little maze (refused?)");
+                if (closed[0] != 0) fails.append(" the closed maze leaks");
+                if (open[0] == 0) fails.append(" the open maze cannot be entered");
+                if (closed[2] != 27 || open[2] != 27) fails.append(" the pillar was touched");
+                return fails.length() == 0
+                    ? "PASS the round maze leaves the cut rooms out: closed is sealed, open is entered, pillar whole; " + info
+                    : "FAIL" + fails + " | " + info;
+            }, 7));
+
+        // 선택 모양을 따르는 미리보기 - 반지름 10 원기둥 선택에 상자 미로(원기둥 모양을 따름). 서버가 보낸 선택 모양으로
+        //     미리보기를 만들고(같은 빌더), 생성한 세계와 칸마다 같아야 한다. 대조: 선택 모양을 모르는 미리보기(상자 기준)는
+        //     세계와 다르다. (같은 폭의 원기둥에 원형 미로는 이미 다 들어가서 모양이 아무것도 바꾸지 않아 대조가 안 됨)
+        CASES.add(new Case("gen.maze_preview_cut_shape", 342,
+            () -> {
+                BlockPos c = regionMin(342).add(11, 1, 11);
+                runCommand("sel mode cuboid");
+                runCommand("util mask");
+                runCommand("sel pos1 " + xyz(c.add(-11, -1, -11)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(c.add(11, -1, 11)).replace(',', ' '));
+                runCommand("edit set grass_block");
+                runCommand("sel cyl " + c.getX() + " " + c.getY() + " " + c.getZ() + " 10 3");
+            },
+            () -> {
+                BlockPos c = regionMin(342).add(11, 1, 11);
+                BlockPos min = c.add(-10, 0, -10), max = c.add(10, 2, 10);
+                mazeShapeKnown = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.size();
+                previewSettings("rect", 1, "901");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.useShape = false;
+                mazePreviewsOther.put(342, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.cells(min, max, null));
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.useShape = true;
+                mazePreviews.put(342, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.cells(min, max, null));
+                runCommand(GenCommandHelper.mazeCommand(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.room, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.wall, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.options()));
+                previewSettings("rect", 1, "");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material = null;
+            },
+            () -> {
+                BlockPos min = regionMin(342).add(1, 1, 1);
+                var cells = mazePreviews.get(342);
+                var box = mazePreviewsOther.get(342);
+                if (cells == null || box == null) return "FAIL no preview (shape blocks " + mazeShapeKnown + ")";
+                int[] same = previewAgainstWorld(min, cells), diff = previewAgainstWorld(min, box);
+                String info = "shape blocks " + mazeShapeKnown + "; preview " + same[0] + "/" + same[1] + " off, box-only preview "
+                    + diff[0] + "/" + diff[1] + " off";
+                StringBuilder fails = new StringBuilder();
+                if (mazeShapeKnown == 0) fails.append(" the client had no selection shape");
+                if (same[1] < 50) fails.append(" preview too small");
+                if (same[0] != 0) fails.append(" the maze differs from its preview");
+                if (diff[0] == 0) fails.append(" the box-only preview matches too (the shape changed nothing)");
+                return fails.length() == 0 ? "PASS the preview follows the cylinder selection, cell for cell; " + info : "FAIL" + fails + " | " + info;
+            }, 3));
+
+        // 정답 길 - 21x3x21 상자에 -g gold_block -p red_carpet -e s. 빨간 카펫이 금 블록 옆에서 시작해 끊김 없이(옆으로 한 칸씩)
+        //     남쪽 입구 줄까지 이어진다. 대조: 입구 없이(-e 0) 만들면 카펫이 하나도 없다(금 블록은 있다).
+        CASES.add(new Case("gen.maze_solution_path", 344,
+            () -> {
+                runCommand("sel mode cuboid");
+                runCommand("util mask");
+                runCommand("sel pos1 " + xyz(regionMin(344)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(regionMin(345).add(22, 0, 22)).replace(',', ' '));
+                runCommand("edit set grass_block");
+            },
+            () -> {
+                String[] ways = {"s", "0"};
+                int[] regions = {344, 345};
+                for (int i = 0; i < 2; i++) {
+                    BlockPos m = regionMin(regions[i]).add(1, 1, 1);
+                    runCommand("sel pos1 " + xyz(m).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
+                    runCommand("gen maze stone_bricks 3 1 -g gold_block -p red_carpet -e " + ways[i] + " -r 9");
+                }
+            },
+            () -> {
+                int[] open = pathWalk(regionMin(344).add(1, 1, 1));
+                int[] closed = pathWalk(regionMin(345).add(1, 1, 1));
+                String info = "open: carpets " + open[0] + ", joined to the goal " + open[1] + ", on the south row " + open[2]
+                    + ", gold " + open[3] + "; closed: carpets " + closed[0] + ", gold " + closed[3];
+                StringBuilder fails = new StringBuilder();
+                if (open[3] != 1 || closed[3] != 1) fails.append(" not one gold block each");
+                if (open[0] < 8) fails.append(" too short a path");
+                if (open[1] != open[0]) fails.append(" the path is broken");
+                if (open[2] == 0) fails.append(" the path does not reach the way in");
+                if (closed[0] != 0) fails.append(" a closed maze got a path");
+                return fails.length() == 0 ? "PASS the carpet runs from the goal to the way in; " + info : "FAIL" + fails + " | " + info;
             }, 4));
     }
 }

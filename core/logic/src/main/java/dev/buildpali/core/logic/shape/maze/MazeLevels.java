@@ -67,9 +67,14 @@ public final class MazeLevels {
             int l = id / n, c = id % n;
             List<Integer> out = new ArrayList<>();
             for (int m : plan.neighbours(c)) out.add(l * n + m);
+            if (!plan.has(c)) return out;
             if (l > 0) out.add(id - n);
             if (l + 1 < levels) out.add(id + n);
             return out;
+        }
+
+        public boolean has(int id) {
+            return plan.has(id % n);
         }
 
         /** The passages on level {@code l}, as plan edge keys. */
@@ -112,16 +117,19 @@ public final class MazeLevels {
                     along.add(PolarMaze.key(l * n + a, l * n + b));
                 }
             }
-            int perLevel = Math.max(1, Math.min(n, (int) Math.round(share * n)));
+            // the rooms of the plan (a round maze cut by a mask has fewer than its rings)
+            int kept = 0;
+            for (int i = 0; i < n; i++) if (plan.has(i)) kept++;
+            int[] cells = new int[kept];
+            for (int i = 0, k = 0; i < n; i++) if (plan.has(i)) cells[k++] = i;
+            int perLevel = Math.max(1, Math.min(kept, (int) Math.round(share * kept)));
             int[] root = new int[size()];
             for (int i = 0; i < root.length; i++) root[i] = i;
             Set<Long> open = new HashSet<>();
-            int[] cells = new int[n];
-            for (int i = 0; i < n; i++) cells[i] = i;
             for (int l = 0; l + 1 < levels; l++) {
                 // a random perLevel of the rooms (the first perLevel of a shuffle)
                 for (int i = 0; i < perLevel; i++) {
-                    int j = i + random.nextInt(n - i);
+                    int j = i + random.nextInt(kept - i);
                     int t = cells[i]; cells[i] = cells[j]; cells[j] = t;
                     int lower = l * n + cells[i];
                     union(root, lower, lower + n);

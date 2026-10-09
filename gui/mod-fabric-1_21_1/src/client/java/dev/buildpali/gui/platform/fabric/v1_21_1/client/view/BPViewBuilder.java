@@ -52,6 +52,39 @@ public class BPViewBuilder {
         FOLD_OPEN.put(key + "/" + title, true);
     }
 
+    /** Opens or shuts the folded section {@code title} of {@code key}. */
+    public static void setFold(String key, String title, boolean open) {
+        FOLD_OPEN.put(key + "/" + title, open);
+        if (open) scrollToFold = key + "/" + title;   // as a click opening it would
+    }
+
+    /** The folded section just opened ("key/title"), to scroll to once laid out; null for none. */
+    private static String scrollToFold;
+
+    /**
+     * A row of no height that, the first time it is drawn (the panel laid out), scrolls the panel holding it so
+     * {@code header} is at the top.
+     */
+    private static FlowLayout scrollMarker(FlowLayout header) {
+        return new FlowLayout(Sizing.fill(100), Sizing.fixed(0), FlowLayout.Algorithm.HORIZONTAL) {
+            private boolean done;
+
+            @Override
+            public void draw(io.wispforest.owo.ui.core.OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+                super.draw(context, mouseX, mouseY, partialTicks, delta);
+                if (done) return;
+                done = true;
+                scrollToFold = null;
+                for (var p = parent(); p != null; p = p.parent()) {
+                    if (p instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) {
+                        sc.scrollTo(header);
+                        break;
+                    }
+                }
+            }
+        };
+    }
+
     /** Which folded sections are open, by "key/title"; a section never toggled is open if its title was asked for. */
     private static final java.util.Map<String, Boolean> FOLD_OPEN = new java.util.HashMap<>();
 
@@ -74,11 +107,14 @@ public class BPViewBuilder {
                 boolean now = open;
                 header.mouseDown().subscribe((x, y, b) -> {
                     FOLD_OPEN.put(k, !now);
+                    // opened: brought to the top of the scrolling panel once it is laid out, so what it holds shows
+                    scrollToFold = now ? null : k;
                     if (onRebuild != null) onRebuild.run();
                     return true;
                 });
                 header.id("fold:" + title);
                 target.child(header);
+                if (open && k.equals(scrollToFold)) target.child(scrollMarker(header));
                 continue;
             }
             if (open) target.child(c);
