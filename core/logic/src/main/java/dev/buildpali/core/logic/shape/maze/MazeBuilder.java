@@ -20,7 +20,8 @@ import java.util.function.Predicate;
  * {@code v} share of rooms with a way up (percent), {@code w} doorway width, {@code r} seed, {@code b} share of dead
  * ends opened into loops (percent), {@code g} a block marking the room farthest from the way in, {@code c} how people
  * climb between levels (scaffolding or ladder), {@code d} a difficulty that fills in what the others leave out,
- * {@code p} a block laid along the shortest way from that room out (the solution: a carpet, say).</p>
+ * {@code p} a block laid along the shortest way from that room out (the solution: a carpet, say; {@code block,first}
+ * lays it to the first way in instead of the nearest).</p>
  *
  * <p>A round maze the selection's shape or a mask cuts leaves those rooms out and keeps the largest joined part.</p>
  *
@@ -51,6 +52,10 @@ public final class MazeBuilder {
         public List<BlockPos3i> path = Collections.emptyList();
         /** The solution block's name, when one was asked for. */
         public String pathBlock;
+        /** Whether the path runs to the first way in ({@code -p block,first}) rather than the nearest way out. */
+        public boolean pathToFirst;
+        /** A floor spot in the first way in, or null for a closed maze. */
+        public BlockPos3i firstWayIn;
         /** The algorithm asked for when it could not be used here (division and Eller need a full box), else null. */
         public String fellBackFrom;
         public final String algorithm, shape;
@@ -233,6 +238,7 @@ public final class MazeBuilder {
                     seed, false, fitted, false, slabs(levels), cut.ladders());
                 if (goalBlock != null) { built.goal = cut.goal(); built.goalBlock = goalBlock; }
                 built.difficulty = MazePaths.difficulty(cut.graph(), cut.passages(), cut.firstDoorCell());
+                built.firstWayIn = cut.doors().isEmpty() ? null : cut.doors().get(0);
                 solve(built, pathBlock, levels, cut.goal());
                 built.fellBackFrom = fellBack(algo, cut.algorithm());
                 return built;
@@ -282,6 +288,7 @@ public final class MazeBuilder {
         built.scaffoldingForLadders = climb == MazeStyle.Climb.LADDER && levelCount > 1;
         if (goalBlock != null) { built.goal = polar.goal(); built.goalBlock = goalBlock; }
         built.difficulty = MazePaths.difficulty(polar.graph(), polar.passages(), polar.startCell());
+        built.firstWayIn = polar.entranceAt();
         solve(built, pathBlock, levels, polar.goal());
         built.fellBackFrom = fellBack(algo, polar.algorithm());
         return built;
@@ -290,13 +297,21 @@ public final class MazeBuilder {
     /** The solution: {@code block} from the goal room out, when asked for. */
     private static void solve(Built built, String block, MazeLevels levels, BlockPos3i goal) {
         if (block == null) return;
+        // "red_carpet,first": to the first way in
+        boolean first = block.endsWith(",first");
+        if (first) block = block.substring(0, block.length() - ",first".length());
+        if (block.endsWith(",nearest")) block = block.substring(0, block.length() - ",nearest".length());
+        built.pathToFirst = first && built.firstWayIn != null;
         List<BlockPos3i> climbs = new ArrayList<>(built.climbs);
         climbs.addAll(built.ladders);
         Set<BlockPos3i> skip = new HashSet<>(climbs);
         if (built.goal != null) skip.add(built.goal);
         List<BlockPos3i> path = new ArrayList<>();
         // not over the scaffolding or ladders, nor the goal block
-        for (BlockPos3i p : MazePaths.solution(built.floors, built.walls, climbs, levels, goal)) if (!skip.contains(p)) path.add(p);
+        for (BlockPos3i p : MazePaths.solution(built.floors, built.walls, climbs, levels, goal,
+                built.pathToFirst ? built.firstWayIn : null)) {
+            if (!skip.contains(p)) path.add(p);
+        }
         built.path = path;
         built.pathBlock = block;
     }

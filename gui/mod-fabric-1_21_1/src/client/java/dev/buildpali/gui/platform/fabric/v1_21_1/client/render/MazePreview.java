@@ -57,10 +57,19 @@ public final class MazePreview {
 
     /** A selection with a bigger footprint than this is not previewed. */
     static final long MAX_AREA = 160L * 160L;
+    /** The side of {@link #MAX_AREA}'s square, for the panel's note. */
+    static final int MAX_SIDE = 160;
+    /** Blocks per mesh part: a big preview goes to the GPU a part a frame (5753 blocks at once held a frame 31 ms). */
+    static final int PART_CELLS = 1500;
     /** Rebuilds no more often than this while things change. */
     private static final long MIN_REBUILD_NANOS = 150_000_000L;
 
-    private static final GhostMesh MESH = GhostMesh.blocks();
+    /** The meshes drawn (the preview in parts), and the parts of the next one going up a part a frame. */
+    private static java.util.List<GhostMesh> meshes = new java.util.ArrayList<>();
+    private static java.util.List<GhostMesh> incoming;
+    private static java.util.List<GhostMesh.Prepared> incomingParts;
+    private static Object incomingKey;
+    private static BlockPos incomingMin;
     private static Object key;
     private static BlockPos keyMin;
     private static long lastBuild;
@@ -113,7 +122,7 @@ public final class MazePreview {
         }
         String g = goal == null ? "" : goal.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_:]", "");
         if (!g.isEmpty()) o.put('g', g);
-        String pa = path == null ? "" : path.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_:]", "");
+        String pa = path == null ? "" : path.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_:,]", "");
         if (!pa.isEmpty()) o.put('p', pa);
         if (levels > 1 && climb.equals("ladder")) o.put('c', "ladder");
         if (preset) o.put('d', difficulty);
@@ -159,6 +168,8 @@ public final class MazePreview {
         if ((long) (max.getX() - min.getX() + 1) * (max.getZ() - min.getZ() + 1) > MAX_AREA) {
             drawn = -3;
             refusal = null;
+            // say so (the last preview's notes would otherwise stand, about another maze)
+            notice = net.minecraft.text.Text.translatable("gui.panel.gen.maze_note_too_big", String.valueOf(MAX_SIDE), String.valueOf(MAX_SIDE)).getString();
             return null;
         }
         MazeBuilder.Built b = MazeBuilder.build(min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ(),
@@ -213,6 +224,46 @@ public final class MazePreview {
         return p -> shape.contains(BlockPos.asLong(p.getX(), p.getY(), p.getZ()));
     }
 
+    /** The cells' mesh vertices in parts of at most {@link #PART_CELLS} blocks (at least one part, maybe empty). */
+    static java.util.List<GhostMesh.Prepared> parts(Map<BlockPos, BlockState> cells) {
+        java.util.List<GhostMesh.Prepared> out = new java.util.ArrayList<>();
+        Map<BlockPos, BlockState> part = new HashMap<>();
+        for (Map.Entry<BlockPos, BlockState> e : cells.entrySet()) {
+            part.put(e.getKey(), e.getValue());
+            if (part.size() >= PART_CELLS) {
+                out.add(GhostMesh.prepareBlocks(part, PreviewPalette.A_BLOCK));
+                part = new HashMap<>();
+            }
+        }
+        if (!part.isEmpty() || out.isEmpty()) out.add(GhostMesh.prepareBlocks(part, PreviewPalette.A_BLOCK));
+        return out;
+    }
+
+    /** Whether the next click in the world picks a way in (its X/Z added to the ways in) instead of generating. */
+    public static boolean pickingWay = false;
+
+    /** A click while {@link #pickingWay}: the block's X/Z joins the ways in (a lone count gives way to it); false otherwise. */
+    public static boolean pickWayAt(BlockPos at) {
+        if (!pickingWay || at == null) return false;
+        String place = at.getX() + "/" + at.getZ();
+        String w = ways == null ? "" : ways.trim();
+        ways = w.isEmpty() || w.matches("\\d+") ? place : w + "," + place;
+        pickingWay = false;
+        return true;
+    }
+
+    /** How high the path block stands on the floor (its collision box), 0 for none or an unknown name. */
+    public static double pathHeight(String name) {
+        String id = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+        int at = id.indexOf('[');
+        if (at >= 0) id = id.substring(0, at);
+        Identifier ident = Identifier.tryParse(id.contains(":") ? id : "minecraft:" + id);
+        if (ident == null || !Registries.BLOCK.containsId(ident)) return 0;
+        var shape = Registries.BLOCK.get(ident).getDefaultState()
+            .getCollisionShape(net.minecraft.world.EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
+        return shape.isEmpty() ? 0 : shape.getMax(net.minecraft.util.math.Direction.Axis.Y);
+    }
+
     /** What a build changed from the settings, in the panel's words. */
     static String noticeOf(MazeBuilder.Built b) {
         StringBuilder out = new StringBuilder();
@@ -230,6 +281,11 @@ public final class MazePreview {
         if (b.pathBlock != null && b.path.isEmpty()) {
             if (out.length() > 0) out.append(' ');
             out.append(net.minecraft.text.Text.translatable("gui.panel.gen.maze_note_no_path").getString());
+        }
+        // a corridor is two blocks high and people 1.8: a path block over 0.2 stops them
+        if (b.pathBlock != null && !b.path.isEmpty() && pathHeight(b.pathBlock) > 0.2) {
+            if (out.length() > 0) out.append(' ');
+            out.append(net.minecraft.text.Text.translatable("gui.panel.gen.maze_note_path_blocks", b.pathBlock).getString());
         }
         return out.toString();
     }
@@ -261,12 +317,22 @@ public final class MazePreview {
 
     /** The longest a {@link #render} call took, and the last maze build (ns): the harness's check that one is not the other. */
     public static volatile long slowestRenderNanos, lastBuildNanos;
+    /** The longest part upload, and the longest render call with no upload in it (ns). */
+    public static volatile long slowestUploadNanos, slowestOtherNanos;
+    /** Render calls over 20 ms (a frame dropped at 50 fps). */
+    public static volatile int slowFrames;
+    private static long uploadThisFrame;
 
     /** Draws the preview when it is on and there is a selection. */
     static void render(MatrixStack matrices, Vec3d cam, EditorState f) {
         long t0 = System.nanoTime();
+        uploadThisFrame = 0;
         renderNow(matrices, cam, f);
-        slowestRenderNanos = Math.max(slowestRenderNanos, System.nanoTime() - t0);
+        long took = System.nanoTime() - t0;
+        slowestRenderNanos = Math.max(slowestRenderNanos, took);
+        if (took > 20_000_000L) slowFrames++;
+        if (uploadThisFrame > 0) slowestUploadNanos = Math.max(slowestUploadNanos, uploadThisFrame);
+        else slowestOtherNanos = Math.max(slowestOtherNanos, took);
     }
 
     private static void renderNow(MatrixStack matrices, Vec3d cam, EditorState f) {
@@ -281,13 +347,34 @@ public final class MazePreview {
             System.identityHashCode(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.blocks()));
         // a finished build: its mesh, here on the render thread
         Object[] done = ready;
-        if (done != null) {
+        if (done != null && incomingParts == null) {
             ready = null;
-            key = done[0];
-            keyMin = (BlockPos) done[1];
-            MESH.upload(key, (GhostMesh.Prepared) done[2]);
+            incomingKey = done[0];
+            incomingMin = (BlockPos) done[1];
+            @SuppressWarnings("unchecked") java.util.List<GhostMesh.Prepared> parts = (java.util.List<GhostMesh.Prepared>) done[2];
+            incomingParts = new java.util.ArrayList<>(parts);
+            incoming = new java.util.ArrayList<>();
         }
-        if (!k.equals(key) && !building && (key == null || System.nanoTime() - lastBuild > MIN_REBUILD_NANOS)) {
+        if (incomingParts != null) {
+            // one part a frame; the old preview stays drawn until the new one is all up
+            if (!incomingParts.isEmpty()) {
+                GhostMesh m = GhostMesh.blocks();
+                long u0 = System.nanoTime();
+                m.upload(incomingKey, incomingParts.remove(0));
+                uploadThisFrame = Math.max(1, System.nanoTime() - u0);
+                incoming.add(m);
+            }
+            if (incomingParts.isEmpty()) {
+                for (GhostMesh m : meshes) m.close();
+                meshes = incoming;
+                key = incomingKey;
+                keyMin = incomingMin;
+                incoming = null;
+                incomingParts = null;
+            }
+        }
+        if (!k.equals(key) && !building && ready == null && incomingParts == null
+                && (key == null || System.nanoTime() - lastBuild > MIN_REBUILD_NANOS)) {
             // the settings as they are now, then the maze on the builder thread
             Map<Character, String> opts = options();
             String mat = material();
@@ -308,13 +395,13 @@ public final class MazePreview {
                         refusal = e.toString();
                     }
                     // the vertices here too: the models of a few thousand blocks took ~140 ms of a frame
-                    ready = new Object[]{k, min, GhostMesh.prepareBlocks(cells == null ? Map.of() : cells, PreviewPalette.A_BLOCK)};
+                    ready = new Object[]{k, min, parts(cells == null ? Map.<BlockPos, BlockState>of() : cells)};
                 } finally {
                     building = false;
                 }
             });
         }
-        if (key != null && keyMin != null && MESH.builtFor(key)) MESH.draw(matrices, cam, keyMin);
+        if (key != null && keyMin != null) for (GhostMesh m : meshes) if (m.builtFor(key)) m.draw(matrices, cam, keyMin);
     }
 
     /** Cells the last preview drew; -1 none yet, -2 the options were refused ({@link #refusal()}), -3 too big. */

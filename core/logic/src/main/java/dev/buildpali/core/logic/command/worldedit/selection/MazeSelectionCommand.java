@@ -32,6 +32,9 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public class MazeSelectionCommand implements SelectionCommand {
 
+    /** The most a path block may stand on the floor and still be walked over in a 2-high corridor (people are 1.8). */
+    static final double WALKABLE_PATH_HEIGHT = 0.2;
+
     @Override
     public String getId() {
         return "maze";
@@ -126,6 +129,7 @@ public class MazeSelectionCommand implements SelectionCommand {
             }
         }
         // 4. The solution: a block along the shortest way from the goal room out (on the walking layer)
+        String pathNote = "";
         if (!built.path.isEmpty()) {
             Block mark = block(context, built.pathBlock);
             if (mark == null) {
@@ -134,6 +138,12 @@ public class MazeSelectionCommand implements SelectionCommand {
             for (BlockPos3i pos : built.path) {
                 WorldEditCommandsHelper.setBlockIfWithin(context.getSession(), context.getWorldAccess(),
                     context.getActiveMask(), context.getGlobalMask(), pos, mark);
+            }
+            // a corridor is two blocks high and people 1.8: anything over 0.2 on the floor stops them
+            double high = dev.buildpali.core.logic.edit.PlatformBlockInfo.get().collisionHeight(mark.getId());
+            if (high > WALKABLE_PATH_HEIGHT) {
+                pathNote = String.format(java.util.Locale.ROOT, "; %s stands %.2f high, so the path cannot be walked in"
+                    + " 2-high corridors (a carpet can)", built.pathBlock, high);
             }
         }
         // 5. The goal: a block in the room farthest from the way in
@@ -164,7 +174,9 @@ public class MazeSelectionCommand implements SelectionCommand {
         }
         if (built.scaffoldingForLadders) notes.append("; scaffolding instead of ladders (a round maze's walls curve)");
         if (built.pathBlock != null) {
-            notes.append(built.path.isEmpty() ? "; no way in, so no path" : "; path " + built.path.size() + " blocks");
+            notes.append(built.path.isEmpty() ? "; no way in, so no path"
+                : "; path " + built.path.size() + " blocks to the " + (built.pathToFirst ? "first way in" : "nearest way out"));
+            notes.append(pathNote);
         }
         notes.append(goalNote);
         final int wallCount = placed;

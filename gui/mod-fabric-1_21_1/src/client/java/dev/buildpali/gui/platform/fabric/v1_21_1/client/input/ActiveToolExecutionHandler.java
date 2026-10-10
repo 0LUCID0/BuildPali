@@ -102,6 +102,18 @@ public final class ActiveToolExecutionHandler {
             }
 
             case "maze": {
+                // armed to pick a way in: the block clicked becomes one (the preview opens the wall there), no maze yet
+                if (dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay) {
+                    BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                    if (bhr == null || bhr.getType() == HitResult.Type.MISS) return true;
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickWayAt(bhr.getBlockPos());
+                    state.showToast(GuiText.tr("gui.toast.maze_way_picked", bhr.getBlockPos().getX(), bhr.getBlockPos().getZ()).getString(), false);
+                    if (net.minecraft.client.MinecraftClient.getInstance().currentScreen
+                            instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                        scr.rebuildAllDockTabs();
+                    }
+                    return true;
+                }
                 // the maze the preview shows, on the selection (a half or quarter faces the block clicked)
                 if (state.selectionPos1 == null || state.selectionPos2 == null) {
                     state.showToast(Text.translatable("gui.toast.maze_needs_selection").getString(), true);

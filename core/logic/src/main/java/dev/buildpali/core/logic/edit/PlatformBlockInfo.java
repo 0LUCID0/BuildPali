@@ -28,6 +28,14 @@ public interface PlatformBlockInfo {
     /** Whether {@code blockId} stops movement (WorldEdit's #solid), in its default state. */
     boolean isSolid(String blockId);
 
+    /**
+     * How high {@code blockId} stands where something walks into it (its collision box top, blocks; 0 for none - air, a
+     * flower, a carpet's 1/16 is 0.0625). Lenient default: 1 for solid blocks, else 0.
+     */
+    default double collisionHeight(String blockId) {
+        return isSolid(blockId) ? 1 : 0;
+    }
+
     /** Every state {@code blockId} can take, as property maps; empty when unknown. */
     List<Map<String, String>> allStates(String blockId);
 

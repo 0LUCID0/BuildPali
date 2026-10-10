@@ -249,6 +249,11 @@ public class ShapePanelView {
                 ? place : dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.ways + "," + place;
             if (onRebuild != null) onRebuild.run();
         }));
+        // or the next click in the world: armed, it picks a way in instead of making the maze
+        more.child(fullWidthBtn(Text.translatable(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay ? "gui.panel.gen.maze_ways_pick_cancel" : "gui.panel.gen.maze_ways_pick").getString(), b -> {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay = !dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay;
+            if (onRebuild != null) onRebuild.run();
+        }));
         // a block in the room farthest from the way in, and one along the way from there out (blank: none)
         more.child(infoLabel(Text.translatable("gui.panel.gen.maze_goal").getString()));
         var goalBox = Components.textBox(Sizing.fill(100), dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.goal);

@@ -84,6 +84,14 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
     }
 
     @Override
+    public double collisionHeight(String blockId) {
+        Block b = block(blockId);
+        if (b == null) return 0;
+        var shape = b.getDefaultState().getCollisionShape(EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
+        return shape.isEmpty() ? 0 : shape.getMax(net.minecraft.util.math.Direction.Axis.Y);
+    }
+
+    @Override
     public List<Map<String, String>> allStates(String blockId) {
         Block b = block(blockId);
         List<Map<String, String>> out = new ArrayList<>();

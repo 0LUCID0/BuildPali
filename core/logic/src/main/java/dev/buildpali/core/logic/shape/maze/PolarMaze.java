@@ -822,8 +822,9 @@ public final class PolarMaze {
 
     /**
      * The cells {@code region} leaves whole and the columns drawn round the gap, worked out once over the box: which
-     * cell owns each column, the cells kept, and the left-out cells' columns within a wall's width of a kept cell
-     * (drawn as wall, closing the maze).
+     * cell owns each column, the cells kept, and the left-out cells' columns within a cell's width of a kept cell,
+     * drawn as wall: that closes the maze and fills the left-out rooms beside it, which would otherwise stand as
+     * hollow rooms no one can reach (12 of 155 open spots in a round maze round a 3 x 3 pillar).
      */
     static final class Cut {
         final int minX, minZ, w, d;
@@ -907,8 +908,8 @@ public final class PolarMaze {
             if (bestSize < 2) throw new CutAway();
             boolean[] keep = new boolean[g.size()];
             for (int c = 0; c < keep.length; c++) keep[c] = part[c] == best;
-            // left-out columns within a wall's width (any way, corners too) of a kept cell's column
-            int wall = probe.wall;
+            // left-out columns within a cell's width (any way, corners too) of a kept cell's column
+            int wall = probe.cell;
             boolean[] edge = new boolean[w * d];
             for (int x = 0; x < w; x++) {
                 for (int z = 0; z < d; z++) {

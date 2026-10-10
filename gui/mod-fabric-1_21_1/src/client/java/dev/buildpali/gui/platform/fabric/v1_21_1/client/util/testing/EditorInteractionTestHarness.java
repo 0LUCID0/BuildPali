@@ -779,6 +779,8 @@ public final class EditorInteractionTestHarness {
         "gen.maze_solution_path",
         "gen.maze_solution_path_levels",
         "gen.maze_preview_off_thread",
+        "gen.maze_big_server_ticks",
+        "gen.maze_pick_way",
         "settings.ai_provider_key",
         "settings.pages_apply",
         "creative.hotbar_history",

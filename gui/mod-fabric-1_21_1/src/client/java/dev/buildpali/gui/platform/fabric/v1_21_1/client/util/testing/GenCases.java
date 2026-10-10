@@ -407,6 +407,32 @@ final class GenCases {
     static final java.util.Map<Integer, java.util.Map<BlockPos, net.minecraft.block.BlockState>> mazePreviews = new java.util.HashMap<>();
     static final java.util.Map<Integer, java.util.Map<BlockPos, net.minecraft.block.BlockState>> mazePreviewsOther = new java.util.HashMap<>();
 
+    /** gen.maze_big_server_ticks: the maze worked out on the client (ms), its goal, the wait's end. */
+    static long bigMazeComputeMs, bigMazeDeadline;
+    static BlockPos bigMazeGoal;
+    /** The longest server tick while watching (ns). */
+    static volatile long slowestServerTickNanos;
+    private static volatile boolean tickWatching, tickHooked;
+    private static volatile long tickStarted;
+
+    /** Starts (resetting the slowest) or stops timing the server's ticks. */
+    static void watchServerTicks(boolean on) {
+        if (!tickHooked) {
+            tickHooked = true;
+            net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.START_SERVER_TICK.register(sv -> tickStarted = System.nanoTime());
+            net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(sv -> {
+                if (tickWatching && tickStarted > 0) slowestServerTickNanos = Math.max(slowestServerTickNanos, System.nanoTime() - tickStarted);
+            });
+        }
+        if (on) slowestServerTickNanos = 0;
+        tickWatching = on;
+    }
+
+    /** gen.maze_pick_way: the previews before and after the pick, and what the click left. */
+    static java.util.Map<BlockPos, net.minecraft.block.BlockState> mazePickClosed, mazePickOpen;
+    static boolean mazePickClicked, mazePickStillArmed, mazePickIdle;
+    static String mazePickWays;
+
     /** gen.maze_preview_off_thread: the panel's settings before the case, put back after. */
     static Object[] mazeOffThreadSaved;
 
@@ -1419,6 +1445,17 @@ final class GenCases {
                 if (open[1] != open[0]) fails.append(" the path is broken");
                 if (open[2] == 0) fails.append(" the path does not reach the way in");
                 if (closed[0] != 0) fails.append(" a closed maze got a path");
+                // how high a path block stands, as the server's warning and the panel's note read it
+                double[] h = onServer(server -> new double[]{
+                    dev.buildpali.core.logic.edit.PlatformBlockInfo.get().collisionHeight("minecraft:red_carpet"),
+                    dev.buildpali.core.logic.edit.PlatformBlockInfo.get().collisionHeight("minecraft:stone"),
+                    dev.buildpali.core.logic.edit.PlatformBlockInfo.get().collisionHeight("minecraft:poppy")}, new double[]{-1, -1, -1});
+                double carpetHere = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pathHeight("red_carpet"), stoneHere = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pathHeight("stone");
+                info += String.format(java.util.Locale.ROOT, "; heights carpet %.4f stone %.1f poppy %.1f (panel %.4f, %.1f)",
+                    h[0], h[1], h[2], carpetHere, stoneHere);
+                if (!(h[0] > 0 && h[0] <= 0.2 && h[1] == 1.0 && h[2] == 0.0 && carpetHere == h[0] && stoneHere == h[1])) {
+                    fails.append(" path block heights off");
+                }
                 return fails.length() == 0 ? "PASS the carpet runs from the goal to the way in; " + info : "FAIL" + fails + " | " + info;
             }, 4));
 
@@ -1459,7 +1496,8 @@ final class GenCases {
             }, 4));
 
         // 미리보기는 렌더 스레드 밖에서 - 150x3x150 선택에 어려운 원형 미로(가장 무거운 미리보기). 미로 계산은 수십 ms가
-        //     걸리지만 그동안 렌더 한 번은 그보다 훨씬 짧다(계산이 다른 스레드에서). 선택만 하고 세계는 바꾸지 않는다.
+        //     걸리지만 렌더 한 번이 20 ms를 넘는 프레임은 많아야 하나다(계산과 그림 준비는 다른 스레드, GPU에는 1500블록씩).
+        //     너무 넓은 선택이면 도구 칸에 그 이유가 나온다. 선택만 하고 세계는 바꾸지 않는다.
         CASES.add(new Case("gen.maze_preview_off_thread", 349,
             () -> {
                 BlockPos m = regionMin(349).add(1, 1, 1);
@@ -1476,6 +1514,9 @@ final class GenCases {
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.on = true;
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.seed = "55";
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.slowestRenderNanos = 0;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.slowestUploadNanos = 0;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.slowestOtherNanos = 0;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.slowFrames = 0;
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.lastBuildNanos = 0;
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().activateMazeTool();
                 mazeShotWait = 0;
@@ -1485,6 +1526,12 @@ final class GenCases {
             () -> {
                 long build = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.lastBuildNanos / 1_000_000, render = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.slowestRenderNanos / 1_000_000;
                 int drawn = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.drawn();
+                // a selection too wide for a preview: the panel says so (control: the note before was not that)
+                String before = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.notice();
+                BlockPos m0 = regionMin(349).add(1, 1, 1);
+                var none = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.cells(m0, m0.add(199, 2, 199), null);
+                String after = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.notice();
+                String tooBig = net.minecraft.text.Text.translatable("gui.panel.gen.maze_note_too_big", "160", "160").getString();
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().deactivateActiveTool();
                 Object[] o = mazeOffThreadSaved;
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.shape = (String) o[0];
@@ -1492,10 +1539,123 @@ final class GenCases {
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.room = (Integer) o[2];
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.on = (Boolean) o[3];
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.seed = (String) o[4];
-                String info = "build " + build + " ms, slowest render call " + render + " ms, cells " + drawn;
+                String info = "build " + build + " ms, slowest render call " + render + " ms (slowest upload "
+                    + dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.slowestUploadNanos / 1_000_000 + " ms, slowest without one "
+                    + dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.slowestOtherNanos / 1_000_000 + " ms, over 20 ms " + dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.slowFrames + "), cells " + drawn
+                    + "; too wide: \"" + after + "\"";
                 if (build < 15) return "FAIL the build was too quick to tell (" + info + ")";
-                return render * 2 < build ? "PASS the maze is worked out off the render thread; " + info
-                    : "FAIL a render call took as long as the build; " + info;
+                if (none != null || !after.equals(tooBig) || before.equals(tooBig)) return "FAIL the too-wide note (" + info + ")";
+                // the build takes tens of ms; on the render thread every rebuild would drop frames. One slow frame is allowed
+                // (a garbage collection can land on any frame)
+                return dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.slowFrames <= 1 ? "PASS the maze is worked out off the render thread; " + info
+                    : "FAIL render calls over 20 ms; " + info;
             }, 0));
+
+        // 큰 미로 중 서버 틱 - 200x9x200 상자에 3층·어려움·목표·정답 길 미로. 같은 계산을 클라이언트에서 재 보면 수백 ms인데,
+        //     명령이 도는 동안 서버 틱 하나는 그보다 훨씬 짧다(계산이 서버 스레드 밖에서, 블록은 틱마다 나눠 씀).
+        CASES.add(new Case("gen.maze_big_server_ticks", 600,
+            () -> {
+                BlockPos m = regionMin(600).add(0, 1, 0);
+                runCommand("sel mode cuboid");
+                runCommand("util mask");
+                runCommand("sel pos1 " + xyz(m).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(m.add(199, 8, 199)).replace(',', ' '));
+                teleportLooking(m.add(100, 40, 100), 180f, 60f);
+            },
+            () -> {
+                BlockPos m = regionMin(600).add(0, 1, 0);
+                java.util.Map<Character, String> o = new java.util.HashMap<>();
+                o.put('l', "3"); o.put('d', "hard"); o.put('g', "gold_block"); o.put('p', "red_carpet"); o.put('e', "s"); o.put('r', "77");
+                long t0 = System.nanoTime();
+                var b = dev.buildpali.core.logic.shape.maze.MazeBuilder.build(m.getX(), m.getY(), m.getZ(), m.getX() + 199,
+                    m.getY() + 8, m.getZ() + 199, 3, 1, o, null, Double.NaN, Double.NaN, 1);
+                bigMazeComputeMs = (System.nanoTime() - t0) / 1_000_000;
+                bigMazeGoal = new BlockPos(b.goal.getX(), b.goal.getY(), b.goal.getZ());
+                watchServerTicks(true);
+                bigMazeDeadline = System.nanoTime() + 120_000_000_000L;
+                runCommand("gen maze stone_bricks 3 1 -l 3 -d hard -g gold_block -p red_carpet -e s -r 77");
+            },
+            () -> { },
+            () -> serverHas(bigMazeGoal, "minecraft:gold_block") || System.nanoTime() > bigMazeDeadline,
+            () -> {
+                watchServerTicks(false);
+                boolean done = serverHas(bigMazeGoal, "minecraft:gold_block");
+                long slowest = slowestServerTickNanos / 1_000_000;
+                String info = "maze worked out in " + bigMazeComputeMs + " ms; slowest server tick while it ran " + slowest + " ms";
+                if (!done) return "FAIL the maze did not finish in 2 minutes; " + info;
+                if (bigMazeComputeMs < 200) return "FAIL the maze was too quick to tell; " + info;
+                return slowest * 2 < bigMazeComputeMs ? "PASS the server kept ticking while the big maze was worked out; " + info
+                    : "FAIL a server tick took as long as the maze; " + info;
+            }, 1));
+
+        // 클릭으로 입구 고르기 - 미로 도구로 "입구 고르기"를 켜고 상자 동쪽 변 가운데 땅을 클릭(진짜 도구 클릭, 시험 광선).
+        //     입구 칸에 그 X/Z가 들어가고, 고르기는 꺼지고, 미로는 만들어지지 않으며, 미리보기는 그 자리 벽이 뚫린다.
+        //     대조: 입구 없음(-e 0) 미리보기에는 그 자리에 벽이 있다. 고르기를 안 켠 상태의 pickWayAt은 아무것도 안 한다.
+        CASES.add(new Case("gen.maze_pick_way", 362,
+            () -> {
+                runCommand("sel mode cuboid");
+                runCommand("util mask");
+                runCommand("sel pos1 " + xyz(regionMin(362)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(regionMin(362).add(22, 0, 22)).replace(',', ' '));
+                runCommand("edit set grass_block");
+                BlockPos m = regionMin(362).add(1, 1, 1);
+                runCommand("sel pos1 " + xyz(m).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
+                teleportLooking(m.add(10, 12, 10), 0f, 60f);
+            },
+            () -> {
+                BlockPos m = regionMin(362).add(1, 1, 1);
+                previewSettings("rect", 1, "606");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.ways = "0";
+                BlockPos min = m, max = m.add(20, 2, 20);
+                mazePickClosed = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.cells(min, max, null);
+                boolean idle = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickWayAt(m.add(20, -1, 10));
+                mazePickIdle = !idle && dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.ways.equals("0");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay = true;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().activateMazeTool();
+                // the floor block under the east wall's middle, clicked through the tool as the mouse would
+                net.minecraft.util.math.Vec3d eye = MC.player.getEyePos();
+                net.minecraft.util.math.Vec3d target = net.minecraft.util.math.Vec3d.ofCenter(m.add(20, -1, 10)).add(0, 0.5, 0);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(eye, target.subtract(eye).normalize());
+                mazePickClicked = new dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ActiveToolExecutionHandler(MC)
+                    .handleActiveToolClick(50, 50, new dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds(0, 0, 100, 100));
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(null, null);
+                mazePickWays = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.ways;
+                mazePickStillArmed = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay;
+                mazePickOpen = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.cells(min, max, null);
+            },
+            () -> {
+                BlockPos m = regionMin(362).add(1, 1, 1);
+                String want = (m.getX() + 20) + "/" + (m.getZ() + 10);
+                // the east wall by the block clicked (x 19: the maze is centred in the 21-wide box; z 6..14: a door slides
+                // into the room beside it), relative to the low corner
+                int closedWallCells = 0, openWallCells = 0;
+                for (int z = 6; z <= 14; z++) {
+                    BlockPos c = new BlockPos(19, 0, z);
+                    if (mazePickClosed != null && mazePickClosed.containsKey(c)) closedWallCells++;
+                    if (mazePickOpen != null && mazePickOpen.containsKey(c)) openWallCells++;
+                }
+                boolean closedWall = closedWallCells == 9;
+                boolean openWall = openWallCells == 9;
+                boolean built = serverHas(m.add(20, 0, 0), "minecraft:stone_bricks") || serverHas(m.add(0, 0, 0), "minecraft:stone_bricks");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().deactivateActiveTool();
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay = false;
+                previewSettings("rect", 1, "");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.ways = "";
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material = null;
+                String info = "clicked " + mazePickClicked + ", ways \"" + mazePickWays + "\" (want " + want + "), still armed "
+                    + mazePickStillArmed + ", wall there closed " + closedWall + " picked " + openWall + ", maze made " + built
+                    + ", unarmed pick did nothing " + mazePickIdle;
+                StringBuilder fails = new StringBuilder();
+                if (!mazePickClicked) fails.append(" the click was not taken");
+                if (!want.equals(mazePickWays)) fails.append(" the way in is not the block clicked");
+                if (mazePickStillArmed) fails.append(" still picking");
+                if (built) fails.append(" the click made the maze");
+                if (!closedWall) fails.append(" control: no wall there in the closed preview");
+                if (openWall) fails.append(" the preview did not open the wall there");
+                if (!mazePickIdle) fails.append(" an unarmed pick changed the ways in");
+                return fails.length() == 0 ? "PASS a click picked the way in and the preview opened the wall there; " + info
+                    : "FAIL" + fails + " | " + info;
+            }, 1));
     }
 }

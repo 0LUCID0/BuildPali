@@ -120,6 +120,66 @@ class MazeCutAndPathTest {
     }
 
     @Test
+    void thePathCanRunToTheFirstWayIn() {
+        for (String shape : new String[]{"rect", "circle"}) {
+            Map<Character, String> o = options(shape, "n,s", 1);
+            o.put('g', "gold_block");
+            o.put('p', "red_carpet,first");
+            MazeBuilder.Built first = MazeBuilder.build(0, Y, 0, MAX, Y + 2, MAX, 3, 1, o, null, Double.NaN, Double.NaN, 1);
+            o.put('p', "red_carpet");
+            MazeBuilder.Built near = MazeBuilder.build(0, Y, 0, MAX, Y + 2, MAX, 3, 1, o, null, Double.NaN, Double.NaN, 1);
+            assertNull(first.refusal, shape);
+            assertTrue(first.pathToFirst, shape);
+            assertFalse(near.pathToFirst, shape + ": control, the nearest way out");
+            assertEquals("red_carpet", first.pathBlock, shape + ": the block name without ,first");
+            MazeLevels lv = MazeLevels.of(1, Y, Y + 2);
+            List<BlockPos3i> toFirst = MazePaths.solution(first.floors, first.walls, first.climbs, lv, first.goal, first.firstWayIn);
+            List<BlockPos3i> toNear = MazePaths.solution(near.floors, near.walls, near.climbs, lv, near.goal);
+            assertEquals(first.firstWayIn, toFirst.get(toFirst.size() - 1), shape + ": ends in the first way in");
+            assertTrue(toNear.size() <= toFirst.size(), shape + ": the nearest way out is no farther than the first way in");
+        }
+    }
+
+    @Test
+    void noHollowRoomIsLeftBesideTheCut() {
+        // with the cut area solid (a pillar the mask keeps), every empty column in the box that is neither wall nor floor
+        // must be reachable from the box's edge: a left-out room walled in beside the maze would not be
+        for (String ways : new String[]{"0", "1"}) {
+            MazeBuilder.Built b = build("circle", ways, CUT, 1);
+            Set<Long> wall = new HashSet<>(), floor = new HashSet<>();
+            for (BlockPos3i p : b.walls) if (p.getY() == Y) wall.add(PolarMaze.col(p.getX(), p.getZ()));
+            for (BlockPos3i p : b.floors) floor.add(PolarMaze.col(p.getX(), p.getZ()));
+            Set<Long> seen = new HashSet<>();
+            ArrayDeque<int[]> todo = new ArrayDeque<>();
+            for (int x = 0; x <= MAX; x++) for (int z = 0; z <= MAX; z++) {
+                boolean edge = x == 0 || z == 0 || x == MAX || z == MAX;
+                long k = PolarMaze.col(x, z);
+                if (edge && empty(x, z, wall, floor) && seen.add(k)) todo.add(new int[]{x, z});
+            }
+            int[][] sides = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+            while (!todo.isEmpty()) {
+                int[] q = todo.poll();
+                for (int[] sd : sides) {
+                    int x = q[0] + sd[0], z = q[1] + sd[1];
+                    if (x < 0 || z < 0 || x > MAX || z > MAX || !empty(x, z, wall, floor)) continue;
+                    if (seen.add(PolarMaze.col(x, z))) todo.add(new int[]{x, z});
+                }
+            }
+            int hollow = 0;
+            for (int x = 0; x <= MAX; x++) for (int z = 0; z <= MAX; z++) {
+                if (empty(x, z, wall, floor) && !seen.contains(PolarMaze.col(x, z))) hollow++;
+            }
+            assertEquals(0, hollow, "-e " + ways + ": empty columns walled in beside the maze");
+        }
+    }
+
+    /** Neither wall nor floor, and not in the cut (the cut counts as solid). */
+    private static boolean empty(int x, int z, Set<Long> wall, Set<Long> floor) {
+        long k = PolarMaze.col(x, z);
+        return !wall.contains(k) && !floor.contains(k) && CUT.test(BlockPos3i.of(x, Y, z));
+    }
+
+    @Test
     void anAlgorithmThatCannotBeUsedHereIsNamed() {
         Map<Character, String> round = options("circle", "1", 1);
         round.put('a', "div");

@@ -122,6 +122,15 @@ public final class MazePaths {
      */
     public static List<BlockPos3i> solution(List<BlockPos3i> floors, List<BlockPos3i> walls, List<BlockPos3i> climbs,
                                             MazeLevels levels, BlockPos3i goal) {
+        return solution(floors, walls, climbs, levels, goal, null);
+    }
+
+    /**
+     * {@link #solution} to {@code to} (a floor spot: the first way in) instead of the nearest way out; null for the
+     * nearest. Empty when {@code to} cannot be reached.
+     */
+    public static List<BlockPos3i> solution(List<BlockPos3i> floors, List<BlockPos3i> walls, List<BlockPos3i> climbs,
+                                            MazeLevels levels, BlockPos3i goal, BlockPos3i to) {
         if (goal == null) return Collections.emptyList();
         Set<BlockPos3i> floor = new HashSet<>(floors), wall = new HashSet<>(walls), climb = new HashSet<>(climbs);
         if (!floor.contains(goal)) return Collections.emptyList();
@@ -132,10 +141,11 @@ public final class MazePaths {
         BlockPos3i out = null;
         while (!todo.isEmpty() && out == null) {
             BlockPos3i p = todo.poll();
+            if (to != null && p.equals(to)) { out = p; break; }
             List<BlockPos3i> next = new ArrayList<>(6);
             for (int[] s : sides) {
                 BlockPos3i n = BlockPos3i.of(p.getX() + s[0], p.getY(), p.getZ() + s[1]);
-                if (!floor.contains(n) && !wall.contains(n)) { out = p; break; }   // past the wall: outside
+                if (to == null && !floor.contains(n) && !wall.contains(n)) { out = p; break; }   // past the wall: outside
                 next.add(n);
             }
             if (out != null) break;
