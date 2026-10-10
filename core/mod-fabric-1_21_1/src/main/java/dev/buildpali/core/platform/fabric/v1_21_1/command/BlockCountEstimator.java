@@ -231,6 +231,7 @@ public final class BlockCountEstimator {
         String shape = "rect";
         int levels = 1, door = 2;
         double loops = 0;
+        boolean path = false, goal = false;
         for (int i = 0; i < parts.length - 1; i++) {
             String flag = parts[i].toLowerCase(Locale.ROOT), value = parts[i + 1].toLowerCase(Locale.ROOT);
             if (flag.equals("-a")) algorithm = value;
@@ -241,6 +242,10 @@ public final class BlockCountEstimator {
                 try { loops = Math.max(0, Math.min(100, Double.parseDouble(value))) / 100; } catch (NumberFormatException ignored) {}
             } else if (flag.equals("-w")) {
                 try { door = Math.max(1, Integer.parseInt(value)); } catch (NumberFormatException ignored) {}
+            } else if (flag.equals("-p")) {
+                path = true;
+            } else if (flag.equals("-g")) {
+                goal = true;
             }
         }
 
@@ -265,6 +270,13 @@ public final class BlockCountEstimator {
             blocks = (long) (footprint * sizeY * wallShare);
             if (levels > 1) blocks += (long) (footprint * (levels - 1));   // the slabs between levels
         }
+        if (path) {
+            // the way from the goal out, one block on the walking layer: measured at about a sixth of the walking floor on
+            // one level (0.09 to 0.2 by size and shape) and a fifteenth over several (ways up are shortcuts)
+            double floor = footprint * levels * (roomSize * (double) roomSize) / (cellSize * (double) cellSize);
+            blocks += (long) (floor * (levels == 1 ? 0.16 : 0.07));
+        }
+        if (goal) blocks++;
         return (int) Math.min(blocks, (long) sizeX * sizeY * sizeZ);
     }
 }

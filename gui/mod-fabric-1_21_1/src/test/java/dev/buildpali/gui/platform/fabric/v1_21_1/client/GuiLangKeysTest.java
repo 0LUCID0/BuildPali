@@ -23,8 +23,11 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class GuiLangKeysTest {
 
-    /** Text.translatable("…" / GuiText.tr("…" with a whole key (a literal ending in '.' is a prefix a name is added to). */
-    private static final Pattern KEY = Pattern.compile("(?:Text\\.translatable|GuiText\\.tr)\\(\\s*\"([a-z0-9_.]+[a-z0-9_])\"");
+    /**
+     * Text.translatable("…" / GuiText.tr("…" with a whole key: a literal ending in '.', or followed by {@code +}, is a
+     * prefix a name is added to ("gui.palette_replace.by_" + how), not a key.
+     */
+    private static final Pattern KEY = Pattern.compile("(?:Text\\.translatable|GuiText\\.tr)\\(\\s*\"([a-z0-9_.]+[a-z0-9_])\"(?!\\s*\\+)");
     /** Minecraft's own keys, in its language files, not ours. */
     private static final String[] VANILLA = {"container.", "biome.", "block.", "item.", "entity.", "key.", "options.",
         "menu.", "selectWorld.", "narrator.", "chat.", "commands.", "gui.done", "gui.cancel", "gui.back", "gui.yes",

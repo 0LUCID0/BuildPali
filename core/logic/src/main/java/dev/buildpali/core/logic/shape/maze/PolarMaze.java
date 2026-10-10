@@ -362,8 +362,7 @@ public final class PolarMaze {
         final boolean inner;            // the centre room opens through the flat side or corner
 
         final int door;                 // doorway width
-        boolean[] keep;                 // the cells in the maze (null: all); the others are left out
-        Set<Long> edge;                 // columns of left-out cells drawn as wall: those next to a kept cell
+        Cut cut;                        // cells left out (null: none)
 
         Drawing(Grid g, Set<Long> open, Layout at, int room, int wall, java.util.Map<Integer, Double> entrances, boolean inner) {
             this(g, open, at, room, wall, entrances, inner, MazeStyle.DEFAULT.curvedDoorFor(room));
@@ -402,10 +401,11 @@ public final class PolarMaze {
             double outer = inner(rings);
             if (d >= outer + wall) return Column.OUTSIDE;
             if (!g.wrap && a > g.sweep) return Column.OUTSIDE;
-            if (keep != null) {
+            if (cut != null) {
                 // a cell left out: nothing, but a wall where it borders the maze (so no room opens onto it)
-                int c = cellAt(px, pz);
-                if (c >= 0 && !keep[c]) return edge.contains(col((int) Math.floor(px), (int) Math.floor(pz))) ? Column.WALL : Column.OUTSIDE;
+                int idx = cut.index((int) Math.floor(px), (int) Math.floor(pz));
+                int c = idx >= 0 ? cut.owner[idx] : cellAt(px, pz);
+                if (c >= 0 && !cut.keep[c]) return idx >= 0 && cut.edge[idx] ? Column.WALL : Column.OUTSIDE;
             }
 
             // the way out of the centre room: along the middle of the arc, through the flat side or the corner
@@ -504,7 +504,7 @@ public final class PolarMaze {
 
         /** Whether a point is on the centre room's way out (a half or quarter with {@code in}). */
         boolean innerDoor(double d, double a) {
-            return inner && (keep == null || keep[0]) && !g.wrap && d < core && d * Math.abs(Math.sin(a - g.sweep / 2)) <= door / 2.0;
+            return inner && (cut == null || cut.keep[0]) && !g.wrap && d < core && d * Math.abs(Math.sin(a - g.sweep / 2)) <= door / 2.0;
         }
 
         /** Where ring {@code i} starts, out from the centre. */
@@ -548,7 +548,7 @@ public final class PolarMaze {
         private BlockPos3i goal;
         private int startCell;
         private int kept;
-        private boolean cut;
+        private boolean cut, cutRimOnly;
 
         Result(MazeAlgorithm.MazeResult blocks, Grid grid, Set<Long> passages, String algorithm,
                Layout layout, java.util.LinkedHashMap<Integer, Double> doorAt, List<BlockPos3i> doors, boolean inner,
@@ -600,10 +600,12 @@ public final class PolarMaze {
         public BlockPos3i goal() { return goal; }
         /** The cell the way to the goal starts from: the first way in's, else a cell of the maze. */
         public int startCell() { return startCell; }
-        /** Rooms in the maze, every level counted. */
+        /** Rooms on one level (every level has the same plan), as the other shapes count them. */
         public int roomCount() { return kept; }
         /** Whether cells were left out because the mask or the selection's shape cuts them. */
         public boolean cut() { return cut; }
+        /** Whether only rim cells were cut (pulling the outline in may then avoid the cut). */
+        public boolean cutRimOnly() { return cutRimOnly; }
     }
 
     /** Thrown when a mask or the selection's shape leaves fewer than two rooms of a round maze, or none on its rim. */
@@ -674,13 +676,12 @@ public final class PolarMaze {
         int rings = at.rings(cell, wall);
         if (rings < 2) return null;
         Grid g = grid(rings, shape, core(shape, cell, wall), cell, wall);
-        boolean[] keep = null;
-        Set<Long> edge = null;
+        Cut cutOut = null;
         if (region != null) {
             Drawing probe = new Drawing(g, Collections.<Long>emptySet(), at, room, wall, Collections.<Integer, Double>emptyMap(), false, 1);
-            keep = keptCells(probe, levels, region, minX, minZ, maxX, maxZ);
-            if (keep != null) edge = edgeColumns(probe, keep, wall, minX, minZ, maxX, maxZ);
+            cutOut = Cut.of(probe, levels, region, minX, minZ, maxX, maxZ);
         }
+        boolean[] keep = cutOut == null ? null : cutOut.keep;
         MazeGraph plan = keep == null ? g : new Kept(g, keep);
         String used = algorithmFor(algorithm);
         MazeLevels.Graph all = new MazeLevels.Graph(plan, levels.count());
@@ -709,8 +710,7 @@ public final class PolarMaze {
             // the way out through the flat side or corner is the ground level's
             Drawing draw = new Drawing(g, levels.count() == 1 ? open : all.onLevel(open, l), at, room, wall,
                 doorsByLevel.get(l), l == 0 && ways.inner(), door);
-            draw.keep = keep;
-            draw.edge = edge;
+            draw.cut = cutOut;
             int y0 = levels.floor(l), y1 = levels.top(l);
             Set<Long> holes = new HashSet<>();
             if (l + 1 < levels.count()) {
@@ -754,7 +754,8 @@ public final class PolarMaze {
             levels.count() == 1 ? plan : all, climbs, levels);
         result.door = door;
         result.cut = keep != null;
-        result.kept = (keep == null ? g.size() : ((Kept) plan).count) * levels.count();
+        result.cutRimOnly = cutOut != null && cutOut.rimOnly;
+        result.kept = keep == null ? g.size() : ((Kept) plan).count;
         // the goal: the room farthest from the first way in, along the passages (from the centre - or the first cell
         // left - with none)
         result.startCell = !entrances.isEmpty() ? entrances.get(0) : keep == null ? 0 : plan.start(new Random(0));
@@ -820,81 +821,114 @@ public final class PolarMaze {
     }
 
     /**
-     * The cells {@code region} leaves whole, or null when it cuts none. A cell is cut when any column it owns, or one
-     * beside them in the maze, is left out on a walking layer or a slab; of the rest, the largest joined part is kept.
-     *
-     * @throws CutAway when fewer than two cells are left
+     * The cells {@code region} leaves whole and the columns drawn round the gap, worked out once over the box: which
+     * cell owns each column, the cells kept, and the left-out cells' columns within a wall's width of a kept cell
+     * (drawn as wall, closing the maze).
      */
-    static boolean[] keptCells(Drawing probe, MazeLevels levels, java.util.function.Predicate<BlockPos3i> region,
-                               int minX, int minZ, int maxX, int maxZ) {
-        Grid g = probe.g;
-        int w = maxX - minX + 1, d = maxZ - minZ + 1;
-        int[] owner = new int[w * d];
-        boolean[] ok = new boolean[w * d];
-        for (int x = 0; x < w; x++) {
-            for (int z = 0; z < d; z++) {
-                int c = probe.cellAt(minX + x + 0.5, minZ + z + 0.5);
-                owner[x * d + z] = c;
-                ok[x * d + z] = c < 0 || columnAllowed(minX + x, minZ + z, levels, region);
-            }
+    static final class Cut {
+        final int minX, minZ, w, d;
+        final int[] owner;
+        final boolean[] keep, edge;
+        /** Only cells of the outer ring were cut. */
+        final boolean rimOnly;
+
+        private Cut(int minX, int minZ, int w, int d, int[] owner, boolean[] keep, boolean[] edge, boolean rimOnly) {
+            this.minX = minX;
+            this.minZ = minZ;
+            this.w = w;
+            this.d = d;
+            this.owner = owner;
+            this.keep = keep;
+            this.edge = edge;
+            this.rimOnly = rimOnly;
         }
-        boolean[] cut = new boolean[g.size()];
-        boolean any = false;
-        int[][] steps = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        for (int x = 0; x < w; x++) {
-            for (int z = 0; z < d; z++) {
-                int c = owner[x * d + z];
-                if (c < 0) continue;
-                for (int[] s : steps) {
-                    int nx = x + s[0], nz = z + s[1];
-                    if (nx < 0 || nz < 0 || nx >= w || nz >= d) continue;
-                    if (!ok[nx * d + nz]) { cut[c] = true; any = true; }
+
+        /** The column's index in the box, -1 outside it. */
+        int index(int x, int z) {
+            int ix = x - minX, iz = z - minZ;
+            return ix < 0 || iz < 0 || ix >= w || iz >= d ? -1 : ix * d + iz;
+        }
+
+        /**
+         * A cell is cut when any column it owns, or one beside them in the maze, is left out on a walking layer or a
+         * slab; of the rest, the largest joined part is kept. Null when nothing is cut.
+         *
+         * @throws CutAway when fewer than two cells are left
+         */
+        static Cut of(Drawing probe, MazeLevels levels, java.util.function.Predicate<BlockPos3i> region,
+                      int minX, int minZ, int maxX, int maxZ) {
+            Grid g = probe.g;
+            int w = maxX - minX + 1, d = maxZ - minZ + 1;
+            int[] owner = new int[w * d];
+            boolean[] ok = new boolean[w * d];
+            for (int x = 0; x < w; x++) {
+                for (int z = 0; z < d; z++) {
+                    int c = probe.cellAt(minX + x + 0.5, minZ + z + 0.5);
+                    owner[x * d + z] = c;
+                    ok[x * d + z] = c < 0 || columnAllowed(minX + x, minZ + z, levels, region);
                 }
             }
-        }
-        if (!any) return null;
-        // the largest joined part of what is left
-        boolean[] keep = new boolean[g.size()];
-        boolean[] seen = new boolean[g.size()];
-        int best = 0;
-        for (int s = 0; s < g.size(); s++) {
-            if (cut[s] || seen[s]) continue;
-            List<Integer> part = new ArrayList<>();
-            ArrayDeque<Integer> todo = new ArrayDeque<>();
-            seen[s] = true;
-            todo.add(s);
-            while (!todo.isEmpty()) {
-                int c = todo.poll();
-                part.add(c);
-                for (int m : g.neighbours(c)) if (!cut[m] && !seen[m]) { seen[m] = true; todo.add(m); }
-            }
-            if (part.size() > best) {
-                best = part.size();
-                Arrays.fill(keep, false);
-                for (int c : part) keep[c] = true;
-            }
-        }
-        if (best < 2) throw new CutAway();
-        return keep;
-    }
-
-    /** Columns of left-out cells within {@code wall} blocks of a kept cell's: drawn as wall, closing the maze. */
-    static Set<Long> edgeColumns(Drawing probe, boolean[] keep, int wall, int minX, int minZ, int maxX, int maxZ) {
-        Set<Long> out = new HashSet<>();
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                int c = probe.cellAt(x + 0.5, z + 0.5);
-                if (c < 0 || keep[c]) continue;
-                search:
-                for (int dx = -wall; dx <= wall; dx++) {
-                    for (int dz = -wall; dz <= wall; dz++) {
-                        int m = probe.cellAt(x + dx + 0.5, z + dz + 0.5);
-                        if (m >= 0 && keep[m]) { out.add(col(x, z)); break search; }
+            boolean[] cut = new boolean[g.size()];
+            boolean any = false;
+            int[][] steps = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+            for (int x = 0; x < w; x++) {
+                for (int z = 0; z < d; z++) {
+                    int c = owner[x * d + z];
+                    if (c < 0 || cut[c]) continue;
+                    for (int[] s : steps) {
+                        int nx = x + s[0], nz = z + s[1];
+                        if (nx < 0 || nz < 0 || nx >= w || nz >= d) continue;
+                        if (!ok[nx * d + nz]) { cut[c] = true; any = true; break; }
                     }
                 }
             }
+            if (!any) return null;
+            boolean rimOnly = true;
+            int rim = g.rings() - 1;
+            for (int c = 0; c < cut.length && rimOnly; c++) if (cut[c] && g.ring(c) != rim) rimOnly = false;
+            // the largest joined part of what is left
+            int[] part = new int[g.size()];
+            Arrays.fill(part, -1);
+            int parts = 0, best = -1, bestSize = 0;
+            ArrayDeque<Integer> todo = new ArrayDeque<>();
+            for (int s = 0; s < g.size(); s++) {
+                if (cut[s] || part[s] >= 0) continue;
+                int size = 0;
+                part[s] = parts;
+                todo.add(s);
+                while (!todo.isEmpty()) {
+                    int c = todo.poll();
+                    size++;
+                    for (int m : g.neighbours(c)) if (!cut[m] && part[m] < 0) { part[m] = parts; todo.add(m); }
+                }
+                if (size > bestSize) { bestSize = size; best = parts; }
+                parts++;
+            }
+            if (bestSize < 2) throw new CutAway();
+            boolean[] keep = new boolean[g.size()];
+            for (int c = 0; c < keep.length; c++) keep[c] = part[c] == best;
+            // left-out columns within a wall's width (any way, corners too) of a kept cell's column
+            int wall = probe.wall;
+            boolean[] edge = new boolean[w * d];
+            for (int x = 0; x < w; x++) {
+                for (int z = 0; z < d; z++) {
+                    int c = owner[x * d + z];
+                    if (c < 0 || keep[c]) continue;
+                    search:
+                    for (int dx = -wall; dx <= wall; dx++) {
+                        int nx = x + dx;
+                        if (nx < 0 || nx >= w) continue;
+                        for (int dz = -wall; dz <= wall; dz++) {
+                            int nz = z + dz;
+                            if (nz < 0 || nz >= d) continue;
+                            int m = owner[nx * d + nz];
+                            if (m >= 0 && keep[m]) { edge[x * d + z] = true; break search; }
+                        }
+                    }
+                }
+            }
+            return new Cut(minX, minZ, w, d, owner, keep, edge, rimOnly);
         }
-        return out;
     }
 
     /** Whether people can rely on column {@code (x, z)}: its walking layers and slabs are all in {@code region}. */

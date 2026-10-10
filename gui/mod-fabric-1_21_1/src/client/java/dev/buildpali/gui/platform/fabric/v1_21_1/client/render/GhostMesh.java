@@ -63,7 +63,15 @@ final class GhostMesh {
 
     /** Builds it from {@code cells} (relative position to block, null blocks skipped), in alpha {@code alpha}. */
     void buildBlocks(Object key, Map<BlockPos, BlockState> cells, float alpha) {
-        build(key, cells.size() * 24 * 36 + 256, consumer -> {
+        upload(key, prepareBlocks(cells, alpha));
+    }
+
+    /**
+     * The vertices for {@link #buildBlocks}, worked out on any thread (the block models are read only, as the game's own
+     * chunk builders read them); {@link #upload} puts them on the GPU on the render thread.
+     */
+    static Prepared prepareBlocks(Map<BlockPos, BlockState> cells, float alpha) {
+        return prepare(false, cells.size() * 24 * 36 + 256, consumer -> {
             var brm = MinecraftClient.getInstance().getBlockRenderManager();
             VertexConsumer ghost = new AlphaOverrideVertexConsumer(consumer, alpha);
             VertexConsumerProvider provider = layer -> ghost;
@@ -95,22 +103,57 @@ final class GhostMesh {
     }
 
     private void build(Object key, int bytes, Function<VertexConsumer, Void> fill) {
-        close();
-        this.key = key;
-        try (BufferAllocator allocator = new BufferAllocator(Math.max(256, bytes))) {
+        upload(key, prepare(lines, bytes, fill));
+    }
+
+    /** Vertices built but not yet on the GPU: the memory they are in, freed by {@link #upload} or {@link #close}. */
+    static final class Prepared implements AutoCloseable {
+        private final BufferAllocator allocator;
+        private BuiltBuffer built;
+
+        private Prepared(BufferAllocator allocator, BuiltBuffer built) {
+            this.allocator = allocator;
+            this.built = built;
+        }
+
+        @Override
+        public void close() {
+            if (built != null) built.close();
+            built = null;
+            allocator.close();
+        }
+    }
+
+    private static Prepared prepare(boolean lines, int bytes, Function<VertexConsumer, Void> fill) {
+        BufferAllocator allocator = new BufferAllocator(Math.max(256, bytes));
+        try {
             BufferBuilder builder = lines
                 ? new BufferBuilder(allocator, VertexFormat.DrawMode.LINES, VertexFormats.LINES)
                 : new BufferBuilder(allocator, VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             fill.apply(builder);
-            BuiltBuffer built = builder.endNullable();
-            if (built == null) {
+            return new Prepared(allocator, builder.endNullable());
+        } catch (RuntimeException e) {
+            allocator.close();
+            throw e;
+        }
+    }
+
+    /** Puts {@code prepared} on the GPU as this mesh for {@code key} (render thread), and frees its memory. */
+    void upload(Object key, Prepared prepared) {
+        close();
+        this.key = key;
+        try {
+            if (prepared.built == null) {
                 empty = true;
                 return;
             }
             buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
             buffer.bind();
-            buffer.upload(built);
+            buffer.upload(prepared.built);   // the upload closes the built buffer
+            prepared.built = null;
             VertexBuffer.unbind();
+        } finally {
+            prepared.close();
         }
     }
 

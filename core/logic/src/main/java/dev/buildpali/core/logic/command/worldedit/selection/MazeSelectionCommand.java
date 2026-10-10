@@ -157,7 +157,7 @@ public class MazeSelectionCommand implements SelectionCommand {
         if (built.widened) notes.append("; corridors widened to ").append(PolarMaze.MIN_ROOM).append(" (curves need 2)");
         if (built.fitted) {
             notes.append("; fitted to the ").append(masked != null ? "mask" : "selection").append(" (")
-                .append(built.roomCount).append(" rooms left)");
+                .append(built.roomCount).append(built.levels > 1 ? " rooms a level left)" : " rooms left)");
         }
         if (built.fellBackFrom != null) {
             notes.append("; ").append(built.fellBackFrom).append(" needs a full box, built with ").append(built.algorithm);

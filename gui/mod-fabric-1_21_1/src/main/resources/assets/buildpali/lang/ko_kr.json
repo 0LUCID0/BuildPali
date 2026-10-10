@@ -1614,7 +1614,7 @@
   "gui.panel.gen.maze_path": "목표에서 출구까지 깔 블록 (비우면 없음, 카펫이면 걸을 수 있음)",
   "gui.panel.gen.maze_note_fallback": "%s는 꽉 찬 상자에서만 됩니다: %s로 만듭니다.",
   "gui.panel.gen.maze_note_scaffolding": "원형 벽은 휘어 있어 사다리 대신 비계를 씁니다.",
-  "gui.panel.gen.maze_note_cut": "선택 모양이 원형 미로를 잘라 방 %s개가 남습니다.",
+  "gui.panel.gen.maze_note_cut": "선택 모양이 원형 미로를 잘라 한 층에 방 %s개가 남습니다.",
   "gui.panel.gen.maze_note_no_path": "입구가 없어 정답 길도 없습니다.",
   "gui.panel.gen.maze_note_refused": "이 설정으로는 미리보기를 만들 수 없습니다: 생성하면 이유가 나옵니다.",
   "gui.panel.tools.maze": "미로",

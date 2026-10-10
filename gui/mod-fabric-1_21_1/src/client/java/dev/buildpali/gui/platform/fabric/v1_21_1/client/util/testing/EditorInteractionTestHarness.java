@@ -777,6 +777,8 @@ public final class EditorInteractionTestHarness {
         "gen.maze_round_cut_by_mask",
         "gen.maze_preview_cut_shape",
         "gen.maze_solution_path",
+        "gen.maze_solution_path_levels",
+        "gen.maze_preview_off_thread",
         "settings.ai_provider_key",
         "settings.pages_apply",
         "creative.hotbar_history",

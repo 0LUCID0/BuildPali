@@ -54,7 +54,9 @@ public final class MazeBuilder {
         /** The algorithm asked for when it could not be used here (division and Eller need a full box), else null. */
         public String fellBackFrom;
         public final String algorithm, shape;
-        public final int waysIn, levels, roomCount;
+        public final int waysIn, levels;
+        /** Rooms on one level, whatever the shape (every level has the same plan). */
+        public final int roomCount;
         /** Ways up between levels (one scaffolding column each). */
         public final int waysUp;
         public final long seed;
@@ -263,6 +265,8 @@ public final class MazeBuilder {
                 if (r == null) break;
                 if (polar == null) polar = r;
                 if (!r.cut()) { polar = r; break; }
+                // a cut inside (a pillar, a mask's hole) stays when the outline is pulled in: only a cut rim is worth it
+                if (in == 0 && !r.cutRimOnly()) break;
             }
             if (polar == null && cutAway != null) return new Built("msg.engine.maze_mask", "shape", shape.id());
         } catch (MazeEntrances.Outside outside) {

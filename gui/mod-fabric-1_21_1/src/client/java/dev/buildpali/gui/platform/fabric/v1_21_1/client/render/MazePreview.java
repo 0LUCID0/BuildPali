@@ -55,7 +55,7 @@ public final class MazePreview {
     /** Whether the seed was picked here (not typed): then each maze made is followed by a new one in the preview. */
     private static boolean seedPicked = false;
 
-    /** A selection with a bigger footprint than this is not previewed (the build is done on the render thread). */
+    /** A selection with a bigger footprint than this is not previewed. */
     static final long MAX_AREA = 160L * 160L;
     /** Rebuilds no more often than this while things change. */
     private static final long MIN_REBUILD_NANOS = 150_000_000L;
@@ -64,6 +64,20 @@ public final class MazePreview {
     private static Object key;
     private static BlockPos keyMin;
     private static long lastBuild;
+    /**
+     * The maze is worked out on this thread, not the render thread (a hard round maze takes ~55 ms at the largest
+     * previewed size: a frame held that long each time a slider moves); the mesh is built from its cells on the render
+     * thread when they are ready, and the last preview stays drawn meanwhile.
+     */
+    private static final java.util.concurrent.ExecutorService BUILDER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "buildpali-maze-preview");
+        t.setDaemon(true);
+        return t;
+    });
+    /** Whether a build is under way (one at a time: settings changed meanwhile are picked up when it ends). */
+    private static volatile boolean building;
+    /** A finished build waiting for the render thread: its key, low corner and the mesh's vertices. */
+    private static volatile Object[] ready;
     /** What the last build drew (cells), or why it did not: -1 none yet, -2 refused, -3 too big. */
     private static volatile int drawn = -1;
     private static volatile String refusal = null;
@@ -136,13 +150,19 @@ public final class MazePreview {
 
     /** The cells to draw, relative to the selection's low corner; null with {@link #drawn} saying why. */
     public static Map<BlockPos, BlockState> cells(BlockPos min, BlockPos max, BlockPos toward) {
+        return cells(min, max, toward, options(), material(), room, wall, region());
+    }
+
+    /** {@link #cells} from settings read beforehand (a build on another thread must not see them change halfway). */
+    static Map<BlockPos, BlockState> cells(BlockPos min, BlockPos max, BlockPos toward, Map<Character, String> options,
+                                           String material, int room, int wall, java.util.function.Predicate<BlockPos3i> region) {
         if ((long) (max.getX() - min.getX() + 1) * (max.getZ() - min.getZ() + 1) > MAX_AREA) {
             drawn = -3;
             refusal = null;
             return null;
         }
         MazeBuilder.Built b = MazeBuilder.build(min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ(),
-            Math.max(1, room), Math.max(1, wall), options(), region(),
+            Math.max(1, room), Math.max(1, wall), options, region,
             toward == null ? Double.NaN : toward.getX() + 0.5, toward == null ? Double.NaN : toward.getZ() + 0.5, 0L);
         if (b.refused()) {
             drawn = -2;
@@ -154,7 +174,7 @@ public final class MazePreview {
         java.util.Set<Integer> walkLayers = new java.util.HashSet<>();
         for (BlockPos3i f : b.floors) walkLayers.add(f.getY());
         // the walls in the material's pattern, block by block (a mix shows as a mix)
-        dev.buildpali.api.edit.pattern.Pattern pattern = pattern(material());
+        dev.buildpali.api.edit.pattern.Pattern pattern = pattern(material);
         Map<String, BlockState> states = new HashMap<>();
         BlockState scaffold = Blocks.SCAFFOLDING.getDefaultState(), fallback = Blocks.STONE.getDefaultState();
         Map<BlockPos, BlockState> out = new HashMap<>();
@@ -239,8 +259,17 @@ public final class MazePreview {
         return Registries.BLOCK.get(ident).getDefaultState();
     }
 
+    /** The longest a {@link #render} call took, and the last maze build (ns): the harness's check that one is not the other. */
+    public static volatile long slowestRenderNanos, lastBuildNanos;
+
     /** Draws the preview when it is on and there is a selection. */
     static void render(MatrixStack matrices, Vec3d cam, EditorState f) {
+        long t0 = System.nanoTime();
+        renderNow(matrices, cam, f);
+        slowestRenderNanos = Math.max(slowestRenderNanos, System.nanoTime() - t0);
+    }
+
+    private static void renderNow(MatrixStack matrices, Vec3d cam, EditorState f) {
         if (!on || !"maze".equals(f.activeTool) || f.selectionPos1 == null || f.selectionPos2 == null) return;
         BlockPos min = new BlockPos(Math.min(f.selectionPos1.getX(), f.selectionPos2.getX()),
             Math.min(f.selectionPos1.getY(), f.selectionPos2.getY()), Math.min(f.selectionPos1.getZ(), f.selectionPos2.getZ()));
@@ -250,12 +279,40 @@ public final class MazePreview {
         // the selection's shape by identity: a new shape from the server is a new set
         Object k = List.of(min, max, String.valueOf(toward), material(), room, wall, new java.util.TreeMap<>(options()).toString(),
             System.identityHashCode(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.blocks()));
-        if (!k.equals(key) && (key == null || System.nanoTime() - lastBuild > MIN_REBUILD_NANOS)) {
-            Map<BlockPos, BlockState> cells = cells(min, max, toward);
-            key = k;
-            keyMin = min;
+        // a finished build: its mesh, here on the render thread
+        Object[] done = ready;
+        if (done != null) {
+            ready = null;
+            key = done[0];
+            keyMin = (BlockPos) done[1];
+            MESH.upload(key, (GhostMesh.Prepared) done[2]);
+        }
+        if (!k.equals(key) && !building && (key == null || System.nanoTime() - lastBuild > MIN_REBUILD_NANOS)) {
+            // the settings as they are now, then the maze on the builder thread
+            Map<Character, String> opts = options();
+            String mat = material();
+            int r = room, w = wall;
+            java.util.function.Predicate<BlockPos3i> reg = region();
+            building = true;
             lastBuild = System.nanoTime();
-            MESH.buildBlocks(k, cells == null ? Map.of() : cells, PreviewPalette.A_BLOCK);
+            BUILDER.execute(() -> {
+                try {
+                    Map<BlockPos, BlockState> cells;
+                    long b0 = System.nanoTime();
+                    try {
+                        cells = cells(min, max, toward, opts, mat, r, w, reg);
+                        lastBuildNanos = System.nanoTime() - b0;
+                    } catch (RuntimeException e) {
+                        cells = null;
+                        drawn = -2;
+                        refusal = e.toString();
+                    }
+                    // the vertices here too: the models of a few thousand blocks took ~140 ms of a frame
+                    ready = new Object[]{k, min, GhostMesh.prepareBlocks(cells == null ? Map.of() : cells, PreviewPalette.A_BLOCK)};
+                } finally {
+                    building = false;
+                }
+            });
         }
         if (key != null && keyMin != null && MESH.builtFor(key)) MESH.draw(matrices, cam, keyMin);
     }

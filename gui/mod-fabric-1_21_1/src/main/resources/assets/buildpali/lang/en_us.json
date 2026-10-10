@@ -1614,7 +1614,7 @@
   "gui.panel.gen.maze_path": "Path block from the goal to the way out (blank: none; a carpet keeps it walkable)",
   "gui.panel.gen.maze_note_fallback": "%s needs a full box: built with %s.",
   "gui.panel.gen.maze_note_scaffolding": "Round walls curve: scaffolding instead of ladders.",
-  "gui.panel.gen.maze_note_cut": "The selection's shape cuts the round maze: %s rooms left.",
+  "gui.panel.gen.maze_note_cut": "The selection's shape cuts the round maze: %s rooms a level left.",
   "gui.panel.gen.maze_note_no_path": "No way in, so no path.",
   "gui.panel.gen.maze_note_refused": "The preview cannot build these settings: Generate says why.",
   "gui.panel.tools.maze": "Maze",

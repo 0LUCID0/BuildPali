@@ -407,6 +407,59 @@ final class GenCases {
     static final java.util.Map<Integer, java.util.Map<BlockPos, net.minecraft.block.BlockState>> mazePreviews = new java.util.HashMap<>();
     static final java.util.Map<Integer, java.util.Map<BlockPos, net.minecraft.block.BlockState>> mazePreviewsOther = new java.util.HashMap<>();
 
+    /** gen.maze_preview_off_thread: the panel's settings before the case, put back after. */
+    static Object[] mazeOffThreadSaved;
+
+    /**
+     * gen.maze_solution_path_levels: the 21 x 9 x 21 maze from {@code min}: {red carpets, carpets joined to the gold block
+     * through carpets, scaffolding and gold (side, up or down), layers with a carpet, carpets on the ground's south row,
+     * gold blocks}.
+     */
+    static int[] pathWalk3d(BlockPos min) {
+        return onServer(server -> {
+            var world = server.getOverworld();
+            int size = 21, height = 9;
+            java.util.Set<BlockPos> carpet = new java.util.HashSet<>(), link = new java.util.HashSet<>();
+            java.util.Set<Integer> layers = new java.util.HashSet<>();
+            BlockPos gold = null;
+            int golds = 0, south = 0;
+            for (int x = 0; x < size; x++) for (int y = 0; y < height; y++) for (int z = 0; z < size; z++) {
+                BlockPos p = min.add(x, y, z);
+                var st = world.getBlockState(p);
+                if (st.isOf(Blocks.RED_CARPET)) {
+                    carpet.add(p);
+                    link.add(p);
+                    layers.add(y);
+                    if (y == 0 && z == size - 1) south++;
+                } else if (st.isOf(Blocks.SCAFFOLDING) || st.isOf(Blocks.LADDER)) {
+                    link.add(p);
+                } else if (st.isOf(Blocks.GOLD_BLOCK)) {
+                    gold = p;
+                    golds++;
+                    link.add(p);
+                }
+            }
+            int joined = 0;
+            if (gold != null) {
+                java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+                java.util.ArrayDeque<BlockPos> todo = new java.util.ArrayDeque<>();
+                seen.add(gold);
+                todo.add(gold);
+                while (!todo.isEmpty()) {
+                    BlockPos q = todo.poll();
+                    for (net.minecraft.util.math.Direction dir : net.minecraft.util.math.Direction.values()) {
+                        BlockPos n = q.offset(dir);
+                        if (link.contains(n) && seen.add(n)) {
+                            todo.add(n);
+                            if (carpet.contains(n)) joined++;
+                        }
+                    }
+                }
+            }
+            return new int[]{carpet.size(), joined, layers.size(), south, golds};
+        }, new int[]{-1, -1, -1, -1, -1});
+    }
+
     /** gen.maze_preview_cut_shape: how many selection blocks the client had when it made the preview. */
     static int mazeShapeKnown = -1;
 
@@ -1368,5 +1421,81 @@ final class GenCases {
                 if (closed[0] != 0) fails.append(" a closed maze got a path");
                 return fails.length() == 0 ? "PASS the carpet runs from the goal to the way in; " + info : "FAIL" + fails + " | " + info;
             }, 4));
+
+        // 입체 정답 길 - 21x9x21 상자, 3층, -g gold_block -p red_carpet -e s. 카펫·비계·금 블록을 위아래 옆으로 이어 보면
+        //     카펫이 모두 금 블록에 닿고, 카펫이 두 층 이상에 있으며, 1층 남쪽 줄에 카펫이 있다. 대조: -p 없이 같은 시드면
+        //     카펫이 없다.
+        CASES.add(new Case("gen.maze_solution_path_levels", 347,
+            () -> {
+                runCommand("sel mode cuboid");
+                runCommand("util mask");
+                runCommand("sel pos1 " + xyz(regionMin(347)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(regionMin(348).add(22, 0, 22)).replace(',', ' '));
+                runCommand("edit set grass_block");
+            },
+            () -> {
+                String[] path = {" -p red_carpet", ""};
+                int[] regions = {347, 348};
+                for (int i = 0; i < 2; i++) {
+                    BlockPos m = regionMin(regions[i]).add(1, 1, 1);
+                    runCommand("sel pos1 " + xyz(m).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
+                    runCommand("gen maze stone_bricks 3 1 -l 3 -v 5 -g gold_block -e s -r 21" + path[i]);
+                }
+            },
+            () -> {
+                int[] with = pathWalk3d(regionMin(347).add(1, 1, 1));
+                int[] without = pathWalk3d(regionMin(348).add(1, 1, 1));
+                String info = "carpets " + with[0] + ", joined to the goal " + with[1] + ", layers " + with[2] + ", south row " + with[3]
+                    + ", gold " + with[4] + "; without -p: carpets " + without[0] + ", gold " + without[4];
+                StringBuilder fails = new StringBuilder();
+                if (with[4] != 1 || without[4] != 1) fails.append(" not one gold block each");
+                if (with[0] < 8) fails.append(" too short a path");
+                if (with[1] != with[0]) fails.append(" the path is broken");
+                if (with[2] < 2) fails.append(" the path stays on one level");
+                if (with[3] == 0) fails.append(" the path does not reach the ground's way in");
+                if (without[0] != 0) fails.append(" carpets without -p");
+                return fails.length() == 0 ? "PASS the carpet climbs from the goal down to the way in; " + info : "FAIL" + fails + " | " + info;
+            }, 4));
+
+        // 미리보기는 렌더 스레드 밖에서 - 150x3x150 선택에 어려운 원형 미로(가장 무거운 미리보기). 미로 계산은 수십 ms가
+        //     걸리지만 그동안 렌더 한 번은 그보다 훨씬 짧다(계산이 다른 스레드에서). 선택만 하고 세계는 바꾸지 않는다.
+        CASES.add(new Case("gen.maze_preview_off_thread", 349,
+            () -> {
+                BlockPos m = regionMin(349).add(1, 1, 1);
+                runCommand("sel mode cuboid");
+                runCommand("sel pos1 " + xyz(m).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(m.add(149, 2, 149)).replace(',', ' '));
+                teleportLooking(m.add(75, 40, 160), 180f, 40f);
+            },
+            () -> {
+                mazeOffThreadSaved = new Object[]{dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.shape, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.difficulty, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.room, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.on, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.seed};
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.shape = "circle";
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.difficulty = "hard";
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.room = 2;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.on = true;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.seed = "55";
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.slowestRenderNanos = 0;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.lastBuildNanos = 0;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().activateMazeTool();
+                mazeShotWait = 0;
+            },
+            () -> { },
+            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.drawn() > 0 && dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.lastBuildNanos > 0 && ++mazeShotWait > 20,
+            () -> {
+                long build = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.lastBuildNanos / 1_000_000, render = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.slowestRenderNanos / 1_000_000;
+                int drawn = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.drawn();
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().deactivateActiveTool();
+                Object[] o = mazeOffThreadSaved;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.shape = (String) o[0];
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.difficulty = (String) o[1];
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.room = (Integer) o[2];
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.on = (Boolean) o[3];
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.seed = (String) o[4];
+                String info = "build " + build + " ms, slowest render call " + render + " ms, cells " + drawn;
+                if (build < 15) return "FAIL the build was too quick to tell (" + info + ")";
+                return render * 2 < build ? "PASS the maze is worked out off the render thread; " + info
+                    : "FAIL a render call took as long as the build; " + info;
+            }, 0));
     }
 }

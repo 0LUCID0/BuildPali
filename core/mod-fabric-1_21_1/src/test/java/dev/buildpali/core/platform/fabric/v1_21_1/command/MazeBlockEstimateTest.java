@@ -46,6 +46,24 @@ class MazeBlockEstimateTest {
         assertEquals(placed, est, placed / 3.0, "3 levels: estimate " + est + " for " + placed);
     }
 
+    @Test
+    void theSolutionPathIsCounted() {
+        for (String shape : new String[]{"rect", "circle"}) {
+            java.util.Map<Character, String> o = new java.util.HashMap<>();
+            o.put('s', shape);
+            o.put('r', "7");
+            o.put('e', "1");
+            o.put('p', "red_carpet");
+            int path = dev.buildpali.core.logic.shape.maze.MazeBuilder.build(0, 64, 0, 80, 66, 80, 3, 1, o, null,
+                Double.NaN, Double.NaN, 1).path.size();
+            String base = "maze stone 3 1 -s " + shape + " -e 1 -r 7";
+            int added = BlockCountEstimator.estimate(base + " -p red_carpet", P1, P2) - BlockCountEstimator.estimate(base, P1, P2);
+            assertTrue(path > 50, shape + ": a path");
+            // within half of the real path (it is a small share of the walls; the control is no -p, which adds nothing)
+            assertEquals(path, added, path / 2.0, shape + ": path estimate " + added + " for " + path);
+        }
+    }
+
     private static void near(String command, int actual) {
         int est = BlockCountEstimator.estimate(command, P1, P2);
         assertEquals(actual, est, actual / 3.0, command + ": estimate " + est + " for " + actual);
