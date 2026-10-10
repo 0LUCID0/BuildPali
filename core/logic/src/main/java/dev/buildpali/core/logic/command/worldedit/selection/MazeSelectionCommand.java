@@ -21,7 +21,8 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * Maze selection command.
  * Usage: maze <block> <roomSize> [wallThick] [-a algo] [-s rect|circle|half|quarter] [-e ways] [-l levels] [-v up%]
- * [-w doorway] [-r seed] [-b loops%] [-g goalBlock] [-c scaffolding|ladder] [-d easy|normal|hard] [-p pathBlock] [x y z]
+ * [-w doorway] [-r seed] [-b loops%] [-g goalBlock] [-c scaffolding|ladder] [-d easy|normal|hard] [-p pathBlock]
+ * [-m level1/level2/...] [x y z]
  * (the options in any order; {@code -e}: see {@link MazeEntrances})
  *
  * <p>The box maze fills the selection; a round one is centred in it, a half one stands its flat side on the selection
@@ -42,7 +43,7 @@ public class MazeSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?((?:\\s+-[aselwvrbgcdp]\\s+[\\w,./:-]+)*)"
+        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?((?:\\s+-[aselwvrbgcdpm]\\s+[\\w,./:%-]+)*)"
             + "(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$";
     }
 
@@ -61,6 +62,17 @@ public class MazeSelectionCommand implements SelectionCommand {
         WorldEditCommandsHelper.SelectionParseResult parsed = WorldEditCommandsHelper.parseSelectionPattern(blockId, context.getBlockProvider());
         if (parsed.pattern() == null) return parsed.error();
         final dev.buildpali.api.edit.pattern.Pattern wallPattern = parsed.pattern();
+        // -m stone_bricks/mossy_stone_bricks/50%deepslate,50%tuff: each level's walls (and the slab over it) its own,
+        // round again past the last; the material given first stands where -m is not used
+        java.util.List<dev.buildpali.api.edit.pattern.Pattern> levelPatterns = new java.util.ArrayList<>();
+        if (options.containsKey('m')) {
+            for (String part : options.get('m').split("/")) {
+                if (part.isEmpty()) continue;
+                WorldEditCommandsHelper.SelectionParseResult lp = WorldEditCommandsHelper.parseSelectionPattern(part, context.getBlockProvider());
+                if (lp.pattern() == null) return lp.error();
+                levelPatterns.add(lp.pattern());
+            }
+        }
         Block air = context.getBlockProvider().getBlock("minecraft:air");
         SelectionBounds bounds = context.getBounds();
 
@@ -107,9 +119,11 @@ public class MazeSelectionCommand implements SelectionCommand {
 
         // 2. Place wall blocks
         int placed = 0;
+        MazeLevels wallLevels = levelPatterns.isEmpty() ? null : MazeLevels.of(built.levels, bounds.minY(), bounds.maxY());
         for (BlockPos3i pos : built.walls) {
             if (masked != null && !masked.test(pos)) continue;
-            context.getSession().setBlockWithPattern(pos, wallPattern);
+            context.getSession().setBlockWithPattern(pos, wallLevels == null ? wallPattern
+                : levelPatterns.get(wallLevels.levelOf(pos.getY()) % levelPatterns.size()));
             placed++;
         }
         // 3. Scaffolding up through the holes between levels (no facing to get wrong, and it does not block a corridor),

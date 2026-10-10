@@ -21,7 +21,8 @@ import java.util.function.Predicate;
  * ends opened into loops (percent), {@code g} a block marking the room farthest from the way in, {@code c} how people
  * climb between levels (scaffolding or ladder), {@code d} a difficulty that fills in what the others leave out,
  * {@code p} a block laid along the shortest way from that room out (the solution: a carpet, say; {@code block,first}
- * lays it to the first way in instead of the nearest).</p>
+ * lays it to the first way in instead of the nearest). The command also takes {@code m}, each level's wall material
+ * (it changes no block's place, so the builder leaves it to the command).</p>
  *
  * <p>A round maze the selection's shape or a mask cuts leaves those rooms out and keeps the largest joined part.</p>
  *

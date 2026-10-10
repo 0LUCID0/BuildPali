@@ -105,7 +105,7 @@ class MazeLevelsTest {
         Set<String> reached = walk.from(m.doors().get(0), true);
         Set<String> flat = walk.from(m.doors().get(0), false);
         Set<Integer> groundOnly = groundJoined(m.graph(), m.passages(), m.grid().size(), m.entrance());
-        PolarMaze.Drawing d = new PolarMaze.Drawing(m.grid(), Collections.<Long>emptySet(), m.layout(), 3, 1,
+        PolarDrawing d = new PolarDrawing(m.grid(), Collections.<Long>emptySet(), m.layout(), 3, 1,
             Collections.<Integer, Double>emptyMap(), false);
         for (int l = 0; l < 2; l++) {
             for (int c = 0; c < m.grid().size(); c++) {
@@ -234,5 +234,17 @@ class MazeLevelsTest {
                 }
             }
         }
+    }
+
+    @Test
+    void eachLayerBelongsToItsLevel() {
+        MazeLevels lv = MazeLevels.of(3, 64, 72);
+        for (int l = 0; l < 3; l++) {
+            assertEquals(l, lv.levelOf(lv.floor(l)), "floor of " + l);
+            assertEquals(l, lv.levelOf(lv.top(l)), "top wall layer of " + l);
+            if (l < 2) assertEquals(l, lv.levelOf(lv.slab(l)), "the slab over " + l + " is its");
+        }
+        // control: the next level starts right over the slab
+        assertEquals(1, lv.levelOf(lv.slab(0) + 1));
     }
 }

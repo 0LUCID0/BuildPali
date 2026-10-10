@@ -324,6 +324,7 @@
 #   -p <블록>       그 방에서 가장 가까운 출구까지의 길(정답)에 블록을 깜. 걷는 층에 놓이니 카펫 같은
 #                   얇은 블록이면 그대로 걸을 수 있음(0.2칸보다 높은 블록이면 결과에 경고). 입구가 없으면(-e 0) 깔지 않음
 #                   -p <블록>,first: 가장 가까운 출구 대신 첫 입구까지
+#   -m <재질/재질/...> 층마다 벽 재질(아래층부터, 모자라면 처음부터 다시). 각 재질은 패턴: 50%stone,50%andesite
 #   -d <난이도>     easy(prim, 순환 25%, 위층 길 10%) / normal(kruskal, 3%)
 #                   hard(1%, div·grow·dfs 중 이 미로에서 가장 어려운 것을 재서 고름)
 #                   직접 쓴 옵션이 우선, 나머지만 채움
@@ -341,6 +342,7 @@
 /bp gen maze stone_bricks 2 1 -l 3 -d hard -c ladder -g gold_block -e s,top:n   # 어려운 3층, 사다리, 목표, 맨 위 출구
 /bp gen maze stone 3 1 -g gold_block -p red_carpet   # 목표와, 거기서 출구까지 빨간 카펫
 /bp gen maze stone 3 1 -e n,s -g gold_block -p red_carpet,first   # 첫 입구(북쪽)에서 목표까지
+/bp gen maze stone_bricks 2 1 -l 3 -m stone_bricks/mossy_stone_bricks/cracked_stone_bricks   # 층마다 다른 벽
 ```
 > 선택 영역(pos1/pos2)을 먼저 설정해야 합니다. 원기둥·타원체·다각형 선택이면 미로가 그 모양을 따릅니다(방과 둘레 벽이 통째로 들어가는 칸만 씀). 벽 높이는 선택 영역 높이입니다.
 > 마스크가 켜져 있으면 상자·선택 모양 미로는 마스크가 허락한 곳에 맞춰 만들어집니다(벽에 틈이 생기지 않음). 원형·반원·사분원은 선택 모양이나 마스크가 자른 방을 빼고, 남은 방 중 가장 큰 덩어리로 만듭니다. 빠진 방과 맞닿은 곳에는 벽이 남아 틈이 생기지 않습니다. 남는 방이 둘보다 적거나 바깥 둘레에 방이 하나도 없으면 거절합니다.

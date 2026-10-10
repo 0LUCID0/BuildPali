@@ -179,7 +179,7 @@ class MazeExtrasTest {
             MazeEntrances.parse("n"), MazeLevels.of(1, Y, Y + 2), MazeStyle.DEFAULT, new Random(2));
         int[] d = MazePaths.distances(c.grid(), c.passages(), c.entrance());
         int max = Arrays.stream(d).max().getAsInt();
-        PolarMaze.Drawing draw = new PolarMaze.Drawing(c.grid(), c.passages(), c.layout(), 3, 1, c.doorAngles(), false);
+        PolarDrawing draw = new PolarDrawing(c.grid(), c.passages(), c.layout(), 3, 1, c.doorAngles(), false);
         int goalCell = -1;
         for (int i = 0; i < c.grid().size(); i++) {
             double[] mid = draw.middle(i);

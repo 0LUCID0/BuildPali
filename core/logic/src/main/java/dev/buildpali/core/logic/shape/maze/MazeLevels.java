@@ -50,6 +50,12 @@ public final class MazeLevels {
     /** The slab over level {@code l} (the next one's floor); only below the top level. */
     public int slab(int l) { return floor(l) + levelHeight - 1; }
 
+    /** The level layer {@code y} belongs to (the slab over a level is that level's). */
+    public int levelOf(int y) {
+        for (int l = levels - 1; l > 0; l--) if (y >= floor(l)) return l;
+        return 0;
+    }
+
     /** The cell graph of every level: id {@code level * n + cell}. */
     public static final class Graph implements MazeGraph {
         final MazeGraph plan;

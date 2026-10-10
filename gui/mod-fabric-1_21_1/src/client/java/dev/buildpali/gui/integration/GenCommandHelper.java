@@ -82,7 +82,7 @@ public final class GenCommandHelper {
             CommandContextHelper.patternToken(wallPattern), roomSize, wallThickness));
         for (java.util.Map.Entry<Character, String> o : options.entrySet()) {
             // what the command's option values take (block names keep their _ and namespace :)
-            cmd.append(" -").append(o.getKey()).append(' ').append(o.getValue().replaceAll("[^a-zA-Z0-9_,./:-]", ""));
+            cmd.append(" -").append(o.getKey()).append(' ').append(o.getValue().replaceAll("[^a-zA-Z0-9_,./:%-]", ""));
         }
         return cmd.toString();
     }

@@ -62,10 +62,12 @@ public class BPViewBuilder {
     private static String scrollToFold;
 
     /**
-     * A row of no height that, the first time it is drawn (the panel laid out), scrolls the panel holding it so
-     * {@code header} is at the top.
+     * A row of no height right after a section just opened (where it is drawn: a scrolling panel draws only what is in
+     * view, so one at the section's end would never run) that, the first time it is drawn, scrolls the panel as little
+     * as brings the section's last row {@code last[0]} into view - never past its header, so what stands above it (a
+     * Generate button) stays in view as far as it can.
      */
-    private static FlowLayout scrollMarker(FlowLayout header) {
+    private static FlowLayout scrollMarker(FlowLayout header, io.wispforest.owo.ui.core.Component[] last) {
         return new FlowLayout(Sizing.fill(100), Sizing.fixed(0), FlowLayout.Algorithm.HORIZONTAL) {
             private boolean done;
 
@@ -77,7 +79,16 @@ public class BPViewBuilder {
                 scrollToFold = null;
                 for (var p = parent(); p != null; p = p.parent()) {
                     if (p instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) {
-                        sc.scrollTo(header);
+                        var content = sc.child();
+                        int view = sc.height(), max = content.height() - view;
+                        if (max <= 0) break;
+                        // positions in the content, whatever the scroll now
+                        var end0 = last[0];
+                        int offset = sc.y() - content.y(), top = header.y() - content.y();
+                        int end = end0.y() + end0.height() - content.y();
+                        if (top >= offset && end <= offset + view) break;   // already all in view
+                        int want = Math.max(0, Math.min(end - view, top));
+                        sc.scrollTo(Math.min(1.0, want / (double) max));   // a share of the furthest scroll
                         break;
                     }
                 }
@@ -97,6 +108,8 @@ public class BPViewBuilder {
         java.util.List<io.wispforest.owo.ui.core.Component> kids = new java.util.ArrayList<>(built.children());
         built.clearChildren();
         boolean open = true;
+        // the section just opened: a marker after its header (drawn: the header is in view), told its last row
+        io.wispforest.owo.ui.core.Component[] lastOfOpened = null;
         for (var c : kids) {
             if (c instanceof FlowLayout header && SECTION_ID.equals(header.id()) && !header.children().isEmpty()
                     && header.children().get(0) instanceof io.wispforest.owo.ui.component.LabelComponent label) {
@@ -114,10 +127,17 @@ public class BPViewBuilder {
                 });
                 header.id("fold:" + title);
                 target.child(header);
-                if (open && k.equals(scrollToFold)) target.child(scrollMarker(header));
+                lastOfOpened = null;
+                if (open && k.equals(scrollToFold)) {
+                    lastOfOpened = new io.wispforest.owo.ui.core.Component[]{header};
+                    target.child(scrollMarker(header, lastOfOpened));
+                }
                 continue;
             }
-            if (open) target.child(c);
+            if (open) {
+                target.child(c);
+                if (lastOfOpened != null) lastOfOpened[0] = c;
+            }
         }
     }
 

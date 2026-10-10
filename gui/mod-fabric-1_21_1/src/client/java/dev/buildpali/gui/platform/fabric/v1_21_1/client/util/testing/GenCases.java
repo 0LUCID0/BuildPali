@@ -409,6 +409,10 @@ final class GenCases {
 
     /** gen.maze_big_server_ticks: the maze worked out on the client (ms), its goal, the wait's end. */
     static long bigMazeComputeMs, bigMazeDeadline;
+    static boolean bigMazeSent;
+    static long[] bigMazeIdle = {0, 0};
+    /** Ticks watched, and those over 50 ms. */
+    static volatile int watchedTicks, slowTicks;
     static BlockPos bigMazeGoal;
     /** The longest server tick while watching (ns). */
     static volatile long slowestServerTickNanos;
@@ -421,10 +425,18 @@ final class GenCases {
             tickHooked = true;
             net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.START_SERVER_TICK.register(sv -> tickStarted = System.nanoTime());
             net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(sv -> {
-                if (tickWatching && tickStarted > 0) slowestServerTickNanos = Math.max(slowestServerTickNanos, System.nanoTime() - tickStarted);
+                if (!tickWatching || tickStarted <= 0) return;
+                long took = System.nanoTime() - tickStarted;
+                slowestServerTickNanos = Math.max(slowestServerTickNanos, took);
+                watchedTicks++;
+                if (took > 50_000_000L) slowTicks++;
             });
         }
-        if (on) slowestServerTickNanos = 0;
+        if (on) {
+            slowestServerTickNanos = 0;
+            watchedTicks = 0;
+            slowTicks = 0;
+        }
         tickWatching = on;
     }
 
@@ -527,16 +539,16 @@ final class GenCases {
 
     /** Sets the maze panel's settings for one of the preview checks. */
     static void previewSettings(String shape, int levels, String seed) {
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material = "stone_bricks";
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.room = 2;
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.wall = 1;
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.algo = "prim";
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.shape = shape;
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.ways = "s";
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.levels = levels;
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.up = 20;
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.door = 2;
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.seed = seed;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.material = "stone_bricks";
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.room = 2;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.wall = 1;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.algo = "prim";
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.shape = shape;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways = "s";
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.levels = levels;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.up = 20;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.door = 2;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.seed = seed;
     }
 
     /** Cells of a preview that the world does not match: {mismatched, cells}. */
@@ -1184,13 +1196,13 @@ final class GenCases {
                     runCommand("sel pos2 " + xyz(max).replace(',', ' '));
                     // the Generate button's own command line, run in order after the selection (its packet path can
                     // overtake the selection commands)
-                    runCommand(GenCommandHelper.mazeCommand(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material,
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.room,
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.wall,
+                    runCommand(GenCommandHelper.mazeCommand(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.material,
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.room,
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.wall,
                         dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.options()));
                 }
                 previewSettings("rect", 1, "");
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material = null;   // back to the shared material
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.material = null;   // back to the shared material
             },
             () -> {
                 StringBuilder info = new StringBuilder(), fails = new StringBuilder();
@@ -1264,8 +1276,8 @@ final class GenCases {
                 MC.getWindow().setWindowedSize(1920, 1080);
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView.showMazeSection(-1);
                 // the maze tool in hand: its options in the tool column, its preview on the selection
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.levels = 1;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.on = true;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.levels = 1;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on = true;
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().activateMazeTool();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.GENERATE);
                 // the editor's own camera too, looking at the selection
@@ -1286,7 +1298,7 @@ final class GenCases {
                 if (mazeShotSize != null) MC.getWindow().setWindowedSize(mazeShotSize[0], mazeShotSize[1]);
                 int drawn = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.drawn();
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().deactivateActiveTool();
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.seed = "";
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.seed = "";
                 return drawn > 0 ? "PASS maze tool shots at 1920x1080 (maze-panel.png folded, maze-panel-details.png with the ways group open), preview drew " + drawn + " cells"
                     : "FAIL the preview drew nothing (" + drawn + ", " + dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.refusal() + ")";
             }, 2));
@@ -1310,10 +1322,10 @@ final class GenCases {
             () -> {
                 int[] c = patternMazeCounts(regionMin(336).add(1, 1, 1));
                 // the preview of the same material shows both blocks
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material = "50%stone,50%andesite";
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.material = "50%stone,50%andesite";
                 BlockPos m = regionMin(336).add(1, 1, 1);
                 var cells = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.cells(m, m.add(20, 2, 20), null);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material = null;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.material = null;
                 long pStone = cells == null ? 0 : cells.values().stream().filter(st -> st.isOf(Blocks.STONE)).count();
                 long pAndesite = cells == null ? 0 : cells.values().stream().filter(st -> st.isOf(Blocks.ANDESITE)).count();
                 int walls = c[0] + c[1];
@@ -1394,9 +1406,9 @@ final class GenCases {
                 mazePreviewsOther.put(342, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.cells(min, max, null));
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.useShape = true;
                 mazePreviews.put(342, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.cells(min, max, null));
-                runCommand(GenCommandHelper.mazeCommand(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.room, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.wall, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.options()));
+                runCommand(GenCommandHelper.mazeCommand(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.material, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.room, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.wall, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.options()));
                 previewSettings("rect", 1, "");
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material = null;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.material = null;
             },
             () -> {
                 BlockPos min = regionMin(342).add(1, 1, 1);
@@ -1507,12 +1519,12 @@ final class GenCases {
                 teleportLooking(m.add(75, 40, 160), 180f, 40f);
             },
             () -> {
-                mazeOffThreadSaved = new Object[]{dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.shape, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.difficulty, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.room, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.on, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.seed};
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.shape = "circle";
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.difficulty = "hard";
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.room = 2;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.on = true;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.seed = "55";
+                mazeOffThreadSaved = new Object[]{dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.shape, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.difficulty, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.room, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.seed};
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.shape = "circle";
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.difficulty = "hard";
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.room = 2;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on = true;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.seed = "55";
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.slowestRenderNanos = 0;
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.slowestUploadNanos = 0;
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.slowestOtherNanos = 0;
@@ -1529,16 +1541,16 @@ final class GenCases {
                 // a selection too wide for a preview: the panel says so (control: the note before was not that)
                 String before = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.notice();
                 BlockPos m0 = regionMin(349).add(1, 1, 1);
-                var none = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.cells(m0, m0.add(199, 2, 199), null);
+                var none = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.cells(m0, m0.add(449, 2, 449), null);
                 String after = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.notice();
-                String tooBig = net.minecraft.text.Text.translatable("gui.panel.gen.maze_note_too_big", "160", "160").getString();
+                String tooBig = net.minecraft.text.Text.translatable("gui.panel.gen.maze_note_too_big", "400", "400").getString();
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().deactivateActiveTool();
                 Object[] o = mazeOffThreadSaved;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.shape = (String) o[0];
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.difficulty = (String) o[1];
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.room = (Integer) o[2];
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.on = (Boolean) o[3];
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.seed = (String) o[4];
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.shape = (String) o[0];
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.difficulty = (String) o[1];
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.room = (Integer) o[2];
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on = (Boolean) o[3];
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.seed = (String) o[4];
                 String info = "build " + build + " ms, slowest render call " + render + " ms (slowest upload "
                     + dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.slowestUploadNanos / 1_000_000 + " ms, slowest without one "
                     + dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.slowestOtherNanos / 1_000_000 + " ms, over 20 ms " + dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.slowFrames + "), cells " + drawn
@@ -1571,19 +1583,48 @@ final class GenCases {
                     m.getY() + 8, m.getZ() + 199, 3, 1, o, null, Double.NaN, Double.NaN, 1);
                 bigMazeComputeMs = (System.nanoTime() - t0) / 1_000_000;
                 bigMazeGoal = new BlockPos(b.goal.getX(), b.goal.getY(), b.goal.getZ());
+                // first 4 idle seconds (the chunks round the teleport loading): what the server does without the maze
                 watchServerTicks(true);
-                bigMazeDeadline = System.nanoTime() + 120_000_000_000L;
-                runCommand("gen maze stone_bricks 3 1 -l 3 -d hard -g gold_block -p red_carpet -e s -r 77");
+                bigMazeSent = false;
+                bigMazeDeadline = System.nanoTime() + 4_000_000_000L;
             },
             () -> { },
-            () -> serverHas(bigMazeGoal, "minecraft:gold_block") || System.nanoTime() > bigMazeDeadline,
+            () -> {
+                if (!bigMazeSent) {
+                    if (System.nanoTime() < bigMazeDeadline) return false;
+                    bigMazeIdle = new long[]{slowestServerTickNanos / 1_000_000, slowTicks};
+                    watchServerTicks(true);
+                    bigMazeSent = true;
+                    bigMazeDeadline = System.nanoTime() + 120_000_000_000L;
+                    runCommand("gen maze stone_bricks 3 1 -l 3 -d hard -g gold_block -p red_carpet -e s -r 77");
+                    return false;
+                }
+                return serverHas(bigMazeGoal, "minecraft:gold_block") || System.nanoTime() > bigMazeDeadline;
+            },
             () -> {
                 watchServerTicks(false);
                 boolean done = serverHas(bigMazeGoal, "minecraft:gold_block");
                 long slowest = slowestServerTickNanos / 1_000_000;
-                String info = "maze worked out in " + bigMazeComputeMs + " ms; slowest server tick while it ran " + slowest + " ms";
+                String info = "maze worked out in " + bigMazeComputeMs + " ms; slowest server tick while it ran " + slowest
+                    + " ms (" + slowTicks + " ticks over 50 ms of " + watchedTicks + "); idle before it: slowest " + bigMazeIdle[0]
+                    + " ms, " + bigMazeIdle[1] + " over 50 ms";
                 if (!done) return "FAIL the maze did not finish in 2 minutes; " + info;
                 if (bigMazeComputeMs < 200) return "FAIL the maze was too quick to tell; " + info;
+                // a selection this big previews its outline (outer walls, path, goal): those cells are the world's
+                var saved = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.copy();
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.material = "stone_bricks"; dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.room = 3; dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.wall = 1; dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.levels = 3; dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.difficulty = "hard";
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.goal = "gold_block"; dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.path = "red_carpet"; dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.pathFirst = false; dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways = "s"; dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.seed = "77";
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.shape = "rect"; dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.braid = 0; dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.door = 2; dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.levelMaterials = ""; dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.climb = "scaffolding"; dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on = true;
+                BlockPos m0 = regionMin(600).add(0, 1, 0);
+                var outline = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.cells(m0, m0.add(199, 8, 199), null);
+                String note = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.notice();
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.set(saved);
+                if (outline == null) return "FAIL no outline preview; " + info;
+                int[] off = previewAgainstWorld(m0, outline);
+                long carpets = outline.values().stream().filter(st -> st.isOf(Blocks.RED_CARPET)).count();
+                info += "; outline preview " + off[0] + "/" + off[1] + " off (carpets " + carpets + ")";
+                String outlineNote = net.minecraft.text.Text.translatable("gui.panel.gen.maze_note_outline").getString();
+                if (off[0] != 0 || off[1] < 500 || carpets == 0 || !note.startsWith(outlineNote)) return "FAIL the outline preview; " + info;
                 return slowest * 2 < bigMazeComputeMs ? "PASS the server kept ticking while the big maze was worked out; " + info
                     : "FAIL a server tick took as long as the maze; " + info;
             }, 1));
@@ -1606,11 +1647,11 @@ final class GenCases {
             () -> {
                 BlockPos m = regionMin(362).add(1, 1, 1);
                 previewSettings("rect", 1, "606");
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.ways = "0";
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways = "0";
                 BlockPos min = m, max = m.add(20, 2, 20);
                 mazePickClosed = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.cells(min, max, null);
                 boolean idle = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickWayAt(m.add(20, -1, 10));
-                mazePickIdle = !idle && dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.ways.equals("0");
+                mazePickIdle = !idle && dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways.equals("0");
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay = true;
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().activateMazeTool();
                 // the floor block under the east wall's middle, clicked through the tool as the mouse would
@@ -1620,7 +1661,7 @@ final class GenCases {
                 mazePickClicked = new dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ActiveToolExecutionHandler(MC)
                     .handleActiveToolClick(50, 50, new dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds(0, 0, 100, 100));
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(null, null);
-                mazePickWays = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.ways;
+                mazePickWays = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways;
                 mazePickStillArmed = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay;
                 mazePickOpen = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.cells(min, max, null);
             },
@@ -1638,14 +1679,23 @@ final class GenCases {
                 boolean closedWall = closedWallCells == 9;
                 boolean openWall = openWallCells == 9;
                 boolean built = serverHas(m.add(20, 0, 0), "minecraft:stone_bricks") || serverHas(m.add(0, 0, 0), "minecraft:stone_bricks");
+                // with levels, a picked way opens on the level chosen ("3:x/z"); the path chip asks for the first way in
+                var keep = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.copy();
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.levels = 3; dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.pickLevel = 2; dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways = ""; dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay = true;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickWayAt(m.add(20, -1, 10));
+                String leveled = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.path = "red_carpet"; dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.pathFirst = true;
+                String pathOpt = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.options().get('p');
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.set(keep);
+                boolean levelOk = ("3:" + want).equals(leveled), pathOk = "red_carpet,first".equals(pathOpt);
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().deactivateActiveTool();
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay = false;
                 previewSettings("rect", 1, "");
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.ways = "";
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.material = null;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways = "";
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.material = null;
                 String info = "clicked " + mazePickClicked + ", ways \"" + mazePickWays + "\" (want " + want + "), still armed "
                     + mazePickStillArmed + ", wall there closed " + closedWall + " picked " + openWall + ", maze made " + built
-                    + ", unarmed pick did nothing " + mazePickIdle;
+                    + ", unarmed pick did nothing " + mazePickIdle + ", on level 3 \"" + leveled + "\", path option " + pathOpt;
                 StringBuilder fails = new StringBuilder();
                 if (!mazePickClicked) fails.append(" the click was not taken");
                 if (!want.equals(mazePickWays)) fails.append(" the way in is not the block clicked");
@@ -1654,8 +1704,62 @@ final class GenCases {
                 if (!closedWall) fails.append(" control: no wall there in the closed preview");
                 if (openWall) fails.append(" the preview did not open the wall there");
                 if (!mazePickIdle) fails.append(" an unarmed pick changed the ways in");
+                if (!levelOk) fails.append(" the level prefix");
+                if (!pathOk) fails.append(" the path's first-way-in option");
                 return fails.length() == 0 ? "PASS a click picked the way in and the preview opened the wall there; " + info
                     : "FAIL" + fails + " | " + info;
+            }, 1));
+
+        // 층마다 재질 - 21x9x21 상자, 3층, -m stone_bricks/mossy_stone_bricks/cracked_stone_bricks (기본 재질 stone).
+        //     층마다 걷는 층의 벽이 그 층 재질뿐이고 기본 재질(stone)은 하나도 없다. 같은 설정의 미리보기는 세계와 칸마다 같다.
+        CASES.add(new Case("gen.maze_level_materials", 364,
+            () -> {
+                runCommand("sel mode cuboid");
+                runCommand("util mask");
+                runCommand("sel pos1 " + xyz(regionMin(364)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(regionMin(364).add(22, 0, 22)).replace(',', ' '));
+                runCommand("edit set grass_block");
+            },
+            () -> {
+                BlockPos m = regionMin(364).add(1, 1, 1);
+                previewSettings("rect", 3, "31");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.material = "stone";
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.levelMaterials = "stone_bricks/mossy_stone_bricks/cracked_stone_bricks";
+                mazePreviews.put(364, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.cells(m, m.add(20, 8, 20), null));
+                runCommand("sel pos1 " + xyz(m).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
+                runCommand(GenCommandHelper.mazeCommand(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.material, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.room, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.wall, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.options()));
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.levelMaterials = "";
+                previewSettings("rect", 1, "");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.material = null;
+            },
+            () -> {
+                BlockPos m = regionMin(364).add(1, 1, 1);
+                String[] want = {"minecraft:stone_bricks", "minecraft:mossy_stone_bricks", "minecraft:cracked_stone_bricks"};
+                int[][] counts = onServer(server -> {
+                    var world = server.getOverworld();
+                    int[][] c = new int[3][4];   // per level: its own, the others', stone, cells
+                    for (int l = 0; l < 3; l++) for (int x = 0; x < 21; x++) for (int z = 0; z < 21; z++) {
+                        var st = world.getBlockState(m.add(x, 3 * l, z));
+                        String id = net.minecraft.registry.Registries.BLOCK.getId(st.getBlock()).toString();
+                        if (id.equals(want[l])) c[l][0]++;
+                        else if (java.util.Arrays.asList(want).contains(id)) c[l][1]++;
+                        else if (id.equals("minecraft:stone")) c[l][2]++;
+                    }
+                    return c;
+                }, new int[3][4]);
+                var cells = mazePreviews.get(364);
+                int[] same = cells == null ? new int[]{-1, -1} : previewAgainstWorld(m, cells);
+                StringBuilder info = new StringBuilder(), fails = new StringBuilder();
+                for (int l = 0; l < 3; l++) {
+                    info.append(" level ").append(l + 1).append(": own ").append(counts[l][0]).append(", others ").append(counts[l][1])
+                        .append(", stone ").append(counts[l][2]).append(';');
+                    if (counts[l][0] < 50) fails.append(" level ").append(l + 1).append(" lacks its material");
+                    if (counts[l][1] != 0 || counts[l][2] != 0) fails.append(" level ").append(l + 1).append(" has another material");
+                }
+                info.append(" preview ").append(same[0]).append("/").append(same[1]).append(" off");
+                if (same[0] != 0 || same[1] < 100) fails.append(" the preview differs");
+                return fails.length() == 0 ? "PASS each level has its own walls, and the preview shows them;" + info : "FAIL" + fails + " |" + info;
             }, 1));
     }
 }

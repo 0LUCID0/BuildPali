@@ -199,332 +199,7 @@ public final class PolarMaze {
 
     /** A spanning tree of the grid by {@code algorithm} (see {@link #algorithmFor}): the set of open passages. */
     public static Set<Long> carve(MazeGraph g, String algorithm, Random random) {
-        if (g instanceof RegionMaze.Cells) {
-            Set<Long> rows = ((RegionMaze.Cells) g).carveGrid(algorithm, random);
-            if (rows != null) return rows;
-        }
-        switch (algorithmFor(algorithm)) {
-            case "prim": return prim(g, random);
-            case "kruskal": return kruskal(g, random);
-            case "grow": return growingTree(g, random, 0.5);
-            default: return growingTree(g, random, 1.0);
-        }
-    }
-
-    /** Growing tree: take the newest cell with probability {@code newest}, a random one otherwise (1 = backtracker). */
-    private static Set<Long> growingTree(MazeGraph g, Random random, double newest) {
-        Set<Long> open = new HashSet<>();
-        boolean[] seen = new boolean[g.size()];
-        List<Integer> active = new ArrayList<>();
-        int start = g.start(random);
-        seen[start] = true;
-        active.add(start);
-        while (!active.isEmpty()) {
-            int at = random.nextDouble() < newest ? active.size() - 1 : random.nextInt(active.size());
-            int cell = active.get(at);
-            List<Integer> fresh = new ArrayList<>();
-            for (int n : g.neighbours(cell)) if (!seen[n]) fresh.add(n);
-            if (fresh.isEmpty()) {
-                // the last cell fills the gap instead of shifting the list (O(1)); the backtracker always takes the last, so
-                // it is unchanged, and the growing tree's newest cell just moves into the gap of a random pick
-                active.set(at, active.get(active.size() - 1));
-                active.remove(active.size() - 1);
-                continue;
-            }
-            int next = fresh.get(random.nextInt(fresh.size()));
-            seen[next] = true;
-            open.add(key(cell, next));
-            active.add(next);
-        }
-        return open;
-    }
-
-    /** Prim: grow from one cell, each step joining a random cell next to the tree to a random tree cell beside it. */
-    private static Set<Long> prim(MazeGraph g, Random random) {
-        Set<Long> open = new HashSet<>();
-        boolean[] in = new boolean[g.size()];
-        boolean[] queued = new boolean[g.size()];
-        List<Integer> frontier = new ArrayList<>();
-        int start = g.start(random);
-        in[start] = true;
-        for (int n : g.neighbours(start)) { queued[n] = true; frontier.add(n); }
-        while (!frontier.isEmpty()) {
-            int cell = frontier.remove(random.nextInt(frontier.size()));
-            List<Integer> inside = new ArrayList<>();
-            for (int n : g.neighbours(cell)) {
-                if (in[n]) inside.add(n);
-                else if (!queued[n]) { queued[n] = true; frontier.add(n); }
-            }
-            open.add(key(cell, inside.get(random.nextInt(inside.size()))));
-            in[cell] = true;
-        }
-        return open;
-    }
-
-    /** Kruskal: every wall in random order, opened when it joins two parts not yet joined. */
-    private static Set<Long> kruskal(MazeGraph g, Random random) {
-        int[] root = new int[g.size()];
-        for (int i = 0; i < root.length; i++) root[i] = i;
-        List<Long> edges = g.edges();
-        Collections.shuffle(edges, random);
-        Set<Long> open = new HashSet<>();
-        for (long e : edges) {
-            int a = find(root, (int) (e >>> 32)), b = find(root, (int) e);
-            if (a != b) {
-                root[a] = b;
-                open.add(e);
-            }
-        }
-        return open;
-    }
-
-    private static int find(int[] root, int i) {
-        while (root[i] != i) {
-            root[i] = root[root[i]];
-            i = root[i];
-        }
-        return i;
-    }
-
-    // ------------------------------------------------------------------ geometry
-
-    /**
-     * Where the rings sit in the box: the centre point (block-corner coordinates), the angle the sweep starts at
-     * (0 = +x, π/2 = +z) and the radius the maze may use.
-     */
-    public static final class Layout {
-        private final Shape shape;
-        private final double ox, oz, start, radius;
-
-        Layout(Shape shape, double ox, double oz, double start, double radius) {
-            this.shape = shape;
-            this.ox = ox;
-            this.oz = oz;
-            this.start = start;
-            this.radius = radius;
-        }
-
-        public Shape shape() { return shape; }
-        public double ox() { return ox; }
-        public double oz() { return oz; }
-        public double start() { return start; }
-        public double radius() { return radius; }
-
-        /**
-         * The layout for {@code shape} in the box {@code minX..maxX × minZ..maxZ}: a round one centred, a half one with
-         * its flat side on the box side nearest {@code (towardX, towardZ)}, a quarter one with its corner on the box
-         * corner nearest it (NaN: the north side, the north-west corner).
-         */
-        public static Layout fit(Shape shape, int minX, int minZ, int maxX, int maxZ, double towardX, double towardZ) {
-            double x0 = minX, z0 = minZ, x1 = maxX + 1, z1 = maxZ + 1;
-            double w = x1 - x0, d = z1 - z0;
-            boolean aimed = !Double.isNaN(towardX) && !Double.isNaN(towardZ);
-            if (shape == Shape.CIRCLE) return new Layout(shape, x0 + w / 2, z0 + d / 2, 0, Math.min(w, d) / 2);
-            if (shape == Shape.QUARTER) {
-                boolean east = aimed && Math.abs(towardX - x1) < Math.abs(towardX - x0);
-                boolean south = aimed && Math.abs(towardZ - z1) < Math.abs(towardZ - z0);
-                double start = !east && !south ? 0 : east && !south ? Math.PI / 2 : east ? Math.PI : 3 * Math.PI / 2;
-                return new Layout(shape, east ? x1 : x0, south ? z1 : z0, start, Math.min(w, d));
-            }
-            // side 0 north (flat side z0, sweep into +z), 1 east, 2 south, 3 west
-            int side = 0;
-            if (aimed) {
-                double[] gap = {Math.abs(towardZ - z0), Math.abs(towardX - x1), Math.abs(towardZ - z1), Math.abs(towardX - x0)};
-                for (int s = 1; s < 4; s++) if (gap[s] < gap[side]) side = s;
-            }
-            switch (side) {
-                case 1: return new Layout(shape, x1, z0 + d / 2, Math.PI / 2, Math.min(d / 2, w));
-                case 2: return new Layout(shape, x0 + w / 2, z1, Math.PI, Math.min(w / 2, d));
-                case 3: return new Layout(shape, x0, z0 + d / 2, 3 * Math.PI / 2, Math.min(d / 2, w));
-                default: return new Layout(shape, x0 + w / 2, z0, 0, Math.min(w / 2, d));
-            }
-        }
-
-        /** How many rings (centre included) fit with cells {@code cell} blocks deep and an outer wall {@code wall} thick. */
-        public int rings(int cell, int wall) {
-            double core = core(shape, cell, wall);
-            if (radius - wall < core) return 0;
-            return 1 + (int) Math.floor((radius - wall - core) / cell);
-        }
-    }
-
-    /** What one block column is. */
-    enum Column { OUTSIDE, WALL, OPEN }
-
-    /** Draws the carved grid into columns. */
-    static final class Drawing {
-        final Grid g;
-        final Set<Long> open;
-        final Layout at;
-        final int room, wall, cell;
-        final double core;
-        final java.util.Map<Integer, Double> entrances;   // outer-ring cell -> the arc angle its door opens at (NaN: middle)
-        final boolean inner;            // the centre room opens through the flat side or corner
-
-        final int door;                 // doorway width
-        Cut cut;                        // cells left out (null: none)
-
-        Drawing(Grid g, Set<Long> open, Layout at, int room, int wall, java.util.Map<Integer, Double> entrances, boolean inner) {
-            this(g, open, at, room, wall, entrances, inner, MazeStyle.DEFAULT.curvedDoorFor(room));
-        }
-
-        Drawing(Grid g, Set<Long> open, Layout at, int room, int wall, java.util.Map<Integer, Double> entrances, boolean inner,
-                int door) {
-            this.door = door;
-            this.g = g;
-            this.open = open;
-            this.at = at;
-            this.room = room;
-            this.wall = wall;
-            this.cell = room + wall;
-            this.core = core(at.shape(), cell, wall);
-            this.entrances = entrances;
-            this.inner = inner;
-        }
-
-        /** The angle of a point measured from the sweep's start, in [0, 2π). */
-        double angle(double px, double pz) {
-            double a = Math.atan2(pz - at.oz(), px - at.ox()) - at.start();
-            a %= 2 * Math.PI;
-            return a < 0 ? a + 2 * Math.PI : a;
-        }
-
-        /** Distance from a point at radius {@code d} and angle {@code a} past a ray to that ray (behind it: d). */
-        static double offRay(double d, double a) {
-            return a >= Math.PI / 2 ? d : d * Math.sin(a);
-        }
-
-        Column at(double px, double pz) {
-            double d = Math.hypot(px - at.ox(), pz - at.oz());
-            double a = angle(px, pz);
-            int rings = g.rings();
-            double outer = inner(rings);
-            if (d >= outer + wall) return Column.OUTSIDE;
-            if (!g.wrap && a > g.sweep) return Column.OUTSIDE;
-            if (cut != null) {
-                // a cell left out: nothing, but a wall where it borders the maze (so no room opens onto it)
-                int idx = cut.index((int) Math.floor(px), (int) Math.floor(pz));
-                int c = idx >= 0 ? cut.owner[idx] : cellAt(px, pz);
-                if (c >= 0 && !cut.keep[c]) return idx >= 0 && cut.edge[idx] ? Column.WALL : Column.OUTSIDE;
-            }
-
-            // the way out of the centre room: along the middle of the arc, through the flat side or the corner
-            if (innerDoor(d, a)) return Column.OPEN;
-
-            // the straight sides of a half or quarter
-            if (!g.wrap && (offRay(d, a) < wall || offRay(d, g.sweep - a) < wall)) return Column.WALL;
-
-            if (d >= outer) {
-                int n = g.count(rings - 1);
-                double span = g.sweep / n;
-                int j = Math.min(n - 1, (int) (a / span));
-                Double asked = entrances.get(g.id(rings - 1, j));
-                if (asked == null) return Column.WALL;
-                return d * Math.abs(a - doorAngle(rings - 1, j, d, asked)) <= door / 2.0 ? Column.OPEN : Column.WALL;
-            }
-
-            int ring = d < core ? 0 : Math.min(rings - 1, 1 + (int) ((d - core) / cell));
-            int n = g.count(ring);
-            double span = g.sweep / n;
-            int j = Math.min(n - 1, (int) (a / span));
-            int id = g.id(ring, j);
-            double t = d - inner(ring);
-
-            // the band on the inner edge, with a doorway into the cell inside when that passage is open
-            if (ring > 0 && t < wall) {
-                boolean doorway = open.contains(key(id, g.parent(id)))
-                    && d * Math.abs(a - roomMid(ring, j, d)) <= door / 2.0;
-                if (!doorway) return Column.WALL;
-            }
-
-            // the wall on the counter-clockwise side, open along the room when that passage is open
-            if (n > 1 && (j > 0 || (g.wrap && n > 2))) {
-                double past = a - j * span;
-                if (offRay(d, past) < wall) {
-                    int side = g.id(ring, j > 0 ? j - 1 : n - 1);
-                    boolean doorway = open.contains(key(id, side)) && sideDoor(t);
-                    if (!doorway) return Column.WALL;
-                }
-            } else if (n == 2 && j == 0 && g.wrap) {
-                // two cells in a full ring share both sides: the wall at angle 0 too
-                if (offRay(d, a) < wall && !(open.contains(key(id, g.id(ring, 1))) && sideDoor(t))) return Column.WALL;
-            }
-            return Column.OPEN;
-        }
-
-        /** The cell a point's column belongs to (its room or the walls it owns), -1 outside the maze. */
-        int cellAt(double px, double pz) {
-            double d = Math.hypot(px - at.ox(), pz - at.oz());
-            double a = angle(px, pz);
-            int rings = g.rings();
-            double outer = inner(rings);
-            if (d >= outer + wall || (!g.wrap && a > g.sweep)) return -1;
-            int ring = d >= outer ? rings - 1 : d < core ? 0 : Math.min(rings - 1, 1 + (int) ((d - core) / cell));
-            int n = g.count(ring);
-            return g.id(ring, Math.min(n - 1, (int) (a / (g.sweep / n))));
-        }
-
-        /**
-         * The angle through the middle of cell {@code j}'s room at radius {@code d}: past the wall on its counter-clockwise
-         * side (every cell has one but a lone cell in a full ring) and, for the last cell of a half or quarter, short of
-         * the straight side, so doorways are not pinched by either.
-         */
-        double roomMid(int ring, int j, double d) {
-            double span = g.sweep / g.count(ring);
-            int n = g.count(ring);
-            double low = n > 1 || !g.wrap ? wall / d : 0;
-            double high = !g.wrap && j == n - 1 ? wall / d : 0;   // the straight side of a half or quarter
-            return j * span + (span + low - high) / 2;
-        }
-
-        /**
-         * Where cell {@code j}'s outer doorway is centred at radius {@code d}: at {@code asked} (an arc angle; NaN for
-         * the room's middle), slid just inside the room's open stretch - past its counter-clockwise wall and, for the
-         * last cell of a half or quarter, short of the straight side - so a place on a wall still gives a walkable door.
-         */
-        double doorAngle(int ring, int j, double d, double asked) {
-            if (Double.isNaN(asked)) return roomMid(ring, j, d);
-            int n = g.count(ring);
-            double span = g.sweep / n;
-            double half = door / 2.0 / d;
-            double lo = j * span + (n > 1 || !g.wrap ? wall / d : 0) + half;
-            double hi = (j + 1) * span - (!g.wrap && j == n - 1 ? wall / d : 0) - half;
-            if (lo > hi) return roomMid(ring, j, d);
-            // a full ring's cell 0 starts at angle 0: an angle just under a full turn belongs to it from below
-            double a = asked;
-            if (g.wrap && j == 0 && a > Math.PI) a -= 2 * Math.PI;
-            return Math.max(lo, Math.min(hi, a));
-        }
-
-        /** Whether a point {@code t} out from a ring's inner edge is in the doorway through a side wall (centred in the room). */
-        boolean sideDoor(double t) {
-            double from = wall + (room - door) / 2.0;
-            return t >= from && t < from + door;
-        }
-
-        /** Whether a point is on the centre room's way out (a half or quarter with {@code in}). */
-        boolean innerDoor(double d, double a) {
-            return inner && (cut == null || cut.keep[0]) && !g.wrap && d < core && d * Math.abs(Math.sin(a - g.sweep / 2)) <= door / 2.0;
-        }
-
-        /** Where ring {@code i} starts, out from the centre. */
-        double inner(int i) {
-            return i == 0 ? 0 : core + (i - 1) * (double) cell;
-        }
-
-        /** A point well inside cell {@code id}'s room: mid-angle, mid-depth of the part past its inner wall. */
-        double[] middle(int id) {
-            int r = g.ring(id);
-            double span = g.sweep / g.count(r);
-            double d = r == 0 ? 0 : inner(r) + wall + room / 2.0;
-            double a = at.start() + (r == 0 ? (g.index(id) + 0.5) * span : roomMid(r, g.index(id), d));
-            if (r == 0 && !g.wrap) {
-                // between the straight walls: past them (at the middle angle) and short of the first ring
-                double clear = wall / Math.sin(g.sweep / 2);
-                d = (clear + core) / 2;
-            }
-            return new double[]{at.ox() + d * Math.cos(a), at.oz() + d * Math.sin(a)};
-        }
+        return MazeCarvers.carve(g, algorithm, random);
     }
 
     // ------------------------------------------------------------------ the whole thing
@@ -535,7 +210,7 @@ public final class PolarMaze {
         private final Grid grid;
         private final Set<Long> passages;
         private final String algorithm;
-        private final Layout layout;
+        private final PolarLayout layout;
         private final List<Integer> entrances;
         private final java.util.Map<Integer, Double> doorAt;
         private final List<BlockPos3i> doors;
@@ -551,7 +226,7 @@ public final class PolarMaze {
         private boolean cut, cutRimOnly;
 
         Result(MazeAlgorithm.MazeResult blocks, Grid grid, Set<Long> passages, String algorithm,
-               Layout layout, java.util.LinkedHashMap<Integer, Double> doorAt, List<BlockPos3i> doors, boolean inner,
+               PolarLayout layout, java.util.LinkedHashMap<Integer, Double> doorAt, List<BlockPos3i> doors, boolean inner,
                BlockPos3i innerAt, MazeGraph graph, List<BlockPos3i> climbs, MazeLevels levels) {
             this.graph = graph;
             this.climbs = climbs;
@@ -573,7 +248,7 @@ public final class PolarMaze {
         public Set<Long> passages() { return passages; }
         /** The algorithm used (a row-only one asked for falls back to dfs). */
         public String algorithm() { return algorithm; }
-        public Layout layout() { return layout; }
+        public PolarLayout layout() { return layout; }
         /** The outer-ring cells the ways in open from, in the order asked. */
         public List<Integer> entrances() { return entrances; }
         /** Each way-in cell's door angle along the arc (NaN: the room's middle), for redrawing. */
@@ -671,15 +346,15 @@ public final class PolarMaze {
                                   java.util.function.Predicate<BlockPos3i> region, Random random) {
         if (ways.inner() && shape == Shape.CIRCLE) throw new IllegalArgumentException("in");
         room = Math.max(MIN_ROOM, room);
-        Layout at = Layout.fit(shape, minX, minZ, maxX, maxZ, towardX, towardZ);
+        PolarLayout at = PolarLayout.fit(shape, minX, minZ, maxX, maxZ, towardX, towardZ);
         int cell = room + wall;
         int rings = at.rings(cell, wall);
         if (rings < 2) return null;
         Grid g = grid(rings, shape, core(shape, cell, wall), cell, wall);
-        Cut cutOut = null;
+        PolarCut cutOut = null;
         if (region != null) {
-            Drawing probe = new Drawing(g, Collections.<Long>emptySet(), at, room, wall, Collections.<Integer, Double>emptyMap(), false, 1);
-            cutOut = Cut.of(probe, levels, region, minX, minZ, maxX, maxZ);
+            PolarDrawing probe = new PolarDrawing(g, Collections.<Long>emptySet(), at, room, wall, Collections.<Integer, Double>emptyMap(), false, 1);
+            cutOut = PolarCut.of(probe, levels, region, minX, minZ, maxX, maxZ);
         }
         boolean[] keep = cutOut == null ? null : cutOut.keep;
         MazeGraph plan = keep == null ? g : new Kept(g, keep);
@@ -708,7 +383,7 @@ public final class PolarMaze {
         double innerBest = Double.MAX_VALUE;
         for (int l = 0; l < levels.count(); l++) {
             // the way out through the flat side or corner is the ground level's
-            Drawing draw = new Drawing(g, levels.count() == 1 ? open : all.onLevel(open, l), at, room, wall,
+            PolarDrawing draw = new PolarDrawing(g, levels.count() == 1 ? open : all.onLevel(open, l), at, room, wall,
                 doorsByLevel.get(l), l == 0 && ways.inner(), door);
             draw.cut = cutOut;
             int y0 = levels.floor(l), y1 = levels.top(l);
@@ -723,10 +398,10 @@ public final class PolarMaze {
             }
             for (int x = minX; x <= maxX; x++) {
                 for (int z = minZ; z <= maxZ; z++) {
-                    Column c = draw.at(x + 0.5, z + 0.5);
-                    if (c == Column.OUTSIDE) continue;
+                    PolarColumn c = draw.at(x + 0.5, z + 0.5);
+                    if (c == PolarColumn.OUTSIDE) continue;
                     if (l + 1 < levels.count() && !holes.contains(col(x, z))) addIn(walls, BlockPos3i.of(x, levels.slab(l), z), region);
-                    if (c == Column.WALL) {
+                    if (c == PolarColumn.WALL) {
                         for (int y = y0; y <= y1; y++) addIn(walls, BlockPos3i.of(x, y, z), region);
                         continue;
                     }
@@ -760,7 +435,7 @@ public final class PolarMaze {
         // left - with none)
         result.startCell = !entrances.isEmpty() ? entrances.get(0) : keep == null ? 0 : plan.start(new Random(0));
         int far = MazePaths.farthest(levels.count() == 1 ? plan : all, open, result.startCell);
-        Drawing plain = new Drawing(g, open, at, room, wall, java.util.Collections.<Integer, Double>emptyMap(), false, door);
+        PolarDrawing plain = new PolarDrawing(g, open, at, room, wall, java.util.Collections.<Integer, Double>emptyMap(), false, door);
         double[] mid = plain.middle(far % g.size());
         result.goal = BlockPos3i.of((int) Math.floor(mid[0]), levels.floor(far / g.size()), (int) Math.floor(mid[1]));
         return result;
@@ -773,12 +448,12 @@ public final class PolarMaze {
      *
      * @throws MazeEntrances.Outside for a place off a half or quarter's arc
      */
-    static java.util.LinkedHashMap<Integer, Double> entranceCells(Grid g, Layout at, MazeEntrances ways, Random random) {
+    static java.util.LinkedHashMap<Integer, Double> entranceCells(Grid g, PolarLayout at, MazeEntrances ways, Random random) {
         return entranceCells(g, at, ways, random, null);
     }
 
     /** {@link #entranceCells} where only the {@code keep} cells are in the maze: a way in moves to the nearest rim cell kept. */
-    static java.util.LinkedHashMap<Integer, Double> entranceCells(Grid g, Layout at, MazeEntrances ways, Random random,
+    static java.util.LinkedHashMap<Integer, Double> entranceCells(Grid g, PolarLayout at, MazeEntrances ways, Random random,
                                                                  boolean[] keep) {
         int last = g.rings() - 1, n = g.count(last);
         double span = g.sweep / n;
@@ -820,131 +495,8 @@ public final class PolarMaze {
         if (region == null || region.test(p)) out.add(p);
     }
 
-    /**
-     * The cells {@code region} leaves whole and the columns drawn round the gap, worked out once over the box: which
-     * cell owns each column, the cells kept, and the left-out cells' columns within a cell's width of a kept cell,
-     * drawn as wall: that closes the maze and fills the left-out rooms beside it, which would otherwise stand as
-     * hollow rooms no one can reach (12 of 155 open spots in a round maze round a 3 x 3 pillar).
-     */
-    static final class Cut {
-        final int minX, minZ, w, d;
-        final int[] owner;
-        final boolean[] keep, edge;
-        /** Only cells of the outer ring were cut. */
-        final boolean rimOnly;
-
-        private Cut(int minX, int minZ, int w, int d, int[] owner, boolean[] keep, boolean[] edge, boolean rimOnly) {
-            this.minX = minX;
-            this.minZ = minZ;
-            this.w = w;
-            this.d = d;
-            this.owner = owner;
-            this.keep = keep;
-            this.edge = edge;
-            this.rimOnly = rimOnly;
-        }
-
-        /** The column's index in the box, -1 outside it. */
-        int index(int x, int z) {
-            int ix = x - minX, iz = z - minZ;
-            return ix < 0 || iz < 0 || ix >= w || iz >= d ? -1 : ix * d + iz;
-        }
-
-        /**
-         * A cell is cut when any column it owns, or one beside them in the maze, is left out on a walking layer or a
-         * slab; of the rest, the largest joined part is kept. Null when nothing is cut.
-         *
-         * @throws CutAway when fewer than two cells are left
-         */
-        static Cut of(Drawing probe, MazeLevels levels, java.util.function.Predicate<BlockPos3i> region,
-                      int minX, int minZ, int maxX, int maxZ) {
-            Grid g = probe.g;
-            int w = maxX - minX + 1, d = maxZ - minZ + 1;
-            int[] owner = new int[w * d];
-            boolean[] ok = new boolean[w * d];
-            for (int x = 0; x < w; x++) {
-                for (int z = 0; z < d; z++) {
-                    int c = probe.cellAt(minX + x + 0.5, minZ + z + 0.5);
-                    owner[x * d + z] = c;
-                    ok[x * d + z] = c < 0 || columnAllowed(minX + x, minZ + z, levels, region);
-                }
-            }
-            boolean[] cut = new boolean[g.size()];
-            boolean any = false;
-            int[][] steps = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-            for (int x = 0; x < w; x++) {
-                for (int z = 0; z < d; z++) {
-                    int c = owner[x * d + z];
-                    if (c < 0 || cut[c]) continue;
-                    for (int[] s : steps) {
-                        int nx = x + s[0], nz = z + s[1];
-                        if (nx < 0 || nz < 0 || nx >= w || nz >= d) continue;
-                        if (!ok[nx * d + nz]) { cut[c] = true; any = true; break; }
-                    }
-                }
-            }
-            if (!any) return null;
-            boolean rimOnly = true;
-            int rim = g.rings() - 1;
-            for (int c = 0; c < cut.length && rimOnly; c++) if (cut[c] && g.ring(c) != rim) rimOnly = false;
-            // the largest joined part of what is left
-            int[] part = new int[g.size()];
-            Arrays.fill(part, -1);
-            int parts = 0, best = -1, bestSize = 0;
-            ArrayDeque<Integer> todo = new ArrayDeque<>();
-            for (int s = 0; s < g.size(); s++) {
-                if (cut[s] || part[s] >= 0) continue;
-                int size = 0;
-                part[s] = parts;
-                todo.add(s);
-                while (!todo.isEmpty()) {
-                    int c = todo.poll();
-                    size++;
-                    for (int m : g.neighbours(c)) if (!cut[m] && part[m] < 0) { part[m] = parts; todo.add(m); }
-                }
-                if (size > bestSize) { bestSize = size; best = parts; }
-                parts++;
-            }
-            if (bestSize < 2) throw new CutAway();
-            boolean[] keep = new boolean[g.size()];
-            for (int c = 0; c < keep.length; c++) keep[c] = part[c] == best;
-            // left-out columns within a cell's width (any way, corners too) of a kept cell's column
-            int wall = probe.cell;
-            boolean[] edge = new boolean[w * d];
-            for (int x = 0; x < w; x++) {
-                for (int z = 0; z < d; z++) {
-                    int c = owner[x * d + z];
-                    if (c < 0 || keep[c]) continue;
-                    search:
-                    for (int dx = -wall; dx <= wall; dx++) {
-                        int nx = x + dx;
-                        if (nx < 0 || nx >= w) continue;
-                        for (int dz = -wall; dz <= wall; dz++) {
-                            int nz = z + dz;
-                            if (nz < 0 || nz >= d) continue;
-                            int m = owner[nx * d + nz];
-                            if (m >= 0 && keep[m]) { edge[x * d + z] = true; break search; }
-                        }
-                    }
-                }
-            }
-            return new Cut(minX, minZ, w, d, owner, keep, edge, rimOnly);
-        }
-    }
-
-    /** Whether people can rely on column {@code (x, z)}: its walking layers and slabs are all in {@code region}. */
-    static boolean columnAllowed(int x, int z, MazeLevels levels, java.util.function.Predicate<BlockPos3i> region) {
-        for (int l = 0; l < levels.count(); l++) {
-            for (int y = levels.floor(l); y <= Math.min(levels.top(l), levels.floor(l) + 1); y++) {
-                if (!region.test(BlockPos3i.of(x, y, z))) return false;
-            }
-            if (l + 1 < levels.count() && !region.test(BlockPos3i.of(x, levels.slab(l), z))) return false;
-        }
-        return true;
-    }
-
     /** The arc angle of the line from the maze's centre to a world point, in [0, 2π). */
-    static double blockAngle(Layout at, double x, double z) {
+    static double blockAngle(PolarLayout at, double x, double z) {
         double a = Math.atan2(z - at.oz(), x - at.ox()) - at.start();
         a %= 2 * Math.PI;
         if (a < 0) a += 2 * Math.PI;
@@ -952,7 +504,7 @@ public final class PolarMaze {
     }
 
     /** A compass bearing as an angle along the maze's arc (from where its sweep starts), in [0, 2π). */
-    static double arcAngle(Layout at, double bearing) {
+    static double arcAngle(PolarLayout at, double bearing) {
         double[] dir = MazeEntrances.direction(bearing);
         double a = Math.atan2(dir[1], dir[0]) - at.start();
         a %= 2 * Math.PI;
@@ -962,10 +514,10 @@ public final class PolarMaze {
     }
 
     /** The open columns reachable from {@code (sx, sz)} by side steps, as {@code x,z} keys (for checks). */
-    static Set<Long> reach(Drawing draw, int minX, int minZ, int maxX, int maxZ, int sx, int sz) {
+    static Set<Long> reach(PolarDrawing draw, int minX, int minZ, int maxX, int maxZ, int sx, int sz) {
         Set<Long> seen = new HashSet<>();
         ArrayDeque<int[]> todo = new ArrayDeque<>();
-        if (draw.at(sx + 0.5, sz + 0.5) != Column.OPEN) return seen;
+        if (draw.at(sx + 0.5, sz + 0.5) != PolarColumn.OPEN) return seen;
         seen.add(col(sx, sz));
         todo.add(new int[]{sx, sz});
         int[][] steps = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -974,7 +526,7 @@ public final class PolarMaze {
             for (int[] s : steps) {
                 int x = p[0] + s[0], z = p[1] + s[1];
                 if (x < minX || x > maxX || z < minZ || z > maxZ) continue;
-                if (draw.at(x + 0.5, z + 0.5) != Column.OPEN) continue;
+                if (draw.at(x + 0.5, z + 0.5) != PolarColumn.OPEN) continue;
                 if (seen.add(col(x, z))) todo.add(new int[]{x, z});
             }
         }

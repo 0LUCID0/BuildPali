@@ -1,8 +1,6 @@
 package dev.buildpali.core.logic.shape.maze;
 
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.logic.shape.maze.PolarMaze.Column;
-import dev.buildpali.core.logic.shape.maze.PolarMaze.Drawing;
 import dev.buildpali.core.logic.shape.maze.PolarMaze.Shape;
 import org.junit.jupiter.api.Test;
 
@@ -64,7 +62,7 @@ class MazeEntrancesTest {
                 assertEquals(Math.min(n, outer), m.entrances().size(), what);
                 assertEquals(m.entrances().size(), new HashSet<>(m.entrances()).size(), what + ": each on its own cell");
                 for (int c : m.entrances()) assertEquals(m.grid().rings() - 1, m.grid().ring(c), what + ": on the outer ring");
-                Drawing draw = drawing(m);
+                PolarDrawing draw = drawing(m);
                 for (BlockPos3i door : m.doors()) {
                     assertNotNull(door, what);
                     assertEquals(allCells(m), cellsReached(draw, door), what + ": from the way in at " + door);
@@ -111,7 +109,7 @@ class MazeEntrancesTest {
             PolarMaze.Result in = ring(shape, MazeEntrances.parse("in"), 3);
             assertTrue(in.entrances().isEmpty(), shape + ": no outer way in asked for");
             assertNotNull(in.innerAt(), shape.id());
-            Drawing draw = drawing(in);
+            PolarDrawing draw = drawing(in);
             assertEquals(allCells(in), cellsReached(draw, in.innerAt()), shape + ": from the inner way out");
             // it sits on the box edge: the corner (quarter) or the flat side (half)
             BlockPos3i at = in.innerAt();
@@ -124,7 +122,7 @@ class MazeEntrancesTest {
             // control: without in that column is wall
             PolarMaze.Result shut = ring(shape, MazeEntrances.count(1), 3);
             assertNull(shut.innerAt());
-            assertEquals(Column.WALL, drawing(shut).at(at.getX() + 0.5, at.getZ() + 0.5), shape + ": closed without in");
+            assertEquals(PolarColumn.WALL, drawing(shut).at(at.getX() + 0.5, at.getZ() + 0.5), shape + ": closed without in");
         }
         assertThrows(IllegalArgumentException.class, () -> ring(Shape.CIRCLE, MazeEntrances.parse("in"), 1),
             "a round maze has no flat side or corner");
@@ -137,12 +135,12 @@ class MazeEntrancesTest {
             assertTrue(m.entrances().isEmpty());
             assertTrue(m.doors().isEmpty());
             // control: from every open column on the box's edge, no room is reached
-            Drawing draw = drawing(m);
+            PolarDrawing draw = drawing(m);
             Set<Long> outside = new HashSet<>();
             for (int x = MIN; x <= MAX_X; x++) for (int z = MIN; z <= MAX_Z; z++) {
                 boolean edge = x == MIN || z == MIN || x == MAX_X || z == MAX_Z;
                 if (!edge) continue;
-                if (draw.at(x + 0.5, z + 0.5) == Column.OPEN) outside.addAll(PolarMaze.reach(draw, MIN, MIN, MAX_X, MAX_Z, x, z));
+                if (draw.at(x + 0.5, z + 0.5) == PolarColumn.OPEN) outside.addAll(PolarMaze.reach(draw, MIN, MIN, MAX_X, MAX_Z, x, z));
             }
             for (int c = 0; c < m.grid().size(); c++) {
                 double[] p = draw.middle(c);
@@ -183,7 +181,7 @@ class MazeEntrancesTest {
         for (Shape shape : new Shape[]{Shape.CIRCLE, Shape.QUARTER}) {
             // the geometry does not depend on the carving: read it off a closed maze
             PolarMaze.Result probe = ring(shape, MazeEntrances.count(0), 5);
-            Drawing d0 = drawing(probe);
+            PolarDrawing d0 = drawing(probe);
             int last = probe.grid().rings() - 1, n = probe.grid().count(last);
             double span = probe.grid().sweep / n, band = d0.inner(last + 1) + 0.5;
             int tried = 0;
@@ -196,10 +194,10 @@ class MazeEntrancesTest {
                 PolarMaze.Result m = ring(shape, MazeEntrances.parse(at[0] + "/" + at[1]), 5);
                 String what = shape + " cell " + j + " block " + at[0] + "/" + at[1];
                 assertEquals(Collections.singletonList(probe.grid().id(last, j)), m.entrances(), what);
-                Drawing dm = drawing(m);
-                assertEquals(Column.OPEN, dm.at(at[0] + 0.5, at[1] + 0.5), what + ": open where asked");
+                PolarDrawing dm = drawing(m);
+                assertEquals(PolarColumn.OPEN, dm.at(at[0] + 0.5, at[1] + 0.5), what + ": open where asked");
                 int[] other = column(probe, far, band);
-                assertEquals(Column.WALL, dm.at(other[0] + 0.5, other[1] + 0.5),
+                assertEquals(PolarColumn.WALL, dm.at(other[0] + 0.5, other[1] + 0.5),
                     what + ": the far end of the same cell stays wall (not opened in the middle or everywhere)");
                 assertEquals(allCells(m), cellsReached(dm, m.doors().get(0)), what + ": a real way in");
                 tried++;
@@ -212,7 +210,7 @@ class MazeEntrancesTest {
     void aBlockOnAWallSlidesIntoTheNearestRoom() {
         // a place in line with a wall between two outer rooms still opens a walkable door
         PolarMaze.Result probe = ring(Shape.CIRCLE, MazeEntrances.count(0), 6);
-        Drawing d0 = drawing(probe);
+        PolarDrawing d0 = drawing(probe);
         int last = probe.grid().rings() - 1;
         double band = d0.inner(last + 1) + 0.5, span = probe.grid().sweep / probe.grid().count(last);
         int[] onWall = column(probe, 2 * span + 0.3 / band, band);   // just past the boundary: on cell 2's side wall
@@ -255,8 +253,8 @@ class MazeEntrancesTest {
             new Random(seed));
     }
 
-    private static Drawing drawing(PolarMaze.Result m) {
-        return new Drawing(m.grid(), m.passages(), m.layout(), 3, 1, m.doorAngles(), m.inner());
+    private static PolarDrawing drawing(PolarMaze.Result m) {
+        return new PolarDrawing(m.grid(), m.passages(), m.layout(), 3, 1, m.doorAngles(), m.inner());
     }
 
     private static Set<Integer> allCells(PolarMaze.Result m) {
@@ -265,7 +263,7 @@ class MazeEntrancesTest {
         return all;
     }
 
-    private static Set<Integer> cellsReached(Drawing draw, BlockPos3i from) {
+    private static Set<Integer> cellsReached(PolarDrawing draw, BlockPos3i from) {
         Set<Long> reach = PolarMaze.reach(draw, MIN, MIN, MAX_X, MAX_Z, from.getX(), from.getZ());
         Set<Integer> cells = new HashSet<>();
         for (int c = 0; c < draw.g.size(); c++) {
