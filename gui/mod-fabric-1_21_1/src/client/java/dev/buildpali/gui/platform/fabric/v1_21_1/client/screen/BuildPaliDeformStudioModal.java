@@ -22,8 +22,8 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 import dev.buildpali.gui.common.layout.ResponsiveLayoutMath;
 import dev.buildpali.gui.common.math.DeformFormulaValidator;
+import dev.buildpali.gui.common.math.DeformMathConverter;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformMeshCanvas;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformMathConverter;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformPresetStore;
 
 /**

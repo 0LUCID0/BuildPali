@@ -74,8 +74,7 @@ public final class ClickInteractionHandler {
         // 좌클릭: biome set/fill 명령 실행. 도구는 활성 유지 → 연속 페인팅 가능.
         if (f.biomeToolActive && attackJust) {
             attackCooldown = COOLDOWN;
-            if (f.biomeToolFill) GenCommandHelper.sendBiomeFillCommand(f.biomeToolId);
-            else                 GenCommandHelper.sendBiomeSetCommand(f.biomeToolId);
+            GenCommandHelper.sendBiomeSetCommand(f.biomeToolId);
             return;
         }
 

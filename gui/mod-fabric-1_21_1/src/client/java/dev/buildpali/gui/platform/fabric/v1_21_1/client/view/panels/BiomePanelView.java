@@ -1,27 +1,22 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPickerModal;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.registry.Registries;
-import net.minecraft.item.Items;
-import net.minecraft.item.ItemStack;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPickerModal;
 import net.minecraft.client.resource.language.I18n;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -117,6 +112,7 @@ public final class BiomePanelView {
     /** The biome tool's options: the biome ("Desert v") with the recent ones, and the radius. */
     public static void buildBiomeOptions(FlowLayout content, Runnable onRebuild) {
         EditorState st = EditorState.get();
+        content.child(new LiveBiomeClentCanvas(false));
         FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         row.gap(3);
         var open = Components.button(Text.literal(biomeName(st.biomeToolId) + " \u25BE"), b -> openPicker(onRebuild));
@@ -139,6 +135,7 @@ public final class BiomePanelView {
     /** The clentaminator's options: the spray (a mode chip arms it), its kind, radius and density. */
     public static void buildClentOptions(FlowLayout content, Runnable onRebuild) {
         EditorState st = EditorState.get();
+        content.child(new LiveBiomeClentCanvas(true));
         content.child(infoLabel(Text.translatable("gui.panel.clent.hint").getString()));
         boolean spraying = "clentaminator".equals(st.activeTool);
         FlowLayout modes = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
@@ -193,5 +190,64 @@ public final class BiomePanelView {
         String key = "biome." + i.getNamespace() + "." + i.getPath();
         return I18n.hasTranslation(key)
             ? I18n.translate(key) : i.getPath();
+    }
+
+    /**
+     * 60fps Live Biome & Clentaminator Telemetry Canvas:
+     * Renders the biome/spray representative item icon, climate/mode badge, and live radius/density gauge.
+     */
+    private static final class LiveBiomeClentCanvas extends io.wispforest.owo.ui.base.BaseComponent {
+        private final boolean clent;
+
+        LiveBiomeClentCanvas(boolean clent) {
+            this.clent = clent;
+            this.sizing(Sizing.fill(100), Sizing.fixed(38));
+            this.margins(io.wispforest.owo.ui.core.Insets.of(1, 0, 2, 0));
+        }
+
+        @Override
+        public void draw(io.wispforest.owo.ui.core.OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
+            var font = MinecraftClient.getInstance().textRenderer;
+            int bx = this.x, by = this.y, bw = this.width, bh = this.height;
+            ctx.fill(bx, by, bx + bw, by + bh, 0xFF131722);
+            ctx.drawBorder(bx, by, bw, bh, 0xFF283246);
+
+            EditorState st = EditorState.get();
+            // Left 26x26 icon box
+            int ix = bx + 5, iy = by + 6;
+            ctx.fill(ix, iy, ix + 24, iy + 24, 0xFF0B0E14);
+            ctx.drawBorder(ix, iy, 24, 24, clent ? 0xFF4ADE80 : 0xFF38BDF8);
+
+            ItemStack stack;
+            if (clent) {
+                String m = st.clentMode == null ? "terrain" : st.clentMode;
+                stack = switch (m) {
+                    case "decorations" -> new ItemStack(Items.FERN);
+                    case "crops" -> new ItemStack(Items.WHEAT);
+                    case "clear" -> new ItemStack(Items.SHEARS);
+                    default -> item(st.clentGround == null ? "grass_block" : st.clentGround);
+                };
+                if (stack.isEmpty()) stack = new ItemStack(Items.GRASS_BLOCK);
+            } else {
+                stack = icon(st.biomeToolId);
+            }
+            ctx.drawItem(stack, ix + 4, iy + 4);
+
+            int rx = ix + 30;
+            int rw = Math.max(20, bw - (rx - bx) - 4);
+            if (clent) {
+                String mode = st.clentMode == null ? "terrain" : st.clentMode;
+                ctx.drawText(font, font.trimToWidth("Spray: " + mode.toUpperCase(Locale.ROOT), rw), rx, by + 6, 0xFF4ADE80, false);
+                String sub = "R:" + st.clentRadius + " · Dens:" + st.clentDensity + "%";
+                ctx.drawText(font, font.trimToWidth(sub, rw), rx, by + 20, 0xFF93C5FD, false);
+            } else {
+                String bName = biomeName(st.biomeToolId);
+                ctx.drawText(font, font.trimToWidth(bName, rw), rx, by + 6, 0xFFFACC15, false);
+                Identifier ident = Identifier.tryParse(st.biomeToolId == null ? "" : st.biomeToolId);
+                String grp = ident != null ? group(ident) : "temperate";
+                String sub = "[" + grp.toUpperCase(Locale.ROOT) + "] · R:" + st.biomeToolRadius;
+                ctx.drawText(font, font.trimToWidth(sub, rw), rx, by + 20, 0xFF38BDF8, false);
+            }
+        }
     }
 }

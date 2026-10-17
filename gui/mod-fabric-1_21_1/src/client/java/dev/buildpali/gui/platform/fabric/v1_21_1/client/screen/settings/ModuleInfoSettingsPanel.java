@@ -16,6 +16,7 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
@@ -28,14 +29,18 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
  */
 public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
 
-    private final Consumer<Integer> categoryNavigator;
+    private final BiConsumer<Integer, String> sectionNavigator;
 
     public ModuleInfoSettingsPanel() {
-        this(null);
+        this((BiConsumer<Integer, String>) null);
     }
 
     public ModuleInfoSettingsPanel(Consumer<Integer> categoryNavigator) {
-        this.categoryNavigator = categoryNavigator;
+        this(categoryNavigator == null ? null : (cat, sec) -> categoryNavigator.accept(cat));
+    }
+
+    public ModuleInfoSettingsPanel(BiConsumer<Integer, String> sectionNavigator) {
+        this.sectionNavigator = sectionNavigator;
     }
 
     @Override
@@ -62,34 +67,39 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         String real3dioVer = getModVersion("buildpali-3dio");
         String realAiVer = getModVersion("buildpali-ai");
 
-        // 1. Core 모듈 카드 (Cat 3 점프)
+        // 1. Core 모듈 카드 (Cat 3 Engine 섹션 점프)
         String coreSummary = GuiText.tr("gui.settings.module.core_desc",
                 state.wandItemId != null ? state.wandItemId : "minecraft:wooden_axe",
                 state.tickTimeBudgetMs,
                 state.rayTraceDistance,
                 state.historyMaxUndoCount).getString();
-        bodyDashboard.child(buildModuleCard("Core Engine (:core)", realCoreVer, 0xFF3B82F6, coreSummary, BuildPaliSettingsModal.CAT_BUILD));
+        bodyDashboard.child(buildModuleCard("Core Engine (:core)", realCoreVer, 0xFF3B82F6, coreSummary,
+                BuildPaliSettingsModal.CAT_BUILD, BuildingSettingsPanel.SEC_ENGINE));
 
         // the cards in the modules' order: core → gui → terrain → 3dio → ai
 
         // 2. GUI 모듈 카드 (Cat 1 점프)
         String guiSummary = GuiText.tr("gui.settings.module.gui_desc", state.panelGlassOpacity).getString();
-        bodyDashboard.child(buildModuleCard("GUI & Workspace (:gui)", realGuiVer, 0xFF06B6D4, guiSummary, BuildPaliSettingsModal.CAT_THEME));
+        bodyDashboard.child(buildModuleCard("GUI & Workspace (:gui)", realGuiVer, 0xFF06B6D4, guiSummary,
+                BuildPaliSettingsModal.CAT_THEME, null));
 
-        // 3. Terrain 모듈 카드 (Cat 4 점프)
+        // 3. Terrain 모듈 카드 (Cat 3 Engine 섹션 점프: 광선 추적 거리 & 유체 타겟팅)
         String terrainSummary = Text.translatable("gui.settings.module.terrain_desc").getString();
-        bodyDashboard.child(buildModuleCard("Terrain Sculptor (:terrain)", realTerrainVer, 0xFF10B981, terrainSummary, -1));
+        bodyDashboard.child(buildModuleCard("Terrain Sculptor (:terrain)", realTerrainVer, 0xFF10B981, terrainSummary,
+                BuildPaliSettingsModal.CAT_BUILD, BuildingSettingsPanel.SEC_ENGINE));
 
-        // 4. 3D I/O 모듈 카드 (Cat 5 점프)
+        // 4. 3D I/O 모듈 카드 (Cat 3 Engine 섹션 점프: 미확인 블록 매핑 정책 & 클립보드 볼륨)
         String modelsSummary = Text.translatable("gui.settings.module.models_desc").getString();
-        bodyDashboard.child(buildModuleCard("3D Model & I/O (:3dio)", real3dioVer, 0xFFF59E0B, modelsSummary, -1));
+        bodyDashboard.child(buildModuleCard("3D Model & I/O (:3dio)", real3dioVer, 0xFFF59E0B, modelsSummary,
+                BuildPaliSettingsModal.CAT_BUILD, BuildingSettingsPanel.SEC_ENGINE));
 
-        // 5. AI 모듈 카드 (Cat 6 점프)
+        // 5. AI 모듈 카드 (Cat 4 점프)
         String aiSummary = GuiText.tr("gui.settings.module.ai_desc",
                 state.useLocalLlm ? "Local" : "Cloud",
                 state.aiTemperature,
                 Text.translatable(state.aiEnableChainOfThought ? "gui.panel.sym.on" : "gui.panel.sym.off")).getString();
-        bodyDashboard.child(buildModuleCard("AI Copilot (:ai)", realAiVer, 0xFFA855F7, aiSummary, BuildPaliSettingsModal.CAT_AI));
+        bodyDashboard.child(buildModuleCard("AI Copilot (:ai)", realAiVer, 0xFFA855F7, aiSummary,
+                BuildPaliSettingsModal.CAT_AI, null));
 
         // 전체 동기화 버튼
         var syncAllBtn = Components.button(Text.translatable("gui.settings.module.sync_all"), b -> {
@@ -125,7 +135,7 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         return panel;
     }
 
-    private Component buildModuleCard(String title, String version, int accentColor, String summaryText, int targetCategory) {
+    private Component buildModuleCard(String title, String version, int accentColor, String summaryText, int targetCategory, String targetSection) {
         FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         card.surface(Surface.flat(0xFF18181B));
         card.padding(Insets.of(6));
@@ -150,12 +160,13 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         header.child(w(statusBadge));
 
         final int target = targetCategory;
-        if (target >= 0) {   // terrain and 3D/IO have no settings page
+        final String section = targetSection;
+        if (target >= 0) {
             var jumpBtn = Components.button(Text.translatable("gui.settings.module.jump_btn"), b -> {
-                if (categoryNavigator != null) {
+                if (sectionNavigator != null) {
                     MinecraftClient.getInstance().getSoundManager().play(
                             PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-                    categoryNavigator.accept(target);
+                    sectionNavigator.accept(target, section);
                 }
             });
             size(jumpBtn, Sizing.content(), Sizing.fixed(16));

@@ -42,7 +42,6 @@ public final class BuildPaliActionStudioModal {
     private LabelComponent statusLabel;
     private ButtonComponent recordBtn;
 
-    private int stepDebugIndex = 0;
     private boolean ignoreFirstBackdropClick = true;
 
     public BuildPaliActionStudioModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
@@ -248,12 +247,9 @@ public final class BuildPaliActionStudioModal {
         ButtonComponent stepBtn = Components.button(Text.translatable("gui.action_studio.btn_step"), b -> {
             ActionSequence active = ActionSequenceStore.getActiveSequence();
             if (active != null && !active.getActions().isEmpty()) {
-                if (stepDebugIndex >= active.getActions().size()) {
-                    stepDebugIndex = 0;
-                }
-                boolean success = ActionSequenceStore.executeStep(active, stepDebugIndex, mainScreen::sendPaletteCommand);
-                showStatus(GuiText.tr("gui.action_studio.status_step", stepDebugIndex + 1, active.getActions().size()).getString() + (success ? "" : " " + Text.translatable("gui.action_studio.step_skipped").getString()), 0xFFFF55);
-                stepDebugIndex = (stepDebugIndex + 1) % active.getActions().size();
+                int stepIdx = active.advanceStepCursor();
+                boolean success = ActionSequenceStore.executeStep(active, stepIdx, mainScreen::sendPaletteCommand);
+                showStatus(GuiText.tr("gui.action_studio.status_step", stepIdx + 1, active.getActions().size()).getString() + (success ? "" : " " + Text.translatable("gui.action_studio.step_skipped").getString()), 0xFFFF55);
                 playClickSound();
             }
         });
@@ -332,7 +328,7 @@ public final class BuildPaliActionStudioModal {
             item.mouseDown().subscribe((x, y, btn) -> {
                 if (btn == 0) {
                     ActionSequenceStore.setActiveSequenceId(seq.getId());
-                    stepDebugIndex = 0;
+                    seq.setStepCursor(0);
                     refreshSequenceList();
                     refreshActionTimeline();
                     playClickSound();

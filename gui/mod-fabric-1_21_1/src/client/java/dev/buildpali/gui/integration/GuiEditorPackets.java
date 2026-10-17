@@ -122,11 +122,6 @@ public final class GuiEditorPackets {
         send("schem", "load", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
     }
 
-    /** Save the player's current clipboard as a named blueprint. */
-    public static void schemSave(String name) {
-        send("schem", "save", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
-    }
-
     /** Save the current <em>selection</em> as a blueprint, captured server-side in one step. */
     public static void schemSaveSelection(String name) {
         send("schem", "save_selection", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
@@ -152,6 +147,7 @@ public final class GuiEditorPackets {
         java.util.function.Consumer<String> tap = auditTap;
         if (tap != null) { tap.accept(c); return; }
         if (c.isEmpty() || c.length() > 384) return;
+        dev.buildpali.gui.common.macro.ActionSequenceStore.recordBpCommand(c);
         String head = c.length() > 256 ? c.substring(0, 256) : c;
         String tail = c.length() > 256 ? c.substring(256) : "";
         send("op", "bp_command", "", head, 1, 1, BlockPos.ORIGIN, tail);
@@ -457,6 +453,9 @@ public final class GuiEditorPackets {
         // direction/axis/mode field ({@code ServerEditorActionHandler.runOp}
         // reads {@code p.brushType()} as {@code dir}). It must carry {@code dir},
         // not a hardcoded placeholder, or stack/move/flip/expand lose their axis.
+        if (auditTap == null) {
+            dev.buildpali.gui.common.macro.ActionSequenceStore.recordEditorOp(opId, arg, amount, dir, mask);
+        }
         send("op", opId, dir == null ? "" : dir, arg == null ? "" : arg, 1, amount, BlockPos.ORIGIN, mask == null ? "" : mask);
     }
 

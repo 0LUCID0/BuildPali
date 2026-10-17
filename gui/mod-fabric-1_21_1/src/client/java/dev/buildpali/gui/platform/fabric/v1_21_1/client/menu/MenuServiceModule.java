@@ -2,10 +2,10 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.menu;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.FunctionalBlocksPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.RenderingModule;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabPanelManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIFeedbackRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
@@ -155,7 +155,7 @@ public class MenuServiceModule {
                 String newTheme = UIThemeManager.isDarkMode()
                     ? Text.translatable("gui.section.theme.dark").getString()
                     : Text.translatable("gui.section.theme.light").getString();
-                RenderingModule.showToast(Text.translatable("gui.settings.theme_changed", newTheme).getString(), "success");
+                UIFeedbackRenderer.showToast(Text.translatable("gui.settings.theme_changed", newTheme).getString(), "success");
                 LOGGER.debug("Theme changed to: {}", newTheme);
                 break;
         }

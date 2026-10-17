@@ -93,7 +93,7 @@ public class ShapePanelView {
             Text.translatable("gui.panel.shape.hollow").getString(),
                 b -> ShapeCommandHelper.sendHollowShapeCommand(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, 1)
         ));
-        BrushPanelView.symmetrySection(content, onRebuild);
+        SymmetryToolPanelView.buildSymmetrySection(content, onRebuild);
     }
 
     /** The shape without its hollow "h" ("hsphere" -> "sphere"); sphere when none is set. */

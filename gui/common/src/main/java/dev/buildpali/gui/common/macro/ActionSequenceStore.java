@@ -71,6 +71,8 @@ public final class ActionSequenceStore {
         private String description;
         private final List<ActionCard> actions = new ArrayList<>();
 
+        private int stepCursor = 0;
+
         public ActionSequence(String id, String name, String description) {
             this.id = id;
             this.name = name;
@@ -84,10 +86,26 @@ public final class ActionSequenceStore {
         public void setDescription(String description) { this.description = description; }
         public List<ActionCard> getActions() { return actions; }
 
+        public int getStepCursor() {
+            return actions.isEmpty() ? 0 : Math.floorMod(stepCursor, actions.size());
+        }
+
+        public void setStepCursor(int cursor) {
+            this.stepCursor = actions.isEmpty() ? 0 : Math.floorMod(cursor, actions.size());
+        }
+
+        public int advanceStepCursor() {
+            if (actions.isEmpty()) return 0;
+            int current = getStepCursor();
+            stepCursor = (current + 1) % actions.size();
+            return current;
+        }
+
         public void addAction(ActionCard card) { actions.add(card); }
         public void removeAction(int index) {
             if (index >= 0 && index < actions.size()) {
                 actions.remove(index);
+                stepCursor = actions.isEmpty() ? 0 : Math.min(stepCursor, actions.size() - 1);
             }
         }
 
@@ -106,6 +124,7 @@ public final class ActionSequenceStore {
 
     private static final List<ActionSequence> SEQUENCES = new CopyOnWriteArrayList<>();
     private static boolean isRecording = false;
+    private static volatile boolean isReplaying = false;
     private static String activeSequenceId = null;
 
     static {
@@ -141,6 +160,7 @@ public final class ActionSequenceStore {
 
         activeSequenceId = rot4.getId();
         isRecording = false;
+        isReplaying = false;
     }
 
     public static List<ActionSequence> getSequences() {
@@ -181,7 +201,7 @@ public final class ActionSequenceStore {
     }
 
     public static void recordAction(ActionCategory category, String title, String detail, String command) {
-        if (!isRecording) return;
+        if (!isRecording || isReplaying) return;
         ActionSequence active = getActiveSequence();
         if (active == null) {
             active = createNewSequence("gui.action_studio.recorded_name|" + (SEQUENCES.size() + 1));
@@ -189,22 +209,109 @@ public final class ActionSequenceStore {
         active.addAction(new ActionCard(UUID.randomUUID().toString(), category, title, detail, command, true));
     }
 
+    /**
+     * Records a raw {@code /bp} command sent while recording is active (ignoring internal status/list queries).
+     */
+    public static void recordBpCommand(String rawCommand) {
+        if (!isRecording || isReplaying || rawCommand == null) return;
+        String bare = rawCommand.trim();
+        if (bare.startsWith("/")) bare = bare.substring(1).trim();
+        if (bare.startsWith("bp ")) bare = bare.substring(3).trim();
+        if (bare.isEmpty()) return;
+
+        String lower = bare.toLowerCase(Locale.ROOT);
+        if (lower.startsWith("job ") || lower.startsWith("sys ") || lower.startsWith("history find")
+                || lower.equals("sel info") || lower.equals("util biomelist")) {
+            return;
+        }
+
+        ActionCategory cat;
+        if (lower.startsWith("clip ") || lower.startsWith("schem ")) {
+            cat = lower.contains("rotate") || lower.contains("flip") ? ActionCategory.TRANSFORM : ActionCategory.CLIPBOARD;
+        } else if (lower.startsWith("sel ")) {
+            cat = ActionCategory.SELECTION;
+        } else if (lower.startsWith("brush ") || lower.startsWith("shape ")) {
+            cat = ActionCategory.BRUSH;
+        } else if (lower.startsWith("edit ") || lower.startsWith("gen ")) {
+            cat = ActionCategory.BLOCK_EDIT;
+        } else {
+            cat = ActionCategory.CUSTOM;
+        }
+
+        String[] parts = bare.split("\\s+", 3);
+        String title = parts.length >= 2 ? (parts[0] + " " + parts[1]) : parts[0];
+        String detail = parts.length >= 3 ? parts[2] : bare;
+        recordAction(cat, title, detail, "/bp " + bare);
+    }
+
+    /**
+     * Records a structured C2S editor operation ({@code set}, {@code replace}, {@code copy}, {@code rotate}, etc.)
+     * as a replayable {@code /bp} action card when recording is active.
+     */
+    public static void recordEditorOp(String opId, String arg, int amount, String dir, String mask) {
+        if (!isRecording || isReplaying || opId == null || opId.isEmpty()) return;
+        String a = arg == null ? "" : arg.trim();
+        String d = dir == null ? "" : dir.trim();
+        String m = mask == null ? "" : mask.trim();
+
+        switch (opId) {
+            case "set" -> recordAction(ActionCategory.BLOCK_EDIT, "edit set", a, "/bp edit set " + a);
+            case "replace" -> recordAction(ActionCategory.BLOCK_EDIT, "edit replace", m + " → " + a, "/bp edit replace " + m + " " + a);
+            case "overlay" -> recordAction(ActionCategory.BLOCK_EDIT, "edit overlay", a, "/bp edit overlay " + a);
+            case "naturalize" -> recordAction(ActionCategory.BLOCK_EDIT, "edit naturalize", "", "/bp edit naturalize");
+            case "hollow" -> recordAction(ActionCategory.BLOCK_EDIT, "edit hollow", String.valueOf(amount), "/bp edit hollow " + amount);
+            case "walls" -> recordAction(ActionCategory.BLOCK_EDIT, "edit walls", a, "/bp edit walls " + a);
+            case "faces" -> recordAction(ActionCategory.BLOCK_EDIT, "edit faces", a, "/bp edit faces " + a);
+            case "smooth" -> recordAction(ActionCategory.BLOCK_EDIT, "edit smooth", "×" + amount, "/bp edit smooth " + amount);
+            case "deform" -> recordAction(ActionCategory.TRANSFORM, "edit deform", a, "/bp edit deform " + a);
+            case "stack" -> recordAction(ActionCategory.TRANSFORM, "edit stack", amount + (d.isEmpty() ? "" : " " + d),
+                    "/bp edit stack " + amount + (d.isEmpty() ? "" : " " + d));
+            case "move" -> recordAction(ActionCategory.TRANSFORM, "edit move", amount + (d.isEmpty() ? "" : " " + d),
+                    "/bp edit move " + amount + (d.isEmpty() ? "" : " " + d));
+            case "copy" -> recordAction(ActionCategory.CLIPBOARD, "gui.action_studio.card.copy", "", "/bp clip copy");
+            case "cut" -> recordAction(ActionCategory.CLIPBOARD, "clip cut", "", "/bp clip cut");
+            case "paste" -> recordAction(ActionCategory.CLIPBOARD, "clip paste", "", "/bp clip paste");
+            case "rotate" -> recordAction(ActionCategory.TRANSFORM, "gui.action_studio.card.rotate90", amount + "°", "/bp clip rotate " + amount);
+            case "flip" -> recordAction(ActionCategory.TRANSFORM, "clip flip", d, "/bp clip flip" + (d.isEmpty() ? "" : " " + d));
+            case "expand" -> recordAction(ActionCategory.SELECTION, "sel expand", amount + (d.isEmpty() ? "" : " " + d),
+                    "/bp sel expand " + amount + (d.isEmpty() ? "" : " " + d));
+            case "contract" -> recordAction(ActionCategory.SELECTION, "sel contract", amount + (d.isEmpty() ? "" : " " + d),
+                    "/bp sel contract " + amount + (d.isEmpty() ? "" : " " + d));
+            case "sel_clear" -> recordAction(ActionCategory.SELECTION, "sel clear", "", "/bp sel clear");
+            case "sel_shift" -> recordAction(ActionCategory.SELECTION, "sel shift", amount + (d.isEmpty() ? "" : " " + d),
+                    "/bp sel shift " + amount + (d.isEmpty() ? "" : " " + d));
+            default -> {}
+        }
+    }
+
     public static boolean executeStep(ActionSequence seq, int stepIndex, Consumer<String> commandDispatcher) {
         if (seq == null || commandDispatcher == null || stepIndex < 0 || stepIndex >= seq.getActions().size()) return false;
         ActionCard card = seq.getActions().get(stepIndex);
         if (!card.isEnabled()) return false;
-        commandDispatcher.accept(card.getCommand());
+        boolean prev = isReplaying;
+        isReplaying = true;
+        try {
+            commandDispatcher.accept(card.getCommand());
+        } finally {
+            isReplaying = prev;
+        }
         return true;
     }
 
     public static int executeAll(ActionSequence seq, Consumer<String> commandDispatcher) {
         if (seq == null || commandDispatcher == null) return 0;
         int count = 0;
-        for (ActionCard card : seq.getActions()) {
-            if (card.isEnabled()) {
-                commandDispatcher.accept(card.getCommand());
-                count++;
+        boolean prev = isReplaying;
+        isReplaying = true;
+        try {
+            for (ActionCard card : seq.getActions()) {
+                if (card.isEnabled()) {
+                    commandDispatcher.accept(card.getCommand());
+                    count++;
+                }
             }
+        } finally {
+            isReplaying = prev;
         }
         return count;
     }

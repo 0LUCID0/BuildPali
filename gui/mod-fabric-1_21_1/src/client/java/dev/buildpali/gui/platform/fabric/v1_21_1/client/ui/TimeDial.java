@@ -307,11 +307,11 @@ public final class TimeDial extends BaseComponent {
     }
 
     private static int hourOf(long time) {
-        return (int) ((Math.floorMod(time, DAY) / 1000 + 6) % 24);
+        return (Math.floorMod(time, DAY) / 1000 + 6) % 24;
     }
 
     private static int minuteOf(long time) {
-        return (int) ((Math.floorMod(time, DAY) % 1000) * 60 / 1000);
+        return (Math.floorMod(time, DAY) % 1000) * 60 / 1000;
     }
 
     /** Clockwise from the top, where noon is. */

@@ -13,14 +13,6 @@ public final class ClipboardCommandHelper {
 
     private ClipboardCommandHelper() {}
 
-    public static void sendCopyCommand() {
-        GuiEditorPackets.op("copy");
-    }
-
-    public static void sendCutCommand() {
-        GuiEditorPackets.op("cut");
-    }
-
     public static void sendCopyCommandWithTracking() {
         GuiEditorPackets.op("copy");
         EditorState f = EditorState.get();

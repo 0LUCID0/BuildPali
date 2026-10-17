@@ -59,10 +59,6 @@ public final class GenCommandHelper {
         CommandContextHelper.sendCommand(cmd);
     }
 
-    public static void sendBiomeFillCommand(String biome) {
-        sendBiomeSetCommand(biome);
-    }
-
     public static void sendBiomeListCommand() {
         CommandContextHelper.sendCommand("util biomelist");   // "gen generatebiome list" painted a biome called "list"
     }

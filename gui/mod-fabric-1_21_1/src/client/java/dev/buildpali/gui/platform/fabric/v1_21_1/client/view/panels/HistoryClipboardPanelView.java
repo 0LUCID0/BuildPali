@@ -1,47 +1,56 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
 import dev.buildpali.gui.integration.ClipboardCommandHelper;
-import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import io.wispforest.owo.ui.base.BaseComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.Surface;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
-import net.minecraft.util.math.BlockPos;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fullWidthBtn;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.halfBtnRow;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.infoLabel;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.sectionHeader;
 
+/**
+ * Single-responsibility panel builder for {@code HISTORY} (Right World/Jobs Sidebar):
+ * 60fps Undo/Redo stack ratio scrubber canvas, interactive timeline cards, and snapshot controls.
+ */
 public class HistoryClipboardPanelView {
 
     public static void buildHistoryView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.hist.header").getString()));
-        historyTimeline(content, onRebuild);
+        content.child(new LiveHistoryStackCanvas(onRebuild));
         content.child(halfBtnRow(
             Text.translatable("gui.panel.hist.undo").getString(), b -> ClipboardCommandHelper.sendUndoCommand(),
             Text.translatable("gui.panel.hist.redo").getString(), b -> ClipboardCommandHelper.sendRedoCommand()
         ));
+        historyTimeline(content, onRebuild);
         var snapBox = Components.textBox(Sizing.fill(100), "snapshot1");
         content.child(w(snapBox));
         content.child(halfBtnRow(
             Text.translatable("gui.panel.hist.snapshot").getString(), b -> ClipboardCommandHelper.sendSnapshotCommand(snapBox.getText()),
             Text.translatable("gui.panel.hist.restore").getString(), b -> ClipboardCommandHelper.sendRestoreCommand(snapBox.getText())
         ));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD, dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_ENGINE)));
     }
 
     private static void historyTimeline(FlowLayout content, Runnable onRebuild) {
         GuiEditorPackets.historyList();
 
-        // ─── Refresh button ───────────────────────────────────────────────────
         content.child(fullWidthBtn(Text.translatable("gui.panel.hist.refresh").getString(), b -> {
             GuiEditorPackets.historyList();
             if (onRebuild != null) onRebuild.run();
@@ -50,29 +59,19 @@ public class HistoryClipboardPanelView {
         var redo = HistoryListStore.redoRows();
         var undo = HistoryListStore.undoRows();
 
-        // ─── Step indicator ───────────────────────────────────────────────────
         int total = undo.size() + redo.size();
         String stepText = undo.size() + " / " + total;
-        FlowLayout stepRow = io.wispforest.owo.ui.container.Containers
-                .horizontalFlow(io.wispforest.owo.ui.core.Sizing.fill(100),
-                                io.wispforest.owo.ui.core.Sizing.fixed(14));
-        stepRow.padding(io.wispforest.owo.ui.core.Insets.of(0, 0, 2, 0));
+        FlowLayout stepRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(14));
+        stepRow.padding(Insets.of(0, 0, 2, 0));
         stepRow.child(Components.label(
             Text.literal("§8" + GuiText.tr("gui.history.step", stepText).getString()))
-            .color(io.wispforest.owo.ui.core.Color.ofArgb(
-                EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
+            .color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
         content.child(stepRow);
 
-        // ─── REDO cards (future / greyed out) ────────────────────────────────
         for (int i = redo.size() - 1; i >= 0; i--) {
             final int steps = i + 1;
             final String label = historyRow(redo.get(i));
-            FlowLayout card = buildTimelineCard(
-                "§8→ " + label,
-                /* future */ 0xFF1A1A2A,
-                /* border  */ 0xFF2A2A3A,
-                /* icon    */ "§8"
-            );
+            FlowLayout card = buildTimelineCard("§9+" + steps + " §8→ " + label, 0xFF161926, 0xFF6366F1);
             card.mouseDown().subscribe((mx, my, btn) -> {
                 if (btn == 0) {
                     GuiEditorPackets.op("redo_to", steps);
@@ -85,30 +84,25 @@ public class HistoryClipboardPanelView {
             content.child(card);
         }
 
-        // ─── NOW marker ───────────────────────────────────────────────────────
-        FlowLayout nowCard = io.wispforest.owo.ui.container.Containers
-                .horizontalFlow(io.wispforest.owo.ui.core.Sizing.fill(100),
-                                io.wispforest.owo.ui.core.Sizing.fixed(20));
+        FlowLayout nowCard = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         nowCard.surface(EditorStyle.surface(EditorStyle.Token.ACCENT));
-        nowCard.padding(io.wispforest.owo.ui.core.Insets.of(3, 6, 3, 6));
-        nowCard.margins(io.wispforest.owo.ui.core.Insets.of(1, 0, 1, 0));
+        nowCard.padding(Insets.of(3, 6, 3, 6));
+        nowCard.margins(Insets.of(1, 0, 1, 0));
         nowCard.child(Components.label(
             Text.literal("§f● " + Text.translatable("gui.panel.hist.now").getString()))
-            .color(io.wispforest.owo.ui.core.Color.ofArgb(0xFFFFFFFF)));
+            .color(Color.ofArgb(0xFFFFFFFF)));
         content.child(nowCard);
 
-        // ─── UNDO cards (past) ────────────────────────────────────────────────
         if (undo.isEmpty()) {
             content.child(infoLabel(Text.translatable("gui.panel.hist.empty").getString()));
         }
         for (int i = 0; i < undo.size(); i++) {
             final int steps = i + 1;
             final String label = historyRow(undo.get(i));
-            // Fade older items further
             int alpha = Math.max(0x55, 0xCC - i * 0x18);
-            int cardBg  = (alpha << 24) | 0x1E1E1E;
-            int cardBdr = (Math.min(0xFF, alpha + 0x20) << 24) | 0x2E2E2E;
-            FlowLayout card = buildTimelineCard("§7← " + label, cardBg, cardBdr, "§7");
+            int cardBg  = (alpha << 24) | 0x18202C;
+            int cardBdr = (Math.min(0xFF, alpha + 0x20) << 24) | 0x38BDF8;
+            FlowLayout card = buildTimelineCard("§b-" + steps + " §7← " + label, cardBg, cardBdr);
             card.mouseDown().subscribe((mx, my, btn) -> {
                 if (btn == 0) {
                     GuiEditorPackets.op("undo_to", steps);
@@ -122,99 +116,98 @@ public class HistoryClipboardPanelView {
         }
     }
 
-    /** Builds a styled card row for a timeline entry. */
-    private static FlowLayout buildTimelineCard(String text, int bgColor, int borderColor, String prefix) {
-        FlowLayout card = io.wispforest.owo.ui.container.Containers
-                .horizontalFlow(io.wispforest.owo.ui.core.Sizing.fill(100),
-                                io.wispforest.owo.ui.core.Sizing.fixed(18));
-        card.surface(io.wispforest.owo.ui.core.Surface.flat(bgColor));
-        card.padding(io.wispforest.owo.ui.core.Insets.of(2, 6, 2, 6));
-        card.margins(io.wispforest.owo.ui.core.Insets.of(1, 0, 1, 0));
-        // Left accent bar
-        FlowLayout bar = io.wispforest.owo.ui.container.Containers
-                .verticalFlow(io.wispforest.owo.ui.core.Sizing.fixed(2),
-                              io.wispforest.owo.ui.core.Sizing.fill(100));
-        bar.surface(io.wispforest.owo.ui.core.Surface.flat(borderColor));
-        bar.margins(io.wispforest.owo.ui.core.Insets.right(4));
-        card.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w(bar));
-        card.child(Components.label(Text.literal(text))
-            .color(io.wispforest.owo.ui.core.Color.ofArgb(0xDDEEEEEE)));
+    private static final class LiveHistoryStackCanvas extends BaseComponent {
+        private final Runnable onRebuild;
+
+        LiveHistoryStackCanvas(Runnable onRebuild) {
+            this.onRebuild = onRebuild;
+            this.sizing(Sizing.fill(100), Sizing.fixed(48));
+            this.margins(Insets.of(1, 0, 2, 0));
+        }
+
+        @Override
+        public boolean onMouseDown(double mouseX, double mouseY, int button) {
+            if (button == 0) {
+                if (mouseY < 20 && mouseX > this.width - 28) {
+                    GuiEditorPackets.historyList();
+                    if (onRebuild != null) onRebuild.run();
+                    return true;
+                }
+                if (mouseY >= 20) {
+                    if (mouseX < this.width / 2.0) {
+                        ClipboardCommandHelper.sendUndoCommand();
+                    } else {
+                        ClipboardCommandHelper.sendRedoCommand();
+                    }
+                    GuiEditorPackets.historyList();
+                    return true;
+                }
+            }
+            return super.onMouseDown(mouseX, mouseY, button);
+        }
+
+        @Override
+        public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
+            var font = MinecraftClient.getInstance().textRenderer;
+            int bx = this.x, by = this.y, bw = this.width, bh = this.height;
+            ctx.fill(bx, by, bx + bw, by + bh, 0xFF131722);
+            ctx.drawBorder(bx, by, bw, bh, 0xFF283246);
+
+            int undoCount = HistoryListStore.undoRows().size();
+            int redoCount = HistoryListStore.redoRows().size();
+            int total = undoCount + redoCount;
+
+            GuiIconResources.draw(ctx, GuiIconResources.HISTORY, bx + 5, by + 3, 0xFF38BDF8);
+            String stepHdr = "Step " + undoCount + " / " + total;
+            ctx.drawText(font, font.trimToWidth(stepHdr, Math.max(20, bw - 48)), bx + 23, by + 6, 0xFFE2E8F0, false);
+
+            boolean hovRef = mouseX >= bw - 26 && mouseY >= 0 && mouseY < 20;
+            ctx.fill(bx + bw - 24, by + 3, bx + bw - 4, by + 17, hovRef ? 0xFF2563EB : 0xFF1E293B);
+            ctx.drawText(font, "⟳", bx + bw - 17, by + 6, 0xFF93C5FD, false);
+
+            int barX = bx + 6, barY = by + 21, barW = Math.max(20, bw - 12), barH = 9;
+            ctx.fill(barX, barY, barX + barW, barY + barH, 0xFF0B0E14);
+            ctx.drawBorder(barX, barY, barW, barH, 0xFF334155);
+            if (total > 0) {
+                int undoW = Math.round((barW - 2) * (undoCount / (float) total));
+                if (undoW > 0) {
+                    ctx.fill(barX + 1, barY + 1, barX + 1 + undoW, barY + barH - 1, 0xFF0284C7);
+                }
+                if (barW - 2 - undoW > 0) {
+                    ctx.fill(barX + 1 + undoW, barY + 1, barX + barW - 1, barY + barH - 1, 0xFF4338CA);
+                }
+                int curX = Math.clamp(barX + 1 + undoW, barX + 1, barX + barW - 3);
+                ctx.fill(curX - 1, barY - 1, curX + 2, barY + barH + 1, 0xFFFACC15);
+            }
+
+            int halfW = (barW - 4) / 2;
+            boolean hovUndo = mouseY >= 20 && mouseX >= 0 && mouseX < bw / 2;
+            boolean hovRedo = mouseY >= 20 && mouseX >= bw / 2 && mouseX < bw;
+            ctx.fill(barX, by + 33, barX + halfW, by + 45, hovUndo ? 0xFF1E3A5F : 0xFF172030);
+            ctx.fill(barX + halfW + 4, by + 33, barX + barW, by + 45, hovRedo ? 0xFF282554 : 0xFF1A1B2E);
+
+            String uTxt = "↶ Undo: " + undoCount;
+            String rTxt = "↷ Redo: " + redoCount;
+            ctx.drawText(font, font.trimToWidth(uTxt, halfW - 4), barX + 4, by + 35, undoCount > 0 ? 0xFF38BDF8 : 0xFF64748B, false);
+            ctx.drawText(font, font.trimToWidth(rTxt, halfW - 4), barX + halfW + 8, by + 35, redoCount > 0 ? 0xFF818CF8 : 0xFF64748B, false);
+        }
+    }
+
+    private static FlowLayout buildTimelineCard(String text, int bgColor, int borderColor) {
+        FlowLayout card = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
+        card.surface(Surface.flat(bgColor));
+        card.padding(Insets.of(2, 6, 2, 6));
+        card.margins(Insets.of(1, 0, 1, 0));
+        FlowLayout bar = Containers.verticalFlow(Sizing.fixed(2), Sizing.fill(100));
+        bar.surface(Surface.flat(borderColor));
+        bar.margins(Insets.right(4));
+        card.child(w(bar));
+        card.child(Components.label(Text.literal(text)).color(Color.ofArgb(0xDDEEEEEE)));
         return card;
     }
 
     private static String historyRow(String row) {
         int tab = row.indexOf('\t');
         return tab < 0 ? row : row.substring(tab + 1) + " §8" + row.substring(0, tab);
-    }
-
-    public static void buildClipboardView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        content.child(sectionHeader(Text.translatable("gui.panel.clip.header").getString()));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.clip.copy").getString(), b -> ClipboardCommandHelper.sendCopyCommand(),
-            Text.translatable("gui.panel.clip.cut").getString(), b -> ClipboardCommandHelper.sendCutCommand()
-        ));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.clip.rotate").getString(), b -> ClipboardCommandHelper.sendRotateCommand(90),
-            Text.translatable("gui.panel.clip.flip").getString(), b -> ClipboardCommandHelper.sendFlipCommand("x")
-        ));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.clip.scale_up").getString(), b -> GuiEditorPackets.op("clip_scale", 200),
-            Text.translatable("gui.panel.clip.scale_down").getString(), b -> GuiEditorPackets.op("clip_scale", 50)));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.clip.paste").getString(), b -> ClipboardCommandHelper.sendPasteCommand()));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.clip.share_code").getString(), b -> GuiEditorPackets.bpCommand("schem code")));
-        content.child(fullWidthBtn("" + Text.translatable("gui.clipboard_history.open_btn").getString(), b -> {
-            if (mainScreen != null) mainScreen.modals().openClipboardHistoryModal();
-        }));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
-        IoPanelView.clipboardInstallSection(content, onRebuild);
-    }
-
-    public static void buildBlockHistoryView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        content.child(sectionHeader(Text.translatable("gui.panel.block_hist.header").getString()));
-        content.child(infoLabel(Text.translatable("gui.panel.block_hist.desc").getString()));
-
-        BlockPos target = CommandContextHelper.getCrosshairTarget();
-        var mc = MinecraftClient.getInstance();
-
-        if (target != null && mc.world != null) {
-            var state = mc.world.getBlockState(target);
-            FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-            card.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
-            card.padding(Insets.of(4));
-            card.gap(2);
-
-            card.child(Components.label(Text.literal("§6" + state.getBlock().getName().getString())));
-            card.child(Components.label(Text.literal("§7" + GuiText.tr("gui.common.pos", target.getX(), target.getY(), target.getZ()).getString())));
-            content.child(card);
-
-            content.child(separator());
-            content.child(sectionHeader(Text.translatable("gui.panel.block_hist.actions_header").getString()));
-
-            content.child(fullWidthBtn(Text.translatable("gui.panel.block_hist.inspect").getString(), b -> {
-                ClipboardCommandHelper.sendHistoryFindCommand(0, 60 * 24 * 7, target);   // every edit of that block, a week back
-            }));
-
-            content.child(halfBtnRow(
-                Text.translatable("gui.panel.block_hist.rollback_1h").getString(), b -> {
-                    ClipboardCommandHelper.sendHistoryRestoreCommand(false, 60, 0, target);
-                },
-                Text.translatable("gui.panel.block_hist.restore_1h").getString(), b -> {
-                    ClipboardCommandHelper.sendHistoryRestoreCommand(true, 60, 0, target);
-                }
-            ));
-
-            content.child(fullWidthBtn(Text.translatable("gui.panel.block_hist.scan_radius").getString(), b -> {
-                ClipboardCommandHelper.sendHistoryFindCommand(5, 60, target);
-            }));
-        } else {
-            content.child(infoLabel(Text.translatable("gui.panel.common.no_target").getString()));
-        }
-
-        content.child(separator());
-        content.child(sectionHeader(Text.translatable("gui.panel.block_hist.region_header").getString()));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.block_hist.rollback_sel").getString(), b -> ClipboardCommandHelper.sendHistoryRestoreCommand(false, 60, 0, null),
-            Text.translatable("gui.panel.block_hist.restore_sel").getString(), b -> ClipboardCommandHelper.sendHistoryRestoreCommand(true, 60, 0, null)
-        ));
     }
 }

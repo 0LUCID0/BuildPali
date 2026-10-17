@@ -55,23 +55,28 @@ public final class BuildPaliSettingsModal {
     private final SettingsCategoryPanel keybindingsPanel = new KeybindingsSettingsPanel();
     private final SettingsCategoryPanel uiThemePanel = new UiThemeSettingsPanel();
     private final SettingsCategoryPanel cameraPanel = new CameraSettingsPanel();
-    private final SettingsCategoryPanel buildingPanel = new BuildingSettingsPanel();
+    private final BuildingSettingsPanel buildingPanel = new BuildingSettingsPanel();
     private final SettingsCategoryPanel aiAgentPanel = new AiAgentSettingsPanel();
     private final SettingsCategoryPanel performancePanel = new PerformanceSettingsPanel();
-    private final SettingsCategoryPanel moduleInfoPanel = new ModuleInfoSettingsPanel(this::setCategory);
+    private final SettingsCategoryPanel moduleInfoPanel = new ModuleInfoSettingsPanel((cat, sec) -> setCategory(cat, sec));
 
     public BuildPaliSettingsModal(BuildPaliOwoMainScreen mainScreen) {
-        this(mainScreen, null, 0);
+        this(mainScreen, null, 0, null);
     }
 
     public BuildPaliSettingsModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
-        this(mainScreen, onClose, 0);
+        this(mainScreen, onClose, 0, null);
     }
 
     public BuildPaliSettingsModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose, int initialCategory) {
+        this(mainScreen, onClose, initialCategory, null);
+    }
+
+    public BuildPaliSettingsModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose, int initialCategory, String sectionFocus) {
         this.mainScreen = mainScreen;
         this.onClose = onClose;
         this.selectedCategory = Math.max(0, Math.min(initialCategory, CAT_ABOUT));
+        this.buildingPanel.setFocusedSection(sectionFocus);
     }
 
     /**
@@ -300,7 +305,12 @@ public final class BuildPaliSettingsModal {
     }
 
     public void setCategory(int idx) {
-        selectedCategory = idx;
+        setCategory(idx, null);
+    }
+
+    public void setCategory(int idx, String sectionFocus) {
+        selectedCategory = Math.max(0, Math.min(idx, CAT_ABOUT));
+        buildingPanel.setFocusedSection(sectionFocus);
         refreshCatHighlights();
         rebuildDetailPanel();
     }

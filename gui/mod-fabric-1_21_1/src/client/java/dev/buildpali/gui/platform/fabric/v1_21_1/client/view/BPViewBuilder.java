@@ -241,11 +241,6 @@ public class BPViewBuilder {
         return sliderRowCore(label, min, max, current, 1, unit, 1.0, 0, onChanged);
     }
 
-    /** 값이 step 간격에 딸딸 걸리는(snap) 슬라이더. */
-    public static FlowLayout buildSteppedSliderRow(String label, int min, int max, int current, int step, String unit, Consumer<Integer> onChanged) {
-        return sliderRowCore(label, min, max, current, step, unit, 1.0, 0, onChanged);
-    }
-
     /**
      * 표시 배율 슬라이더: 슬라이더는 정수로 동작하되 값박스에는 (값 * scale)을
      * decimals 자리수로 표시한다. 예: 0.1 단위 -> scale=0.1, decimals=1 이면 10이 1.0으로 보임.
@@ -364,10 +359,6 @@ public class BPViewBuilder {
 
         col.child(sliderRow);
         return col;
-    }
-    /** 임의의 스냅 지점(stops)에만 걸리는 슬라이더. 지수 스냅 예: {256,512,1024,2048,4096}. */
-    public static FlowLayout buildSnapSliderRow(String label, int[] stops, int current, String unit, Consumer<Integer> onChanged) {
-        return stopsRowCore(label, stops, current, unit, onChanged);
     }
 
     /** 2의 거듭제곱 스냅 슬라이더. minPow..maxPow (예: 8..12 -> 256..4096). */
@@ -506,11 +497,6 @@ public class BPViewBuilder {
         return row;
     }
 
-    /** 클릭 시 아래로 펼쳐지는 인라인 드롭다운(콤보박스). 옵션 선택 시 접히며, 외부 클릭/포커스 상실/ESC 시 자동 닫힘. */
-    public static FlowLayout buildDropdown(String[] options, int current, Consumer<Integer> onSelect) {
-        return BPDropdownBuilder.buildDropdown(options, current, onSelect);
-    }
-
     public static ButtonComponent armChip(String label, boolean armed, Consumer<ButtonComponent> onPress) {
         var btn = Components.button(Text.literal((armed ? "■ " : "□ ") + label), onPress::accept);
         size(btn, Sizing.content(), Sizing.fixed(16));
@@ -564,7 +550,7 @@ public class BPViewBuilder {
             final int idx = i;
             var btn = Components.button(Text.literal(labels[i]), b -> onPick.accept(idx));
             size(btn, Sizing.content(), Sizing.fixed(16));
-            btn.renderer(EditorStyle.chip(i == selected));
+            btn.renderer(selected < 0 ? EditorStyle.button() : EditorStyle.chip(i == selected));
             btn.textShadow(false);
             row.child(w(btn));
         }
@@ -572,16 +558,6 @@ public class BPViewBuilder {
     }
 
     public static FlowLayout optionChips(String[] labels, IntConsumer onPick) {
-        FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
-        row.gap(3);
-        for (int i = 0; i < labels.length; i++) {
-            final int idx = i;
-            var btn = Components.button(Text.literal(labels[i]), b -> onPick.accept(idx));
-            size(btn, Sizing.content(), Sizing.fixed(16));
-            btn.renderer(EditorStyle.button());
-            btn.textShadow(false);
-            row.child(w(btn));
-        }
-        return row;
+        return optionChips(labels, -1, onPick);
     }
 }

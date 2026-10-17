@@ -1,9 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.integration.CommandBuilder;
-import dev.buildpali.gui.integration.SystemCommandHelper;
 import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.integration.SystemCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -15,6 +14,8 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
+
+import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
@@ -55,7 +56,6 @@ public class IoPanelView {
         content.child(sectionHeader(Text.translatable("gui.panel.io.header").getString()));
         clipboardInstallSection(content, onRebuild);
 
-        // 패널을 열 때마다 목록을 새로 요청한다 (응답은 비동기 → 새로고침으로 다시 그림).
         GuiEditorPackets.schemList();
 
         var entries = SchematicListStore.getEntries();
@@ -66,19 +66,17 @@ public class IoPanelView {
                 GuiEditorPackets.schemList();
                 if (onRebuild != null) onRebuild.run();
             },
-            "" + Text.translatable("gui.schematic_browser.open_studio").getString(), b -> {
+            Text.translatable("gui.schematic_browser.open_studio").getString(), b -> {
                 if (mainScreen != null) mainScreen.modals().openSchematicBrowserModal();
             }
         ));
-        content.child(fullWidthBtn("" + Text.translatable("gui.export_modal.open_btn").getString(), b -> {
+        content.child(fullWidthBtn(Text.translatable("gui.export_modal.open_btn").getString(), b -> {
             if (mainScreen != null) mainScreen.modals().openExportModal();
         }));
 
         if (selected != null && !selected.isEmpty()) {
             BlueprintThumbnailTexture.ensureRegistered();
-            content.child(w(Components.texture(
-                    BlueprintThumbnailTexture.ID,
-                    0, 0, 32, 32, 32, 32).sizing(Sizing.fixed(96), Sizing.fixed(96))));
+            content.child(new BlueprintLibraryCanvases.LiveBlueprintStageCanvas(selected, onRebuild));
             content.child(halfBtnRow(
                 Text.translatable("gui.panel.io.place").getString(), b -> ClipboardCommandHelper.sendPasteCommand(),
                 Text.translatable("gui.panel.io.delete").getString(), b -> {
@@ -110,6 +108,8 @@ public class IoPanelView {
                 }
             ));
             verifySection(content, selected, onRebuild);
+        } else {
+            content.child(new BlueprintLibraryCanvases.LiveBlueprintLibraryBanner());
         }
 
         if (entries.isEmpty()) {
@@ -143,14 +143,12 @@ public class IoPanelView {
             GuiEditorPackets.schemList();
             if (onRebuild != null) onRebuild.run();
         }));
-
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(),
+            b -> BuildPaliOwoMainScreen.openSettings(
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD,
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_ENGINE)));
     }
 
-    /**
-     * Schematic verification (the 3D I/O module): the world against the selected schematic from
-     * Pos1, or where the player stands; wrong blocks outlined red, missing ones orange, progress
-     * top right. It was only on the old panel layer, which the editor no longer draws.
-     */
     private static void verifySection(FlowLayout content, String selected, Runnable onRebuild) {
         if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.util.ModuleAvailabilityRegistry.is3dioLoaded()) return;
         var st = EditorState.get();
@@ -174,7 +172,7 @@ public class IoPanelView {
             dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud::setVisible));
     }
 
-    private static void fillBlueprintList(FlowLayout list, java.util.List<SchematicListStore.Entry> entries,
+    private static void fillBlueprintList(FlowLayout list, List<SchematicListStore.Entry> entries,
                                           String selected, Runnable onRebuild) {
         list.clearChildren();
         String folder = SchematicListStore.getFolder();

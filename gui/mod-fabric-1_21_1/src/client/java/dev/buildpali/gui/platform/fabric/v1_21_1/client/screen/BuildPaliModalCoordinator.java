@@ -33,16 +33,16 @@ public class BuildPaliModalCoordinator {
     private BuildPaliCommandPaletteModal commandPaletteModal;
     private FlowLayout commandPaletteOverlay;
 
-    public void openSettingsModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        openSettingsModal(mainScreen, rootComponent, 0);
+    public void openSettingsModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent, int initialCategory) {
+        openSettingsModal(mainScreen, rootComponent, initialCategory, null);
     }
 
-    public void openSettingsModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent, int initialCategory) {
+    public void openSettingsModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent, int initialCategory, String sectionFocus) {
         if (rootComponent == null) return;
         closeCommandPaletteModal();
         closeSettingsModal();
 
-        settingsModal = new BuildPaliSettingsModal(mainScreen, this::closeSettingsModal, initialCategory);
+        settingsModal = new BuildPaliSettingsModal(mainScreen, this::closeSettingsModal, initialCategory, sectionFocus);
         settingsModalOverlay = settingsModal.buildModal();
         rootComponent.child(settingsModalOverlay);
         UIButtonStyler.apply(rootComponent);
@@ -156,27 +156,6 @@ public class BuildPaliModalCoordinator {
     /** The open settings modal, or null. */
     public BuildPaliSettingsModal getSettingsModal() {
         return settingsModal;
-    }
-
-    // ── Openers that close other modals first ──
-
-    public void openPatternModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        dialogs.openPatternModal(mainScreen, rootComponent, () -> {
-            closeCommandPaletteModal();
-            closeSettingsModal();
-        });
-    }
-
-    public void openSchematicBrowserModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        dialogs.openSchematicBrowserModal(mainScreen, rootComponent, () -> {
-            closeCommandPaletteModal();
-            closeSettingsModal();
-            dialogs.closePatternModal();
-        });
-    }
-
-    public void openKeybindCheatSheetModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        dialogs.openKeybindCheatSheetModal(mainScreen, rootComponent, this::closeCommandPaletteModal);
     }
 
     public boolean isAnyModalOpen() {

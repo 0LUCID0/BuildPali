@@ -17,6 +17,7 @@ public final class PathToolPanelView {
     public static void buildPathSection(FlowLayout content, Runnable onRebuild) {
         EditorState st = EditorState.get();
         content.child(sectionHeader(Text.translatable("gui.panel.path.header").getString()));
+        content.child(new LiveSplineSurfaceCanvas());
         content.child(infoLabel(Text.translatable("gui.panel.path.points", st.pathPoints.size()).getString()));
         content.child(buildSliderRow(Text.translatable("gui.panel.path.thickness").getString(), 0, 8,
                 Math.clamp(st.pathThickness, 0, 8), v -> st.pathThickness = v));
@@ -59,5 +60,51 @@ public final class PathToolPanelView {
             st.pathPoints.clear();
             if (onRebuild != null) onRebuild.run();
         }));
+    }
+
+    /**
+     * 60fps Spline Path & Surface Control Points Preview Canvas:
+     * Plots control points, spline tension curve, and active surface modelling mode.
+     */
+    private static final class LiveSplineSurfaceCanvas extends io.wispforest.owo.ui.base.BaseComponent {
+        LiveSplineSurfaceCanvas() {
+            this.sizing(io.wispforest.owo.ui.core.Sizing.fill(100), io.wispforest.owo.ui.core.Sizing.fixed(40));
+            this.margins(io.wispforest.owo.ui.core.Insets.of(1, 0, 2, 0));
+        }
+
+        @Override
+        public void draw(io.wispforest.owo.ui.core.OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
+            var font = net.minecraft.client.MinecraftClient.getInstance().textRenderer;
+            int bx = this.x, by = this.y, bw = this.width, bh = this.height;
+            ctx.fill(bx, by, bx + bw, by + bh, 0xFF131722);
+            ctx.drawBorder(bx, by, bw, bh, 0xFF283246);
+
+            EditorState st = EditorState.get();
+            int pts = st.pathPoints.size();
+
+            // Left 42x32 spline curve diagram
+            int dx = bx + 4, dy = by + 4, dw = 42, dh = 32;
+            ctx.fill(dx, dy, dx + dw, dy + dh, 0xFF0B0E14);
+            ctx.drawBorder(dx, dy, dw, dh, 0xFF334155);
+
+            double amp = 4.0 + st.pathTension * 6.0;
+            for (int px = 4; px < dw - 4; px++) {
+                double t = (px - 4) / (double) (dw - 8) * Math.PI * 2.0;
+                int py = (int) Math.round(dy + dh / 2.0 - Math.sin(t) * amp);
+                ctx.fill(dx + px, py, dx + px + 1, py + Math.max(1, Math.min(3, st.pathThickness + 1)), 0xFF38BDF8);
+            }
+            ctx.fill(dx + 4, dy + dh / 2 - 1, dx + 7, dy + dh / 2 + 2, pts >= 1 ? 0xFFFACC15 : 0xFF475569);
+            ctx.fill(dx + dw / 2 - 1, dy + 6, dx + dw / 2 + 2, dy + 9, pts >= 2 ? 0xFF4ADE80 : 0xFF475569);
+            ctx.fill(dx + dw - 7, dy + dh / 2 - 1, dx + dw - 4, dy + dh / 2 + 2, pts >= 3 ? 0xFFFB7185 : 0xFF475569);
+
+            int rx = dx + dw + 6;
+            int rw = Math.max(20, bw - (rx - bx) - 4);
+            String hdr = "Pts: " + pts + (pts >= 3 ? " (Path+Surf)" : pts == 2 ? " (Path Ready)" : " (Need ≥2)");
+            ctx.drawText(font, font.trimToWidth(hdr, rw), rx, by + 6, pts >= 2 ? 0xFF4ADE80 : 0xFFFACC15, false);
+
+            String sub = String.format(java.util.Locale.ROOT, "T:%d · Tens:%.1f · %s",
+                    st.pathThickness, st.pathTension, st.surfaceType == null ? "smart" : st.surfaceType);
+            ctx.drawText(font, font.trimToWidth(sub, rw), rx, by + 20, 0xFF93C5FD, false);
+        }
     }
 }

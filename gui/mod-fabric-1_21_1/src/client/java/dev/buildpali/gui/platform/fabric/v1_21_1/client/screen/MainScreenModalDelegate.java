@@ -52,7 +52,11 @@ public class MainScreenModalDelegate {
     }
 
     public void openSettingsModal(int categoryIndex) {
-        openModal(root -> modalCoordinator.openSettingsModal(mainScreen, root, categoryIndex));
+        openSettingsModal(categoryIndex, null);
+    }
+
+    public void openSettingsModal(int categoryIndex, String sectionFocus) {
+        openModal(root -> modalCoordinator.openSettingsModal(mainScreen, root, categoryIndex, sectionFocus));
     }
 
     public void closeSettingsModal() {
@@ -60,7 +64,10 @@ public class MainScreenModalDelegate {
     }
 
     public void openPatternModal() {
-        openModal(root -> modalCoordinator.openPatternModal(mainScreen, root));
+        openModal(root -> modalCoordinator.dialogs().openPatternModal(mainScreen, root, () -> {
+            modalCoordinator.closeCommandPaletteModal();
+            modalCoordinator.closeSettingsModal();
+        }));
     }
 
     public void closePatternModal() {
@@ -89,7 +96,11 @@ public class MainScreenModalDelegate {
     }
 
     public void openSchematicBrowserModal() {
-        openModal(root -> modalCoordinator.openSchematicBrowserModal(mainScreen, root));
+        openModal(root -> modalCoordinator.dialogs().openSchematicBrowserModal(mainScreen, root, () -> {
+            modalCoordinator.closeCommandPaletteModal();
+            modalCoordinator.closeSettingsModal();
+            modalCoordinator.dialogs().closePatternModal();
+        }));
     }
 
     public void closeSchematicBrowserModal() {
@@ -115,7 +126,7 @@ public class MainScreenModalDelegate {
     }
 
     public void openKeybindCheatSheetModal() {
-        openModal(root -> modalCoordinator.openKeybindCheatSheetModal(mainScreen, root));
+        openModal(root -> modalCoordinator.dialogs().openKeybindCheatSheetModal(mainScreen, root, modalCoordinator::closeCommandPaletteModal));
     }
 
     public void closeKeybindCheatSheetModal() {

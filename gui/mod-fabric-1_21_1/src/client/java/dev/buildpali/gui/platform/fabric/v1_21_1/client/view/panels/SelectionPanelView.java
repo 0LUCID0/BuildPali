@@ -1,16 +1,16 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
-import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternDistributionBarComponent;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.MicroIconButton;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -20,7 +20,6 @@ import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 public class SelectionPanelView {
 
@@ -34,36 +33,24 @@ public class SelectionPanelView {
         else sizeLine(content, est);
 
         booleanRow(content);
-
         adjustSection(content);
-
         modeSection(content);
-
-        // moving, turning, stacking and extruding the blocks: the gizmo's own (its handles, their right-click menu)
-
         rotateSection(content, est);
-
         freehandSection(content, est);
         filterSection(content);
 
         content.child(fullWidthBtn(Text.translatable("gui.panel.sel.clear").getString(), b -> SelectionCommandHelper.sendClearSelectionCommand()));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD, dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_GIZMO)));
     }
 
     /**
-     * The quick tools' part for the selection tool in use: the ruler its readout, a builder gizmo (move, rotate,
-     * flip, stack, extrude) the selection's size and what it takes (rotate: the exact angle), the lasso its points
-     * and height, freehand its radius, box and magic the selection's size and the grow / shrink row. The whole
-     * selection panel (booleans, modes, filters...) is the studio's.
-     */
-    /**
      * What you do to the selection with no tool on: its size, booleans, grow / shrink, mode, inset / outset, clear,
-     * filter / trim and the update and snow buttons. The quick tools show it (folding) above the operations.
+     * filter / trim and the update and snow buttons.
      */
     public static void buildSelectionWork(FlowLayout content, Runnable onRebuild) {
         EditorState est = EditorState.get();
         content.child(sectionHeader(Text.translatable("gui.work.selection").getString()));
-        sizeLine(content, est);   // live, "no selection" included
+        sizeLine(content, est);
         booleanRow(content);
         adjustSection(content);
         modeSection(content);
@@ -72,7 +59,6 @@ public class SelectionPanelView {
     }
 
     private static void booleanRow(FlowLayout content) {
-        // 불리언 연산 (Axiom 스타일)
         content.child(infoLabel(Text.translatable("gui.panel.sel.boolean_header").getString()));
         FlowLayout boolRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
         boolRow.gap(2);
@@ -110,7 +96,6 @@ public class SelectionPanelView {
     }
 
     private static void filterSection(FlowLayout content) {
-        // Filter Selection
         content.child(sectionHeader(Text.translatable("gui.panel.sel.filter").getString()));
         var filterBox = Components.textBox(Sizing.fill(100), "#solid");
         content.child(w(filterBox));
@@ -145,8 +130,6 @@ public class SelectionPanelView {
             else content.child(infoLabel(Text.translatable("gui.panel.sel.builder_hint").getString()));
             return;
         }
-        // each tool: how it is used, then its values only (growing, shrinking, clearing are the selection's own,
-        // with no tool on: not repeated here)
         switch (tool) {
             case "box_select" -> content.child(infoLabel(Text.translatable("gui.sel_tool.hint.box").getString()));
             case "magic_select" -> {
@@ -194,7 +177,6 @@ public class SelectionPanelView {
 
     private static void rulerSection(FlowLayout content, EditorState est, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.ruler.header").getString()));
-        // live: the length to the block under the cursor after the first click, between the two after the second
         content.child(liveInfoLabel(() -> {
             if (est.rulerA == null) return Text.translatable("gui.panel.ruler.hint").getString();
             var b = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.RulerLabelRenderer.otherEnd(est);
@@ -220,13 +202,11 @@ public class SelectionPanelView {
         int d = Math.abs(est.selectionPos2.getZ() - est.selectionPos1.getZ()) + 1;
         long vol = (long) w * h * d;
         String s = GuiText.tr("gui.panel.sel.vol_format", w, h, d, vol).getString();
-        // a block set (painted, lassoed, magic) has its own count, not its box's
         int n = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.size();
         return n > 0 ? s + "  ·  " + GuiText.tr("gui.panel.sel.set_count", n).getString() : s;
     }
 
     private static void adjustSection(FlowLayout content) {
-        // 영역 빠른 조절
         content.child(infoLabel(Text.translatable("gui.panel.sel.adjust_header").getString()));
         FlowLayout adjRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
         adjRow.gap(2);
@@ -240,7 +220,6 @@ public class SelectionPanelView {
     }
 
     private static void rotateSection(FlowLayout content, EditorState est) {
-        // an exact angle (any, "22.5"): the ring snaps to 15 degrees (Shift: free), this types the turn
         content.child(infoLabel(Text.translatable("gui.panel.sel.rotate_angle").getString()));
         var angleBox = Components.textBox(Sizing.fill(100), rotateAngle);
         angleBox.onChanged().subscribe(t -> rotateAngle = t);
@@ -260,7 +239,6 @@ public class SelectionPanelView {
             GuiEditorPackets.op("rotate_sel", dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController.formatDegrees(deg),
                 (int) Math.round(deg), rotateAxis, "");
         }));
-        // the same angle and axis, exactly, as block displays (entities: smooth at any angle, but decoration)
         content.child(fullWidthBtn(Text.translatable("gui.panel.sel.rotate_display").getString(), b -> {
             double deg;
             try {
@@ -276,7 +254,6 @@ public class SelectionPanelView {
     }
 
     private static void freehandSection(FlowLayout content, EditorState est) {
-        // Freehand select
         content.child(buildSliderRow(Text.translatable("gui.panel.sel.freehand_radius").getString(), 1, 16,
             Math.clamp(est.freehandRadius, 1, 16), v -> est.freehandRadius = v));
     }
@@ -293,10 +270,8 @@ public class SelectionPanelView {
             }
         }
 
-        // 미니 시각적 가중치 분포 바
         content.child(PatternDistributionBarComponent.create(model, 14));
 
-        // 전체 화면 BE 에디터 모달 열기 버튼
         content.child(fullWidthBtn(Text.translatable("gui.pattern.btn.open_editor").getString(), b -> {
             if (mainScreen != null) mainScreen.modals().openPatternModal();
         }));
@@ -304,12 +279,11 @@ public class SelectionPanelView {
         var patBox = Components.textBox(Sizing.fill(100), model.toPatternString());
         content.child(w(patBox));
 
-        content.child(fullWidthBtn(Text.translatable("gui.pattern.btn.set_pattern").getString(), b -> EditCommandHelper.sendPatternSetCommand(patBox.getText())));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
+        content.child(fullWidthBtn(Text.translatable("gui.pattern.btn.set_pattern").getString(), b -> EditCommandHelper.sendSetCommand(patBox.getText())));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD, dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_GIZMO)));
     }
 
     public static void buildMaskView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        // 마스크 도구: 필터 식만 정함.
         content.child(infoLabel(Text.translatable("gui.panel.mask.expr").getString()));
         var maskBox = Components.textBox(Sizing.fill(100), "#solid");
         content.child(w(maskBox));
@@ -317,46 +291,6 @@ public class SelectionPanelView {
             Text.translatable("gui.panel.mask.btn_set").getString(), b -> EditCommandHelper.sendGlobalMaskCommand(maskBox.getText()),
             Text.translatable("gui.panel.mask.btn_clear").getString(), b -> EditCommandHelper.sendGlobalMaskCommand("")
         ));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
-    }
-
-    public static void buildRegionInfoView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        content.child(sectionHeader(Text.translatable("gui.panel.region.header").getString()));
-
-        EditorState st = EditorState.get();
-        if (st.selectionPos1 != null && st.selectionPos2 != null) {
-            int w = Math.abs(st.selectionPos2.getX() - st.selectionPos1.getX()) + 1;
-            int h = Math.abs(st.selectionPos2.getY() - st.selectionPos1.getY()) + 1;
-            int d = Math.abs(st.selectionPos2.getZ() - st.selectionPos1.getZ()) + 1;
-            long vol = (long) w * h * d;
-
-            FlowLayout statsCard = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-            statsCard.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
-            statsCard.padding(Insets.of(6));
-            statsCard.gap(3);
-
-            statsCard.child(Components.label(Text.literal("§6" + GuiText.tr("gui.panel.sel.vol_format", w, h, d, vol).getString())));
-            statsCard.child(Components.label(Text.literal("§7" + GuiText.tr("gui.panel.sel.pos1_at", st.selectionPos1.getX(), st.selectionPos1.getY(), st.selectionPos1.getZ()).getString())));
-            statsCard.child(Components.label(Text.literal("§7" + GuiText.tr("gui.panel.sel.pos2_at", st.selectionPos2.getX(), st.selectionPos2.getY(), st.selectionPos2.getZ()).getString())));
-            int cx = (st.selectionPos1.getX() + st.selectionPos2.getX()) / 2;
-            int cy = (st.selectionPos1.getY() + st.selectionPos2.getY()) / 2;
-            int cz = (st.selectionPos1.getZ() + st.selectionPos2.getZ()) / 2;
-            statsCard.child(Components.label(Text.literal("§7" + GuiText.tr("gui.panel.sel.center_at", cx, cy, cz).getString())));
-
-            content.child(statsCard);
-        } else {
-            content.child(infoLabel(Text.translatable("gui.panel.region.no_selection").getString()));
-        }
-
-        content.child(separator());
-        content.child(sectionHeader(Text.translatable("gui.panel.region.actions").getString()));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.region.size").getString(), b -> SelectionCommandHelper.sendRegionSizeCommand(),
-            Text.translatable("gui.panel.region.center").getString(), b -> SelectionCommandHelper.sendRegionCenterCommand()
-        ));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.region.distr").getString(), b -> EditCommandHelper.sendRegionDistrCommand(),
-            Text.translatable("gui.panel.region.distr_detail").getString(), b -> EditCommandHelper.sendRegionDistrDetailedCommand()
-        ));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD, dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_GIZMO)));
     }
 }

@@ -51,8 +51,6 @@ public final class BuildPaliPanelDropdownHeader {
     public record PanelMenuItem(DockablePanel.PanelType type, String titleKey, String subtitleKey, Identifier icon) {
         public String title() { return Text.translatable(titleKey).getString(); }
         public String subtitle() { return Text.translatable(subtitleKey).getString(); }
-        public Text titleText() { return Text.translatable(titleKey); }
-        public Text subtitleText() { return Text.translatable(subtitleKey); }
     }
 
     public static final PanelMenuItem[] MENU_ITEMS = {
@@ -108,10 +106,6 @@ public final class BuildPaliPanelDropdownHeader {
     }
 
     private BuildPaliPanelDropdownHeader() {}
-
-    public static FlowLayout create(BuildPaliOwoMainScreen mainScreen, DockablePanel.PanelType currentType, Runnable onToggleCollapse, Runnable onRebuild) {
-        return create(mainScreen, currentType, false, onToggleCollapse, onRebuild);
-    }
 
     /**
      * The header of a dock's panel: its group's panels in a dropdown, its title, the dock's ✕. {@code left}: the left

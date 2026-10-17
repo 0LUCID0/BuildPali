@@ -170,18 +170,10 @@ public class BrushPanelView {
         }
 
         ModeSpecificBrushParamView.buildModeSpecificParams(content, st, onRebuild);
-        symmetrySection(content, onRebuild);
-    }
-
-    public static void textSection(FlowLayout content, Runnable onRebuild) {
-        TextToolPanelView.buildTextSection(content, onRebuild);
-    }
-
-    public static void pathSection(FlowLayout content, Runnable onRebuild) {
-        PathToolPanelView.buildPathSection(content, onRebuild);
-    }
-
-    public static void symmetrySection(FlowLayout content, Runnable onRebuild) {
         SymmetryToolPanelView.buildSymmetrySection(content, onRebuild);
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(),
+            b -> BuildPaliOwoMainScreen.openSettings(
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD,
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_ENGINE)));
     }
 }

@@ -113,8 +113,4 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
             return null;
         }
     }
-
-    private FlowLayout createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
-        return BPViewBuilder.buildDropdown(options, currentIndex, onSelect);
-    }
 }

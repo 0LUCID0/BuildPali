@@ -1,40 +1,27 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.integration.CommandBuilder;
-import dev.buildpali.gui.integration.CommandContextHelper;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorHelper;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.GradientBuilder;
-import dev.buildpali.gui.integration.EditCommandHelper;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer;
+import dev.buildpali.core.logic.texture.TextureSimilarity;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.SimilarBlocks;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.VerticalAlignment;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.infoLabel;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.sectionHeader;
 
 public class PalettePanelView {
 
@@ -57,7 +44,7 @@ public class PalettePanelView {
         activeRow.padding(Insets.of(1, 0, 3, 2));
         activeRow.child(active);
         content.child(activeRow);
-        // blocks like the material: in look, and the same surface in other colours
+
         FlowLayout similar = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         content.child(similar);
         fillSimilar(similar, active, st.brushBlock == null || st.brushBlock.isBlank() ? "stone" : st.brushBlock);
@@ -84,8 +71,7 @@ public class PalettePanelView {
         var block = Registries.BLOCK.get(key);
         String[][] rows = {{"gui.panel.palette.similar_look", "LOOK"}, {"gui.panel.palette.similar_texture", "TEXTURE"}};
         for (String[] r : rows) {
-            var list = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.SimilarBlocks.of(block,
-                dev.buildpali.core.logic.texture.TextureSimilarity.Mode.valueOf(r[1]), 10);
+            var list = SimilarBlocks.of(block, TextureSimilarity.Mode.valueOf(r[1]), 10);
             if (list.isEmpty()) continue;
             box.child(infoLabel(Text.translatable(r[0]).getString()));
             FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
@@ -139,38 +125,8 @@ public class PalettePanelView {
 
     public static void pickBlock(String blockId) {
         EditorState st = EditorState.get();
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set(blockId);
+        CurrentMaterial.set(blockId);
         st.showToast(Text.translatable("gui.panel.palette.picked", blockId).getString(), false);
-    }
-
-    public static void buildCreativeView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        content.child(sectionHeader(Text.translatable("gui.panel.creative.header").getString()));
-        content.child(infoLabel(Text.translatable("gui.panel.creative.desc").getString()));
-    }
-
-    // ── Gradient Builder (Delegated) ──
-    public static void buildGradientView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        GradientPanelView.buildGradientView(content, mainScreen, onRebuild);
-    }
-
-    // ── Color Filter (Delegated) ──
-    public static void buildColorFilterView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        ColorFilterPanelView.buildColorFilterView(content, mainScreen, onRebuild);
-    }
-
-    // ── Property Filter (Delegated) ──
-    public static void buildPropertyFilterView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        PropertyFilterPanelView.buildPropertyFilterView(content, mainScreen, onRebuild);
-    }
-
-    // ── Custom Collection (Delegated) ──
-    public static void buildCustomCollectionView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        CustomCollectionPanelView.buildCustomCollectionView(content, mainScreen, onRebuild);
-    }
-
-    // ── Palette Manager (Delegated) ──
-    public static void buildPaletteManagerView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        PalettePresetsPanelView.buildPaletteManagerView(content, mainScreen, onRebuild);
     }
 
     /**

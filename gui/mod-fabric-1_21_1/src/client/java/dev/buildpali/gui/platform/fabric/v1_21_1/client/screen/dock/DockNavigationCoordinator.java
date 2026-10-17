@@ -100,11 +100,7 @@ public class DockNavigationCoordinator {
         this.activeLeftPanelType = panelType;
         BuildPaliActivitySidebar sidebar = screen.getActivitySidebarManager();
         if (sidebar != null) sidebar.ensureLeftDockVisible();
-        screen.updateBodyLayoutWidths();
-        screen.rebuildAllDockTabs();
-        BuildPaliHeaderBar header = screen.getHeaderBarManager();
-        if (header != null) header.rebuild();
-        screen.restyleButtons();
+        screen.refreshLayoutAndDocks();
         if (editor) screen.modals().openPatternModal();
         if (section != null) screen.modals().openSection(net.minecraft.text.Text.translatable(section).getString());
     }
@@ -129,18 +125,7 @@ public class DockNavigationCoordinator {
         if (sidebar != null) {
             sidebar.ensureLeftDockVisible();
         }
-        screen.updateBodyLayoutWidths();
-
-        BuildPaliDockManager dockManager = screen.getDockManager();
-        if (dockManager != null && dockManager.switchLeftToolContext(menu)) {
-            BuildPaliHeaderBar headerBar = screen.getHeaderBarManager();
-            if (headerBar != null) headerBar.rebuild();
-            screen.rebuildAllDockTabs();
-            screen.restyleButtons();
-            return;
-        }
-
-        activateDockPanel(screen, "left", DockablePanel.PanelType.OPERATIONS);
+        screen.refreshLayoutAndDocks();
     }
 
     public void activateDockPanel(BuildPaliOwoMainScreen screen, String dockName, DockablePanel.PanelType panelType) {
@@ -178,10 +163,7 @@ public class DockNavigationCoordinator {
             } else if ("left".equals(dockName)) {
                 activeDockContext = DockContext.LEFT_TOOL;
             }
-            screen.rebuildAllDockTabs();
-            BuildPaliHeaderBar header = screen.getHeaderBarManager();
-            if (header != null) header.rebuild();
-            screen.restyleButtons();
+            screen.refreshLayoutAndDocks();
             return;
         }
 
@@ -190,20 +172,14 @@ public class DockNavigationCoordinator {
             manager.addTab(panelType.getDisplayName(), newPanel, true);
             manager.setActiveTab(manager.getTabs().size() - 1);
             activeRightPanelType = panelType;
-            screen.rebuildAllDockTabs();
-            BuildPaliHeaderBar header = screen.getHeaderBarManager();
-            if (header != null) header.rebuild();
-            screen.restyleButtons();
+            screen.refreshLayoutAndDocks();
             return;
         }
 
         if ("left".equals(dockName) && !tabs.isEmpty()) {
             manager.setActiveTab(0);
             activeDockContext = DockContext.LEFT_TOOL;
-            screen.rebuildAllDockTabs();
-            BuildPaliHeaderBar header = screen.getHeaderBarManager();
-            if (header != null) header.rebuild();
-            screen.restyleButtons();
+            screen.refreshLayoutAndDocks();
         }
     }
 

@@ -45,14 +45,6 @@ public final class EditCommandHelper {
         GuiEditorPackets.op("faces", block);
     }
 
-    public static void sendStackCommand(int count, String direction) {
-        GuiEditorPackets.op("stack", Math.max(1, count), direction);
-    }
-
-    public static void sendMoveCommand(int amount, String direction) {
-        GuiEditorPackets.op("move", Math.max(1, amount), direction);
-    }
-
     public static void sendSmoothCommand(int iterations) {
         GuiEditorPackets.op("smooth", Math.max(1, iterations));
     }
@@ -136,10 +128,6 @@ public final class EditCommandHelper {
     public static void sendGlobalMaskCommand(String expr) {
         String e = expr == null ? "" : expr.trim();
         CommandContextHelper.sendCommand(e.isEmpty() || e.equals("none") ? "util gmask" : "util gmask " + e);
-    }
-
-    public static void sendPatternSetCommand(String pattern) {
-        GuiEditorPackets.op("set", pattern);
     }
 
     public static void sendRegionCountCommand(String block) {

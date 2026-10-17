@@ -12,7 +12,7 @@ import net.fabricmc.api.Environment;
  * - 스크롤바 드래그 핸들러 위임
  */
 @Environment(EnvType.CLIENT)
-public class PanelScrollManager {
+public final class PanelScrollManager {
 
     private final DockablePanel panel;
     private final PanelScrollbarDragHandler dragHandler;

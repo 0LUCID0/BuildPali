@@ -273,9 +273,13 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
 
     public static void openSettings(int categoryIndex) {
+        openSettings(categoryIndex, null);
+    }
+
+    public static void openSettings(int categoryIndex, String sectionFocus) {
         var client = MinecraftClient.getInstance();
         if (client != null && client.currentScreen instanceof BuildPaliOwoMainScreen screen) {
-            screen.modals().openSettingsModal(categoryIndex);
+            screen.modals().openSettingsModal(categoryIndex, sectionFocus);
         }
     }
 

@@ -35,44 +35,12 @@ public final class SelectionCommandHelper {
         EditorState.get().showToast(Text.translatable("gui.toast.sel.cleared").getString(), false);
     }
 
-    public static void sendSelHPos1Command() {
-        GuiEditorPackets.op("hpos1");
-        EditorState.get().showToast(Text.translatable("gui.toast.sel.hpos1").getString(), false);
-    }
-
-    public static void sendSelHPos2Command() {
-        GuiEditorPackets.op("hpos2");
-        EditorState.get().showToast(Text.translatable("gui.toast.sel.hpos2").getString(), false);
-    }
-
     public static void sendRegionSizeCommand() {
         CommandContextHelper.sendCommand("sel info");
     }
 
     public static void sendRegionCenterCommand() {
-        CommandContextHelper.sendCommand("sel info");
-    }
-
-    public static void sendRegionPos1Command() {
-        BlockPos target = CommandContextHelper.getCrosshairTarget();
-        if (target != null) {
-            CommandContextHelper.sendCommand("sel pos1 " + target.getX() + " " + target.getY() + " " + target.getZ());
-            EditorState.get().updatePos1(target);
-            EditorState.get().showToast(GuiText.tr("gui.toast.sel.pos1", target.getX(), target.getY(), target.getZ()).getString(), false);
-        } else {
-            EditorState.get().showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
-        }
-    }
-
-    public static void sendRegionPos2Command() {
-        BlockPos target = CommandContextHelper.getCrosshairTarget();
-        if (target != null) {
-            CommandContextHelper.sendCommand("sel pos2 " + target.getX() + " " + target.getY() + " " + target.getZ());
-            EditorState.get().updatePos2(target);
-            EditorState.get().showToast(GuiText.tr("gui.toast.sel.pos2", target.getX(), target.getY(), target.getZ()).getString(), false);
-        } else {
-            EditorState.get().showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
-        }
+        sendRegionSizeCommand();
     }
 
     public static void sendSelModeCommand(String mode) {
@@ -114,11 +82,6 @@ public final class SelectionCommandHelper {
     public static void sendSelOutsetCommand(int amount) {
         GuiEditorPackets.bpCommand("sel outset " + Math.max(1, amount));
         EditorState.get().showToast(GuiText.tr("gui.toast.sel.outset", amount).getString(), false);
-    }
-
-    public static void sendSelShiftCommand(int amount, String direction) {
-        GuiEditorPackets.op("sel_shift", "", amount, direction, "");
-        EditorState.get().showToast(GuiText.tr("gui.toast.sel.shift", amount, direction).getString(), false);
     }
 
     public static void sendSelTrimCommand(String mask) {

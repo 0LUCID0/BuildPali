@@ -126,4 +126,32 @@ class ActionSequenceStoreTest {
         assertEquals(2, count);
         assertEquals(List.of("/bp cmd1", "/bp cmd3"), executed);
     }
+
+    @Test
+    void testStepCursorAndLiveOpRecordingWithoutSelfReplay() {
+        ActionSequence seq = ActionSequenceStore.createNewSequence("Live Record Test");
+        ActionSequenceStore.setRecording(true);
+
+        ActionSequenceStore.recordEditorOp("set", "stone", 1, "", "");
+        ActionSequenceStore.recordEditorOp("rotate", "", 90, "", "");
+        ActionSequenceStore.recordBpCommand("sel expand 5 north");
+        // Internal queries must be ignored during recording
+        ActionSequenceStore.recordBpCommand("job list");
+
+        assertEquals(3, seq.getActions().size());
+        assertEquals("/bp edit set stone", seq.getActions().get(0).getCommand());
+        assertEquals("/bp clip rotate 90", seq.getActions().get(1).getCommand());
+        assertEquals("/bp sel expand 5 north", seq.getActions().get(2).getCommand());
+
+        // Step cursor advances 0 -> 1 -> 2 -> wraps to 0
+        assertEquals(0, seq.advanceStepCursor());
+        assertEquals(1, seq.advanceStepCursor());
+        assertEquals(2, seq.advanceStepCursor());
+        assertEquals(0, seq.advanceStepCursor());
+
+        // Executing while recording is ON must NOT recursively record the replayed steps
+        ActionSequenceStore.executeAll(seq, ActionSequenceStore::recordBpCommand);
+        assertEquals(3, seq.getActions().size(), "Replaying must not record itself");
+        ActionSequenceStore.setRecording(false);
+    }
 }

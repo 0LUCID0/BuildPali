@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPDropdownBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -17,8 +18,6 @@ import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.text.Text;
 
-import java.util.function.Consumer;
-
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
@@ -27,6 +26,20 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
  * Category 3: 블록 배치, 3D 그리드 스냅 & 브러시 스컬프팅 정밀 패널 (EditorState 영구 바인딩)
  */
 public final class BuildingSettingsPanel implements SettingsCategoryPanel {
+
+    public static final String SEC_SNAP = "snap";
+    public static final String SEC_GIZMO = "gizmo";
+    public static final String SEC_ENGINE = "engine";
+
+    private String focusedSection;
+
+    public void setFocusedSection(String focusedSection) {
+        this.focusedSection = (focusedSection == null || focusedSection.isBlank()) ? null : focusedSection;
+    }
+
+    public String getFocusedSection() {
+        return focusedSection;
+    }
 
     private String[] getSnapOptions() {
         return new String[] {
@@ -45,8 +58,12 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
 
         EditorState state = EditorState.get();
 
+        boolean openSnap = focusedSection == null || SEC_SNAP.equals(focusedSection) || SEC_GIZMO.equals(focusedSection);
+        boolean openGizmo = focusedSection == null || SEC_GIZMO.equals(focusedSection);
+        boolean openEngine = focusedSection == null || SEC_ENGINE.equals(focusedSection);
+
         // ── 아코디언 섹션 1: 블록 배치 & 3D 그리드 스냅 ──
-        AccordionSection accSnap = new AccordionSection(Text.translatable("gui.settings.build.sec.snap").getString(), true);
+        AccordionSection accSnap = new AccordionSection(Text.translatable("gui.settings.build.sec.snap").getString(), openSnap);
         FlowLayout bodySnap = accSnap.getBody();
 
         // 1-3. 3D 그리드 스냅 단위 (콤보박스)
@@ -56,7 +73,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         var snapLbl = Components.label(Text.translatable("gui.settings.build.snap.label")).color(Color.ofArgb(0xFFCCCCCC));
         tooltip(snapLbl, Text.translatable("gui.settings.build.snap.tip"));
         snapRow.child(snapLbl);
-        var snapCombo = createCombobox(getSnapOptions(), state.selectedGridSnap, idx -> state.selectedGridSnap = idx);
+        var snapCombo = BPDropdownBuilder.buildDropdown(getSnapOptions(), state.selectedGridSnap, idx -> state.selectedGridSnap = idx);
         tooltip(snapCombo, Text.translatable("gui.settings.build.snap.combo_tip"));
         snapRow.child(w(snapCombo));
         bodySnap.child(snapRow);
@@ -66,7 +83,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         // (brush radius: on the brush panel, the one place it's set)
 
         // ── 아코디언 섹션 3: 히스토리 & Undo 백업 한도 ──
-        AccordionSection accHistory = new AccordionSection(Text.translatable("gui.settings.build.sec.history").getString(), false);
+        AccordionSection accHistory = new AccordionSection(Text.translatable("gui.settings.build.sec.history").getString(), openGizmo);
         FlowLayout bodyHistory = accHistory.getBody();
         
         FlowLayout ghostRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -116,7 +133,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         panel.child(accHistory.getContainer());
 
         // ── 아코디언 섹션 4: 🧩 Core 모듈 엔진 & 성능 예산 (Core Engine & Performance) ──
-        AccordionSection accCore = new AccordionSection(Text.translatable("gui.settings.core.sec.engine").getString(), true);
+        AccordionSection accCore = new AccordionSection(Text.translatable("gui.settings.core.sec.engine").getString(), openEngine);
         FlowLayout bodyCore = accCore.getBody();
         // what the core and AI modules read from their config files: applied when the settings close
         var fileNote = Components.label(Text.translatable("gui.settings.file_note")).color(Color.ofArgb(0xFF999999));
@@ -195,7 +212,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
                 Text.translatable("gui.settings.core.persistence.memory").getString(),
                 Text.translatable("gui.settings.core.persistence.disk").getString()
         };
-        var persistCombo = createCombobox(persistOptions, state.historyPersistenceMode, idx -> {
+        var persistCombo = BPDropdownBuilder.buildDropdown(persistOptions, state.historyPersistenceMode, idx -> {
             state.historyPersistenceMode = idx;
             EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
@@ -213,7 +230,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
                 Text.translatable("gui.settings.core.unknown_policy.strict").getString(),
                 Text.translatable("gui.settings.core.unknown_policy.silent").getString()
         };
-        var policyCombo = createCombobox(policyOptions, state.unknownMappingPolicy, idx -> {
+        var policyCombo = BPDropdownBuilder.buildDropdown(policyOptions, state.unknownMappingPolicy, idx -> {
             state.unknownMappingPolicy = idx;
             EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
@@ -256,10 +273,4 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
 
         return panel;
     }
-
-    private FlowLayout createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
-        return BPViewBuilder.buildDropdown(options, currentIndex, onSelect);
-    }
-
-
 }

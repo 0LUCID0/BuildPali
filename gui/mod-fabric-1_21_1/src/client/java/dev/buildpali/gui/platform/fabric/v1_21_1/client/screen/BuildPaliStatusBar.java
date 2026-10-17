@@ -78,12 +78,27 @@ public class BuildPaliStatusBar {
         }
     }
 
-    /** An item of the bar: its parts, its tooltip. */
-    private record Item(java.util.List<Part> parts, Text tooltip) {
+    /** An item of the bar: its parts, its tooltip, and optional left/right click actions. */
+    private record Item(java.util.List<Part> parts, Text tooltip, Runnable onClick, Runnable onRightClick) {
+        Item(java.util.List<Part> parts, Text tooltip) {
+            this(parts, tooltip, null, null);
+        }
+
+        Item(java.util.List<Part> parts, Text tooltip, Runnable onClick) {
+            this(parts, tooltip, onClick, null);
+        }
+
         int width(net.minecraft.client.font.TextRenderer font) {
             int w = 0;
             for (Part p : parts) w += p.width(font);
             return w + PART_GAP * Math.max(0, parts.size() - 1);
+        }
+    }
+
+    private static void withMainScreen(java.util.function.Consumer<BuildPaliOwoMainScreen> action) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc != null && mc.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+            action.accept(scr);
         }
     }
 
@@ -113,31 +128,32 @@ public class BuildPaliStatusBar {
         int cut = volumeText.indexOf(" (");
         Item sel = new Item(java.util.List.of(Part.icon("selection", state.hasSelection ? 0xFFA5B4FC : 0xFF71717A),
             Part.text(cut > 0 ? volumeText.substring(0, cut) : volumeText, state.hasSelection ? 0xFFA5B4FC : 0xFF71717A)),
-            Text.translatable("gui.status.selection_tooltip", state.hasSelection ? volumeText : Text.translatable("gui.status.no_selection").getString()));
-        Item tool = toolItem(state);
+            Text.translatable("gui.status.selection_tooltip", state.hasSelection ? volumeText : Text.translatable("gui.status.no_selection").getString()),
+            () -> withMainScreen(scr -> scr.activateLeftPanel(null)),
+            () -> withMainScreen(scr -> scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.REGION_INFO)));
+        Item tool = toolItem(state, this::rebuild);
         int fps = client.getCurrentFps();
         int fpsColor = fps >= 45 ? 0xFF86EFAC : 0xFFF87171;
         Item fpsItem = new Item(java.util.List.of(Part.icon("fps", fpsColor), Part.text(String.valueOf(fps), fpsColor)),
-            Text.literal(fps + " FPS"));
+            Text.literal(fps + " FPS"),
+            () -> withMainScreen(scr -> scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.MONITORING)),
+            () -> withMainScreen(scr -> scr.modals().openJobMonitorModal()));
         Item coords = null;
         if (client.player != null) {
             int px = (int) Math.floor(client.player.getX()), py = (int) Math.floor(client.player.getY()), pz = (int) Math.floor(client.player.getZ());
             coords = new Item(java.util.List.of(Part.icon("pin", 0xFFCBD5E1), Part.text(px + "," + py + "," + pz, 0xFFCBD5E1)),
-                GuiText.tr("gui.statusbar.coords_tooltip", px, py, pz));
+                GuiText.tr("gui.statusbar.coords_tooltip", px, py, pz),
+                () -> withMainScreen(scr -> scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.WORLD)));
         }
         Item material = materialItem(state);
-        Item snap = snapItem(state);
+        Item snap = snapItem(state, this::rebuild);
         boolean aiBusy = state.hasActiveJob() && state.activeJob.toLowerCase().contains("ai");
         Item ai = new Item(java.util.List.of(Part.icon("ai", aiBusy ? 0xFFF472B6 : 0xFFC084FC)),
             Text.translatable(aiBusy ? "gui.statusbar.ai_busy" : "gui.statusbar.ai_idle").append("\n").append(Text.translatable(
-                "gui.statusbar.ai_status_tooltip", Text.translatable(aiBusy ? "gui.statusbar.ai_busy_desc" : "gui.statusbar.ai_idle_desc").getString())));
-        // the mouse guide: which button does what, as the mouse with that button lit and a word
-        int grey = 0xFFA1A1AA, white = 0xFFF4F4F5;
-        Item guide = new Item(java.util.List.of(
-            Part.icon("mouse_left", grey), Part.text(Text.translatable("gui.status.guide.place").getString(), white),
-            Part.text(" ", white), Part.icon("mouse_right", grey), Part.text(Text.translatable("gui.status.guide.remove").getString(), white),
-            Part.text(" ", white), Part.icon("mouse_wheel", grey), Part.text(Text.translatable("gui.status.guide.radius").getString(), white)),
-            Text.translatable("gui.status.mouse_guide_tooltip"));
+                "gui.statusbar.ai_status_tooltip", Text.translatable(aiBusy ? "gui.statusbar.ai_busy_desc" : "gui.statusbar.ai_idle_desc").getString())),
+            () -> withMainScreen(scr -> scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.AI)),
+            () -> BuildPaliOwoMainScreen.openSettings(BuildPaliSettingsModal.CAT_AI));
+        Item guide = buildGuideItem(state);
 
         int width = statusBar.width() > 0 ? statusBar.width() : client.getWindow().getScaledWidth();
         int room = width - 12;
@@ -171,6 +187,30 @@ public class BuildPaliStatusBar {
         statusBar.child(rightGroup);
     }
 
+    private static Item buildGuideItem(EditorState state) {
+        int grey = 0xFFA1A1AA, white = 0xFFF4F4F5;
+        String active = state.activeTool == null ? "" : state.activeTool;
+        String lmbText;
+        String rmbText;
+        if ("box_select".equals(active) || "magic_select".equals(active)
+                || "freehand_select".equals(active) || "lasso_select".equals(active) || "wand".equals(active)) {
+            lmbText = Text.translatable("gui.panel.quick.select").getString();
+            rmbText = Text.translatable("gui.panel.actions.clear").getString();
+        } else if ("eyedropper".equals(active)) {
+            lmbText = Text.translatable("gui.tools.eyedropper").getString();
+            rmbText = Text.translatable("gui.modal.cancel").getString();
+        } else {
+            lmbText = Text.translatable("gui.status.guide.place").getString();
+            rmbText = Text.translatable("gui.status.guide.remove").getString();
+        }
+        return new Item(java.util.List.of(
+            Part.icon("mouse_left", grey), Part.text(lmbText, white),
+            Part.text(" ", white), Part.icon("mouse_right", grey), Part.text(rmbText, white),
+            Part.text(" ", white), Part.icon("mouse_wheel", grey), Part.text(Text.translatable("gui.status.guide.radius").getString(), white)),
+            Text.translatable("gui.status.mouse_guide_tooltip"),
+            () -> withMainScreen(scr -> scr.modals().openKeybindCheatSheetModal()));
+    }
+
     private static FlowLayout group(HorizontalAlignment align, Sizing width) {
         FlowLayout g = Containers.horizontalFlow(width, Sizing.fill());
         g.verticalAlignment(VerticalAlignment.CENTER);
@@ -179,7 +219,7 @@ public class BuildPaliStatusBar {
         return g;
     }
 
-    /** An item as a row: its icons, blocks and text, its tooltip over all of it. */
+    /** An item as a row: its icons, blocks and text, its tooltip over all of it, and click bridge to sidebars/modals. */
     private FlowLayout itemLayout(Item it) {
         FlowLayout row = Containers.horizontalFlow(Sizing.content(), Sizing.content());
         row.verticalAlignment(VerticalAlignment.CENTER);
@@ -198,6 +238,23 @@ public class BuildPaliStatusBar {
             row.child(c);
         }
         row.tooltip(it.tooltip());
+        if (it.onClick() != null || it.onRightClick() != null) {
+            row.mouseDown().subscribe((mouseX, mouseY, button) -> {
+                if (button == 0 && it.onClick() != null) {
+                    MinecraftClient.getInstance().getSoundManager().play(
+                        net.minecraft.client.sound.PositionedSoundInstance.master(net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                    it.onClick().run();
+                    return true;
+                }
+                if (button == 1 && it.onRightClick() != null) {
+                    MinecraftClient.getInstance().getSoundManager().play(
+                        net.minecraft.client.sound.PositionedSoundInstance.master(net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK, 0.9f));
+                    it.onRightClick().run();
+                    return true;
+                }
+                return false;
+            });
+        }
         return row;
     }
 
@@ -219,7 +276,7 @@ public class BuildPaliStatusBar {
     }
 
     /** The tool in hand: its icon, its shape's, its size. Null with none armed. */
-    private static Item toolItem(EditorState state) {
+    private static Item toolItem(EditorState state, Runnable onRebuild) {
         String t = state.activeTool;
         String summary = activeToolSummary(state);
         if (summary == null) return null;
@@ -274,7 +331,15 @@ public class BuildPaliStatusBar {
                 default -> parts.add(Part.text(summary, yellow));
             }
         }
-        return new Item(parts, Text.literal(summary).append("\n").append(Text.translatable("gui.status.active_tool_tooltip")));
+        return new Item(parts,
+            Text.literal(summary).append("\n").append(Text.translatable("gui.status.active_tool_tooltip")),
+            () -> withMainScreen(scr -> scr.activateLeftPanel(null)),
+            () -> {
+                state.deactivateActiveTool();
+                state.builderTool = "";
+                if (onRebuild != null) onRebuild.run();
+                withMainScreen(BuildPaliOwoMainScreen::rebuildAllDockTabs);
+            });
     }
 
     /** The material: its block as the game draws it ("+" when the pattern mixes blocks); its name if it has no item. */
@@ -292,11 +357,12 @@ public class BuildPaliStatusBar {
         if (itemOf == net.minecraft.item.Items.AIR) parts.add(Part.text(shortText(raw, 10), 0xFFE2E8F0));
         else parts.add(Part.item(new net.minecraft.item.ItemStack(itemOf)));
         if (raw.contains(",") || raw.contains("%")) parts.add(Part.text("+", 0xFFE2E8F0));
-        return new Item(parts, Text.translatable("gui.status.material_tooltip", raw));
+        return new Item(parts, Text.translatable("gui.status.material_tooltip", raw),
+            () -> withMainScreen(scr -> scr.modals().openPatternModal()));
     }
 
     /** Snap and mirror, only when one is on. */
-    private static Item snapItem(EditorState state) {
+    private static Item snapItem(EditorState state, Runnable onRebuild) {
         if (state.selectedGridSnap <= 0 && !state.anyMirror()) return null;
         java.util.List<Part> parts = new java.util.ArrayList<>();
         if (state.selectedGridSnap > 0) {
@@ -307,7 +373,18 @@ public class BuildPaliStatusBar {
             parts.add(Part.icon("flip", 0xFF86EFAC));
             parts.add(Part.text(state.mirrorSummary(), 0xFF86EFAC));
         }
-        return new Item(parts, Text.translatable("gui.status.transform_tooltip"));
+        return new Item(parts, Text.translatable("gui.status.transform_tooltip"),
+            () -> BuildPaliOwoMainScreen.openSettings(
+                BuildPaliSettingsModal.CAT_BUILD,
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_SNAP),
+            () -> {
+                state.selectedGridSnap = 0;
+                state.mirrorX = false;
+                state.mirrorY = false;
+                state.mirrorZ = false;
+                if (onRebuild != null) onRebuild.run();
+                withMainScreen(BuildPaliOwoMainScreen::rebuildAllDockTabs);
+            });
     }
 
     /** The bar's drawn parts - its icons, blocks and labels - as laid out (for the harness). */
@@ -337,16 +414,6 @@ public class BuildPaliStatusBar {
         return statusBar;
     }
 
-
-
-    private static String targetSummary(EditorState state) {
-        if (state.clickReplaceActive) return "face";
-        if (state.hasSelection) return "region";
-        if (state.brushActive) return "brush";
-        if (state.clipboardPreviewActive) return "clipboard";
-        return "block";
-    }
-
     private static String materialSummary(EditorState state) {
         String raw = state.clickReplaceActive ? state.clickReplaceMaterial : state.brushBlock;
         if (raw == null || raw.isBlank()) raw = "stone";
@@ -371,14 +438,6 @@ public class BuildPaliStatusBar {
             case "clentaminator" -> "Clentaminator ▶ " + state.clentMode + " r" + state.clentRadius;
             default -> t.startsWith("sel_pos") ? ("Pos" + t.substring(7)) : t;
         };
-    }
-
-    private static String transformSummary(EditorState state) {
-        String snap = state.selectedGridSnap > 0 ? ("S" + state.selectedGridSnap) : "S0";
-        if (state.anyMirror()) {
-            return state.mirrorSummary() + " " + snap;
-        }
-        return snap;
     }
 
     private static String shortText(String text, int maxLen) {

@@ -1,11 +1,10 @@
 package dev.buildpali.gui.integration;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 
 /**
- * The GUI commands that don't belong to one domain helper: AI prompt, fast mode, limit, sculpt toggle.
+ * The GUI commands that don't belong to one domain helper: AI prompt, fast mode, limit.
  * Domain commands are sent from their own helpers ({@link EditCommandHelper}, {@link SelectionCommandHelper},
  * {@link ClipboardCommandHelper}, {@link GenCommandHelper}, {@link ShapeCommandHelper}, {@link BrushCommandHelper},
  * {@link SystemCommandHelper}); a raw line goes through {@link CommandContextHelper#sendCommand}. This class used
@@ -44,9 +43,5 @@ public final class CommandBuilder {
             CommandContextHelper.sendCommand("util limit " + limit);
             EditorState.get().showToast(Text.translatable("gui.toast.limit", limit).getString(), false);
         }
-    }
-
-    public static void sendSculptToggle() {
-        SculptModeHandler.toggle();
     }
 }

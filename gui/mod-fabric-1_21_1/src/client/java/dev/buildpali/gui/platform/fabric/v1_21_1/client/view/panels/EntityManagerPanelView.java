@@ -1,26 +1,26 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.Locale;
+import java.util.Set;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
+/**
+ * Right-sidebar Entity Manager ({@code ENTITY_MANAGER}).
+ */
 public class EntityManagerPanelView {
 
     private static int entityScanRadius = 16;
@@ -39,39 +39,15 @@ public class EntityManagerPanelView {
 
     public static void buildEntityManagerView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.entity.header").getString()));
-        content.child(fullWidthBtn("" + Text.translatable("gui.entity_pose_modal.open_btn").getString(), b -> {
-            if (mainScreen != null) mainScreen.modals().openEntityPoseModal();
-        }));
 
-        BlockPos target = CommandContextHelper.getCrosshairTarget();
-        if (target != null) {
-            FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-            card.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
-            card.padding(Insets.of(4));
-            card.gap(2);
-            card.child(Components.label(Text.literal("§6" + GuiText.tr("gui.panel.entity.target_pos", target.getX(), target.getY(), target.getZ()).getString())));
-            content.child(card);
-        } else {
-            content.child(infoLabel(Text.translatable("gui.panel.common.no_target").getString()));
-        }
+        content.child(new EntityInspectorCanvases.LiveEntityRadarCanvas(
+            () -> entityScanRadius, () -> entityFilterType, f -> entityFilterType = f));
 
         content.child(buildSliderRow(Text.translatable("gui.panel.entity.radius").getString(), 2, 64, entityScanRadius, "m", v -> entityScanRadius = v));
-
-        content.child(infoLabel(Text.translatable("gui.panel.entity.filter_label").getString()));
-        String[] filters = {"all", "monsters", "animals", "items", "displays"};
-        String[] filterNames = new String[filters.length];
-        for (int i = 0; i < filters.length; i++) {
-            filterNames[i] = Text.translatable("gui.panel.entity.filter." + filters[i]).getString();
-        }
-        content.child(optionChips(filterNames, idx -> {
-            entityFilterType = filters[idx];
-            EditorState.get().showToast(Text.translatable("gui.panel.entity.filter_selected", filterNames[idx]).getString(), false);
-        }));
 
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.entity.actions_header").getString()));
         content.child(halfBtnRow(
-            // around the aimed block (the player when nothing is aimed at)
             Text.translatable("gui.panel.entity.count_btn").getString(),
                 b -> GuiEditorPackets.entityCount(entityFilterType, entityScanRadius, CommandContextHelper.getCrosshairTarget(), false),
             Text.translatable("gui.panel.entity.kill_radius_btn").getString(),
@@ -84,52 +60,85 @@ public class EntityManagerPanelView {
                 b -> GuiEditorPackets.entityRemove("items", entityScanRadius, CommandContextHelper.getCrosshairTarget(), false)
         ));
 
-        if (target != null) {
-            content.child(separator());
-            content.child(sectionHeader(Text.translatable("gui.panel.entity.spawn_header").getString()));
-            FlowLayout spawnRow1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
-            spawnRow1.gap(2);
-            var villagerBtn = Components.button(Text.translatable("entity.minecraft.villager"), b -> GuiEditorPackets.entitySummon("minecraft:villager", target.up(), ""));
-            size(villagerBtn, Sizing.expand(33), Sizing.fixed(20));
-            var zombieBtn = Components.button(Text.translatable("entity.minecraft.zombie"), b -> GuiEditorPackets.entitySummon("minecraft:zombie", target.up(), ""));
-            size(zombieBtn, Sizing.expand(33), Sizing.fixed(20));
-            var armorStandBtn = Components.button(Text.translatable("entity.minecraft.armor_stand"), b -> GuiEditorPackets.entitySummon("minecraft:armor_stand", target.up(), ""));
-            size(armorStandBtn, Sizing.expand(34), Sizing.fixed(20));
-            spawnRow1.child(w(villagerBtn));
-            spawnRow1.child(w(zombieBtn));
-            spawnRow1.child(w(armorStandBtn));
-            content.child(spawnRow1);
-
-            FlowLayout spawnRow2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
-            spawnRow2.gap(2);
-            // a block display shows stone until it is given another block (the display tools edit it)
-            var displayBtn = Components.button(Text.translatable("entity.minecraft.block_display"),
-                b -> GuiEditorPackets.entitySummon("minecraft:block_display", target.up(), "{block_state:{Name:\"minecraft:stone\"}}"));
-            size(displayBtn, Sizing.expand(50), Sizing.fixed(20));
-            var textDisplayBtn = Components.button(Text.translatable("entity.minecraft.text_display"),
-                b -> GuiEditorPackets.entitySummon("minecraft:text_display", target.up(), "{text:'\"BuildPali\"',billboard:\"center\"}"));
-            size(textDisplayBtn, Sizing.expand(50), Sizing.fixed(20));
-            spawnRow2.child(w(displayBtn));
-            spawnRow2.child(w(textDisplayBtn));
-            content.child(spawnRow2);
-        }
-
-        // Inline ArmorStand Pose
         content.child(separator());
-        content.child(sectionHeader("" + Text.translatable("gui.entity_pose_modal.title").getString()));
-
-        String[] joints = {
-            Text.translatable("gui.panel.entity.joint.head").getString(),
-            Text.translatable("gui.panel.entity.joint.body").getString(),
-            Text.translatable("gui.panel.entity.joint.right_arm").getString(),
-            Text.translatable("gui.panel.entity.joint.left_arm").getString(),
-            Text.translatable("gui.panel.entity.joint.right_leg").getString(),
-            Text.translatable("gui.panel.entity.joint.left_leg").getString()
-        };
-        content.child(optionChips(joints, idx -> {
-            selectedJoint = idx;
-            if (onRebuild != null) onRebuild.run();
+        content.child(fullWidthBtn("★ " + Text.translatable("gui.entity_pose_modal.open_btn").getString(), b -> {
+            if (mainScreen != null) mainScreen.modals().openEntityPoseModal();
         }));
+
+        FlowLayout folded = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+
+        folded.child(sectionHeader(Text.translatable("gui.panel.entity.spawn_header").getString()));
+        FlowLayout spawnRow1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
+        spawnRow1.gap(2);
+        var villagerBtn = Components.button(Text.translatable("entity.minecraft.villager"), b -> summonAtCrosshair("minecraft:villager", ""));
+        size(villagerBtn, Sizing.expand(33), Sizing.fixed(20));
+        var zombieBtn = Components.button(Text.translatable("entity.minecraft.zombie"), b -> summonAtCrosshair("minecraft:zombie", ""));
+        size(zombieBtn, Sizing.expand(33), Sizing.fixed(20));
+        var armorStandBtn = Components.button(Text.translatable("entity.minecraft.armor_stand"), b -> summonAtCrosshair("minecraft:armor_stand", ""));
+        size(armorStandBtn, Sizing.expand(34), Sizing.fixed(20));
+        spawnRow1.child(w(villagerBtn));
+        spawnRow1.child(w(zombieBtn));
+        spawnRow1.child(w(armorStandBtn));
+        folded.child(spawnRow1);
+
+        FlowLayout spawnRow2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
+        spawnRow2.gap(2);
+        var displayBtn = Components.button(Text.translatable("entity.minecraft.block_display"),
+            b -> summonAtCrosshair("minecraft:block_display", "{block_state:{Name:\"minecraft:stone\"}}"));
+        size(displayBtn, Sizing.expand(50), Sizing.fixed(20));
+        var textDisplayBtn = Components.button(Text.translatable("entity.minecraft.text_display"),
+            b -> summonAtCrosshair("minecraft:text_display", "{text:'\"BuildPali\"',billboard:\"center\"}"));
+        size(textDisplayBtn, Sizing.expand(50), Sizing.fixed(20));
+        spawnRow2.child(w(displayBtn));
+        spawnRow2.child(w(textDisplayBtn));
+        folded.child(spawnRow2);
+
+        folded.child(sectionHeader(Text.translatable("gui.entity_pose_modal.title").getString()));
+        folded.child(new EntityInspectorCanvases.LiveArmorStandMannequinCanvas(
+            () -> selectedJoint, j -> selectedJoint = j,
+            () -> new int[]{standHeadPitch, standBodyPitch, standRArmPitch, standLArmPitch, standRLegPitch, standLLegPitch},
+            onRebuild));
+
+        folded.child(halfBtnRow(
+            Text.translatable("gui.panel.entity.preset.salute").getString(), b -> {
+                standHeadPitch = -5; standHeadYaw = 0; standHeadRoll = 0;
+                standBodyPitch = 0; standBodyYaw = 0; standBodyRoll = 0;
+                standRArmPitch = -115; standRArmYaw = 45; standRArmRoll = 25;
+                standLArmPitch = 0; standLArmYaw = 0; standLArmRoll = -5;
+                standRLegPitch = 0; standRLegYaw = 0; standRLegRoll = 0;
+                standLLegPitch = 0; standLLegYaw = 0; standLLegRoll = 0;
+                if (onRebuild != null) onRebuild.run();
+            },
+            Text.translatable("gui.panel.entity.preset.run").getString(), b -> {
+                standHeadPitch = 0; standHeadYaw = 0; standHeadRoll = 0;
+                standBodyPitch = 15; standBodyYaw = 0; standBodyRoll = 0;
+                standRArmPitch = -45; standRArmYaw = 0; standRArmRoll = 10;
+                standLArmPitch = 45; standLArmYaw = 0; standLArmRoll = -10;
+                standRLegPitch = 45; standRLegYaw = 0; standRLegRoll = 0;
+                standLLegPitch = -45; standLLegYaw = 0; standLLegRoll = 0;
+                if (onRebuild != null) onRebuild.run();
+            }
+        ));
+        folded.child(halfBtnRow(
+            "⚔ " + Text.translatable("gui.panel.entity.preset.combat").getString(), b -> {
+                standHeadPitch = -5; standHeadYaw = -10; standHeadRoll = 0;
+                standBodyPitch = 5; standBodyYaw = -15; standBodyRoll = 0;
+                standRArmPitch = -75; standRArmYaw = 35; standRArmRoll = 0;
+                standLArmPitch = -45; standLArmYaw = -20; standLArmRoll = -15;
+                standRLegPitch = 20; standRLegYaw = 0; standRLegRoll = 5;
+                standLLegPitch = -20; standLLegYaw = 0; standLLegRoll = -5;
+                if (onRebuild != null) onRebuild.run();
+            },
+            Text.translatable("gui.panel.entity.preset.sit").getString(), b -> {
+                standHeadPitch = 0; standHeadYaw = 0; standHeadRoll = 0;
+                standBodyPitch = 0; standBodyYaw = 0; standBodyRoll = 0;
+                standRArmPitch = -15; standRArmYaw = 0; standRArmRoll = 10;
+                standLArmPitch = -15; standLArmYaw = 0; standLArmRoll = -10;
+                standRLegPitch = -90; standRLegYaw = 10; standRLegRoll = 0;
+                standLLegPitch = -90; standLLegYaw = -10; standLLegRoll = 0;
+                if (onRebuild != null) onRebuild.run();
+            }
+        ));
 
         int curPitch, curYaw, curRoll;
         switch (selectedJoint) {
@@ -141,7 +150,7 @@ public class EntityManagerPanelView {
             default -> { curPitch = standHeadPitch; curYaw = standHeadYaw; curRoll = standHeadRoll; }
         }
 
-        content.child(buildSliderRow(Text.translatable("gui.panel.entity.slider.pitch").getString(), -180, 180, curPitch, "°", v -> {
+        folded.child(buildSliderRow(Text.translatable("gui.panel.entity.slider.pitch").getString(), -180, 180, curPitch, "°", v -> {
             switch (selectedJoint) {
                 case 1 -> standBodyPitch = v;
                 case 2 -> standRArmPitch = v;
@@ -151,7 +160,7 @@ public class EntityManagerPanelView {
                 default -> standHeadPitch = v;
             }
         }));
-        content.child(buildSliderRow(Text.translatable("gui.panel.entity.slider.yaw").getString(), -180, 180, curYaw, "°", v -> {
+        folded.child(buildSliderRow(Text.translatable("gui.panel.entity.slider.yaw").getString(), -180, 180, curYaw, "°", v -> {
             switch (selectedJoint) {
                 case 1 -> standBodyYaw = v;
                 case 2 -> standRArmYaw = v;
@@ -161,7 +170,7 @@ public class EntityManagerPanelView {
                 default -> standHeadYaw = v;
             }
         }));
-        content.child(buildSliderRow(Text.translatable("gui.panel.entity.slider.roll").getString(), -180, 180, curRoll, "°", v -> {
+        folded.child(buildSliderRow(Text.translatable("gui.panel.entity.slider.roll").getString(), -180, 180, curRoll, "°", v -> {
             switch (selectedJoint) {
                 case 1 -> standBodyRoll = v;
                 case 2 -> standRArmRoll = v;
@@ -172,53 +181,12 @@ public class EntityManagerPanelView {
             }
         }));
 
-        content.child(halfBtnRow(
-            "" + Text.translatable("gui.panel.entity.preset.salute").getString(), b -> {
-                standHeadPitch = -5; standHeadYaw = 0; standHeadRoll = 0;
-                standBodyPitch = 0; standBodyYaw = 0; standBodyRoll = 0;
-                standRArmPitch = -115; standRArmYaw = 45; standRArmRoll = 25;
-                standLArmPitch = 0; standLArmYaw = 0; standLArmRoll = -5;
-                standRLegPitch = 0; standRLegYaw = 0; standRLegRoll = 0;
-                standLLegPitch = 0; standLLegYaw = 0; standLLegRoll = 0;
-                if (onRebuild != null) onRebuild.run();
-            },
-            "" + Text.translatable("gui.panel.entity.preset.run").getString(), b -> {
-                standHeadPitch = 0; standHeadYaw = 0; standHeadRoll = 0;
-                standBodyPitch = 15; standBodyYaw = 0; standBodyRoll = 0;
-                standRArmPitch = -45; standRArmYaw = 0; standRArmRoll = 10;
-                standLArmPitch = 45; standLArmYaw = 0; standLArmRoll = -10;
-                standRLegPitch = 45; standRLegYaw = 0; standRLegRoll = 0;
-                standLLegPitch = -45; standLLegYaw = 0; standLLegRoll = 0;
-                if (onRebuild != null) onRebuild.run();
-            }
-        ));
-        content.child(halfBtnRow(
-            "⚔ " + Text.translatable("gui.panel.entity.preset.combat").getString(), b -> {
-                standHeadPitch = -5; standHeadYaw = -10; standHeadRoll = 0;
-                standBodyPitch = 5; standBodyYaw = -15; standBodyRoll = 0;
-                standRArmPitch = -75; standRArmYaw = 35; standRArmRoll = 0;
-                standLArmPitch = -45; standLArmYaw = -20; standLArmRoll = -15;
-                standRLegPitch = 20; standRLegYaw = 0; standRLegRoll = 5;
-                standLLegPitch = -20; standLLegYaw = 0; standLLegRoll = -5;
-                if (onRebuild != null) onRebuild.run();
-            },
-            "" + Text.translatable("gui.panel.entity.preset.sit").getString(), b -> {
-                standHeadPitch = 0; standHeadYaw = 0; standHeadRoll = 0;
-                standBodyPitch = 0; standBodyYaw = 0; standBodyRoll = 0;
-                standRArmPitch = -15; standRArmYaw = 0; standRArmRoll = 10;
-                standLArmPitch = -15; standLArmYaw = 0; standLArmRoll = -10;
-                standRLegPitch = -90; standRLegYaw = 10; standRLegRoll = 0;
-                standLLegPitch = -90; standLLegYaw = -10; standLLegRoll = 0;
-                if (onRebuild != null) onRebuild.run();
-            }
-        ));
-
-        content.child(leverRow(Text.translatable("gui.panel.entity.show_arms").getString(),
+        folded.child(leverRow(Text.translatable("gui.panel.entity.show_arms").getString(),
             () -> standShowArms, v -> standShowArms = v));
-        content.child(leverRow(Text.translatable("gui.panel.entity.no_base").getString(),
+        folded.child(leverRow(Text.translatable("gui.panel.entity.no_base").getString(),
             () -> standNoBase, v -> standNoBase = v));
 
-        content.child(fullWidthBtn("★ " + Text.translatable("gui.panel.entity.summon_pose").getString(), b -> {
+        folded.child(fullWidthBtn("★ " + Text.translatable("gui.panel.entity.summon_pose").getString(), b -> {
             BlockPos targetPos = CommandContextHelper.getCrosshairTarget();
             if (targetPos == null) targetPos = BlockPos.ORIGIN;
             String poseSnbt = String.format(
@@ -243,5 +211,16 @@ public class EntityManagerPanelView {
             EditorState.get().showToast(Text.translatable(sent ? "gui.entity_pose_modal.status.spawned" : "gui.toast.pattern_too_long",
                 targetPos.up().toShortString()).getString(), !sent);
         }));
+
+        foldSections(folded, content, "inspector.entity", Set.of(), onRebuild);
+    }
+
+    private static void summonAtCrosshair(String entityId, String snbt) {
+        BlockPos target = CommandContextHelper.getCrosshairTarget();
+        if (target == null) {
+            EditorState.get().showToast(Text.translatable("gui.panel.common.no_target").getString(), true);
+            return;
+        }
+        GuiEditorPackets.entitySummon(entityId, target.up(), snbt);
     }
 }

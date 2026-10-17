@@ -301,23 +301,33 @@ public final class LeftToolGlobalActionsView {
             }
         }
 
-        FlowLayout groups = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout groups = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         groups.gap(2);
-        groups.padding(Insets.of(2, 2, 1, 0));
+        groups.padding(Insets.of(2, 0, 1, 0));
+        FlowLayout row1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        row1.gap(2);
+        row1.horizontalAlignment(io.wispforest.owo.ui.core.HorizontalAlignment.CENTER);
+        FlowLayout row2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        row2.gap(2);
+        row2.horizontalAlignment(io.wispforest.owo.ui.core.HorizontalAlignment.CENTER);
         Group onGroup = null;
         for (Group g : GROUPS) for (Tool t : g.tools()) if (t == on) onGroup = g;
         // pressed: the group last brought or paged to, else the one whose tool is on
         String pressed = shownGroup != null ? shownGroup : onGroup == null ? null : onGroup.id();
-        for (Group g : GROUPS) {
+        int split = (GROUPS.size() + 1) / 2; // 6 in row 1, 5 in row 2
+        for (int i = 0; i < GROUPS.size(); i++) {
+            Group g = GROUPS.get(i);
             ButtonComponent b = iconButton(g.icon(), Text.translatable(g.key()).getString(), g.id().equals(pressed), btn -> {
                     row.bring(firstOf.get(g.id()));
                     rowOffset = row.offset();
                     shownGroup = g.id();
                     if (onRebuild != null) onRebuild.run();   // its button shows pressed
                 });
-            size(b, Sizing.fixed(20), Sizing.fixed(20));   // six in a row in the narrowest dock
-            groups.child(w(b).id("tools.group." + g.id()));
+            size(b, Sizing.fixed(18), Sizing.fixed(18));   // six in a row even in the narrowest 130px dock
+            (i < split ? row1 : row2).child(w(b).id("tools.group." + g.id()));
         }
+        groups.child(row1);
+        groups.child(row2);
         content.child(groups);
 
         FlowLayout line = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());

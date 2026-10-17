@@ -124,14 +124,16 @@ public final class GhostBlockRenderer {
 
     /**
      * The shape tool's or a sphere brush's ghost, one layer: in its material when it names a block (a brush's block,
-     * not the shape panel's), else as an outline round each surface cell.
+     * not the shape panel's) and fits the cell budget, else as a stride-sampled LOD outline round the surface cells.
      */
     private static void renderShape(MatrixStack matrices, Vec3d cam, EditorState f) {
         BlockPos center = GhostPreviewRenderer.center();
         BlockPos[] cells = GhostPreviewRenderer.surface();
-        if (center == null || cells.length == 0 || cells.length > MAX_SHAPE_CELLS) return;
+        if (center == null || cells.length == 0) return;
+
+        boolean lodOutlineOnly = cells.length > MAX_SHAPE_CELLS;
         String material = GhostPreviewRenderer.isSphereBrush(f) ? f.brushBlock : f.shapePreviewMaterial;
-        BlockState state = stateOf(material);
+        BlockState state = lodOutlineOnly ? null : stateOf(material);
         if (state != null) {
             if (shapeKey[0] != cells || !state.equals(shapeKey[1]) || !SHAPE_BLOCKS.builtFor(shapeKey)) {
                 shapeKey = new Object[]{cells, state};
@@ -142,11 +144,23 @@ public final class GhostBlockRenderer {
             SHAPE_BLOCKS.draw(matrices, cam, center);
         } else {
             if (!SHAPE_OUTLINES.builtFor(cells)) {
-                SHAPE_OUTLINES.buildOutlines(cells, cells,
+                BlockPos[] drawCells = lodOutlineOnly ? sampleLodCells(cells) : cells;
+                SHAPE_OUTLINES.buildOutlines(cells, drawCells,
                     PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_GHOST);
             }
             SHAPE_OUTLINES.draw(matrices, cam, center);
         }
+    }
+
+    /** Stride-samples an oversized surface cell array into at most {@link #MAX_SHAPE_CELLS} points for smooth 60fps LOD preview. */
+    private static BlockPos[] sampleLodCells(BlockPos[] cells) {
+        int step = (cells.length + MAX_SHAPE_CELLS - 1) / MAX_SHAPE_CELLS;
+        int count = (cells.length + step - 1) / step;
+        BlockPos[] sampled = new BlockPos[count];
+        for (int i = 0, j = 0; i < cells.length && j < count; i += step, j++) {
+            sampled[j] = cells[i];
+        }
+        return sampled;
     }
 
     /** The clipboard's raw ids as states (air and unknown ids skipped). */

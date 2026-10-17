@@ -1,33 +1,38 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.RuleTileGrid;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.WorldSlice;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailScreen;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.BedDetail;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailHeader;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.SteveDetail;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ServerDetail;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.MobDetail;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.FarmDetail;
-import io.wispforest.owo.ui.container.Containers;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
-import java.util.List;
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliDockManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.BedDetail;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailHeader;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.FarmDetail;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.MobDetail;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.RuleTileGrid;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ServerDetail;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.SteveDetail;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDial;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.WorldSlice;
 import io.wispforest.owo.ui.component.Components;
+import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
@@ -48,7 +53,7 @@ public class WorldPanelView {
     /** The detail screen shown in place of the picture ("bed"), or null for the picture. */
     private static String detail;
     /** The detail screen each thing in the picture opens (the farmland and the snow share the field's). */
-    private static final java.util.Map<String, String> DETAIL_OF = java.util.Map.of("bed", "bed", "ticks", "farm", "snow", "farm",
+    private static final Map<String, String> DETAIL_OF = Map.of("bed", "bed", "ticks", "farm", "snow", "farm",
         "steve", "steve", "mobs", "mobs", "server", "server");
     /** A detail screen's component ids start with this (its boxes: DETAIL_ID + "-" + the box). */
     public static final String DETAIL_ID = "world-detail";
@@ -62,12 +67,9 @@ public class WorldPanelView {
 
     public static void buildWorldView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.world.header").getString()));
-        // the rules as one picture, a cross-section of a world: each rule a thing in it, in colour when on (a click
-        // flips it); things with more to set open their detail screen in its place. Shown as the server last said (it says when the
-        // panel opens and after every change)
         GuiEditorPackets.world("rules", "");
         FlowLayout scene = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        FlowLayout drawer = Containers.verticalFlow(Sizing.fill(100), Sizing.fixed(1));   // under the picture: where a scroll to its foot goes
+        FlowLayout drawer = Containers.verticalFlow(Sizing.fill(100), Sizing.fixed(1));
         drawer.id(SLICE_ID + "-drawer");
         content.child(scene);
         content.child(drawer);
@@ -75,6 +77,7 @@ public class WorldPanelView {
 
         // Animated rebuild
         content.child(sectionHeader(Text.translatable("gui.panel.rebuild.header").getString()));
+        content.child(new WorldTelemetryCanvases.LiveRebuildTelemetryCanvas());
         content.child(infoLabel(Text.translatable("gui.panel.rebuild.hint").getString()));
         EditorState rst = EditorState.get();
         content.child(buildSliderRow(Text.translatable("gui.panel.rebuild.speed").getString(), 1, 200,
@@ -100,9 +103,9 @@ public class WorldPanelView {
         content.child(fullWidthBtn(Text.translatable("gui.panel.rebuild.stop").getString(),
             b -> AnimatedRebuild.stop()));
 
-
-        // Annotations
+        // Annotations & Saved Views Telemetry
         content.child(sectionHeader(Text.translatable("gui.panel.notes.header").getString()));
+        content.child(new WorldTelemetryCanvases.LiveCameraWaypointCanvas());
         var noteBox = Components.textBox(Sizing.fill(100), "");
         noteBox.setMaxLength(64);
         noteBox.setSuggestion(Text.translatable("gui.panel.notes.hint").getString());
@@ -122,7 +125,7 @@ public class WorldPanelView {
             AnnotationStore::isVisible, AnnotationStore::setVisible));
         for (var note : AnnotationStore.list()) {
             content.child(halfBtnRow(
-                "✎ " + note.text(), b -> { },
+                "✎ " + note.text(), b -> GuiEditorPackets.teleport(note.x() + 0.5, note.y() + 1.0, note.z() + 0.5, 0f, 0f),
                 Text.translatable("gui.panel.views.delete").getString(), b -> {
                     AnnotationStore.remove(note);
                     if (onRebuild != null) onRebuild.run();
@@ -153,11 +156,12 @@ public class WorldPanelView {
                     if (onRebuild != null) onRebuild.run();
                 }));
         }
+        content.child(fullWidthBtn("⚙ " + Text.translatable("gui.settings.cat.camera").getString(),
+            b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_CAMERA)));
     }
 
     /** A building aid's tile: id {@code name}, icon cap_{@code name}, named by gui.panel.cap.{@code name}. */
-    private static RuleTileGrid.Tile capTile(String name, java.util.function.Supplier<Boolean> on,
-                                             java.util.function.Consumer<Boolean> set) {
+    private static RuleTileGrid.Tile capTile(String name, Supplier<Boolean> on, Consumer<Boolean> set) {
         return new RuleTileGrid.Tile(name, GuiIconResources.icon16("cap_" + name), "gui.panel.cap." + name, on, set);
     }
 
@@ -178,22 +182,17 @@ public class WorldPanelView {
         GuiEditorPackets.world("rule", rule + "=" + value);
     }
 
-    /**
-     * The picture, or a detail screen in its place: the clock's (the dial, when the open sky is clicked) or the one of
-     * the thing clicked (the bed: its numbers as boxes, its scene showing them). A detail screen's ← brings the picture
-     * back.
-     */
     private static void fillScene(FlowLayout scene, FlowLayout drawer) {
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliDockManager.dropFocusIn(scene);
+        BuildPaliDockManager.dropFocusIn(scene);
         scene.clearChildren();
-        if (dialOpen) {   // the clock: a header with ← over the dial (the minute, the ticks, winding through days)
+        if (dialOpen) {
             var header = new DetailHeader("gui.panel.world.slice.clock", () -> {
                 dialOpen = false;
                 fillScene(scene, drawer);
             });
             header.id(CLOCK_HEADER_ID);
             FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-            row.horizontalAlignment(io.wispforest.owo.ui.core.HorizontalAlignment.CENTER);
+            row.horizontalAlignment(HorizontalAlignment.CENTER);
             row.child(header);
             scene.child(row);
             scene.child(TimeDial.panel(TIME_DIAL_ID, ticks -> GuiEditorPackets.world("time", String.valueOf(ticks)),
@@ -219,13 +218,13 @@ public class WorldPanelView {
         }
         var slice = new WorldSlice(WorldRuleStore::on, WorldRuleStore::number, WorldPanelView::setRule, id -> {
             String screen = DETAIL_OF.get(id);
-            if (screen != null) {   // a thing with more to set opens its detail screen in place of the picture
+            if (screen != null) {
                 detail = screen;
                 fillScene(scene, drawer);
             }
         }, () -> detail, ticks -> GuiEditorPackets.world("time", String.valueOf(ticks)),
             weather -> GuiEditorPackets.world("weather", weather), () -> {
-                dialOpen = true;   // the open sky: the clock's screen in the picture's place
+                dialOpen = true;
                 fillScene(scene, drawer);
             }, () -> dialOpen);
         slice.id(SLICE_ID);
@@ -249,7 +248,6 @@ public class WorldPanelView {
 
     /** The building aids, one tile each in three groups (under Steve's detail screen). */
     private static RuleTileGrid capsGrid() {
-        // one tile each, in three groups (they read the state every frame, so nothing needs rebuilding)
         var caps = new RuleTileGrid(List.of(
             new RuleTileGrid.Group("gui.panel.cap.group.place", List.of(
                 capTile("angel", () -> CapabilityState.angelPlacement, v -> CapabilityState.angelPlacement = v),
@@ -266,11 +264,5 @@ public class WorldPanelView {
                 capTile("no_updates", () -> CapabilityState.noUpdates, CapabilityState::setNoUpdates)))));
         caps.id(CAP_GRID_ID);
         return caps;
-    }
-
-    // ── Forwarding for full backward compatibility ──
-
-    public static String biomeName(String id) {
-        return BiomePanelView.biomeName(id);
     }
 }

@@ -8,6 +8,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.TabStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPPanelView;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.PanelViews;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolPanelView;
 
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -18,7 +19,6 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
-import io.wispforest.owo.ui.component.LabelComponent;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.minecraft.text.Text;
 import org.slf4j.Logger;
@@ -61,6 +61,17 @@ public class BuildPaliDockManager {
         }
     }
 
+    private static FlowLayout attachDockScrollArea(FlowLayout dockContainer) {
+        FlowLayout area = Containers.verticalFlow(Sizing.fill(), Sizing.content());
+        area.surface(Surface.BLANK);
+        area.padding(Insets.of(4));
+        area.gap(3);
+        var scroll = Containers.verticalScroll(Sizing.fill(), Sizing.expand(), area);
+        scroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
+        dockContainer.child(scroll);
+        return area;
+    }
+
     public void rebuildAllDockTabs(TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
         if (tabStateManager == null || leftDockContainer == null || rightDockContainer == null) return;
 
@@ -77,13 +88,7 @@ public class BuildPaliDockManager {
                 () -> {
                     if (mainScreen != null) mainScreen.toggleLeftDock();
                 }, onRebuildLeft));
-            FlowLayout area = Containers.verticalFlow(Sizing.fill(), Sizing.content());
-            area.surface(Surface.BLANK);
-            area.padding(Insets.of(4));
-            area.gap(3);
-            var scroll = Containers.verticalScroll(Sizing.fill(), Sizing.expand(), area);
-            scroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
-            leftDockContainer.child(scroll);
+            FlowLayout area = attachDockScrollArea(leftDockContainer);
             try {
                 BPPanelView view = PanelViews.getPanelView(leftType);
                 if (view != null) view.build(area, mainScreen, onRebuildLeft);
@@ -119,14 +124,7 @@ public class BuildPaliDockManager {
 
         leftDockContainer.child(leftHeader);
 
-        FlowLayout leftContentArea = Containers.verticalFlow(Sizing.fill(), Sizing.content());
-        leftContentArea.surface(Surface.BLANK);
-        leftContentArea.padding(Insets.of(4));
-        leftContentArea.gap(3);
-        // what the header leaves (fill() was the whole dock, so its last 24px went under the status bar)
-        var leftScroll = Containers.verticalScroll(Sizing.fill(), Sizing.expand(), leftContentArea);
-        leftScroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
-        leftDockContainer.child(leftScroll);
+        FlowLayout leftContentArea = attachDockScrollArea(leftDockContainer);
         embedDockContent("left", leftContentArea, left, tabStateManager, leftDockContainer, rightDockContainer);
         buildRightDock(tabStateManager, left, right, leftDockContainer, rightDockContainer);
     }
@@ -160,13 +158,7 @@ public class BuildPaliDockManager {
         );
         rightDockContainer.child(dropdownHeader);
 
-        FlowLayout rightContentArea = Containers.verticalFlow(Sizing.fill(), Sizing.content());
-        rightContentArea.surface(Surface.BLANK);
-        rightContentArea.padding(Insets.of(4));
-        rightContentArea.gap(3);
-        var rightScroll = Containers.verticalScroll(Sizing.fill(), Sizing.expand(), rightContentArea);
-        rightScroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
-        rightDockContainer.child(rightScroll);
+        FlowLayout rightContentArea = attachDockScrollArea(rightDockContainer);
         embedDockContent("right", rightContentArea, right, tabStateManager, leftDockContainer, rightDockContainer);
     }
 
@@ -190,7 +182,7 @@ public class BuildPaliDockManager {
         try {
             Runnable onRebuild = () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer);
             if ("left".equals(dockName)) {
-                PanelViews.buildLeftToolView(contentArea, mainScreen, onRebuild);
+                LeftToolPanelView.buildLeftToolView(contentArea, mainScreen, onRebuild);
             } else {
                 BPPanelView view = PanelViews.getPanelView(tab.panel.panelType);
                 if (view != null) {
@@ -225,9 +217,5 @@ public class BuildPaliDockManager {
             }
         }
         return -1;
-    }
-
-    public boolean switchLeftToolContext(BuildPaliOwoMainScreen.LeftToolMenu menu) {
-        return true;
     }
 }

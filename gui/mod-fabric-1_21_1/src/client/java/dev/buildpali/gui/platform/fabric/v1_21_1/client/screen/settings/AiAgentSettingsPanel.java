@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPDropdownBuilder;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
@@ -17,8 +17,6 @@ import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
-
-import java.util.function.Consumer;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
@@ -64,7 +62,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         var modelLbl = Components.label(Text.translatable("gui.settings.ai.model.label")).color(Color.ofArgb(0xFFCCCCCC));
         tooltip(modelLbl, Text.translatable("gui.settings.ai.model.tip"));
         modelRow.child(modelLbl);
-        var modelCombo = createCombobox(getModelOptions(), state.selectedAiModel, idx -> {
+        var modelCombo = BPDropdownBuilder.buildDropdown(getModelOptions(), state.selectedAiModel, idx -> {
             state.selectedAiModel = idx;
             if (idx < 3) {   // a cloud provider: its endpoint and a model of theirs, both editable
                 state.aiBaseUrl = EditorConfigPersistenceManager.PROVIDER_URLS[idx];
@@ -277,9 +275,5 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         }
         String tail = key.length() > 4 ? key.substring(key.length() - 4) : "";
         return Text.translatable("gui.settings.ai.key.saved", tail).styled(st -> st.withColor(0x55AA55));
-    }
-
-    private FlowLayout createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
-        return BPViewBuilder.buildDropdown(options, currentIndex, onSelect);
     }
 }
