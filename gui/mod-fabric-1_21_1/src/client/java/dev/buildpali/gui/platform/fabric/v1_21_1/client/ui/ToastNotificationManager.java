@@ -165,20 +165,20 @@ public final class ToastNotificationManager {
     }
 
     /**
-     * 중앙 3D 뷰포트 영역 상단 중앙(또는 뷰포트가 없을 경우 화면 상단 중앙)에 토스트를 렌더링합니다.
-     * 좌/우 독을 가리지 않고 즉각적인 작업 피드백(툴 전환, 실행 취소/다시 실행, 오류 등)을 제공합니다.
+     * 메인 화면에서 토스트 알림을 렌더링합니다.
+     * <p>기존의 좁은 중앙 상단 '호리병' 고정 형태를 개선하여, 3D 뷰포트 우측 상단(또는 화면 우측 상단)에
+     * 안정적인 모던 알림 스택(우측 마진 12px, 여유 있는 최대 폭 340px)으로 자연스럽게 배치합니다.</p>
      */
     public void render(DrawContext context, TextRenderer textRenderer, int screenWidth, int screenHeight, ViewportBounds viewport) {
         long now = System.currentTimeMillis();
         List<ToastQueue.ToastItem> active = queue.getActiveToasts(now);
         if (active.isEmpty()) return;
 
-        boolean hasViewport = viewport != null && viewport.width >= 96;
-        int areaX = hasViewport ? viewport.x : 0;
-        int areaW = hasViewport ? viewport.width : Math.max(120, screenWidth);
-        int baseTop = (hasViewport ? viewport.y : 32) + 8;
+        boolean hasViewport = viewport != null && viewport.width >= 120;
+        int areaRight = hasViewport ? (viewport.x + viewport.width) : screenWidth;
+        int baseTop = (hasViewport ? viewport.y : 32) + 10;
 
-        int maxWidth = Math.min(260, Math.max(90, areaW - 16));
+        int maxWidth = Math.min(340, Math.max(140, (hasViewport ? viewport.width : screenWidth) - 24));
         int height = 24;
         int gap = 5;
 
@@ -189,12 +189,13 @@ public final class ToastNotificationManager {
 
             String msg = toast.message();
             int textW = textRenderer != null ? textRenderer.getWidth(msg) : msg.length() * 6;
-            int width = Math.min(maxWidth, Math.max(124, textW + 34));
-            if (textRenderer != null && textW > width - 34) {
-                msg = textRenderer.trimToWidth(msg, Math.max(24, width - 42)) + "…";
+            int width = Math.min(maxWidth, Math.max(130, textW + 36));
+            if (textRenderer != null && textW > width - 36) {
+                msg = textRenderer.trimToWidth(msg, Math.max(24, width - 44)) + "…";
             }
 
-            int x = areaX + Math.max(8, (areaW - width) / 2);
+            // 우측 상단 정렬 (우측 독 또는 화면 경계에서 12px 안쪽으로 안정적 안착)
+            int x = areaRight - width - 12;
             int y = baseTop + index * (height + gap);
 
             int bgAlphaInt = (int) (alpha * 238);

@@ -198,12 +198,11 @@ public final class AiChatView {
         dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProject activeProject = pMgr.getActiveProject();
         dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiSession activeSession = pMgr.getActiveSession();
 
-        // 1. Project Selector Button
+        // 1. Project Selector Button (아이콘 + 이름 형태)
         String projName = activeProject != null ? activeProject.getName() : "Project";
-        var projBtn = compactChip(Text.literal(projName + " ▾"), false, 16, b -> {
+        var projBtn = compactChip(Text.literal(projName), false, 16, b -> {
             List<dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProject> all = pMgr.getProjects();
             if (all.size() > 1) {
-                // Cycle through projects on click (or switch to next)
                 int curIdx = all.indexOf(activeProject);
                 int nextIdx = (curIdx + 1) % all.size();
                 pMgr.selectProject(all.get(nextIdx).getId());
@@ -218,7 +217,7 @@ public final class AiChatView {
 
         // 2. Session / Thread Selector Button
         String sessTitle = activeSession != null ? activeSession.getTitle() : "Thread";
-        var sessBtn = compactChip(Text.literal(sessTitle + " ▾"), false, 16, b -> {
+        var sessBtn = compactChip(Text.literal(sessTitle), false, 16, b -> {
             if (activeProject != null) {
                 List<dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiSession> sessions = activeProject.getSessions();
                 if (sessions.size() > 1) {
@@ -345,7 +344,7 @@ public final class AiChatView {
         String fullModel = resolveActiveModelId(state);
         Text modelLabel = wide && !fullModel.isEmpty()
                 ? formatModelPillLabel(shortenModelDisplay(fullModel), Math.max(48, innerW - 145))
-                : Text.literal(providerName + " ▾");
+                : Text.literal(providerName);
 
         var modelBtn = compactChip(modelLabel, modelDrawerOpen, 16, b -> {
             modelDrawerOpen = !modelDrawerOpen;
