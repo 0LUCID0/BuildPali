@@ -48,11 +48,11 @@ public final class AiChatMessageStreamBuilder {
     private static void buildEmptyOnboarding(FlowLayout stream, AiSessionManager sessionMgr, boolean narrow, Runnable onRebuild) {
         FlowLayout hero = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         hero.horizontalAlignment(HorizontalAlignment.CENTER);
-        hero.padding(Insets.of(2, 2, 2, 2));
-        hero.gap(2);
+        hero.padding(Insets.of(6, 4, 6, 4));
+        hero.gap(3);
 
         var iconBox = Components.button(Text.empty(), b -> {});
-        size(iconBox, Sizing.fixed(20), Sizing.fixed(20));
+        size(iconBox, Sizing.fixed(22), Sizing.fixed(22));
         iconBox.renderer((ctx, btn, delta) -> {
             int bx = btn.getX(), by = btn.getY(), bw = btn.getWidth(), bh = btn.getHeight();
             int bg = EditorStyle.tone(EditorStyle.Token.WINDOW_BG, EditorStyle.Token.ACCENT, 0.14f);
@@ -62,7 +62,7 @@ public final class AiChatMessageStreamBuilder {
             ctx.fill(bx, by + bh - 1, bx + bw, by + bh, bd);
             ctx.fill(bx, by, bx + 1, by + bh, bd);
             ctx.fill(bx + bw - 1, by, bx + bw, by + bh, bd);
-            GuiIconResources.draw(ctx, GuiIconResources.CHAT_AGENT, bx + 2, by + 2, bd);
+            GuiIconResources.draw(ctx, GuiIconResources.CHAT_AGENT, bx + 3, by + 3, bd);
         });
         UIButtonStyler.markCustomRenderer(iconBox);
         hero.child(w(iconBox));
@@ -79,28 +79,17 @@ public final class AiChatMessageStreamBuilder {
         descLbl.horizontalSizing(Sizing.fill(100));
         hero.child(w(descLbl));
 
-        stream.child(hero);
+        // 프로젝트 컨텍스트 상태 배지 (스타일 / 선택 영역)
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState est = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+        boolean hasSel = est.hasSelection && est.selectionPos1 != null && est.selectionPos2 != null;
+        String selInfo = hasSel ? dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.SelectionPanelView.sizeText(est) : Text.translatable("gui.grab.no_selection").getString();
+        var contextBadge = Components.label(Text.translatable("gui.ai.project.context_badge", selInfo));
+        contextBadge.color(Color.ofArgb(EditorStyle.get(hasSel ? EditorStyle.Token.ACCENT : EditorStyle.Token.TEXT_MUTED)));
+        contextBadge.horizontalTextAlignment(HorizontalAlignment.CENTER);
+        contextBadge.horizontalSizing(Sizing.fill(100));
+        hero.child(w(contextBadge));
 
-        String[] quickKeys = {
-            "gui.ai.chat.quick_prompt1", "gui.ai.chat.quick_prompt2",
-            "gui.ai.chat.quick_prompt3", "gui.ai.chat.quick_prompt4"
-        };
-        if (narrow) {
-            FlowLayout stack = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-            stack.gap(2);
-            for (String key : quickKeys) {
-                addQuickChip(stack, Text.translatable(key).getString(), Sizing.fill(100), sessionMgr, onRebuild);
-            }
-            stream.child(stack);
-        } else {
-            for (int r = 0; r < 2; r++) {
-                FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-                row.gap(2);
-                addQuickChip(row, Text.translatable(quickKeys[r * 2]).getString(), sessionMgr, onRebuild);
-                addQuickChip(row, Text.translatable(quickKeys[r * 2 + 1]).getString(), sessionMgr, onRebuild);
-                stream.child(row);
-            }
-        }
+        stream.child(hero);
     }
 
     public static void buildGlobalStream(FlowLayout stream, OmniChatManager chatMgr) {

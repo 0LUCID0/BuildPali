@@ -80,6 +80,11 @@ public final class AiChatView {
         // 1. Minimal 1-row channel switcher bar
         content.child(buildChannelTabs(chatMgr, activeChannel, onRebuild));
 
+        // 1.1 AI Channel active: Modern Project & Session Switcher Bar
+        if (activeChannel == Channel.AI) {
+            content.child(buildProjectSessionBar(onRebuild));
+        }
+
         // Conditional whisper/group sub-header & prefix editor
         if (activeChannel == Channel.WHISPER
                 && (chatMgr.getSelectedWhisperPlayer() != null || chatMgr.getSelectedGroupId() != null)) {
@@ -179,6 +184,66 @@ public final class AiChatView {
         applyChipStyle(btn, label, isSelected);
         tooltip(btn, tipText != null ? tipText : label);
         return w(btn);
+    }
+
+    private static FlowLayout buildProjectSessionBar(Runnable onRebuild) {
+        FlowLayout bar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
+        bar.surface(EditorStyle.surface(Token.TOOLBAR_BG));
+        bar.padding(Insets.of(1, 2, 1, 2));
+        bar.gap(2);
+        bar.verticalAlignment(VerticalAlignment.CENTER);
+
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProjectManager pMgr =
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProjectManager.getInstance();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProject activeProject = pMgr.getActiveProject();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiSession activeSession = pMgr.getActiveSession();
+
+        // 1. Project Selector Button
+        String projName = activeProject != null ? activeProject.getName() : "Project";
+        var projBtn = compactChip(Text.literal(projName + " ▾"), false, 16, b -> {
+            List<dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProject> all = pMgr.getProjects();
+            if (all.size() > 1) {
+                // Cycle through projects on click (or switch to next)
+                int curIdx = all.indexOf(activeProject);
+                int nextIdx = (curIdx + 1) % all.size();
+                pMgr.selectProject(all.get(nextIdx).getId());
+            } else {
+                pMgr.createProject("Project " + (all.size() + 1));
+            }
+            if (onRebuild != null) onRebuild.run();
+        });
+        tooltip(projBtn, Text.translatable("gui.ai.project.switch_tip", projName));
+        size(projBtn, Sizing.expand(50), Sizing.fixed(16));
+        bar.child(w(projBtn));
+
+        // 2. Session / Thread Selector Button
+        String sessTitle = activeSession != null ? activeSession.getTitle() : "Thread";
+        var sessBtn = compactChip(Text.literal(sessTitle + " ▾"), false, 16, b -> {
+            if (activeProject != null) {
+                List<dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiSession> sessions = activeProject.getSessions();
+                if (sessions.size() > 1) {
+                    int curIdx = sessions.indexOf(activeSession);
+                    int nextIdx = (curIdx + 1) % sessions.size();
+                    pMgr.selectSession(sessions.get(nextIdx).getId());
+                } else {
+                    pMgr.createSession("Thread " + (sessions.size() + 1));
+                }
+                if (onRebuild != null) onRebuild.run();
+            }
+        });
+        tooltip(sessBtn, Text.translatable("gui.ai.session.switch_tip", sessTitle));
+        size(sessBtn, Sizing.expand(50), Sizing.fixed(16));
+        bar.child(w(sessBtn));
+
+        // 3. New Thread Quick Button (+)
+        var newThreadBtn = BPViewBuilder.squareIconBtn(GuiIconResources.PLUS, 16, "ai.new_thread",
+                Text.translatable("gui.ai.session.new_thread"), b -> {
+            pMgr.createSession("Thread");
+            if (onRebuild != null) onRebuild.run();
+        });
+        bar.child(w(newThreadBtn));
+
+        return bar;
     }
 
     private static FlowLayout buildWhisperHeaderBar(OmniChatManager chatMgr, Runnable onRebuild) {
@@ -302,7 +367,7 @@ public final class AiChatView {
         var newChatBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CHAT_NEW, 16, "ai.new_chat",
                 Text.translatable("gui.ai.chat.new_chat"), b -> {
             AiChatInputController.clearComposerState();
-            sessionMgr.clearHistory();
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProjectManager.getInstance().createSession("Thread");
             if (onRebuild != null) onRebuild.run();
         });
 

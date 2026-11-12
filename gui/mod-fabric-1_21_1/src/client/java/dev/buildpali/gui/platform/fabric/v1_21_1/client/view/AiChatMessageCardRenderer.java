@@ -462,6 +462,18 @@ public final class AiChatMessageCardRenderer {
         tooltip(copyBtn, Text.translatable("gui.ai.chat.copy_commands"));
         codeHeader.child(w(copyBtn));
 
+        // With Chat: 인게임 채팅(전체/그룹)으로 AI 계획 및 명령어 공유
+        var shareChatBtn = Components.button(Text.empty(), b -> {
+            String shareSummary = "[AI Plan] " + (msg.content != null && !msg.content.isBlank() ? msg.content : "Commands (" + msg.commands.size() + ")");
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatPrefixHelper.sendGlobalChat(shareSummary);
+            EditorState.get().showToast(Text.translatable("gui.ai.chat.shared_toast").getString(), false);
+        });
+        size(shareChatBtn, Sizing.fixed(16), Sizing.fixed(16));
+        GuiIconResources.styleSquareIconButton(shareChatBtn, GuiIconResources.CHAT_AGENT);
+        w(shareChatBtn).id("ai.msg.share_chat");
+        tooltip(shareChatBtn, Text.translatable("gui.ai.chat.share_to_chat"));
+        codeHeader.child(w(shareChatBtn));
+
         codeBox.child(codeHeader);
 
         for (int i = 0; i < msg.commands.size(); i++) {

@@ -1,6 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ai;
 
 import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProject;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProjectManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiSession;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 
@@ -10,8 +13,8 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * AI 코파일럿 멀티턴 대화 세션 매니저 (AiSessionManager)
- * 사용자의 자유로운 프롬프트 입력을 지원하며, 실시간 메시지 이벤트 콜백 및 thinking 상태를 관리합니다.
+ * AI 코파일럿 멀티턴 대화 세션 매니저 (AiSessionManager).
+ * 최신 현대 에이전트 프로젝트 아키텍처(AiProjectManager)의 활성 세션(AiSession)과 실시간 양방향 브릿지 역할을 수행합니다.
  */
 public final class AiSessionManager {
 
@@ -20,27 +23,29 @@ public final class AiSessionManager {
     private static final AiSessionManager INSTANCE = new AiSessionManager();
     private static final int MAX_HISTORY_TURNS = 20;
 
-    private final List<AiChatMessage> messages = new ArrayList<>();
     private final List<Runnable> changeListeners = new CopyOnWriteArrayList<>();
     private String selectedStyleId = "";
-    private String lastGeneratedContext = null;
     private boolean isProcessing = false;
 
     private AiSessionManager() {
-        initWelcomeMessage();
-    }
-
-    private void initWelcomeMessage() {
-        messages.clear();
-        messages.add(AiChatMessage.system(Text.translatable("gui.panel.ai.welcome").getString()));
+        // AiProjectManager 변경 시 세션 리스너 자동 전파
+        AiProjectManager.getInstance().addListener(this::notifyChanged);
     }
 
     public static AiSessionManager getInstance() {
         return INSTANCE;
     }
 
+    private AiSession getActiveSession() {
+        return AiProjectManager.getInstance().getActiveSession();
+    }
+
     public synchronized List<AiChatMessage> getMessages() {
-        return Collections.unmodifiableList(new ArrayList<>(messages));
+        AiSession session = getActiveSession();
+        if (session != null) {
+            return session.getMessages();
+        }
+        return Collections.emptyList();
     }
 
     public boolean isProcessing() {
@@ -53,6 +58,10 @@ public final class AiSessionManager {
 
     public void setSelectedStyleId(String styleId) {
         this.selectedStyleId = styleId != null ? styleId : "";
+        AiProject project = AiProjectManager.getInstance().getActiveProject();
+        if (project != null && project.getContext() != null) {
+            project.getContext().setPreferredStyle(this.selectedStyleId);
+        }
         notifyChanged();
     }
 
@@ -79,72 +88,100 @@ public final class AiSessionManager {
     public synchronized void submitPrompt(String userPrompt) {
         if (userPrompt == null || userPrompt.isBlank()) return;
 
+        AiSession session = getActiveSession();
+        if (session == null) {
+            session = AiProjectManager.getInstance().createSession("Thread");
+        }
+
+        // 첫 프롬프트 전송 시 세션 제목 자동 업데이트
+        if (session.getMessageCount() <= 1) {
+            String shortTitle = userPrompt.length() > 20 ? userPrompt.substring(0, 20).trim() + "…" : userPrompt.trim();
+            session.setTitle(shortTitle);
+        }
+
         // 1. 사용자 메시지 등록
-        messages.add(AiChatMessage.user(userPrompt, selectedStyleId));
+        session.addMessage(AiChatMessage.user(userPrompt, selectedStyleId));
 
         // 2. Thinking 임시 메시지 추가
-        messages.add(AiChatMessage.thinking(Text.translatable("gui.ai.chat.thinking").getString()));
+        session.addMessage(AiChatMessage.thinking(Text.translatable("gui.ai.chat.thinking").getString()));
         isProcessing = true;
         notifyChanged();
 
         // 3. 연속 대화 컨텍스트 구성
         StringBuilder fullPrompt = new StringBuilder();
-        if (lastGeneratedContext != null && !lastGeneratedContext.isBlank()) {
-            fullPrompt.append("(context: ").append(lastGeneratedContext).append(") ");
+        String lastContext = session.getLastGeneratedContext();
+        if (lastContext != null && !lastContext.isBlank()) {
+            fullPrompt.append("(context: ").append(lastContext).append(") ");
         }
         fullPrompt.append(userPrompt);
 
         // 4. 실제 명령어 전송
         CommandBuilder.sendAiCommand(selectedStyleId, fullPrompt.toString());
-        lastGeneratedContext = userPrompt;
+        session.setLastGeneratedContext(userPrompt);
 
-        // 5. 완료 처리 및 응답 메시지 치환 (시뮬레이션/완료)
+        // 5. 완료 처리 및 응답 메시지 치환
         completeProcessing(Text.translatable("gui.ai.section.request_fmt", userPrompt).getString(), Collections.emptyList());
 
         // 히스토리 크기 제한
-        while (messages.size() > MAX_HISTORY_TURNS * 2 + 1) {
-            messages.remove(1);
+        List<AiChatMessage> msgs = new ArrayList<>(session.getMessages());
+        while (msgs.size() > MAX_HISTORY_TURNS * 2 + 1) {
+            msgs.remove(1);
         }
+        session.setMessages(msgs);
 
+        AiProjectManager.getInstance().saveToDisk();
         EditorState.get().showToast(Text.translatable("gui.panel.ai.started", userPrompt).getString(), false);
     }
 
     public synchronized void completeProcessing(String responseText, List<String> commands) {
-        // 마지막 Thinking 메시지가 있으면 그것을 실제 Assistant 응답으로 치환
-        int lastIdx = messages.size() - 1;
-        if (lastIdx >= 0 && messages.get(lastIdx).isThinking) {
-            messages.set(lastIdx, AiChatMessage.assistant(responseText, commands));
+        AiSession session = getActiveSession();
+        if (session == null) return;
+
+        List<AiChatMessage> msgs = new ArrayList<>(session.getMessages());
+        int lastIdx = msgs.size() - 1;
+        if (lastIdx >= 0 && msgs.get(lastIdx).isThinking) {
+            msgs.set(lastIdx, AiChatMessage.assistant(responseText, commands));
         } else {
-            messages.add(AiChatMessage.assistant(responseText, commands));
+            msgs.add(AiChatMessage.assistant(responseText, commands));
         }
+        session.setMessages(msgs);
+
         if (commands != null && !commands.isEmpty()) {
             dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.previewCommands(commands, null);
         }
         isProcessing = false;
+        AiProjectManager.getInstance().saveToDisk();
         notifyChanged();
     }
 
     public synchronized void appendServerResponse(String serverMessage) {
         if (serverMessage == null || serverMessage.isBlank()) return;
+        AiSession session = getActiveSession();
+        if (session == null) return;
+
         String clean = serverMessage.replaceFirst("^(?:§[0-9a-fklmnorA-FK-NOR])*\\[AI]\\s*", "").trim();
         String extractedCmd = extractCommandCandidate(clean);
-        if (extractedCmd != null && !messages.isEmpty()) {
-            int lastIdx = messages.size() - 1;
-            AiChatMessage prev = messages.get(lastIdx);
+        List<AiChatMessage> msgs = new ArrayList<>(session.getMessages());
+        if (extractedCmd != null && !msgs.isEmpty()) {
+            int lastIdx = msgs.size() - 1;
+            AiChatMessage prev = msgs.get(lastIdx);
             if (prev.role == AiChatMessage.Role.ASSISTANT && !prev.isThinking) {
                 List<String> merged = new ArrayList<>(prev.commands);
                 merged.add(extractedCmd);
-                messages.set(lastIdx, AiChatMessage.assistant(prev.content, merged));
+                msgs.set(lastIdx, AiChatMessage.assistant(prev.content, merged));
+                session.setMessages(msgs);
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.previewCommands(merged, null);
+                AiProjectManager.getInstance().saveToDisk();
                 notifyChanged();
                 return;
             }
         }
         List<String> cmds = extractedCmd != null ? Collections.singletonList(extractedCmd) : Collections.emptyList();
-        messages.add(AiChatMessage.assistant(serverMessage, cmds));
+        session.addMessage(AiChatMessage.assistant(serverMessage, cmds));
         if (!cmds.isEmpty()) {
             dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.previewCommands(cmds, null);
         }
+        AiProjectManager.getInstance().saveToDisk();
         notifyChanged();
     }
 
@@ -165,10 +202,12 @@ public final class AiSessionManager {
     }
 
     public synchronized void clearHistory() {
-        messages.clear();
-        lastGeneratedContext = null;
-        isProcessing = false;
-        messages.add(AiChatMessage.system(Text.translatable("gui.panel.ai.cleared").getString()));
-        notifyChanged();
+        AiSession session = getActiveSession();
+        if (session != null) {
+            session.clearMessages();
+            isProcessing = false;
+            AiProjectManager.getInstance().saveToDisk();
+            notifyChanged();
+        }
     }
 }

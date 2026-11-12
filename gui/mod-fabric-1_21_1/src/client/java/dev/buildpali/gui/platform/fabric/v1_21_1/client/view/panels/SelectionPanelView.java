@@ -156,6 +156,16 @@ public class SelectionPanelView {
                 LeftToolGlobalActionsView.rememberSelectionTool("ruler");
                 if (onRebuild != null) onRebuild.run();
             })));
+        modeBar.child(w(squareIconBtn(GuiIconResources.SEARCH, 20, "panel.sel.mode.object_scan",
+            Text.translatable("gui.panel.object.scan"), b -> {
+                GuiEditorPackets.bpCommand("object scan 32");
+                if (onRebuild != null) onRebuild.run();
+            })));
+        modeBar.child(w(squareIconBtn(GuiIconResources.CENTER, 20, "panel.sel.mode.object_target",
+            Text.translatable("gui.panel.object.target"), b -> {
+                GuiEditorPackets.bpCommand("object target");
+                if (onRebuild != null) onRebuild.run();
+            })));
         content.child(modeBar);
         String tool = est.activeTool == null ? "" : est.activeTool;
         String builder = est.builderTool == null ? "" : est.builderTool;

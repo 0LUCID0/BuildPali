@@ -96,6 +96,12 @@ public class ToolRegistry {
         reg.register(new PartitionFloorplanGraphTool());
         reg.register(new SculptTerrainTool());
 
+        // [L5 월드 오브젝트화 & 객체 엔티티]
+        reg.register(new ScanWorldObjectsTool());
+        reg.register(new FocusObjectTool());
+        reg.register(new TransformObjectTool());
+        reg.register(new CloneObjectTool());
+
         // [L5 객체 엔티티 & L3 기하 곡면 & L4 구조 부품]
         reg.register(new SynthesizeParametricFormTool());
         reg.register(new FillCuboidTool());
@@ -134,6 +140,19 @@ public class ToolRegistry {
         reg.register(new QueryEnvironmentTool());
         reg.register(new QueryHeightmapTool());
         reg.register(new PartitionFloorplanGraphTool());
+        return reg;
+    }
+
+    /**
+     * 오브젝트 아키텍트 프로필 (L5 월드 오브젝트화: 스캔, 포커스, 변형, 복제).
+     * 단일 에이전트 도구 과부하를 방지하기 위해 오브젝트 작업 전담 4개 도구만 보유.
+     */
+    public static ToolRegistry createObjectProfile() {
+        ToolRegistry reg = new ToolRegistry();
+        reg.register(new ScanWorldObjectsTool());
+        reg.register(new FocusObjectTool());
+        reg.register(new TransformObjectTool());
+        reg.register(new CloneObjectTool());
         return reg;
     }
 
