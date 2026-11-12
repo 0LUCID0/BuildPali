@@ -125,7 +125,7 @@ final class EditorBrushActionDispatcher {
     }
 
     static BrushTool makeBrush(EditorActionPayload p) {
-        int r = Math.clamp(p.radius(), 1, 32);
+        int r = Math.clamp(p.radius(), 0, 32);
         int amt = Math.clamp(p.amount(), 1, 32);
         String block = p.block() == null || p.block().isBlank() ? "stone" : p.block();
         return switch (p.brushType() == null ? "sphere" : p.brushType()) {
@@ -266,11 +266,11 @@ final class EditorBrushActionDispatcher {
                     yield null;
                 }
             }
-            case "pattern" -> {
+            case "pattern", "sphere" -> {
                 try {
-                    yield new PatternSphereBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock), false);
+                    yield new SphereBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock), false);
                 } catch (Exception e) {
-                    yield new SphereBrush(r, new FabricBlockImpl("stone"), false);
+                    yield new SphereBrush(r, new FabricBlockImpl(block), false);
                 }
             }
             default -> new SphereBrush(r, new FabricBlockImpl(block), false);

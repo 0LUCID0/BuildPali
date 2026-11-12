@@ -69,7 +69,6 @@ public final class LeftToolGlobalActionsView {
         if (brushType == null || brushType.isBlank()) return;
         switch (brushFamily(brushType)) {
             case "sculpt" -> lastSculptBrush = brushType;
-            case "form" -> lastFormBrush = brushType;
             case "terrain" -> lastTerrainBrush = brushType;
             case "paint" -> lastPaintBrush = brushType;
             case "scatter" -> lastScatterBrush = brushType;
@@ -95,17 +94,17 @@ public final class LeftToolGlobalActionsView {
         lastClentMode = clent;
     }
 
-    /** Resolves which of the 5 brush families owns {@code brushType}. */
+    /** Resolves which of the 4 brush families owns {@code brushType}. */
     public static String brushFamily(String brushType) {
-        if (brushType == null || brushType.isBlank()) return "form";
+        if (brushType == null || brushType.isBlank()) return "sculpt";
         for (String[][] g : BrushPanelView.BRUSH_GROUPS) {
             String fam = g[0][0];
             if ("line".equals(fam)) continue;
             for (int i = 1; i < g.length; i++) {
-                if (brushType.equals(g[i][0])) return fam;
+                if (brushType.equals(g[i][0])) return "form".equals(fam) ? "sculpt" : fam;
             }
         }
-        return "form";
+        return "sculpt";
     }
 
     static final List<Tool> PRIMARY_TOOLS = buildPrimaryTools();
@@ -131,7 +130,7 @@ public final class LeftToolGlobalActionsView {
 
     private static List<Tool> buildPrimaryTools() {
         return List.of(
-            // Row 1: Core Selection & Block Tools
+            // Row 1: Core Geometry & Volume (Select, Shape, Line/Vector, Sculpt)
             new Tool("quick.tool.select", "selection", "gui.tools.select",
                 st -> SelectionPanelView.isSelectionTool(st.activeTool),
                 c -> {
@@ -145,10 +144,7 @@ public final class LeftToolGlobalActionsView {
                     c.menu(LeftToolMenu.SELECTION);
                 },
                 c -> c.st().deactivateActiveTool()),
-            simple("eyedropper", "eyedropper", "gui.tools.eyedropper", st -> "eyedropper".equals(st.activeTool),
-                st -> st.activeTool = "eyedropper", LeftToolMenu.EDIT_CORE),
-            simple("click_replace", "replace_one", "gui.tools.click_replace", st -> "click_replace".equals(st.activeTool),
-                st -> st.activeTool = "click_replace", LeftToolMenu.EDIT_CORE),
+
             new Tool("quick.tool.shape", "shapes", "gui.tools.shape",
                 st -> "shape".equals(st.activeTool),
                 c -> {
@@ -161,43 +157,32 @@ public final class LeftToolGlobalActionsView {
                 },
                 c -> c.st().deactivateShapeTool()),
 
-            // Row 2: 5 Brush Families (Sculpt, Form, Terrain, Paint, Scatter)
-            brushFamilyTool("sculpt", "sculpt", "gui.tools.brush.sculpt", () -> lastSculptBrush),
-            brushFamilyTool("form", "fill_box", "gui.tools.brush.form", () -> lastFormBrush),
-            brushFamilyTool("terrain", "mountain", "gui.tools.brush.terrain", () -> lastTerrainBrush),
-            brushFamilyTool("paint", "strokes", "gui.tools.brush.paint", () -> lastPaintBrush),
-
-            // Row 3: Scatter Brush + Vector / Curve / Path / Feature
-            brushFamilyTool("scatter", "particle_spray", "gui.tools.brush.scatter", () -> lastScatterBrush),
             new Tool("quick.tool.line", "line", "gui.tools.line",
                 st -> "line".equals(st.activeTool) || "catenary".equals(st.activeTool) || "gradient".equals(st.activeTool)
-                    || ("left_brush".equals(st.activeTool) && "sweep".equals(st.brushType)),
+                    || ("left_brush".equals(st.activeTool) && "sweep".equals(st.brushType))
+                    || "path".equals(st.activeTool),
                 c -> {
                     c.st().deactivateActiveTool();
                     switch (lastLineTool) {
                         case "catenary" -> c.st().activateCatenaryTool();
                         case "gradient" -> c.st().activateGradientTool();
+                        case "path" -> c.st().activatePathTool();
                         case "sweep" -> BrushPanelView.pickBrush("sweep", null);
                         default -> c.st().activateLineTool();
                     }
                     c.menu(LeftToolMenu.EDIT_CORE);
                 },
                 c -> { c.st().deactivateActiveTool(); GhostPreviewRenderer.invalidateCache(); }),
-            new Tool("quick.tool.path", "path", "gui.panel.tools.path", st -> "path".equals(st.activeTool),
-                c -> { c.st().deactivateActiveTool(); c.st().activatePathTool(); c.menu(LeftToolMenu.SHAPE_STAMP); },
-                c -> c.st().deactivateActiveTool()),
-            new Tool("quick.tool.feature", "flower", "gui.panel.tools.tree", FeatureToolView::isActive,
-                c -> { c.st().deactivateActiveTool(); FeatureToolView.arm(); c.menu(LeftToolMenu.GENERATE); },
-                c -> c.st().deactivateActiveTool()),
 
-            // Row 4: Structure, Text, Maze, Biome/Clentaminator
-            new Tool("quick.tool.structure", "house", "gui.panel.tools.structure", StructureToolView::isActive,
-                c -> { c.st().deactivateActiveTool(); StructureToolView.arm(); c.menu(LeftToolMenu.GENERATE); },
-                c -> c.st().deactivateActiveTool()),
-            simple("text", "text", "gui.panel.tools.text", st -> "text_place".equals(st.activeTool),
-                EditorState::activateTextPlaceTool, LeftToolMenu.SHAPE_STAMP),
-            simple("maze", "maze", "gui.panel.tools.maze", st -> "maze".equals(st.activeTool),
-                EditorState::activateMazeTool, LeftToolMenu.GENERATE),
+            brushFamilyTool("sculpt", "sculpt", "gui.tools.brush.sculpt", () -> lastSculptBrush),
+
+            // Row 2: Surface, Terrain & Finishing (Terrain, Paint, Scatter, Biome)
+            brushFamilyTool("terrain", "mountain", "gui.tools.brush.terrain", () -> lastTerrainBrush),
+
+            brushFamilyTool("paint", "strokes", "gui.tools.brush.paint", () -> lastPaintBrush),
+
+            brushFamilyTool("scatter", "particle_spray", "gui.tools.brush.scatter", () -> lastScatterBrush),
+
             new Tool("quick.tool.biome", "biome", "gui.tools.biome",
                 st -> "biome_paint".equals(st.activeTool) || "clentaminator".equals(st.activeTool),
                 c -> {
@@ -210,7 +195,22 @@ public final class LeftToolGlobalActionsView {
                         c.menu(LeftToolMenu.BIOME);
                     }
                 },
-                c -> c.st().deactivateActiveTool())
+                c -> c.st().deactivateActiveTool()),
+
+            // Row 3: Interactive Placement Generators (Text, Feature, Structure, Maze)
+            simple("text", "text", "gui.panel.tools.text", st -> "text_place".equals(st.activeTool),
+                EditorState::activateTextPlaceTool, LeftToolMenu.SHAPE_STAMP),
+
+            new Tool("quick.tool.feature", "flower", "gui.panel.tools.tree", FeatureToolView::isActive,
+                c -> { c.st().deactivateActiveTool(); FeatureToolView.arm(); c.menu(LeftToolMenu.GENERATE); },
+                c -> c.st().deactivateActiveTool()),
+
+            new Tool("quick.tool.structure", "house", "gui.panel.tools.structure", StructureToolView::isActive,
+                c -> { c.st().deactivateActiveTool(); StructureToolView.arm(); c.menu(LeftToolMenu.GENERATE); },
+                c -> c.st().deactivateActiveTool()),
+
+            simple("maze", "maze", "gui.panel.tools.maze", st -> "maze".equals(st.activeTool),
+                EditorState::activateMazeTool, LeftToolMenu.GENERATE)
         );
     }
 

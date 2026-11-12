@@ -23,19 +23,13 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
 
 public class SelectionPanelView {
 
-    /** The panel's typed angle and axis for "rotate the selection" (kept across rebuilds). */
-    static String rotateAngle = "22.5";
-    static String rotateAxis = "y";
-
     public static void buildSelectionView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         EditorState est = EditorState.get();
         if ("ruler".equals(est.activeTool)) rulerSection(content, est, onRebuild);
         else sizeLine(content, est);
 
         booleanRow(content);
-        adjustSection(content);
         modeSection(content);
-        rotateSection(content, est);
         freehandSection(content, est);
         filterSection(content);
 
@@ -43,15 +37,14 @@ public class SelectionPanelView {
     }
 
     /**
-     * What you do to the selection with no tool on: its size, booleans, grow / shrink, mode, inset / outset, clear,
-     * filter / trim and the update and snow buttons.
+     * What you do to the selection with no tool on: its size, booleans, mode, clear,
+     * filter / trim and the update and snow buttons. Region scaling and rotation are handled directly in the 3D viewport.
      */
     public static void buildSelectionWork(FlowLayout content, Runnable onRebuild) {
         EditorState est = EditorState.get();
         content.child(sectionHeader(Text.translatable("gui.work.selection").getString()));
         sizeLine(content, est);
         booleanRow(content);
-        adjustSection(content);
         modeSection(content);
         FlowLayout workClear = iconRow(3);
         workClear.child(w(squareIconBtn(GuiIconResources.CLEAR, 22, "work.sel.clear",
@@ -101,22 +94,6 @@ public class SelectionPanelView {
                 Text.translatable(selModeSpecs[i][1]), b -> SelectionCommandHelper.sendSelModeCommand(md))));
         }
         content.child(modeRow);
-        var selState = WorldEditorPanelState.get();
-        content.child(buildSliderRow(Text.translatable("gui.panel.sel.amount").getString(), 1, 16,
-            selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1,
-            v -> { if (selState != null) selState.selShiftAmount = v; }));
-        FlowLayout shiftRow = iconRow(3);
-        shiftRow.child(w(squareIconBtn(GuiIconResources.INSET, 22, "panel.sel.inset",
-            Text.translatable("gui.panel.sel.inset_btn"), b -> {
-                int amt = selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1;
-                SelectionCommandHelper.sendSelInsetCommand(amt);
-            })));
-        shiftRow.child(w(squareIconBtn(GuiIconResources.OUTSET, 22, "panel.sel.outset",
-            Text.translatable("gui.panel.sel.outset_btn"), b -> {
-                int amt = selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1;
-                SelectionCommandHelper.sendSelOutsetCommand(amt);
-            })));
-        content.child(shiftRow);
     }
 
     private static void filterSection(FlowLayout content) {
@@ -187,8 +164,7 @@ public class SelectionPanelView {
             return;
         }
         if (!builder.isEmpty()) {
-            if ("rotate".equals(builder)) rotateSection(content, est);
-            else content.child(infoLabel(Text.translatable("gui.panel.sel.builder_hint").getString()));
+            content.child(infoLabel(Text.translatable("gui.panel.sel.builder_hint").getString()));
             return;
         }
         switch (tool) {
@@ -292,62 +268,6 @@ public class SelectionPanelView {
         String s = GuiText.tr("gui.panel.sel.vol_format", w, h, d, vol).getString();
         int n = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.size();
         return n > 0 ? s + "  ·  " + GuiText.tr("gui.panel.sel.set_count", n).getString() : s;
-    }
-
-    private static void adjustSection(FlowLayout content) {
-        content.child(infoLabel(Text.translatable("gui.panel.sel.adjust_header").getString()));
-        FlowLayout adjRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
-        adjRow.gap(2);
-        adjRow.padding(Insets.of(1, 0, 1, 0));
-        adjRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("contract"), "-5", Text.translatable("gui.panel.sel.contract_5").getString(), false, b -> SelectionCommandHelper.sendContractCommand(5))));
-        adjRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("contract"), "-1", Text.translatable("gui.panel.sel.contract_1").getString(), false, b -> SelectionCommandHelper.sendContractCommand(1))));
-        adjRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("expand"), "+1", Text.translatable("gui.panel.sel.expand_1").getString(), false, b -> SelectionCommandHelper.sendExpandCommand(1))));
-        adjRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("expand"), "+5", Text.translatable("gui.panel.sel.expand_5").getString(), false, b -> SelectionCommandHelper.sendExpandCommand(5))));
-        adjRow.child(w(MicroIconButton.icon(GuiIconResources.EXTEND_BOTH, "", Text.translatable("gui.panel.sel.expandvert").getString(), false, b -> SelectionCommandHelper.sendSelExpandVertCommand())));
-        content.child(adjRow);
-    }
-
-    private static void rotateSection(FlowLayout content, EditorState est) {
-        content.child(infoLabel(Text.translatable("gui.panel.sel.rotate_angle").getString()));
-        var angleBox = Components.textBox(Sizing.fill(100), rotateAngle);
-        angleBox.onChanged().subscribe(t -> rotateAngle = t);
-        content.child(w(angleBox));
-        content.child(infoLabel(Text.translatable("gui.panel.sel.rotate_axis").getString()));
-        FlowLayout rotRow = iconRow(3);
-        String[] axes = {"y", "x", "z"};
-        net.minecraft.util.Identifier[] axisIcons = {GuiIconResources.AXIS_Y, GuiIconResources.AXIS_X, GuiIconResources.AXIS_Z};
-        for (int i = 0; i < axes.length; i++) {
-            final String ax = axes[i];
-            rotRow.child(w(squareToggleBtn(axisIcons[i], 22, "panel.sel.rot_axis." + ax,
-                Text.literal(ax.toUpperCase(java.util.Locale.ROOT)), () -> ax.equals(rotateAxis), b -> rotateAxis = ax)));
-        }
-        rotRow.child(w(squareIconBtn(GuiIconResources.ROTATE, 22, "panel.sel.rotate_apply",
-            Text.translatable("gui.panel.sel.rotate_apply"), b -> {
-                double deg;
-                try {
-                    deg = Double.parseDouble(angleBox.getText().trim());
-                } catch (NumberFormatException e) {
-                    est.showToast(Text.translatable("gui.panel.sel.rotate_bad", angleBox.getText()).getString(), true);
-                    return;
-                }
-                if (!Double.isFinite(deg) || deg % 360 == 0) return;
-                GuiEditorPackets.op("rotate_sel", dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController.formatDegrees(deg),
-                    (int) Math.round(deg), rotateAxis, "");
-            })));
-        rotRow.child(w(squareIconBtn(GuiIconResources.DISPLAY, 22, "panel.sel.rotate_display",
-            Text.translatable("gui.panel.sel.rotate_display"), b -> {
-                double deg;
-                try {
-                    deg = Double.parseDouble(angleBox.getText().trim());
-                } catch (NumberFormatException e) {
-                    est.showToast(Text.translatable("gui.panel.sel.rotate_bad", angleBox.getText()).getString(), true);
-                    return;
-                }
-                if (!Double.isFinite(deg)) return;
-                GuiEditorPackets.op("rotate_display", dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController.formatDegrees(deg),
-                    (int) Math.round(deg), rotateAxis, "");
-            })));
-        content.child(rotRow);
     }
 
     private static void freehandSection(FlowLayout content, EditorState est) {

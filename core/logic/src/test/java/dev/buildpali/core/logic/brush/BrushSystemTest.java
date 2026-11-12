@@ -139,6 +139,55 @@ class BrushSystemTest {
     // ========================================================================
 
     @Test
+    @DisplayName("SphereBrush with radius 0 places exact single block")
+    void testSphereBrushRadiusZeroSingleBlock() {
+        SphereBrush brush = new SphereBrush(0, stoneMaterial, false);
+        assertEquals(0, brush.getSize());
+        assertEquals(1, brush.getEstimatedBlockCount());
+
+        List<BlockPos3i> placedBlocks = new ArrayList<>();
+        BrushTool.BrushContext context = createTestContext(
+            BlockPos3i.of(10, 64, -5),
+            placedBlocks
+        );
+
+        brush.apply(context);
+
+        assertEquals(1, placedBlocks.size(), "Radius 0 should place exactly 1 block");
+        assertEquals(BlockPos3i.of(10, 64, -5), placedBlocks.get(0));
+    }
+
+    @Test
+    @DisplayName("SphereBrush evaluates Pattern per block")
+    void testSphereBrushWithPattern() {
+        dev.buildpali.api.edit.pattern.Pattern testPattern = new dev.buildpali.api.edit.pattern.Pattern() {
+            @Override public String getId() { return "test"; }
+            @Override public Block apply(dev.buildpali.api.edit.pattern.PatternContext ctx, BlockPos3i pos, Block current) {
+                return (pos.getX() % 2 == 0) ? stoneMaterial : dirtMaterial;
+            }
+        };
+
+        SphereBrush brush = new SphereBrush(1, testPattern, false);
+        assertEquals(1, brush.getSize());
+        assertNotNull(brush.getPattern());
+
+        Map<BlockPos3i, Block> placed = new HashMap<>();
+        TestBrushContext context = new TestBrushContext(BlockPos3i.of(0, 64, 0), new ArrayList<>(), pos -> true) {
+            @Override
+            public void setBlock(BlockPos3i pos, Block block) {
+                placed.put(pos, block);
+            }
+        };
+
+        brush.apply(context);
+
+        assertTrue(placed.containsKey(BlockPos3i.of(0, 64, 0)));
+        assertEquals(stoneMaterial, placed.get(BlockPos3i.of(0, 64, 0))); // x=0 is even -> stone
+        assertTrue(placed.containsKey(BlockPos3i.of(1, 64, 0)));
+        assertEquals(dirtMaterial, placed.get(BlockPos3i.of(1, 64, 0)));   // x=1 is odd -> dirt
+    }
+
+    @Test
     @DisplayName("SphereBrush creates correct shape")
     void testSphereBrushShape() {
         SphereBrush brush = new SphereBrush(3, stoneMaterial, false);

@@ -88,13 +88,18 @@ public final class GhostPreviewRenderer {
         if (key.equals(cachedKey)) return;
         cachedKey = key;
         LongOpenHashSet cells = new LongOpenHashSet();
-        if (brush) {   // SphereBrush / PatternSphereBrush: x² + y² + z² <= r², the radius clamped as the server does
-            int s = Math.max(1, Math.min(32, r));
-            int r2 = s * s;
-            for (int x = -s; x <= s; x++) {
-                for (int y = -s; y <= s; y++) {
-                    for (int z = -s; z <= s; z++) {
-                        if (x * x + y * y + z * z <= r2) cells.add(BlockPos.asLong(x, y, z));
+        if (brush) {   // SphereBrush: dx² + dy² + dz² <= (r + 0.5)²; r=0 is exact single block
+            int s = Math.max(0, Math.min(32, r));
+            if (s == 0) {
+                cells.add(BlockPos.asLong(0, 0, 0));
+            } else {
+                double bound = s + 0.5;
+                double r2 = bound * bound;
+                for (int x = -s; x <= s; x++) {
+                    for (int y = -s; y <= s; y++) {
+                        for (int z = -s; z <= s; z++) {
+                            if (x * x + y * y + z * z <= r2) cells.add(BlockPos.asLong(x, y, z));
+                        }
                     }
                 }
             }

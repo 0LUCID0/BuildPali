@@ -30,7 +30,7 @@ public class BrushPanelView {
 
     /** The brushes by what they do, each with the item that stands for it in the picker. */
     static final String[][][] BRUSH_GROUPS = {
-        { { "form" }, { "sphere", "stone" }, { "cyl", "stone_brick_wall" }, { "pattern", "white_glazed_terracotta" },
+        { { "form" }, { "sphere", "stone" }, { "cyl", "stone_brick_wall" },
             { "fill", "dirt" }, { "fluid", "water_bucket" }, { "layer", "snow" }, { "recursive", "chain" }, { "script", "command_block" } },
         { { "sculpt" }, { "smooth", "smooth_stone" }, { "raise", "piston" }, { "lower", "hopper" }, { "flatten", "smooth_stone_slab" },
             { "erosion", "gravel" }, { "dilate", "slime_ball" }, { "melt", "magma_block" }, { "roughen", "cobblestone" },
