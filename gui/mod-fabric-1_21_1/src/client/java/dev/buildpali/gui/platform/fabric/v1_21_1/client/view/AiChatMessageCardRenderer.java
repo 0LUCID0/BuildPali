@@ -474,6 +474,17 @@ public final class AiChatMessageCardRenderer {
         tooltip(shareChatBtn, Text.translatable("gui.ai.chat.share_to_chat"));
         codeHeader.child(w(shareChatBtn));
 
+        // AI 작업 되돌리기 (Undo/Rollback) 전용 테마 텍스처 아이콘 버튼 (텍스트 심볼 ↩ 대신 GuiIconResources.UNDO 사용)
+        var undoJobBtn = Components.button(Text.empty(), b -> {
+            CommandContextHelper.sendCommand("bp history undo");
+            EditorState.get().showToast(Text.translatable("gui.ai.chat.job_undo_toast").getString(), false);
+        });
+        size(undoJobBtn, Sizing.fixed(16), Sizing.fixed(16));
+        GuiIconResources.styleSquareIconButton(undoJobBtn, GuiIconResources.UNDO);
+        w(undoJobBtn).id("ai.msg.undo_job");
+        tooltip(undoJobBtn, Text.translatable("gui.ai.chat.job_undo_tip"));
+        codeHeader.child(w(undoJobBtn));
+
         codeBox.child(codeHeader);
 
         for (int i = 0; i < msg.commands.size(); i++) {

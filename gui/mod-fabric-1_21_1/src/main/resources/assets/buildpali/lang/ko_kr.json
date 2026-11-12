@@ -74,6 +74,8 @@
   "gui.ai.chat.preview_toast": "3D 홀로그램 미리보기 갱신 (%s블록)",
   "gui.ai.chat.share_to_chat": "채팅으로 공유",
   "gui.ai.chat.shared_toast": "AI 건축 계획을 채팅에 공유했습니다",
+  "gui.ai.chat.job_undo_tip": "이 AI 건축 작업 되돌리기 (/bp history undo)",
+  "gui.ai.chat.job_undo_toast": "AI 건축 작업을 되돌리는 중입니다",
   "gui.ai.project.context_badge": "활성 선택 영역: %s",
   "gui.ai.project.switch_tip": "활성 프로젝트: %s (클릭하여 전환/생성)",
   "gui.ai.session.default_title": "새 대화",

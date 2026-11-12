@@ -74,6 +74,8 @@
   "gui.ai.chat.preview_toast": "3D ghost preview updated (%s blocks)",
   "gui.ai.chat.share_to_chat": "Share to Chat",
   "gui.ai.chat.shared_toast": "Shared AI plan to chat",
+  "gui.ai.chat.job_undo_tip": "Undo this AI build job (/bp history undo)",
+  "gui.ai.chat.job_undo_toast": "Undoing AI build job",
   "gui.ai.project.context_badge": "Active Selection: %s",
   "gui.ai.project.switch_tip": "Active Project: %s (Click to switch or create)",
   "gui.ai.session.default_title": "Thread",
