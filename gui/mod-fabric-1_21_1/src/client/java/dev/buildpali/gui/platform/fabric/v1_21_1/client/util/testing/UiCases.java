@@ -1396,9 +1396,8 @@ final class UiCases {
                     { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.brush.type").getString(),
                         Text.translatable("gui.panel.shape.dome").getString() },
                     { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.sel.mode").getString(),
-                        Text.translatable("gui.panel.sel.filter").getString(),
-                        Text.translatable("gui.panel.sel.adjust_header").getString() },
-                    { Text.translatable("gui.panel.sel.adjust_header").getString(), Text.translatable("gui.panel.shape.hollow_toggle").getString() } };
+                        Text.translatable("gui.panel.sel.filter").getString() },
+                    { Text.translatable("gui.panel.shape.hollow_toggle").getString() } };
                 StringBuilder bad = new StringBuilder();
                 for (int i = 0; i < QT_STEPS.length; i++) {
                     String t = qtTexts[i] == null ? "" : qtTexts[i];
