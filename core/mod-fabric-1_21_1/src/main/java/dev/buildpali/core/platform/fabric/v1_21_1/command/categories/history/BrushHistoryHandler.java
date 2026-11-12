@@ -63,7 +63,7 @@ public final class BrushHistoryHandler {
         String playerId = player.getUuidAsString();
 
         BrushHistoryService.clearHistory(playerId);
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.brush.cleared"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.brush.history.cleared"), false);
         return 1;
     }
 }

@@ -8,6 +8,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.core.logic.edit.operation.BatchQueueImpl;
 import dev.buildpali.core.logic.edit.operation.HistoryAwareBatchQueue;
+import dev.buildpali.core.logic.edit.operation.PackedBatchOperation;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.concurrency.FabricScheduler;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
@@ -46,20 +47,56 @@ public final class SessionEditRunner {
     /** One block write: position + block id ("minecraft:stone", "air", …). */
     public record Change(BlockPos3i pos, String blockId) {}
 
-    /** Creates a fresh history-aware session for the player. Callers buffer then {@code commit()}. */
-    public static AsyncEditSession newSession(ServerPlayerEntity player) {
+    /** Creates a fresh history-aware BatchQueue bound to the player's world and tick budget. */
+    private static BatchQueue newBatchQueue(ServerPlayerEntity player) {
         String playerId = player.getUuidAsString();
         ServerWorld world = (ServerWorld) player.getWorld();
         Scheduler scheduler = new FabricScheduler(player.getServer());
         WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, playerId);
         HistoryService history = CommandServices.getHistoryService();
-        BatchQueue batchQueue = ShapeCommandExecutor.withTickBudget(history != null
+        return ShapeCommandExecutor.withTickBudget(history != null
             ? new HistoryAwareBatchQueue(scheduler, worldAccess, history, true)
             : new BatchQueueImpl(scheduler, worldAccess));
+    }
+
+    /** Creates a fresh history-aware session for the player. Callers buffer then {@code commit()}. */
+    public static AsyncEditSession newSession(ServerPlayerEntity player) {
+        String playerId = player.getUuidAsString();
+        ServerWorld world = (ServerWorld) player.getWorld();
+        WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, playerId);
+        BatchQueue batchQueue = newBatchQueue(player);
         // patterns see the block they replace and the player (hand, #clipboard, ^type)
         PatternBindings.bindFor(player);
         return new AsyncEditSession(playerId, batchQueue).setPatternEnvironment(worldAccess::getBlock,
             SessionPatternContext.of(worldAccess, playerId));
+    }
+
+    /**
+     * Submits pre-packed {@link PackedBatchOperation} instances directly to the player's
+     * {@link BatchQueue} in queue order (undoable, zero intermediate HashMap/PendingChange boxing).
+     *
+     * @return total blocks queued across {@code batches}
+     */
+    public static int applyPackedBatches(ServerPlayerEntity player, List<PackedBatchOperation> batches) {
+        if (player == null || batches == null || batches.isEmpty()) return 0;
+        int totalBlocks = 0;
+        for (PackedBatchOperation batch : batches) {
+            if (batch != null) totalBlocks += batch.getBlockCount();
+        }
+        if (totalBlocks == 0) return 0;
+
+        inOrder(player, () -> {
+            BatchQueue queue = newBatchQueue(player);
+            java.util.List<java.util.concurrent.CompletableFuture<?>> futures = new java.util.ArrayList<>(batches.size());
+            for (PackedBatchOperation batch : batches) {
+                if (batch != null && batch.getBlockCount() > 0) {
+                    futures.add(queue.submit(batch));
+                }
+            }
+            return java.util.concurrent.CompletableFuture.allOf(
+                futures.toArray(new java.util.concurrent.CompletableFuture[0]));
+        });
+        return totalBlocks;
     }
 
     /**

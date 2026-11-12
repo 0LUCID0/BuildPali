@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.pattern;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
@@ -48,7 +50,7 @@ public final class PatternPresetStorageBar {
             final int slotIdx = slot;
             String saved = userPresets[slotIdx];
             boolean hasData = saved != null && !saved.isBlank();
-            String label = hasData ? ("★#" + (slotIdx + 1)) : ("＋#" + (slotIdx + 1));
+            String label = "#" + (slotIdx + 1);
 
             var slotBtn = Components.button(Text.literal(label), b -> {
                 String[] currentPresets = EditorConfigPersistenceManager.getUserPatternPresets();
@@ -61,17 +63,14 @@ public final class PatternPresetStorageBar {
                     String pat = model.toPatternString();
                     EditorConfigPersistenceManager.setUserPatternPreset(slotIdx, pat);
                     if (onPlayClickSound != null) onPlayClickSound.run();
-                    b.setMessage(Text.literal("★#" + (slotIdx + 1)));
+                    b.renderer(EditorStyle.chip(true));
                     tooltip(b, GuiText.tr("gui.pattern.storage.tip_saved", slotIdx + 1, pat.replace(",", "\n• ")));
                     EditorState.get().showToast(GuiText.tr("gui.pattern.storage.saved", slotIdx + 1).getString(), false);
                 }
             });
-            size(slotBtn, Sizing.content(), Sizing.fixed(18));
-            slotBtn.renderer(ButtonComponent.Renderer.flat(
-                    hasData ? 0xFF2A3A4A : 0xFF222228,
-                    hasData ? 0xFF3D566E : 0xFF33333E,
-                    0xFF141418
-            ));
+            w(slotBtn).id("pattern.preset." + (slotIdx + 1));
+            size(slotBtn, Sizing.fixed(22), Sizing.fixed(18));
+            slotBtn.renderer(EditorStyle.chip(hasData));
 
             Text tip = hasData
                     ? GuiText.tr("gui.pattern.storage.tip_saved", slotIdx + 1, saved.replace(",", "\n• "))
@@ -81,23 +80,24 @@ public final class PatternPresetStorageBar {
         }
 
         // 현재 조합 즉시 저장 버튼
-        var saveBtn = Components.button(Text.empty(), b -> {   // the save icon is drawn by the renderer
-            String[] currentPresets = EditorConfigPersistenceManager.getUserPatternPresets();
-            int target = 0;
-            for (int i = 0; i < 4; i++) {
-                if (currentPresets[i] == null || currentPresets[i].isBlank()) {
-                    target = i;
-                    break;
-                }
-            }
-            EditorConfigPersistenceManager.setUserPatternPreset(target, model.toPatternString());
-            if (onPlayClickSound != null) onPlayClickSound.run();
-            EditorState.get().showToast(GuiText.tr("gui.pattern.storage.saved_auto", target + 1).getString(), false);
-            if (onEntriesRebuild != null) onEntriesRebuild.run();
-        });
-        size(saveBtn, Sizing.fixed(18), Sizing.fixed(18));
-        saveBtn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.flatWithIcon(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16("save"), 0xFF283828, 0xFF3D563D, 0xFF141C14));
-        tooltip(saveBtn, Text.translatable("gui.pattern.storage.btn_save"));
+        var saveBtn = BPViewBuilder.squareSemanticBtn(
+                GuiIconResources.SAVE, 18, "pattern.preset.save",
+                Text.translatable("gui.pattern.storage.btn_save"),
+                0xFF283828, 0xFF3D563D, 0xFF34D399,
+                b -> {
+                    String[] currentPresets = EditorConfigPersistenceManager.getUserPatternPresets();
+                    int target = 0;
+                    for (int i = 0; i < 4; i++) {
+                        if (currentPresets[i] == null || currentPresets[i].isBlank()) {
+                            target = i;
+                            break;
+                        }
+                    }
+                    EditorConfigPersistenceManager.setUserPatternPreset(target, model.toPatternString());
+                    if (onPlayClickSound != null) onPlayClickSound.run();
+                    EditorState.get().showToast(GuiText.tr("gui.pattern.storage.saved_auto", target + 1).getString(), false);
+                    if (onEntriesRebuild != null) onEntriesRebuild.run();
+                });
         myPresetsRow.child(w(saveBtn));
 
         return myPresetsRow;

@@ -25,29 +25,29 @@ public final class PanelIcons {
     private static final Map<String, String> SECTIONS = new LinkedHashMap<>();
 
     static {
-        put(PanelType.AI, "ai");
+        put(PanelType.AI, "chat_hammer");
         put(PanelType.PROPERTIES, "tag");
         put(PanelType.BLOCK_STATE_INSPECTOR, "eye");
         put(PanelType.BLOCK_VIEWPORT_3D, "camera");
         put(PanelType.HISTORY, "history");
         put(PanelType.BLOCK_HISTORY, "record");
         put(PanelType.REGION_INFO, "region");
-        put(PanelType.NBT_EDITOR, "paste");
+        put(PanelType.NBT_EDITOR, "code");
         put(PanelType.OBJECT, "move");
-        put(PanelType.GENERATE, "g_place");          // the tool row's place group: the same thing
+        put(PanelType.GENERATE, "place");          // the tool row's place group: the same thing
         put(PanelType.RECIPE_VIEWER, "package");
-        put(PanelType.SELECTION, "g_select");        // the tool row's select group
+        put(PanelType.SELECTION, "marquee");       // the tool row's select group
         put(PanelType.SHAPE, "shape");
         put(PanelType.OPERATIONS, "fill");
         put(PanelType.BRUSH, "brush");
         put(PanelType.CLIPBOARD, "copy");
-        put(PanelType.TERRAIN, "world");             // the tool row's terrain group
+        put(PanelType.TERRAIN, "mountain");             // the tool row's terrain group
         put(PanelType.IO, "folder");
         put(PanelType.WORLD, "sun");
-        put(PanelType.BIOME, "t_biome");             // the biome tool
+        put(PanelType.BIOME, "biome");             // the biome tool
         put(PanelType.PATTERN, "palette");
         put(PanelType.MASK, "lock");
-        put(PanelType.GRADIENT_BUILDER, "t_gradient");
+        put(PanelType.GRADIENT_BUILDER, "gradient");
         put(PanelType.COLOR_FILTER, "filter_color");
         put(PanelType.PROPERTY_FILTER, "filter");
         put(PanelType.PALETTE_MANAGER, "stack");
@@ -58,7 +58,7 @@ public final class PanelIcons {
         put(PanelType.MONITORING, "monitoring");
         put(PanelType.SETTINGS, "settings");
 
-        SECTIONS.put("gui.work.selection", "g_select");
+        SECTIONS.put("gui.work.selection", "marquee");
         SECTIONS.put("gui.work.mask", "lock");
         SECTIONS.put("gui.panel.sel.filter", "deselect");
         SECTIONS.put("gui.panel.prop_filter.header", "filter");
@@ -72,19 +72,19 @@ public final class PanelIcons {
         SECTIONS.put("gui.panel.object.replace_header", "replace");
         SECTIONS.put("gui.panel.object.repeat_header", "play");
         SECTIONS.put("gui.panel.edit.structure_header", "frame");
-        SECTIONS.put("gui.panel.edit.light_header", "info");
+        SECTIONS.put("gui.panel.edit.light_header", "light_bulb");
         SECTIONS.put("gui.panel.edit.terrain_header", "refresh");
         SECTIONS.put("gui.panel.edit.nature_header", "rule_growth");
         SECTIONS.put("gui.panel.edit.replace", "replace");                    // the same act as the object's replace
-        SECTIONS.put("gui.panel.edit.distort", "t_deform");                   // the deform brush's act
+        SECTIONS.put("gui.panel.edit.distort", "deform");                     // the deform brush's act
         SECTIONS.put("gui.panel.edit.autoshade", "shade");
-        SECTIONS.put("gui.panel.edit.shatter", "t_shatter");                  // the shatter brush's act
-        SECTIONS.put("gui.panel.gen.header", "g_place");                      // the generate panel's own
+        SECTIONS.put("gui.panel.edit.shatter", "shatter");                    // the shatter brush's act
+        SECTIONS.put("gui.panel.gen.header", "place");                        // the generate panel's own
         SECTIONS.put("gui.work.fill", "fill");                                // the operations panel's own
         SECTIONS.put("gui.work.palette_replace", "swap");
-        SECTIONS.put("gui.panel.gradient.header", "t_gradient");              // the gradient panel's own
-        SECTIONS.put("gui.panel.gradient.presets_header", "t_gradient");
-        SECTIONS.put("gui.multi_gradient_modal.title", "t_gradient");
+        SECTIONS.put("gui.panel.gradient.header", "gradient");                // the gradient panel's own
+        SECTIONS.put("gui.panel.gradient.presets_header", "gradient");
+        SECTIONS.put("gui.multi_gradient_modal.title", "gradient");
     }
 
     private static void put(PanelType type, String icon) {

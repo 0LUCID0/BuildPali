@@ -38,7 +38,7 @@ public final class AiPlanPresentationHelper {
     }
 
     public static String extractGoalFromPrompt(String prompt) {
-        String cleaned = prompt.replace(dev.buildpali.ai.platform.fabric.v1_21_1.ai.PromptClarification.LARGE_PLAN_MARKER, "").trim();
+        String cleaned = prompt.trim();
         cleaned = KO_PLAN_REPLACE_PATTERN.matcher(cleaned).replaceAll("");
         cleaned = EN_PLAN_REPLACE_PATTERN.matcher(cleaned).replaceAll("");
 
@@ -111,7 +111,7 @@ public final class AiPlanPresentationHelper {
         for (String line : NEWLINE_PATTERN.split(planText)) {
             String trimmed = line.trim();
             if (trimmed.isEmpty()) continue;
-            player.sendMessage(Text.translatable("ai.plan.summary.line", trimmed), false);
+            player.sendMessage(Text.translatable("ai.plan.summary.header", trimmed), false);
         }
     }
 
@@ -119,7 +119,7 @@ public final class AiPlanPresentationHelper {
         player.sendMessage(Text.translatable("ai.plan.next.divider"), false);
         player.sendMessage(Text.translatable("ai.plan.large.intro.header"), false);
         player.sendMessage(Text.translatable("ai.plan.next.divider"), false);
-        player.sendMessage(Text.translatable("ai.plan.large.intro.goal", goal), false);
+        player.sendMessage(Text.translatable("ai.plan.status.goal", goal), false);
         player.sendMessage(Text.translatable("ai.plan.large.intro.total", steps.size()), false);
         player.sendMessage(Text.literal(""), false);
 

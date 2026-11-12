@@ -1,8 +1,10 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.TabStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
@@ -41,6 +43,8 @@ public class BuildPaliDockManager {
      * (tab drags, the saved layout, the context menus), which left the old panel showing under the new tab's name.
      */
     private TabManager.Tab builtRightTab;
+    private DockablePanel.PanelType lastBuiltLeftType;
+    private DockablePanel.PanelType lastBuiltRightType;
 
     public BuildPaliDockManager(BuildPaliOwoMainScreen mainScreen) {
         this.mainScreen = mainScreen;
@@ -61,19 +65,50 @@ public class BuildPaliDockManager {
         }
     }
 
-    private static FlowLayout attachDockScrollArea(FlowLayout dockContainer) {
+    private static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.DockScrollContainer findScrollContainer(io.wispforest.owo.ui.core.ParentComponent container) {
+        if (container == null) return null;
+        for (var child : container.children()) {
+            if (child instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.DockScrollContainer dsc) {
+                return dsc;
+            }
+            if (child instanceof io.wispforest.owo.ui.core.ParentComponent parent) {
+                var found = findScrollContainer(parent);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static double findScrollOffset(FlowLayout container) {
+        var sc = findScrollContainer(container);
+        return sc != null ? sc.getScrollOffset() : 0.0;
+    }
+
+    private static FlowLayout attachDockScrollArea(FlowLayout dockContainer, double restoreScrollOffset) {
         FlowLayout area = Containers.verticalFlow(Sizing.fill(), Sizing.content());
         area.surface(Surface.BLANK);
         area.padding(Insets.of(4));
         area.gap(3);
-        var scroll = Containers.verticalScroll(Sizing.fill(), Sizing.expand(), area);
+        var scroll = new dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.DockScrollContainer(
+                Sizing.fill(), Sizing.expand(), area);
         scroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
+        if (restoreScrollOffset > 0) {
+            scroll.restoreScrollOffset(restoreScrollOffset);
+        }
         dockContainer.child(scroll);
         return area;
     }
 
+    private static FlowLayout attachDockScrollArea(FlowLayout dockContainer) {
+        return attachDockScrollArea(dockContainer, 0.0);
+    }
+
     public void rebuildAllDockTabs(TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
         if (tabStateManager == null || leftDockContainer == null || rightDockContainer == null) return;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache.markDirty();
+
+        double prevLeftScroll = findScrollOffset(leftDockContainer);
+        double prevRightScroll = findScrollOffset(rightDockContainer);
 
         TabManager left = tabStateManager.getTabManager("left");
         TabManager right = tabStateManager.getTabManager("right");
@@ -82,13 +117,16 @@ public class BuildPaliDockManager {
         dropFocusIn(leftDockContainer);
         leftDockContainer.clearChildren();
         DockablePanel.PanelType leftType = mainScreen != null ? mainScreen.getActiveLeftPanelType() : null;
+        double restoreLeftScroll = (leftType == lastBuiltLeftType) ? prevLeftScroll : 0.0;
+        lastBuiltLeftType = leftType;
+
         if (leftType != null) {
             Runnable onRebuildLeft = () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer);
             leftDockContainer.child(BuildPaliPanelDropdownHeader.create(mainScreen, leftType, true,
                 () -> {
                     if (mainScreen != null) mainScreen.toggleLeftDock();
                 }, onRebuildLeft));
-            FlowLayout area = attachDockScrollArea(leftDockContainer);
+            FlowLayout area = attachDockScrollArea(leftDockContainer, restoreLeftScroll);
             try {
                 BPPanelView view = PanelViews.getPanelView(leftType);
                 if (view != null) view.build(area, mainScreen, onRebuildLeft);
@@ -96,41 +134,63 @@ public class BuildPaliDockManager {
             } catch (Exception e) {
                 LOGGER.error("Failed to render left dock panel {}", leftType, e);
             }
-            buildRightDock(tabStateManager, left, right, leftDockContainer, rightDockContainer);
+            buildRightDock(tabStateManager, left, right, leftDockContainer, rightDockContainer, prevRightScroll);
             return;
         }
 
-        // Left Header: Title + Close Button
+        // Left Header: Title + Quick Settings + Close Button (aligned with BuildPaliPanelDropdownHeader)
         FlowLayout leftHeader = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
         leftHeader.surface(EditorStyle.panelHeaderSurface(() -> mainScreen != null && mainScreen.getActivePanelZone() == PanelZone.LEFT_DOCK));
         leftHeader.padding(Insets.of(2, 2, 6, 4));
         leftHeader.verticalAlignment(VerticalAlignment.CENTER);
+        leftHeader.gap(2);
 
         var leftTitle = Components.label(Text.translatable("gui.tools.title"));
-        leftTitle.color(Color.ofRgb(0xE0E0E0));
+        leftTitle.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         leftHeader.child(leftTitle);
 
         FlowLayout leftSpacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
         leftHeader.child(leftSpacer);
 
-        var leftCloseBtn = Components.button(Text.literal("×"), b -> {
-            if (mainScreen != null) mainScreen.toggleLeftDock();
-        });
+        var leftSettingsBtn = BuildPaliPanelDropdownHeader.subPanelIconButton(
+                GuiIconResources.SETTINGS,
+                Text.translatable("gui.panel.edit.settings_btn"),
+                false,
+                () -> BuildPaliOwoMainScreen.openSettings(
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD));
+        leftHeader.child(w(leftSettingsBtn).id("header.left.settings"));
+
+        var leftCloseBtn = GuiIconResources.styleCloseButton(
+            Components.button(Text.empty(), b -> {
+                if (mainScreen != null) mainScreen.toggleLeftDock();
+            })
+        );
         size(leftCloseBtn, Sizing.fixed(18), Sizing.fixed(18));
-        leftCloseBtn.renderer(ButtonComponent.Renderer.flat(0xFF26262C, 0xFFDC2626, 0xFF1E1E22));
-        leftCloseBtn.textShadow(false);
         tooltip(leftCloseBtn, Text.translatable("gui.dropdown_header.collapse_tooltip"));
         leftHeader.child(w(leftCloseBtn));
 
         leftDockContainer.child(leftHeader);
 
-        FlowLayout leftContentArea = attachDockScrollArea(leftDockContainer);
-        embedDockContent("left", leftContentArea, left, tabStateManager, leftDockContainer, rightDockContainer);
-        buildRightDock(tabStateManager, left, right, leftDockContainer, rightDockContainer);
+        FlowLayout pinnedLeftControls = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        pinnedLeftControls.padding(Insets.of(2, 3, 4, 4));
+        pinnedLeftControls.surface((ctx, c) -> {
+            ctx.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(),
+                    EditorStyle.get(EditorStyle.Token.ACTIVITY_BAR));
+            ctx.fill(c.x(), c.y() + c.height() - 1, c.x() + c.width(), c.y() + c.height(),
+                    EditorStyle.get(EditorStyle.Token.SEPARATOR));
+        });
+        leftDockContainer.child(pinnedLeftControls);
+
+        FlowLayout leftContentArea = attachDockScrollArea(leftDockContainer, restoreLeftScroll);
+        LeftToolPanelView.buildLeftToolView(pinnedLeftControls, leftContentArea, mainScreen,
+                () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer));
+        UIButtonStyler.apply(pinnedLeftControls);
+        UIButtonStyler.apply(leftContentArea);
+        buildRightDock(tabStateManager, left, right, leftDockContainer, rightDockContainer, prevRightScroll);
     }
 
     private void buildRightDock(TabStateManager tabStateManager, TabManager left, TabManager right,
-                                FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
+                                FlowLayout leftDockContainer, FlowLayout rightDockContainer, double prevRightScroll) {
         // right dock
         dropFocusIn(rightDockContainer);
         rightDockContainer.clearChildren();
@@ -145,6 +205,8 @@ public class BuildPaliDockManager {
                 }
             }
         }
+        double restoreRightScroll = (currentRightType == lastBuiltRightType) ? prevRightScroll : 0.0;
+        lastBuiltRightType = currentRightType;
 
         Runnable onRebuild = () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer);
         FlowLayout dropdownHeader = BuildPaliPanelDropdownHeader.create(
@@ -158,8 +220,19 @@ public class BuildPaliDockManager {
         );
         rightDockContainer.child(dropdownHeader);
 
-        FlowLayout rightContentArea = attachDockScrollArea(rightDockContainer);
+        FlowLayout rightContentArea;
+        if (currentRightType == DockablePanel.PanelType.AI) {
+            // Self-scrolling stream + sticky composer (Sizing.expand() without outer DockScrollContainer lock)
+            rightContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.expand());
+            rightContentArea.padding(Insets.of(4, 4, 4, 4));
+            rightDockContainer.child(rightContentArea);
+        } else {
+            rightContentArea = attachDockScrollArea(rightDockContainer, restoreRightScroll);
+        }
         embedDockContent("right", rightContentArea, right, tabStateManager, leftDockContainer, rightDockContainer);
+        if (mainScreen != null && mainScreen.getActivitySidebarManager() != null) {
+            mainScreen.getActivitySidebarManager().rebuildLeftActivityBar();
+        }
     }
 
     private void embedDockContent(String dockName, FlowLayout contentArea, TabManager manager, TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
@@ -184,6 +257,23 @@ public class BuildPaliDockManager {
             if ("left".equals(dockName)) {
                 LeftToolPanelView.buildLeftToolView(contentArea, mainScreen, onRebuild);
             } else {
+                // Mode A fallback: when the left dock is hidden (compact width or collapsed), host active tool options at top of right dock
+                boolean leftHidden = mainScreen != null && mainScreen.getActivitySidebarManager() != null
+                        && mainScreen.getActivitySidebarManager().isLeftDockCollapsed();
+                if (leftHidden && LeftToolPanelView.hasActiveTool(EditorState.get())) {
+                    FlowLayout toolContextCard = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+                    toolContextCard.surface((ctx, c) -> {
+                        ctx.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(),
+                                EditorStyle.get(EditorStyle.Token.SECTION_BG));
+                        ctx.fill(c.x(), c.y() + c.height() - 1, c.x() + c.width(), c.y() + c.height(),
+                                EditorStyle.get(EditorStyle.Token.SEPARATOR));
+                    });
+                    toolContextCard.padding(Insets.of(4, 5, 4, 4));
+                    toolContextCard.gap(3);
+                    LeftToolPanelView.buildActiveToolOptions(toolContextCard, mainScreen, onRebuild);
+                    contentArea.child(toolContextCard.id("right.compact_tool_options"));
+                }
+
                 BPPanelView view = PanelViews.getPanelView(tab.panel.panelType);
                 if (view != null) {
                     view.build(contentArea, mainScreen, onRebuild);

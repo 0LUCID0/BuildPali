@@ -2,8 +2,10 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSubModal;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -53,27 +55,32 @@ public final class SettingsSaveConfirmationHandler {
         btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
         btnRow.gap(6);
 
-        var cancelBtn = Components.button(Text.translatable("gui.settings.btn_continue_edit"), b -> subModalHelper.closeSubModal());
-        size(cancelBtn, Sizing.fixed(65), Sizing.fixed(18));
-        cancelBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
+        var cancelBtn = BPViewBuilder.squareIconBtn(
+                GuiIconResources.BACK, 20, "settings.confirm.continue",
+                Text.translatable("gui.settings.btn_continue_edit"),
+                b -> subModalHelper.closeSubModal());
         btnRow.child(w(cancelBtn));
 
-        var discardBtn = Components.button(Text.translatable("gui.settings.btn_discard"), b -> {
-            BuildPaliKeybindingManager.get().restoreSnapshot(originalKeySnapshot);
-            EditorConfigPersistenceManager.autoSaveSettings();
-            subModalHelper.closeSubModal();
-            onCloseModal.run();
-        });
-        size(discardBtn, Sizing.fixed(65), Sizing.fixed(18));
-        discardBtn.renderer(ButtonComponent.Renderer.flat(0xFFFF5555, 0xFFCC3333, 0xFF141416));
+        var discardBtn = BPViewBuilder.squareSemanticBtn(
+                GuiIconResources.CLOSE, 20, "settings.confirm.discard",
+                Text.translatable("gui.settings.btn_discard"),
+                0xFF991B1B, 0xFFDC2626, 0xFF7F1D1D,
+                b -> {
+                    BuildPaliKeybindingManager.get().restoreSnapshot(originalKeySnapshot);
+                    EditorConfigPersistenceManager.autoSaveSettings();
+                    subModalHelper.closeSubModal();
+                    onCloseModal.run();
+                });
         btnRow.child(w(discardBtn));
 
-        var saveBtn = Components.button(Text.translatable("gui.settings.btn_save_close"), b -> {
-            subModalHelper.closeSubModal();
-            onSaveAndComplete.run();
-        });
-        size(saveBtn, Sizing.fixed(75), Sizing.fixed(18));
-        saveBtn.renderer(ButtonComponent.Renderer.flat(0xFF4A9EFF, 0xFF357ABD, 0xFF222224));
+        var saveBtn = BPViewBuilder.squareSemanticBtn(
+                GuiIconResources.CHECK, 20, "settings.confirm.save",
+                Text.translatable("gui.settings.btn_save_close"),
+                0xFF1D4ED8, 0xFF3B82F6, 0xFF60A5FA,
+                b -> {
+                    subModalHelper.closeSubModal();
+                    onSaveAndComplete.run();
+                });
         btnRow.child(w(saveBtn));
 
         content.child(btnRow);
@@ -104,21 +111,24 @@ public final class SettingsSaveConfirmationHandler {
             btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
             btnRow.gap(6);
 
-            var fixBtn = Components.button(Text.translatable("gui.settings.btn_fix_conflict"), b -> {
-                subModalHelper.closeSubModal();
-                KeybindingsSettingsPanel.setShowOnlyConflicts(true);
-                onSwitchCategory.accept(0);
-            });
-            size(fixBtn, Sizing.fixed(80), Sizing.fixed(18));
-            fixBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
+            var fixBtn = BPViewBuilder.squareIconBtn(
+                    GuiIconResources.KEYBOARD, 20, "settings.conflict.fix",
+                    Text.translatable("gui.settings.btn_fix_conflict"),
+                    b -> {
+                        subModalHelper.closeSubModal();
+                        KeybindingsSettingsPanel.setShowOnlyConflicts(true);
+                        onSwitchCategory.accept(0);
+                    });
             btnRow.child(w(fixBtn));
 
-            var forceSaveBtn = Components.button(Text.translatable("gui.settings.btn_force_save"), b -> {
-                subModalHelper.closeSubModal();
-                onExecuteFinalSave.run();
-            });
-            size(forceSaveBtn, Sizing.fixed(70), Sizing.fixed(18));
-            forceSaveBtn.renderer(ButtonComponent.Renderer.flat(0xFFFF5555, 0xFFCC3333, 0xFF141416));
+            var forceSaveBtn = BPViewBuilder.squareSemanticBtn(
+                    GuiIconResources.SAVE, 20, "settings.conflict.force_save",
+                    Text.translatable("gui.settings.btn_force_save"),
+                    0xFF991B1B, 0xFFDC2626, 0xFF7F1D1D,
+                    b -> {
+                        subModalHelper.closeSubModal();
+                        onExecuteFinalSave.run();
+                    });
             btnRow.child(w(forceSaveBtn));
 
             content.child(btnRow);

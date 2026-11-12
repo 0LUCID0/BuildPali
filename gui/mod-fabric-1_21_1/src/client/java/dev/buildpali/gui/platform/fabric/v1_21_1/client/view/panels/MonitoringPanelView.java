@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 import dev.buildpali.gui.common.macro.ActionSequenceStore;
 import dev.buildpali.gui.integration.SystemCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
@@ -29,40 +30,35 @@ public class MonitoringPanelView {
         content.child(sectionHeader(Text.translatable("gui.panel.jobs.header").getString()));
         content.child(new WorldTelemetryCanvases.LiveSystemTelemetryCanvas());
 
-        FlowLayout jobBtnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
-        jobBtnRow.gap(2);
-        var pauseAll = Components.button(Text.literal("⏸ ").append(Text.translatable("gui.panel.monitor.pause_all")), b -> {
-            SystemCommandHelper.sendJobAllCommand("pause");
-            EditorState.get().showToast(Text.translatable("gui.job_monitor.status.paused_all").getString(), false);
-        });
-        size(pauseAll, Sizing.expand(33), Sizing.fixed(18));
-        var resumeAll = Components.button(Text.literal("▶ ").append(Text.translatable("gui.panel.monitor.resume_all")), b -> {
-            SystemCommandHelper.sendJobAllCommand("resume");
-            EditorState.get().showToast(Text.translatable("gui.job_monitor.status.resumed_all").getString(), false);
-        });
-        size(resumeAll, Sizing.expand(33), Sizing.fixed(18));
-        var cancelAll = Components.button(Text.literal("× ").append(Text.translatable("gui.panel.monitor.cancel_all")), b -> {
-            SystemCommandHelper.sendJobAllCommand("cancel");
-            EditorState.get().showToast(Text.translatable("gui.job_monitor.status.cancelled_all").getString(), false);
-        });
-        size(cancelAll, Sizing.expand(34), Sizing.fixed(18));
-        jobBtnRow.child(w(pauseAll));
-        jobBtnRow.child(w(resumeAll));
-        jobBtnRow.child(w(cancelAll));
+        FlowLayout jobBtnRow = iconGrid(3);
+        jobBtnRow.child(w(squareIconBtn(GuiIconResources.PAUSE, 22, "monitor.pause_all",
+                Text.translatable("gui.panel.monitor.pause_all"), b -> {
+                    SystemCommandHelper.sendJobAllCommand("pause");
+                    EditorState.get().showToast(Text.translatable("gui.job_monitor.status.paused_all").getString(), false);
+                })));
+        jobBtnRow.child(w(squareIconBtn(GuiIconResources.PLAY, 22, "monitor.resume_all",
+                Text.translatable("gui.panel.monitor.resume_all"), b -> {
+                    SystemCommandHelper.sendJobAllCommand("resume");
+                    EditorState.get().showToast(Text.translatable("gui.job_monitor.status.resumed_all").getString(), false);
+                })));
+        jobBtnRow.child(w(squareSemanticBtn(GuiIconResources.STOP, 22, "monitor.cancel_all",
+                Text.translatable("gui.panel.monitor.cancel_all"),
+                0xFF991B1B, 0xFFDC2626, 0xFF7F1D1D, b -> {
+                    SystemCommandHelper.sendJobAllCommand("cancel");
+                    EditorState.get().showToast(Text.translatable("gui.job_monitor.status.canceled_all").getString(), false);
+                })));
+        jobBtnRow.child(w(squareIconBtn(GuiIconResources.MONITORING, 22, "monitor.open",
+                Text.translatable("gui.job_monitor.open_btn"), b -> {
+                    if (mainScreen != null) mainScreen.modals().openJobMonitorModal();
+                })));
+        jobBtnRow.child(w(squareIconBtn(GuiIconResources.SETTINGS, 22, "monitor.engine_settings",
+                Text.translatable("gui.panel.edit.settings_btn"), b -> BuildPaliOwoMainScreen.openSettings(
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD,
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_ENGINE))));
+        jobBtnRow.child(w(squareIconBtn(GuiIconResources.LIGHT_BULB, 22, "monitor.perf_settings",
+                Text.translatable("gui.settings.cat.perf"), b -> BuildPaliOwoMainScreen.openSettings(
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BRIDGE))));
         content.child(jobBtnRow);
-
-        content.child(fullWidthBtn("⚡ " + Text.translatable("gui.job_monitor.open_btn").getString(), b -> {
-            if (mainScreen != null) mainScreen.modals().openJobMonitorModal();
-        }));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.edit.settings_btn").getString(),
-            b -> BuildPaliOwoMainScreen.openSettings(
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD,
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_ENGINE),
-            "⚙ " + Text.translatable("gui.settings.cat.perf").getString(),
-            b -> BuildPaliOwoMainScreen.openSettings(
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BRIDGE)
-        ));
 
         // [2] 시각적 액션 시퀀서 (GUI Action Sequencer)
         content.child(separator());
@@ -85,43 +81,50 @@ public class MonitoringPanelView {
                 cardPreview.child(w(actLbl));
             }
             if (actions.size() > 3) {
-                var moreLbl = Components.label(Text.literal("§7" + GuiText.tr("gui.panel.monitor.more_actions", actions.size() - 3).getString() + "§r"));
+                var moreLbl = Components.label(GuiText.tr("gui.panel.monitor.more_actions", actions.size() - 3));
+                moreLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
                 cardPreview.child(w(moreLbl));
             }
             content.child(cardPreview);
 
-            FlowLayout actCtrlRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
-            actCtrlRow.gap(2);
-            var stepBtn = Components.button(Text.literal("⏯ ").append(Text.translatable("gui.panel.monitor.step_one")), b -> {
-                if (!activeSeq.getActions().isEmpty()) {
-                    int stepIdx = activeSeq.advanceStepCursor();
-                    if (mainScreen != null) ActionSequenceStore.executeStep(activeSeq, stepIdx, mainScreen::sendPaletteCommand);
-                    EditorState.get().showToast(GuiText.tr("gui.action_studio.status_step", stepIdx + 1, activeSeq.getActions().size()).getString(), false);
-                }
-            });
-            size(stepBtn, Sizing.expand(33), Sizing.fixed(18));
-            var runBtn = Components.button(Text.literal("▶ ").append(Text.translatable("gui.panel.monitor.run_all")), b -> {
-                activeSeq.setStepCursor(0);
-                int count = mainScreen != null ? ActionSequenceStore.executeAll(activeSeq, mainScreen::sendPaletteCommand) : 0;
-                EditorState.get().showToast(GuiText.tr("gui.action_studio.status_all", count).getString(), false);
-            });
-            size(runBtn, Sizing.expand(33), Sizing.fixed(18));
-            var recBtn = Components.button(Text.literal(ActionSequenceStore.isRecording() ? ("⏹ " + Text.translatable("gui.panel.monitor.rec_stop").getString()) : ("● " + Text.translatable("gui.panel.monitor.rec_start").getString())), b -> {
-                boolean r = !ActionSequenceStore.isRecording();
-                ActionSequenceStore.setRecording(r);
-                b.setMessage(Text.literal(r ? ("⏹ " + Text.translatable("gui.panel.monitor.rec_stop").getString()) : ("● " + Text.translatable("gui.panel.monitor.rec_start").getString())));
-                EditorState.get().showToast(Text.translatable(r ? "gui.action_studio.status_recording" : "gui.action_studio.status_rec_done").getString(), false);
-            });
-            size(recBtn, Sizing.expand(34), Sizing.fixed(18));
-            actCtrlRow.child(w(stepBtn));
-            actCtrlRow.child(w(runBtn));
-            actCtrlRow.child(w(recBtn));
+            FlowLayout actCtrlRow = iconGrid(3);
+            actCtrlRow.child(w(squareIconBtn(GuiIconResources.STEP_FORWARD, 22, "monitor.seq.step",
+                    Text.translatable("gui.panel.monitor.step_one"), b -> {
+                        if (!activeSeq.getActions().isEmpty()) {
+                            int stepIdx = activeSeq.advanceStepCursor();
+                            if (mainScreen != null) ActionSequenceStore.executeStep(activeSeq, stepIdx, mainScreen::sendPaletteCommand);
+                            EditorState.get().showToast(GuiText.tr("gui.action_studio.status_step", stepIdx + 1, activeSeq.getActions().size()).getString(), false);
+                        }
+                    })));
+            actCtrlRow.child(w(squareSemanticBtn(GuiIconResources.PLAY, 22, "monitor.seq.run",
+                    Text.translatable("gui.panel.monitor.run_all"),
+                    0xFF1E3A2F, 0xFF2B5443, 0xFF34D399, b -> {
+                        activeSeq.setStepCursor(0);
+                        int count = mainScreen != null ? ActionSequenceStore.executeAll(activeSeq, mainScreen::sendPaletteCommand) : 0;
+                        EditorState.get().showToast(GuiText.tr("gui.action_studio.status_all", count).getString(), false);
+                    })));
+            actCtrlRow.child(w(squareToggleBtn(GuiIconResources.RECORD, 22, "monitor.seq.record",
+                    Text.translatable("gui.panel.monitor.rec_start"),
+                    ActionSequenceStore::isRecording, b -> {
+                        boolean r = !ActionSequenceStore.isRecording();
+                        ActionSequenceStore.setRecording(r);
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(b,
+                                Text.translatable(r ? "gui.panel.monitor.rec_stop" : "gui.panel.monitor.rec_start"));
+                        EditorState.get().showToast(Text.translatable(r ? "gui.action_studio.status_recording" : "gui.action_studio.status_rec_done").getString(), false);
+                    })));
+            actCtrlRow.child(w(squareIconBtn(GuiIconResources.LAYERS, 22, "monitor.seq.open",
+                    Text.translatable("gui.action_studio.open_btn"), b -> {
+                        if (mainScreen != null) mainScreen.modals().openActionStudioModal();
+                    })));
             content.child(actCtrlRow);
+        } else {
+            FlowLayout seqOpenRow = iconRow(3);
+            seqOpenRow.child(w(squareIconBtn(GuiIconResources.LAYERS, 22, "monitor.seq.open",
+                    Text.translatable("gui.action_studio.open_btn"), b -> {
+                        if (mainScreen != null) mainScreen.modals().openActionStudioModal();
+                    })));
+            content.child(seqOpenRow);
         }
-
-        content.child(fullWidthBtn(Text.translatable("gui.action_studio.open_btn").getString(), b -> {
-            if (mainScreen != null) mainScreen.modals().openActionStudioModal();
-        }));
 
         // [3] 서버 런타임 성능 및 진단 & [4] 명령어 별칭 (기본 접힘)
         content.child(separator());
@@ -129,17 +132,13 @@ public class MonitoringPanelView {
         more.child(sectionHeader(Text.translatable("gui.panel.sys.header").getString()));
         more.child(infoLabel(Text.translatable("gui.panel.sys.desc").getString()));
 
-        FlowLayout sysRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
-        sysRow.gap(2);
-        var perfBtn = Components.button(Text.translatable("gui.panel.sys.perf"), b -> SystemCommandHelper.sendSysPerfCommand());
-        size(perfBtn, Sizing.expand(33), Sizing.fixed(20));
-        var threadsBtn = Components.button(Text.translatable("gui.panel.sys.threads"), b -> SystemCommandHelper.sendSysThreadsCommand());
-        size(threadsBtn, Sizing.expand(33), Sizing.fixed(20));
-        var reloadBtn = Components.button(Text.translatable("gui.panel.sys.reload"), b -> SystemCommandHelper.sendSysReloadCommand());
-        size(reloadBtn, Sizing.expand(34), Sizing.fixed(20));
-        sysRow.child(w(perfBtn));
-        sysRow.child(w(threadsBtn));
-        sysRow.child(w(reloadBtn));
+        FlowLayout sysRow = iconRow(3);
+        sysRow.child(w(squareIconBtn(GuiIconResources.MONITORING, 22, "monitor.sys.perf",
+                Text.translatable("gui.panel.sys.perf"), b -> SystemCommandHelper.sendSysPerfCommand())));
+        sysRow.child(w(squareIconBtn(GuiIconResources.LIST_VIEW, 22, "monitor.sys.threads",
+                Text.translatable("gui.panel.sys.threads"), b -> SystemCommandHelper.sendSysThreadsCommand())));
+        sysRow.child(w(squareIconBtn(GuiIconResources.REFRESH, 22, "monitor.sys.reload",
+                Text.translatable("gui.panel.sys.reload"), b -> SystemCommandHelper.sendSysReloadCommand())));
         more.child(sysRow);
 
         more.child(sectionHeader(Text.translatable("gui.panel.alias.header").getString()));
@@ -163,15 +162,14 @@ public class MonitoringPanelView {
         cmdRow.child(w(aliasCmdBox));
         more.child(cmdRow);
 
-        FlowLayout aliasBtnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
-        aliasBtnRow.gap(2);
-        var regBtn = Components.button(Text.translatable("gui.panel.alias.register"), b ->
-            SystemCommandHelper.sendAliasSetCommand(aliasNameBox.getText().trim(), aliasCmdBox.getText().trim()));
-        size(regBtn, Sizing.expand(50), Sizing.fixed(20));
-        var listBtn = Components.button(Text.translatable("gui.panel.alias.list"), b -> SystemCommandHelper.sendAliasListCommand());
-        size(listBtn, Sizing.expand(50), Sizing.fixed(20));
-        aliasBtnRow.child(w(regBtn));
-        aliasBtnRow.child(w(listBtn));
+        FlowLayout aliasBtnRow = iconRow(3);
+        aliasBtnRow.child(w(squareSemanticBtn(GuiIconResources.PLUS, 22, "monitor.alias.register",
+                Text.translatable("gui.panel.alias.register"),
+                0xFF1E3A2F, 0xFF2B5443, 0xFF34D399,
+                b -> SystemCommandHelper.sendAliasSetCommand(aliasNameBox.getText().trim(), aliasCmdBox.getText().trim()))));
+        aliasBtnRow.child(w(squareIconBtn(GuiIconResources.LIST_VIEW, 22, "monitor.alias.list",
+                Text.translatable("gui.panel.alias.list"),
+                b -> SystemCommandHelper.sendAliasListCommand())));
         more.child(aliasBtnRow);
 
         foldSections(more, content, "monitoring", Collections.emptySet(), onRebuild);

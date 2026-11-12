@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import net.minecraft.client.MinecraftClient;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -78,14 +80,11 @@ public final class CustomColorPicker {
         });
         controlRow.child(w(hexInput));
 
-        var eyeBtn = Components.button(Text.translatable("gui.color.eyedropper"), b -> {
-            MinecraftClient.getInstance().getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
-        });
-        size(eyeBtn, Sizing.fixed(48), Sizing.fixed(16));
-        eyeBtn.renderer(ButtonComponent.Renderer.flat(0xFF2D2D32, 0xFF4A9EFF, 0xFF18181A));
-        eyeBtn.textShadow(false);
-        tooltip(eyeBtn, Text.translatable("gui.color.eyedropper.tooltip"));
+        var eyeBtn = BPViewBuilder.squareIconBtn(
+                GuiIconResources.EYEDROPPER, 18, "color.eyedropper",
+                Text.translatable("gui.color.eyedropper.tooltip"),
+                b -> MinecraftClient.getInstance().getSoundManager().play(
+                        PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f)));
         controlRow.child(w(eyeBtn));
         rootLayout.child(controlRow);
 
@@ -127,13 +126,13 @@ public final class CustomColorPicker {
     }
 
     private ButtonComponent paletteBtn(int argb, String name) {
-        var btn = Components.button(Text.literal("■"), b -> {
+        var btn = Components.button(Text.empty(), b -> {
             MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
             setColorInternal(argb, true);
         });
         size(btn, Sizing.fixed(14), Sizing.fixed(14));
-        btn.renderer(ButtonComponent.Renderer.flat(argb, 0xFFFFFFFF, 0xFF141416));
+        GuiIconResources.styleColorSwatchButton(btn, argb, () -> (currentColorArgb & 0x00FFFFFF) == (argb & 0x00FFFFFF));
         tooltip(btn, Text.translatable("gui.color.preset_palette", name));
         return btn;
     }
@@ -155,13 +154,13 @@ public final class CustomColorPicker {
         recentHistoryRow.child(historyLabel);
 
         for (int argb : RECENT_COLORS) {
-            var chip = Components.button(Text.literal("■"), b -> {
+            var chip = Components.button(Text.empty(), b -> {
                 MinecraftClient.getInstance().getSoundManager().play(
                         PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
                 setColorInternal(argb, true);
             });
             size(chip, Sizing.fixed(12), Sizing.fixed(12));
-            chip.renderer(ButtonComponent.Renderer.flat(argb, 0xFFFFFFFF, 0xFF141416));
+            GuiIconResources.styleColorSwatchButton(chip, argb, () -> (currentColorArgb & 0x00FFFFFF) == (argb & 0x00FFFFFF));
             tooltip(chip, Text.translatable("gui.color.recent_tooltip", formatHex(argb)));
             recentHistoryRow.child(w(chip));
         }

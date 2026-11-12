@@ -6,6 +6,8 @@ import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import io.wispforest.owo.ui.base.BaseComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -24,10 +26,12 @@ import net.minecraft.util.math.BlockPos;
 
 import java.util.Locale;
 
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.halfBtnRow;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.iconRow;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.infoLabel;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.sectionHeader;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.separator;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn;
 
 /**
  * Single-responsibility panel builder for {@code BLOCK_VIEWPORT_3D} (Right Inspector Sidebar):
@@ -47,30 +51,31 @@ public final class BlockViewportPanelView {
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.viewport3d.actions_header").getString()));
 
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.viewport3d.use_material").getString(), b -> {
+        FlowLayout actionRow = iconRow(4);
+        actionRow.child(w(squareIconBtn(GuiIconResources.EYEDROPPER, 22, "panel.viewport3d.use_material",
+            Text.translatable("gui.panel.viewport3d.use_material"), b -> {
                 String id = currentTargetBlockId();
                 if (id != null) PalettePanelView.pickBlock(id);
-            },
-            Text.translatable("gui.panel.viewport3d.use_mask").getString(), b -> {
+            })));
+        actionRow.child(w(squareIconBtn(GuiIconResources.FILTER, 22, "panel.viewport3d.use_mask",
+            Text.translatable("gui.panel.viewport3d.use_mask"), b -> {
                 String id = currentTargetBlockId();
                 if (id != null) {
                     EditCommandHelper.sendGlobalMaskCommand(id);
                     EditorState.get().showToast(Text.translatable("gui.toast.mask_set", id).getString(), false);
                 }
-            }
-        ));
-
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.viewport3d.find_sel").getString(), b -> {
+            })));
+        actionRow.child(w(squareIconBtn(GuiIconResources.SEARCH, 22, "panel.viewport3d.find_sel",
+            Text.translatable("gui.panel.viewport3d.find_sel"), b -> {
                 String id = currentTargetBlockId();
                 if (id != null) SelectionCommandHelper.sendSelTrimCommand(id);
-            },
-            Text.translatable("gui.panel.viewport3d.count_sel").getString(), b -> {
+            })));
+        actionRow.child(w(squareIconBtn(GuiIconResources.LIST_VIEW, 22, "panel.viewport3d.count_sel",
+            Text.translatable("gui.panel.viewport3d.count_sel"), b -> {
                 String id = currentTargetBlockId();
                 if (id != null) EditCommandHelper.sendRegionCountCommand(id);
-            }
-        ));
+            })));
+        content.child(actionRow);
     }
 
     private static String currentTargetBlockId() {
@@ -115,15 +120,21 @@ public final class BlockViewportPanelView {
             var font = mc.textRenderer;
             int bx = this.x, by = this.y, bw = this.width;
 
-            ctx.fill(bx, by, bx + bw, by + H, 0xFF141720);
-            ctx.fill(bx, by, bx + bw, by + 1, 0xFF282E3E);
-            ctx.fill(bx, by + H - 1, bx + bw, by + H, 0xFF282E3E);
+            int secBg = EditorStyle.get(EditorStyle.Token.SECTION_BG);
+            int borderCol = EditorStyle.get(EditorStyle.Token.BORDER);
+            int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+            int mutedCol = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+
+            ctx.fill(bx, by, bx + bw, by + H, secBg);
+            ctx.fill(bx, by, bx + bw, by + 1, borderCol);
+            ctx.fill(bx, by + H - 1, bx + bw, by + H, borderCol);
 
             BlockPos target = CommandContextHelper.getCrosshairTarget();
             if (mc.world == null || target == null) {
-                GuiIconResources.drawCentered(ctx, GuiIconResources.CUBE, bx + 10, by + 24, 32, 32, 0xFF475569);
-                String msg = font.trimToWidth(Text.translatable("gui.panel.common.no_target").getString(), Math.max(20, bw - 50));
-                ctx.drawText(font, msg, bx + 44, by + (H - 8) / 2, 0xFF8A8A9A, false);
+                GuiIconResources.drawCentered(ctx, GuiIconResources.CUBE, bx + 10, by + 24, 32, 32, mutedCol);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.drawWrappedCanvasText(
+                    ctx, font, Text.translatable("gui.panel.common.no_target").getString(),
+                    bx + 44, by + 4, Math.max(20, bw - 50), H - 8, mutedCol);
                 return;
             }
 
@@ -137,19 +148,19 @@ public final class BlockViewportPanelView {
             boolean solid = state.isSolidBlock(mc.world, target);
 
             int sx = bx + 5, sy = by + 6, sw = 48, sh = 54;
-            ctx.fill(sx, sy, sx + sw, sy + sh, 0xFF0E1118);
-            ctx.fill(sx, sy, sx + sw, sy + 1, 0xFF242B3B);
-            ctx.fill(sx, sy + sh - 1, sx + sw, sy + sh, 0xFF242B3B);
+            ctx.fill(sx, sy, sx + sw, sy + sh, Canvas.STAGE_DARK_BG);
+            ctx.fill(sx, sy, sx + sw, sy + 1, Canvas.STAGE_DARK_BORDER);
+            ctx.fill(sx, sy + sh - 1, sx + sw, sy + sh, Canvas.STAGE_DARK_BORDER);
 
             if (light > 0) {
                 int alpha = Math.min(0x88, 0x18 + light * 7);
-                ctx.fill(sx + 6, sy + 6, sx + sw - 6, sy + sh - 12, (alpha << 24) | 0xFACC15);
+                ctx.fill(sx + 6, sy + 6, sx + sw - 6, sy + sh - 12, (alpha << 24) | (Canvas.GAUGE_YELLOW & 0xFFFFFF));
             }
 
             int ax = sx + 8, ay = sy + sh - 6;
-            ctx.fill(ax, ay - 9, ax + 1, ay, 0xFF4ADE80);
-            ctx.fill(ax, ay, ax + 9, ay + 1, 0xFFF87171);
-            ctx.fill(ax - 4, ay + 2, ax, ay + 3, 0xFF60A5FA);
+            ctx.fill(ax, ay - 9, ax + 1, ay, Canvas.GAUGE_GREEN);
+            ctx.fill(ax, ay, ax + 9, ay + 1, Canvas.GAUGE_RED);
+            ctx.fill(ax - 4, ay + 2, ax, ay + 3, Canvas.GAUGE_BLUE);
 
             ItemStack stack = new ItemStack(block.asItem());
             if (!stack.isEmpty() && stack.getItem() != Items.AIR) {
@@ -160,37 +171,52 @@ public final class BlockViewportPanelView {
                 ctx.drawItem(stack, 0, 0);
                 matrices.pop();
             } else {
-                GuiIconResources.drawCentered(ctx, GuiIconResources.CUBE, sx, sy, sw, sh - 8, 0xFF60A5FA);
+                GuiIconResources.drawCentered(ctx, GuiIconResources.CUBE, sx, sy, sw, sh - 8, Canvas.GAUGE_BLUE);
             }
 
             int footerY = by + 64;
-            ctx.fill(bx + 4, footerY, bx + bw - 4, by + H - 3, 0xFF1A1E2B);
-            String titleLine = font.trimToWidth(block.getName().getString() + " (" + id.getPath() + ")", Math.max(20, bw - 12));
-            String posLine = font.trimToWidth(GuiText.tr("gui.common.pos", target.getX(), target.getY(), target.getZ()).getString(), Math.max(20, bw - 12));
-            ctx.drawText(font, titleLine, bx + 7, footerY + 2, 0xFFFBBF24, false);
-            ctx.drawText(font, posLine, bx + 7, footerY + 12, 0xFF94A3B8, false);
+            ctx.fill(bx + 4, footerY, bx + bw - 4, by + H - 3, EditorStyle.get(EditorStyle.Token.TOOLBAR_BG));
+            int ftw = Math.max(20, bw - 12);
+            String titleLine = font.trimToWidth(block.getName().getString() + " (" + id.getPath() + ")", ftw);
+            String rawPos = GuiText.tr("gui.common.pos", target.getX(), target.getY(), target.getZ()).getString();
+            if (font.getWidth(rawPos) > ftw) {
+                String compactPos = "@ " + target.getX() + ", " + target.getY() + ", " + target.getZ();
+                rawPos = font.getWidth(compactPos) <= ftw
+                    ? compactPos
+                    : target.getX() + ", " + target.getY() + ", " + target.getZ();
+            }
+            String posLine = font.trimToWidth(rawPos, ftw);
+            ctx.drawText(font, titleLine, bx + 7, footerY + 2, Canvas.GAUGE_AMBER, false);
+            ctx.drawText(font, posLine, bx + 7, footerY + 12, mutedCol, false);
 
             int gx = bx + 58;
             int gw = Math.max(24, bw - 63);
 
-            String hbLabel = font.trimToWidth(Text.translatable("gui.panel.viewport3d.hardness",
-                String.format(Locale.ROOT, "%.1f", hardness), String.format(Locale.ROOT, "%.1f", blast)).getString(), gw);
-            ctx.drawText(font, hbLabel, gx, by + 6, 0xFFE2E8F0, false);
-            ctx.fill(gx, by + 16, gx + gw, by + 21, 0xFF1E2434);
+            String hbFull = Text.translatable("gui.panel.viewport3d.hardness",
+                String.format(Locale.ROOT, "%.1f", hardness), String.format(Locale.ROOT, "%.1f", blast)).getString();
+            String hbCompact = "H " + String.format(Locale.ROOT, "%.1f", hardness) + " · R " + String.format(Locale.ROOT, "%.1f", blast);
+            String hbLabel = font.trimToWidth(font.getWidth(hbFull) <= gw ? hbFull : hbCompact, gw);
+            ctx.drawText(font, hbLabel, gx, by + 6, textCol, false);
+            ctx.fill(gx, by + 16, gx + gw, by + 21, Canvas.TRACK_BG);
             double hRatio = hardness < 0 ? 1.0 : Math.clamp(hardness / 50.0, 0.04, 1.0);
-            ctx.fill(gx, by + 16, gx + (int) Math.round(gw * hRatio), by + 21, hardness < 0 ? 0xFFA855F7 : 0xFF38BDF8);
+            ctx.fill(gx, by + 16, gx + (int) Math.round(gw * hRatio), by + 21, hardness < 0 ? Canvas.GAUGE_PURPLE : Canvas.GAUGE_CYAN);
 
             String lightLabel = font.trimToWidth(Text.translatable("gui.panel.viewport3d.light", light + "/15").getString(), gw);
-            ctx.drawText(font, lightLabel, gx, by + 25, 0xFFE2E8F0, false);
-            ctx.fill(gx, by + 35, gx + gw, by + 40, 0xFF1E2434);
+            ctx.drawText(font, lightLabel, gx, by + 25, textCol, false);
+            ctx.fill(gx, by + 35, gx + gw, by + 40, Canvas.TRACK_BG);
             if (light > 0) {
                 int lw = (int) Math.round(gw * (light / 15.0));
-                ctx.fill(gx, by + 35, gx + lw, by + 40, 0xFFFACC15);
+                ctx.fill(gx, by + 35, gx + lw, by + 40, Canvas.GAUGE_YELLOW);
             }
 
-            String opLabel = font.trimToWidth(Text.translatable("gui.panel.viewport3d.opaque", yesNo(opaque), yesNo(solid)).getString(), gw);
-            ctx.fill(gx, by + 45, gx + gw, by + 58, (opaque && solid) ? 0xFF1E3A2F : 0xFF1E2434);
-            ctx.drawText(font, opLabel, gx + 3, by + 48, (opaque && solid) ? 0xFF4ADE80 : 0xFF94A3B8, false);
+            String opFull = Text.translatable("gui.panel.viewport3d.opaque", yesNo(opaque), yesNo(solid)).getString();
+            String opCompact = opaque
+                ? (solid ? Text.translatable("gui.panel.viewport3d.opaque_solid_short").getString()
+                         : Text.translatable("gui.panel.viewport3d.opaque_short").getString())
+                : Text.translatable("gui.panel.viewport3d.transparent_short").getString();
+            String opLabel = font.trimToWidth(font.getWidth(opFull) <= gw ? opFull : opCompact, gw);
+            ctx.fill(gx, by + 45, gx + gw, by + 58, (opaque && solid) ? Canvas.GAUGE_GREEN_BG : Canvas.TRACK_BG);
+            ctx.drawText(font, opLabel, gx + 3, by + 48, (opaque && solid) ? Canvas.GAUGE_GREEN : mutedCol, false);
         }
     }
 }

@@ -1,17 +1,18 @@
-# 🎨 GUI Module (`:gui:mod-fabric-1_21_1`)
+#  빌드빨리 (BuildPali) GUI Module (`:gui:mod-fabric-1_21_1`)
 
-BuildPali 클라이언트 에디터 화면(owo-lib 기반 AXIOM 스타일 통합 인게임 IDE) 모듈입니다.
+빌드빨리(BuildPali) 클라이언트 에디터 화면(owo-lib 기반 AXIOM 스타일 통합 인게임 IDE) 모듈입니다.
+UI 색상은 **변경 가능 테마 색상(`EditorStyle`)**과 **고정 시맨틱·도메인 색상(`EditorFixedColors`)**의 2계층으로 분리되어 관리됩니다.
 
 ---
 
-## 🧭 3단계 정보 탐색 (Progressive Navigation)
+##  3단계 정보 탐색 (Progressive Navigation)
 - **1단계 (현재 마크다운)**: GUI 레이아웃, 독/패널/입력 흐름, 패키지 맵
 - **2단계 (하위 `package-info.java`)**: 각 서브패키지 책임, 클래스 목록, 핵심 상태 변수(`Key State`) 및 주요 메서드(`Key Methods`)
 - **3단계 (클래스/메서드 Javadoc)**: UI 이벤트 핸들러, 렌더링 파이프라인, 위젯 생명주기 세부 구현
 
 ---
 
-## 🏛️ 핵심 아키텍처 및 화면 구조
+## ️ 핵심 아키텍처 및 화면 구조
 
 - **단일 상위 스크린**: `BuildPaliOwoMainScreen` (모든 패널/스플리터/모달의 루트 컨테이너)
 - **독(Dock) 레이아웃**:
@@ -23,7 +24,7 @@ BuildPali 클라이언트 에디터 화면(owo-lib 기반 AXIOM 스타일 통합
 
 ---
 
-## 🗺️ 2단계 핵심 패키지 네비게이션 맵
+## ️ 2단계 핵심 패키지 네비게이션 맵
 
 | 도메인 영역 | 2단계 `package-info.java` | 주요 역할 및 컴포넌트 |
 | :--- | :--- | :--- |

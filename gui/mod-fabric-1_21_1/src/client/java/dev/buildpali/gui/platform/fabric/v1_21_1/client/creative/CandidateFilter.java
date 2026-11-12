@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.creative;
 
 import dev.buildpali.core.logic.texture.SideKinds;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorUpload;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -25,12 +26,14 @@ import net.minecraft.block.TargetBlock;
 import net.minecraft.block.TntBlock;
 import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 import java.util.EnumSet;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.armChip;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.iconRow;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.infoLabel;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareToggleBtn;
 
 /**
  * Which blocks the block-picking tools leave out of their candidates (the gradient ladder, the gradient tool, the
@@ -112,16 +115,26 @@ public final class CandidateFilter {
     public static FlowLayout chips(Runnable onChange) {
         FlowLayout col = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         col.child(infoLabel(Text.translatable("gui.candidate.exclude").getString()));
-        FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
-        row.gap(3);
+        FlowLayout row = iconRow(3);
         row.padding(Insets.of(1, 1, 0, 0));
         for (Flag f : Flag.values()) {
-            row.child(w(armChip(Text.translatable("gui.candidate." + f.key).getString(), EXCLUDED.contains(f), b -> {
-                if (!EXCLUDED.remove(f)) EXCLUDED.add(f);
-                if (onChange != null) onChange.run();
-            })));
+            row.child(w(squareToggleBtn(iconForFlag(f), 20, "candidate.filter." + f.key,
+                Text.translatable("gui.candidate." + f.key), () -> EXCLUDED.contains(f), b -> {
+                    if (!EXCLUDED.remove(f)) EXCLUDED.add(f);
+                    if (onChange != null) onChange.run();
+                })));
         }
         col.child(row);
         return col;
+    }
+
+    private static Identifier iconForFlag(Flag f) {
+        return switch (f) {
+            case FUNCTIONAL -> GuiIconResources.COMMAND;
+            case FRONT -> GuiIconResources.FACING_DIR;
+            case ORE -> GuiIconResources.ORE;
+            case LIGHT -> GuiIconResources.LIGHT_BULB;
+            case TURNED -> GuiIconResources.ROTATE;
+        };
     }
 }

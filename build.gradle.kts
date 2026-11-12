@@ -149,12 +149,6 @@ subprojects {
 
             // Brigadier only in logic
             add("implementation", "com.mojang:brigadier:${rootProject.property("brigadier_version")}")
-
-            // Terrain Noise library — only add to non-terrain logic modules
-            // (terrain:logic must not depend on itself)
-            if (project.path != ":terrain:logic") {
-                add("implementation", project(":terrain:logic"))
-            }
         }
 
         // Override java toolchain for logic modules to Java 8
@@ -230,6 +224,12 @@ val allFabricModules: List<String> = rootProject.subprojects
     .also { if (it.isEmpty()) throw GradleException("No Fabric modules found (*:mod-fabric-1_21_1)") }
 
 // ─── 공유 mods 폴더 초기화 (단독 실행/all-mods 실행 공통) ───────────────────
+// Mod Menu for the dev runs' mods folder, resolved through Gradle (downloaded when missing). Searching the Gradle
+// cache for the jar found nothing when Gradle had never downloaded that version, and Mod Menu silently stayed out.
+fun modMenuJar(): File = configurations.detachedConfiguration(
+    dependencies.create("com.terraformersmc:modmenu:${property("modmenu_1_21_1_version")}")
+).apply { isTransitive = false }.singleFile
+
 // Solo run: cleanSharedMods만 실행 → mods 폴더 비어있음
 // All-mods run: cleanSharedMods → prepareAllMods* (jar 복사) → launcher:run
 tasks.register("cleanSharedMods") {
@@ -298,11 +298,7 @@ fun registerPrepareModsTask(
                 patchedOwoLib.copyTo(modsDir.resolve("owo-lib-patched.jar"), overwrite = true)
                 println("  Copied owo-lib-patched.jar")
             }
-            File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
-                .takeIf { it.exists() }
-                ?.walkTopDown()?.maxDepth(5)
-                ?.firstOrNull { f -> f.isFile && f.name == "modmenu-${rootProject.property("modmenu_1_21_1_version")}.jar" }
-                ?.also { it.copyTo(modsDir.resolve(it.name), overwrite = true); println("  Copied ${it.name}") }
+            modMenuJar().let { it.copyTo(modsDir.resolve(it.name), overwrite = true); println("  Copied ${it.name}") }
             val axiomLib = project(":gui:mod-fabric-1_21_1").projectDir.resolve("libs/axiom-fabric-1.21.1.jar")
             if (axiomLib.exists()) {
                 axiomLib.copyTo(modsDir.resolve("axiom-fabric-1.21.1.jar"), overwrite = true)
@@ -335,11 +331,7 @@ tasks.register("prepareExternalModsForClient") {
             println("  Copied owo-lib-patched.jar")
         }
 
-        File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
-            .takeIf { it.exists() }
-            ?.walkTopDown()?.maxDepth(5)
-            ?.firstOrNull { f -> f.isFile && f.name == "modmenu-${rootProject.property("modmenu_1_21_1_version")}.jar" }
-            ?.also { it.copyTo(modsDir.resolve(it.name), overwrite = true); println("  Copied ${it.name}") }
+        modMenuJar().let { it.copyTo(modsDir.resolve(it.name), overwrite = true); println("  Copied ${it.name}") }
 
         val axiomLib = project(":gui:mod-fabric-1_21_1").projectDir.resolve("libs/axiom-fabric-1.21.1.jar")
         if (axiomLib.exists()) {

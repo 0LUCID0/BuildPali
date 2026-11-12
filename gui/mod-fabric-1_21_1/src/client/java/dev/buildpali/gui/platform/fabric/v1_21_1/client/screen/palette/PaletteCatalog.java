@@ -83,7 +83,7 @@ public final class PaletteCatalog {
     /** A section's own icon (PanelIcons), or its kind's when the map doesn't know it. */
     private static Identifier sectionIcon(String title, boolean selection) {
         Identifier own = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons.forSectionTitle(title);
-        return own != null ? own : GuiIconResources.icon16(selection ? "g_select" : "fill");
+        return own != null ? own : GuiIconResources.icon16(selection ? "marquee" : "fill");
     }
 
     /** The titles of the sections the selection work is made of, in order. */
@@ -108,25 +108,25 @@ public final class PaletteCatalog {
     private static final List<ToolDef> TOOLS = List.of(
         new ToolDef("box_select", "gui.panel.tools.box.tip", "selection", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateBoxSelectTool),
         new ToolDef("magic_select", "gui.panel.tools.magic.tip", "magic", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateMagicSelectTool),
-        new ToolDef("freehand_select", "gui.panel.tools.free.tip", "t_freehand", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateFreehandSelectTool),
+        new ToolDef("freehand_select", "gui.panel.tools.free.tip", "freehand", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateFreehandSelectTool),
         new ToolDef("lasso_select", "gui.panel.quick.lasso", "lasso", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateLassoTool),
         new ToolDef("ruler", "gui.panel.tools.ruler.tip", "ruler", BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, EditorState::activateRulerTool),
-        new ToolDef("eyedropper", "gui.tools.eyedropper.tip", "t_eyedropper", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, st -> st.activeTool = "eyedropper"),
-        new ToolDef("click_replace", "gui.tools.click_replace.tip", "t_replace_one", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, st -> st.activeTool = "click_replace"),
+        new ToolDef("eyedropper", "gui.tools.eyedropper.tip", "eyedropper", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, st -> st.activeTool = "eyedropper"),
+        new ToolDef("click_replace", "gui.tools.click_replace.tip", "replace_one", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, st -> st.activeTool = "click_replace"),
         new ToolDef("brush", "gui.palette.tool.brush", "brush", BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT, st -> {
             if (!BrushPanelView.INTERACTIVE_BRUSHES.contains(st.brushType)) st.brushType = "sphere";
             BrushPanelView.armBrushPaint(st);
         }),
         new ToolDef("shape", "gui.panel.tools.shape.tip", "shape", BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, st -> ShapePanelView.armShapeTool()),
-        new ToolDef("feature", "gui.panel.tools.tree.tip", "t_feature", BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, st -> FeatureToolView.arm()),
-        new ToolDef("structure", "gui.panel.tools.structure.tip", "t_house", BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, st -> StructureToolView.arm()),
+        new ToolDef("feature", "gui.panel.tools.tree.tip", "flower", BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, st -> FeatureToolView.arm()),
+        new ToolDef("structure", "gui.panel.tools.structure.tip", "house", BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, st -> StructureToolView.arm()),
         new ToolDef("text", "gui.panel.tools.text.tip", "text", BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, EditorState::activateTextPlaceTool),
-        new ToolDef("maze", "gui.panel.tools.maze.tip", "t_maze", BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, EditorState::activateMazeTool),
+        new ToolDef("maze", "gui.panel.tools.maze.tip", "maze", BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, EditorState::activateMazeTool),
         new ToolDef("line", "gui.panel.tools.line.tip", "line", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, EditorState::activateLineTool),
-        new ToolDef("catenary", "gui.panel.tools.cat.tip", "t_catenary", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, EditorState::activateCatenaryTool),
+        new ToolDef("catenary", "gui.panel.tools.cat.tip", "catenary", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, EditorState::activateCatenaryTool),
         new ToolDef("path", "gui.panel.tools.path.tip", "path", BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, EditorState::activatePathTool),
-        new ToolDef("gradient", "gui.panel.tools.gradient.tip", "t_gradient", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, EditorState::activateGradientTool),
-        new ToolDef("biome", "gui.panel.tools.biome.tip", "t_biome", BuildPaliOwoMainScreen.LeftToolMenu.BIOME, st -> st.activateBiomeTool(st.biomeToolId, false)),
+        new ToolDef("gradient", "gui.panel.tools.gradient.tip", "gradient", BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, EditorState::activateGradientTool),
+        new ToolDef("biome", "gui.panel.tools.biome.tip", "biome", BuildPaliOwoMainScreen.LeftToolMenu.BIOME, st -> st.activateBiomeTool(st.biomeToolId, false)),
         new ToolDef("clentaminator", "gui.panel.tools.clent.tip", "spray", BuildPaliOwoMainScreen.LeftToolMenu.CLENT, st -> st.activateClentaminator(null)));
 
     /** The 16px icons of the command palette's tools. */
@@ -166,7 +166,7 @@ public final class PaletteCatalog {
         }
         // the windows and the mode the palette used to have buttons for, which no panel or tool above opens
         String[][] extras = {{"panel:settings", "gui.palette.action.settings", "jump:settings", "settings"},
-            {"tool:sculpt", "gui.palette.action.sculpt", "tool:sculpt", "g_sculpt"}};
+            {"tool:sculpt", "gui.palette.action.sculpt", "tool:sculpt", "sculpt"}};
         for (String[] x : extras) {
             String label = Text.translatable(x[1]).getString().replaceFirst("^[^\\p{L}\\p{N}]+", "");
             var route = CommandCenterRouter.route(x[2]);

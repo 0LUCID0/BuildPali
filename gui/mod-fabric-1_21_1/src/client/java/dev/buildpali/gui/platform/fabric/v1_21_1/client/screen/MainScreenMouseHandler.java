@@ -110,6 +110,8 @@ public class MainScreenMouseHandler {
 
     public boolean handleMouseReleased(double mouseX, double mouseY, int button, boolean superResult) {
         if (splitterHandler.handleMouseRelease(button)) {
+            // Re-evaluate width-adaptive tool picker, subtab strip, and label layout after splitter drag
+            screen.rebuildAllDockTabs();
             return true;
         }
 

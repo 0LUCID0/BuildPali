@@ -398,7 +398,7 @@ public final class SelectionCustomPayloads {
     public static final CustomPayload.Id<SchemThumbPayload> SCHEM_THUMB_ID =
         new CustomPayload.Id<>(Identifier.of("buildpali", "schem_thumb"));
 
-    private static final int MAX_THUMB_SIZE = 128;
+    public static final int MAX_THUMB_SIZE = 128;
 
     public static final PacketCodec<PacketByteBuf, SchemThumbPayload> SCHEM_THUMB_CODEC =
         PacketCodec.of(

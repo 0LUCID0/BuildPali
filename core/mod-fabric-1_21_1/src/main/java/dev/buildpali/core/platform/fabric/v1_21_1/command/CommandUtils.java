@@ -29,7 +29,7 @@ public final class CommandUtils {
      */
     public static boolean requireSelection(ServerCommandSource source, SelectionService sel) {
         if (sel == null || sel.getPos1() == null || sel.getPos2() == null) {
-            source.sendError(BuildPaliCoreFabricMod.msg("error.no.selection"));
+            source.sendError(BuildPaliCoreFabricMod.msg("error.no_selection"));
             return false;
         }
         return true;
@@ -98,7 +98,7 @@ public final class CommandUtils {
         try {
             return Optional.of(source.getPlayerOrThrow());
         } catch (Exception e) {
-            source.sendError(BuildPaliCoreFabricMod.msg("error.player.only"));
+            source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
             return Optional.empty();
         }
     }

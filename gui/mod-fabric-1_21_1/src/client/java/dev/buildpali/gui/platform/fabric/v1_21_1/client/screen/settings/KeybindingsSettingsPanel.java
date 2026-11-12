@@ -4,6 +4,10 @@ import org.lwjgl.glfw.GLFW;
 import net.minecraft.text.TextColor;
 import net.minecraft.client.MinecraftClient;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.KeymapPresetManager;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -28,7 +32,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.too
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * ⌨ 1순위: 단축키 커스텀 & 실시간 리바인딩 & 웰컴 온보딩 프리셋 전담 패널
+ *  1순위: 단축키 커스텀 & 실시간 리바인딩 & 웰컴 온보딩 프리셋 전담 패널
  */
 public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
 
@@ -62,12 +66,12 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
 
         // ── 웰컴 온보딩 키셋 프리셋 선택 카드 ──
         FlowLayout presetCard = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        presetCard.surface(Surface.flat(0xFF1E1E22));
+        presetCard.surface(EditorStyle.surface(EditorStyle.Token.TOOLBAR_BG));
         presetCard.padding(Insets.of(6));
         presetCard.gap(4);
 
         var welcomeTitle = Components.label(Text.translatable("gui.settings.keys.preset_switcher"));
-        welcomeTitle.color(Color.ofArgb(0xFF4A9EFF));
+        welcomeTitle.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
         presetCard.child(welcomeTitle);
 
         FlowLayout row1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
@@ -84,20 +88,20 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         panel.child(presetCard);
 
         var headerLbl = Components.label(Text.translatable("gui.settings.keys.mapping_header"));
-        headerLbl.color(Color.ofArgb(0xFFFFAA00));
+        headerLbl.color(Color.ofArgb(Semantic.GOLD_LABEL));
         headerLbl.horizontalSizing(Sizing.fill(100));   // wraps
         panel.child(headerLbl);
 
         // ── 필터 토글 바 (전체 보기 vs 충돌 키만 보기) ──
-        FlowLayout filterBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
+        FlowLayout filterBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         filterBar.gap(6);
         filterBar.verticalAlignment(VerticalAlignment.CENTER);
 
-        activeAllBtn = Components.button(Text.translatable("gui.settings.keys.filter.all"), b -> {
+        activeAllBtn = BPViewBuilder.squareToggleBtn(GuiIconResources.LIST_VIEW, 18, "keys.filter.all",
+                Text.translatable("gui.settings.keys.filter.all"), () -> !showOnlyConflicts, b -> {
             showOnlyConflicts = false;
             updateFilterView();
         });
-        size(activeAllBtn, Sizing.fixed(65), Sizing.fixed(16));
         filterBar.child(w(activeAllBtn));
 
         activeConflictBtn = Components.button(Text.literal(""), b -> {
@@ -107,7 +111,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
                 updateFilterView();
             }
         });
-        size(activeConflictBtn, Sizing.expand(100), Sizing.fixed(16));   // what "all" leaves (a fixed 140 ran over)
+        size(activeConflictBtn, Sizing.expand(100), Sizing.fixed(18));
         filterBar.child(w(activeConflictBtn));
         panel.child(filterBar);
 
@@ -131,26 +135,18 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
             showOnlyConflicts = false;
         }
 
-        if (activeAllBtn != null) {
-            activeAllBtn.renderer(ButtonComponent.Renderer.flat(
-                    !showOnlyConflicts ? 0xFF357ABD : 0xFF222224,
-                    !showOnlyConflicts ? 0xFF4A9EFF : 0xFF3A3A3C,
-                    0xFF141416
-            ));
-        }
-
         if (activeConflictBtn != null) {
             if (conflictCount > 0) {
                 activeConflictBtn.setMessage(Text.translatable("gui.settings.keys.filter.conflicts_count", conflictCount));
                 activeConflictBtn.renderer(ButtonComponent.Renderer.flat(
-                        showOnlyConflicts ? 0xFFFF5555 : 0xFF381E1E,
-                        0xFFFF5555,
-                        0xFF141416
+                        showOnlyConflicts ? Semantic.DANGER : Semantic.DANGER_BG,
+                        Semantic.DANGER,
+                        EditorStyle.get(EditorStyle.Token.BUTTON_DISABLED)
                 ));
                 tooltip(activeConflictBtn, Text.translatable("gui.settings.keys.filter.conflicts_tooltip"));
             } else {
                 activeConflictBtn.setMessage(Text.translatable("gui.settings.keys.filter.no_conflicts"));
-                activeConflictBtn.renderer(ButtonComponent.Renderer.flat(0xFF1E261E, 0xFF2A3A2A, 0xFF141A14));
+                activeConflictBtn.renderer(ButtonComponent.Renderer.flat(Semantic.SUCCESS_BG, Semantic.SUCCESS_BG_HOVER, Semantic.SUCCESS_BG_PRESSED));
                 tooltip(activeConflictBtn, Text.translatable("gui.settings.keys.filter.no_conflicts_tooltip"));
             }
         }
@@ -178,7 +174,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
             emptyBox.verticalAlignment(VerticalAlignment.CENTER);
             emptyBox.horizontalAlignment(HorizontalAlignment.CENTER);
             var emptyLbl = Components.label(Text.translatable("gui.settings.keys.filter.all_resolved"));
-            emptyLbl.color(Color.ofArgb(0xFF55FF55));
+            emptyLbl.color(Color.ofArgb(Semantic.SUCCESS_TEXT_BRIGHT));
             emptyBox.child(emptyLbl);
             activeKeysContainer.child(emptyBox);
         }
@@ -188,9 +184,9 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
 
     private static FlowLayout scopeHeader(BuildPaliKeybindingManager.KeyScope scope) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(15));
-        row.surface(Surface.flat(0xFF23232A)).padding(Insets.of(2, 2, 4, 4));
+        row.surface(EditorStyle.surface(EditorStyle.Token.PANEL_HEADER_BG)).padding(Insets.of(2, 2, 4, 4));
         var lbl = Components.label(Text.translatable("gui.settings.keys.scope_header", scope.getDisplayText()));
-        lbl.color(Color.ofArgb(0xFF7FB0FF));
+        lbl.color(Color.ofArgb(Semantic.INFO_HEADING));
         row.child(lbl);
         return row;
     }
@@ -207,7 +203,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
             }
         });
         size(btn, Sizing.fill(48), Sizing.fixed(16));
-        btn.renderer(ButtonComponent.Renderer.flat(0xFF2D2D32, 0xFF4A9EFF, 0xFF18181A));
+        btn.renderer(EditorStyle.button());
         tooltip(btn, preset.getDescText());
         return btn;
     }
@@ -218,7 +214,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
 
         boolean conflict = BuildPaliKeybindingManager.get().hasConflict(entry);
         var lbl = Components.label(Text.literal("• ").append(entry.getNameText()).append(conflict ? Text.translatable("gui.settings.keys.conflict_tag") : Text.empty()));
-        lbl.color(Color.ofArgb(conflict ? 0xFFFF7777 : 0xFFCCCCCC));
+        lbl.color(Color.ofArgb(conflict ? Semantic.DANGER_TEXT : EditorStyle.get(EditorStyle.Token.TEXT)));
         col.child(lbl);
 
         boolean isListening = entry.id.equals(listeningKeyId);
@@ -231,9 +227,9 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         });
         size(keyBtn, Sizing.fill(100), Sizing.fixed(16));
         keyBtn.renderer(ButtonComponent.Renderer.flat(
-                isListening ? 0xFFFFAA00 : (conflict ? 0xFF381E1E : 0xFF222224),
-                conflict ? 0xFFFF5555 : 0xFF3A3A3C,
-                0xFF141416
+                isListening ? Semantic.GOLD_LABEL : (conflict ? Semantic.DANGER_BG : EditorStyle.get(EditorStyle.Token.BUTTON)),
+                conflict ? Semantic.DANGER : EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED),
+                EditorStyle.get(EditorStyle.Token.BUTTON_DISABLED)
         ));
         var tipText = Text.translatable("gui.settings.keys.rebind_tooltip");
         if (conflict) {
@@ -254,12 +250,12 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         if (b != null && entry != null) {
             boolean conflict = BuildPaliKeybindingManager.get().hasConflict(entry);
             var msg = Text.literal("[" + entry.getKeyDisplay() + "]");
-            if (conflict) msg.styled(s -> s.withColor(TextColor.fromRgb(0xFFFF5555)));
+            if (conflict) msg.styled(s -> s.withColor(TextColor.fromRgb(Semantic.DANGER & 0xFFFFFF)));
             b.setMessage(msg);
             b.renderer(ButtonComponent.Renderer.flat(
-                    conflict ? 0xFF381E1E : 0xFF222224,
-                    conflict ? 0xFFFF5555 : 0xFF3A3A3C,
-                    0xFF141416
+                    conflict ? Semantic.DANGER_BG : EditorStyle.get(EditorStyle.Token.BUTTON),
+                    conflict ? Semantic.DANGER : EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED),
+                    EditorStyle.get(EditorStyle.Token.BUTTON_DISABLED)
             ));
         }
     }
@@ -278,9 +274,9 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         ButtonComponent b = KEY_BUTTONS.get(id);
         if (b != null) {
             var msg = Text.translatable("gui.settings.keys.press_key");
-            msg.styled(s -> s.withColor(TextColor.fromRgb(0xFFAA00)));
+            msg.styled(s -> s.withColor(TextColor.fromRgb(Semantic.GOLD_LABEL & 0xFFFFFF)));
             b.setMessage(msg);
-            b.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
+            b.renderer(EditorStyle.button());
         }
     }
 

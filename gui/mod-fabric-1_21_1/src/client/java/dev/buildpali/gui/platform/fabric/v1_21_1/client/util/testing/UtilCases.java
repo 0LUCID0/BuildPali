@@ -399,7 +399,7 @@ final class UtilCases {
                 screenshot("editor-test-world.png");
                 // two-button rows: a saved view's "delete" sits beside its "▶ name" and is on screen (buttons used
                 // to be pushed off the dock by an expand(100) per button); the view was saved for this in act
-                var sunrise = findButton("▶ " + WORLD_VIEW);
+                var sunrise = findButton(WORLD_VIEW);
                 io.wispforest.owo.ui.component.ButtonComponent noonBtn = null;
                 if (sunrise != null && ((io.wispforest.owo.ui.core.Component) (Object) sunrise).parent() instanceof
                         io.wispforest.owo.ui.core.ParentComponent row && row.children().size() > 1
@@ -1746,8 +1746,7 @@ final class UtilCases {
                 var job = jobs.isEmpty() ? null : jobs.get(0);
                 jobsSeen = job == null ? "none" : "#" + job.number() + " " + job.completed() + "/" + job.total()
                     + (job.paused() ? " paused" : " running");
-                String resume = "▶ " + Text.translatable("gui.job_monitor.btn_resume").getString();
-                var resumeBtn = findButton(resume);
+                io.wispforest.owo.ui.component.ButtonComponent resumeBtn = job == null ? null : findButtonById("jobs.item.toggle." + job.number());
                 jobsModalShowsResume = resumeBtn != null;
                 // the button's own path resumes it
                 if (resumeBtn != null) resumeBtn.onPress();

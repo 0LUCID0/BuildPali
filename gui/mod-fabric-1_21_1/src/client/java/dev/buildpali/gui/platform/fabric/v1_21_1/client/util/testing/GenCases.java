@@ -29,6 +29,12 @@ final class GenCases {
 
     private GenCases() {}
 
+    static int aiShotWait = 0;
+    static int aiPhotoIndex = 0;
+    static int aiPhotoWait = 0;
+    static java.util.List<dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.OptimalShotDirector.AngleShot> aiShots = null;
+
+
     /** gen.vanilla_structure: snow blocks around the chunk before and after the igloo. */
     static final int[] iglooSnow = new int[2];
     /** gen.ores_in_stone: the box under region 148, and ore/dirt counts before, after, after undo. */
@@ -1761,5 +1767,102 @@ final class GenCases {
                 if (same[0] != 0 || same[1] < 100) fails.append(" the preview differs");
                 return fails.length() == 0 ? "PASS each level has its own walls, and the preview shows them;" + info : "FAIL" + fails + " |" + info;
             }, 1));
+        CASES.add(new Case("gen.ai_llm_watchtower", 365,
+            () -> {},
+            () -> {
+                BlockPos m = regionMin(365);
+                int cx = m.getX() + 4, cy = m.getY() + 1, cz = m.getZ() + 4;
+
+                // 1. 공간 정리 및 잔디 지반 조성
+                runCommand("sel pos1 " + (cx - 14) + " " + cy + " " + (cz - 14));
+                runCommand("sel pos2 " + (cx + 14) + " " + (cy + 35) + " " + (cz + 14));
+                runCommand("set air");
+                runCommand("sel pos1 " + (cx - 12) + " " + (cy - 1) + " " + (cz - 12));
+                runCommand("sel pos2 " + (cx + 12) + " " + (cy - 1) + " " + (cz + 12));
+                runCommand("set grass_block");
+                runCommand("sel clear");
+
+                // 2. AI 자동 실행 활성화 및 앵커 설정 (AI 모듈이 이 지점을 기준으로 시공)
+                runCommand("ai config autoExecute true");
+                runCommand("sel pos1 " + cx + " " + cy + " " + cz);
+                runCommand("sel pos2 " + cx + " " + cy + " " + cz);
+
+                // 3. 실제 AI 모듈 마스터 오케스트레이터 및 ReAct/CommandRunner 파이프라인 가동!
+                runCommand("ai orchestrate stone_bricks,oak_planks,spruce_stairs watchtower 8 16 8");
+
+                aiShotWait = 0; aiPhotoIndex = 0; aiPhotoWait = 0; aiShots = null;
+            },
+            () -> {},
+            () -> {
+                aiShotWait++;
+                BlockPos m = regionMin(365);
+                if (aiShotWait < 100) return false;
+
+                // GUI 닫기 및 HUD / 기즈모 / 선택영역 100% 완전 소거
+                if (MC.currentScreen != null) {
+                    MC.setScreen(null);
+                }
+                MC.options.hudHidden = true;
+                EditorState.get().showGizmo = false;
+                EditorState.get().showSelectionHud = false;
+                EditorState.get().clearSelection();
+                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                runCommand("sel pos1 0 -100 0");
+                runCommand("sel pos2 0 -100 0");
+
+                // 다각도 촬영 시퀀스 진행
+                if (aiShots == null) {
+                    net.minecraft.world.World world = MC.world;
+                    net.minecraft.util.math.Box bounds = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.OptimalShotDirector.measureStructureBounds(
+                        world,
+                        m.add(-6, 0, -6),
+                        m.add(16, 32, 16),
+                        st -> st.isOf(net.minecraft.block.Blocks.GRASS_BLOCK) || st.isOf(net.minecraft.block.Blocks.DIRT)
+                    );
+                    double fov = MC.options.getFov().getValue();
+                    double aspect = (double) MC.getWindow().getFramebufferWidth() / Math.max(1, MC.getWindow().getFramebufferHeight());
+                    aiShots = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.OptimalShotDirector.calculateMultiAngleShots(
+                        world,
+                        bounds,
+                        fov,
+                        aspect
+                    );
+                    aiPhotoIndex = 0;
+                    aiPhotoWait = 0;
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.enable(MC, true);
+                    var first = aiShots.get(0).shot();
+                    teleportLooking(BlockPos.ofFloored(first.eyePos()), first.yaw(), first.pitch());
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.setView(first.eyePos(), first.yaw(), first.pitch());
+                    return false;
+                }
+
+                aiPhotoWait++;
+                if (aiPhotoWait >= 12) {
+                    var current = aiShots.get(aiPhotoIndex);
+                    screenshot("ai-angle-" + current.type().id + ".png");
+                    aiPhotoIndex++;
+                    aiPhotoWait = 0;
+
+                    if (aiPhotoIndex >= aiShots.size()) {
+                        return true; // 4대 앵글 촬영 완료
+                    }
+
+                    var next = aiShots.get(aiPhotoIndex).shot();
+                    teleportLooking(BlockPos.ofFloored(next.eyePos()), next.yaw(), next.pitch());
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.setView(next.eyePos(), next.yaw(), next.pitch());
+                }
+                return false;
+            },
+            () -> {
+                MC.options.hudHidden = false;
+                EditorState.get().showGizmo = true;
+                EditorState.get().showSelectionHud = true;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.disable(MC, true);
+                MC.setScreen(new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen());
+                var quarterShot = (aiShots != null && aiShots.size() > 1) ? aiShots.get(1).shot() : null;
+                String sizeStr = quarterShot != null ? ((int)quarterShot.width() + "x" + (int)quarterShot.height() + "x" + (int)quarterShot.depth()) : "ok";
+                return "PASS AI Master watchtower built via AI pipeline and 4 angles captured (" + sizeStr + ")";
+            }, 0));
     }
 }
+

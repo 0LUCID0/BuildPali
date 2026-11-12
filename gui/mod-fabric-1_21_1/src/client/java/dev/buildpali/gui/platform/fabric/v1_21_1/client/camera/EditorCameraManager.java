@@ -14,7 +14,7 @@ import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
- * 📷 BuildPali 에디터 카메라 관리자 (Axiom 스타일 독립 Freecam / 6DOF 비행 엔진)
+ *  BuildPali 에디터 카메라 관리자 (Axiom 스타일 독립 Freecam / 6DOF 비행 엔진)
  *
  * <p>플레이어 엔티티 본체와 분리된 가상 카메라 뷰포트를 제공합니다.
  * 서버로 불필요한 이동 패킷을 전송하지 않으므로 러버밴딩이나 낙하 대미지 없이

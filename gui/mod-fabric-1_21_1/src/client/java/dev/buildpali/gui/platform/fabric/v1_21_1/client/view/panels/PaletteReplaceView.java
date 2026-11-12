@@ -9,6 +9,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockFaceTable;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import io.wispforest.owo.ui.component.Components;
@@ -76,19 +77,24 @@ public final class PaletteReplaceView {
         rebuild = onRebuild;
         content.child(infoLabel(Text.translatable("gui.palette_replace.hint").getString()));
         content.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.chips(onRebuild));
-        content.child(fullWidthBtn(Text.translatable("gui.palette_replace.analyze").getString(), b -> {
-            analyze();
-            if (onRebuild != null) onRebuild.run();
-        }));
+        content.child(w(squareIconBtn(GuiIconResources.SEARCH, 22, "palette_replace.analyze",
+                Text.translatable("gui.palette_replace.analyze"), b -> {
+                    analyze();
+                    if (onRebuild != null) onRebuild.run();
+                })));
         if (!status.isEmpty()) content.child(infoLabel(status));
         for (Row r : ROWS) content.child(row(r, onRebuild));
         if (!ROWS.isEmpty()) {
-            content.child(halfBtnRow(
-                Text.translatable("gui.palette_replace.apply").getString(), b -> apply(EditorState.get()),
-                Text.translatable("gui.palette_replace.clear").getString(), b -> {
-                    for (Row r : ROWS) r.target = "";
-                    if (onRebuild != null) onRebuild.run();
-                }));
+            FlowLayout actions = iconRow(3);
+            actions.child(w(squareSemanticBtn(GuiIconResources.CHECK, 22, "palette_replace.apply",
+                    Text.translatable("gui.palette_replace.apply"),
+                    0xFF1E3A2F, 0xFF2B5443, 0xFF34D399, b -> apply(EditorState.get()))));
+            actions.child(w(squareIconBtn(GuiIconResources.CLEAR, 22, "palette_replace.clear",
+                    Text.translatable("gui.palette_replace.clear"), b -> {
+                        for (Row r : ROWS) r.target = "";
+                        if (onRebuild != null) onRebuild.run();
+                    })));
+            content.child(actions);
         }
     }
 
@@ -116,11 +122,12 @@ public final class PaletteReplaceView {
             r.target = t;
         });
         row.child(w(box));
-        var anchor = Components.button(Text.literal("◎"), b -> {
+        var anchor = Components.button(Text.empty(), b -> {
             suggest(r);
             if (onRebuild != null) onRebuild.run();
         });
         OwoCompat.size(anchor, Sizing.fixed(16), Sizing.fixed(16));
+        GuiIconResources.styleThemedIconButton(anchor, GuiIconResources.PIN);
         OwoCompat.tooltip(anchor, Text.translatable("gui.palette_replace.anchor_tip"));
         row.child(w(anchor));
         return row;
@@ -198,7 +205,7 @@ public final class PaletteReplaceView {
             Suggestion s = suggestFor(src, from, to, pools);
             if (s == null) continue;
             r.target = s.block == src ? "" : Registries.BLOCK.getId(s.block).toString();
-            r.how = r.target.isEmpty() ? "" : s.byName ? "name" : "colour";
+            r.how = r.target.isEmpty() ? "" : s.byName ? "name" : "color";
             if (!r.target.isEmpty()) filled++;
         }
         status = GuiText.tr("gui.palette_replace.suggested", filled).getString();

@@ -56,9 +56,14 @@ public final class ServerResponseParser {
         "(Undo|Redo)(?:ne)?[:\\s]+(.+?)(?:\\s+\\(([\\d,]+)\\s+blocks?\\))?$",
         Pattern.CASE_INSENSITIVE);
 
-    /** "/bp" 명령 결과 (BuildPali 전용) */
+    /** "/bp" 명령 결과 ([BP] / [BuildPali] 전용) */
     private static final Pattern BP_RESULT = Pattern.compile(
-        "\\[BuildPali]\\s+(.+)",
+        "\\[(?:BP|BuildPali)]\\s+(.+)",
+        Pattern.CASE_INSENSITIVE);
+
+    /** VLM 및 물리적 구조 결함 좌표 파싱 (AR 오버레이용, 영문/국문 키워드 및 괄호/대괄호 좌표 지원) */
+    private static final Pattern STRUCTURAL_FLAW = Pattern.compile(
+        "(?:cantilever|overhang|flaw|floating|instability|unsupported|캔틸레버|돌출|결함|부유|불안정|붕괴).*?[\\(\\[]([-\\d]+),\\s*([-\\d]+),\\s*([-\\d]+)[\\)\\]]",
         Pattern.CASE_INSENSITIVE);
 
     private ServerResponseParser() {}
@@ -115,6 +120,19 @@ public final class ServerResponseParser {
 
         EditorState f = EditorState.get();
 
+        // 0. VLM 비평 및 구조적 결함 좌표 AR 오버레이 마커 등록
+        Matcher sfm = STRUCTURAL_FLAW.matcher(text);
+        while (sfm.find()) {
+            try {
+                int fx = Integer.parseInt(sfm.group(1));
+                int fy = Integer.parseInt(sfm.group(2));
+                int fz = Integer.parseInt(sfm.group(3));
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VlmCritiqueOverlayRenderer.addBlockFlaw(
+                    fx, fy, fz, text, 8
+                );
+            } catch (Exception ignored) {}
+        }
+
         // 1. 블록 수 변경 결과
         Matcher m = BLOCKS_CHANGED.matcher(text);
         if (m.find()) {
@@ -122,7 +140,7 @@ public final class ServerResponseParser {
             String time = m.group(2) != null ? m.group(2) + "s" : "?";
             String msg = GuiText.tr("gui.server_parser.blocks_changed", count, time).getString();
             f.addHistory(msg, count);
-            f.showToast("§f" + msg, false);
+            f.showToast(msg, false);
             f.completeJob(); // 작업 큐 다음으로
             return;
         }
@@ -163,6 +181,7 @@ public final class ServerResponseParser {
             boolean isUndo = "undo".equalsIgnoreCase(m.group(1));
             String desc = m.group(2).trim();
             f.showToast((isUndo ? Text.translatable("gui.server_parser.undo_prefix").getString() : Text.translatable("gui.server_parser.redo_prefix").getString()) + desc, false);
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.clear();
             return;
         }
 
@@ -170,7 +189,7 @@ public final class ServerResponseParser {
         m = BP_RESULT.matcher(text);
         if (m.find()) {
             String content = m.group(1).trim();
-            f.showToast("§7" + content, false);
+            f.showToast(content, false);
             if (content.startsWith("[AI]") || content.startsWith("AI") || content.startsWith("ai")) {
                 AiSessionManager.getInstance().appendServerResponse(content);
             }

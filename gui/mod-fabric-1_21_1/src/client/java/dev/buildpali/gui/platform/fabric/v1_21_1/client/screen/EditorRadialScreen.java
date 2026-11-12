@@ -70,7 +70,7 @@ public class EditorRadialScreen extends Screen {
             OFFSET_Y[i] = (int) Math.round(RADIUS * Math.sin(angle));
             LABEL_TEXTS[i] = Text.translatable(PANEL_LABEL_KEYS[i]);
         }
-        HINT_TEXT = Text.literal("§7").append(Text.translatable("gui.radial.hint"));
+        HINT_TEXT = Text.translatable("gui.radial.hint");
 
         for (int i = 0; i < BORDER_STEPS; i++) {
             double a = 2.0 * Math.PI * i / BORDER_STEPS;

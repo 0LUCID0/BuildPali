@@ -1,10 +1,12 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.ai;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import dev.buildpali.ai.logic.tools.ToolRegistry;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -34,7 +36,7 @@ public final class AiService {
             String context,
             String localeCode
     ) throws Exception {
-        return chatInternal(config, history, prompt, context, true, localeCode, null);
+        return chatInternal(config, history, prompt, context, true, localeCode, null, null);
     }
 
     public AiResponse chatConversation(
@@ -43,7 +45,7 @@ public final class AiService {
             String prompt,
             String context
     ) throws Exception {
-        return chatInternal(config, history, prompt, context, true, null, null);
+        return chatInternal(config, history, prompt, context, true, null, null, null);
     }
 
     public AiResponse chat(
@@ -52,7 +54,17 @@ public final class AiService {
             String prompt,
             String context
     ) throws Exception {
-        return chatInternal(config, history, prompt, context, false, null, null);
+        return chatInternal(config, history, prompt, context, false, null, null, null);
+    }
+
+    public AiResponse chat(
+            AiConfig config,
+            List<AiSessionMessage> history,
+            String prompt,
+            String context,
+            String base64Image
+    ) throws Exception {
+        return chatInternal(config, history, prompt, context, false, null, null, base64Image);
     }
 
     public AiResponse chatWithStrategy(
@@ -62,7 +74,7 @@ public final class AiService {
             String context,
             String strategyId
     ) throws Exception {
-        return chatInternal(config, history, prompt, context, false, null, strategyId);
+        return chatInternal(config, history, prompt, context, false, null, strategyId, null);
     }
 
     /**
@@ -77,7 +89,7 @@ public final class AiService {
         if (systemPrompt == null || systemPrompt.isEmpty()) {
             return new AiResponse("", new ArrayList<>());
         }
-        return sendRequest(config, history, systemPrompt, prompt, false);
+        return sendRequest(config, history, systemPrompt, prompt, false, null);
     }
 
     private AiResponse chatInternal(
@@ -87,7 +99,8 @@ public final class AiService {
             String context,
             boolean conversational,
             String localeCode,
-            String strategyId
+            String strategyId,
+            String base64Image
     ) throws Exception {
         String systemPrompt;
         if (conversational) {
@@ -100,17 +113,33 @@ public final class AiService {
                 """.formatted(languageName, context == null ? "" : context);
         } else {
             systemPrompt = """
-                You are BuildPali AI - generate BuildPali building commands only.
+                You are BuildPali AI - an autonomous master architect in Minecraft.
+                Design original, detailed, cohesive Minecraft builds tailored to the user's request with zero hardcoded templates.
+
+                ### 1. BuildPali Commands & Tools:
+                - Tool calls (when tools schema is active): prefer `build_shape`, `fill_cuboid`, `synthesize_parametric_form`, `place_opening`, `place_blocks`, `search_blocks`, `generate_gradient`, `solve_lighting_distribution`, `repair_structural_integrity`, `evaluate_aesthetics`.
+                - Run `evaluate_aesthetics` after placing your main structure to measure facade depth, silhouette, material balance, openings, and detail density, then refine weak areas before finalizing.
+                - `/bp shape <cylinder|cone|dome|sphere|pyramid|cuboid> <blockId> ... [hollow]` -> geometric masses and roofs.
+                - `/bp edit replace <fromBlock> <toPattern>` -> weighted surface variation (e.g. `stone_bricks 60%%stone_bricks,25%%cobblestone,15%%mossy_stone_bricks`).
+                - `/bp edit walls <blockId>` -> perimeter walls/trim.
+                - `/setblock <x> <y> <z> <blockId>[prop=val,...]` & `/fill <x1> <y1> <z1> <x2> <y2> <z2> <blockId> [hollow|replace]` -> precise structural members, oriented stairs/slabs/trapdoors/doors, framing, lighting, and interiors.
+
+                ### 2. Spatial & Architectural Principles (@offset):
+                - Use `@offset <dx> <dy> <dz>` before raw `/bp` commands when stacking or offsetting relative to the player anchor (`@offset 0 0 0` at ground level).
+                - Choose silhouette, scale, proportions, and material palette dynamically to fit the requested theme and biome context.
+                - Build with depth and articulation: separate structural framing from recessed wall infill, vary surface textures organically, add proper openings/stairways, overhangs/roof trim, and grounded supports.
+
                 Rules:
-                - Return commands only, one per line.
+                - Output valid tool calls or executable BuildPali/Minecraft commands only.
                 - Never output /bp ai commands.
-                - Prefer @offset + /bp shape commands.
-                Context: %s
+
+                Context:
+                %s
                 """.formatted(context == null ? "" : context);
         }
 
         systemPrompt = augmentWithStrategyHints(systemPrompt, conversational, strategyId);
-        return sendRequest(config, history, systemPrompt, prompt, conversational);
+        return sendRequest(config, history, systemPrompt, prompt, conversational, base64Image);
     }
 
     private AiResponse sendRequest(
@@ -118,13 +147,18 @@ public final class AiService {
             List<AiSessionMessage> history,
             String systemPrompt,
             String prompt,
-            boolean conversational
+            boolean conversational,
+            String base64Image
     ) throws Exception {
         JsonObject body = new JsonObject();
         boolean reasoning = false;
         if (config.isUseLocalLlm()) {
             body.addProperty("model", config.getLocalLlmModel());
             body.addProperty("stream", false);
+            JsonObject options = new JsonObject();
+            options.addProperty("num_ctx", 8192);
+            options.addProperty("num_predict", Math.max(256, config.getMaxTokens()));
+            body.add("options", options);
         } else {
             String model = config.getModel();
             body.addProperty("model", model);
@@ -146,21 +180,74 @@ public final class AiService {
             for (AiSessionMessage msg : history) {
                 JsonObject m = new JsonObject();
                 m.addProperty("role", msg.role());
-                m.addProperty("content", msg.content());
+                if (msg.hasImage()) {
+                    JsonArray contentArray = new JsonArray();
+                    JsonObject textObj = new JsonObject();
+                    textObj.addProperty("type", "text");
+                    textObj.addProperty("text", msg.content());
+                    contentArray.add(textObj);
+
+                    JsonObject imgObj = new JsonObject();
+                    imgObj.addProperty("type", "image_url");
+                    JsonObject urlObj = new JsonObject();
+                    urlObj.addProperty("url", toImageDataUrl(msg.base64Image()));
+                    imgObj.add("image_url", urlObj);
+                    contentArray.add(imgObj);
+
+                    m.add("content", contentArray);
+                } else {
+                    m.addProperty("content", msg.content());
+                }
                 messages.add(m);
             }
         }
 
         JsonObject user = new JsonObject();
         user.addProperty("role", "user");
-        user.addProperty("content", prompt == null ? "" : prompt);
+        if (base64Image != null && !base64Image.isEmpty()) {
+            JsonArray contentArray = new JsonArray();
+            JsonObject textObj = new JsonObject();
+            textObj.addProperty("type", "text");
+            textObj.addProperty("text", prompt == null ? "" : prompt);
+            contentArray.add(textObj);
+
+            JsonObject imgObj = new JsonObject();
+            imgObj.addProperty("type", "image_url");
+            JsonObject urlObj = new JsonObject();
+            urlObj.addProperty("url", toImageDataUrl(base64Image));
+            imgObj.add("image_url", urlObj);
+            contentArray.add(imgObj);
+
+            user.add("content", contentArray);
+
+            if (config.isUseLocalLlm()) {
+                JsonArray imagesArr = new JsonArray();
+                imagesArr.add(base64Image);
+                user.add("images", imagesArr);
+            }
+        } else {
+            user.addProperty("content", prompt == null ? "" : prompt);
+        }
         messages.add(user);
         body.add("messages", messages);
+
+        if (config.isEnableNativeTools() && !config.isUseLocalLlm() && !conversational) {
+            try {
+                String toolsJson = dev.buildpali.ai.logic.tools.ToolRegistry.createDefault().toOpenAiToolsJson();
+                com.google.gson.JsonElement toolsElem = com.google.gson.JsonParser.parseString(toolsJson);
+                if (toolsElem.isJsonArray() && !toolsElem.getAsJsonArray().isEmpty()) {
+                    body.add("tools", toolsElem);
+                    body.addProperty("tool_choice", "auto");
+                }
+            } catch (Exception e) {
+                LOG.warn("Failed to attach native tools schema to request: {}", e.getMessage());
+            }
+        }
 
         String url = config.isUseLocalLlm() ? config.getLocalLlmUrl() : config.getBaseUrl();
         HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create(url))
-                .timeout(Duration.ofSeconds(30))
+                .timeout(Duration.ofSeconds(180))
                 .header("Content-Type", "application/json");
 
         if (!config.isUseLocalLlm() && config.hasApiKey()) {
@@ -210,8 +297,34 @@ public final class AiService {
                     JsonObject choice = choices.get(0).getAsJsonObject();
                     if (choice.has("message")) {
                         JsonObject message = choice.getAsJsonObject("message");
-                        if (message.has("content")) {
-                            return message.get("content").getAsString();
+                        StringBuilder contentBuilder = new StringBuilder();
+                        if (message.has("content") && !message.get("content").isJsonNull()) {
+                            contentBuilder.append(message.get("content").getAsString());
+                        }
+
+                        if (message.has("tool_calls") && message.get("tool_calls").isJsonArray()) {
+                            JsonArray toolCalls = message.getAsJsonArray("tool_calls");
+                            for (JsonElement tcElem : toolCalls) {
+                                if (tcElem.isJsonObject()) {
+                                    JsonObject tcObj = tcElem.getAsJsonObject();
+                                    if (tcObj.has("function")) {
+                                        JsonObject fn = tcObj.getAsJsonObject("function");
+                                        String fnName = fn.has("name") ? fn.get("name").getAsString() : "";
+                                        String fnArgs = fn.has("arguments") ? fn.get("arguments").getAsString() : "{}";
+                                        if (!fnName.isEmpty()) {
+                                            if (contentBuilder.length() > 0) contentBuilder.append("\n");
+                                            contentBuilder.append("```json\n{\n");
+                                            contentBuilder.append("  \"tool\": \"").append(fnName).append("\",\n");
+                                            contentBuilder.append("  \"parameters\": ").append(fnArgs).append("\n");
+                                            contentBuilder.append("}\n```\n");
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (contentBuilder.length() > 0) {
+                            return contentBuilder.toString();
                         }
                     }
                 }
@@ -237,12 +350,22 @@ public final class AiService {
         return s.length() > 500 ? s.substring(0, 500) + "…" : s;
     }
 
+    private static String toImageDataUrl(String base64) {
+        if (base64 == null || base64.isEmpty()) return "data:image/png;base64,";
+        if (base64.startsWith("data:image/")) return base64;
+        String mime = "image/png";
+        if (base64.startsWith("/9j/")) mime = "image/jpeg";
+        else if (base64.startsWith("UklGR")) mime = "image/webp";
+        else if (base64.startsWith("Qk")) mime = "image/bmp";
+        return "data:" + mime + ";base64," + base64;
+    }
+
     private static boolean isReasoningModel(String model) {
         if (model == null) return false;
         return model.toLowerCase(Locale.ROOT).matches("^o\\d.*");   // o1, o3, o4, … (OpenAI reasoning family)
     }
 
-    private List<String> extractCommands(String raw) {
+    public static List<String> extractCommands(String raw) {
         List<String> commands = new ArrayList<>();
         if (raw == null) {
             return commands;
@@ -277,6 +400,11 @@ public final class AiService {
 
             String lowerTrimmed = trimmed.toLowerCase(Locale.ROOT);
             if (lowerTrimmed.startsWith("bp ai ") || lowerTrimmed.startsWith("ai ")) {
+                continue;
+            }
+
+            if (lowerTrimmed.startsWith("setblock ") || lowerTrimmed.startsWith("fill ") || lowerTrimmed.startsWith("clone ")) {
+                commands.add(trimmed);
                 continue;
             }
 

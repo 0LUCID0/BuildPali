@@ -9,7 +9,7 @@ AI 모듈에 두 가지 주요 기능이 있습니다:
 
 ---
 
-## 📋 AI Agent 명령어
+##  AI Agent 명령어
 
 ### 명령어 형식
 ```
@@ -36,7 +36,7 @@ AI 모듈에 두 가지 주요 기능이 있습니다:
  
 [AI] (1/2) 장식 요소를 추가하고 있습니다... /bp shape sphere stone 20
 [AI] (2/2) 마감재를 적용하고 있습니다... /bp edit set cobblestone
-[AI] 건축 완료! 멋진 건축물이 만들어졌습니다! ✨
+[AI] 건축 완료! 멋진 건축물이 만들어졌습니다! 
 [AI] /bp ai history로 언제든 되돌릴 수 있습니다.
 ```
 
@@ -52,7 +52,7 @@ AI 모듈에 두 가지 주요 기능이 있습니다:
 
 ---
 
-## 📚 AI 명령어 히스토리
+##  AI 명령어 히스토리
 
 ### 히스토리 명령어 형식
 ```
@@ -108,7 +108,7 @@ AI 모듈에 두 가지 주요 기능이 있습니다:
 
 ---
 
-## 🎯 사용 시나리오
+##  사용 시나리오
 
 ### 시나리오 1: 반복적인 수정
 
@@ -148,15 +148,15 @@ AI 모듈에 두 가지 주요 기능이 있습니다:
 
 ---
 
-## 🎯 다중 사용 시나리오
+##  다중 사용 시나리오
 
-### ✅ 추천하는 사용법
+###  추천하는 사용법
 1. **작은 작업부터 시작**: 처음에는 제한된 영역에서 시작
 2. **히스토리 확인**: 자주 `/bp ai history list`로 상태 확인
 3. **정기적 초기화**: 완료된 프로젝트는 `/bp ai history clear`로 초기화
 4. **선택 영역 활용**: 큰 영역에서는 미리 선택 영역 지정 후 ai agent 사용
 
-### ⚠️ 주의사항
+### ️ 주의사항
 1. **자동 실행**: agent 명령어는 승인 없이 즉시 실행되므로 실수할 수 있음
 2. **대량 변경**: 큰 건축은 generate로 미리 확인 후 실행 권장
 3. **백업**: 중요한 건축은 미리 클립보드에 저장해두기
@@ -164,7 +164,7 @@ AI 모듈에 두 가지 주요 기능이 있습니다:
 
 ---
 
-## 🔧 기술 사양
+##  기술 사양
 
 ### 히스토리 저장
 - **최대 크기**: 플레이어당 100개 명령어
@@ -178,7 +178,7 @@ AI 모듈에 두 가지 주요 기능이 있습니다:
 
 ---
 
-## 🚀 향후 계획
+##  향후 계획
 
 - [ ] 명령어별 예상 실행 시간 표시
 - [ ] 부분 되돌리기 (특정 명령어만 선택)
@@ -188,7 +188,7 @@ AI 모듈에 두 가지 주요 기능이 있습니다:
 
 ---
 
-## 📞 문제 해결
+##  문제 해결
 
 ### Q: agent 명령어가 실행되지 않음
 A: 다음을 확인하세요:
@@ -206,4 +206,14 @@ A: `/bp ai history undo`로 마지막 명령어를 되돌릴 수 있습니다.
 
 ---
 
-마지막 업데이트: 2026-02-04
+## ️ 7계층 AI 아키텍처 파이프라인 (`:ai:logic` & `:ai:mod-fabric-1_21_1`)
+
+`:ai:logic`은 오직 `:api`에만 의존하며 다음 7계층 파이프라인으로 동작합니다:
+
+1. **Context & Memory (`context/`, `memory/`)**: 월드 컨텍스트 수집(`FabricWorldVoxelReader`, 메인 스레드 스냅샷 + 로드된 청크 가드) 및 `SemanticMemoryStore` 기반 스타일/사용자 선호도 검색.
+2. **Intent & Spatial Planning (`agent/MasterSubagentOrchestrator`, `spatial/`)**: 프롬프트를 분석해 지형(`TerrainSubagent`), 구조(`StructureSubagent`), 디테일(`DetailSubagent`), 레드스톤(`RedstoneSubagent`) 서브에이전트 작업 그래프로 분해.
+3. **Procedural Grammar & Terrain (`grammar/`, `terrain/`)**: `SplitGrammarEngine`과 `:api`의 노이즈/지형 계약(`NoiseGenerator`, `ProceduralTerrainGenerator`)을 결합해 구조물 뼈대와 지형 적응형 기초(`FoundationAdapter`) 생성.
+4. **Constraint Solving (`wfc/`, `solver/`)**: Wave Function Collapse(`WaveFunctionCollapseSolver`)와 아키텍처 제약 해결기로 모듈 타일링 및 인테리어 배치(`InteriorRoomPlanner`).
+5. **Physics & Redstone Verification (`physics/`, `redstone/`)**: `StructuralIntegrityAnalyzer`로 중력/지지력 검증 및 `VirtualRedstoneSimulator`로 회로 상태 시뮬레이션.
+6. **VLM Critique & Anti-Bias Evaluation (`critique/`)**: `MultiAngleCritiquePipeline` 및 `AntiBiasBuildEvaluator`로 대칭성·재질 다양성·비율을 채점하고 결함 영역(`BoundingBox`)을 도출하여 클라이언트 `VlmCritiqueOverlayRenderer`에 3D 와이어프레임으로 표시. (`AiService`는 `PNG`/`JPEG`/`WEBP`/`GIF` 매직 바이트를 자동 판별하여 VLM에 전송)
+7. **Preview & Transactional Execution (`ExecutionBridge`, `AiStructureGhostPreview`)**: `BuildProposal`을 인게임 3D 고스트 프리뷰(`preview3d`)와 단계별(`stepPlay`) 트랜잭션(`EditSession` 연동 Undo/Redo 지원)으로 안전하게 실행.

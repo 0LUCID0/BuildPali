@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.render.inventory;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InventoryClickHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.PlayerMannequinRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SlotRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
@@ -134,10 +135,9 @@ public class PlayerInventoryRenderer {
         context.fill(buttonX, buttonY, buttonX + buttonWidth, buttonY + buttonHeight, 0xFF3E3E3E);
         context.fill(buttonX + 1, buttonY + 1, buttonX + buttonWidth - 1, buttonY + buttonHeight - 1, 0xFF1C1C1C);
 
-        // 버튼 텍스트 (손 바꾸기 기호)
-        MinecraftClient client = MinecraftClient.getInstance();
-        context.drawTextWithShadow(client.textRenderer, "⇄",
-            buttonX + buttonWidth / 2 - 3, buttonY + 4, 0xFFFFFF);
+        // 버튼 아이콘 (손 바꾸기)
+        GuiIconResources.drawCentered(context, GuiIconResources.SWAP,
+            buttonX, buttonY, buttonWidth, buttonHeight, 0xFFFFFFFF);
     }
 
     /**

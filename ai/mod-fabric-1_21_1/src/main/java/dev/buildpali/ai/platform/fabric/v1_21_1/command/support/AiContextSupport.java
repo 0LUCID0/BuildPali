@@ -132,6 +132,25 @@ public final class AiContextSupport {
             ctx.append("Direction: ").append(player.getHorizontalFacing().getName()).append("\n");
             ctx.append("Eye Height: Y=").append((int) player.getEyeY()).append("\n");
 
+            // Crosshair Raycast Context for deictic references ("here", "there", "this wall", etc.)
+            try {
+                net.minecraft.util.hit.HitResult hit = player.raycast(64.0, 1.0f, false);
+                if (hit != null && hit.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK) {
+                    net.minecraft.util.hit.BlockHitResult blockHit = (net.minecraft.util.hit.BlockHitResult) hit;
+                    BlockPos hitPos = blockHit.getBlockPos();
+                    net.minecraft.util.math.Direction hitSide = blockHit.getSide();
+                    net.minecraft.block.BlockState state = world.getBlockState(hitPos);
+                    String blockId = net.minecraft.registry.Registries.BLOCK.getId(state.getBlock()).toString();
+                    BlockPos adjacentAir = hitPos.offset(hitSide);
+
+                    ctx.append("\nTargeted Block by Player Crosshair (시선 조준 블록 - '여기'/'저기' 참조 좌표):\n");
+                    ctx.append("  - Target Position: ").append(hitPos.getX()).append(", ").append(hitPos.getY()).append(", ").append(hitPos.getZ()).append("\n");
+                    ctx.append("  - Target Block ID: ").append(blockId).append("\n");
+                    ctx.append("  - Targeted Face: ").append(hitSide.getName().toUpperCase(java.util.Locale.ROOT)).append("\n");
+                    ctx.append("  - Adjacent Air Position (앞 공간): ").append(adjacentAir.getX()).append(", ").append(adjacentAir.getY()).append(", ").append(adjacentAir.getZ()).append("\n");
+                }
+            } catch (Throwable ignored) {}
+
             var biome = world.getBiome(pos);
             ctx.append("\nBiome: ").append(biome.getKey().map(k -> k.getValue().toString()).orElse("unknown")).append("\n");
             ctx.append("Time: ").append(world.getTimeOfDay() % 24000).append(" ticks (")

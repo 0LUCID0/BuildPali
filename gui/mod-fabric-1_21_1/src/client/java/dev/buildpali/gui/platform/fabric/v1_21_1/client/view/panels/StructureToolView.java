@@ -155,18 +155,19 @@ public final class StructureToolView {
         content.child(row);
 
         content.child(infoLabel(Text.translatable("gui.feature.mode").getString()));
-        FlowLayout modes = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
-        modes.gap(3);
-        modes.child(w(armChip(Text.translatable("gui.feature.mode.place").getString(), !paint, b -> {
-            paint = false;
-            arm();
-            if (onRebuild != null) onRebuild.run();
-        })));
-        modes.child(w(armChip(Text.translatable("gui.feature.mode.paint").getString(), paint, b -> {
-            paint = true;
-            arm();
-            if (onRebuild != null) onRebuild.run();
-        })));
+        FlowLayout modes = iconRow(3);
+        modes.child(w(squareToggleBtn(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.SPAWN, 22, "structure.mode.place",
+                Text.translatable("gui.feature.mode.place"), () -> !paint, b -> {
+                    paint = false;
+                    arm();
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        modes.child(w(squareToggleBtn(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.BRUSH, 22, "structure.mode.paint",
+                Text.translatable("gui.feature.mode.paint"), () -> paint, b -> {
+                    paint = true;
+                    arm();
+                    if (onRebuild != null) onRebuild.run();
+                })));
         content.child(modes);
         if (paint) {
             content.child(buildSliderRow(Text.translatable("gui.panel.brush.radius").getString(), 1, 20, Math.max(1, st.brushRadius), v -> {

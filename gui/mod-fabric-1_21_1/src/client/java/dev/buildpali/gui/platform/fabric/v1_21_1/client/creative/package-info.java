@@ -2,17 +2,17 @@
  * Package <code>dev.buildpali.gui.platform.fabric.v1_21_1.client.creative</code>.
  *
  *
- * <h2>🧭 Information Hierarchy</h2>
+ * <h2> Information Hierarchy</h2>
  * <ul>
  *   <li><strong>Level 1 (Markdown):</strong> Refer to {@code docs/STRUCTURE.md} and module {@code README.md} for macro architecture.</li>
  *   <li><strong>Level 2 (Package-Info):</strong> High-level role, key components, state, and methods listed below.</li>
  *   <li><strong>Level 3 (Comments/Javadoc):</strong> Navigate into individual {@link ...} components for micro implementation details.</li>
  * </ul>
  *
- * <h2>📦 Responsibilities</h2>
+ * <h2> Responsibilities</h2>
  * <p>Provides core components, state managers, and service contracts for dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.</p>
  *
- * <h2>📋 Components, Key State & Methods</h2>
+ * <h2> Components, Key State & Methods</h2>
  * <ul>
  *   <li><strong>{@link BlockHistoryManager}</strong> - 히스토리 및 핫바 타임머신 기능 5: History & Undo - 최근 사용한 블록을 최신순으로 모아 표시 - Ctrl+Z를 통해 핫바 상태를 이전으로 되돌림
  *     <ul>

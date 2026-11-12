@@ -8,7 +8,7 @@ import dev.buildpali.terrain.logic.brush.ErodeBrush;
 import dev.buildpali.terrain.logic.brush.LowerBrush;
 import dev.buildpali.terrain.logic.brush.RaiseBrush;
 import dev.buildpali.terrain.logic.brush.SmoothBrush;
-import dev.buildpali.terrain.logic.brush.TerrainBrush;
+import dev.buildpali.api.terrain.brush.TerrainBrush;
 import dev.buildpali.terrain.logic.brush.TerrainBrushAdapter;
 
 import java.util.HashMap;

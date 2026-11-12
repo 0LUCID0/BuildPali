@@ -4,8 +4,10 @@ import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.NbtViewStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -14,6 +16,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.decoration.DisplayEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -22,6 +25,7 @@ import java.util.Comparator;
 import java.util.Locale;
 import java.util.Set;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
 
@@ -73,7 +77,10 @@ public class NbtPanelView {
         content.child(new InspectorCanvases.LiveTargetBanner());
         content.child(new InspectorCanvases.StateOrientationCanvas());
         content.child(new InspectorCanvases.LiveBlockStateGrid(86));
-        content.child(fullWidthBtn("★ " + Text.translatable("gui.nbt_editor.open_btn").getString(), b -> openEditor(mainScreen)));
+        FlowLayout openRow1 = iconRow(3);
+        openRow1.child(w(squareIconBtn(GuiIconResources.CODE, 22, "panel.nbt.open_editor",
+            Text.translatable("gui.nbt_editor.open_btn"), b -> openEditor(mainScreen))));
+        content.child(openRow1);
 
         FlowLayout folded = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         displaySection(folded, onRebuild);
@@ -86,7 +93,10 @@ public class NbtPanelView {
     public static void buildNbtEditorView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.nbt.header").getString()));
         content.child(new InspectorCanvases.LiveTargetBanner());
-        content.child(fullWidthBtn("★ " + Text.translatable("gui.nbt_editor.open_btn").getString(), b -> openEditor(mainScreen)));
+        FlowLayout openRow2 = iconRow(3);
+        openRow2.child(w(squareIconBtn(GuiIconResources.CODE, 22, "panel.nbt.open_editor",
+            Text.translatable("gui.nbt_editor.open_btn"), b -> openEditor(mainScreen))));
+        content.child(openRow2);
 
         content.child(separator());
         content.child(infoLabel(Text.translatable("gui.panel.nbt.sign_editor").getString()));
@@ -95,8 +105,11 @@ public class NbtPanelView {
         content.child(new InspectorCanvases.LiveSignBoardCanvas(l1::getText, l2::getText));
         content.child(w(l1));
         content.child(w(l2));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.nbt.apply_sign").getString(),
-            b -> EditCommandHelper.sendSignTextUpdateCommand(l1.getText(), l2.getText(), "", "")));
+        FlowLayout signRow = iconRow(3);
+        signRow.child(w(squareIconBtn(GuiIconResources.SIGN, 22, "panel.nbt.apply_sign",
+            Text.translatable("gui.panel.nbt.apply_sign"),
+            b -> EditCommandHelper.sendSignTextUpdateCommand(l1.getText(), l2.getText(), "", ""))));
+        content.child(signRow);
 
         content.child(separator());
         displaySection(content, onRebuild);
@@ -111,14 +124,17 @@ public class NbtPanelView {
         content.child(new InspectorCanvases.LiveDisplayCompassCanvas(onRebuild));
 
         String[] kinds = { "block", "item", "text" };
-        content.child(optionChips(new String[]{
-            Text.translatable("gui.panel.display.block").getString(),
-            Text.translatable("gui.panel.display.item").getString(),
-            Text.translatable("gui.panel.display.text").getString()
-        }, i -> {
-            st.displayKind = kinds[Math.min(i, kinds.length - 1)];
-            if (onRebuild != null) onRebuild.run();
-        }));
+        Identifier[] kindIcons = { GuiIconResources.CUBE, GuiIconResources.PACKAGE, GuiIconResources.TEXT };
+        FlowLayout kindRow = iconRow(3);
+        for (int i = 0; i < kinds.length; i++) {
+            final String k = kinds[i];
+            kindRow.child(w(squareToggleBtn(kindIcons[i], 22, "panel.display.kind." + k,
+                Text.translatable("gui.panel.display." + k), () -> k.equals(st.displayKind), b -> {
+                    st.displayKind = k;
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        }
+        content.child(kindRow);
         content.child(infoLabel(Text.translatable("gui.panel.display.content." + st.displayKind).getString()));
         var box = Components.textBox(Sizing.fill(100), st.displayContent);
         box.setMaxLength(200);
@@ -128,14 +144,17 @@ public class NbtPanelView {
             Math.clamp(st.displayScaleTenths, 1, 40), v -> st.displayScaleTenths = v));
         content.child(buildSliderRow(Text.translatable("gui.panel.display.yaw").getString(), 0, 23,
             Math.clamp(st.displayYaw / 15, 0, 23), v -> st.displayYaw = v * 15));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.display.place").getString(), b -> {
-            BlockPos at = CommandContextHelper.getCrosshairTarget();
-            if (at == null) {
-                st.showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
-                return;
-            }
-            GuiEditorPackets.displaySpawn(at, st.displayKind, st.displayContent, st.displayScaleTenths / 10f, st.displayYaw);
-        }));
+        FlowLayout placeRow = iconRow(3);
+        placeRow.child(w(squareIconBtn(GuiIconResources.DISPLAY, 22, "panel.display.place",
+            Text.translatable("gui.panel.display.place"), b -> {
+                BlockPos at = CommandContextHelper.getCrosshairTarget();
+                if (at == null) {
+                    st.showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
+                    return;
+                }
+                GuiEditorPackets.displaySpawn(at, st.displayKind, st.displayContent, st.displayScaleTenths / 10f, st.displayYaw);
+            })));
+        content.child(placeRow);
 
         var mc = MinecraftClient.getInstance();
         if (mc.world == null) return;
@@ -150,22 +169,29 @@ public class NbtPanelView {
         for (int i = 0; i < Math.min(8, near.size()); i++) {
             var e = near.get(i);
             boolean sel = e.getUuid().equals(st.displaySelected);
-            String label = (sel ? "§e▶ " : "§7• ") + e.getType().getName().getString()
-                + " §8" + String.format(Locale.ROOT, "%.0fm", Math.sqrt(e.squaredDistanceTo(sortCenter.getX(), sortCenter.getY(), sortCenter.getZ())));
-            content.child(fullWidthBtn(label, b -> {
+            String label = e.getType().getName().getString()
+                + " " + String.format(Locale.ROOT, "%.0fm", Math.sqrt(e.squaredDistanceTo(sortCenter.getX(), sortCenter.getY(), sortCenter.getZ())));
+            var dBtn = Components.button(Text.literal(label), b -> {
                 st.displaySelected = e.getUuid();
                 if (onRebuild != null) onRebuild.run();
-            }));
+            });
+            size(dBtn, Sizing.fill(100), Sizing.fixed(18));
+            dBtn.renderer(EditorStyle.chip(sel));
+            dBtn.textShadow(false);
+            content.child(w(dBtn));
         }
         if (st.displaySelected != null) {
-            content.child(halfBtnRow(
-                Text.translatable("gui.panel.display.apply").getString(),
-                    b -> GuiEditorPackets.displayEdit(st.displaySelected, st.displayContent, st.displayScaleTenths / 10f, st.displayYaw),
-                Text.translatable("gui.panel.display.delete").getString(), b -> {
+            FlowLayout selRow = iconRow(3);
+            selRow.child(w(squareIconBtn(GuiIconResources.CHECK, 22, "panel.display.apply",
+                Text.translatable("gui.panel.display.apply"),
+                b -> GuiEditorPackets.displayEdit(st.displaySelected, st.displayContent, st.displayScaleTenths / 10f, st.displayYaw))));
+            selRow.child(w(squareIconBtn(GuiIconResources.CLOSE, 22, "panel.display.delete",
+                Text.translatable("gui.panel.display.delete"), b -> {
                     GuiEditorPackets.displayDelete(st.displaySelected);
                     st.displaySelected = null;
                     if (onRebuild != null) onRebuild.run();
-                }));
+                })));
+            content.child(selRow);
         }
     }
 }

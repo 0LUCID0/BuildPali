@@ -4,7 +4,9 @@ import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.base.BaseComponent;
 import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
@@ -58,9 +60,9 @@ final class InspectorCanvases {
             var font = mc.textRenderer;
             int bx = this.x, by = this.y, bw = this.width;
 
-            ctx.fill(bx, by, bx + bw, by + H, 0xFF161820);
-            ctx.fill(bx, by, bx + bw, by + 1, 0xFF282C3A);
-            ctx.fill(bx, by + H - 1, bx + bw, by + H, 0xFF282C3A);
+            ctx.fill(bx, by, bx + bw, by + H, EditorStyle.get(EditorStyle.Token.SECTION_BG));
+            ctx.fill(bx, by, bx + bw, by + 1, EditorStyle.get(EditorStyle.Token.BORDER));
+            ctx.fill(bx, by + H - 1, bx + bw, by + H, EditorStyle.get(EditorStyle.Token.BORDER));
 
             if (mc.crosshairTarget instanceof EntityHitResult hit && !(hit.getEntity() instanceof PlayerEntity)) {
                 Entity e = hit.getEntity();
@@ -122,7 +124,14 @@ final class InspectorCanvases {
                 int fullMaxW = Math.max(16, bw - 44);
                 String title = font.trimToWidth(block.getName().getString(), nameMaxW);
                 String path = font.trimToWidth(id.toString(), fullMaxW);
-                String posLine = font.trimToWidth(GuiText.tr("gui.common.pos", target.getX(), target.getY(), target.getZ()).getString(), fullMaxW);
+                String rawPos = GuiText.tr("gui.common.pos", target.getX(), target.getY(), target.getZ()).getString();
+                if (font.getWidth(rawPos) > fullMaxW) {
+                    String compactPos = "@ " + target.getX() + ", " + target.getY() + ", " + target.getZ();
+                    rawPos = font.getWidth(compactPos) <= fullMaxW
+                        ? compactPos
+                        : target.getX() + ", " + target.getY() + ", " + target.getZ();
+                }
+                String posLine = font.trimToWidth(rawPos, fullMaxW);
 
                 ctx.drawText(font, title, tx, by + 6, 0xFFFBBF24, false);
                 ctx.drawText(font, path, tx, by + 18, 0xFF64748B, false);
@@ -130,8 +139,8 @@ final class InspectorCanvases {
             } else {
                 ctx.fill(bx, by, bx + 3, by + H, 0xFF475569);
                 GuiIconResources.drawCentered(ctx, GuiIconResources.SEARCH, bx + 6, by + 10, 24, 28, 0xFF64748B);
-                String hint = font.trimToWidth(Text.translatable("gui.panel.nbt.no_target_hint").getString(), Math.max(20, bw - 36));
-                ctx.drawText(font, hint, bx + 32, by + (H - 8) / 2, 0xFF8A8A9A, false);
+                BPViewBuilder.drawWrappedCanvasText(ctx, font, Text.translatable("gui.panel.nbt.no_target_hint").getString(),
+                    bx + 32, by + 4, Math.max(20, bw - 36), H - 8, 0xFF8A8A9A);
             }
         }
     }
@@ -181,8 +190,8 @@ final class InspectorCanvases {
             int bx = this.x, by = this.y, bw = this.width;
             int sceneH = H - 12;
 
-            ctx.fill(bx, by, bx + bw, by + sceneH, 0xFF14161E);
-            ctx.fill(bx, by + sceneH, bx + bw, by + H, 0xFF1C1F2B);
+            ctx.fill(bx, by, bx + bw, by + sceneH, EditorStyle.get(EditorStyle.Token.PANEL_HEADER_BG));
+            ctx.fill(bx, by + sceneH, bx + bw, by + H, EditorStyle.get(EditorStyle.Token.SECTION_BG));
 
             BlockPos target = CommandContextHelper.getCrosshairTarget();
             BlockState state = (mc.world != null && target != null) ? mc.world.getBlockState(target) : null;
@@ -196,8 +205,9 @@ final class InspectorCanvases {
             int w1 = bw / 3;
             int w2 = (bw * 2) / 3;
 
-            ctx.fill(bx + w1, by + 3, bx + w1 + 1, by + sceneH - 3, 0xFF282C3A);
-            ctx.fill(bx + w2, by + 3, bx + w2 + 1, by + sceneH - 3, 0xFF282C3A);
+            int borderCol = EditorStyle.get(EditorStyle.Token.BORDER);
+            ctx.fill(bx + w1, by + 3, bx + w1 + 1, by + sceneH - 3, borderCol);
+            ctx.fill(bx + w2, by + 3, bx + w2 + 1, by + sceneH - 3, borderCol);
 
             // Zone 1: Facing Compass
             int cx1 = bx + w1 / 2;
@@ -242,26 +252,32 @@ final class InspectorCanvases {
             int z3W = Math.max(16, bw - w2 - 8);
             int pill1Y = by + 5;
             int pill2Y = by + 24;
+            String waterLbl = "Water";
+            String stateLbl = "State";
             ctx.fill(z3X, pill1Y, z3X + z3W, pill1Y + 15, waterlogged ? 0xFF1E3A8A : 0xFF1E2230);
             if (waterlogged) ctx.fill(z3X, pill1Y + 14, z3X + z3W, pill1Y + 15, 0xFF38BDF8);
-            ctx.drawText(font, font.trimToWidth("≈ Water", z3W - 4), z3X + 3, pill1Y + 4, waterlogged ? 0xFF93C5FD : 0xFF64748B, false);
+            ctx.drawText(font, font.trimToWidth(waterLbl, z3W - 4), z3X + 3, pill1Y + 4, waterlogged ? 0xFF93C5FD : 0xFF64748B, false);
 
             ctx.fill(z3X, pill2Y, z3X + z3W, pill2Y + 15, litOrOpen ? 0xFF422006 : 0xFF1E2230);
             if (litOrOpen) ctx.fill(z3X, pill2Y + 14, z3X + z3W, pill2Y + 15, 0xFFFACC15);
-            ctx.drawText(font, font.trimToWidth("☀ State", z3W - 4), z3X + 3, pill2Y + 4, litOrOpen ? 0xFFFDE047 : 0xFF64748B, false);
+            ctx.drawText(font, font.trimToWidth(stateLbl, z3W - 4), z3X + 3, pill2Y + 4, litOrOpen ? 0xFFFDE047 : 0xFF64748B, false);
 
             String caption;
             if (isInBoundingBox(mouseX, mouseY) && mouseY < by + sceneH) {
                 int relX = mouseX - bx;
                 if (relX < w1) {
-                    caption = "facing: " + (facingVal != null ? facingVal : "-") + " (⇄)";
+                    caption = "facing: " + (facingVal != null ? facingVal : "-");
                 } else if (relX < w2) {
                     caption = (relX - w1 < z2W / 2)
-                        ? ("half: " + (halfVal != null ? halfVal : "-") + " (⇄)")
-                        : ("axis: " + (axisVal != null ? axisVal : "-") + " (⇄)");
+                        ? ("half: " + (halfVal != null ? halfVal : "-"))
+                        : ("axis: " + (axisVal != null ? axisVal : "-"));
                 } else {
-                    caption = "waterlogged: " + waterlogged + " (⇄)";
+                    caption = "waterlogged: " + waterlogged;
                 }
+            } else if (bw < 155) {
+                caption = "F:" + (facingVal != null ? facingVal : "-")
+                    + " · H:" + (halfVal != null ? halfVal : "-")
+                    + " · A:" + (axisVal != null ? axisVal : "-");
             } else {
                 caption = "facing=" + (facingVal != null ? facingVal : "-")
                     + " · half=" + (halfVal != null ? halfVal : "-")
@@ -339,19 +355,24 @@ final class InspectorCanvases {
             var font = mc.textRenderer;
             int bx = this.x, by = this.y, bw = this.width;
 
-            ctx.fill(bx, by, bx + bw, by + boxHeight, 0xFF14161D);
+            ctx.fill(bx, by, bx + bw, by + boxHeight, EditorStyle.get(EditorStyle.Token.PANEL_HEADER_BG));
             BlockPos target = CommandContextHelper.getCrosshairTarget();
             if (mc.world == null || target == null) {
-                String msg = font.trimToWidth(Text.translatable("gui.panel.nbt.no_target_hint").getString(), Math.max(20, bw - 12));
-                ctx.drawText(font, msg, bx + 6, by + (boxHeight - 8) / 2, 0xFF64748B, false);
+                int slotBg = EditorStyle.get(EditorStyle.Token.SECTION_BG);
+                int muted = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+                for (int r = 0; r < 3; r++) {
+                    int ry = by + 4 + r * 14;
+                    ctx.fill(bx + 4, ry, bx + bw - 4, ry + 11, slotBg);
+                    ctx.drawText(font, "—", bx + 8, ry + 2, muted, false);
+                }
                 return;
             }
 
             BlockState state = mc.world.getBlockState(target);
             List<Property<?>> props = currentProperties(state);
             if (props.isEmpty()) {
-                String msg = font.trimToWidth(Text.translatable("gui.panel.nbt.no_properties").getString(), Math.max(20, bw - 12));
-                ctx.drawText(font, msg, bx + 6, by + (boxHeight - 8) / 2, 0xFF64748B, false);
+                BPViewBuilder.drawWrappedCanvasText(ctx, font, Text.translatable("gui.panel.nbt.no_properties").getString(),
+                    bx + 6, by + 4, Math.max(20, bw - 12), boxHeight - 8, 0xFF64748B);
                 return;
             }
 
@@ -385,7 +406,7 @@ final class InspectorCanvases {
 
                 ctx.fill(bx, ry, bx + 2, ry + ROW_H - 1, textCol);
 
-                String pillText = valStr + " ⇄";
+                String pillText = valStr;
                 int pillW = Math.min(bw / 2, font.getWidth(pillText) + 8);
                 int pillX = bx + bw - pillW - 3;
                 ctx.fill(pillX, ry + 2, pillX + pillW, ry + ROW_H - 3, badgeCol);
@@ -479,8 +500,8 @@ final class InspectorCanvases {
             EditorState st = EditorState.get();
             int bx = this.x, by = this.y, bw = this.width;
 
-            ctx.fill(bx, by, bx + bw, by + H, 0xFF151822);
-            ctx.fill(bx, by + H - 1, bx + bw, by + H, 0xFF282C3A);
+            ctx.fill(bx, by, bx + bw, by + H, EditorStyle.get(EditorStyle.Token.SECTION_BG));
+            ctx.fill(bx, by + H - 1, bx + bw, by + H, EditorStyle.get(EditorStyle.Token.BORDER));
 
             int cx = bx + 24, cy = by + H / 2;
             int r = 16;
@@ -494,7 +515,14 @@ final class InspectorCanvases {
 
             int rx = bx + 48;
             int rw = Math.max(20, bw - 54);
-            String line1 = font.trimToWidth(st.displayKind.toUpperCase(Locale.ROOT) + " · " + String.format(Locale.ROOT, "%.1fx", st.displayScaleTenths / 10f) + " · " + st.displayYaw + "°", rw);
+            String fullLine1 = st.displayKind.toUpperCase(Locale.ROOT) + " · " + String.format(Locale.ROOT, "%.1fx", st.displayScaleTenths / 10f) + " · " + st.displayYaw + "°";
+            if (font.getWidth(fullLine1) > rw) {
+                String shortKind = st.displayKind.equalsIgnoreCase("block")
+                    ? "BLK"
+                    : st.displayKind.substring(0, Math.min(3, st.displayKind.length())).toUpperCase(Locale.ROOT);
+                fullLine1 = shortKind + " " + String.format(Locale.ROOT, "%.1fx", st.displayScaleTenths / 10f) + " " + st.displayYaw + "°";
+            }
+            String line1 = font.trimToWidth(fullLine1, rw);
             ctx.drawText(font, line1, rx, by + 6, 0xFFE2E8F0, false);
 
             int barY = by + 20;

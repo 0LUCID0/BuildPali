@@ -82,7 +82,8 @@ public class PalettePanelView {
                 Identifier id = Registries.BLOCK.getId(b);
                 String pick = "minecraft".equals(id.getNamespace()) ? id.getPath() : id.toString();
                 var icon = Components.item(new ItemStack(item));
-                icon.tooltip(Text.literal(b.getName().getString() + " §8" + id));
+                icon.tooltip(Text.literal(b.getName().getString())
+                        .append(Text.literal(" " + id).styled(s -> s.withColor(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED)))));
                 icon.mouseDown().subscribe((mx, my, btn) -> {
                     pickBlock(pick);
                     active.text(Text.translatable("gui.panel.palette.active", pick));
@@ -111,7 +112,8 @@ public class PalettePanelView {
             }
             String blockId = "minecraft".equals(id.getNamespace()) ? id.getPath() : id.toString();
             var icon = Components.item(new ItemStack(item));
-            icon.tooltip(Text.literal(name + " §8" + id));
+            icon.tooltip(Text.literal(name)
+                    .append(Text.literal(" " + id).styled(s -> s.withColor(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED)))));
             icon.mouseDown().subscribe((mx, my, btn) -> {
                 pickBlock(blockId);
                 active.text(Text.translatable("gui.panel.palette.active", blockId));
@@ -126,7 +128,7 @@ public class PalettePanelView {
     public static void pickBlock(String blockId) {
         EditorState st = EditorState.get();
         CurrentMaterial.set(blockId);
-        st.showToast(Text.translatable("gui.panel.palette.picked", blockId).getString(), false);
+        st.showToast(Text.translatable("gui.panel.palette.active", blockId).getString(), false);
     }
 
     /**

@@ -11,6 +11,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.CommandAs
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteCatalog;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteEntry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -119,9 +121,10 @@ public final class BuildPaliCommandPaletteModal {
         });
         ((Component) (Object) queryBox).id("palette.input");
         inputRow.child(w(queryBox));
-        var closeBtn = Components.button(Text.literal("×"), b -> closeModal());
+        var closeBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.styleCloseButton(
+            Components.button(Text.empty(), b -> closeModal())
+        );
         size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
-        closeBtn.renderer(ButtonComponent.Renderer.flat(0xFF2A2A2D, 0xFF3A3A3C, 0xFF141416));
         inputRow.child(w(closeBtn));
         card.child(inputRow);
 
@@ -245,8 +248,14 @@ public final class BuildPaliCommandPaletteModal {
         } catch (Throwable ignored) { }
         final CommandAssist.Hint hint = found;
         if (hint != null) {
-            String next = hint.next().isEmpty() ? "" : " §e" + hint.next() + "§7" + (hint.rest().isEmpty() ? "" : " " + hint.rest());
-            hintLabel.text(Text.literal("§7" + hint.typed().trim() + next));
+            net.minecraft.text.MutableText ht = Text.literal(hint.typed().trim());
+            if (!hint.next().isEmpty()) {
+                ht.append(Text.literal(" " + hint.next()).styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.ACCENT))));
+            }
+            if (!hint.rest().isEmpty()) {
+                ht.append(Text.literal(" " + hint.rest()));
+            }
+            hintLabel.text(ht);
             if (hint.error() != null) errorLabel.text(Text.literal(hint.error()));
         }
         list.child(groupLabel(Text.translatable("gui.palette.completions").getString()));

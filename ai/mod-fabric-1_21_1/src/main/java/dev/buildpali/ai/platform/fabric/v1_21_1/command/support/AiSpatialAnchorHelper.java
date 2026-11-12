@@ -11,6 +11,8 @@ import net.minecraft.util.math.BlockPos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -60,18 +62,20 @@ public final class AiSpatialAnchorHelper {
     public static String applyOffsetCommand(String cmd, String playerId) {
         if (cmd == null) return null;
         String trimmed = cmd.trim();
-        if (trimmed.isEmpty()) return cmd;
+        if (trimmed.isEmpty()) return trimmed;
 
         String lower = trimmed.toLowerCase(java.util.Locale.ROOT);
-        if (!lower.startsWith("@offset ")) {
-            LOG.warn("Missing @offset, skipping command: {}", cmd);
-            return null;
+        if (!lower.startsWith("@offset ") && !lower.startsWith("/offset ") && !lower.startsWith("offset ")) {
+            return trimmed.startsWith("/") ? trimmed.substring(1).trim() : trimmed;
         }
 
-        String[] tokens = WHITESPACE_PATTERN.split(trimmed);
+        String norm = trimmed;
+        if (norm.startsWith("/")) norm = norm.substring(1);
+        if (norm.startsWith("@")) norm = norm.substring(1);
+        String[] tokens = WHITESPACE_PATTERN.split(norm);
         if (tokens.length < 5) {
             LOG.warn("Invalid @offset format (less than 5 tokens): {}", cmd);
-            return cmd;
+            return trimmed;
         }
 
         int dx, dy, dz;
@@ -81,42 +85,104 @@ public final class AiSpatialAnchorHelper {
             dz = Integer.parseInt(tokens[3]);
         } catch (NumberFormatException e) {
             LOG.warn("Invalid @offset numbers: {}", cmd);
-            return cmd;
+            return trimmed;
         }
 
+        int baseX = 0, baseY = 64, baseZ = 0;
         String anchorString = initialAnchorStrings.get(playerId);
-        if (anchorString == null) {
-            LOG.warn("No initial anchor for player {}, skipping @offset injection", playerId);
-            return cmd;
-        }
-
-        String[] parts = COMMA_PATTERN.split(anchorString);
-        if (parts.length != 3) {
-            LOG.warn("Invalid anchor format: {}", anchorString);
-            return cmd;
-        }
-
-        int baseX, baseY, baseZ;
-        try {
-            baseX = Integer.parseInt(parts[0]);
-            baseY = Integer.parseInt(parts[1]);
-            baseZ = Integer.parseInt(parts[2]);
-        } catch (NumberFormatException e) {
-            LOG.warn("Failed to parse anchor coordinates: {}", anchorString);
-            return cmd;
+        if (anchorString != null) {
+            String[] parts = COMMA_PATTERN.split(anchorString);
+            if (parts.length == 3) {
+                try {
+                    baseX = Integer.parseInt(parts[0]);
+                    baseY = Integer.parseInt(parts[1]);
+                    baseZ = Integer.parseInt(parts[2]);
+                } catch (NumberFormatException ignored) {}
+            }
         }
 
         int x = baseX + dx;
         int y = baseY + dy;
         int z = baseZ + dz;
 
+        int cmdStartIdx = 4;
+        String firstWord = tokens[cmdStartIdx].startsWith("/") ? tokens[cmdStartIdx].substring(1) : tokens[cmdStartIdx];
+        if ("bp".equalsIgnoreCase(firstWord)) {
+            cmdStartIdx++;
+            if (cmdStartIdx >= tokens.length) {
+                return "bp";
+            }
+        }
+
+        String verb = tokens[cmdStartIdx].startsWith("/") ? tokens[cmdStartIdx].substring(1).toLowerCase(java.util.Locale.ROOT) : tokens[cmdStartIdx].toLowerCase(java.util.Locale.ROOT);
+
+        if ("setblock".equals(verb)) {
+            List<String> remaining = new ArrayList<>();
+            for (int i = cmdStartIdx + 1; i < tokens.length; i++) {
+                remaining.add(tokens[i]);
+            }
+            if (remaining.size() >= 4 && (remaining.get(0).equals("~") || isInteger(remaining.get(0)))) {
+                StringBuilder blockAndArgs = new StringBuilder();
+                for (int i = 3; i < remaining.size(); i++) {
+                    if (blockAndArgs.length() > 0) blockAndArgs.append(' ');
+                    blockAndArgs.append(remaining.get(i));
+                }
+                return "setblock " + x + " " + y + " " + z + " " + blockAndArgs;
+            } else {
+                StringBuilder blockAndArgs = new StringBuilder();
+                for (String s : remaining) {
+                    if (blockAndArgs.length() > 0) blockAndArgs.append(' ');
+                    blockAndArgs.append(s);
+                }
+                return "setblock " + x + " " + y + " " + z + " " + blockAndArgs;
+            }
+        }
+
+        if ("fill".equals(verb)) {
+            StringBuilder fillCmd = new StringBuilder("fill");
+            for (int i = cmdStartIdx + 1; i < tokens.length; i++) {
+                fillCmd.append(' ').append(tokens[i]);
+            }
+            return fillCmd.toString();
+        }
+
+        if ("edit".equals(verb)) {
+            StringBuilder editCmd = new StringBuilder();
+            for (int i = cmdStartIdx; i < tokens.length; i++) {
+                if (editCmd.length() > 0) editCmd.append(' ');
+                editCmd.append(tokens[i]);
+            }
+            return "bp " + editCmd.toString();
+        }
+
         StringBuilder out = new StringBuilder();
-        for (int i = 5; i < tokens.length; i++) {
-            if (i > 5) out.append(' ');
+        for (int i = cmdStartIdx; i < tokens.length; i++) {
+            if (out.length() > 0) out.append(' ');
             out.append(tokens[i]);
         }
 
-        return "bp " + out + " " + x + " " + y + " " + z;
+        String outStr = out.toString();
+        if ("shape".equals(verb)) {
+            if (outStr.endsWith(" hollow")) {
+                String prefix = outStr.substring(0, outStr.length() - 7);
+                return "bp " + prefix + " " + x + " " + y + " " + z + " hollow";
+            } else if (outStr.endsWith(" h")) {
+                String prefix = outStr.substring(0, outStr.length() - 2);
+                return "bp " + prefix + " " + x + " " + y + " " + z + " h";
+            }
+        }
+
+        return "bp " + outStr + " " + x + " " + y + " " + z;
+    }
+
+    private static boolean isInteger(String s) {
+        if (s == null || s.isEmpty()) return false;
+        try {
+            Integer.parseInt(s);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     public static int detectGroundLevel(ServerWorld world, int x, int z) {
@@ -148,8 +214,7 @@ public final class AiSpatialAnchorHelper {
 
                 int centerX = (minX + maxX) / 2;
                 int centerZ = (selectionBounds[2] + maxZ) / 2;
-                int groundY = detectGroundLevel(world, centerX, centerZ);
-                int baseY = Math.max(minY, groundY);
+                int baseY = minY;
                 return new int[] {centerX, baseY, centerZ};
             }
 
@@ -225,6 +290,9 @@ public final class AiSpatialAnchorHelper {
             ServerPlayerEntity player = source.getPlayer();
             ServerWorld world = source.getWorld();
             if (player == null || world == null) return anchor;
+            if (getSelectionBounds(player) != null) {
+                return anchor;
+            }
 
             int x = anchor[0];
             int y = anchor[1];

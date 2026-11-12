@@ -100,14 +100,14 @@ final class FawePatternSyntax {
                 rgb = 0;
                 for (int i = 0; i < 3; i++) {
                     int v = intArg(a.get(i), t);
-                    if (v < 0 || v > 255) throw new InputException("msg.parse.pattern.colour_s_parts_are", "A colour's parts are 0 to 255: " + t, "value", t);
+                    if (v < 0 || v > 255) throw new InputException("msg.parse.pattern.color_s_parts_are", "A colour's parts are 0 to 255: " + t, "value", t);
                     rgb = (rgb << 8) | v;
                 }
             } else if (a.size() == 1) {             // BP: any colour #color takes (ff0000, 255,0,0, red)
                 int[] c = ColorPattern.rgb(a.get(0).trim().toLowerCase(Locale.ROOT));
                 rgb = (c[0] << 16) | (c[1] << 8) | c[2];
             } else {
-                throw new InputException("msg.parse.pattern.r_b_colour", "#" + (tint == ShadePattern.Op.SATURATE ? "saturate" : "averagecolor")
+                throw new InputException("msg.parse.pattern.r_b_color", "#" + (tint == ShadePattern.Op.SATURATE ? "saturate" : "averagecolor")
                     + "[r][g][b] or [colour] — " + t, "pattern", (tint == ShadePattern.Op.SATURATE ? "saturate" : "averagecolor"), "text", t);
             }
             return new ShadePattern(tint, rgb, 0, r);

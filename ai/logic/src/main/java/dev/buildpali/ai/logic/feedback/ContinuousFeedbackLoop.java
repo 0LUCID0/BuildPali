@@ -44,7 +44,7 @@ public class ContinuousFeedbackLoop {
             StringBuilder sb = new StringBuilder();
             sb.append("=== Improvement Cycle Report ===\n\n");
 
-            sb.append(String.format("🔄 Cycle Info\n"));
+            sb.append(String.format("Cycle Info\n"));
             sb.append(String.format("  Start: %s\n", cycleStartTime));
             sb.append(String.format("  End: %s\n", cycleEndTime));
             sb.append(String.format("  Feedback collected: %d\n\n", feedbackCount));
@@ -77,7 +77,7 @@ public class ContinuousFeedbackLoop {
 
         public String generateReport() {
             StringBuilder sb = new StringBuilder();
-            sb.append("📊 Improvement Summary\n\n");
+            sb.append("Improvement Summary\n\n");
 
             sb.append("Confidence Change\n");
             sb.append(String.format("  Before: %.1f/100\n", confidenceScoreBefore));
@@ -90,13 +90,13 @@ public class ContinuousFeedbackLoop {
             sb.append(String.format("  Delta: %+.2f\n\n", satisfactionScoreAfter - satisfactionScoreBefore));
 
             if (!appliedImprovements.isEmpty()) {
-                sb.append("✅ Applied Improvements\n");
+                sb.append("Applied Improvements\n");
                 appliedImprovements.forEach(i -> sb.append(String.format("  • %s\n", i)));
                 sb.append("\n");
             }
 
             if (!nextSteps.isEmpty()) {
-                sb.append("📋 Next Steps\n");
+                sb.append("Next Steps\n");
                 nextSteps.forEach(s -> sb.append(String.format("  • %s\n", s)));
             }
 
@@ -127,20 +127,20 @@ public class ContinuousFeedbackLoop {
     public ImprovementCycleResult runImprovementCycle() {
         LocalDateTime cycleStart = LocalDateTime.now();
         LOG.info("{}", String.format(
-            "🔄 Improvement cycle starting: %s\n", cycleStart
+            "Improvement cycle starting: %s\n", cycleStart
         ));
 
         // 1. 피드백 수집
         List<UserFeedback> feedbacks = collector.getAllFeedback();
-        LOG.info("{}", String.format("📝 Feedback collected: %d\n", feedbacks.size()));
+        LOG.info("{}", String.format("Feedback collected: %d\n", feedbacks.size()));
 
         // 2. 피드백 분석
         FeedbackAnalyzer.FeedbackInsights insights = analyzer.analyze(feedbacks);
-        LOG.info("🔍 Feedback analysis complete");
+        LOG.info("Feedback analysis complete");
 
         // 3. 학습
         FeedbackLearner.LearningResult learningResult = learner.learnFromFeedback(feedbacks);
-        LOG.info("{}", "🧠 Learning complete: " + learningResult.improvements.size() + " improvement(s)");
+        LOG.info("{}", "Learning complete: " + learningResult.improvements.size() + " improvement(s)");
 
         // 4. 개선 요약 생성
         ImprovementSummary summary = generateImprovementSummary(insights, learningResult);
@@ -160,7 +160,7 @@ public class ContinuousFeedbackLoop {
         cycleHistory.add(result);
 
         LOG.info("{}", String.format(
-            "✅ Improvement cycle complete: %ds\n",
+            "Improvement cycle complete: %ds\n",
             ChronoUnit.SECONDS.between(cycleStart, cycleEnd)
         ));
 

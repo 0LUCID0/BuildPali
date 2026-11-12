@@ -39,8 +39,8 @@ public final class AiPromptSupport {
     private static final int MAX_PLAN_LENGTH = 3000;
     private static final int MAX_CONTEXT_LENGTH = 2000;
 
-    private static final int STEP_COMMANDS_MIN = 5;
-    private static final int STEP_COMMANDS_MAX = 15;
+    private static final int STEP_COMMANDS_MIN = 8;
+    private static final int STEP_COMMANDS_MAX = 40;
 
     private static final String EMPTY_TEXT = "";
 
@@ -51,7 +51,7 @@ public final class AiPromptSupport {
     private static final String USER_FEEDBACK_TEMPLATE = """
 
 
-            ⭐ USER FEEDBACK (IMPORTANT!):
+            USER FEEDBACK (IMPORTANT!):
             The user has provided specific instructions for this step:
             %s
             Make sure to incorporate this feedback into your commands!
@@ -198,36 +198,12 @@ public final class AiPromptSupport {
                    - Gardens, fountains, statues
 
                 4. Details & Refinement (10-20%% of phases)
-                   - Windows, doors, lighting
+                   - Windows, doors, lighting, framing depth
                    - Furniture, decorations, landscaping
 
-                EXAMPLES OF PROPER BREAKDOWN:
-
-                For "Medieval Village" (50-70 phases):
-                - Phase 1-5: Town square and main road system
-                - Phase 6-10: First house (foundation, walls, roof, interior, details)
-                - Phase 11-15: Second house
-                - Phase 16-20: Third house
-                - Phase 21-23: Church (foundation, walls, tower)
-                - Phase 24-26: Church (roof, interior, details)
-                - Phase 27-30: Market stalls and fountain
-                - Phase 31-60: More houses, blacksmith, farm buildings
-                - Phase 61-70: Gardens, paths, decorations, lighting
-
-                For "Castle Complex" (80-120 phases):
-                - Phase 1-10: Outer walls and moat
-                - Phase 11-15: Corner tower 1 (foundation to battlements)
-                - Phase 16-20: Corner tower 2
-                - Phase 21-25: Corner tower 3
-                - Phase 26-30: Corner tower 4
-                - Phase 31-40: Main keep (foundation, base, walls, floors)
-                - Phase 41-50: Main keep (upper floors, roof, interior)
-                - Phase 51-60: Great hall building
-                - Phase 61-70: Barracks and armory
-                - Phase 71-80: Stables and kitchens
-                - Phase 81-90: Chapel and gardens
-                - Phase 91-100: Gatehouse and drawbridge
-                - Phase 101-120: Interior furnishings, banners, lighting, final details
+                PLANNING RULES (ZERO PRESET BIAS):
+                - Derive layout, materials, architectural style, and proportions strictly from the GOAL and environment context.
+                - Do NOT force any unrequested medieval, modern, or fixed template tropes.
 
                 RETURN FORMAT (plain text only, in %s):
 

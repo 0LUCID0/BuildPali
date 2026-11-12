@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.*;
@@ -31,7 +33,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.too
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * ⚙ BuildPali 2열 IDE 표준 모달 설정창 (Settings Modal Coordinator)
+ *  BuildPali 2열 IDE 표준 모달 설정창 (Settings Modal Coordinator)
  * SRP 원칙에 따라 카테고리 패널 개별 파일(KeybindingsSettingsPanel 등)로 렌더링을 위임한다.
  */
 public final class BuildPaliSettingsModal {
@@ -107,7 +109,7 @@ public final class BuildPaliSettingsModal {
         });
 
         FlowLayout card = AdaptiveContainer.autoCard(0.80, 0.86, 380, 780, 240, 560);
-        card.surface(Surface.flat(0xEE16161A));
+        card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
         card.padding(Insets.of(12));
         card.gap(10);
         card.mouseDown().subscribe((x, y, btn) -> true);
@@ -118,27 +120,32 @@ public final class BuildPaliSettingsModal {
         header.gap(8);
 
         var titleLabel = Components.label(Text.translatable("gui.settings.title"));
-        titleLabel.color(Color.ofArgb(0xFF4A9EFF));
+        titleLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
         header.child(titleLabel);
 
         header.child(Components.label(Text.literal(" ")).sizing(Sizing.expand(), Sizing.content()));
 
         var searchBox = Components.textBox(Sizing.fixed(130), searchFilter);
         searchBox.setMaxLength(30);
-        searchBox.onChanged().subscribe(this::filterCategories);
+        String searchPlaceholder = Text.translatable("gui.settings.search_placeholder").getString();
+        searchBox.setSuggestion(searchFilter.isEmpty() ? searchPlaceholder : null);
+        searchBox.onChanged().subscribe(val -> {
+            searchBox.setSuggestion(val.isEmpty() ? searchPlaceholder : null);
+            filterCategories(val);
+        });
         tooltip(searchBox, Text.translatable("gui.settings.search_tooltip"));
         header.child(w(searchBox));
 
-        var closeBtn = Components.button(Text.literal("×"), b -> requestCloseModal());
+        var closeBtn = Components.button(Text.empty(), b -> requestCloseModal());
         size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
-        closeBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
+        GuiIconResources.styleThemedIconButton(closeBtn, GuiIconResources.CLOSE);
         tooltip(closeBtn, Text.translatable("gui.settings.close_tooltip"));
         header.child(w(closeBtn));
 
         card.child(header);
 
         FlowLayout sepHeader = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
-        sepHeader.surface(Surface.flat(0xFF2A2A2D));
+        sepHeader.surface(EditorStyle.surface(EditorStyle.Token.SEPARATOR));
         card.child(sepHeader);
 
         // 2. 바디 2열 분할 레이아웃
@@ -162,7 +169,7 @@ public final class BuildPaliSettingsModal {
         bodySplit.child(catScroll);
 
         FlowLayout sepVer = Containers.verticalFlow(Sizing.fixed(1), Sizing.fill(100));
-        sepVer.surface(Surface.flat(0xFF2A2A2D));
+        sepVer.surface(EditorStyle.surface(EditorStyle.Token.SEPARATOR));
         bodySplit.child(sepVer);
 
         detailPanel = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -177,21 +184,25 @@ public final class BuildPaliSettingsModal {
         FlowLayout footer = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         footer.verticalAlignment(VerticalAlignment.CENTER);
 
-        var resetBtn = Components.button(Text.translatable("gui.settings.reset_btn"), b -> {
+        var resetBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn(
+                GuiIconResources.REFRESH, 22, "settings.reset", Text.translatable("gui.settings.reset_btn"), b -> {
             FlowLayout confirmContent = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
             confirmContent.gap(8);
-            confirmContent.child(Components.label(Text.translatable("gui.settings.reset_confirm_msg")).color(Color.ofArgb(0xFFCCCCCC)));
+            confirmContent.child(Components.label(Text.translatable("gui.settings.reset_confirm_msg"))
+                .color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))));
 
             FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
             btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
             btnRow.gap(6);
 
-            var cancelBtn = Components.button(Text.translatable("gui.button.cancel"), subB -> subModalHelper.closeSubModal());
-            size(cancelBtn, Sizing.fixed(60), Sizing.fixed(18));
-            cancelBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
+            var cancelBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn(
+                    GuiIconResources.CLOSE, 22, "settings.reset.cancel", Text.translatable("gui.button.cancel"),
+                    subB -> subModalHelper.closeSubModal());
             btnRow.child(w(cancelBtn));
 
-            var doResetBtn = Components.button(Text.translatable("gui.settings.btn_do_reset"), subB -> {
+            var doResetBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareSemanticBtn(
+                    GuiIconResources.CHECK, 22, "settings.reset.confirm", Text.translatable("gui.settings.btn_do_reset"),
+                    Semantic.DANGER, Semantic.DANGER_HOVER, Semantic.DANGER_HOVER, subB -> {
                 EditorConfigPersistenceManager.resetSettings();
                 originalKeySnapshot = BuildPaliKeybindingManager.get().takeSnapshot();
                 MinecraftClient.getInstance().getSoundManager().play(
@@ -200,34 +211,27 @@ public final class BuildPaliSettingsModal {
                 rebuildDetailPanel();
                 subModalHelper.closeSubModal();
             });
-            size(doResetBtn, Sizing.fixed(70), Sizing.fixed(18));
-            doResetBtn.renderer(ButtonComponent.Renderer.flat(0xFFFF5555, 0xFFCC3333, 0xFF141416));
             btnRow.child(w(doResetBtn));
 
             confirmContent.child(btnRow);
             openSubModal(Text.translatable("gui.settings.confirm_reset_title").getString(), confirmContent);
         });
-        size(resetBtn, Sizing.fixed(90), Sizing.fixed(20));
-        resetBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
-        tooltip(resetBtn, Text.translatable("gui.settings.tip_reset"));
         footer.child(w(resetBtn));
 
         footer.child(Components.label(Text.literal(" ")).sizing(Sizing.expand(), Sizing.content()));
 
-        var closeBtnFooter = Components.button(Text.translatable("gui.settings.btn_close"), b -> requestCloseModal());
-        size(closeBtnFooter, Sizing.fixed(55), Sizing.fixed(20));
-        closeBtnFooter.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
-        tooltip(closeBtnFooter, Text.translatable("gui.settings.tip_close"));
+        var closeBtnFooter = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn(
+                GuiIconResources.CLOSE, 22, "settings.close", Text.translatable("gui.settings.btn_close"), b -> requestCloseModal());
         footer.child(w(closeBtnFooter));
 
-        var okBtn = Components.button(Text.translatable("gui.settings.btn_save"), b -> saveAndComplete());
-        size(okBtn, Sizing.fixed(85), Sizing.fixed(20));
-        okBtn.renderer(ButtonComponent.Renderer.flat(0xFF4A9EFF, 0xFF357ABD, 0xFF222224));
-        tooltip(okBtn, Text.translatable("gui.settings.tip_save"));
+        var okBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareSemanticBtn(
+                GuiIconResources.CHECK, 22, "settings.save", Text.translatable("gui.settings.btn_save"),
+                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> saveAndComplete());
+        footer.gap(6);
         footer.child(w(okBtn));
 
         FlowLayout sepFooter = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
-        sepFooter.surface(Surface.flat(0xFF2A2A2D));
+        sepFooter.surface(EditorStyle.surface(EditorStyle.Token.SEPARATOR));
         card.child(sepFooter);
 
         card.child(footer);

@@ -10,6 +10,8 @@ import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiResponse;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport;
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.FabricBlockRegistryQuery;
+import dev.buildpali.core.logic.texture.CoreTexturePaletteQuery;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
@@ -33,7 +35,7 @@ public final class ModulePipelineExecutor {
                                            int maxCycles) {
         ServerPlayerEntity player = src.getPlayer();
         if (player == null) {
-            src.sendError(Text.translatable("ai.pipeline.player_only"));
+            src.sendError(Text.translatable("ai.common.players_only"));
             return;
         }
         final String playerId = player.getUuidAsString();
@@ -58,6 +60,8 @@ public final class ModulePipelineExecutor {
                 .biome(safeBiome(player))
                 .environmentSummary(AiContextSupport
                         .appendRequestSummary(envSummary, generationRequest))
+                .registryQuery(new FabricBlockRegistryQuery(safeBiome(player)))
+                .textureQuery(new CoreTexturePaletteQuery())
                 .addArtifact("building.generation.request", new ModuleArtifact("building.generation.request", requestArtifactData))
                 .build();
 
@@ -91,7 +95,7 @@ public final class ModulePipelineExecutor {
             if (maxCycles <= 1) {
                 BuildPipeline.Run run = pipeline.execute(initial);
 
-                String cancelSuffix = run.cancelled ? Text.translatable("ai.pipeline.run_cancelled_suffix", run.failureReason).getString() : "";
+                String cancelSuffix = run.cancelled ? Text.translatable("ai.pipeline.run_canceled_suffix", run.failureReason).getString() : "";
                 sendOnMain(src, Text.translatable("ai.pipeline.run_finish", label, run.commands.size(), cancelSuffix));
 
                 if (!run.commands.isEmpty()) {

@@ -317,7 +317,7 @@ public final class ShapeCommands {
         String cmd = "shape " + commandName + " " + block + " " + params;
         if (hollow) cmd += " h";
 
-        // ✅ 직접 ShapeCommandExecutor 호출 (BuildPaliCoreFabricMod 레이어 제거)
+        //  직접 ShapeCommandExecutor 호출 (BuildPaliCoreFabricMod 레이어 제거)
         return ShapeCommandExecutor.execute(ctx, cmd, coords);
     }
 
@@ -345,7 +345,7 @@ public final class ShapeCommands {
     private static int executeSphere(CommandContext<ServerCommandSource> ctx, boolean hollow, int[] coords) {
         String block = PatternArgumentType.getPattern(ctx, "block");
         double radius = DoubleArgumentType.getDouble(ctx, "radius");
-        return executeGenericShape(ctx, block, "sphere", hollow, String.valueOf(radius), coords);  // ✅ 간단해짐
+        return executeGenericShape(ctx, block, "sphere", hollow, String.valueOf(radius), coords);  //  간단해짐
     }
 
     private static int executeCuboid(CommandContext<ServerCommandSource> ctx, boolean hollow, int[] coords) {
@@ -355,7 +355,7 @@ public final class ShapeCommands {
         int depth = IntegerArgumentType.getInteger(ctx, "depth");
         String cmd = "cuboid " + block + " " + width + " " + height + " " + depth;
         if (hollow) cmd += " h";
-        // ✅ 직접 ShapeCommandExecutor 호출
+        //  직접 ShapeCommandExecutor 호출
         return ShapeCommandExecutor.execute(ctx, cmd, coords);
     }
 
@@ -363,33 +363,33 @@ public final class ShapeCommands {
         String block = PatternArgumentType.getPattern(ctx, "block");
         double radius = DoubleArgumentType.getDouble(ctx, "radius");
         int height = IntegerArgumentType.getInteger(ctx, "height");
-        return executeGenericShape(ctx, block, "cylinder", hollow, radius + " " + height, coords);  // ✅ 간단해짐
+        return executeGenericShape(ctx, block, "cylinder", hollow, radius + " " + height, coords);  //  간단해짐
     }
 
     private static int executePyramid(CommandContext<ServerCommandSource> ctx, boolean hollow, int[] coords) {
         String block = PatternArgumentType.getPattern(ctx, "block");
         int size = IntegerArgumentType.getInteger(ctx, "size");
-        return executeGenericShape(ctx, block, "pyramid", hollow, String.valueOf(size), coords);  // ✅ 간단해짐
+        return executeGenericShape(ctx, block, "pyramid", hollow, String.valueOf(size), coords);  //  간단해짐
     }
 
     private static int executeCone(CommandContext<ServerCommandSource> ctx, boolean hollow, int[] coords) {
         String block = PatternArgumentType.getPattern(ctx, "block");
         double radius = DoubleArgumentType.getDouble(ctx, "radius");
         int height = IntegerArgumentType.getInteger(ctx, "height");
-        return executeGenericShape(ctx, block, "cone", hollow, radius + " " + height, coords);  // ✅ 간단해짐
+        return executeGenericShape(ctx, block, "cone", hollow, radius + " " + height, coords);  //  간단해짐
     }
 
     private static int executeTorus(CommandContext<ServerCommandSource> ctx, boolean hollow, int[] coords) {
         String block = PatternArgumentType.getPattern(ctx, "block");
         double majorRadius = DoubleArgumentType.getDouble(ctx, "majorRadius");
         double minorRadius = DoubleArgumentType.getDouble(ctx, "minorRadius");
-        return executeGenericShape(ctx, block, "torus", hollow, majorRadius + " " + minorRadius, coords);  // ✅ 간단해짐
+        return executeGenericShape(ctx, block, "torus", hollow, majorRadius + " " + minorRadius, coords);  //  간단해짐
     }
 
     private static int executeDome(CommandContext<ServerCommandSource> ctx, boolean hollow, int[] coords) {
         String block = PatternArgumentType.getPattern(ctx, "block");
         double radius = DoubleArgumentType.getDouble(ctx, "radius");
-        return executeGenericShape(ctx, block, "dome", hollow, String.valueOf(radius), coords);  // ✅ 간단해짐
+        return executeGenericShape(ctx, block, "dome", hollow, String.valueOf(radius), coords);  //  간단해짐
     }
 
     private static int executeEllipsoid(CommandContext<ServerCommandSource> ctx, boolean hollow, int[] coords) {
@@ -397,13 +397,13 @@ public final class ShapeCommands {
         double rx = DoubleArgumentType.getDouble(ctx, "rx");
         double ry = DoubleArgumentType.getDouble(ctx, "ry");
         double rz = DoubleArgumentType.getDouble(ctx, "rz");
-        return executeGenericShape(ctx, block, "ellipsoid", hollow, rx + " " + ry + " " + rz, coords);  // ✅ 간단해짐
+        return executeGenericShape(ctx, block, "ellipsoid", hollow, rx + " " + ry + " " + rz, coords);  //  간단해짐
     }
 
     private static int executeCircle(CommandContext<ServerCommandSource> ctx, String axis, boolean hollow, int[] coords) {
         String block = PatternArgumentType.getPattern(ctx, "block");
         double radius = DoubleArgumentType.getDouble(ctx, "radius");
-        return executeGenericShape(ctx, block, "circle", hollow, radius + " " + axis, coords);  // ✅ 간단해짐
+        return executeGenericShape(ctx, block, "circle", hollow, radius + " " + axis, coords);  //  간단해짐
     }
 
     // ========== Nature Generation ==========
@@ -427,7 +427,7 @@ public final class ShapeCommands {
     }
 
     private static int executeShapeFlora(CommandContext<ServerCommandSource> ctx, int radius, int density) {
-        // ✅ 직접 ShapeCommandExecutor 호출
+        //  직접 ShapeCommandExecutor 호출
         return ShapeCommandExecutor.execute(ctx, "flora " + radius + " " + density);
     }
 }

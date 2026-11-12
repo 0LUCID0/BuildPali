@@ -86,7 +86,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         panel.child(accModel.getContainer());
 
 
-        // ── 아코디언 섹션 4: 🧠 LLM 추론 파라미터 & 프롬프트 제어 (Inference & Prompt Controls) ──
+        // ── 아코디언 섹션 4:  LLM 추론 파라미터 & 프롬프트 제어 (Inference & Prompt Controls) ──
         AccordionSection accInference = new AccordionSection(Text.translatable("gui.settings.ai.sec.reasoning").getString(), true);
         FlowLayout bodyInf = accInference.getBody();
 

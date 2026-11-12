@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.integration.GenCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import io.wispforest.owo.ui.base.BaseComponent;
@@ -17,6 +18,7 @@ import net.minecraft.util.math.BlockPos;
 
 import java.util.Set;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
 
 /**
@@ -50,20 +52,32 @@ public class RecipeViewportPanelView {
 
         built.child(sectionHeader(titles[0]));
         built.child(buildSliderRow(Text.translatable("gui.panel.recipes.height").getString(), 3, 24, recipePillarHeight, v -> recipePillarHeight = v));
-        built.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_pillar").getString(), b -> build("pillar", recipePillarHeight, 0)));
+        FlowLayout pillarRow = iconRow(3);
+        pillarRow.child(w(squareIconBtn(GuiIconResources.PILLAR, 22, "panel.recipes.build_pillar",
+            Text.translatable("gui.panel.recipes.build_pillar"), b -> build("pillar", recipePillarHeight, 0))));
+        built.child(pillarRow);
 
         built.child(sectionHeader(titles[1]));
         built.child(buildSliderRow(Text.translatable("gui.panel.recipes.span").getString(), 3, 15, recipeArchSpan, v -> recipeArchSpan = v));
-        built.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_arch").getString(), b -> build("arch", recipeArchSpan, 0)));
+        FlowLayout archRow = iconRow(3);
+        archRow.child(w(squareIconBtn(GuiIconResources.ARCH, 22, "panel.recipes.build_arch",
+            Text.translatable("gui.panel.recipes.build_arch"), b -> build("arch", recipeArchSpan, 0))));
+        built.child(archRow);
 
         built.child(sectionHeader(titles[2]));
         built.child(buildSliderRow(Text.translatable("gui.panel.recipes.radius").getString(), 2, 8, recipeSpiralRadius, v -> recipeSpiralRadius = v));
         built.child(buildSliderRow(Text.translatable("gui.panel.recipes.height").getString(), 4, 30, recipeSpiralHeight, v -> recipeSpiralHeight = v));
-        built.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_spiral").getString(), b -> build("spiral", recipeSpiralRadius, recipeSpiralHeight)));
+        FlowLayout spiralRow = iconRow(3);
+        spiralRow.child(w(squareIconBtn(GuiIconResources.SPIRAL, 22, "panel.recipes.build_spiral",
+            Text.translatable("gui.panel.recipes.build_spiral"), b -> build("spiral", recipeSpiralRadius, recipeSpiralHeight))));
+        built.child(spiralRow);
 
         built.child(sectionHeader(titles[3]));
         built.child(buildSliderRow(Text.translatable("gui.panel.recipes.length").getString(), 5, 50, recipeWallLength, v -> recipeWallLength = v));
-        built.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_wall").getString(), b -> build("wall", recipeWallLength, 0)));
+        FlowLayout wallRow = iconRow(3);
+        wallRow.child(w(squareIconBtn(GuiIconResources.WALL, 22, "panel.recipes.build_wall",
+            Text.translatable("gui.panel.recipes.build_wall"), b -> build("wall", recipeWallLength, 0))));
+        built.child(wallRow);
 
         foldSections(built, content, "library.recipes", Set.of(openTitle), onRebuild);
     }
@@ -175,6 +189,9 @@ public class RecipeViewportPanelView {
             String status = target != null
                 ? (mat + " @ " + target.getX() + "," + target.getY() + "," + target.getZ())
                 : GuiText.tr("gui.panel.recipes.material", mat).getString();
+            if (target == null && font.getWidth(status) > bw - 8) {
+                status = mat;
+            }
             ctx.fill(bx, by + H - 13, bx + bw, by + H, 0xCC0F172A);
             ctx.drawText(font, font.trimToWidth(status, bw - 8), bx + 4, by + H - 11, 0xFFCBD5E1, false);
         }

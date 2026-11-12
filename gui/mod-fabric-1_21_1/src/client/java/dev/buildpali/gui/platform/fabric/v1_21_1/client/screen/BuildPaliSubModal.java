@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import io.wispforest.owo.ui.core.Positioning;
 import net.minecraft.client.MinecraftClient;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -41,35 +42,34 @@ public final class BuildPaliSubModal {
             return true;
         });
 
-        // 팝업 카체 (340px x 200px)
+        // 팝업 카드 (340px)
         FlowLayout card = Containers.verticalFlow(Sizing.fixed(340), Sizing.content());
-        card.surface(Surface.flat(0xFF1E1E22));
+        card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
         card.padding(Insets.of(10));
         card.gap(8);
         card.mouseDown().subscribe((x, y, btn) -> true);
 
-        // 1. 헤더 (타이틀 + ✖)
+        // 1. 헤더 (타이틀 + 닫기)
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         header.verticalAlignment(VerticalAlignment.CENTER);
 
-        var titleLabel = Components.label(Text.literal("★ " + titleText));
-        titleLabel.color(Color.ofArgb(0xFFFFAA00));
+        var titleLabel = Components.label(Text.literal(titleText));
+        titleLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
         header.child(titleLabel);
 
         header.child(Components.label(Text.literal(" ")).sizing(Sizing.expand(), Sizing.content()));
 
-        var closeBtn = Components.button(Text.literal("×"), b -> {
+        var closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> {
             closeSubModal();
             if (onClose != null) onClose.run();
-        });
+        }));
         size(closeBtn, Sizing.fixed(16), Sizing.fixed(16));
-        closeBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
         header.child(w(closeBtn));
 
         card.child(header);
 
         FlowLayout sep = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
-        sep.surface(Surface.flat(0xFF333338));
+        sep.surface(EditorStyle.surface(EditorStyle.Token.SEPARATOR));
         card.child(sep);
 
         // 2. 콘텐츠

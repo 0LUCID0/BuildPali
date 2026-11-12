@@ -141,9 +141,9 @@ public class CommandAliasExample {
 
                 boolean success = registry.registerAlias(playerId, aliasName, commandPhrase);
                 if (success) {
-                    ExampleLogger.info("✅ Alias '" + aliasName + "' registered");
+                    ExampleLogger.info("[OK] Alias '" + aliasName + "' registered");
                 } else {
-                    ExampleLogger.info("❌ Alias '" + aliasName + "' already exists");
+                    ExampleLogger.info("[FAIL] Alias '" + aliasName + "' already exists");
                 }
             }
         }
@@ -164,15 +164,15 @@ public class CommandAliasExample {
             String aliasName = commandInput.substring(17).trim();
             boolean removed = registry.removeAlias(playerId, aliasName, false);
             if (removed) {
-                ExampleLogger.info("✅ Alias '" + aliasName + "' removed");
+                ExampleLogger.info("[OK] Alias '" + aliasName + "' removed");
             } else {
-                ExampleLogger.info("❌ Alias '" + aliasName + "' not found or not owned by you");
+                ExampleLogger.info("[FAIL] Alias '" + aliasName + "' not found or not owned by you");
             }
         }
         else if (commandInput.equals("/bp alias clear")) {
             // Clear all aliases
             int cleared = registry.clearAliases(playerId);
-            ExampleLogger.info("✅ Cleared " + cleared + " alias(es)");
+            ExampleLogger.info("[OK] Cleared " + cleared + " alias(es)");
         }
     }
 
@@ -245,7 +245,7 @@ public class CommandAliasExample {
         registry.registerAlias(playerId, "glassdome", "hsphere glass 20");
         registry.registerAlias(playerId, "glassroom", "hcylinder glass 10 5");
 
-        ExampleLogger.info("✅ Preset aliases installed!");
+        ExampleLogger.info("[OK] Preset aliases installed!");
     }
 }
 

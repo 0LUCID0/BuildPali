@@ -19,9 +19,6 @@ import java.util.function.Supplier;
  */
 public class LeverComponent extends ButtonComponent {
 
-    /** The switch's green when on; readable on every preset. */
-    private static final int ON_COLOR = 0xFF2EA043;
-
     private final Supplier<Boolean> state;
     private final Consumer<Boolean> onSet;
     private final String onWord;
@@ -32,8 +29,8 @@ public class LeverComponent extends ButtonComponent {
     /** Just the switch, no label or state word (a row in a list, where the row says what it is). */
     private boolean compact;
 
-    /** The switch's size. */
-    public static final int SWITCH_W = 20, SWITCH_H = 10;
+    /** The switch's capsule size. */
+    public static final int SWITCH_W = 24, SWITCH_H = 12;
 
     public LeverComponent(Text label, Supplier<Boolean> state, Consumer<Boolean> onSet) {
         super(label, b -> ((LeverComponent) b).flip());
@@ -57,16 +54,19 @@ public class LeverComponent extends ButtonComponent {
     }
 
     /**
-     * The switch as the lever draws it (a track, green when on, and a knob at {@code knob}: 0 off, 1 on), for
+     * The switch as the lever draws it (a chamfered pill track, accented when on, and a knob at {@code knob}: 0 off, 1 on), for
      * toggles drawn by hand outside owo so they look the same.
      */
     public static void drawSwitch(DrawContext ctx, int tx, int ty, Boolean on, float knob) {
         int track = on == null ? EditorStyle.get(EditorStyle.Token.BUTTON_DISABLED)
-            : on ? ON_COLOR : EditorStyle.get(EditorStyle.Token.BORDER);
-        ctx.fill(tx, ty, tx + SWITCH_W, ty + SWITCH_H, track);
-        int ks = SWITCH_H - 2;
-        int kx = tx + 1 + Math.round(knob * (SWITCH_W - 2 - ks));
-        ctx.fill(kx, ty + 1, kx + ks, ty + 1 + ks, 0xFFF0F0F0);
+            : on ? EditorStyle.tone(EditorStyle.Token.ACCENT, EditorStyle.Token.CHIP_ARMED, 0.25f)
+                 : EditorStyle.tone(EditorStyle.Token.WINDOW_BG, EditorStyle.Token.BORDER, 0.45f);
+        int border = on != null && on ? EditorStyle.get(EditorStyle.Token.ACCENT) : EditorStyle.get(EditorStyle.Token.BORDER);
+        EditorStyle.drawChamferedFrame(ctx, tx, ty, SWITCH_W, SWITCH_H, track, border, 0);
+        int ks = SWITCH_H - 4;
+        int kx = tx + 2 + Math.round(knob * (SWITCH_W - 4 - ks));
+        int thumb = EditorStyle.contrastTextOn(track);
+        EditorStyle.drawChamferedFrame(ctx, kx, ty + 2, ks, ks, thumb, thumb, 0);
     }
 
     /** On, off, or null before the state is known. */
@@ -90,8 +90,10 @@ public class LeverComponent extends ButtonComponent {
         TextRenderer tr = MinecraftClient.getInstance().textRenderer;
         Boolean on = state.get();
 
-        ctx.fill(x, y, x + w, y + h, EditorStyle.get(!active ? EditorStyle.Token.BUTTON_DISABLED
-            : isHovered() ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.BUTTON));
+        int rowBg = EditorStyle.get(!active ? EditorStyle.Token.BUTTON_DISABLED
+            : isHovered() ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.BUTTON);
+        int rowBorder = isHovered() ? EditorStyle.get(EditorStyle.Token.BORDER) : EditorStyle.get(EditorStyle.Token.SEPARATOR);
+        EditorStyle.drawChamferedFrame(ctx, x, y, w, h, rowBg, rowBorder, 0);
         if (isFocused()) EditorStyle.drawFocusOutline(ctx, x, y, w, h);
 
         // the switch: a track and a square knob that slides between its ends
@@ -114,7 +116,7 @@ public class LeverComponent extends ButtonComponent {
         int wordX = tx - 4 - tr.getWidth(word);
         int textY = y + (h - 8) / 2;
         ctx.drawText(tr, word, wordX, textY,
-            on != null && on ? ON_COLOR : EditorStyle.get(EditorStyle.Token.TEXT_MUTED), false);
+            on != null && on ? EditorStyle.get(EditorStyle.Token.ACCENT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED), false);
         int room = Math.max(0, wordX - 6 - (x + 6));
         String label = getMessage().getString();
         if (tr.getWidth(label) > room) label = tr.trimToWidth(label, Math.max(0, room - tr.getWidth("…"))) + "…";

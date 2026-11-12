@@ -47,15 +47,15 @@ public class ViewportRenderer {
                                       String title, boolean showCloseButton) {
         // 타이틀 바 배경
         context.fill(panelX, panelY, panelX + panelWidth, panelY + TITLE_HEIGHT,
-                    0xFF2D2D2D); // 어두운 회색
+                    EditorStyle.get(EditorStyle.Token.SECTION_BG));
 
         // 타이틀 바 하단 구분선
         context.fill(panelX, panelY + TITLE_HEIGHT - 1, panelX + panelWidth, panelY + TITLE_HEIGHT,
-                    0xFF404040); // 테두리
+                    EditorStyle.get(EditorStyle.Token.BORDER));
 
         // 타이틀 텍스트
         context.drawTextWithShadow(textRenderer, title, panelX + 10, panelY + 10,
-                                  0xFFFFFFFF); // 흰색
+                                  EditorStyle.get(EditorStyle.Token.TEXT));
 
         // 닫기 버튼
         if (showCloseButton) {
@@ -63,11 +63,12 @@ public class ViewportRenderer {
             int closeY = panelY + 5;
 
             // 닫기 버튼 배경
-            context.fill(closeX, closeY, closeX + 20, closeY + 20, 0xFFD32F2F); // 빨간색
+            context.fill(closeX, closeY, closeX + 20, closeY + 20, EditorFixedColors.Semantic.DANGER);
 
-            // X 표시
-            context.drawTextWithShadow(textRenderer, "§l×", closeX + 6, closeY + 5,
-                                      0xFFFFFFFF); // 흰색
+            // X 아이콘
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.drawCentered(
+                    context, dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.CLOSE,
+                    closeX, closeY, 20, 20, EditorFixedColors.Semantic.ICON_WHITE);
         }
     }
 

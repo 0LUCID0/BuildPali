@@ -2,17 +2,17 @@
  * Package <code>dev.buildpali.core.platform.fabric.v1_21_1.service</code>.
  *
  *
- * <h2>🧭 Information Hierarchy</h2>
+ * <h2> Information Hierarchy</h2>
  * <ul>
  *   <li><strong>Level 1 (Markdown):</strong> Refer to {@code docs/STRUCTURE.md} and module {@code README.md} for macro architecture.</li>
  *   <li><strong>Level 2 (Package-Info):</strong> High-level role, key components, state, and methods listed below.</li>
  *   <li><strong>Level 3 (Comments/Javadoc):</strong> Navigate into individual {@link ...} components for micro implementation details.</li>
  * </ul>
  *
- * <h2>📦 Responsibilities</h2>
+ * <h2> Responsibilities</h2>
  * <p>Provides core components, state managers, and service contracts for dev.buildpali.core.platform.fabric.v1_21_1.service.</p>
  *
- * <h2>📋 Components, Key State & Methods</h2>
+ * <h2> Components, Key State & Methods</h2>
  * <ul>
  *   <li><strong>{@link ArgsService}</strong> - 커스텀 인자/플래그 관리 서비스 플레이어가 자주 사용하는 값을 변수로 저장하고 명령어에서 사용할 수 있습니다. 예: /bp args add blocks stone,dirt,grass_block /bp edit set $blocks  -> stone,dirt,grass_block 으...
  *     <ul>

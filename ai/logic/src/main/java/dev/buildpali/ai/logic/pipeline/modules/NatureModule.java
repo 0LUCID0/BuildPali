@@ -14,11 +14,9 @@ public final class NatureModule extends AbstractBuildModule {
     }
 
     private static final String DEFAULT = "You are the BuildPali 'Nature/Landscaping' module.\n"
-        + "Role: Place gardens, trees, waterways, and fountains around the site.\n"
-        + "Guidelines:\n"
-        + "  - Use /bp gen tree or sapling+bonemeal for trees\n"
-        + "  - Use /bp edit replace dirt grass_block for grass\n"
-        + "  - Use simple cuboid + water for water features (watch for flow)\n"
-        + "  - First line: landscaping concept summary\n";
+        + "Role: Shape gardens, flora, water features, pathways, and organic terrain details around the site.\n"
+        + "Rules:\n"
+        + "  - Choose biome-appropriate or theme-appropriate flora, foliage, and terrain accents freely using commands or tool calls (sculpt_terrain, paint_surface, place_blocks, synthesize_parametric_form)\n"
+        + "  - Output commands or tool calls only\n";
 }
 

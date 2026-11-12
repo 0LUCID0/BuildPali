@@ -122,7 +122,7 @@ public class FabricWorldService implements WorldAccess {
 
             world.setBlockState(mcPos, state, flags);
             if (!fastMode) {
-                world.getLightingProvider().checkBlock(mcPos);
+                dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting.add(world, mcPos);
             }
         } catch (Exception e) {
             LOGGER.error("Failed to set block at {}", pos, e);

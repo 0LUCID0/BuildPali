@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.catalog;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.pattern.BuildPaliBlockPatternModal;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockCatalogRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
@@ -48,11 +50,13 @@ public final class BlockCatalogGridView {
         flowGrid.gap(2);
         if (category == BlockCatalogRegistry.Category.FAVORITES) {
             // the favourites take the block the viewport looks at
-            var addLooked = Components.button(Text.translatable("gui.panel.fav.add_target"), b -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FavoriteBlocks.addLookedAt();
-                populateCatalogGrid(catalogGridContainer, category, searchQuery, model, onEntryAdded);
-            });
-            size(addLooked, Sizing.content(), Sizing.fixed(18));
+            var addLooked = BPViewBuilder.squareIconBtn(
+                    GuiIconResources.EYEDROPPER, 20, "catalog.add_looked",
+                    Text.translatable("gui.panel.fav.add_target"),
+                    b -> {
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FavoriteBlocks.addLookedAt();
+                        populateCatalogGrid(catalogGridContainer, category, searchQuery, model, onEntryAdded);
+                    });
             catalogGridContainer.child(w(addLooked));
         }
 

@@ -37,7 +37,7 @@ public class BuildPaliConfig {
     private int clipboardDiskThreshold = 100000;
 
     // Performance settings - Time budget based (no more blocksPerTick)
-    private int tickTimeBudgetMs = 40;  // 🆕 Time budget per tick in milliseconds - 기본값 25ms → 40ms로 증가 (더 많은 시간 = 더 빠른 배치)
+    private int tickTimeBudgetMs = 40;  //  Time budget per tick in milliseconds - 기본값 25ms → 40ms로 증가 (더 많은 시간 = 더 빠른 배치)
     // FastAsyncWorldEdit's way of writing: a block goes straight into its chunk section (see FabricWorldAccess).
     // Everyone's default; /bp util fast on|off sets it per player.
     private boolean fastEdits = true;

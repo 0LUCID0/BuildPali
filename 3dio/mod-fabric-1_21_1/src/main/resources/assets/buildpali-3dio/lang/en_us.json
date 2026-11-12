@@ -1,11 +1,11 @@
 {
   "_comment": "BuildPali 3D I/O English Language File",
-  "schem.verify.player_only": "§6[BuildPali]§r §cPlayer only.",
-  "schem.verify.file_not_found": "§6[BuildPali]§r §cFile '%s' not found.",
-  "schem.verify.load_failed": "§6[BuildPali]§r §cLoad failed: §7%s",
-  "schem.verify.empty": "§6[BuildPali]§r §cSchematic is empty.",
-  "schem.verify.packet_failed": "§6[BuildPali]§r §cFailed to send verification packet.",
-  "schem.verify.started": "§6[BuildPali]§r §aVerification started: §e%s§r §b%s§r blocks | Anchor: §e(%s, %s, %s)",
-  "schem.verify.stopped": "§6[BuildPali]§r §aSchematic verification stopped.",
-  "schem.verify.status": "§6[BuildPali]§r §eVerify active: color highlights are shown around the selection box.\n  §cRed§r = wrong block │ §6Orange§r = missing block"
+  "schem.verify.empty": "§6[BP]§r §cSchematic is empty.",
+  "schem.verify.file_not_found": "§6[BP]§r §cFile '%s' not found.",
+  "schem.verify.load_failed": "§6[BP]§r §cLoad failed: §7%s",
+  "schem.verify.packet_failed": "§6[BP]§r §cFailed to send verification packet.",
+  "schem.verify.player_only": "§6[BP]§r §cPlayer only.",
+  "schem.verify.started": "§6[BP]§r §aVerification started: §e%s§r §b%s§r blocks | Anchor: §e(%s, %s, %s)",
+  "schem.verify.status": "§6[BP]§r §eVerify active: color highlights are shown around the selection box.\n  §cRed§r = wrong block │ §6Orange§r = missing block",
+  "schem.verify.stopped": "§6[BP]§r §aSchematic verification stopped."
 }

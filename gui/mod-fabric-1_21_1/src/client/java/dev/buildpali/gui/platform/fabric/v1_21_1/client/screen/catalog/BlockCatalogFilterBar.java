@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.catalog;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockCatalogRegistry;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -73,7 +75,10 @@ public final class BlockCatalogFilterBar {
                     isSel ? 0xFF2563EB : 0xFF383842,
                     0xFF1A1A1E
             ));
-            tooltip(catBtn, Text.empty().append("§e").append(cat.getLabel()).append("§r\n§7").append(cat.getDescription()));
+            tooltip(catBtn, Text.empty()
+                    .append(cat.getLabel().copy().styled(s -> s.withColor(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.ACCENT))))
+                    .append("\n")
+                    .append(cat.getDescription().copy().styled(s -> s.withColor(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED)))));
             catRow.child(w(catBtn));
         }
     }
@@ -92,13 +97,14 @@ public final class BlockCatalogFilterBar {
         ((io.wispforest.owo.ui.core.Component) (Object) searchBox).id("catalog.search");
         searchRow.child(w(searchBox));
 
-        var clearSearchBtn = Components.button(Text.translatable("gui.button.clear"), b -> {
-            searchBox.setText("");
-            this.searchQuery = "";
-            if (onSearchQueryChanged != null) onSearchQueryChanged.accept("");
-        });
-        size(clearSearchBtn, Sizing.content(), Sizing.fixed(18));
-        clearSearchBtn.renderer(ButtonComponent.Renderer.flat(0xFF282830, 0xFF383842, 0xFF18181E));
+        var clearSearchBtn = BPViewBuilder.squareIconBtn(
+                GuiIconResources.CLEAR, 18, "catalog.clear_search",
+                Text.translatable("gui.button.clear"),
+                b -> {
+                    searchBox.setText("");
+                    this.searchQuery = "";
+                    if (onSearchQueryChanged != null) onSearchQueryChanged.accept("");
+                });
         searchRow.child(w(clearSearchBtn));
 
         return searchRow;

@@ -19,7 +19,8 @@ public class GuiLifecycleManager {
     private final MinecraftClient client;
     private GuiStateManager stateManager;
     private PanelConfig.Config config;
-    private boolean wasHudHidden = false;
+    private static boolean wasHudHidden = false;
+    private static boolean hudStateCaptured = false;
     private boolean leftSidebarCollapsed = false;
     private boolean rightSidebarCollapsed = false;
 
@@ -80,13 +81,14 @@ public class GuiLifecycleManager {
 
     /**
      * HUD 상태 설정 (F1 효과)
-     * GUI를 열 때: 원래 상태를 저장하고 HUD를 숨김
+     * GUI를 열 때: 원래 상태를 저장하고 HUD를 숨김 (리사이즈 등 재초기화 시 덮어쓰기 방지)
      */
     private void setupHudState() {
         if (client != null && client.options != null) {
-            // 현재 HUD 상태를 저장 (GUI 닫을 때 복원용)
-            wasHudHidden = client.options.hudHidden;
-            // GUI를 열 때는 HUD를 숨김 (F1 효과)
+            if (!hudStateCaptured) {
+                wasHudHidden = client.options.hudHidden;
+                hudStateCaptured = true;
+            }
             client.options.hudHidden = true;
         }
     }
@@ -103,10 +105,12 @@ public class GuiLifecycleManager {
      * HUD 상태 복원
      * GUI를 닫을 때: GUI를 열기 전의 원래 상태로 복원
      */
-    private void restoreHudState() {
+    public void restoreHudState() {
         if (client != null && client.options != null) {
-            // GUI를 열기 전의 상태로 복원
-            client.options.hudHidden = wasHudHidden;
+            if (hudStateCaptured) {
+                client.options.hudHidden = wasHudHidden;
+                hudStateCaptured = false;
+            }
         }
     }
 

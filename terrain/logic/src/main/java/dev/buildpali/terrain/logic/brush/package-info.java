@@ -2,17 +2,17 @@
  * Package <code>dev.buildpali.terrain.logic.brush</code>.
  *
  *
- * <h2>🧭 Information Hierarchy</h2>
+ * <h2> Information Hierarchy</h2>
  * <ul>
  *   <li><strong>Level 1 (Markdown):</strong> Refer to {@code docs/STRUCTURE.md} and module {@code README.md} for macro architecture.</li>
  *   <li><strong>Level 2 (Package-Info):</strong> High-level role, key components, state, and methods listed below.</li>
  *   <li><strong>Level 3 (Comments/Javadoc):</strong> Navigate into individual {@link ...} components for micro implementation details.</li>
  * </ul>
  *
- * <h2>📦 Responsibilities</h2>
+ * <h2> Responsibilities</h2>
  * <p>Provides core components, state managers, and service contracts for dev.buildpali.terrain.logic.brush.</p>
  *
- * <h2>📋 Components, Key State & Methods</h2>
+ * <h2> Components, Key State & Methods</h2>
  * <ul>
  *   <li><strong>{@link ErodeBrush}</strong> - Erode 브러시 - 지형을 침식시킨다.  자연스러운 침식 효과를 시뮬레이션하여 지형을 깎아낸다.
  *     <ul>

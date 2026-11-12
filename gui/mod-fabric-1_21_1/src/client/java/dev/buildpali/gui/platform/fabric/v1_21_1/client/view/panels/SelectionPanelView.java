@@ -39,8 +39,7 @@ public class SelectionPanelView {
         freehandSection(content, est);
         filterSection(content);
 
-        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.clear").getString(), b -> SelectionCommandHelper.sendClearSelectionCommand()));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD, dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_GIZMO)));
+        content.child(buildClearSettingsRow("panel.sel"));
     }
 
     /**
@@ -54,8 +53,22 @@ public class SelectionPanelView {
         booleanRow(content);
         adjustSection(content);
         modeSection(content);
-        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.clear").getString(), b -> SelectionCommandHelper.sendClearSelectionCommand()));
+        FlowLayout workClear = iconRow(3);
+        workClear.child(w(squareIconBtn(GuiIconResources.CLEAR, 22, "work.sel.clear",
+            Text.translatable("gui.panel.sel.clear"), b -> SelectionCommandHelper.sendClearSelectionCommand())));
+        content.child(workClear);
         filterSection(content);
+    }
+
+    private static FlowLayout buildClearSettingsRow(String prefix) {
+        FlowLayout row = iconRow(3);
+        row.child(w(squareIconBtn(GuiIconResources.CLEAR, 22, prefix + ".clear",
+            Text.translatable("gui.panel.sel.clear"), b -> SelectionCommandHelper.sendClearSelectionCommand())));
+        row.child(w(squareIconBtn(GuiIconResources.SETTINGS, 22, prefix + ".settings",
+            Text.translatable("gui.panel.edit.settings_btn"), b -> BuildPaliOwoMainScreen.openSettings(
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD,
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_GIZMO))));
+        return row;
     }
 
     private static void booleanRow(FlowLayout content) {
@@ -72,42 +85,57 @@ public class SelectionPanelView {
 
     private static void modeSection(FlowLayout content) {
         content.child(infoLabel(Text.translatable("gui.panel.sel.mode").getString()));
-        String[] selModes = { "cuboid", "sphere", "cylinder", "ellipsoid" };
-        content.child(optionChips(new String[]{
-            Text.translatable("gui.panel.sel.mode.cuboid").getString(),
-            Text.translatable("gui.panel.shape.sphere").getString(),
-            Text.translatable("gui.panel.shape.cylinder").getString(),
-            Text.translatable("gui.panel.shape.ellipsoid").getString()
-        }, i -> SelectionCommandHelper.sendSelModeCommand(selModes[Math.min(i, selModes.length - 1)])));
+        String[][] selModeSpecs = {
+            {"cuboid", "gui.panel.sel.mode.cuboid"},
+            {"sphere", "gui.panel.shape.sphere"},
+            {"cylinder", "gui.panel.shape.cylinder"},
+            {"ellipsoid", "gui.panel.shape.ellipsoid"}
+        };
+        net.minecraft.util.Identifier[] modeIcons = {
+            GuiIconResources.CUBE, GuiIconResources.SPHERE, GuiIconResources.CYLINDER, GuiIconResources.ELLIPSOID
+        };
+        FlowLayout modeRow = iconRow(3);
+        for (int i = 0; i < selModeSpecs.length; i++) {
+            final String md = selModeSpecs[i][0];
+            modeRow.child(w(squareIconBtn(modeIcons[i], 22, "panel.sel.mode." + md,
+                Text.translatable(selModeSpecs[i][1]), b -> SelectionCommandHelper.sendSelModeCommand(md))));
+        }
+        content.child(modeRow);
         var selState = WorldEditorPanelState.get();
         content.child(buildSliderRow(Text.translatable("gui.panel.sel.amount").getString(), 1, 16,
             selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1,
             v -> { if (selState != null) selState.selShiftAmount = v; }));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.sel.inset_btn").getString(), b -> {
+        FlowLayout shiftRow = iconRow(3);
+        shiftRow.child(w(squareIconBtn(GuiIconResources.INSET, 22, "panel.sel.inset",
+            Text.translatable("gui.panel.sel.inset_btn"), b -> {
                 int amt = selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1;
                 SelectionCommandHelper.sendSelInsetCommand(amt);
-            },
-            Text.translatable("gui.panel.sel.outset_btn").getString(), b -> {
+            })));
+        shiftRow.child(w(squareIconBtn(GuiIconResources.OUTSET, 22, "panel.sel.outset",
+            Text.translatable("gui.panel.sel.outset_btn"), b -> {
                 int amt = selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1;
                 SelectionCommandHelper.sendSelOutsetCommand(amt);
-            }
-        ));
+            })));
+        content.child(shiftRow);
     }
 
     private static void filterSection(FlowLayout content) {
         content.child(sectionHeader(Text.translatable("gui.panel.sel.filter").getString()));
         var filterBox = Components.textBox(Sizing.fill(100), "#solid");
         content.child(w(filterBox));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.filter.apply").getString(),
-            b -> GuiEditorPackets.selFilter(filterBox.getText())));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.trim").getString(),
-            b -> GuiEditorPackets.bpCommand("sel trim " + (filterBox.getText().isBlank() ? "#existing" : filterBox.getText().trim()))));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.sel.update.shapes").getString(), b -> GuiEditorPackets.bpCommand("edit update shapes"),
-            Text.translatable("gui.panel.sel.update.physics").getString(), b -> GuiEditorPackets.bpCommand("edit update physics")));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.snowsmooth").getString(),
-            b -> GuiEditorPackets.bpCommand("edit snowsmooth 1")));
+        FlowLayout filterOps = iconRow(3);
+        filterOps.child(w(squareIconBtn(GuiIconResources.FILTER, 22, "panel.sel.filter.apply",
+            Text.translatable("gui.panel.sel.filter.apply"), b -> GuiEditorPackets.selFilter(filterBox.getText()))));
+        filterOps.child(w(squareIconBtn(GuiIconResources.CUT, 22, "panel.sel.trim",
+            Text.translatable("gui.panel.sel.trim"),
+            b -> GuiEditorPackets.bpCommand("sel trim " + (filterBox.getText().isBlank() ? "#existing" : filterBox.getText().trim())))));
+        filterOps.child(w(squareIconBtn(GuiIconResources.SHAPE, 22, "panel.sel.update.shapes",
+            Text.translatable("gui.panel.sel.update.shapes"), b -> GuiEditorPackets.bpCommand("edit update shapes"))));
+        filterOps.child(w(squareIconBtn(GuiIconResources.FALL, 22, "panel.sel.update.physics",
+            Text.translatable("gui.panel.sel.update.physics"), b -> GuiEditorPackets.bpCommand("edit update physics"))));
+        filterOps.child(w(squareIconBtn(GuiIconResources.SNOW_DRIFT, 22, "panel.sel.snowsmooth",
+            Text.translatable("gui.panel.sel.snowsmooth"), b -> GuiEditorPackets.bpCommand("edit snowsmooth 1"))));
+        content.child(filterOps);
     }
 
     /** The viewport tools whose options are the selection's: box, magic, freehand, lasso, the ruler. */
@@ -118,13 +146,46 @@ public class SelectionPanelView {
 
     public static void buildSelectionToolOptions(FlowLayout content, Runnable onRebuild) {
         EditorState est = EditorState.get();
+        LeftToolGlobalActionsView.rememberSelectionTool(est.activeTool);
+        if (!"ruler".equals(est.activeTool)) sizeLine(content, est);
+        FlowLayout modeBar = iconRow(3);
+        modeBar.child(w(squareToggleBtn(GuiIconResources.icon16("selection"), 20, "panel.sel.mode.box",
+            Text.translatable("gui.panel.tools.box"), () -> "box_select".equals(est.activeTool), b -> {
+                est.activateBoxSelectTool();
+                LeftToolGlobalActionsView.rememberSelectionTool("box_select");
+                if (onRebuild != null) onRebuild.run();
+            })));
+        modeBar.child(w(squareToggleBtn(GuiIconResources.icon16("magic"), 20, "panel.sel.mode.magic",
+            Text.translatable("gui.panel.tools.magic"), () -> "magic_select".equals(est.activeTool), b -> {
+                est.activateMagicSelectTool();
+                LeftToolGlobalActionsView.rememberSelectionTool("magic_select");
+                if (onRebuild != null) onRebuild.run();
+            })));
+        modeBar.child(w(squareToggleBtn(GuiIconResources.icon16("freehand"), 20, "panel.sel.mode.free",
+            Text.translatable("gui.panel.tools.free"), () -> "freehand_select".equals(est.activeTool), b -> {
+                est.activateFreehandSelectTool();
+                LeftToolGlobalActionsView.rememberSelectionTool("freehand_select");
+                if (onRebuild != null) onRebuild.run();
+            })));
+        modeBar.child(w(squareToggleBtn(GuiIconResources.icon16("lasso"), 20, "panel.sel.mode.lasso",
+            Text.translatable("gui.panel.quick.lasso"), () -> "lasso_select".equals(est.activeTool), b -> {
+                est.activateLassoTool();
+                LeftToolGlobalActionsView.rememberSelectionTool("lasso_select");
+                if (onRebuild != null) onRebuild.run();
+            })));
+        modeBar.child(w(squareToggleBtn(GuiIconResources.icon16("ruler"), 20, "panel.sel.mode.ruler",
+            Text.translatable("gui.panel.tools.ruler"), () -> "ruler".equals(est.activeTool), b -> {
+                est.activateRulerTool();
+                LeftToolGlobalActionsView.rememberSelectionTool("ruler");
+                if (onRebuild != null) onRebuild.run();
+            })));
+        content.child(modeBar);
         String tool = est.activeTool == null ? "" : est.activeTool;
         String builder = est.builderTool == null ? "" : est.builderTool;
         if ("ruler".equals(tool)) {
             rulerSection(content, est, onRebuild);
             return;
         }
-        sizeLine(content, est);
         if (!builder.isEmpty()) {
             if ("rotate".equals(builder)) rotateSection(content, est);
             else content.child(infoLabel(Text.translatable("gui.panel.sel.builder_hint").getString()));
@@ -135,17 +196,31 @@ public class SelectionPanelView {
             case "magic_select" -> {
                 content.child(infoLabel(Text.translatable("gui.sel_tool.hint.magic").getString()));
                 content.child(infoLabel(Text.translatable("gui.sel_tool.magic.match").getString()));
-                content.child(optionChips(new String[]{Text.translatable("gui.sel_tool.magic.same").getString(),
-                    Text.translatable("gui.sel_tool.magic.any").getString()}, est.magicAnyBlock ? 1 : 0, i -> {
-                        est.magicAnyBlock = i == 1;
+                FlowLayout matchRow = iconRow(3);
+                matchRow.child(w(squareToggleBtn(GuiIconResources.TAG, 22, "panel.sel.magic.same",
+                    Text.translatable("gui.sel_tool.magic.same"), () -> !est.magicAnyBlock, b -> {
+                        est.magicAnyBlock = false;
                         if (onRebuild != null) onRebuild.run();
-                    }));
+                    })));
+                matchRow.child(w(squareToggleBtn(GuiIconResources.GRID, 22, "panel.sel.magic.any",
+                    Text.translatable("gui.sel_tool.magic.any"), () -> est.magicAnyBlock, b -> {
+                        est.magicAnyBlock = true;
+                        if (onRebuild != null) onRebuild.run();
+                    })));
+                content.child(matchRow);
                 content.child(infoLabel(Text.translatable("gui.sel_tool.magic.joined").getString()));
-                content.child(optionChips(new String[]{Text.translatable("gui.sel_tool.magic.faces").getString(),
-                    Text.translatable("gui.sel_tool.magic.edges").getString()}, est.magicEdges ? 1 : 0, i -> {
-                        est.magicEdges = i == 1;
+                FlowLayout joinRow = iconRow(3);
+                joinRow.child(w(squareToggleBtn(GuiIconResources.FACES, 22, "panel.sel.magic.faces",
+                    Text.translatable("gui.sel_tool.magic.faces"), () -> !est.magicEdges, b -> {
+                        est.magicEdges = false;
                         if (onRebuild != null) onRebuild.run();
-                    }));
+                    })));
+                joinRow.child(w(squareToggleBtn(GuiIconResources.OUTLINE, 22, "panel.sel.magic.edges",
+                    Text.translatable("gui.sel_tool.magic.edges"), () -> est.magicEdges, b -> {
+                        est.magicEdges = true;
+                        if (onRebuild != null) onRebuild.run();
+                    })));
+                content.child(joinRow);
                 content.child(buildSliderRow(Text.translatable("gui.sel_tool.magic.limit").getString(), 1, 500,
                     Math.clamp(est.magicLimitK, 1, 500), v -> est.magicLimitK = v));
                 modeChips(content, est, onRebuild);
@@ -166,13 +241,23 @@ public class SelectionPanelView {
     /** New / add / subtract: what the tool's result does to the selection there is. */
     private static void modeChips(FlowLayout content, EditorState est, Runnable onRebuild) {
         content.child(infoLabel(Text.translatable("gui.sel_tool.mode").getString()));
-        String[] modes = {"new", "add", "sub"};
-        int at = "add".equals(est.selToolMode) ? 1 : "sub".equals(est.selToolMode) ? 2 : 0;
-        content.child(optionChips(new String[]{Text.translatable("gui.sel_tool.mode.new").getString(),
-            Text.translatable("gui.sel_tool.mode.add").getString(), Text.translatable("gui.sel_tool.mode.sub").getString()}, at, i -> {
-                est.selToolMode = modes[Math.clamp(i, 0, 2)];
-                if (onRebuild != null) onRebuild.run();
-            }));
+        String[][] mSpecs = {
+            {"new", "gui.sel_tool.mode.new"},
+            {"add", "gui.sel_tool.mode.add"},
+            {"sub", "gui.sel_tool.mode.sub"}
+        };
+        net.minecraft.util.Identifier[] mIcons = {GuiIconResources.CUBE, GuiIconResources.UNION, GuiIconResources.SUBTRACT};
+        String cur = ("add".equals(est.selToolMode) || "sub".equals(est.selToolMode)) ? est.selToolMode : "new";
+        FlowLayout mRow = iconRow(3);
+        for (int i = 0; i < mSpecs.length; i++) {
+            final String md = mSpecs[i][0];
+            mRow.child(w(squareToggleBtn(mIcons[i], 22, "panel.sel.tool_mode." + md,
+                Text.translatable(mSpecs[i][1]), () -> md.equals(cur), b -> {
+                    est.selToolMode = md;
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        }
+        content.child(mRow);
     }
 
     private static void rulerSection(FlowLayout content, EditorState est, Runnable onRebuild) {
@@ -180,13 +265,16 @@ public class SelectionPanelView {
         content.child(liveInfoLabel(() -> {
             if (est.rulerA == null) return Text.translatable("gui.panel.ruler.hint").getString();
             var b = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.RulerLabelRenderer.otherEnd(est);
-            return b == null ? Text.translatable("gui.panel.ruler.hint").getString() : "§f" + EditorState.rulerReadout(est.rulerA, b);
+            return b == null ? Text.translatable("gui.panel.ruler.hint").getString() : EditorState.rulerReadout(est.rulerA, b);
         }));
         if (est.rulerA != null || est.rulerB != null) {
-            content.child(fullWidthBtn(Text.translatable("gui.panel.ruler.reset").getString(), b -> {
-                est.activateRulerTool();
-                if (onRebuild != null) onRebuild.run();
-            }));
+            FlowLayout resetRow = iconRow(3);
+            resetRow.child(w(squareIconBtn(GuiIconResources.REFRESH, 20, "panel.ruler.reset",
+                Text.translatable("gui.panel.ruler.reset"), b -> {
+                    est.activateRulerTool();
+                    if (onRebuild != null) onRebuild.run();
+                })));
+            content.child(resetRow);
         }
     }
 
@@ -215,8 +303,8 @@ public class SelectionPanelView {
         adjRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("contract"), "-1", Text.translatable("gui.panel.sel.contract_1").getString(), false, b -> SelectionCommandHelper.sendContractCommand(1))));
         adjRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("expand"), "+1", Text.translatable("gui.panel.sel.expand_1").getString(), false, b -> SelectionCommandHelper.sendExpandCommand(1))));
         adjRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("expand"), "+5", Text.translatable("gui.panel.sel.expand_5").getString(), false, b -> SelectionCommandHelper.sendExpandCommand(5))));
+        adjRow.child(w(MicroIconButton.icon(GuiIconResources.EXTEND_BOTH, "", Text.translatable("gui.panel.sel.expandvert").getString(), false, b -> SelectionCommandHelper.sendSelExpandVertCommand())));
         content.child(adjRow);
-        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.expandvert").getString(), b -> SelectionCommandHelper.sendSelExpandVertCommand()));
     }
 
     private static void rotateSection(FlowLayout content, EditorState est) {
@@ -225,32 +313,41 @@ public class SelectionPanelView {
         angleBox.onChanged().subscribe(t -> rotateAngle = t);
         content.child(w(angleBox));
         content.child(infoLabel(Text.translatable("gui.panel.sel.rotate_axis").getString()));
+        FlowLayout rotRow = iconRow(3);
         String[] axes = {"y", "x", "z"};
-        content.child(optionChips(new String[]{"Y", "X", "Z"}, i -> rotateAxis = axes[Math.min(i, 2)]));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.rotate_apply").getString(), b -> {
-            double deg;
-            try {
-                deg = Double.parseDouble(angleBox.getText().trim());
-            } catch (NumberFormatException e) {
-                est.showToast(Text.translatable("gui.panel.sel.rotate_bad", angleBox.getText()).getString(), true);
-                return;
-            }
-            if (!Double.isFinite(deg) || deg % 360 == 0) return;
-            GuiEditorPackets.op("rotate_sel", dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController.formatDegrees(deg),
-                (int) Math.round(deg), rotateAxis, "");
-        }));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.rotate_display").getString(), b -> {
-            double deg;
-            try {
-                deg = Double.parseDouble(angleBox.getText().trim());
-            } catch (NumberFormatException e) {
-                est.showToast(Text.translatable("gui.panel.sel.rotate_bad", angleBox.getText()).getString(), true);
-                return;
-            }
-            if (!Double.isFinite(deg)) return;
-            GuiEditorPackets.op("rotate_display", dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController.formatDegrees(deg),
-                (int) Math.round(deg), rotateAxis, "");
-        }));
+        net.minecraft.util.Identifier[] axisIcons = {GuiIconResources.AXIS_Y, GuiIconResources.AXIS_X, GuiIconResources.AXIS_Z};
+        for (int i = 0; i < axes.length; i++) {
+            final String ax = axes[i];
+            rotRow.child(w(squareToggleBtn(axisIcons[i], 22, "panel.sel.rot_axis." + ax,
+                Text.literal(ax.toUpperCase(java.util.Locale.ROOT)), () -> ax.equals(rotateAxis), b -> rotateAxis = ax)));
+        }
+        rotRow.child(w(squareIconBtn(GuiIconResources.ROTATE, 22, "panel.sel.rotate_apply",
+            Text.translatable("gui.panel.sel.rotate_apply"), b -> {
+                double deg;
+                try {
+                    deg = Double.parseDouble(angleBox.getText().trim());
+                } catch (NumberFormatException e) {
+                    est.showToast(Text.translatable("gui.panel.sel.rotate_bad", angleBox.getText()).getString(), true);
+                    return;
+                }
+                if (!Double.isFinite(deg) || deg % 360 == 0) return;
+                GuiEditorPackets.op("rotate_sel", dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController.formatDegrees(deg),
+                    (int) Math.round(deg), rotateAxis, "");
+            })));
+        rotRow.child(w(squareIconBtn(GuiIconResources.DISPLAY, 22, "panel.sel.rotate_display",
+            Text.translatable("gui.panel.sel.rotate_display"), b -> {
+                double deg;
+                try {
+                    deg = Double.parseDouble(angleBox.getText().trim());
+                } catch (NumberFormatException e) {
+                    est.showToast(Text.translatable("gui.panel.sel.rotate_bad", angleBox.getText()).getString(), true);
+                    return;
+                }
+                if (!Double.isFinite(deg)) return;
+                GuiEditorPackets.op("rotate_display", dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController.formatDegrees(deg),
+                    (int) Math.round(deg), rotateAxis, "");
+            })));
+        content.child(rotRow);
     }
 
     private static void freehandSection(FlowLayout content, EditorState est) {
@@ -272,25 +369,36 @@ public class SelectionPanelView {
 
         content.child(PatternDistributionBarComponent.create(model, 14));
 
-        content.child(fullWidthBtn(Text.translatable("gui.pattern.btn.open_editor").getString(), b -> {
-            if (mainScreen != null) mainScreen.modals().openPatternModal();
-        }));
-
         var patBox = Components.textBox(Sizing.fill(100), model.toPatternString());
         content.child(w(patBox));
 
-        content.child(fullWidthBtn(Text.translatable("gui.pattern.btn.set_pattern").getString(), b -> EditCommandHelper.sendSetCommand(patBox.getText())));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD, dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_GIZMO)));
+        FlowLayout patRow = iconRow(3);
+        patRow.child(w(squareIconBtn(GuiIconResources.PALETTE, 22, "panel.pattern.open_editor",
+            Text.translatable("gui.pattern.btn.open_editor"), b -> {
+                if (mainScreen != null) mainScreen.modals().openPatternModal();
+            })));
+        patRow.child(w(squareIconBtn(GuiIconResources.CHECK, 22, "panel.pattern.set",
+            Text.translatable("gui.pattern.btn.set_pattern"), b -> EditCommandHelper.sendSetCommand(patBox.getText()))));
+        patRow.child(w(squareIconBtn(GuiIconResources.SETTINGS, 22, "panel.pattern.settings",
+            Text.translatable("gui.panel.edit.settings_btn"), b -> BuildPaliOwoMainScreen.openSettings(
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD,
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_GIZMO))));
+        content.child(patRow);
     }
 
     public static void buildMaskView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(infoLabel(Text.translatable("gui.panel.mask.expr").getString()));
         var maskBox = Components.textBox(Sizing.fill(100), "#solid");
         content.child(w(maskBox));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.mask.btn_set").getString(), b -> EditCommandHelper.sendGlobalMaskCommand(maskBox.getText()),
-            Text.translatable("gui.panel.mask.btn_clear").getString(), b -> EditCommandHelper.sendGlobalMaskCommand("")
-        ));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD, dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_GIZMO)));
+        FlowLayout maskRow = iconRow(3);
+        maskRow.child(w(squareIconBtn(GuiIconResources.FILTER, 22, "panel.mask.set",
+            Text.translatable("gui.panel.mask.btn_set"), b -> EditCommandHelper.sendGlobalMaskCommand(maskBox.getText()))));
+        maskRow.child(w(squareIconBtn(GuiIconResources.CLEAR, 22, "panel.mask.clear",
+            Text.translatable("gui.panel.mask.btn_clear"), b -> EditCommandHelper.sendGlobalMaskCommand(""))));
+        maskRow.child(w(squareIconBtn(GuiIconResources.SETTINGS, 22, "panel.mask.settings",
+            Text.translatable("gui.panel.edit.settings_btn"), b -> BuildPaliOwoMainScreen.openSettings(
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD,
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_GIZMO))));
+        content.child(maskRow);
     }
 }

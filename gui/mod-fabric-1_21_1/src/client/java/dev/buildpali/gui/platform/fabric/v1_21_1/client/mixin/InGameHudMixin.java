@@ -39,6 +39,7 @@ public class InGameHudMixin {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.currentScreen != null) return;
         if (client.player == null) return;
+        if (client.options.hudHidden) return;
         // only while editing in the world with the free camera (F4): the shortcut panel and the
         // selection readout would otherwise sit on every player's screen in normal play
         if (!EditorCameraManager.isActive()) return;

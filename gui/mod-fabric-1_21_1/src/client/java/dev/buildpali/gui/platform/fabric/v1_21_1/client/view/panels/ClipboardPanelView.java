@@ -13,9 +13,11 @@ import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fullWidthBtn;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.halfBtnRow;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.iconGrid;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.sectionHeader;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareSemanticBtn;
 
 /**
  * Single-responsibility panel builder for {@code CLIPBOARD} (Right Library Sidebar):
@@ -28,23 +30,32 @@ public final class ClipboardPanelView {
     public static void buildClipboardView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.clip.header").getString()));
         content.child(new LiveClipboardStageCanvas());
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.clip.copy").getString(), b -> ClipboardCommandHelper.sendCopyCommandWithTracking(),
-            Text.translatable("gui.panel.clip.cut").getString(), b -> GuiEditorPackets.op("cut")
-        ));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.clip.rotate").getString(), b -> ClipboardCommandHelper.sendRotateCommand(90),
-            Text.translatable("gui.panel.clip.flip").getString(), b -> ClipboardCommandHelper.sendFlipCommand("x")
-        ));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.clip.scale_up").getString(), b -> GuiEditorPackets.op("clip_scale", 200),
-            Text.translatable("gui.panel.clip.scale_down").getString(), b -> GuiEditorPackets.op("clip_scale", 50)));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.clip.paste").getString(), b -> ClipboardCommandHelper.sendPasteCommand()));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.clip.share_code").getString(), b -> GuiEditorPackets.bpCommand("schem code")));
-        content.child(fullWidthBtn("★ " + Text.translatable("gui.clipboard_history.open_btn").getString(), b -> {
-            if (mainScreen != null) mainScreen.modals().openClipboardHistoryModal();
-        }));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD, dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_ENGINE)));
+        FlowLayout grid = iconGrid(3);
+        grid.child(w(squareIconBtn(GuiIconResources.CLIPBOARD, 22, "clip.copy",
+                Text.translatable("gui.panel.clip.copy"), b -> ClipboardCommandHelper.sendCopyCommandWithTracking())));
+        grid.child(w(squareIconBtn(GuiIconResources.CUT, 22, "clip.cut",
+                Text.translatable("gui.panel.clip.cut"), b -> GuiEditorPackets.op("cut"))));
+        grid.child(w(squareSemanticBtn(GuiIconResources.PASTE, 22, "clip.paste",
+                Text.translatable("gui.panel.clip.paste"),
+                0xFF1D4ED8, 0xFF2563EB, 0xFF60A5FA, b -> ClipboardCommandHelper.sendPasteCommand())));
+        grid.child(w(squareIconBtn(GuiIconResources.ROTATE, 22, "clip.rotate",
+                Text.translatable("gui.panel.clip.rotate"), b -> ClipboardCommandHelper.sendRotateCommand(90))));
+        grid.child(w(squareIconBtn(GuiIconResources.FLIP, 22, "clip.flip",
+                Text.translatable("gui.panel.clip.flip"), b -> ClipboardCommandHelper.sendFlipCommand("x"))));
+        grid.child(w(squareIconBtn(GuiIconResources.EXPAND, 22, "clip.scale_up",
+                Text.translatable("gui.panel.clip.scale_up"), b -> GuiEditorPackets.op("clip_scale", 200))));
+        grid.child(w(squareIconBtn(GuiIconResources.CONTRACT, 22, "clip.scale_down",
+                Text.translatable("gui.panel.clip.scale_down"), b -> GuiEditorPackets.op("clip_scale", 50))));
+        grid.child(w(squareIconBtn(GuiIconResources.CODE, 22, "clip.share_code",
+                Text.translatable("gui.panel.clip.share_code"), b -> GuiEditorPackets.bpCommand("schem code"))));
+        grid.child(w(squareIconBtn(GuiIconResources.HISTORY, 22, "clip.history_modal",
+                Text.translatable("gui.clipboard_history.open_btn"), b -> {
+                    if (mainScreen != null) mainScreen.modals().openClipboardHistoryModal();
+                })));
+        grid.child(w(squareIconBtn(GuiIconResources.SETTINGS, 22, "clip.settings",
+                Text.translatable("gui.panel.edit.settings_btn"),
+                b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD, dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_ENGINE))));
+        content.child(grid);
         IoPanelView.clipboardInstallSection(content, onRebuild);
     }
 
@@ -75,11 +86,15 @@ public final class ClipboardPanelView {
                 int h = Math.abs(st.selectionPos2.getY() - st.selectionPos1.getY()) + 1;
                 int d = Math.abs(st.selectionPos2.getZ() - st.selectionPos1.getZ()) + 1;
                 long vol = (long) w * h * d;
-                ctx.drawText(font, font.trimToWidth(GuiText.tr("gui.panel.sel.vol_format", w, h, d, vol).getString(), tw), tx, by + 8, 0xFFFBBF24, false);
-                ctx.drawText(font, font.trimToWidth("↻ 90° · ⇄ Flip X · ⤢ 2x / 0.5x", tw), tx, by + 22, 0xFF94A3B8, false);
+                String volStr = GuiText.tr("gui.panel.sel.vol_format", w, h, d, vol).getString();
+                if (font.getWidth(volStr) > tw) {
+                    volStr = w + "×" + h + "×" + d + " (" + vol + ")";
+                }
+                ctx.drawText(font, font.trimToWidth(volStr, tw), tx, by + 8, 0xFFFBBF24, false);
+                ctx.drawText(font, font.trimToWidth("Rot 90° · Flip X · Scale 2x/0.5x", tw), tx, by + 22, 0xFF94A3B8, false);
             } else {
                 ctx.drawText(font, font.trimToWidth(Text.translatable("gui.panel.region.no_selection").getString(), tw), tx, by + 8, 0xFF94A3B8, false);
-                ctx.drawText(font, font.trimToWidth("↻ 90° · ⇄ Flip X · ⤢ 2x / 0.5x", tw), tx, by + 22, 0xFF64748B, false);
+                ctx.drawText(font, font.trimToWidth("Rot 90° · Flip X · Scale 2x/0.5x", tw), tx, by + 22, 0xFF64748B, false);
             }
         }
     }

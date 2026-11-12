@@ -1,10 +1,13 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
 import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import io.wispforest.owo.ui.container.FlowLayout;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
 
 /**
@@ -23,8 +26,9 @@ public final class PathToolPanelView {
                 Math.clamp(st.pathThickness, 0, 8), v -> st.pathThickness = v));
         content.child(buildSliderRow(Text.translatable("gui.panel.path.tension").getString(), 0, 10,
                 (int) Math.round(st.pathTension * 10), v -> st.pathTension = v / 10.0));
-        content.child(halfBtnRow(
-                Text.translatable("gui.panel.path.build").getString(), b -> {
+        FlowLayout pathActions = iconRow(3);
+        pathActions.child(w(squareIconBtn(GuiIconResources.CHECK, 22, "panel.path.build",
+                Text.translatable("gui.panel.path.build"), b -> {
                     if (st.pathPoints.size() < 2) {
                         st.showToast(Text.translatable("gui.panel.path.need2").getString(), true);
                         return;
@@ -33,33 +37,39 @@ public final class PathToolPanelView {
                     GuiEditorPackets.path(st.pathPoints, material, st.pathThickness, st.pathTension);
                     st.pathPoints.clear();
                     if (onRebuild != null) onRebuild.run();
-                },
-                Text.translatable("gui.panel.path.clear").getString(), b -> {
+                })));
+        pathActions.child(w(squareIconBtn(GuiIconResources.CLEAR, 22, "panel.path.clear",
+                Text.translatable("gui.panel.path.clear"), b -> {
                     st.pathPoints.clear();
                     if (onRebuild != null) onRebuild.run();
-                }));
+                })));
+        content.child(pathActions);
 
         // Modelling (Axiom's): a surface through the same points instead of a line
-        content.child(infoLabel(Text.translatable("gui.panel.modelling.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.modeling.header").getString()));
         String[] types = {"smart", "flat", "bezier", "catmull"};
-        String[] typeLabels = new String[types.length];
+        Identifier[] typeIcons = {GuiIconResources.MAGIC, GuiIconResources.FACES, GuiIconResources.LINE, GuiIconResources.PATH};
+        FlowLayout modRow = iconRow(3);
         for (int i = 0; i < types.length; i++) {
-            typeLabels[i] = (types[i].equals(st.surfaceType) ? "■ " : "□ ") + Text.translatable("gui.panel.modelling." + types[i]).getString();
+            final String tp = types[i];
+            modRow.child(w(squareToggleBtn(typeIcons[i], 22, "panel.modeling." + tp,
+                    Text.translatable("gui.panel.modeling." + tp), () -> tp.equals(st.surfaceType), b -> {
+                        st.surfaceType = tp;
+                        if (onRebuild != null) onRebuild.run();
+                    })));
         }
-        content.child(optionChips(typeLabels, i -> {
-            st.surfaceType = types[Math.min(i, types.length - 1)];
-            if (onRebuild != null) onRebuild.run();
-        }));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.modelling.build").getString(), b -> {
-            if (st.pathPoints.size() < 3) {
-                st.showToast(Text.translatable("gui.panel.modelling.need3").getString(), true);
-                return;
-            }
-            String material = st.shapePreviewMaterial == null || st.shapePreviewMaterial.isBlank() ? "stone" : st.shapePreviewMaterial;
-            GuiEditorPackets.surface(st.pathPoints, material, Math.max(1, st.pathThickness), st.surfaceType);
-            st.pathPoints.clear();
-            if (onRebuild != null) onRebuild.run();
-        }));
+        modRow.child(w(squareIconBtn(GuiIconResources.CUBE, 22, "panel.modeling.build",
+                Text.translatable("gui.panel.modeling.build"), b -> {
+                    if (st.pathPoints.size() < 3) {
+                        st.showToast(Text.translatable("gui.panel.modeling.need3").getString(), true);
+                        return;
+                    }
+                    String material = st.shapePreviewMaterial == null || st.shapePreviewMaterial.isBlank() ? "stone" : st.shapePreviewMaterial;
+                    GuiEditorPackets.surface(st.pathPoints, material, Math.max(1, st.pathThickness), st.surfaceType);
+                    st.pathPoints.clear();
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        content.child(modRow);
     }
 
     /**
@@ -99,7 +109,7 @@ public final class PathToolPanelView {
 
             int rx = dx + dw + 6;
             int rw = Math.max(20, bw - (rx - bx) - 4);
-            String hdr = "Pts: " + pts + (pts >= 3 ? " (Path+Surf)" : pts == 2 ? " (Path Ready)" : " (Need ≥2)");
+            String hdr = "Pts: " + pts + (pts >= 3 ? " (Path+Surf)" : pts == 2 ? " (Path Ready)" : " (Need 2+)");
             ctx.drawText(font, font.trimToWidth(hdr, rw), rx, by + 6, pts >= 2 ? 0xFF4ADE80 : 0xFFFACC15, false);
 
             String sub = String.format(java.util.Locale.ROOT, "T:%d · Tens:%.1f · %s",

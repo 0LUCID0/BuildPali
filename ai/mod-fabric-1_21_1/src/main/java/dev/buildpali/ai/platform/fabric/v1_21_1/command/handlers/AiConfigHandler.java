@@ -185,11 +185,6 @@ public final class AiConfigHandler {
         return Command.SINGLE_SUCCESS;
     }
 
-    public static int listLocalModels(CommandContext<ServerCommandSource> ctx) {
-        listLocalModelsAsync(ctx.getSource(), true);
-        return Command.SINGLE_SUCCESS;
-    }
-
     public static void listLocalModelsAsync(ServerCommandSource src, boolean showHeader) {
         var server = src.getServer();
         if (showHeader) {

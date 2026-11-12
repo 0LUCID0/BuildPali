@@ -1,6 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.hud;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -28,16 +31,12 @@ public final class EditorHudRenderer {
     private static final int LINE_H   = 11;
     private static final int PANEL_W  = 200;
 
-    // 색상
-    private static final int C_BG       = 0xD0111111;
-    private static final int C_BORDER   = 0xFF2A4A7A;
-    private static final int C_ACCENT   = 0xFF4A9EFF;
-    private static final int C_VALUE    = 0xFFEEEEEE;
-    private static final int C_MUTED    = 0xFF888888;
-    private static final int C_EYEDROP  = 0xFFFFD700;
-    private static final int C_MIRROR   = 0xFF4CAF50;
-    private static final int C_TOAST_OK = 0xFF1E3A1E;
-    private static final int C_TOAST_ER = 0xFF3A1E1E;
+    // 색상 (테마 + 시맨틱 참조)
+    private static int cBg()      { return EditorStyle.get(EditorStyle.Token.WINDOW_BG); }
+    private static int cBorder()  { return EditorStyle.get(EditorStyle.Token.BORDER); }
+    private static int cAccent()  { return EditorStyle.get(EditorStyle.Token.ACCENT); }
+    private static int cValue()   { return EditorStyle.get(EditorStyle.Token.TEXT); }
+    private static int cMuted()   { return EditorStyle.get(EditorStyle.Token.TEXT_MUTED); }
 
     private EditorHudRenderer() {}
 
@@ -84,47 +83,47 @@ public final class EditorHudRenderer {
         int py = screenH / 2 - panelH / 2;
 
         // 배경
-        context.fill(px - 1, py - 1, px + PANEL_W + 1, py + panelH + 1, C_BORDER);
-        context.fill(px, py, px + PANEL_W, py + panelH, C_BG);
+        context.fill(px - 1, py - 1, px + PANEL_W + 1, py + panelH + 1, cBorder());
+        context.fill(px, py, px + PANEL_W, py + panelH, cBg());
         // 좌측 액센트 선
-        context.fill(px, py, px + 2, py + panelH, C_ACCENT);
+        context.fill(px, py, px + 2, py + panelH, cAccent());
 
         int cx = px + PADDING + 2;
         int cy = py + PADDING;
 
         // 선택 영역
         if (f.hasSelection) {
-            context.drawTextWithShadow(tr, Text.translatable("gui.hud.selection"), cx, cy, C_ACCENT);
+            context.drawTextWithShadow(tr, Text.translatable("gui.hud.selection"), cx, cy, cAccent());
             cy += LINE_H;
-            context.drawTextWithShadow(tr, "§f" + f.selectionSize, cx + 4, cy, C_VALUE);
+            context.drawTextWithShadow(tr, f.selectionSize, cx + 4, cy, cValue());
             cy += LINE_H;
             String p1short = f.pos1.isEmpty() ? Text.translatable("gui.hud.unset").getString() : f.pos1;
             String p2short = f.pos2.isEmpty() ? Text.translatable("gui.hud.unset").getString() : f.pos2;
-            context.drawTextWithShadow(tr, "§8P1 §7" + abbrev(p1short), cx + 4, cy, C_MUTED);
+            context.drawTextWithShadow(tr, "P1 " + abbrev(p1short), cx + 4, cy, cMuted());
             cy += LINE_H;
-            context.drawTextWithShadow(tr, "§8P2 §7" + abbrev(p2short), cx + 4, cy, C_MUTED);
+            context.drawTextWithShadow(tr, "P2 " + abbrev(p2short), cx + 4, cy, cMuted());
             cy += LINE_H;
         }
 
         // 미러 모드
         if (f.anyMirror()) {
-            String mx = f.mirrorX ? "§a[X]" : "§8[X]";
-            String my = f.mirrorY ? "§a[Y]" : "§8[Y]";
-            String mz = f.mirrorZ ? "§a[Z]" : "§8[Z]";
-            context.drawTextWithShadow(tr, Text.translatable("gui.hud.mirror", mx, my, mz), cx, cy, C_MIRROR);
+            net.minecraft.text.MutableText mx = Text.literal("[X]").styled(s -> s.withColor(f.mirrorX ? Canvas.GAUGE_GREEN : cMuted()));
+            net.minecraft.text.MutableText my = Text.literal("[Y]").styled(s -> s.withColor(f.mirrorY ? Canvas.GAUGE_GREEN : cMuted()));
+            net.minecraft.text.MutableText mz = Text.literal("[Z]").styled(s -> s.withColor(f.mirrorZ ? Canvas.GAUGE_GREEN : cMuted()));
+            context.drawTextWithShadow(tr, Text.translatable("gui.hud.mirror", mx, my, mz), cx, cy, Canvas.GAUGE_GREEN);
             cy += LINE_H;
         }
 
         // 스포이드
         if (f.eyedropperActive) {
-            context.drawTextWithShadow(tr, Text.translatable("gui.hud.eyedropper"), cx, cy, C_EYEDROP);
+            context.drawTextWithShadow(tr, Text.translatable("gui.hud.eyedropper"), cx, cy, Canvas.GAUGE_YELLOW);
             cy += LINE_H;
         }
 
         // 활성 도구 상태
         if (!f.activeTool.isEmpty()) {
             context.drawTextWithShadow(tr,
-                "§b§f" + toolLabel(f), cx, cy, C_ACCENT);
+                toolLabel(f), cx, cy, cAccent());
             cy += LINE_H;
         }
 
@@ -136,26 +135,27 @@ public final class EditorHudRenderer {
                     | ((int)(col[1] * 255) << 8)
                     | (int)(col[2] * 255);
             context.drawTextWithShadow(tr,
-                "§b§f" + f.brushType + " r=" + f.brushRadius, cx, cy, bColor);
+                f.brushType + " r=" + f.brushRadius, cx, cy, bColor);
             cy += LINE_H;
         }
 
         // 클립보드
         if (f.clipboardPreviewActive) {
             context.drawTextWithShadow(tr,
-                "§a§f" + f.clipboardW + "×" + f.clipboardH + "×" + f.clipboardD, cx, cy, 0xFF4CAF50);
+                f.clipboardW + "×" + f.clipboardH + "×" + f.clipboardD, cx, cy, Canvas.GAUGE_GREEN);
             cy += LINE_H;
         }
 
         // 작업 큐
         if (f.hasActiveJob()) {
             long elapsed = (System.currentTimeMillis() - f.activeJobStartMs) / 1000;
-            context.drawTextWithShadow(tr,
-                "§6§f" + f.activeJob + " §8(" + elapsed + "s)", cx, cy, 0xFFFFAA00);
+            net.minecraft.text.MutableText jobText = Text.literal(f.activeJob).styled(s -> s.withColor(Semantic.GOLD_LABEL))
+                    .append(Text.literal(" (" + elapsed + "s)").styled(s -> s.withColor(cMuted())));
+            context.drawTextWithShadow(tr, jobText, cx, cy, Semantic.GOLD_LABEL);
             cy += LINE_H;
             java.util.List<String> pending = f.getPendingJobs();
             for (int i = 0; i < Math.min(2, pending.size()); i++) {
-                context.drawTextWithShadow(tr, "§8  └ " + pending.get(i), cx, cy, 0xFF666666);
+                context.drawTextWithShadow(tr, "  └ " + pending.get(i), cx, cy, cMuted());
                 cy += LINE_H;
             }
         }
@@ -168,9 +168,9 @@ public final class EditorHudRenderer {
             case "brush"       -> Text.translatable("gui.hud.tool.brush").getString();
             case "shape"       -> Text.translatable("gui.hud.tool.shape").getString();
             case "sculpt"      -> Text.translatable("gui.hud.tool.sculpt").getString();
-            case "biome_paint" -> "§eBiome " + f.biomeToolId.replace("minecraft:", "")
-                                  + (f.biomeToolFill ? " §7[Fill]" : " §7[Set]")
-                                  + " §7(L-Click=Paint)";
+            case "biome_paint" -> "Biome " + f.biomeToolId.replace("minecraft:", "")
+                                  + (f.biomeToolFill ? " [Fill]" : " [Set]")
+                                  + " (L-Click=Paint)";
             case "tree_plant"  -> Text.translatable("gui.hud.tool.tree_plant", f.treePlantType).getString();
             case "clentaminator" -> Text.translatable("gui.hud.tool.clent",
                                   Text.translatable("gui.panel.clent.mode." + f.clentMode).getString(), f.clentRadius).getString();
@@ -197,13 +197,13 @@ public final class EditorHudRenderer {
         int tx  = screenW / 2 - tw / 2;
         int ty  = 12;
         int th  = 18;
-        int bgColor = f.toastIsError ? C_TOAST_ER : C_TOAST_OK;
-        int bdColor = f.toastIsError ? 0xFF8B0000 : 0xFF1A6B1A;
+        int bgColor = f.toastIsError ? Canvas.HUD_TOAST_ERR_BG : Canvas.HUD_TOAST_OK_BG;
+        int bdColor = f.toastIsError ? Canvas.HUD_TOAST_ERR_BORDER : Canvas.HUD_TOAST_OK_BORDER;
 
         context.fill(tx - 1, ty - 1, tx + tw + 1, ty + th + 1, bdColor);
         context.fill(tx, ty, tx + tw, ty + th, bgColor);
         context.drawCenteredTextWithShadow(tr, f.toastMessage, screenW / 2, ty + 5,
-                f.toastIsError ? 0xFFFF8888 : 0xFF88FF88);
+                f.toastIsError ? Canvas.HUD_TOAST_ERR_TEXT : Canvas.HUD_TOAST_OK_TEXT);
     }
 
     // ── HUD 추가: 활성 모드 뱃지 (2026-07-02 데드 스텁 제거) ──────────────────
@@ -239,7 +239,11 @@ public final class EditorHudRenderer {
             modeHint = Text.translatable("gui.hud.replace_hint", mat).getString();
         }
 
-        String line1 = "§f" + shortId + "  §8(" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")" + modeHint;
+        net.minecraft.text.MutableText line1 = Text.literal(shortId).styled(s -> s.withColor(cValue()))
+                .append(Text.literal("  (" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")").styled(s -> s.withColor(cMuted())));
+        if (!modeHint.isEmpty()) {
+            line1.append(Text.literal(modeHint).styled(s -> s.withColor(cAccent())));
+        }
 
         int textW  = tr.getWidth(line1) + 10;
         int panelX = screenW / 2 - textW / 2;
@@ -247,12 +251,12 @@ public final class EditorHudRenderer {
         int panelH = 14;
 
         // Background
-        ctx.fill(panelX - 2, panelY - 2, panelX + textW + 2, panelY + panelH + 2, 0xAA000000);
+        ctx.fill(panelX - 2, panelY - 2, panelX + textW + 2, panelY + panelH + 2, Canvas.HUD_BACKDROP);
         ctx.fill(panelX - 2, panelY - 2, panelX + textW + 2, panelY - 1,
-            f.eyedropperActive ? 0xFFFFD700
-            : f.clickReplaceActive ? 0xFFFF5555
-            : 0xFF2A4A7A);
-        ctx.drawTextWithShadow(tr, line1, panelX + 5, panelY + 3, 0xFFFFFFFF);
+            f.eyedropperActive ? Canvas.GAUGE_YELLOW
+            : f.clickReplaceActive ? Semantic.DANGER
+            : cBorder());
+        ctx.drawTextWithShadow(tr, line1, panelX + 5, panelY + 3, cValue());
     }
 
     private static String abbrev(String s) {
@@ -281,15 +285,15 @@ public final class EditorHudRenderer {
         int py = screenH - panelH - MARGIN;
 
         // 배경 + 좌측 액센트
-        ctx.fill(px - 1, py - 1, px + HIST_PANEL_W + 1, py + panelH + 1, C_BORDER);
-        ctx.fill(px, py, px + HIST_PANEL_W, py + panelH, C_BG);
-        ctx.fill(px, py, px + 2, py + panelH, C_ACCENT);
+        ctx.fill(px - 1, py - 1, px + HIST_PANEL_W + 1, py + panelH + 1, cBorder());
+        ctx.fill(px, py, px + HIST_PANEL_W, py + panelH, cBg());
+        ctx.fill(px, py, px + 2, py + panelH, cAccent());
 
         int cx = px + PADDING + 2;
         int cy = py + PADDING;
 
         // 헤더
-        ctx.drawTextWithShadow(tr, Text.translatable("gui.hud.history_header").getString(), cx, cy, C_ACCENT);
+        ctx.drawTextWithShadow(tr, Text.translatable("gui.hud.history_header").getString(), cx, cy, cAccent());
         cy += LINE_H;
 
         long now = System.currentTimeMillis();
@@ -303,7 +307,7 @@ public final class EditorHudRenderer {
                     : Text.translatable("gui.hud.time.hour", ago / 3600).getString();
             String line = Text.translatable("gui.hud.time.ago_format",
                 agoStr, abbrev(e.description()), String.valueOf(e.blockCount())).getString();
-            ctx.drawTextWithShadow(tr, line, cx, cy, C_VALUE);
+            ctx.drawTextWithShadow(tr, line, cx, cy, cValue());
             cy += LINE_H;
         }
     }

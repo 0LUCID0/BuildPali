@@ -105,7 +105,9 @@ public final class AiCommandRunner {
                                            final AtomicInteger completedCommands,
                                            final int totalCommands) {
         if (index >= cmds.size()) {
-            source.sendFeedback(() -> Text.translatable("ai.run.build_complete"), false);
+            final int successCount = completedCommands.get();
+            rt.getHistory().recordBuildSession(playerId, "AI Build", cmds);
+            source.sendFeedback(() -> Text.translatable("ai.run.finished_summary", successCount, totalCommands), false);
             source.sendFeedback(() -> Text.translatable("ai.run.updating"), false);
 
             // let the last async edits settle, then apply final updates on the server thread.
@@ -169,7 +171,11 @@ public final class AiCommandRunner {
                 if (!completed && executor.getLastError() == null) {
                     LOG.warn("Command timeout, continuing to next command");
                 }
-                completedCommands.incrementAndGet();
+                if (executor.getLastError() == null) {
+                    completedCommands.incrementAndGet();
+                } else {
+                    LOG.warn("Command failed (skipping increment): {} error: {}", cmd, executor.getLastError().getMessage());
+                }
                 // per-command chunk/light refresh was redundant with applyFinalUpdates(); it now runs once at batch end
                 source.getServer().execute(() ->
                         executeNextCommand(source, cmds, nextIndex, playerId, rt, autoExecute, completedCommands, totalCmds));
@@ -194,11 +200,21 @@ public final class AiCommandRunner {
                 tempCmd = tempCmd.substring(1).trim();
             }
 
-            if (!tempCmd.startsWith("bp ") && !tempCmd.startsWith("bp.") && !tempCmd.startsWith("bp_")) {
+            String lower = tempCmd.toLowerCase(Locale.ROOT);
+            boolean isVanilla = lower.startsWith("setblock ") ||
+                               lower.startsWith("fill ") ||
+                               lower.startsWith("clone ") ||
+                               lower.startsWith("execute ") ||
+                               lower.startsWith("particle ") ||
+                               lower.startsWith("playsound ") ||
+                               lower.startsWith("summon ") ||
+                               lower.startsWith("say ") ||
+                               lower.startsWith("tellraw ");
+
+            if (!tempCmd.startsWith("bp ") && !tempCmd.startsWith("bp.") && !tempCmd.startsWith("bp_") && !isVanilla) {
                 if (tempCmd.startsWith("bp")) {
                     tempCmd = "bp " + tempCmd.substring(2).trim();
                 } else {
-                    String lower = tempCmd.toLowerCase(Locale.ROOT);
                     if (lower.startsWith("gen ") || lower.startsWith("edit ") || lower.startsWith("sel ") ||
                         lower.startsWith("shape ") || lower.startsWith("clip ") || lower.startsWith("terrain ") ||
                         lower.startsWith("brush ") || lower.startsWith("util ")) {
@@ -207,42 +223,60 @@ public final class AiCommandRunner {
                 }
             }
 
-            if (!tempCmd.startsWith("bp ")) {
-                LOG.warn("Invalid command format: {}", cmd);
-                executor.markFailed(new IllegalArgumentException("Invalid command format"));
-                source.sendError(Text.translatable("ai.run.invalid_format", cmd));
-                return;
-            }
-
-            String afterBp = tempCmd.substring(3).trim();
-            if (afterBp.isEmpty()) {
-                LOG.warn("Empty command after 'bp ': {}", cmd);
+            String cleanCmd = tempCmd;
+            if (cleanCmd.isEmpty()) {
+                LOG.warn("Empty command: {}", cmd);
                 executor.markFailed(new IllegalArgumentException("Empty command"));
                 source.sendError(Text.translatable("ai.run.empty_command", cmd));
                 return;
+
             }
 
-            final String cleanCmd = tempCmd;
-            LOG.debug("Executing command: /{} (subcommand={}, source={})", cleanCmd, afterBp, source.getName());
+            dev.buildpali.ai.logic.command.CommandAstValidator validator = new dev.buildpali.ai.logic.command.CommandAstValidator();
+            dev.buildpali.ai.logic.command.CommandAstValidator.ValidationReport report = validator.validate(cleanCmd, "1.21.1");
+            if (!report.isValid()) {
+                LOG.warn("Command AST validation issue in /{}: {}", cleanCmd, report.getErrors());
+                if (report.getSuggestedCommand() != null && !report.getSuggestedCommand().equals(cleanCmd)) {
+                    cleanCmd = report.getSuggestedCommand();
+                }
+            }
 
-            boolean isAsyncCommand = afterBp.startsWith("shape ") ||
-                                    afterBp.startsWith("gen ") ||
-                                    afterBp.startsWith("terrain ") ||
-                                    afterBp.startsWith("edit ") ||
-                                    afterBp.startsWith("history ");
+            LOG.debug("Executing command: /{} (source={})", cleanCmd, source.getName());
+
+            final String finalCmd = cleanCmd;
+            boolean isAsyncCommand = finalCmd.startsWith("bp shape ") ||
+                                    cleanCmd.startsWith("bp gen ") ||
+                                    cleanCmd.startsWith("bp terrain ") ||
+                                    cleanCmd.startsWith("bp edit ") ||
+                                    cleanCmd.startsWith("bp history ");
 
             var mgr = source.getServer().getCommandManager();
 
             try {
                 LOG.debug("Dispatching command: /{}", cleanCmd);
-                mgr.executeWithPrefix(source, "/" + cleanCmd);
+                int result = mgr.getDispatcher().execute(cleanCmd, source);
                 LOG.debug("Command dispatched: /{}", cleanCmd);
 
                 if (isAsyncCommand) {
                     // the dispatch kicks off async block placement; give it a fixed settle delay, then mark complete.
                     // (the old busy-wait thread effectively did the same fixed ~min-wait before completing)
                     LOG.debug("Async command dispatched; completing after settle delay: {}", cleanCmd);
-                    SCHEDULER.schedule(executor::markCompleted, ASYNC_COMPLETION_MIN_WAIT_MS, TimeUnit.MILLISECONDS);
+                    final String pid = source.getPlayer() != null ? source.getPlayer().getUuidAsString() : "console";
+                    final long startTime = System.currentTimeMillis();
+                    final long timeoutMs = COMMAND_EXECUTOR_TIMEOUT_MS;
+                    SCHEDULER.schedule(new Runnable() {
+                        @Override
+                        public void run() {
+                            int activeJobs = getActiveJobCount(pid);
+                            long elapsed = System.currentTimeMillis() - startTime;
+                            if (activeJobs == 0 || elapsed >= timeoutMs) {
+                                LOG.debug("Async command finished (activeJobs={}, elapsed={}ms): {}", activeJobs, elapsed, finalCmd);
+                                executor.markCompleted();
+                            } else {
+                                SCHEDULER.schedule(this, 100, TimeUnit.MILLISECONDS);
+                            }
+                        }
+                    }, 100, TimeUnit.MILLISECONDS);
                 } else {
                     LOG.debug("Command completed synchronously: {}", cleanCmd);
                     executor.markCompleted();
@@ -312,6 +346,22 @@ public final class AiCommandRunner {
 
     // ------------------------------------------------------------------
     // PlayerWorkQueue bridge (Core 모듈 reflection)
+
+    public static int getActiveJobCount(String playerId) {
+        if (playerId == null || playerId.isEmpty() || "console".equals(playerId)) {
+            return 0;
+        }
+        try {
+            Class<?> coreModClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
+            java.lang.reflect.Method m = coreModClass.getMethod("getOrCreatePlayerWorkQueue", String.class);
+            Object queue = m.invoke(null, playerId);
+            if (queue != null) {
+                java.lang.reflect.Method getActive = queue.getClass().getMethod("getActiveCount");
+                return ((Number) getActive.invoke(queue)).intValue();
+            }
+        } catch (Throwable ignored) {}
+        return 0;
+    }
 
     public static PlayerWorkQueue getPlayerWorkQueue() {
         try {

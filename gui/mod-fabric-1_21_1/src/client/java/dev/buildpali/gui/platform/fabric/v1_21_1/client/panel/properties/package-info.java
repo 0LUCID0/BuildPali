@@ -2,17 +2,17 @@
  * Package <code>dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.properties</code>.
  *
  *
- * <h2>🧭 Information Hierarchy</h2>
+ * <h2> Information Hierarchy</h2>
  * <ul>
  *   <li><strong>Level 1 (Markdown):</strong> Refer to {@code docs/STRUCTURE.md} and module {@code README.md} for macro architecture.</li>
  *   <li><strong>Level 2 (Package-Info):</strong> High-level role, key components, state, and methods listed below.</li>
  *   <li><strong>Level 3 (Comments/Javadoc):</strong> Navigate into individual {@link ...} components for micro implementation details.</li>
  * </ul>
  *
- * <h2>📦 Responsibilities</h2>
+ * <h2> Responsibilities</h2>
  * <p>Provides core components, state managers, and service contracts for dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.properties.</p>
  *
- * <h2>📋 Components, Key State & Methods</h2>
+ * <h2> Components, Key State & Methods</h2>
  * <ul>
  *   <li><strong>{@link ItemPropertyDataSync}</strong> - 아이템 속성 데이터 동기화 관리자 (ItemPropertyDataSync) 책임: Minecraft 1.21.1 DataComponentTypes 및 NBT 직렬화/역직렬화, 변경사항 유효성 반영, 해시 기반 외부 변경 감지 전담
  *     <ul>

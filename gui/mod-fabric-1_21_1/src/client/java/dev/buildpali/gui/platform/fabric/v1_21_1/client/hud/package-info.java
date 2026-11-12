@@ -2,17 +2,17 @@
  * Package <code>dev.buildpali.gui.platform.fabric.v1_21_1.client.hud</code>.
  *
  *
- * <h2>🧭 Information Hierarchy</h2>
+ * <h2> Information Hierarchy</h2>
  * <ul>
  *   <li><strong>Level 1 (Markdown):</strong> Refer to {@code docs/STRUCTURE.md} and module {@code README.md} for macro architecture.</li>
  *   <li><strong>Level 2 (Package-Info):</strong> High-level role, key components, state, and methods listed below.</li>
  *   <li><strong>Level 3 (Comments/Javadoc):</strong> Navigate into individual {@link ...} components for micro implementation details.</li>
  * </ul>
  *
- * <h2>📦 Responsibilities</h2>
+ * <h2> Responsibilities</h2>
  * <p>Provides core components, state managers, and service contracts for dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.</p>
  *
- * <h2>📋 Components, Key State & Methods</h2>
+ * <h2> Components, Key State & Methods</h2>
  * <ul>
  *   <li><strong>{@link EditorHudRenderer}</strong> - 게임 HUD 오버레이 렌더러.  표시 내용     선택 영역 크기 / Pos1·Pos2 / 블록 수   미러 모드 활성 표시   스포이드 모드 표시   토스트 알림 (명령 결과 피드백)
  *     <ul>

@@ -2,17 +2,17 @@
  * Package <code>dev.buildpali.gui.platform.fabric.v1_21_1.client.screen</code>.
  *
  *
- * <h2>🧭 Information Hierarchy</h2>
+ * <h2> Information Hierarchy</h2>
  * <ul>
  *   <li><strong>Level 1 (Markdown):</strong> Refer to {@code docs/STRUCTURE.md} and module {@code README.md} for macro architecture.</li>
  *   <li><strong>Level 2 (Package-Info):</strong> High-level role, key components, state, and methods listed below.</li>
  *   <li><strong>Level 3 (Comments/Javadoc):</strong> Navigate into individual {@link ...} components for micro implementation details.</li>
  * </ul>
  *
- * <h2>📦 Responsibilities</h2>
+ * <h2> Responsibilities</h2>
  * <p>Provides core components, state managers, and service contracts for dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.</p>
  *
- * <h2>📋 Components, Key State & Methods</h2>
+ * <h2> Components, Key State & Methods</h2>
  * <ul>
  *   <li><strong>{@link BuildPaliActivitySidebar}</strong> - 사이드바 UI 관리자 (Activity Sidebar & Dock Manager) 좌/우 30px 액티비티 바 및 접이식 독을 관리한다.  중요: 독 크기는 collapse 상태에 따라 동적으로 결정된다. - 펼쳐짐: ACTIVITY_W + DOCK_W - 접힘: COLLAPSED...
  *     <ul>
@@ -49,7 +49,7 @@
  *       <li><strong>Key Methods:</strong> <code>openWithSettingsModal()</code>, <code>rebuildAllDockTabs()</code>, <code>render()</code>, <code>renderBackground()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link BuildPaliSettingsModal}</strong> - ⚙ BuildPali 2열 IDE 표준 모달 설정창 (Settings Modal Coordinator) SRP 원칙에 따라 카테고리 패널 개별 파일(KeybindingsSettingsPanel 등)로 렌더링을 위임한다.
+ *   <li><strong>{@link BuildPaliSettingsModal}</strong> -  BuildPali 2열 IDE 표준 모달 설정창 (Settings Modal Coordinator) SRP 원칙에 따라 카테고리 패널 개별 파일(KeybindingsSettingsPanel 등)로 렌더링을 위임한다.
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>buildModal()</code>, <code>openSubModal()</code>, <code>rebuildDetail()</code>, <code>closeModal()</code></li>
  *     </ul>

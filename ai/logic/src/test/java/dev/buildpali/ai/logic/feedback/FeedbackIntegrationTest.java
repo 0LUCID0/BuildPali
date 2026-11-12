@@ -23,7 +23,7 @@ public class FeedbackIntegrationTest {
      * Test 1: 피드백 수집
      */
     private static void testFeedbackCollection() {
-        System.out.println("📝 Test 1: Feedback collection");
+        System.out.println("[Test 1] Feedback collection");
         System.out.println(divider());
 
         FeedbackCollector collector = new FeedbackCollector();
@@ -70,14 +70,14 @@ public class FeedbackIntegrationTest {
         // 통계 출력
         FeedbackCollector.FeedbackStatistics stats = collector.getStatistics();
         System.out.println(stats.getSummary());
-        System.out.println("✅ 5 entries collected\n");
+        System.out.println("[OK] 5 entries collected\n");
     }
 
     /**
      * Test 2: 피드백 분석
      */
     private static void testFeedbackAnalysis() {
-        System.out.println("🔍 Test 2: Feedback analysis");
+        System.out.println("[Test 2] Feedback analysis");
         System.out.println(divider());
 
         FeedbackCollector collector = new FeedbackCollector();
@@ -94,7 +94,7 @@ public class FeedbackIntegrationTest {
      * Test 3: 감정 분석
      */
     private static void testSentimentAnalysis() {
-        System.out.println("😊 Test 3: Sentiment analysis");
+        System.out.println("[Test 3] Sentiment analysis");
         System.out.println(divider());
 
         SentimentAnalyzer sentimentAnalyzer = new SentimentAnalyzer();
@@ -123,7 +123,7 @@ public class FeedbackIntegrationTest {
      * Test 4: 통계
      */
     private static void testStatistics() {
-        System.out.println("📊 Test 4: Integrated statistics");
+        System.out.println("[Test 4] Integrated statistics");
         System.out.println(divider());
 
         FeedbackCollector collector = new FeedbackCollector();

@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectArchiveCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectModificationCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectScanCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectSelectionCommandHandler;
@@ -113,6 +114,41 @@ public final class ObjectCommands {
         // /bp object analyze
         obj.then(CommandManager.literal("analyze")
             .executes(ObjectModificationCommandHandler::executeAnalyze));
+
+        // /bp object save <name>
+        obj.then(CommandManager.literal("save")
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .executes(ctx -> ObjectArchiveCommandHandler.executeSave(ctx, StringArgumentType.getString(ctx, "name")))));
+
+        // /bp object load <name>
+        obj.then(CommandManager.literal("load")
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .suggests(ObjectArchiveCommandHandler::suggestNames)
+                .executes(ctx -> ObjectArchiveCommandHandler.executeLoad(ctx, StringArgumentType.getString(ctx, "name")))));
+
+        // /bp object paste <name> [all]
+        obj.then(CommandManager.literal("paste")
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .suggests(ObjectArchiveCommandHandler::suggestNames)
+                .executes(ctx -> ObjectArchiveCommandHandler.executePaste(ctx, StringArgumentType.getString(ctx, "name"), false))
+                .then(CommandManager.literal("all")
+                    .executes(ctx -> ObjectArchiveCommandHandler.executePaste(ctx, StringArgumentType.getString(ctx, "name"), true)))));
+
+        // /bp object archiveinfo <name>
+        obj.then(CommandManager.literal("archiveinfo")
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .suggests(ObjectArchiveCommandHandler::suggestNames)
+                .executes(ctx -> ObjectArchiveCommandHandler.executeSummary(ctx, StringArgumentType.getString(ctx, "name")))));
+
+        // /bp object archives
+        obj.then(CommandManager.literal("archives")
+            .executes(ObjectArchiveCommandHandler::executeList));
+
+        // /bp object delarchive <name>
+        obj.then(CommandManager.literal("delarchive")
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .suggests(ObjectArchiveCommandHandler::suggestNames)
+                .executes(ctx -> ObjectArchiveCommandHandler.executeDelete(ctx, StringArgumentType.getString(ctx, "name")))));
 
         parent.then(obj);
     }

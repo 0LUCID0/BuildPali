@@ -15,8 +15,15 @@ public final class ActivitySidebarLayoutCalculator {
     /** The 3D viewport keeps at least this share of the screen's width, and at least {@link #MIN_CENTER_PX}. */
     public static final float MIN_CENTER_SHARE = 0.40f;
     public static final int MIN_CENTER_PX = 160;
+    /** Minimum GUI width for dual-dock Mode B; narrower viewports switch to Mode A (single dock + active tool rail). */
+    public static final int COMPACT_DUAL_DOCK_MIN_W = 720;
 
     private ActivitySidebarLayoutCalculator() {}
+
+    /** Returns true when the viewport is narrower than {@link #COMPACT_DUAL_DOCK_MIN_W} and favors single-dock Mode A. */
+    public static boolean isCompactViewport(int screenWidth) {
+        return screenWidth > 0 && screenWidth < COMPACT_DUAL_DOCK_MIN_W;
+    }
 
     /**
      * The docks' widths as laid out, and which parts are hidden to keep the viewport: these are the layout's own
@@ -53,7 +60,7 @@ public final class ActivitySidebarLayoutCalculator {
         int bars = (leftBar ? LEFT_ACTIVITY_W : 0) + (rightBar ? RIGHT_ACTIVITY_W : 0);
         int budget = screenWidth - bars - minCenter;
         boolean leftHidden = false, rightHidden = false;
-        if (leftOn && rightOn && budget < 2 * MIN_DOCK_WIDTH) {
+        if (leftOn && rightOn && (isCompactViewport(screenWidth) || budget < 2 * MIN_DOCK_WIDTH)) {
             if (preferRight) { leftOn = false; leftHidden = true; } else { rightOn = false; rightHidden = true; }
         }
         if (leftOn && budget < MIN_DOCK_WIDTH) { leftOn = false; leftHidden = true; }

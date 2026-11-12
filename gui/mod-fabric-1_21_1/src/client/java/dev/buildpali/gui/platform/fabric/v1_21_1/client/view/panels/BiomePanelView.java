@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPickerModal;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -109,9 +110,33 @@ public final class BiomePanelView {
         if (onRebuild != null) onRebuild.run();
     }
 
+    /** Shared 2-mode toggle between Biome Paint and Clentaminator inside World/Biome tool options. */
+    public static void buildBiomeModeSwitcher(FlowLayout content, Runnable onRebuild) {
+        EditorState st = EditorState.get();
+        boolean clent = "clentaminator".equals(st.activeTool);
+        LeftToolGlobalActionsView.rememberBiomeClentMode(clent);
+        FlowLayout modeRow = iconRow(3);
+        modeRow.child(w(squareToggleBtn(GuiIconResources.BIOME, 20, "panel.world.mode.biome",
+            Text.translatable("gui.panel.biome.mode.biome"), () -> "biome_paint".equals(st.activeTool), b -> {
+                st.deactivateActiveTool();
+                st.activateBiomeTool(st.biomeToolId, false);
+                LeftToolGlobalActionsView.rememberBiomeClentMode(false);
+                if (onRebuild != null) onRebuild.run();
+            })));
+        modeRow.child(w(squareToggleBtn(GuiIconResources.icon16("spray"), 20, "panel.world.mode.clent",
+            Text.translatable("gui.panel.biome.mode.clent"), () -> "clentaminator".equals(st.activeTool), b -> {
+                st.deactivateActiveTool();
+                st.activateClentaminator(null);
+                LeftToolGlobalActionsView.rememberBiomeClentMode(true);
+                if (onRebuild != null) onRebuild.run();
+            })));
+        content.child(modeRow);
+    }
+
     /** The biome tool's options: the biome ("Desert v") with the recent ones, and the radius. */
     public static void buildBiomeOptions(FlowLayout content, Runnable onRebuild) {
         EditorState st = EditorState.get();
+        buildBiomeModeSwitcher(content, onRebuild);
         content.child(new LiveBiomeClentCanvas(false));
         FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         row.gap(3);
@@ -135,42 +160,69 @@ public final class BiomePanelView {
     /** The clentaminator's options: the spray (a mode chip arms it), its kind, radius and density. */
     public static void buildClentOptions(FlowLayout content, Runnable onRebuild) {
         EditorState st = EditorState.get();
+        buildBiomeModeSwitcher(content, onRebuild);
         content.child(new LiveBiomeClentCanvas(true));
         content.child(infoLabel(Text.translatable("gui.panel.clent.hint").getString()));
         boolean spraying = "clentaminator".equals(st.activeTool);
-        FlowLayout modes = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
-        modes.gap(3);
-        for (String m : new String[]{"terrain", "decorations", "crops", "clear"}) {
-            modes.child(w(armChip(Text.translatable("gui.panel.clent.mode." + m).getString(), spraying && m.equals(st.clentMode), b -> {
-                boolean same = "clentaminator".equals(st.activeTool) && m.equals(st.clentMode);
-                st.deactivateActiveTool();
-                if (!same) st.activateClentaminator(m);
-                if (onRebuild != null) onRebuild.run();
-            })));
+        FlowLayout modes = iconRow(3);
+        String[] modeIds = {"terrain", "decorations", "crops", "clear"};
+        Identifier[] modeIcons = {GuiIconResources.CUBE, GuiIconResources.TREE, GuiIconResources.GROW, GuiIconResources.AIR};
+        for (int i = 0; i < modeIds.length; i++) {
+            final String m = modeIds[i];
+            modes.child(w(squareToggleBtn(modeIcons[i], 22, "panel.clent.mode." + m,
+                Text.translatable("gui.panel.clent.mode." + m),
+                () -> spraying && m.equals(st.clentMode), b -> {
+                    boolean same = "clentaminator".equals(st.activeTool) && m.equals(st.clentMode);
+                    st.deactivateActiveTool();
+                    if (!same) st.activateClentaminator(m);
+                    if (onRebuild != null) onRebuild.run();
+                })));
         }
         content.child(modes);
         switch (st.clentMode) {
             case "terrain" -> {
-                FlowLayout grounds = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
-                grounds.gap(3);
-                for (String g : new String[]{"grass_block", "dirt", "stone", "sand", "gravel", "ocean_floor"}) {
-                    grounds.child(w(armChip(Text.translatable("gui.panel.clent.ground." + g).getString(), g.equals(st.clentGround), b -> {
+                FlowLayout grounds = iconRow(3);
+                String[] gIds = {"grass_block", "dirt", "stone", "sand", "gravel", "ocean_floor"};
+                net.minecraft.item.Item[] gItems = {
+                    net.minecraft.item.Items.GRASS_BLOCK, net.minecraft.item.Items.DIRT, net.minecraft.item.Items.STONE,
+                    net.minecraft.item.Items.SAND, net.minecraft.item.Items.GRAVEL, net.minecraft.item.Items.PRISMARINE
+                };
+                for (int i = 0; i < gIds.length; i++) {
+                    final String g = gIds[i];
+                    var gBtn = Components.button(Text.empty(), b -> {
                         st.clentGround = g;
                         if (onRebuild != null) onRebuild.run();
-                    })));
+                    });
+                    size(gBtn, Sizing.fixed(22), Sizing.fixed(22));
+                    GuiIconResources.styleItemSquareToggleButton(gBtn, new net.minecraft.item.ItemStack(gItems[i]),
+                        () -> g.equals(st.clentGround));
+                    w(gBtn).id("panel.clent.ground." + g);
+                    tooltip(gBtn, Text.translatable("gui.panel.clent.ground." + g));
+                    grounds.child(w(gBtn));
                 }
                 content.child(grounds);
             }
             case "decorations" -> content.child(leverRow(Text.translatable("gui.panel.clent.tall").getString(),
                 () -> st.clentTall, v -> st.clentTall = v));
             case "crops" -> {
-                FlowLayout crops = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
-                crops.gap(3);
-                for (String c : new String[]{"wheat", "carrots", "potatoes", "beetroots"}) {
-                    crops.child(w(armChip(Text.translatable("gui.panel.clent.crop." + c).getString(), c.equals(st.clentCrop), b -> {
+                FlowLayout crops = iconRow(3);
+                String[] cIds = {"wheat", "carrots", "potatoes", "beetroots"};
+                net.minecraft.item.Item[] cItems = {
+                    net.minecraft.item.Items.WHEAT, net.minecraft.item.Items.CARROT,
+                    net.minecraft.item.Items.POTATO, net.minecraft.item.Items.BEETROOT
+                };
+                for (int i = 0; i < cIds.length; i++) {
+                    final String c = cIds[i];
+                    var cBtn = Components.button(Text.empty(), b -> {
                         st.clentCrop = c;
                         if (onRebuild != null) onRebuild.run();
-                    })));
+                    });
+                    size(cBtn, Sizing.fixed(22), Sizing.fixed(22));
+                    GuiIconResources.styleItemSquareToggleButton(cBtn, new net.minecraft.item.ItemStack(cItems[i]),
+                        () -> c.equals(st.clentCrop));
+                    w(cBtn).id("panel.clent.crop." + c);
+                    tooltip(cBtn, Text.translatable("gui.panel.clent.crop." + c));
+                    crops.child(w(cBtn));
                 }
                 content.child(crops);
                 content.child(leverRow(Text.translatable("gui.panel.clent.grown").getString(),

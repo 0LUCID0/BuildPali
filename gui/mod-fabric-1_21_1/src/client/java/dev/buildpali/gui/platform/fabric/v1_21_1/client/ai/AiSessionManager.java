@@ -117,14 +117,51 @@ public final class AiSessionManager {
         } else {
             messages.add(AiChatMessage.assistant(responseText, commands));
         }
+        if (commands != null && !commands.isEmpty()) {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.previewCommands(commands, null);
+        }
         isProcessing = false;
         notifyChanged();
     }
 
     public synchronized void appendServerResponse(String serverMessage) {
         if (serverMessage == null || serverMessage.isBlank()) return;
-        messages.add(AiChatMessage.assistant(serverMessage));
+        String clean = serverMessage.replaceFirst("^(?:§[0-9a-fklmnorA-FK-NOR])*\\[AI]\\s*", "").trim();
+        String extractedCmd = extractCommandCandidate(clean);
+        if (extractedCmd != null && !messages.isEmpty()) {
+            int lastIdx = messages.size() - 1;
+            AiChatMessage prev = messages.get(lastIdx);
+            if (prev.role == AiChatMessage.Role.ASSISTANT && !prev.isThinking) {
+                List<String> merged = new ArrayList<>(prev.commands);
+                merged.add(extractedCmd);
+                messages.set(lastIdx, AiChatMessage.assistant(prev.content, merged));
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.previewCommands(merged, null);
+                notifyChanged();
+                return;
+            }
+        }
+        List<String> cmds = extractedCmd != null ? Collections.singletonList(extractedCmd) : Collections.emptyList();
+        messages.add(AiChatMessage.assistant(serverMessage, cmds));
+        if (!cmds.isEmpty()) {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.previewCommands(cmds, null);
+        }
         notifyChanged();
+    }
+
+    private static String extractCommandCandidate(String line) {
+        if (line == null || line.isBlank()) return null;
+        String t = line.trim();
+        if (t.startsWith("Next command:") || t.startsWith("다음 명령:")) {
+            int colon = t.indexOf(':');
+            if (colon >= 0) t = t.substring(colon + 1).trim();
+        }
+        String lower = t.toLowerCase(java.util.Locale.ROOT);
+        if (lower.startsWith("@offset ") || lower.startsWith("/bp ") || lower.startsWith("bp shape ")
+                || lower.startsWith("bp edit ") || lower.startsWith("bp gen ") || lower.startsWith("/setblock ")
+                || lower.startsWith("/fill ") || lower.startsWith("setblock ") || lower.startsWith("fill ")) {
+            return t.startsWith("/") ? t.substring(1).trim() : t;
+        }
+        return null;
     }
 
     public synchronized void clearHistory() {

@@ -4,8 +4,10 @@ import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.io.Web3DViewerExporter;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -28,7 +30,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
- * 📦 통합 3D & 스키매틱 다중 포맷 익스포트 모달 (BuildPaliExportModal)
+ *  통합 3D & 스키매틱 다중 포맷 익스포트 모달 (BuildPaliExportModal)
  *
  * <p>선택 영역을 Three.js 3D 대화형 웹 뷰어 HTML, WorldEdit 스키매틱(.schem),
  * Litematica 블루프린트(.litematic) 및 마인크래프트 구조물 블록(.nbt)으로
@@ -100,7 +102,7 @@ public final class BuildPaliExportModal {
         card.gap(8);
         card.mouseDown().subscribe((x, y, btn) -> true);
 
-        // 1. 헤더 (아이콘 + 타이틀 + ✖ 닫기)
+        // 1. 헤더 (아이콘 + 타이틀 + ✗ 닫기)
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
         header.verticalAlignment(VerticalAlignment.CENTER);
 
@@ -110,10 +112,8 @@ public final class BuildPaliExportModal {
         titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
-        var closeBtn = Components.button(Text.literal("×"), b -> closeModal());
+        var closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> closeModal()));
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
-        closeBtn.renderer(EditorStyle.button());
-        UIButtonStyler.markCustomRenderer(closeBtn);
         header.child(w(closeBtn));
         card.child(header);
 
@@ -144,13 +144,14 @@ public final class BuildPaliExportModal {
         formatBox.child(w(fmtLbl));
 
         for (ExportFormat fmt : ExportFormat.values()) {
-            var fmtBtn = Components.button(Text.literal((selectedFormat == fmt ? "● " : "○ ") + fmt.label), b -> {
+            var fmtBtn = Components.button(Text.literal(fmt.label), b -> {
                 playClickSound();
                 selectedFormat = fmt;
                 updateFormatButtons(formatBox);
             });
             size(fmtBtn, Sizing.fill(100), Sizing.fixed(20));
-            fmtBtn.renderer(EditorStyle.button());
+            fmtBtn.renderer(EditorStyle.chip(selectedFormat == fmt));
+            UIButtonStyler.markCustomRenderer(fmtBtn);
             formatBox.child(w(fmtBtn));
         }
         card.child(formatBox);
@@ -209,27 +210,19 @@ public final class BuildPaliExportModal {
             return false;
         });
 
-        // 3. 하단 액션 버튼 - 40:60 가중치 비례 동적 Sizing.fill 변수 산출
-        int cancelFill = AdaptiveContainer.fillWeightedPercent(innerW, 0.40, 8);
-        int exportFill = AdaptiveContainer.fillWeightedPercent(innerW, 0.60, 8);
-
-        FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
-        actions.gap(8);
+        // 3. 하단 액션 버튼
+        FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(26));
+        actions.horizontalAlignment(HorizontalAlignment.RIGHT);
+        actions.gap(6);
         actions.verticalAlignment(VerticalAlignment.CENTER);
 
-        var cancelBtn = Components.button(Text.literal(Text.translatable("gui.modal.cancel").getString()), b -> closeModal());
-        size(cancelBtn, Sizing.fill(cancelFill), Sizing.fixed(22));
-        cancelBtn.renderer(EditorStyle.button());
+        var cancelBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLOSE, 22, "export.cancel",
+                Text.translatable("gui.modal.cancel"), b -> closeModal());
         actions.child(w(cancelBtn));
 
-        var exportBtn = Components.button(Text.literal("" + Text.translatable("gui.export_modal.export_button").getString()), b -> executeExport());
-        size(exportBtn, Sizing.fill(exportFill), Sizing.fixed(22));
-        exportBtn.renderer(ButtonComponent.Renderer.flat(
-                0xFF2563EB,
-                0xFF3B82F6,
-                0xFF1D4ED8
-        ));
-        UIButtonStyler.markCustomRenderer(exportBtn);
+        var exportBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.EXPORT, 22, "export.confirm",
+                Text.translatable("gui.export_modal.export_button"),
+                Semantic.INFO, Semantic.INFO_HOVER, Semantic.INFO_HOVER, b -> executeExport());
         actions.child(w(exportBtn));
 
         card.child(actions);
@@ -246,13 +239,14 @@ public final class BuildPaliExportModal {
         formatBox.child(w(fmtLbl));
 
         for (ExportFormat fmt : ExportFormat.values()) {
-            var fmtBtn = Components.button(Text.literal((selectedFormat == fmt ? "● " : "○ ") + fmt.label), b -> {
+            var fmtBtn = Components.button(Text.literal(fmt.label), b -> {
                 playClickSound();
                 selectedFormat = fmt;
                 updateFormatButtons(formatBox);
             });
             size(fmtBtn, Sizing.fill(100), Sizing.fixed(20));
-            fmtBtn.renderer(EditorStyle.button());
+            fmtBtn.renderer(EditorStyle.chip(selectedFormat == fmt));
+            UIButtonStyler.markCustomRenderer(fmtBtn);
             formatBox.child(w(fmtBtn));
         }
         UIButtonStyler.apply(formatBox);

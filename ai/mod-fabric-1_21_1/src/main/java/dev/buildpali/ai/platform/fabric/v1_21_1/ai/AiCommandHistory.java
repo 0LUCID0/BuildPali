@@ -42,11 +42,40 @@ public final class AiCommandHistory {
     private static class PlayerHistory {
         final Deque<HistoryEntry> undoStack = new LinkedList<>();
         final Deque<HistoryEntry> redoStack = new LinkedList<>();
+        final Deque<BuildSessionRecord> sessionStack = new LinkedList<>();
     }
 
     /**
      * Record a command that was executed by AI
      */
+    public static class BuildSessionRecord {
+        public final String prompt;
+        public final List<String> commands;
+        public final LocalDateTime timestamp;
+        public BuildSessionRecord(String prompt, List<String> commands) {
+            this.prompt = prompt != null ? prompt : "AI Build";
+            this.commands = Collections.unmodifiableList(new ArrayList<>(commands));
+            this.timestamp = LocalDateTime.now();
+        }
+    }
+
+    public synchronized void recordBuildSession(String playerId, String prompt, List<String> commands) {
+        if (commands == null || commands.isEmpty()) return;
+        PlayerHistory history = playerHistories.computeIfAbsent(playerId, id -> new PlayerHistory());
+        history.sessionStack.push(new BuildSessionRecord(prompt, commands));
+        while (history.sessionStack.size() > 20) {
+            history.sessionStack.removeLast();
+        }
+    }
+
+    public synchronized BuildSessionRecord popBuildSession(String playerId) {
+        PlayerHistory history = playerHistories.get(playerId);
+        if (history == null || history.sessionStack.isEmpty()) {
+            return null;
+        }
+        return history.sessionStack.pop();
+    }
+
     public synchronized void record(String playerId, String command, String description) {
         PlayerHistory history = playerHistories.computeIfAbsent(playerId, id -> new PlayerHistory());
 

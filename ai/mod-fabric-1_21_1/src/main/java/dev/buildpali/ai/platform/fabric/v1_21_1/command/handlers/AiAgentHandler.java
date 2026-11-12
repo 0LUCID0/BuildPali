@@ -15,9 +15,22 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.text.Text;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.fabricmc.loader.api.FabricLoader;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import dev.buildpali.ai.logic.agent.AgentToolLoop;
+import dev.buildpali.ai.logic.agent.MasterSubagentOrchestrator;
+import dev.buildpali.ai.logic.agent.ToolCallParser;
+import dev.buildpali.ai.logic.tools.ToolContext;
+import dev.buildpali.ai.logic.tools.ToolRegistry;
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.FabricBlockRegistryQuery;
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.FabricWorldVoxelReader;
+import java.util.ArrayList;
+import java.util.Locale;
 
 /** /bp ai 의 핵심 에이전트 핸들러 (i18n). */
 public final class AiAgentHandler {
@@ -257,6 +270,7 @@ public final class AiAgentHandler {
                 AiResponse res = r.getService().chatConversation(cfg, session.snapshot(), message, context, localeCode);
                 session.addAssistantMessage(res.rawMessage());
 
+
                 server.execute(() -> AiContextSupport.handleChatResponse(source, res.rawMessage()));
             } catch (Exception e) {
                 server.execute(() -> source.sendError(Text.translatable("ai.common.failed", e.getMessage())));
@@ -273,45 +287,7 @@ public final class AiAgentHandler {
             source.sendError(Text.translatable("ai.common.players_only"));
             return 0;
         }
-        String playerId = player.getUuidAsString();
-
-        ClarificationManager.clearSuggestions(playerId);
         return agentWithPrompt(ctx, prompt);
-    }
-
-    public static int select(CommandContext<ServerCommandSource> ctx, int choice) {
-        ServerCommandSource source = ctx.getSource();
-        ServerPlayerEntity player = source.getPlayer();
-        if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
-            return 0;
-        }
-        String playerId = player.getUuidAsString();
-
-        if (!ClarificationManager.hasPendingSuggestions(playerId)) {
-            source.sendError(Text.translatable("ai.select.no_suggestions"));
-            return 0;
-        }
-
-        PromptClarification.Suggestion suggestion = ClarificationManager.getSuggestion(playerId, choice);
-        if (suggestion == null) {
-            source.sendError(Text.translatable("ai.select.invalid"));
-            return 0;
-        }
-
-        ClarificationManager.clearSuggestions(playerId);
-        player.sendMessage(Text.translatable("ai.select.chosen", suggestion.getTitle()), false);
-        player.sendMessage(Text.translatable("ai.select.desc", suggestion.getDescription()), false);
-
-        String refinedPrompt = suggestion.getRefinedPrompt();
-        if (refinedPrompt.startsWith(PromptClarification.LARGE_PLAN_MARKER)) {
-            String cleanPrompt = refinedPrompt.substring(PromptClarification.LARGE_PLAN_MARKER.length()).trim();
-            String goal = AiPlanHandler.extractGoalFromPrompt(cleanPrompt);
-            player.sendMessage(Text.translatable("ai.select.large_plan"), false);
-            return AiPlanHandler.executeLargeDirectly(ctx, goal);
-        }
-
-        return agentWithPrompt(ctx, refinedPrompt);
     }
 
     public static int agentWithPrompt(CommandContext<ServerCommandSource> ctx, String prompt) {
@@ -333,9 +309,34 @@ public final class AiAgentHandler {
             return 0;
         }
 
+        String vlmImageBase64 = null;
+        boolean isVisualRequest = prompt.contains("[Visual Critique:") ||
+                                  prompt.contains("[VLM Reference Image:") ||
+                                  prompt.toLowerCase(Locale.ROOT).matches(".*(사진|평가|피드백|비평|어때|보여줘|수정|개선|critique|look|fix|visual).*");
+        if (isVisualRequest) {
+            try {
+                Path cachePath = FabricLoader.getInstance().getGameDir()
+                        .resolve("buildpali").resolve("ai").resolve("vlm_cache").resolve("latest_reference.png");
+                if (Files.exists(cachePath)) {
+                    byte[] imgBytes = Files.readAllBytes(cachePath);
+                    if (imgBytes.length > 0) {
+                        vlmImageBase64 = Base64.getEncoder().encodeToString(imgBytes);
+                        LOG.info("Attached VLM reference image ({} bytes) to agent request", imgBytes.length);
+                    }
+                }
+            } catch (Throwable t) {
+                LOG.warn("Failed to load cached VLM reference image", t);
+            }
+        }
+
         AiSession session = r.getSession(playerId);
-        session.clear();
-        session.addUserMessage(prompt);
+        boolean isExplicitNew = prompt.startsWith("/new") || prompt.startsWith("/clear") || prompt.startsWith("reset") || prompt.startsWith("새로");
+        if (isExplicitNew) {
+            session.clear();
+        } else if (session.size() > 8) {
+            session.trim(6);
+        }
+        session.addUserMessage(prompt, vlmImageBase64);
 
         String context = AiContextSupport.buildContext(source);
 
@@ -356,11 +357,41 @@ public final class AiAgentHandler {
         source.sendFeedback(() -> Text.translatable("ai.agent.planning"), false);
 
         var server = source.getServer();
+        final String finalVlmImage = vlmImageBase64;
+        final int gx = resolvedAnchor != null ? resolvedAnchor[0] : player.getBlockX();
+        final int gy = resolvedAnchor != null ? resolvedAnchor[1] : player.getBlockY();
+        final int gz = resolvedAnchor != null ? resolvedAnchor[2] : player.getBlockZ();
+        final int groundLevel = AiContextSupport.detectGroundLevel(player.getServerWorld(), gx, gz);
+        final ToolContext toolCtx = new ToolContext(gx, gy, gz, groundLevel);
+        toolCtx.setWorldReader(new FabricWorldVoxelReader(player.getServerWorld()));
+        toolCtx.setRegistryQuery(new FabricBlockRegistryQuery(player.getServerWorld().getBiome(player.getBlockPos()).getIdAsString()));
         CompletableFuture.runAsync(() -> {
             try {
-                AiResponse res = r.getService().chat(cfg, session.snapshot(), prompt, context);
-                session.addAssistantMessage(res.rawMessage());
-                List<String> cmds = res.commands();
+                // Spatial anchor and ToolContext initialized on server thread above
+
+
+
+
+
+
+
+
+
+                ToolRegistry toolReg = ToolRegistry.createDefault();
+                AgentToolLoop loop = new AgentToolLoop(toolReg, 8);
+
+                AgentToolLoop.LlmInvoker invoker = (currentPrompt, history) -> {
+                    AiResponse turnRes = r.getService().chat(cfg, session.snapshot(), currentPrompt, context, (history == null || history.isEmpty()) ? finalVlmImage : null);
+                    session.addAssistantMessage(turnRes.rawMessage());
+                    return turnRes.rawMessage();
+                };
+
+                AgentToolLoop.LoopResult loopRes = loop.run(prompt, toolCtx, invoker);
+                List<String> cmds = new ArrayList<>(loopRes.commands());
+                if (cmds.isEmpty()) {
+                    cmds.addAll(dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiService.extractCommands(loopRes.finalMessage()));
+                }
+                final String replyMessage = loopRes.finalMessage();
 
                 server.execute(() -> {
                     if (cmds == null || cmds.isEmpty()) {
@@ -368,7 +399,7 @@ public final class AiAgentHandler {
                         return;
                     }
 
-                    AiContextSupport.sendAiChatMessage(source, res.rawMessage());
+                    AiContextSupport.sendAiChatMessage(source, replyMessage);
 
                     LOG.debug("AI agent generated {} commands", cmds.size());
                     for (int i = 0; i < cmds.size(); i++) {
@@ -384,6 +415,79 @@ public final class AiAgentHandler {
 
         return Command.SINGLE_SUCCESS;
     }
+
+    public static int orchestrate(CommandContext<ServerCommandSource> ctx, String prompt) {
+        ServerCommandSource source = ctx.getSource();
+        ServerPlayerEntity player = source.getPlayer();
+        if (player == null) {
+            source.sendError(Text.translatable("ai.common.players_only"));
+            return 0;
+        }
+
+        String playerId = player.getUuidAsString();
+        AiRuntime r = rt();
+        AiConfig cfg = r.getConfig();
+        if (!cfg.hasApiKey()) {
+            source.sendError(Text.translatable(
+                    cfg.isUseLocalLlm() ? "ai.common.api_local_missing" : "ai.common.api_openai_missing",
+                    r.getLoader().getConfigPath().toString()));
+            return 0;
+        }
+
+        int[] resolvedAnchor = AiContextSupport.resolveAnchor(source);
+        int gx = resolvedAnchor != null ? resolvedAnchor[0] : player.getBlockX();
+        int gy = resolvedAnchor != null ? resolvedAnchor[1] : player.getBlockY();
+        int gz = resolvedAnchor != null ? resolvedAnchor[2] : player.getBlockZ();
+        int groundLevel = AiContextSupport.detectGroundLevel(player.getServerWorld(), gx, gz);
+
+        ToolContext toolCtx = new ToolContext(gx, gy, gz, groundLevel);
+        toolCtx.setWorldReader(new FabricWorldVoxelReader(player.getServerWorld()));
+        toolCtx.setRegistryQuery(new FabricBlockRegistryQuery(player.getServerWorld().getBiome(player.getBlockPos()).getIdAsString()));
+
+        String worldContext = AiContextSupport.buildContext(source);
+        AiSession session = r.getSession(playerId);
+        session.addUserMessage(prompt);
+
+        ToolRegistry registry = ToolRegistry.createDefault();
+        MasterSubagentOrchestrator orchestrator = new MasterSubagentOrchestrator(registry);
+
+        source.sendFeedback(() -> Text.translatable("ai.orchestrate.start", prompt), false);
+
+        var server = source.getServer();
+        CompletableFuture.runAsync(() -> {
+            try {
+                AgentToolLoop.LlmInvoker invoker = (currentPrompt, history) -> {
+                    AiResponse turnRes = r.getService().chat(cfg, session.snapshot(), currentPrompt, worldContext);
+                    session.addAssistantMessage(turnRes.rawMessage());
+                    return turnRes.rawMessage();
+                };
+
+                MasterSubagentOrchestrator.OrchestrationResult result = orchestrator.orchestrateWithLlm(
+                        prompt, toolCtx, invoker
+                );
+
+                List<String> cmds = new ArrayList<>(result.getAllCommands());
+                if (cmds.isEmpty()) {
+                    cmds.addAll(dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiService.extractCommands(result.getFactualReport()));
+                }
+
+                server.execute(() -> {
+                    if (cmds.isEmpty()) {
+                        source.sendFeedback(() -> Text.translatable("ai.agent.no_commands"), false);
+                        return;
+                    }
+
+                    AiContextSupport.sendAiChatMessage(source, result.getFactualReport());
+                    LOG.info("Master orchestrator generated {} command(s) for player {}", cmds.size(), playerId);
+
+                    AiCommandRunner.executeCommandsSequentially(source, cmds, playerId, r, effectiveAutoExecute(source, cfg));
+                });
+            } catch (Exception e) {
+                LOG.error("Master orchestration failed", e);
+                server.execute(() -> source.sendError(Text.translatable("ai.orchestrate.failed", e.getMessage())));
+            }
+        });
+
+        return Command.SINGLE_SUCCESS;
+    }
 }
-
-

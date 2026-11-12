@@ -5,6 +5,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersi
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -83,6 +85,68 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.apply();
             }));
 
+        body2D.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ModernUiKit.pillSwitchRow(
+            Text.translatable("gui.settings.theme.modern_font.label").getString(),
+            "settings.theme.modern_font",
+            () -> state.editorModernFont,
+            enabled -> {
+                state.editorModernFont = enabled;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.apply();
+            },
+            Text.translatable("gui.settings.theme.modern_font.tip")));
+
+        // 1-2b. User custom TTF/OTF font selector (config/buildpali/fonts/)
+        var customFontLbl = Components.label(Text.translatable("gui.settings.theme.custom_font.label")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(customFontLbl, Text.translatable("gui.settings.theme.custom_font.tip"));
+        body2D.child(customFontLbl);
+
+        FlowLayout fontRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        fontRow.gap(3);
+        fontRow.verticalAlignment(VerticalAlignment.CENTER);
+        var fontCycleBtn = Components.button(
+            Text.literal(customFontButtonLabel(state.editorCustomFont)),
+            b -> {
+                java.util.List<String> fonts = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.listAvailableFonts();
+                if (fonts.isEmpty()) {
+                    state.editorCustomFont = "";
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.invalidateCache();
+                    state.showToast(Text.translatable("gui.settings.theme.custom_font.empty").getString(), false);
+                } else {
+                    int cur = state.editorCustomFont == null || state.editorCustomFont.isBlank()
+                        ? -1 : fonts.indexOf(state.editorCustomFont);
+                    String next = (cur + 1 >= fonts.size()) ? "" : fonts.get(cur + 1);
+                    state.editorCustomFont = next;
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.invalidateCache();
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.apply();
+                }
+                b.setMessage(Text.literal(customFontButtonLabel(state.editorCustomFont)));
+            });
+        size(fontCycleBtn, Sizing.expand(), Sizing.fixed(20));
+        tooltip(fontCycleBtn, Text.translatable("gui.settings.theme.custom_font.cycle_tip"));
+        fontRow.child(w(fontCycleBtn));
+        fontRow.child(w(BPViewBuilder.squareIconBtn(
+            GuiIconResources.REFRESH, 20, "settings.theme.custom_font.refresh",
+            Text.translatable("gui.settings.theme.custom_font.refresh"),
+            b -> {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.invalidateCache();
+                int count = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.listAvailableFonts().size();
+                if (state.editorCustomFont != null && !state.editorCustomFont.isBlank()
+                    && dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.resolveFontFile(state.editorCustomFont) == null) {
+                    state.editorCustomFont = "";
+                }
+                fontCycleBtn.setMessage(Text.literal(customFontButtonLabel(state.editorCustomFont)));
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.apply();
+                state.showToast(dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.tr(
+                    "gui.settings.theme.custom_font.refreshed", count).getString(), false);
+            })));
+        fontRow.child(w(BPViewBuilder.squareIconBtn(
+            GuiIconResources.FOLDER, 20, "settings.theme.custom_font.open_folder",
+            Text.translatable("gui.settings.theme.custom_font.open_folder"),
+            b -> dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.openFontsFolder())));
+        body2D.child(fontRow);
+
 
         // 1-3. 2D GUI 액센트 색상 커스텀 Hex 피커
         CustomColorPicker guiAccentPicker = new CustomColorPicker(Text.translatable("gui.settings.theme.accent.label").getString(), state.uiAccentColor, color -> {
@@ -104,31 +168,39 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         nameBox.onChanged().subscribe(v -> EditorStyle.setName(v));
         styleBody.child(Components.label(Text.translatable("gui.settings.style.name")).color(Color.ofArgb(0xFFCCCCCC)));
         styleBody.child(w(nameBox));
-        FlowLayout actions1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        actions1.gap(4);
-        actions1.child(w(styleBtn(Text.translatable("gui.settings.style.reset").getString(), () -> {
-            EditorStyle.resetOverrides();
-            rebuildStyleRows();
-        })));
-        actions1.child(w(styleBtn(Text.translatable("gui.settings.style.revert").getString(), () -> {
-            EditorStyle.importStyle(revertTo);
-            rebuildStyleRows();
-        })));
-        styleBody.child(actions1);
-        FlowLayout actions2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        actions2.gap(4);
-        actions2.child(w(styleBtn(Text.translatable("gui.settings.style.export").getString(), () -> {
-            MinecraftClient.getInstance().keyboard.setClipboard(EditorStyle.export());
-            EditorState.get().showToast(Text.translatable("gui.settings.style.copied").getString(), false);
-        })));
-        actions2.child(w(styleBtn(Text.translatable("gui.settings.style.import").getString(), () -> {
-            String why = EditorStyle.importStyle(MinecraftClient.getInstance().keyboard.getClipboard());
-            EditorState.get().showToast(why == null
-                ? Text.translatable("gui.settings.style.imported").getString()
-                : Text.translatable("gui.settings.style.import_failed", why).getString(), why != null);
-            rebuildStyleRows();
-        })));
-        styleBody.child(actions2);
+        FlowLayout actions = BPViewBuilder.iconRow(4);
+        actions.child(w(BPViewBuilder.squareIconBtn(
+                GuiIconResources.REFRESH, 20, "settings.style.reset",
+                Text.translatable("gui.settings.style.reset"),
+                b -> {
+                    EditorStyle.resetOverrides();
+                    rebuildStyleRows();
+                })));
+        actions.child(w(BPViewBuilder.squareIconBtn(
+                GuiIconResources.UNDO, 20, "settings.style.revert",
+                Text.translatable("gui.settings.style.revert"),
+                b -> {
+                    EditorStyle.importStyle(revertTo);
+                    rebuildStyleRows();
+                })));
+        actions.child(w(BPViewBuilder.squareIconBtn(
+                GuiIconResources.EXPORT, 20, "settings.style.export",
+                Text.translatable("gui.settings.style.export"),
+                b -> {
+                    MinecraftClient.getInstance().keyboard.setClipboard(EditorStyle.export());
+                    EditorState.get().showToast(Text.translatable("gui.settings.style.copied").getString(), false);
+                })));
+        actions.child(w(BPViewBuilder.squareIconBtn(
+                GuiIconResources.PASTE, 20, "settings.style.import",
+                Text.translatable("gui.settings.style.import"),
+                b -> {
+                    String why = EditorStyle.importStyle(MinecraftClient.getInstance().keyboard.getClipboard());
+                    EditorState.get().showToast(why == null
+                        ? Text.translatable("gui.settings.style.imported").getString()
+                        : Text.translatable("gui.settings.style.import_failed", why).getString(), why != null);
+                    rebuildStyleRows();
+                })));
+        styleBody.child(actions);
         styleRows = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         styleRows.gap(4);
         styleBody.child(styleRows);
@@ -179,7 +251,8 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
             rebuildStyleRows();
         });
         size(btn, Sizing.expand(50), Sizing.fixed(18));   // two halves of what the gap leaves (fill(50) twice + gap ran over)
-        btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFF4A9EFF : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
+        btn.renderer(EditorStyle.chip(active));
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler.markCustomRenderer(btn);
         tooltip(btn, Text.translatable("gui.settings.theme.preset.tip", title));
         presetButtons.add(btn);
         return btn;
@@ -215,17 +288,17 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         return EditorStyle.presetColor(EditorStyle.Token.WINDOW_BG);
     }
 
-    private static ButtonComponent styleBtn(String title, Runnable action) {
-        var btn = Components.button(Text.literal(title), b -> action.run());
-        size(btn, Sizing.expand(50), Sizing.fixed(18));
-        btn.renderer(EditorStyle.button());
-        return btn;
+    private static String customFontButtonLabel(String fileName) {
+        if (fileName == null || fileName.isBlank()) {
+            return Text.translatable("gui.settings.theme.custom_font.default").getString();
+        }
+        return dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.displayLabel(fileName);
     }
 
     private void refreshPresetHighlights(EditorState state) {
         for (int i = 0; i < presetButtons.size(); i++) {
             boolean active = state.selectedThemePreset == i;
-            presetButtons.get(i).renderer(ButtonComponent.Renderer.flat(active ? 0xFF4A9EFF : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
+            presetButtons.get(i).renderer(EditorStyle.chip(active));
         }
     }
 }

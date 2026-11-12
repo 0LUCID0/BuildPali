@@ -84,80 +84,109 @@ public class WorldPanelView {
             Math.clamp(AnimatedRebuild.speed, 1, 200),
             v -> AnimatedRebuild.speed = v));
         String[] orderKeys = {"bottom_up", "center_out", "random"};
-        content.child(optionChips(new String[]{
-            Text.translatable("gui.panel.rebuild.order.bottom_up").getString(),
-            Text.translatable("gui.panel.rebuild.order.center_out").getString(),
-            Text.translatable("gui.panel.rebuild.order.random").getString()
-        }, i -> {
-            var order = AnimatedRebuild.Order.values()[Math.min(i, orderKeys.length - 1)];
-            if (rst.selectionPos1 == null || rst.selectionPos2 == null) {
-                rst.showToast(Text.translatable("gui.panel.rebuild.no_selection").getString(), true);
-                return;
-            }
-            int n = AnimatedRebuild.start(
-                rst.selectionPos1, rst.selectionPos2, order, AnimatedRebuild.speed);
-            rst.showToast(n < 0
-                ? Text.translatable("gui.panel.rebuild.too_big", AnimatedRebuild.MAX_BLOCKS).getString()
-                : Text.translatable("gui.panel.rebuild.started", n).getString(), n < 0);
-        }));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.rebuild.stop").getString(),
-            b -> AnimatedRebuild.stop()));
+        net.minecraft.util.Identifier[] orderIcons = {GuiIconResources.ARROW_UP, GuiIconResources.CENTER, GuiIconResources.NOISE};
+        FlowLayout orderRow = iconRow(3);
+        for (int oi = 0; oi < orderKeys.length; oi++) {
+            final int idx = oi;
+            orderRow.child(w(squareIconBtn(orderIcons[oi], 22, "world.rebuild." + orderKeys[oi],
+                    Text.translatable("gui.panel.rebuild.order." + orderKeys[oi]), b -> {
+                        var order = AnimatedRebuild.Order.values()[Math.min(idx, orderKeys.length - 1)];
+                        if (rst.selectionPos1 == null || rst.selectionPos2 == null) {
+                            rst.showToast(Text.translatable("gui.panel.rebuild.no_selection").getString(), true);
+                            return;
+                        }
+                        int n = AnimatedRebuild.start(
+                            rst.selectionPos1, rst.selectionPos2, order, AnimatedRebuild.speed);
+                        rst.showToast(n < 0
+                            ? Text.translatable("gui.panel.rebuild.too_big", AnimatedRebuild.MAX_BLOCKS).getString()
+                            : Text.translatable("gui.panel.rebuild.started", n).getString(), n < 0);
+                    })));
+        }
+        orderRow.child(w(squareSemanticBtn(GuiIconResources.STOP, 22, "world.rebuild.stop",
+                Text.translatable("gui.panel.rebuild.stop"),
+                0xFF991B1B, 0xFFDC2626, 0xFF7F1D1D, b -> AnimatedRebuild.stop())));
+        content.child(orderRow);
 
         // Annotations & Saved Views Telemetry
         content.child(sectionHeader(Text.translatable("gui.panel.notes.header").getString()));
         content.child(new WorldTelemetryCanvases.LiveCameraWaypointCanvas());
-        var noteBox = Components.textBox(Sizing.fill(100), "");
+        FlowLayout noteInputRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
+        noteInputRow.gap(3);
+        noteInputRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+        var noteBox = Components.textBox(Sizing.expand(), "");
         noteBox.setMaxLength(64);
         noteBox.setSuggestion(Text.translatable("gui.panel.notes.hint").getString());
         noteBox.onChanged().subscribe(v -> noteBox.setSuggestion(v == null || v.isEmpty()
             ? Text.translatable("gui.panel.notes.hint").getString() : null));
-        content.child(w(noteBox));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.notes.add").getString(), b -> {
-            BlockPos at = CommandContextHelper.getCrosshairTarget();
-            if (at == null) {
-                EditorState.get().showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
-                return;
-            }
-            if (AnnotationStore.add(noteBox.getText(), at)
-                    && onRebuild != null) onRebuild.run();
-        }));
+        noteInputRow.child(w(noteBox));
+        noteInputRow.child(w(squareIconBtn(GuiIconResources.PLUS, 20, "world.notes.add",
+                Text.translatable("gui.panel.notes.add"), b -> {
+                    BlockPos at = CommandContextHelper.getCrosshairTarget();
+                    if (at == null) {
+                        EditorState.get().showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
+                        return;
+                    }
+                    if (AnnotationStore.add(noteBox.getText(), at)
+                            && onRebuild != null) onRebuild.run();
+                })));
+        content.child(noteInputRow);
         content.child(leverRow(Text.translatable("gui.panel.notes.visible").getString(),
             AnnotationStore::isVisible, AnnotationStore::setVisible));
         for (var note : AnnotationStore.list()) {
-            content.child(halfBtnRow(
-                "✎ " + note.text(), b -> GuiEditorPackets.teleport(note.x() + 0.5, note.y() + 1.0, note.z() + 0.5, 0f, 0f),
-                Text.translatable("gui.panel.views.delete").getString(), b -> {
-                    AnnotationStore.remove(note);
-                    if (onRebuild != null) onRebuild.run();
-                }));
+            FlowLayout nRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
+            nRow.gap(2);
+            nRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+            var nBtn = Components.button(Text.literal(note.text()),
+                    b -> GuiEditorPackets.teleport(note.x() + 0.5, note.y() + 1.0, note.z() + 0.5, 0f, 0f));
+            io.wispforest.owo.ui.core.Sizing expandH = Sizing.expand();
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size(nBtn, expandH, Sizing.fixed(18));
+            nRow.child(w(nBtn));
+            nRow.child(w(squareIconBtn(GuiIconResources.CLEAR, 18, "world.notes.del",
+                    Text.translatable("gui.panel.views.delete"), b -> {
+                        AnnotationStore.remove(note);
+                        if (onRebuild != null) onRebuild.run();
+                    })));
+            content.child(nRow);
         }
 
         // Saved views
         content.child(sectionHeader(Text.translatable("gui.panel.views.header").getString()));
-        var viewName = Components.textBox(Sizing.fill(100), "view_1");
-        content.child(w(viewName));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.views.save").getString(), b -> {
-            if (SavedViewStore.save(viewName.getText())) {
-                EditorState.get().showToast(Text.translatable("gui.panel.views.saved", viewName.getText().trim()).getString(), false);
-            }
-            if (onRebuild != null) onRebuild.run();
-        }));
+        FlowLayout viewInputRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
+        viewInputRow.gap(3);
+        viewInputRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+        var viewName = Components.textBox(Sizing.expand(), "view_1");
+        viewInputRow.child(w(viewName));
+        viewInputRow.child(w(squareIconBtn(GuiIconResources.SAVE, 20, "world.views.save",
+                Text.translatable("gui.panel.views.save"), b -> {
+                    if (SavedViewStore.save(viewName.getText())) {
+                        EditorState.get().showToast(Text.translatable("gui.panel.views.saved", viewName.getText().trim()).getString(), false);
+                    }
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        content.child(viewInputRow);
         var views = SavedViewStore.list();
         if (views.isEmpty()) content.child(infoLabel(Text.translatable("gui.panel.views.none").getString()));
         for (var v : views) {
-            content.child(halfBtnRow(
-                "▶ " + v.name(), b -> {
-                    if (!SavedViewStore.go(v.name())) {
-                        EditorState.get().showToast(Text.translatable("gui.panel.views.elsewhere").getString(), true);
-                    }
-                },
-                Text.translatable("gui.panel.views.delete").getString(), b -> {
-                    SavedViewStore.delete(v.name());
-                    if (onRebuild != null) onRebuild.run();
-                }));
+            FlowLayout vRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
+            vRow.gap(2);
+            vRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+            var vBtn = Components.button(Text.literal(v.name()), b -> {
+                if (!SavedViewStore.go(v.name())) {
+                    EditorState.get().showToast(Text.translatable("gui.panel.views.elsewhere").getString(), true);
+                }
+            });
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size(vBtn, Sizing.expand(), Sizing.fixed(18));
+            vRow.child(w(vBtn));
+            vRow.child(w(squareIconBtn(GuiIconResources.CLEAR, 18, "world.views.del",
+                    Text.translatable("gui.panel.views.delete"), b -> {
+                        SavedViewStore.delete(v.name());
+                        if (onRebuild != null) onRebuild.run();
+                    })));
+            content.child(vRow);
         }
-        content.child(fullWidthBtn("⚙ " + Text.translatable("gui.settings.cat.camera").getString(),
-            b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_CAMERA)));
+        content.child(w(squareIconBtn(GuiIconResources.CAMERA, 22, "world.camera_settings",
+                Text.translatable("gui.settings.cat.camera"),
+                b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_CAMERA))));
     }
 
     /** A building aid's tile: id {@code name}, icon cap_{@code name}, named by gui.panel.cap.{@code name}. */

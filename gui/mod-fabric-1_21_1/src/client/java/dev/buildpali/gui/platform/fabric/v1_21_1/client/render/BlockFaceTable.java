@@ -150,7 +150,7 @@ public final class BlockFaceTable {
             NativeImage image = ((SpriteContentsAccessor) sprite.getContents()).buildpali$getImage();
             if (image == null) continue;
             int tint = -1;
-            if (q.hasColor()) tint = mc.getBlockColors().getColor(state, null, null, q.getTintIndex());
+            if (q.hasColor()) tint = BlockTintHelper.resolveTint(mc, state, q.getTintIndex());
             int[] v = q.getVertexData();
             int stride = v.length / 4;
             double[] fu = new double[4], fv = new double[4], tu = new double[4], tv = new double[4];

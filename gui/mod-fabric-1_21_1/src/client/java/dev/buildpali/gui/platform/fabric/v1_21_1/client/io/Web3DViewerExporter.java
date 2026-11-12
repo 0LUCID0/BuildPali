@@ -169,7 +169,7 @@ public final class Web3DViewerExporter {
 </head>
 <body>
     <div id="hud">
-        <h1>✨ BuildPali 3D Structure Viewer</h1>
+        <h1>BuildPali 3D Structure Viewer</h1>
         <p>Model: %s | Blocks: %d</p>
     </div>
     <div id="stats">좌클릭: 3D 회전 | 우클릭: 이동 | 휠: 줌</div>

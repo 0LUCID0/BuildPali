@@ -18,7 +18,7 @@ import org.lwjgl.glfw.GLFW;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 
 /**
- * 🎯 인스크린 방사형 파이 메뉴 모달 (BuildPaliRadialMenuModal)
+ *  인스크린 방사형 파이 메뉴 모달 (BuildPaliRadialMenuModal)
  *
  * <p>바닐라 Screen 전환 없이 3D 뷰포트 위에서 직접 동작하여
  * 카메라 시점 및 도크 패널을 파괴하지 않고, 8방향 퀵 도구(선택, 브러시, 도형, 패턴, 마스크, 히스토리 등)를
@@ -162,8 +162,7 @@ public final class BuildPaliRadialMenuModal {
             int centerBg = (hoveredIndex == -1) ? 0xEE111827 : 0xDD1F2937;
             fillCircle(context, centerX, centerY, CENTER_R, centerBg);
             drawCircleBorder(context, centerX, centerY, CENTER_R, 0xFF3B82F6);
-            String centerDot = "●";
-            context.drawText(tr, centerDot, centerX - tr.getWidth(centerDot) / 2, centerY - 4, 0xFF38BDF8, false);
+            GuiIconResources.draw(context, GuiIconResources.CIRCLE, centerX - 8, centerY - 8, 0xFF38BDF8);
         });
 
         overlay.child(radialWheel);

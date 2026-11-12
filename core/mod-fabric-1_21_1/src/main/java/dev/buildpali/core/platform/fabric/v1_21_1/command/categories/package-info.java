@@ -2,17 +2,17 @@
  * Package <code>dev.buildpali.core.platform.fabric.v1_21_1.command.categories</code>.
  *
  *
- * <h2>🧭 Information Hierarchy</h2>
+ * <h2> Information Hierarchy</h2>
  * <ul>
  *   <li><strong>Level 1 (Markdown):</strong> Refer to {@code docs/STRUCTURE.md} and module {@code README.md} for macro architecture.</li>
  *   <li><strong>Level 2 (Package-Info):</strong> High-level role, key components, state, and methods listed below.</li>
  *   <li><strong>Level 3 (Comments/Javadoc):</strong> Navigate into individual {@link ...} components for micro implementation details.</li>
  * </ul>
  *
- * <h2>📦 Responsibilities</h2>
+ * <h2> Responsibilities</h2>
  * <p>Provides core components, state managers, and service contracts for dev.buildpali.core.platform.fabric.v1_21_1.command.categories.</p>
  *
- * <h2>📋 Components, Key State & Methods</h2>
+ * <h2> Components, Key State & Methods</h2>
  * <ul>
  *   <li><strong>{@link AliasCommands}</strong> - Alias command registration - /bp alias add/list/remove/share/unshare
  *     <ul>
@@ -39,7 +39,7 @@
  *       <li><strong>Key Methods:</strong> <code>register()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link GenCommands}</strong> - Advanced generation commands grouped under /bp gen (maze, heightmap, layers, generate, generatebiome). 📍 모든 gen 명령어는 선택적으로 마지막에 [x y z] 좌표를 받을 수 있습니다.
+ *   <li><strong>{@link GenCommands}</strong> - Advanced generation commands grouped under /bp gen (maze, heightmap, layers, generate, generatebiome).  모든 gen 명령어는 선택적으로 마지막에 [x y z] 좌표를 받을 수 있습니다.
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>register()</code></li>
  *     </ul>

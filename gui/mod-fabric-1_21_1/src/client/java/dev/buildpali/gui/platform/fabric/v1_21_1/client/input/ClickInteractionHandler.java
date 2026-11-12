@@ -110,7 +110,7 @@ public final class ClickInteractionHandler {
                 String from = blockId.replace("minecraft:", "");
                 String to   = mat.replace("minecraft:", "");
                 CommandContextHelper.sendCommand("edit replace " + from + " " + to);
-                f.showToast("§c" + from + " §7→ §f" + to, false);
+                f.showToast(from + " → " + to, false);
             } else if (useJust) {
                 useCooldown            = COOLDOWN;
                 f.clickReplaceMaterial = blockId;

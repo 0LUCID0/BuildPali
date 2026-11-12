@@ -1,14 +1,18 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
 import dev.buildpali.gui.integration.CommandContextHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager;
+import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.container.Containers;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
 
@@ -32,26 +36,34 @@ public final class SymmetryToolPanelView {
             () -> st.mirrorZ, v -> { if (v != st.mirrorZ) MirrorModeManager.toggleZ(); }));
         // rotation: all three choices shown, one click to any (it was a button going round off, x2, x4)
         content.child(infoLabel(Text.translatable("gui.panel.sym.rotation_label").getString()));
-        FlowLayout turns = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
-        turns.gap(3);
-        int[] folds = {1, 2, 4};
-        for (int fold : folds) {
-            String label = fold == 1 ? Text.translatable("gui.panel.sym.off").getString() : "×" + fold;
-            turns.child(w(armChip(label, st.symmetryRotation == fold, b -> {
-                MirrorModeManager.setRotation(fold);
+        FlowLayout turns = iconRow(3);
+        turns.child(w(squareToggleBtn(GuiIconResources.CLOSE, 22, "panel.sym.rot.1",
+            Text.translatable("gui.panel.sym.off"), () -> st.symmetryRotation == 1, b -> {
+                MirrorModeManager.setRotation(1);
                 if (onRebuild != null) onRebuild.run();
             })));
+        for (int fold : new int[]{2, 4}) {
+            var rotBtn = Components.button(Text.literal("\u00d7" + fold), b -> {
+                MirrorModeManager.setRotation(fold);
+                if (onRebuild != null) onRebuild.run();
+            });
+            size(rotBtn, Sizing.fixed(22), Sizing.fixed(22));
+            rotBtn.renderer(EditorStyle.chip(st.symmetryRotation == fold));
+            rotBtn.textShadow(false);
+            w(rotBtn).id("panel.sym.rot." + fold);
+            tooltip(rotBtn, Text.literal("\u00d7" + fold));
+            turns.child(w(rotBtn));
         }
+        turns.child(w(squareIconBtn(GuiIconResources.CENTER, 22, "panel.sym.origin_here",
+            Text.translatable("gui.panel.sym.origin_here"), b -> {
+                BlockPos at = CommandContextHelper.getCrosshairTarget();
+                if (at == null) {
+                    st.showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
+                    return;
+                }
+                MirrorModeManager.setOrigin(at);
+                st.showToast(Text.translatable("gui.panel.sym.origin_set", at.getX(), at.getY(), at.getZ()).getString(), false);
+            })));
         content.child(turns);
-        content.child(fullWidthBtn(
-                Text.translatable("gui.panel.sym.origin_here").getString(), b -> {
-                    BlockPos at = CommandContextHelper.getCrosshairTarget();
-                    if (at == null) {
-                        st.showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
-                        return;
-                    }
-                    MirrorModeManager.setOrigin(at);
-                    st.showToast(Text.translatable("gui.panel.sym.origin_set", at.getX(), at.getY(), at.getZ()).getString(), false);
-                }));
     }
 }

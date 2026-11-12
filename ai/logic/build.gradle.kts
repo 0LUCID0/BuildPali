@@ -30,9 +30,6 @@ dependencies {
     testImplementation("org.slf4j:slf4j-api:${rootProject.property("slf4j_version")}")
     implementation("com.google.code.gson:gson:${rootProject.property("gson_version")}")
 
-    // Remove direct core dependency if present in templates
-    // implementation(project(":core:logic"))
-
     // Test dependencies
     testImplementation("org.junit.jupiter:junit-jupiter-api:5.10.0")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.10.0")

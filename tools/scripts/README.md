@@ -1,4 +1,4 @@
-# 🔧 BuildPali 스크립트 인덱스
+#  BuildPali 스크립트 인덱스
 
 `tools/scripts/`에 있는 자동화 스크립트 목록과 사용법입니다.
 
@@ -6,14 +6,10 @@
 
 | 분류 | 파일 | 설명 |
 |---|---|---|
-| 테스트 | `run_tests.bat` | 모듈 테스트 실행 |
-| 게임 실행 | `test_minecraft.bat` | Fabric 개발 클라이언트 실행 |
-| 빌드 정리 | `clean-build.ps1` | Gradle 데몬·잠금 프로세스 종료 후 안전하게 `gradlew clean` (rename 백업 해킹 대체) |
-| 설치 | `install_mod.bat` | 빌드 산출물을 로컬 Minecraft mods 폴더에 복사 |
+| 테스트 | `run_tests.bat` | 모듈 테스트 실행 (Windows 더블클릭용) |
+| 게임 실행 | `test_minecraft.bat` | Fabric 개발 클라이언트 실행 (Windows 더블클릭용) |
+| 설치 | `install_mod.bat` | 빌드 산출물을 로컬 Minecraft mods 폴더에 복사 (Windows 더블클릭용) |
 | 문서 커밋 | `commit_docs_changes.ps1` | 문서 변경 커밋 보조 |
-| 설정 정규화 | `normalize-settings.ps1` | Gradle/settings 정규화 작업 |
-| 의존성 점검 | `detect_gradle_cycles.py` | Gradle 프로젝트 순환 의존성(cycle) 탐지 |
-| 버전 스캐폴드 | `scaffold-version.ps1` | 새 버전 디렉터리/파일 생성 보조 |
 | 문서 정리 | `cleanup_docs_archive.ps1` | `docs/archive`에서 오래된 문서 정리 |
 | 자동화 등록 | `register_docs_cleanup_task.ps1` | Windows 작업 스케줄러에 정리 작업 등록 |
 | 데이터셋 큐레이션 | `build_balanced_dataset.py` | 외부 샘플을 균형(train/val/test) 매니페스트로 생성 |
@@ -21,6 +17,8 @@
 
 > 이 프로젝트는 Windows 개발 환경 기준입니다. 스크립트는 PowerShell(`.ps1`) / 배치(`.bat`) /
 > 크로스플랫폼 Python(`.py`)으로 제공하며, 중복되는 Unix `.sh` 사본은 두지 않습니다.
+>
+> **스킬로 이관된 자동화 스크립트**: `clean-build.ps1`, `detect_gradle_cycles.py`, `scaffold-version.ps1`, `normalize-settings.ps1`는 단일 진실 공급원(Single Source of Truth) 유지를 위해 `.agents/skills/mc-build-and-test/scripts/`로 이관되었습니다.
 
 ## 기본 실행
 
@@ -29,7 +27,6 @@
 .\tools\scripts\run_tests.bat
 .\tools\scripts\test_minecraft.bat
 .\tools\scripts\install_mod.bat
-.\tools\scripts\clean-build.ps1
 python -u .\tools\scripts\build_balanced_dataset.py --external-root .\datasets\external --output-root .\datasets\curated\balanced
 python -u .\tools\scripts\build_balanced_dataset.py --external-root .\datasets\external --output-root .\datasets\curated\balanced_k5 --kfolds 5 --kfold-output-root .\datasets\curated\kfold_k5
 .\tools\scripts\setup_ml_env.ps1

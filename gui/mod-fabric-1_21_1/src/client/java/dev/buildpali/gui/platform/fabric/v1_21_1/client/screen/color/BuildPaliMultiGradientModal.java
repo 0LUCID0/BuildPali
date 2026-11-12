@@ -1,10 +1,12 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.color;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
-
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -26,7 +28,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.too
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🌈 다단계 컬러 램프 그라디언트 믹서 모달 (BuildPaliMultiGradientModal)
+ *  다단계 컬러 램프 그라디언트 믹서 모달 (BuildPaliMultiGradientModal)
  */
 public final class BuildPaliMultiGradientModal {
 
@@ -134,9 +136,11 @@ public final class BuildPaliMultiGradientModal {
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        ButtonComponent closeBtn = Components.button(Text.literal("×"), btn -> {
-            if (onClose != null) onClose.run();
-        });
+        ButtonComponent closeBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.styleCloseButton(
+            Components.button(Text.empty(), btn -> {
+                if (onClose != null) onClose.run();
+            })
+        );
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
 
         header.child(w(title));
@@ -177,57 +181,72 @@ public final class BuildPaliMultiGradientModal {
         presetBar.margins(Insets.top(6));
         presetBar.gap(4);
 
-        ButtonComponent addStopBtn = Components.button(Text.translatable("gui.multi_gradient.stops.add"), b -> {
+        ButtonComponent addStopBtn = BPViewBuilder.squareIconBtn(GuiIconResources.PLUS, 20, "gradient.add_stop",
+                Text.translatable("gui.multi_gradient.stops.add"), b -> {
             if (stops.size() < 8) {
                 stops.add(new GradientStop("stone", 50));
                 refreshStops();
                 refreshPreview();
             }
         });
-        size(addStopBtn, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(addStopBtn));
 
         LabelComponent presetLbl = Components.label(Text.translatable("gui.multi_gradient.presets.label"));
         presetLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         presetBar.child(w(presetLbl));
 
-        ButtonComponent pCastle = Components.button(Text.translatable("gui.multi_gradient.preset.castle"), b -> loadPresetCastle());
-        size(pCastle, Sizing.content(), Sizing.fixed(18));
+        var pCastle = Components.button(Text.empty(), b -> loadPresetCastle());
+        size(pCastle, Sizing.fixed(20), Sizing.fixed(20));
+        GuiIconResources.styleItemSquareButton(pCastle, net.minecraft.item.Items.STONE_BRICKS.getDefaultStack());
+        w(pCastle).id("gradient.preset.castle");
+        tooltip(pCastle, Text.translatable("gui.multi_gradient.preset.castle"));
         presetBar.child(w(pCastle));
 
-        ButtonComponent pNether = Components.button(Text.translatable("gui.multi_gradient.preset.nether"), b -> loadPresetNether());
-        size(pNether, Sizing.content(), Sizing.fixed(18));
+        var pNether = Components.button(Text.empty(), b -> loadPresetNether());
+        size(pNether, Sizing.fixed(20), Sizing.fixed(20));
+        GuiIconResources.styleItemSquareButton(pNether, net.minecraft.item.Items.NETHERRACK.getDefaultStack());
+        w(pNether).id("gradient.preset.nether");
+        tooltip(pNether, Text.translatable("gui.multi_gradient.preset.nether"));
         presetBar.child(w(pNether));
 
-        ButtonComponent pDesert = Components.button(Text.translatable("gui.multi_gradient.preset.desert"), b -> loadPresetDesert());
-        size(pDesert, Sizing.content(), Sizing.fixed(18));
+        var pDesert = Components.button(Text.empty(), b -> loadPresetDesert());
+        size(pDesert, Sizing.fixed(20), Sizing.fixed(20));
+        GuiIconResources.styleItemSquareButton(pDesert, net.minecraft.item.Items.SANDSTONE.getDefaultStack());
+        w(pDesert).id("gradient.preset.desert");
+        tooltip(pDesert, Text.translatable("gui.multi_gradient.preset.desert"));
         presetBar.child(w(pDesert));
 
-        ButtonComponent pForest = Components.button(Text.translatable("gui.multi_gradient.preset.forest"), b -> loadPresetForest());
-        size(pForest, Sizing.content(), Sizing.fixed(18));
+        var pForest = Components.button(Text.empty(), b -> loadPresetForest());
+        size(pForest, Sizing.fixed(20), Sizing.fixed(20));
+        GuiIconResources.styleItemSquareButton(pForest, net.minecraft.item.Items.MOSS_BLOCK.getDefaultStack());
+        w(pForest).id("gradient.preset.forest");
+        tooltip(pForest, Text.translatable("gui.multi_gradient.preset.forest"));
         presetBar.child(w(pForest));
 
         root.child(presetBar);
 
         // 축 방향 및 디더링 설정
-        // wraps: the axis chips and the dither lever are wider than a small modal
         FlowLayout optionsBar = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         optionsBar.verticalAlignment(VerticalAlignment.CENTER);
         optionsBar.margins(Insets.top(6));
-        optionsBar.gap(8);
+        optionsBar.gap(6);
 
         LabelComponent axisLbl = Components.label(Text.translatable("gui.multi_gradient.axis.label"));
         axisLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         optionsBar.child(w(axisLbl));
 
-        // every axis shown (it was a button going round them), and dither as a lever
-        AxisMode[] axes = AxisMode.values();
-        String[] axisLabels = new String[axes.length];
-        for (int i = 0; i < axes.length; i++) axisLabels[i] = Text.translatable(axes[i].getTranslationKey()).getString();
-        optionsBar.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.liveChips(axisLabels,
-            () -> selectedAxis.ordinal(), i -> selectedAxis = axes[i], false));
+        net.minecraft.util.Identifier[] axisIcons = {
+            GuiIconResources.AXIS_Y, GuiIconResources.AXIS_X, GuiIconResources.AXIS_Z, GuiIconResources.SPHERE
+        };
+        for (AxisMode ax : AxisMode.values()) {
+            var axBtn = BPViewBuilder.squareToggleBtn(axisIcons[ax.ordinal()], 20,
+                    "gradient.axis." + ax.name().toLowerCase(java.util.Locale.ROOT),
+                    Text.translatable(ax.getTranslationKey()), () -> selectedAxis == ax,
+                    b -> selectedAxis = ax);
+            optionsBar.child(w(axBtn));
+        }
 
-        optionsBar.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fitLever(
+        optionsBar.child(BPViewBuilder.fitLever(
             Text.translatable("gui.multi_gradient.dither").getString(), () -> useNoiseDithering, v -> useNoiseDithering = v));
 
         root.child(optionsBar);
@@ -238,20 +257,21 @@ public final class BuildPaliMultiGradientModal {
         footer.margins(Insets.top(8));
         footer.gap(6);
 
-        ButtonComponent applyBtn = Components.button(Text.translatable("gui.multi_gradient.apply"), b -> {
+        ButtonComponent applyBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.CHECK, 22, "gradient.apply",
+                Text.translatable("gui.multi_gradient.apply"),
+                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> {
             applyGradient();
             playClickSound();
         });
-        size(applyBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(applyBtn));
 
         FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         footer.child(w(footerSpacer));
 
-        ButtonComponent closeBottomBtn = Components.button(Text.translatable("gui.multi_gradient.close"), b -> {
+        ButtonComponent closeBottomBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLOSE, 22, "gradient.close",
+                Text.translatable("gui.multi_gradient.close"), b -> {
             if (onClose != null) onClose.run();
         });
-        size(closeBottomBtn, Sizing.fixed(60), Sizing.fixed(22));
         footer.child(w(closeBottomBtn));
 
         root.child(footer);
@@ -315,11 +335,13 @@ public final class BuildPaliMultiGradientModal {
             row.child(w(rowSpacer));
 
             if (stops.size() > 2) {
-                ButtonComponent delBtn = Components.button(Text.literal("×"), b -> {
-                    stops.remove(index);
-                    refreshStops();
-                    refreshPreview();
-                });
+                ButtonComponent delBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.styleCloseButton(
+                    Components.button(Text.empty(), b -> {
+                        stops.remove(index);
+                        refreshStops();
+                        refreshPreview();
+                    })
+                );
                 size(delBtn, Sizing.fixed(18), Sizing.fixed(18));
                 row.child(w(delBtn));
             }

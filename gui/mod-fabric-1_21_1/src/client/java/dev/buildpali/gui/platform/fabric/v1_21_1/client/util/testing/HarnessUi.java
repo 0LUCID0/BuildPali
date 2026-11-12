@@ -76,11 +76,36 @@ final class HarnessUi {
             while (!todo.isEmpty()) {
                 var c = todo.poll();
                 if (c instanceof io.wispforest.owo.ui.component.ButtonComponent b
-                        && label.equals(b.getMessage().getString())) return b;
+                        && (label.equals(b.getMessage().getString())
+                            || label.equals(((io.wispforest.owo.ui.core.Component) (Object) b).id())
+                            || tooltipTextOf((io.wispforest.owo.ui.core.Component) (Object) b).contains(label))) return b;
                 if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) todo.addAll(pc.children());
             }
         } catch (Throwable ignored) {}
         return null;
+    }
+
+    /** Joined plain text of any tooltip components attached to {@code c}. */
+    static String tooltipTextOf(io.wispforest.owo.ui.core.Component c) {
+        if (c == null || c.tooltip() == null || c.tooltip().isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        try {
+            var textField = net.minecraft.client.gui.tooltip.OrderedTextTooltipComponent.class.getDeclaredField("text");
+            textField.setAccessible(true);
+            for (var tc : c.tooltip()) {
+                if (tc instanceof net.minecraft.client.gui.tooltip.OrderedTextTooltipComponent ot) {
+                    var ordered = (net.minecraft.text.OrderedText) textField.get(ot);
+                    if (ordered != null) {
+                        if (!sb.isEmpty()) sb.append('\n');
+                        ordered.accept((idx, style, cp) -> {
+                            sb.appendCodePoint(cp);
+                            return true;
+                        });
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return sb.toString();
     }
 
     /** The open screen's owo root, or null. */
@@ -100,11 +125,18 @@ final class HarnessUi {
         return root == null ? null : root.childById(type, id);
     }
 
+    /** The first button with id {@code id} on the open screen, or null. */
+    static io.wispforest.owo.ui.component.ButtonComponent findButtonById(String id) {
+        return findById(io.wispforest.owo.ui.core.Component.class, id) instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+    }
+
     /** Saves the current frame to {@code name} in the run directory. */
     static void screenshot(String name) {
         try {
             NativeImage img = ScreenshotRecorder.takeScreenshot(MC.getFramebuffer());
             File shot = new File(name);
+            File parent = shot.getParentFile();
+            if (parent != null) parent.mkdirs();
             img.writeTo(shot);
             img.close();
             LOGGER.info("[EditorTest] screenshot: {}", shot.getAbsolutePath());

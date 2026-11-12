@@ -53,10 +53,13 @@ final class EditorSchemActionHandler {
                     if (clipboard == null) return;
                     BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), clipboard);
                     ShapeBiomeGhostHelper.sendClipboardGhostMapFromClipboard(player, clipboard);
+                    boolean previewComplete = clipboard.getBlockCount() <= ShapeBiomeGhostHelper.MAX_GHOST_BLOCKS;
+                    int thumbSize = previewComplete ? 64 : SelectionCustomPayloads.MAX_THUMB_SIZE;
+                    int[] pixels = previewComplete
+                        ? BlueprintThumbnail.render(clipboard, thumbSize)
+                        : BlueprintThumbnail.renderEnhanced(clipboard, thumbSize, player.getUuidAsString());
                     net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
-                        new SelectionCustomPayloads.SchemThumbPayload(
-                            name, 64, BlueprintThumbnail.render(clipboard, 64),
-                            clipboard.getBlockCount() <= ShapeBiomeGhostHelper.MAX_GHOST_BLOCKS));
+                        new SelectionCustomPayloads.SchemThumbPayload(name, thumbSize, pixels, previewComplete));
                 } catch (Exception e) {
                     LOGGER.warn("schem load failed: " + name, e);
                 }

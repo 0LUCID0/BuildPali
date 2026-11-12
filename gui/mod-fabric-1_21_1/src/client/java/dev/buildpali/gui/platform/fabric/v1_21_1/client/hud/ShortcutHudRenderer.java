@@ -3,6 +3,9 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.hud;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -15,12 +18,6 @@ import net.minecraft.text.Text;
  * Axiom의 "tool hint" 기능과 동일한 UX.</p>
  */
 public final class ShortcutHudRenderer {
-
-    private static final int C_BG     = 0xBB0D0D0D;
-    private static final int C_BORDER = 0xFF1A2A3A;
-    private static final int C_KEY    = 0xFF4A9EFF;
-    private static final int C_DESC   = 0xFF888888;
-    private static final int C_ACTIVE = 0xFF4CAF50;
 
     private ShortcutHudRenderer() {}
 
@@ -61,14 +58,16 @@ public final class ShortcutHudRenderer {
         int py = screenH - panelH - 6;
 
         // 배경
-        context.fill(px - 1, py - 1, px + panelW + 1, py + panelH + 1, C_BORDER);
-        context.fill(px, py, px + panelW, py + panelH, C_BG);
+        context.fill(px - 1, py - 1, px + panelW + 1, py + panelH + 1, EditorStyle.get(EditorStyle.Token.BORDER));
+        context.fill(px, py, px + panelW, py + panelH, Canvas.HUD_BACKDROP);
 
         // "BuildPali 단축키" 제목
         int cy = py + padY;
         int cx = px + padX;
 
         // 단축키들 (2열 배치)
+        int accentCol = EditorStyle.get(EditorStyle.Token.ACCENT);
+        int mutedCol  = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
         for (int i = 0; i < shortcuts.length; i++) {
             Shortcut s = shortcuts[i];
             int col = i % 2;
@@ -76,13 +75,13 @@ public final class ShortcutHudRenderer {
             int x = cx + col * colW;
             int y = cy + row * lineH;
 
-            int keyColor  = s.active() ? C_ACTIVE : C_KEY;
-            int descColor = s.active() ? C_ACTIVE : C_DESC;
+            int keyColor  = s.active() ? Semantic.SUCCESS : accentCol;
+            int descColor = s.active() ? Semantic.SUCCESS : mutedCol;
 
             context.drawTextWithShadow(tr,
-                "§r" + s.key(), x, y, keyColor);
+                s.key(), x, y, keyColor);
             context.drawTextWithShadow(tr,
-                "§r" + s.desc(), x + tr.getWidth(s.key()) + 3, y, descColor);
+                s.desc(), x + tr.getWidth(s.key()) + 3, y, descColor);
         }
     }
 }

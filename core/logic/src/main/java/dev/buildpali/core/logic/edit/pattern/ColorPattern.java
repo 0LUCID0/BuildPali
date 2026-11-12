@@ -59,7 +59,7 @@ public final class ColorPattern implements Pattern {
         String s = spec.trim();
         if (s.startsWith(":")) s = s.substring(1);
         else if (s.startsWith("[") && s.endsWith("]")) s = s.substring(1, s.length() - 1);
-        else throw new InputException("msg.parse.pattern.color_takes_colour_color_ff_color_color", "#color takes a colour: #color:ff0000, #color:255,0,0 or #color:red");
+        else throw new InputException("msg.parse.pattern.color_takes_color_color_ff_color_color", "#color takes a colour: #color:ff0000, #color:255,0,0 or #color:red");
         return new ColorPattern(rgb(s.trim().toLowerCase(Locale.ROOT)), blocks);
     }
 
@@ -70,7 +70,7 @@ public final class ColorPattern implements Pattern {
         try {
             if (parts.length == 3) {
                 int[] c = {Integer.parseInt(parts[0].trim()), Integer.parseInt(parts[1].trim()), Integer.parseInt(parts[2].trim())};
-                for (int v : c) if (v < 0 || v > 255) throw new InputException("msg.parse.pattern.colour_s_parts_are", "a colour's parts are 0 to 255: " + s, "value", s);
+                for (int v : c) if (v < 0 || v > 255) throw new InputException("msg.parse.pattern.color_s_parts_are", "a colour's parts are 0 to 255: " + s, "value", s);
                 return c;
             }
             String hex = s.startsWith("#") ? s.substring(1) : s;
@@ -81,7 +81,7 @@ public final class ColorPattern implements Pattern {
         } catch (NumberFormatException ignored) {
             // falls through to the refusal
         }
-        throw new InputException("msg.parse.pattern.not_colour_ff_dye_s_name", "not a colour: " + s + " (ff0000, 255,0,0 or a dye's name)", "value", s);
+        throw new InputException("msg.parse.pattern.not_color_ff_dye_s_name", "not a colour: " + s + " (ff0000, 255,0,0 or a dye's name)", "value", s);
     }
 
     @Override

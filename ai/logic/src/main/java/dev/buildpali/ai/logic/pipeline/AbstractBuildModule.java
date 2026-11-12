@@ -1,10 +1,18 @@
 package dev.buildpali.ai.logic.pipeline;
 
+import dev.buildpali.ai.logic.agent.ToolCallParser;
+import dev.buildpali.ai.logic.pipeline.artifacts.TerrainProfile;
+import dev.buildpali.ai.logic.tools.AgentTool;
+import dev.buildpali.ai.logic.tools.ToolContext;
+import dev.buildpali.ai.logic.tools.ToolExecutionResult;
+import dev.buildpali.ai.logic.tools.ToolRegistry;
+
 import java.util.*;
 
 /**
- * 기본 모듈 구현 베이스: 프롬프트 로더 사용, 명령은 LLM이 추출한 그대로 통과시킴.
- * 산출 아티팩트는 기본 단일 키("&lt;id&gt;.summary")로 응답 첫 줄을 노트로 저장.
+ * 기본 모듈 구현 베이스: 프롬프트 로더 사용,
+ * LLM의 직접 명령어 및 도구 호출(Tool Calls)을 파싱하여 실행합니다.
+ * 하드코딩된 규칙 없이, LLM이 방출한 도구/명령어만을 정직하게 처리합니다.
  */
 public abstract class AbstractBuildModule implements BuildModule {
 
@@ -58,19 +66,47 @@ public abstract class AbstractBuildModule implements BuildModule {
         if (!ctx.environmentSummary().isEmpty()) {
             sb.append("\nEnvironment Summary:\n").append(ctx.environmentSummary()).append('\n');
         }
-        sb.append("\nBased on the above, generate only BuildPali commands (@offset format) that fall within this module's responsibility.");
+        sb.append("\nBased on the above, generate BuildPali commands (@offset format) or Tool Calls that fall within this module's responsibility.");
         return sb.toString();
     }
 
     @Override
     public ModuleResult parseResponse(String rawResponse, List<String> extractedCommands, BuildContext ctx) {
+        List<String> commands = extractedCommands == null ? new ArrayList<String>() : new ArrayList<>(extractedCommands);
+
+        // LLM이 도구(Tool Call) JSON을 응답한 경우 도구 실행하여 실제 명령어 수집 (하드코딩 0)
+        if (rawResponse != null && !rawResponse.isEmpty()) {
+            List<ToolCallParser.ParsedToolCall> toolCalls = ToolCallParser.parseToolCalls(rawResponse);
+            if (!toolCalls.isEmpty()) {
+                ToolRegistry registry = ToolRegistry.createDefault();
+                ToolContext toolCtx = new ToolContext(ctx.anchorX(), ctx.anchorY(), ctx.anchorZ(), ctx.groundLevel());
+                if (ctx.registryQuery() != null) {
+                    toolCtx.setRegistryQuery(ctx.registryQuery());
+                }
+                if (ctx.textureQuery() != null) {
+                    toolCtx.setTextureQuery(ctx.textureQuery());
+                }
+                TerrainProfile prevProfile = (TerrainProfile) ctx.getArtifact(TerrainProfile.KEY);
+                if (prevProfile != null && prevProfile.heightmap() != null) {
+                    toolCtx.setHeightmap(prevProfile.heightmap());
+                }
+                for (ToolCallParser.ParsedToolCall tc : toolCalls) {
+                    AgentTool tool = registry.get(tc.toolName);
+                    if (tool != null) {
+                        ToolExecutionResult res = tool.execute(tc.parameters, toolCtx);
+                        commands.addAll(res.getGeneratedCommands());
+                    }
+                }
+            }
+        }
+
         ModuleResult.Builder b = ModuleResult.builder(id)
                 .rawResponse(rawResponse)
-                .commands(extractedCommands == null ? new ArrayList<String>() : new ArrayList<>(extractedCommands));
+                .commands(commands);
 
         // 기본 산출: 모듈 ID로 노트 한 줄 저장
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("commandCount", extractedCommands == null ? 0 : extractedCommands.size());
+        data.put("commandCount", commands.size());
         data.put("subGoal", ctx.subGoal());
         ModuleArtifact art = new ModuleArtifact(id + ".summary", data);
         for (String key : produced) {
@@ -94,4 +130,3 @@ public abstract class AbstractBuildModule implements BuildModule {
         return b.build();
     }
 }
-

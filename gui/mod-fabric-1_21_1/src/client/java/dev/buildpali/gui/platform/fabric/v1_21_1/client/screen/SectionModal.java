@@ -45,9 +45,15 @@ public final class SectionModal {
         this.onClose = onClose;
     }
 
-    /** The components of section {@code title}, from a fresh build of the whole work, or empty. */
+    /** The components of section {@code title}, from a fresh build of the whole work (or active tool options), or empty. */
     static List<Component> section(BuildPaliOwoMainScreen screen, String title, Runnable onRebuild) {
         FlowLayout built = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        if (Text.translatable("gui.panel.tool_options_header").getString().equals(title)) {
+            LeftToolPanelView.buildActiveToolOptions(built, screen, onRebuild);
+            List<Component> out = new ArrayList<>(built.children());
+            built.clearChildren();
+            return out;
+        }
         LeftToolPanelView.buildWork(built, screen, onRebuild);
         List<Component> kids = new ArrayList<>(built.children());
         built.clearChildren();
@@ -99,9 +105,9 @@ public final class SectionModal {
         t.color(Color.ofArgb(0xFFF4F4F5));
         header.child(w(t));
         header.child(Components.label(Text.empty()).sizing(Sizing.expand(), Sizing.content()));
-        var closeBtn = Components.button(Text.literal("\u2716"), b -> close());
+        var closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> close()));
         size(closeBtn, Sizing.fixed(16), Sizing.fixed(16));
-        closeBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
+        w(closeBtn).id("section.close");
         header.child(w(closeBtn));
         card.child(header);
         body = Containers.verticalFlow(Sizing.fill(100), Sizing.content());

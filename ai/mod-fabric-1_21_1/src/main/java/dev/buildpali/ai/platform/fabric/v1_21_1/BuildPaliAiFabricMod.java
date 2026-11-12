@@ -1,7 +1,8 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1;
-import dev.buildpali.ai.logic.analysis.evaluation.AiAuditBridgeHandler;
+import dev.buildpali.ai.logic.bridge.AiAuditBridgeHandler;
 import dev.buildpali.ai.logic.analysis.evaluation.PlatformScorerRegistry;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.AiCommands;
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiObjectInference;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.LocalModelCache;
 import dev.buildpali.ai.platform.fabric.v1_21_1.network.FabricBuildScorer;
 import java.lang.reflect.Method;
@@ -123,6 +124,15 @@ public class BuildPaliAiFabricMod implements ModInitializer {
                             } catch (Throwable ignored) {}
                         });
                     });
+                } catch (Throwable ignored) {}
+            });
+
+            ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+                try {
+                    if (handler == null) return;
+                    ServerPlayerEntity player = handler.getPlayer();
+                    if (player == null) return;
+                    AiObjectInference.invalidatePlayer(player.getUuidAsString());
                 } catch (Throwable ignored) {}
             });
         }

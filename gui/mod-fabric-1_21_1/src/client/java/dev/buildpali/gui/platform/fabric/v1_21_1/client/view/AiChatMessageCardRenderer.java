@@ -8,9 +8,10 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager.Cha
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager.MessageType;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
-import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -26,7 +27,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.too
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 옴니채팅 및 AI 채팅 메시지 카드와 아바타 렌더러.
+ * 매직 챗(통합 채팅 + 에이전트) 메시지 카드 및 비대칭 에이전트 스트림 렌더러.
  */
 public final class AiChatMessageCardRenderer {
 
@@ -50,10 +51,11 @@ public final class AiChatMessageCardRenderer {
 
     public static Component buildPlayerChatCard(ChatMessage msg) {
         FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        card.gap(2);
+        card.gap(1);
 
         FlowLayout metaRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(12));
         metaRow.verticalAlignment(VerticalAlignment.CENTER);
+        metaRow.gap(3);
 
         var avatar = Components.button(Text.empty(), b -> {});
         size(avatar, Sizing.fixed(12), Sizing.fixed(12));
@@ -63,44 +65,53 @@ public final class AiChatMessageCardRenderer {
 
         if (msg.playerTitle != null && !msg.playerTitle.isBlank()) {
             var titleBadge = Components.label(Text.literal(msg.playerTitle + " "));
-            titleBadge.color(Color.ofArgb(0xFFF59E0B));
+            titleBadge.color(Color.ofArgb(Semantic.WARNING_TEXT));
             metaRow.child(w(titleBadge));
         }
 
         if (msg.type == MessageType.GROUP_CHAT && msg.whisperTarget != null) {
             var groupBadge = Components.label(Text.literal("[" + msg.whisperTarget.toUpperCase() + "] "));
-            groupBadge.color(Color.ofArgb(0xFF10B981));
+            groupBadge.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
             metaRow.child(w(groupBadge));
         } else if (msg.type == MessageType.TEAM_CHAT) {
             var teamBadge = Components.label(Text.literal("[").append(Text.translatable("gui.omni_chat.badge.team")).append(Text.literal("] ")));
-            teamBadge.color(Color.ofArgb(0xFF14B8A6));
+            teamBadge.color(Color.ofArgb(Semantic.INFO_TEXT));
             metaRow.child(w(teamBadge));
-        } else if (msg.channel == Channel.WHISPER) {
-            var whisperBadge = Components.label(Text.literal(""));
-            metaRow.child(w(whisperBadge));
         }
 
         var senderLabel = Components.label(Text.literal(msg.senderName));
-        senderLabel.color(Color.ofArgb(msg.isSelf ? 0xFF60A5FA : 0xFF34D399));
+        senderLabel.color(Color.ofArgb(msg.isSelf
+                ? EditorStyle.get(EditorStyle.Token.TEXT)
+                : EditorStyle.get(EditorStyle.Token.ACCENT)));
         metaRow.child(w(senderLabel));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
         metaRow.child(spacer);
 
         var timeLabel = Components.label(Text.literal(msg.timestamp));
-        timeLabel.color(Color.ofArgb(0xFF6B7280));
+        timeLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         metaRow.child(w(timeLabel));
 
         card.child(metaRow);
 
         FlowLayout bubble = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        int bubbleBg = msg.isSelf ? 0xFF1E3A8A : (msg.type == MessageType.GROUP_CHAT ? 0xFF064E3B : (msg.type == MessageType.TEAM_CHAT ? 0xFF134E4A : 0xFF222228));
-        bubble.surface(Surface.flat(bubbleBg));
-        bubble.padding(Insets.of(3, 4, 3, 4));
+        boolean tinted = msg.isSelf || msg.type == MessageType.GROUP_CHAT || msg.type == MessageType.TEAM_CHAT;
+        if (tinted) {
+            EditorStyle.Token tint = msg.isSelf ? EditorStyle.Token.CHIP_ARMED : EditorStyle.Token.ACCENT;
+            bubble.surface(EditorStyle.accentStripeSurface(
+                    () -> EditorStyle.tone(EditorStyle.Token.WINDOW_BG, tint, EditorStyle.isLightTheme() ? 0.12f : 0.18f),
+                    () -> EditorStyle.get(EditorStyle.Token.SEPARATOR),
+                    () -> EditorStyle.get(tint)
+            ));
+            bubble.padding(Insets.of(3, 4, 5, 4));
+        } else {
+            bubble.surface(EditorStyle.borderedSurface(EditorStyle.Token.PANEL_HEADER_BG, EditorStyle.Token.SEPARATOR));
+            bubble.padding(Insets.of(3, 4, 4, 4));
+        }
 
         var textLabel = Components.label(Text.literal(msg.content));
-        textLabel.color(Color.ofArgb(msg.isSelf ? 0xFFEFF6FF : 0xFFF3F4F6));
-        textLabel.horizontalSizing(Sizing.fill(100));   // wraps in the bubble (it ran on past the dock's edge)
+        textLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+        textLabel.horizontalSizing(Sizing.fill(100));
         bubble.child(w(textLabel));
 
         card.child(bubble);
@@ -109,23 +120,22 @@ public final class AiChatMessageCardRenderer {
 
     public static Component buildAdvancementCard(ChatMessage msg) {
         FlowLayout card = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        card.surface(Surface.flat(0xFF292510));
-        card.padding(Insets.of(3, 4, 3, 4));
+        card.surface(EditorStyle.accentStripeSurface(
+                () -> EditorStyle.tone(EditorStyle.Token.WINDOW_BG, EditorStyle.Token.ACCENT, 0.12f),
+                () -> EditorStyle.get(EditorStyle.Token.SEPARATOR),
+                () -> Semantic.WARNING_TEXT
+        ));
+        card.padding(Insets.of(3, 4, 5, 4));
         card.verticalAlignment(VerticalAlignment.CENTER);
         card.gap(3);
 
-        var iconLabel = Components.label(Text.literal(""));
-        card.child(w(iconLabel));
-
-        var textLabel = Components.label(Text.literal(msg.senderName + " → [" + msg.content + "]"));
-        textLabel.color(Color.ofArgb(0xFFFDE047));
+        var textLabel = Components.label(Text.literal(msg.senderName + " -> [" + msg.content + "]"));
+        textLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+        textLabel.horizontalSizing(Sizing.expand(100));
         card.child(w(textLabel));
 
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
-        card.child(spacer);
-
         var timeLabel = Components.label(Text.literal(msg.timestamp));
-        timeLabel.color(Color.ofArgb(0xFFB45309));
+        timeLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         card.child(w(timeLabel));
 
         return card;
@@ -133,49 +143,53 @@ public final class AiChatMessageCardRenderer {
 
     public static Component buildCommandInputCard(ChatMessage msg) {
         FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        card.surface(Surface.flat(0xFF0F172A));
+        card.surface(EditorStyle.borderedSurface(EditorStyle.Token.PANEL_HEADER_BG, EditorStyle.Token.BORDER));
         card.padding(Insets.of(3, 4, 3, 4));
         card.gap(2);
 
-        FlowLayout metaRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(14));
+        FlowLayout metaRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
         metaRow.verticalAlignment(VerticalAlignment.CENTER);
+        metaRow.gap(2);
 
         var cmdBadge = Components.label(Text.translatable("gui.omni_chat.badge.cmd_input"));
-        cmdBadge.color(Color.ofArgb(0xFFA855F7));
+        cmdBadge.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
         metaRow.child(w(cmdBadge));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
         metaRow.child(spacer);
 
-        var rerunBtn = Components.button(Text.translatable("gui.omni_chat.cmd.rerun"), b -> {
+        var rerunBtn = Components.button(Text.empty(), b -> {
             OmniChatManager.getInstance().sendMessage(msg.content);
             String rawCmd = msg.content.startsWith("/") ? msg.content.substring(1) : msg.content;
             EditorState.get().showToast(Text.translatable("gui.omni_chat.cmd.rerun_toast", rawCmd).getString(), false);
         });
-        size(rerunBtn, Sizing.content(), Sizing.fixed(12));
-        rerunBtn.renderer(ButtonComponent.Renderer.flat(0xFF475569, 0xFF64748B, 0xFF334155));
-        rerunBtn.textShadow(false);
+        size(rerunBtn, Sizing.fixed(16), Sizing.fixed(16));
+        GuiIconResources.styleSquareIconButton(rerunBtn, GuiIconResources.REFRESH);
+        w(rerunBtn).id("chat.cmd.rerun");
+        tooltip(rerunBtn, Text.translatable("gui.omni_chat.cmd.rerun"));
         metaRow.child(w(rerunBtn));
 
-        var copyBtn = Components.button(Text.translatable("gui.omni_chat.cmd.copy"), b -> {
+        var copyBtn = Components.button(Text.empty(), b -> {
             if (MinecraftClient.getInstance() != null) {
                 MinecraftClient.getInstance().keyboard.setClipboard(msg.content);
                 EditorState.get().showToast(Text.translatable("gui.omni_chat.cmd.copied_toast").getString(), false);
             }
         });
-        size(copyBtn, Sizing.content(), Sizing.fixed(12));
-        copyBtn.renderer(ButtonComponent.Renderer.flat(0xFF334155, 0xFF475569, 0xFF1E293B));
-        copyBtn.textShadow(false);
+        size(copyBtn, Sizing.fixed(16), Sizing.fixed(16));
+        GuiIconResources.styleSquareIconButton(copyBtn, GuiIconResources.CLIPBOARD);
+        w(copyBtn).id("chat.cmd.copy");
+        tooltip(copyBtn, Text.translatable("gui.omni_chat.cmd.copy"));
         metaRow.child(w(copyBtn));
 
         var timeLabel = Components.label(Text.literal(" " + msg.timestamp));
-        timeLabel.color(Color.ofArgb(0xFF64748B));
+        timeLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         metaRow.child(w(timeLabel));
 
         card.child(metaRow);
 
-        var cmdText = Components.label(Text.literal("> " + msg.content));
-        cmdText.color(Color.ofArgb(0xFFC084FC));
+        var cmdText = Components.label(Text.literal("/" + (msg.content.startsWith("/") ? msg.content.substring(1) : msg.content)));
+        cmdText.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+        cmdText.horizontalSizing(Sizing.fill(100));
         card.child(w(cmdText));
 
         return card;
@@ -183,29 +197,33 @@ public final class AiChatMessageCardRenderer {
 
     public static Component buildCommandOutputCard(ChatMessage msg) {
         FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        card.surface(Surface.flat(0xFF0B132B));
-        card.padding(Insets.of(2, 4, 2, 4));
+        card.surface(EditorStyle.accentStripeSurface(
+                () -> EditorStyle.get(EditorStyle.Token.TOOLBAR_BG),
+                () -> EditorStyle.get(EditorStyle.Token.SEPARATOR),
+                () -> Semantic.INFO_TEXT
+        ));
+        card.padding(Insets.of(2, 4, 5, 4));
         card.gap(1);
 
         FlowLayout metaRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(12));
         metaRow.verticalAlignment(VerticalAlignment.CENTER);
 
         var outBadge = Components.label(Text.translatable("gui.omni_chat.badge.cmd_output"));
-        outBadge.color(Color.ofArgb(0xFF38BDF8));
+        outBadge.color(Color.ofArgb(Semantic.INFO_TEXT));
         metaRow.child(w(outBadge));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
         metaRow.child(spacer);
 
         var timeLabel = Components.label(Text.literal(msg.timestamp));
-        timeLabel.color(Color.ofArgb(0xFF475569));
+        timeLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         metaRow.child(w(timeLabel));
 
         card.child(metaRow);
 
         var contentLabel = Components.label(Text.literal(msg.content));
-        contentLabel.color(Color.ofArgb(0xFFE2E8F0));
-        contentLabel.horizontalSizing(Sizing.fill(100));   // wraps in the card
+        contentLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+        contentLabel.horizontalSizing(Sizing.fill(100));
         card.child(w(contentLabel));
 
         return card;
@@ -213,140 +231,273 @@ public final class AiChatMessageCardRenderer {
 
     public static Component buildSystemNoticeCard(ChatMessage msg) {
         FlowLayout card = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        card.surface(Surface.flat(0xFF18181B));
-        card.padding(Insets.of(2, 4, 2, 4));
+        card.surface(EditorStyle.accentStripeSurface(
+                () -> EditorStyle.get(EditorStyle.Token.PANEL_HEADER_BG),
+                () -> EditorStyle.get(EditorStyle.Token.SEPARATOR),
+                () -> EditorStyle.get(EditorStyle.Token.TEXT_MUTED)
+        ));
+        card.padding(Insets.of(3, 4, 5, 4));
         card.verticalAlignment(VerticalAlignment.CENTER);
         card.gap(3);
 
-        var iconLabel = Components.label(Text.literal(""));
-        card.child(w(iconLabel));
-
         var contentLabel = Components.label(Text.literal(msg.content));
-        contentLabel.color(Color.ofArgb(0xFF9CA3AF));
-        contentLabel.horizontalSizing(Sizing.expand(100));   // what the icon leaves, wrapping (the welcome ran off the dock)
+        contentLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+        contentLabel.horizontalSizing(Sizing.expand(100));
         card.child(w(contentLabel));
 
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
-        card.child(spacer);
-
         var timeLabel = Components.label(Text.literal(msg.timestamp));
-        timeLabel.color(Color.ofArgb(0xFF52525B));
+        timeLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         card.child(w(timeLabel));
 
         return card;
     }
 
     public static Component buildAiMessageCard(AiChatMessage msg) {
-        FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        card.gap(2);
-
         boolean isUser = msg.role == AiChatMessage.Role.USER;
         boolean isSystem = msg.role == AiChatMessage.Role.SYSTEM;
 
-        FlowLayout metaRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
-        metaRow.verticalAlignment(VerticalAlignment.CENTER);
+        if (isSystem) {
+            return buildAiSystemCard(msg);
+        }
+        if (isUser) {
+            return buildUserTurnCard(msg);
+        }
+        return buildAssistantTurnBlock(msg);
+    }
 
-        var avatar = Components.button(Text.empty(), b -> {});
-        size(avatar, Sizing.fixed(16), Sizing.fixed(16));   // an icon's size (16: drawn whole)
-        avatar.renderer((context, button, delta) -> {
-            int ax = button.getX();
-            int ay = button.getY();
-            if (isUser) {
-                renderHeadAvatar(context, ax, ay, 16, getSelfPlayerName());
-            } else if (!isSystem) {
-                GuiIconResources.draw(context, GuiIconResources.AI, ax, ay, 0xFFA78BFA);
+    private static Component buildAiSystemCard(AiChatMessage msg) {
+        FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        card.surface(EditorStyle.borderedSurface(EditorStyle.Token.PANEL_HEADER_BG, EditorStyle.Token.SEPARATOR));
+        card.padding(Insets.of(3, 5, 3, 5));
+        var lbl = Components.label(Text.literal(msg.content));
+        lbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+        lbl.horizontalSizing(Sizing.fill(100));
+        card.child(w(lbl));
+        return card;
+    }
+
+    /** Compact tinted user prompt block with 2px left accent bar (no 16px avatar bloat). */
+    private static Component buildUserTurnCard(AiChatMessage msg) {
+        FlowLayout box = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        box.surface(EditorStyle.accentStripeSurface(
+                () -> EditorStyle.tone(EditorStyle.Token.WINDOW_BG, EditorStyle.Token.CHIP_ARMED, EditorStyle.isLightTheme() ? 0.12f : 0.20f),
+                () -> EditorStyle.tone(EditorStyle.Token.BORDER, EditorStyle.Token.CHIP_ARMED, 0.45f),
+                () -> EditorStyle.get(EditorStyle.Token.CHIP_ARMED)
+        ));
+        box.padding(Insets.of(4, 4, 6, 4));
+        box.gap(2);
+
+        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        row.gap(3);
+        row.verticalAlignment(VerticalAlignment.TOP);
+
+        var contentLabel = Components.label(Text.literal(msg.content));
+        contentLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+        contentLabel.horizontalSizing(Sizing.expand(100));
+        row.child(w(contentLabel));
+
+        if (msg.content != null && !msg.content.isBlank()) {
+            var rerunBtn = Components.button(Text.empty(), b ->
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager.getInstance().submitPrompt(msg.content));
+            size(rerunBtn, Sizing.fixed(16), Sizing.fixed(16));
+            GuiIconResources.styleThemedIconButton(rerunBtn, GuiIconResources.REFRESH);
+            tooltip(rerunBtn, Text.translatable("gui.ai.chat.rerun_prompt_tip"));
+            row.child(w(rerunBtn));
+        }
+        box.child(row);
+        return box;
+    }
+
+    /** Modern borderless assistant turn: clean flat prose + pixel-pulse thinking + bordered Build Plan card. */
+    private static Component buildAssistantTurnBlock(AiChatMessage msg) {
+        FlowLayout turn = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        turn.surface((ctx, c) -> ctx.fill(c.x(), c.y() + c.height() - 1, c.x() + c.width(), c.y() + c.height(),
+                EditorStyle.get(EditorStyle.Token.SEPARATOR)));
+        turn.padding(Insets.of(2, 2, 5, 2));
+        turn.gap(3);
+
+        // Minimal tag / copy strip (shows style tag or copy icon without full avatar row bloat)
+        boolean hasStyleTag = msg.styleTag != null && !msg.styleTag.isBlank() && !"free".equalsIgnoreCase(msg.styleTag);
+        if (hasStyleTag || (!msg.isThinking && msg.content != null && !msg.content.isBlank())) {
+            FlowLayout meta = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(14));
+            meta.verticalAlignment(VerticalAlignment.CENTER);
+            meta.gap(3);
+
+            var badge = Components.label(Text.translatable("gui.ai.chat.ai_badge"));
+            badge.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
+            meta.child(w(badge));
+
+            if (hasStyleTag) {
+                var styleLbl = Components.label(Text.literal("· ").append(Text.translatable("gui.ai.style." + msg.styleTag)));
+                styleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+                meta.child(w(styleLbl));
             }
-        });
-        UIButtonStyler.markCustomRenderer(avatar);
-        metaRow.child(w(avatar));
 
-        String badgeName = isUser
-                ? Text.translatable("gui.ai.chat.user_badge").getString()
-                : (isSystem ? Text.translatable("gui.ai.chat.system_badge").getString() : Text.translatable("gui.ai.chat.ai_badge").getString());
+            FlowLayout sp = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
+            meta.child(sp);
 
-        int badgeColor = isUser ? 0xFF60A5FA : (isSystem ? 0xFF9CA3AF : 0xFF34D399);
-        var badge = Components.label(Text.literal(badgeName));
-        badge.color(Color.ofArgb(badgeColor));
-        metaRow.child(w(badge));
+            var timeLbl = Components.label(Text.literal(msg.timestamp));
+            timeLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+            meta.child(w(timeLbl));
 
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
-        metaRow.child(spacer);
-
-        var timeLabel = Components.label(Text.literal(msg.timestamp));
-        timeLabel.color(Color.ofArgb(0xFF6B7280));
-        metaRow.child(w(timeLabel));
-
-        card.child(metaRow);
-
-        FlowLayout bubble = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        int bubbleBg = isUser ? 0xFF1E3A8A : (isSystem ? 0xFF262626 : 0xFF222228);
-        bubble.surface(Surface.flat(bubbleBg));
-        bubble.padding(Insets.of(4, 5, 4, 5));
-        bubble.gap(3);
+            if (!msg.isThinking && msg.content != null && !msg.content.isBlank()) {
+                var copyTextBtn = Components.button(Text.empty(), b -> {
+                    if (MinecraftClient.getInstance() != null) {
+                        MinecraftClient.getInstance().keyboard.setClipboard(msg.content);
+                        EditorState.get().showToast(Text.translatable("gui.ai.chat.copied").getString(), false);
+                    }
+                });
+                size(copyTextBtn, Sizing.fixed(16), Sizing.fixed(16));
+                GuiIconResources.styleThemedIconButton(copyTextBtn, GuiIconResources.CLIPBOARD);
+                tooltip(copyTextBtn, Text.translatable("gui.ai.chat.copy_commands"));
+                meta.child(w(copyTextBtn));
+            }
+            turn.child(meta);
+        }
 
         if (msg.isThinking) {
-            var thinkLabel = Components.label(Text.literal("⏳ ").append(Text.translatable("gui.ai.chat.thinking")));
-            thinkLabel.color(Color.ofArgb(0xFFFBBF24));
-            bubble.child(w(thinkLabel));
+            FlowLayout thinkBox = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+            thinkBox.surface(EditorStyle.borderedSurface(EditorStyle.Token.PANEL_HEADER_BG, EditorStyle.Token.SEPARATOR));
+            thinkBox.padding(Insets.of(3, 4, 3, 4));
+            thinkBox.gap(4);
+            thinkBox.verticalAlignment(VerticalAlignment.CENTER);
+
+            var pulseDot = Components.button(Text.empty(), b -> {});
+            size(pulseDot, Sizing.fixed(6), Sizing.fixed(6));
+            pulseDot.renderer((ctx, btn, delta) -> {
+                double pulse = 0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 160.0);
+                int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+                int c = ((int) (90 + 165 * pulse) << 24) | (accent & 0x00FFFFFF);
+                ctx.fill(btn.getX() + 1, btn.getY() + 1, btn.getX() + 5, btn.getY() + 5, c);
+            });
+            UIButtonStyler.markCustomRenderer(pulseDot);
+            thinkBox.child(w(pulseDot));
+
+            var thinkLabel = Components.label(Text.translatable("gui.ai.chat.thinking"));
+            thinkLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+            thinkLabel.horizontalSizing(Sizing.expand(100));
+            thinkBox.child(w(thinkLabel));
+            turn.child(thinkBox);
         } else {
             var contentLabel = Components.label(Text.literal(msg.content));
-            contentLabel.color(Color.ofArgb(isUser ? 0xFFEFF6FF : 0xFFF3F4F6));
-            contentLabel.horizontalSizing(Sizing.fill(100));   // wraps in the bubble
-            bubble.child(w(contentLabel));
+            contentLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+            contentLabel.horizontalSizing(Sizing.fill(100));
+            turn.child(w(contentLabel));
         }
 
         if (msg.hasCommands()) {
-            FlowLayout codeBox = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-            codeBox.surface(Surface.flat(0xFF0F172A));
-            codeBox.padding(Insets.of(3, 4, 3, 4));
-            codeBox.gap(2);
-
-            FlowLayout codeHeader = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
-            codeHeader.verticalAlignment(VerticalAlignment.CENTER);
-
-            var codeTitle = Components.label(GuiText.tr("gui.ai.chat.commands_count", msg.commands.size()));
-            codeTitle.color(Color.ofArgb(0xFF94A3B8));
-            codeHeader.child(w(codeTitle));
-
-            FlowLayout codeSpacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
-            codeHeader.child(codeSpacer);
-
-            var runBtn = Components.button(Text.translatable("gui.ai.chat.run_commands"), b -> {
-                for (String cmd : msg.commands) {
-                    CommandContextHelper.sendCommand(cmd);
-                }
-                EditorState.get().showToast(Text.translatable("gui.ai.chat.executed_toast").getString(), false);
-            });
-            size(runBtn, Sizing.content(), Sizing.fixed(14));
-            runBtn.renderer(ButtonComponent.Renderer.flat(0xFF10B981, 0xFF059669, 0xFF047857));
-            runBtn.textShadow(false);
-            codeHeader.child(w(runBtn));
-
-            var copyBtn = Components.button(Text.translatable("gui.ai.chat.copy_commands"), b -> {
-                String fullCommands = String.join("\n", msg.commands);
-                if (MinecraftClient.getInstance() != null) {
-                    MinecraftClient.getInstance().keyboard.setClipboard(fullCommands);
-                    EditorState.get().showToast(Text.translatable("gui.ai.chat.copied").getString(), false);
-                }
-            });
-            size(copyBtn, Sizing.content(), Sizing.fixed(14));
-            copyBtn.renderer(ButtonComponent.Renderer.flat(0xFF475569, 0xFF64748B, 0xFF334155));
-            copyBtn.textShadow(false);
-            codeHeader.child(w(copyBtn));
-
-            codeBox.child(codeHeader);
-
-            for (String cmd : msg.commands) {
-                var cmdLabel = Components.label(Text.literal("/" + cmd));
-                cmdLabel.color(Color.ofArgb(0xFF38BDF8));
-                codeBox.child(w(cmdLabel));
-            }
-
-            bubble.child(codeBox);
+            turn.child(buildPlanCard(msg));
         }
 
-        card.child(bubble);
-        return card;
+        return turn;
+    }
+
+    private static Component buildPlanCard(AiChatMessage msg) {
+        FlowLayout codeBox = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        codeBox.surface(EditorStyle.borderedSurface(EditorStyle.Token.PANEL_HEADER_BG, EditorStyle.Token.BORDER));
+        codeBox.padding(Insets.of(3, 3, 3, 3));
+        codeBox.gap(2);
+
+        FlowLayout codeHeader = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+        codeHeader.verticalAlignment(VerticalAlignment.CENTER);
+        codeHeader.gap(2);
+
+        var codeTitle = Components.label(GuiText.tr("gui.ai.chat.commands_count", msg.commands.size()));
+        codeTitle.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
+        codeTitle.horizontalSizing(Sizing.expand(100));
+        codeHeader.child(w(codeTitle));
+
+        var previewBtn = Components.button(Text.empty(), b -> {
+            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.isActive()) {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.clear();
+            } else {
+                int cnt = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.previewCommands(msg.commands, null);
+                EditorState.get().showToast(GuiText.tr("gui.ai.chat.preview_toast", cnt).getString(), false);
+            }
+        });
+        size(previewBtn, Sizing.fixed(16), Sizing.fixed(16));
+        GuiIconResources.styleSquareIconButton(previewBtn, GuiIconResources.EYE);
+        w(previewBtn).id("ai.msg.preview");
+        tooltip(previewBtn, Text.translatable("gui.ai.chat.preview_3d"));
+        codeHeader.child(w(previewBtn));
+
+        var runBtn = Components.button(Text.empty(), b -> {
+            for (String cmd : msg.commands) {
+                CommandContextHelper.sendCommand(cmd);
+            }
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.clear();
+            EditorState.get().showToast(Text.translatable("gui.ai.chat.executed_toast").getString(), false);
+        });
+        size(runBtn, Sizing.fixed(16), Sizing.fixed(16));
+        GuiIconResources.styleSemanticSquareButton(runBtn, GuiIconResources.PLAY,
+                EditorStyle.get(EditorStyle.Token.CHIP_ARMED),
+                EditorStyle.get(EditorStyle.Token.CHIP_ARMED_HOVERED),
+                EditorStyle.get(EditorStyle.Token.CHIP_ARMED_HOVERED));
+        w(runBtn).id("ai.msg.run");
+        tooltip(runBtn, Text.translatable("gui.ai.chat.run_commands"));
+        codeHeader.child(w(runBtn));
+
+        var seqBtn = Components.button(Text.empty(), b -> {
+            dev.buildpali.gui.common.macro.ActionSequenceStore.exportAiPlan(
+                    "AI Plan (" + msg.timestamp + ")", msg.commands);
+            EditorState.get().showToast(
+                    GuiText.tr("gui.ai.chat.to_sequencer_toast", msg.commands.size()).getString(), false);
+        });
+        size(seqBtn, Sizing.fixed(16), Sizing.fixed(16));
+        GuiIconResources.styleSquareIconButton(seqBtn, GuiIconResources.LAYERS);
+        w(seqBtn).id("ai.msg.to_seq");
+        tooltip(seqBtn, Text.translatable("gui.ai.chat.to_sequencer"));
+        codeHeader.child(w(seqBtn));
+
+        var copyBtn = Components.button(Text.empty(), b -> {
+            String fullCommands = String.join("\n", msg.commands);
+            if (MinecraftClient.getInstance() != null) {
+                MinecraftClient.getInstance().keyboard.setClipboard(fullCommands);
+                EditorState.get().showToast(Text.translatable("gui.ai.chat.copied").getString(), false);
+            }
+        });
+        size(copyBtn, Sizing.fixed(16), Sizing.fixed(16));
+        GuiIconResources.styleSquareIconButton(copyBtn, GuiIconResources.CLIPBOARD);
+        w(copyBtn).id("ai.msg.copy_cmds");
+        tooltip(copyBtn, Text.translatable("gui.ai.chat.copy_commands"));
+        codeHeader.child(w(copyBtn));
+
+        codeBox.child(codeHeader);
+
+        for (int i = 0; i < msg.commands.size(); i++) {
+            final int stepNum = i + 1;
+            final String cmd = msg.commands.get(i);
+            final boolean even = (i % 2 == 0);
+            FlowLayout stepRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+            stepRow.surface((ctx, c) -> ctx.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(),
+                    even ? EditorStyle.get(EditorStyle.Token.TOOLBAR_BG)
+                         : EditorStyle.tone(EditorStyle.Token.TOOLBAR_BG, EditorStyle.Token.WINDOW_BG, 0.5f)));
+            stepRow.padding(Insets.of(1, 2, 2, 2));
+            stepRow.gap(3);
+            stepRow.verticalAlignment(VerticalAlignment.CENTER);
+
+            var stepPlayBtn = Components.button(Text.empty(), b -> {
+                CommandContextHelper.sendCommand(cmd);
+                EditorState.get().showToast(
+                        GuiText.tr("gui.ai.chat.step_executed_toast", stepNum, cmd).getString(), false);
+            });
+            size(stepPlayBtn, Sizing.fixed(16), Sizing.fixed(16));
+            GuiIconResources.styleThemedIconButton(stepPlayBtn, GuiIconResources.PLAY);
+            stepRow.child(w(stepPlayBtn));
+
+            var idxLabel = Components.label(Text.literal(String.format("%02d", stepNum)));
+            idxLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+            stepRow.child(w(idxLabel));
+
+            var cmdLabel = Components.label(Text.literal("/" + cmd));
+            cmdLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+            cmdLabel.horizontalSizing(Sizing.expand(100));
+            stepRow.child(w(cmdLabel));
+
+            codeBox.child(stepRow);
+        }
+
+        return codeBox;
     }
 
     public static void renderHeadAvatar(DrawContext context, int x, int y, int size, String playerName) {
@@ -355,7 +506,7 @@ public final class AiChatMessageCardRenderer {
             context.drawTexture(skin, x, y, 8, 8, size, size, 8, 8, 64, 64);
             context.drawTexture(skin, x, y, 40, 8, size, size, 8, 8, 64, 64);
         } else {
-            context.fill(x, y, x + size, y + size, 0xFF3B82F6);
+            context.fill(x, y, x + size, y + size, EditorStyle.get(EditorStyle.Token.ACCENT));
         }
     }
 
@@ -379,6 +530,6 @@ public final class AiChatMessageCardRenderer {
         if (client != null && client.player != null) {
             return client.player.getName().getString();
         }
-        return "Player";
+        return Text.translatable("gui.ai.chat.default_player").getString();
     }
 }

@@ -635,6 +635,110 @@ final class SchemCases {
                         + " cornersClear=" + cornersClear;
             }, 1));
 
+        // 9t-rich) 복합 디오라마 썸네일(2D FBO + 3D 브라우저 모달):
+        //     석재/석영 코너(Voxel AO), 참나무 잎(바이옴 틴트), 물에 잠긴 참나무 계단(waterlogged),
+        //     인접 하늘색 색유리(반투명 내부 면 컬링), 상자(ENTITYBLOCK_ANIMATED)를 한 번에 검증한다.
+        CASES.add(new Case("schem.rich_thumbnail", 232,
+            () -> onServer(sv -> {
+                var w = sv.getOverworld();
+                BlockPos o = regionMin(232).add(2, 1, 2);
+                for (int dx = 0; dx < 5; dx++) {
+                    for (int dz = 0; dz < 5; dz++) {
+                        w.setBlockState(o.add(dx, 0, dz), Blocks.STONE_BRICKS.getDefaultState());
+                    }
+                }
+                for (int dy = 1; dy <= 2; dy++) {
+                    for (int dz = 0; dz <= 2; dz++) w.setBlockState(o.add(0, dy, dz), Blocks.STONE_BRICKS.getDefaultState());
+                    for (int dx = 1; dx <= 2; dx++) w.setBlockState(o.add(dx, dy, 0), Blocks.STONE_BRICKS.getDefaultState());
+                }
+                var quartz = Blocks.QUARTZ_STAIRS.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.SOUTH);
+                w.setBlockState(o.add(1, 1, 1), quartz);
+                w.setBlockState(o.add(1, 1, 2), quartz);
+                w.setBlockState(o.add(2, 1, 2), Blocks.CHEST.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.SOUTH));
+                w.setBlockState(o.add(4, 1, 1), Blocks.OAK_LOG.getDefaultState());
+                var leaves = Blocks.OAK_LEAVES.getDefaultState().with(Properties.PERSISTENT, true);
+                int[][] canopy = {{4,2,1},{3,2,1},{4,2,0},{4,2,2},{4,3,1},{3,3,1}};
+                for (int[] p : canopy) w.setBlockState(o.add(p[0], p[1], p[2]), leaves);
+                var waterStair = Blocks.OAK_STAIRS.getDefaultState()
+                        .with(Properties.HORIZONTAL_FACING, Direction.NORTH)
+                        .with(Properties.WATERLOGGED, true);
+                for (int dx = 1; dx <= 3; dx++) w.setBlockState(o.add(dx, 1, 4), waterStair);
+                var glass = Blocks.LIGHT_BLUE_STAINED_GLASS.getDefaultState();
+                for (int dy = 1; dy <= 2; dy++) {
+                    for (int dz = 3; dz <= 4; dz++) w.setBlockState(o.add(4, dy, dz), glass);
+                }
+                return true;
+            }, false),
+            () -> {
+                BlockPos o = regionMin(232).add(2, 1, 2);
+                GuiEditorPackets.selectPos(1, o);
+                GuiEditorPackets.selectPos(2, o.add(4, 3, 4));
+                GuiEditorPackets.schemSaveSelection("harness_rich");
+                GuiEditorPackets.schemList();
+            },
+            () -> {
+                SchematicListStore.setSelected("harness_rich.nbt");
+                GuiEditorPackets.schemLoad("harness_rich.nbt");
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    scr.modals().openSchematicBrowserModal();
+                }
+            },
+            () -> SchematicListStore.getEntries().stream().anyMatch(e -> "harness_rich.nbt".equals(e.name())),
+            () -> {
+                screenshot("editor-test-rich-3d.png");
+                var t = SchematicListStore.getThumbnail();
+                boolean textured = SchematicListStore.isTextured();
+                boolean previewComplete = SchematicListStore.isPreviewComplete();
+                int texColours = 0, texOpaque = 0, greenPx = 0, warmPx = 0, bluePx = 0, neutralPx = 0;
+                boolean cornersClear = false;
+                var tex = MC.getTextureManager().getTexture(BlueprintThumbnailTexture.ID);
+                if (tex instanceof NativeImageBackedTexture nt && nt.getImage() != null) {
+                    var img = nt.getImage();
+                    try {
+                        img.writeTo(new File("editor-test-rich-2d.png"));
+                    } catch (java.io.IOException ignored) {}
+                    java.util.Set<Integer> colours = new java.util.HashSet<>();
+                    for (int yy = 0; yy < img.getHeight(); yy++) for (int xx = 0; xx < img.getWidth(); xx++) {
+                        int c = img.getColor(xx, yy);
+                        int a = c >>> 24;
+                        if (a <= 16) continue;
+                        texOpaque++;
+                        colours.add(c);
+                        int r = c & 0xFF, g = (c >> 8) & 0xFF, b = (c >> 16) & 0xFF;
+                        if (g > r + 15 && g > b + 20) greenPx++;
+                        else if (r > b + 25 && g > b + 10 && r >= g) warmPx++;
+                        else if (b > r + 20 && b > g + 5) bluePx++;
+                        else if (Math.abs(r - b) <= 20) neutralPx++;
+                    }
+                    texColours = colours.size();
+                    cornersClear = (img.getColor(0, 0) >>> 24) == 0
+                            && (img.getColor(img.getWidth() - 1, img.getHeight() - 1) >>> 24) == 0;
+                }
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    scr.modals().closeSchematicBrowserModal();
+                }
+                try { Files.deleteIfExists(schemDir().resolve("harness_rich.nbt")); } catch (java.io.IOException ignored) {}
+                GuiEditorPackets.schemList();
+                onServer(sv -> {
+                    var w = sv.getOverworld();
+                    BlockPos o = regionMin(232).add(2, 1, 2);
+                    for (int dx = 0; dx < 5; dx++) for (int dy = 0; dy < 4; dy++) for (int dz = 0; dz < 5; dz++) {
+                        w.setBlockState(o.add(dx, dy, dz), Blocks.AIR.getDefaultState());
+                    }
+                    return true;
+                }, false);
+                boolean thumbNamed = t != null && "harness_rich.nbt".equals(t.name());
+                boolean ok = thumbNamed && textured && previewComplete && cornersClear
+                        && texOpaque > 3000 && texColours >= 60
+                        && greenPx >= 40 && warmPx >= 40 && bluePx >= 40 && neutralPx >= 200;
+                return ok
+                    ? "PASS rich 2D+3D thumbnail (" + texColours + " colours, opaque=" + texOpaque
+                        + ", green=" + greenPx + ", warm=" + warmPx + ", blue=" + bluePx + ", neutral=" + neutralPx + ")"
+                    : "FAIL thumbNamed=" + thumbNamed + " textured=" + textured + " previewComplete=" + previewComplete
+                        + " cornersClear=" + cornersClear + " opaque=" + texOpaque + " colours=" + texColours
+                        + " green=" + greenPx + " warm=" + warmPx + " blue=" + bluePx + " neutral=" + neutralPx;
+            }, 0));
+
         // 9t') 블루프린트 폴더 + 검색 — Axiom 브라우저처럼. "harness_dir/nested_probe" 로 저장하면
         //      폴더가 생기고, 맨 위에는 폴더 줄만, 폴더 안에는 파일 줄이, 검색(대소문자 무시)은
         //      모든 폴더에서 찾는다. "../" 로 폴더 밖에 쓰려는 저장은 거절돼 파일이 어디에도 없다.

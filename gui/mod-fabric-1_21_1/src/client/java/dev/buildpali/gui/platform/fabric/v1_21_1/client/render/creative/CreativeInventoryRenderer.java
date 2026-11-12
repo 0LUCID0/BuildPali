@@ -2,6 +2,10 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.render.creative;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.EnhancedCreativeTabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SlotRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.text.Text;
 import net.fabricmc.api.EnvType;
@@ -88,7 +92,7 @@ public class CreativeInventoryRenderer {
                            TextRenderer textRenderer, EnhancedCreativeTabManager enhancedTab) {
         var status = enhancedTab.getFeatureStatus();
         String title = GuiText.tr("gui.creative.inv.title", status.getActiveCount()).getString();
-        context.drawTextWithShadow(textRenderer, title, startX, startY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, title, startX, startY, EditorStyle.get(EditorStyle.Token.TEXT));
     }
 
     private void renderEnhancedFeatureButtons(DrawContext context, int startX, int categoryY,
@@ -97,32 +101,33 @@ public class CreativeInventoryRenderer {
         int buttonY = categoryY;
         int buttonX = startX + panelWidth - 160;
         var status = enhancedTab.getFeatureStatus();
+        int muted = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
 
         // 상단 줄: 5개 버튼 (기능 1-5)
-        context.drawTextWithShadow(textRenderer, "§6", buttonX, buttonY,
-            status.colorFilter ? 0xFFFFAA00 : 0xFF888888);
-        context.drawTextWithShadow(textRenderer, "§e", buttonX + 20, buttonY,
-            status.palettePresets ? 0xFFFFDD00 : 0xFF888888);
-        context.drawTextWithShadow(textRenderer, "§d", buttonX + 40, buttonY,
-            status.viewport3D ? 0xFFDD00DD : 0xFF888888);
-        context.drawTextWithShadow(textRenderer, "§e", buttonX + 60, buttonY,
-            status.gradientBuilder ? 0xFFFFAA00 : 0xFF888888);
-        context.drawTextWithShadow(textRenderer, "§e⌛", buttonX + 80, buttonY,
-            status.history ? 0xFFFFAA00 : 0xFF888888);
+        GuiIconResources.draw(context, GuiIconResources.PALETTE, buttonX, buttonY,
+            status.colorFilter ? Canvas.GAUGE_AMBER : muted);
+        GuiIconResources.draw(context, GuiIconResources.MATERIAL, buttonX + 20, buttonY,
+            status.palettePresets ? Canvas.GAUGE_YELLOW : muted);
+        GuiIconResources.draw(context, GuiIconResources.CUBE, buttonX + 40, buttonY,
+            status.viewport3D ? Canvas.GAUGE_PURPLE : muted);
+        GuiIconResources.draw(context, GuiIconResources.BRUSH, buttonX + 60, buttonY,
+            status.gradientBuilder ? Canvas.GAUGE_AMBER : muted);
+        GuiIconResources.draw(context, GuiIconResources.HISTORY, buttonX + 80, buttonY,
+            status.history ? Canvas.GAUGE_AMBER : muted);
 
         buttonY += 15;
 
         // 하단 줄: 5개 버튼 (기능 6-10)
-        context.drawTextWithShadow(textRenderer, "§a✎", buttonX, buttonY,
-            status.propertyFilter ? 0xFF00FF00 : 0xFF888888);
-        context.drawTextWithShadow(textRenderer, "§c○", buttonX + 20, buttonY,
-            status.radialMenu ? 0xFFFF0000 : 0xFF888888);
-        context.drawTextWithShadow(textRenderer, "§b", buttonX + 40, buttonY,
-            status.customCollections ? 0xFF00AAFF : 0xFF888888);
-        context.drawTextWithShadow(textRenderer, "§9", buttonX + 60, buttonY,
-            status.shareCodec ? 0xFF0088FF : 0xFF888888);
-        context.drawTextWithShadow(textRenderer, "§d⚡", buttonX + 80, buttonY,
-            status.stateInspector ? 0xFFFF00FF : 0xFF888888);
+        GuiIconResources.draw(context, GuiIconResources.SETTINGS, buttonX, buttonY,
+            status.propertyFilter ? Canvas.GAUGE_GREEN : muted);
+        GuiIconResources.draw(context, GuiIconResources.TOOLS, buttonX + 20, buttonY,
+            status.radialMenu ? Semantic.DANGER : muted);
+        GuiIconResources.draw(context, GuiIconResources.FOLDER, buttonX + 40, buttonY,
+            status.customCollections ? Canvas.GAUGE_CYAN : muted);
+        GuiIconResources.draw(context, GuiIconResources.CLIPBOARD, buttonX + 60, buttonY,
+            status.shareCodec ? Canvas.GAUGE_BLUE : muted);
+        GuiIconResources.draw(context, GuiIconResources.INFO, buttonX + 80, buttonY,
+            status.stateInspector ? Canvas.GAUGE_PURPLE : muted);
     }
 
     private void renderCategoryCheckboxes(DrawContext context, int startX, int categoryY,
@@ -130,6 +135,8 @@ public class CreativeInventoryRenderer {
         var categories = categoryManager.getCategories();
         var enabledMap = categoryManager.getEnabledMap();
         int categorySpacing = (panelWidth - 10) / CATEGORIES_PER_ROW;
+        int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+        int mutedCol = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
 
         for (int i = 0; i < categories.length; i++) {
             var category = categories[i];
@@ -141,19 +148,19 @@ public class CreativeInventoryRenderer {
             boolean checked = Boolean.TRUE.equals(enabledMap.get(category));
             renderCheckbox(context, catX, catY, checked);
             context.drawTextWithShadow(textRenderer, category.getLabel(),
-                catX + CHECKBOX_SIZE + 6, catY + 1, checked ? 0xFFFFFF : 0xFF888888);
+                catX + CHECKBOX_SIZE + 6, catY + 1, checked ? textCol : mutedCol);
         }
     }
 
     private void renderCheckbox(DrawContext context, int x, int y, boolean checked) {
-        int borderColor = 0xFF000000;
-        int fillColor = checked ? 0xFF2D7D46 : 0xFF3E3E3E;
+        int borderColor = EditorStyle.get(EditorStyle.Token.BORDER);
+        int fillColor = checked ? Semantic.SUCCESS : EditorStyle.get(EditorStyle.Token.BUTTON);
         context.fill(x, y, x + CHECKBOX_SIZE, y + CHECKBOX_SIZE, borderColor);
         context.fill(x + 1, y + 1, x + CHECKBOX_SIZE - 1, y + CHECKBOX_SIZE - 1, fillColor);
 
         if (checked) {
-            context.fill(x + 3, y + 5, x + 5, y + 7, 0xFFFFFFFF);
-            context.fill(x + 5, y + 7, x + 9, y + 3, 0xFFFFFFFF);
+            context.fill(x + 3, y + 5, x + 5, y + 7, Semantic.ICON_WHITE);
+            context.fill(x + 5, y + 7, x + 9, y + 3, Semantic.ICON_WHITE);
         }
     }
 
@@ -176,16 +183,17 @@ public class CreativeInventoryRenderer {
             searchBoxX + 5, searchY + 5, textColor);
 
         var status = enhancedTab.getFeatureStatus();
+        int muted = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
 
         // 그라데이션 빌더 단축 버튼
         int gradientBtnX = searchBoxX + searchBoxWidth + 5;
-        context.drawTextWithShadow(textRenderer, "§e", gradientBtnX, searchY + 5,
-            status.gradientBuilder ? 0xFFFFAA00 : 0xFF888888);
+        GuiIconResources.draw(context, GuiIconResources.BRUSH, gradientBtnX, searchY + 1,
+            status.gradientBuilder ? Canvas.GAUGE_AMBER : muted);
 
         // 공유 코덱 단축 버튼
         int shareBtnX = gradientBtnX + 20;
-        context.drawTextWithShadow(textRenderer, "§9", shareBtnX, searchY + 5,
-            status.shareCodec ? 0xFF0088FF : 0xFF888888);
+        GuiIconResources.draw(context, GuiIconResources.CLIPBOARD, shareBtnX, searchY + 1,
+            status.shareCodec ? Canvas.GAUGE_BLUE : muted);
     }
 
     private void renderItemGrid(DrawContext context, int startX, int gridY,
@@ -209,8 +217,10 @@ public class CreativeInventoryRenderer {
         // 스크롤 적용
         int startIndex = scrollOffset;
         int endIndex = Math.min(items.size(), startIndex + maxItems);
+        int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+        int mutedCol = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
 
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.inv.items_title").getString(), startX, gridY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.inv.items_title").getString(), startX, gridY, textCol);
         int gridContentY = gridY + 15;
 
         for (int index = 0; index < maxItems; index++) {
@@ -228,10 +238,10 @@ public class CreativeInventoryRenderer {
         // 스크롤 가이드 표시
         int searchBoxWidth = panelWidth - 90;
         if (maxScroll > 0) {
-            context.drawTextWithShadow(textRenderer, "▼", startX + searchBoxWidth - 15, gridContentY + gridHeight + 5, 0xFF888888);
+            GuiIconResources.draw(context, GuiIconResources.EXPAND, startX + searchBoxWidth - 15, gridContentY + gridHeight + 2, mutedCol);
         }
         if (scrollOffset > 0) {
-            context.drawTextWithShadow(textRenderer, "▲", startX + searchBoxWidth - 15, gridContentY - 15, 0xFF888888);
+            GuiIconResources.draw(context, GuiIconResources.CONTRACT, startX + searchBoxWidth - 15, gridContentY - 17, mutedCol);
         }
 
         // ========== 향상된 기능 표시 영역 ==========
@@ -241,7 +251,7 @@ public class CreativeInventoryRenderer {
         // 히스토리 정보
         java.util.List<Block> history = enhancedTab.getHistoryManager().getRecentBlocks(5);
         if (!history.isEmpty()) {
-            context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.inv.recent_used").getString(), startX, enhancedY, 0xFFFFFF);
+            context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.inv.recent_used").getString(), startX, enhancedY, textCol);
             int histX = startX + 5;
             for (int i = 0; i < Math.min(5, history.size()); i++) {
                 ItemStack stack = new ItemStack(history.get(i));
@@ -255,7 +265,7 @@ public class CreativeInventoryRenderer {
         var presets = PalettePresetManager.getAllPresets();
         if (!presets.isEmpty()) {
             context.drawTextWithShadow(textRenderer,
-                GuiText.tr("gui.creative.inv.presets_count", presets.size()).getString(), startX, enhancedY, 0xFFFFFF);
+                GuiText.tr("gui.creative.inv.presets_count", presets.size()).getString(), startX, enhancedY, textCol);
             enhancedY += 12;
         }
 
@@ -263,35 +273,35 @@ public class CreativeInventoryRenderer {
         var collections = CustomCollectionManager.getAllCollections();
         if (!collections.isEmpty()) {
             context.drawTextWithShadow(textRenderer,
-                GuiText.tr("gui.creative.inv.collections_count", collections.size()).getString(), startX, enhancedY, 0xFFFFFF);
+                GuiText.tr("gui.creative.inv.collections_count", collections.size()).getString(), startX, enhancedY, textCol);
             enhancedY += 12;
         }
 
         // 3D 뷰포트 상태
         if (status.viewport3D) {
             context.drawTextWithShadow(textRenderer,
-                Text.translatable("gui.creative.inv.preview_active").getString(), startX, enhancedY, 0xFFFFFF);
+                Text.translatable("gui.creative.inv.preview_active").getString(), startX, enhancedY, textCol);
             enhancedY += 12;
         }
 
         // 방사형 메뉴 상태
         if (status.radialMenu) {
             context.drawTextWithShadow(textRenderer,
-                Text.translatable("gui.creative.inv.radial_hint").getString(), startX, enhancedY, 0xFF888888);
+                Text.translatable("gui.creative.inv.radial_hint").getString(), startX, enhancedY, mutedCol);
             enhancedY += 12;
         }
 
         // 필터 활성 여부
         if (enhancedTab.getPropertyFilter().getSettings().hasActiveFilters()) {
             context.drawTextWithShadow(textRenderer,
-                Text.translatable("gui.creative.inv.filter_active").getString(), startX, enhancedY, 0xFFFF0000);
+                Text.translatable("gui.creative.inv.filter_active").getString(), startX, enhancedY, Semantic.DANGER);
             enhancedY += 12;
         }
 
         // NBT 인스펙터 상태
         if (status.stateInspector) {
             context.drawTextWithShadow(textRenderer,
-                Text.translatable("gui.creative.inv.nbt_hint").getString(), startX, enhancedY, 0xFF888888);
+                Text.translatable("gui.creative.inv.nbt_hint").getString(), startX, enhancedY, mutedCol);
         }
     }
 }

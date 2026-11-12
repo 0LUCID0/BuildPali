@@ -55,6 +55,8 @@ public class EditorToolState extends EditorToolInteractionState {
     public int     textToolScale = 1;
     public int     textToolDepth = 1;
     public boolean textToolFloor = false;
+    /** Font for the text tool: "pixel" (5x7 ASCII), "suit" (bundled SUIT), or a filename in config/buildpali/fonts. */
+    public String  textToolFont  = "pixel";
     /** Half the side of the cube a biome click paints (the biome panel's slider). */
     public int     biomeToolRadius = 4;
     public boolean biomeToolFill   = false;
@@ -67,7 +69,7 @@ public class EditorToolState extends EditorToolInteractionState {
         this.brushRadius       = 4;
         this.brushType         = "biome";
         this.activeTool        = "biome_paint";
-        showToast(Text.translatable("gui.tool_state.biome", this.biomeToolId.replace("minecraft:", ""), (fillMode ? " §7[Fill]" : " §7[Set]")).getString(), false);
+        showToast(Text.translatable("gui.tool_state.biome", this.biomeToolId.replace("minecraft:", ""), (fillMode ? " [Fill]" : " [Set]")).getString(), false);
     }
 
     public void deactivateBiomeTool() {

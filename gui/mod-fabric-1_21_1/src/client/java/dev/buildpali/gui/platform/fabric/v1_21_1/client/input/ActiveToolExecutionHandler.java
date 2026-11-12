@@ -229,7 +229,7 @@ public final class ActiveToolExecutionHandler {
                 String from = net.minecraft.registry.Registries.BLOCK.getId(client.world.getBlockState(bhr.getBlockPos()).getBlock()).getPath();
                 String to = state.brushBlock == null || state.brushBlock.isBlank() ? "stone" : state.brushBlock.replace("minecraft:", "");
                 dev.buildpali.gui.integration.CommandContextHelper.sendCommand("edit replace " + from + " " + to);
-                state.showToast("§c" + from + " §7→ §f" + to, false);
+                state.showToast(from + " → " + to, false);
                 return true;
             }
 

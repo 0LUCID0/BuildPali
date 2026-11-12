@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.color;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
@@ -22,7 +24,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🎨 고급 색상 스펙트럼 선택기 모달 (BuildPaliColorPickerModal)
+ *  고급 색상 스펙트럼 선택기 모달 (BuildPaliColorPickerModal)
  *
  * <p>HSV 2D 채도/명도(Saturation/Value) 스펙트럼 캔버스, 세로형 색상환(Hue) 슬라이더,
  * 투명도(Alpha) 슬라이더, Hex 헥스코드 양방향 동기화 입력기 및 마인크래프트 16종 프리셋 팔레트를
@@ -106,7 +108,7 @@ public final class BuildPaliColorPickerModal {
             return false;
         });
 
-        // 1. 헤더 (타이틀 + ✖ 닫기)
+        // 1. 헤더 (타이틀 + ✗ 닫기)
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
         header.verticalAlignment(VerticalAlignment.CENTER);
 
@@ -116,10 +118,10 @@ public final class BuildPaliColorPickerModal {
         titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
-        var closeBtn = Components.button(Text.literal("×"), b -> closeModal());
+        var closeBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.styleCloseButton(
+            Components.button(Text.empty(), b -> closeModal())
+        );
         size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
-        closeBtn.renderer(EditorStyle.button());
-        UIButtonStyler.markCustomRenderer(closeBtn);
         header.child(w(closeBtn));
         card.child(header);
 
@@ -131,31 +133,28 @@ public final class BuildPaliColorPickerModal {
         card.child(body);
 
         // 3. 하단 액션 버튼 (취소 / 적용)
-        int actionBtnFill = AdaptiveContainer.fillColumnsPercent(innerW, 2, 6);
-
         FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
+        actions.horizontalAlignment(HorizontalAlignment.RIGHT);
         actions.gap(6);
         actions.verticalAlignment(VerticalAlignment.CENTER);
 
-        var cancelBtn = Components.button(Text.literal(Text.translatable("gui.modal.cancel").getString()), b -> closeModal());
-        size(cancelBtn, Sizing.fill(actionBtnFill), Sizing.fixed(22));
-        cancelBtn.renderer(EditorStyle.button());
+        var cancelBtn = BPViewBuilder.squareIconBtn(
+                GuiIconResources.CLOSE, 22, "color_picker.cancel",
+                Text.translatable("gui.modal.cancel"),
+                b -> closeModal());
         actions.child(w(cancelBtn));
 
-        var applyBtn = Components.button(Text.translatable("gui.modal.apply"), b -> {
-            playClickSound();
-            if (onColorSelected != null) {
-                onColorSelected.accept(getCurrentArgb());
-            }
-            closeModal();
-        });
-        size(applyBtn, Sizing.fill(actionBtnFill), Sizing.fixed(22));
-        applyBtn.renderer(ButtonComponent.Renderer.flat(
-                0xFF2563EB,
-                0xFF3B82F6,
-                0xFF1D4ED8
-        ));
-        UIButtonStyler.markCustomRenderer(applyBtn);
+        var applyBtn = BPViewBuilder.squareSemanticBtn(
+                GuiIconResources.CHECK, 22, "color_picker.apply",
+                Text.translatable("gui.modal.apply"),
+                0xFF2563EB, 0xFF3B82F6, 0xFF1D4ED8,
+                b -> {
+                    playClickSound();
+                    if (onColorSelected != null) {
+                        onColorSelected.accept(getCurrentArgb());
+                    }
+                    closeModal();
+                });
         actions.child(w(applyBtn));
 
         card.child(actions);

@@ -132,7 +132,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
 
         panel.child(accHistory.getContainer());
 
-        // ── 아코디언 섹션 4: 🧩 Core 모듈 엔진 & 성능 예산 (Core Engine & Performance) ──
+        // ── 아코디언 섹션 4:  Core 모듈 엔진 & 성능 예산 (Core Engine & Performance) ──
         AccordionSection accCore = new AccordionSection(Text.translatable("gui.settings.core.sec.engine").getString(), openEngine);
         FlowLayout bodyCore = accCore.getBody();
         // what the core and AI modules read from their config files: applied when the settings close

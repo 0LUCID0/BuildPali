@@ -1,26 +1,25 @@
 package dev.buildpali.ai.logic.pipeline;
-import java.util.Locale;
-import java.util.Set;
-
 
 import java.util.*;
 
 /**
- * 시나리오별 모듈 조합. 기본 프리셋: house, tower, garden, road, redstone, village, city, complex.
+ * 시나리오별 모듈 조합. 기본 프리셋: house, tower, garden, road, redstone, village, city, settlement, complex.
  */
 public final class PipelinePresets {
 
     private static final Map<String, List<String>> PRESETS = new LinkedHashMap<>();
 
     static {
-        PRESETS.put("house",   Arrays.asList("terrain", "building", "interior", "decoration", "validation"));
-        PRESETS.put("tower",   Arrays.asList("terrain", "building", "decoration", "validation"));
-        PRESETS.put("garden",  Arrays.asList("terrain", "nature", "decoration", "validation"));
-        PRESETS.put("road",    Arrays.asList("terrain", "road", "validation"));
-        PRESETS.put("redstone",Arrays.asList("redstone", "validation"));
-        PRESETS.put("village", Arrays.asList("terrain", "road", "plotLayout", "building", "interior", "decoration", "nature", "validation"));
-        PRESETS.put("city",    Arrays.asList("terrain", "road", "plotLayout", "building", "interior", "decoration", "nature", "validation"));
-        PRESETS.put("complex", new ArrayList<>(ModuleRegistry.ids()));
+        PRESETS.put("house",      Arrays.asList("terrain", "building", "interior", "decoration", "validation"));
+        PRESETS.put("tower",      Arrays.asList("terrain", "building", "decoration", "validation"));
+        PRESETS.put("garden",     Arrays.asList("terrain", "nature", "decoration", "validation"));
+        PRESETS.put("road",       Arrays.asList("terrain", "road", "validation"));
+        PRESETS.put("redstone",   Arrays.asList("redstone", "validation"));
+        PRESETS.put("village",    Arrays.asList("terrain", "road", "plotLayout", "building", "interior", "decoration", "nature", "validation"));
+        PRESETS.put("settlement", Arrays.asList("terrain", "road", "plotLayout", "building", "interior", "decoration", "nature", "validation"));
+        PRESETS.put("district",   Arrays.asList("road", "plotLayout", "building", "interior", "decoration", "nature", "validation"));
+        PRESETS.put("city",       Arrays.asList("terrain", "road", "plotLayout", "building", "interior", "decoration", "nature", "validation"));
+        PRESETS.put("complex",    new ArrayList<>(ModuleRegistry.ids()));
     }
 
     private PipelinePresets() {}
@@ -49,4 +48,3 @@ public final class PipelinePresets {
         return out;
     }
 }
-

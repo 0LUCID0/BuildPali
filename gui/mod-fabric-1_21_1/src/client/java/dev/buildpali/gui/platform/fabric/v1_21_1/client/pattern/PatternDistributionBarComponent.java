@@ -13,7 +13,7 @@ import java.util.List;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 
 /**
- * 📊 BE(베드락 에디터) 스타일 시각적 블록 가중치 비율 분포 바 (Segmented Distribution Bar)
+ *  BE(베드락 에디터) 스타일 시각적 블록 가중치 비율 분포 바 (Segmented Distribution Bar)
  *
  * <p>전체 패턴에서 각 블록이 차지하는 비율(%)을 비례 색상 세그먼트 막대 그래프로 렌더링하고,
  * 호버 시 해당 블록의 이름과 비율을 툴팁으로 안내한다.</p>
@@ -77,14 +77,19 @@ public class PatternDistributionBarComponent {
         });
 
         Runnable updateTooltip = () -> {
-            String title = Text.translatable("gui.pattern.distribution_title").getString();
-            StringBuilder sb = new StringBuilder(title).append("\n");
+            net.minecraft.text.MutableText tip = Text.translatable("gui.pattern.distribution_title").copy();
             double total = model.getTotalWeight();
+            int textCol = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT);
+            int mutedCol = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED);
+            int accentCol = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.ACCENT);
             for (BlockPatternModel.PatternEntry entry : model.getEntries()) {
                 double pct = total > 0 ? (entry.getWeight() / total) * 100.0 : 0;
-                sb.append(String.format("• §f%s§7: §b%.1f%%§r\n", entry.getBlockId(), pct));
+                tip.append("\n• ")
+                   .append(Text.literal(entry.getBlockId()).styled(s -> s.withColor(textCol)))
+                   .append(Text.literal(": ").styled(s -> s.withColor(mutedCol)))
+                   .append(Text.literal(String.format("%.1f%%", pct)).styled(s -> s.withColor(accentCol)));
             }
-            tooltip(bar, Text.literal(sb.toString().trim()));
+            tooltip(bar, tip);
         };
 
         model.addListener(updateTooltip);

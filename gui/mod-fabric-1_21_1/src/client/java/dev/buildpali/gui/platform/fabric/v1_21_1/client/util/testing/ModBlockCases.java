@@ -72,7 +72,7 @@ final class ModBlockCases {
                     if (got != c[4]) wrong.add(java.util.Arrays.toString(c) + " got " + got);
                 }
                 // the time dial's text: three-quarters only for Latin-font lines
-                String[] ko = {"12,345", "3시간 25분"}, en = {"12,345", "3h 25m"}, glyph = {"⌛ 12,345", "3h 25m"};
+                String[] ko = {"12,345", "3시간 25분"}, en = {"12,345", "3h 25m"}, glyph = {"★ 12,345", "3h 25m"};
                 java.util.function.Function<String[], Float> dialScale = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDial::gameTimeScale;
                 if (dialScale.apply(ko) != 1f || dialScale.apply(glyph) != 1f || dialScale.apply(en) != 0.75f) wrong.add("dial text scale");
                 if (dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.needsUnicodeFont("Build tool éàü")) wrong.add("Latin accents taken for unicode");
@@ -440,7 +440,7 @@ final class ModBlockCases {
         if (!sectionLook.isEmpty()) fails.add("section icons alike: " + sectionLook);
         if (!unreadable.isEmpty()) fails.add("icons that don't load: " + unreadable);
         // the control: the gradient tool's icon with five pixels turned is caught as alike
-        boolean[] g = iconMask("t_gradient"), g2 = g == null ? null : g.clone();
+        boolean[] g = iconMask("gradient"), g2 = g == null ? null : g.clone();
         if (g2 != null) for (int i = 0; i < 5; i++) g2[i * 37 % 256] = !g2[i * 37 % 256];
         boolean controlCaught = g != null && maskDifference(g, g2) < 0.15;
         if (!controlCaught) fails.add("control: a near copy wasn't caught");
@@ -573,7 +573,7 @@ final class ModBlockCases {
         rows.add(new LabRow("latin", "Build tool 0123 gjpqy", 4, y, 1, false, 0)); y += 14;
         rows.add(new LabRow("hangul", "건축 도구 뷁쀏 한글", 4, y, 1, false, 0)); y += 14;
         rows.add(new LabRow("mixed", "건축 tool 도구 Ag", 4, y, 1, false, 0)); y += 14;
-        rows.add(new LabRow("symbols", "🤖 ⛰ 📦 📢 🏆 🤫 ⏳ ⌛ ➤ ⚙ ◎ 🧩 🎨 ✅ ❌", 4, y, 1, false, 0)); y += 14;
+        rows.add(new LabRow("symbols", "★ ⚔ ✎ ◈ ◆ ▲ ▼ ➜ ✓ ✗ ◎", 4, y, 1, false, 0)); y += 14;
         rows.add(new LabRow("hangul_shadow", "건축 도구 뷁쀏", 4, y, 1, true, 0)); y += 14;
         rows.add(new LabRow("latin_shadow", "Build tool gjpqy", 4, y, 1, true, 0)); y += 14;
         rows.add(new LabRow("hangul_075", "1시간 30분 건축", 4, y, 0.75f, false, 0)); y += 12;

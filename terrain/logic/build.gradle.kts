@@ -23,6 +23,14 @@ dependencies {
     // logging: the game's SLF4J at run time (not bundled); tests get its no-op default
     compileOnly("org.slf4j:slf4j-api:${rootProject.property("slf4j_version")}")
     testImplementation("org.slf4j:slf4j-api:${rootProject.property("slf4j_version")}")
+
+    // Testing dependencies (using SSOT versions)
+    testImplementation("org.junit.jupiter:junit-jupiter-api:${rootProject.property("junit_version")}")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${rootProject.property("junit_version")}")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 subprojects {

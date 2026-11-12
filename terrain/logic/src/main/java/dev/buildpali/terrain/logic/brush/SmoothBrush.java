@@ -1,5 +1,7 @@
 package dev.buildpali.terrain.logic.brush;
 
+import dev.buildpali.api.terrain.brush.TerrainBrush;
+
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.ArrayList;

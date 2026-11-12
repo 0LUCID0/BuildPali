@@ -13,7 +13,7 @@ import java.util.*;
 import net.minecraft.text.Text;
 
 /**
- * 📦 크리에이티브 인벤토리 블록 카탈로그 레지스트리 (BlockCatalogRegistry)
+ *  크리에이티브 인벤토리 블록 카탈로그 레지스트리 (BlockCatalogRegistry)
  *
  * <p>마인크래프트의 {@link Registries#BLOCK}에 등록된 모든 배치 가능한 블록을
  * 카테고리별(건축, 자연, 색상, 기능, 전체)로 분류하고,

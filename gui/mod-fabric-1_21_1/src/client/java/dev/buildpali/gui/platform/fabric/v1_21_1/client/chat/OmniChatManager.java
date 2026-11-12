@@ -78,11 +78,11 @@ public final class OmniChatManager {
     }
 
     public static final List<GroupChannelInfo> GROUP_CHANNELS = List.of(
-            new GroupChannelInfo("guild", "gui.omni_chat.group.guild", "🛡️", "/g ",
+            new GroupChannelInfo("guild", "gui.omni_chat.group.guild", "[G]", "/g ",
                     Pattern.compile("^(?:\\[(?:Guild|길드|G|Clan|클랜)\\])\\s*(?:<([a-zA-Z0-9_]{2,16})>|([a-zA-Z0-9_]{2,16})(?:\\s*[:»>→]\\s*|\\s+))\\s*(.+)$", Pattern.CASE_INSENSITIVE)),
-            new GroupChannelInfo("party", "gui.omni_chat.group.party", "⚔️", "/p ",
+            new GroupChannelInfo("party", "gui.omni_chat.group.party", "[P]", "/p ",
                     Pattern.compile("^(?:\\[(?:Party|파티|P|Team|팀)\\]|->\\s*\\[(?:Team|Party)\\])\\s*(?:<([a-zA-Z0-9_]{2,16})>|([a-zA-Z0-9_]{2,16})(?:\\s*[:»>→]\\s*|\\s+))\\s*(.+)$", Pattern.CASE_INSENSITIVE)),
-            new GroupChannelInfo("town", "gui.omni_chat.group.town", "🏰", "/tc ",
+            new GroupChannelInfo("town", "gui.omni_chat.group.town", "[T]", "/tc ",
                     Pattern.compile("^(?:\\[(?:Town|마을|TC|Nation|국가)\\])\\s*(?:<([a-zA-Z0-9_]{2,16})>|([a-zA-Z0-9_]{2,16})(?:\\s*[:»>→]\\s*|\\s+))\\s*(.+)$", Pattern.CASE_INSENSITIVE))
     );
 

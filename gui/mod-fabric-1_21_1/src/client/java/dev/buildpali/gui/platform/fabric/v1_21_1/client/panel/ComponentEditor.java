@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.DrawContext;
@@ -121,12 +122,12 @@ public class ComponentEditor {
 
         // 스크롤 가이드
         if (totalContentHeight > panelHeight) {
-            context.drawTextWithShadow(textRenderer, "▼", panelX + panelWidth - 15,
-                panelY + panelHeight - 15, 0xFF888888);
+            GuiIconResources.draw(context, GuiIconResources.ARROW_DOWN,
+                panelX + panelWidth - 18, panelY + panelHeight - 18, 0xFF888888);
         }
         if (scrollOffset > 0) {
-            context.drawTextWithShadow(textRenderer, "▲", panelX + panelWidth - 15,
-                panelY + 15, 0xFF888888);
+            GuiIconResources.draw(context, GuiIconResources.ARROW_UP,
+                panelX + panelWidth - 18, panelY + 10, 0xFF888888);
         }
     }
 
@@ -204,9 +205,8 @@ public class ComponentEditor {
         context.drawTextWithShadow(textRenderer, displayText, textX, textY, 0xFFFFFFFF);
 
         // 드롭다운 화살표
-        String arrow = field.isFocused ? "▲" : "▼";
-        int arrowX = field.x + field.width - 15;
-        context.drawTextWithShadow(textRenderer, arrow, arrowX, textY, 0xFF888888);
+        GuiIconResources.drawCentered(context, field.isFocused ? GuiIconResources.ARROW_UP : GuiIconResources.ARROW_DOWN,
+            field.x + field.width - 18, field.y, 18, field.height, 0xFF888888);
 
         // 드롭다운 메뉴 (포커스된 경우)
         if (field.isFocused && !field.options.isEmpty()) {

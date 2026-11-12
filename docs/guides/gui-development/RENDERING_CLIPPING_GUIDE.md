@@ -1,16 +1,16 @@
 # 탭/패널 렌더링 및 이벤트 처리 개선
 
-## 📋 개요
+##  개요
 
 탭과 패널이 올바른 경계 내에서만 렌더링되고, 클릭 이벤트가 패널의 실제 위치를 기반으로 작동하도록 개선했습니다.
 
-## 🎯 목표
+##  목표
 
 1. **렌더링 격리**: 각 탭/패널이 자신의 영역 밖으로 그래픽이 넘치지 않도록 함
 2. **이벤트 정확성**: 패널 위치가 바뀌어도 클릭 이벤트가 올바른 위치에서 작동
 3. **레이어 순서**: 상위 탭/패널이 하위 탭/패널을 가리도록 함
 
-## ✅ 구현된 변경사항
+##  구현된 변경사항
 
 ### 1. DockablePanel - Scissor 적용
 
@@ -159,7 +159,7 @@ leftBottomTabManager.handleTabClick(mouseX, mouseY, 0, bottomTabY, LEFT_PANEL_WI
 - 분할 패널 모드에서도 정확한 탭 클릭 감지
 - 드래그 앤 드롭이 올바른 위치에서 시작
 
-## 🔧 기술적 세부사항
+##  기술적 세부사항
 
 ### Scissor Test (시저 테스트)
 
@@ -202,7 +202,7 @@ int screenX = panel.x + localX;
 int screenY = panel.y + localY;
 ```
 
-## 📊 테스트 시나리오
+##  테스트 시나리오
 
 ### 시나리오 1: 겹쳐진 패널 렌더링
 - **설정**: 플로팅 패널을 도킹된 패널 위로 이동
@@ -229,7 +229,7 @@ int screenY = panel.y + localY;
 - **예상 결과**: "적용" 버튼이 여전히 작동
 - **확인 방법**: 버튼 클릭 후 아이템 속성 변경 확인
 
-## 🎨 시각적 효과
+##  시각적 효과
 
 ### Before (개선 전)
 ```
@@ -253,7 +253,7 @@ int screenY = panel.y + localY;
 └─────────────┘
 ```
 
-## 🔍 디버깅 팁
+##  디버깅 팁
 
 ### Scissor 미작동 시
 1. `enableScissor()`와 `disableScissor()` 쌍 확인
@@ -270,13 +270,13 @@ int screenY = panel.y + localY;
 2. 예외 발생 시 scissor 해제 여부 확인
 3. 중첩된 scissor 호출 확인
 
-## 📝 변경 파일 목록
+##  변경 파일 목록
 
 1. `DockablePanel.java` - 패널 렌더링 scissor 추가
 2. `TabManager.java` - 탭 바 렌더링 scissor 추가
 3. 이 문서 (`RENDERING_CLIPPING_GUIDE.md`)
 
-## 🚀 향후 개선 사항
+##  향후 개선 사항
 
 - [ ] 중첩된 scissor 지원 (스택 기반)
 - [ ] 디버그 모드에서 scissor 영역 시각화

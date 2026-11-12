@@ -48,7 +48,7 @@ public class FeedbackCollector {
             .add(feedback);
 
         LOG.info("{}", String.format(
-            "✅ Feedback collected: [%s] %s session - %d/5",
+            "Feedback collected: [%s] %s session - %d/5",
             feedback.getFeedbackId(),
             feedback.getPlayerId(),
             feedback.getSatisfactionScore()
@@ -163,7 +163,7 @@ public class FeedbackCollector {
 
         public String getSummary() {
             StringBuilder sb = new StringBuilder();
-            sb.append("📊 Feedback Statistics\n");
+            sb.append("Feedback Statistics\n");
             sb.append(String.format("  Total feedback: %d\n", totalCount));
             sb.append(String.format("  Avg satisfaction: %.2f/5\n", averageScore));
             sb.append(String.format("  Avg confidence: %.1f%%\n", averageConfidence * 100));

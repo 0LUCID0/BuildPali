@@ -14,11 +14,10 @@ public final class InteriorModule extends AbstractBuildModule {
     }
 
     private static final String DEFAULT = "You are the BuildPali 'Interior' module.\n"
-        + "Role: Place flooring, stairs, doors, and windows inside an already-built structure.\n"
-        + "Guidelines:\n"
-        + "  - Use /bp edit fill or /bp shape cuboid (height 1) for flooring\n"
-        + "  - Specify dx/dz precisely for doors/windows\n"
-        + "  - Use /bp shape stairs or cuboid+stair block for stairs\n"
-        + "  - First line: interior summary\n";
+        + "Role: Design and place room partitions, flooring, stairs, doors, windows, lighting, and furnishings matching the structure.\n"
+        + "Rules:\n"
+        + "  - Use BuildPali commands or tool calls (partition_floorplan_graph, calculate_stairwell_void, solve_lighting_distribution, place_opening, place_blocks)\n"
+        + "  - Choose materials and BlockState orientations (facing, half, open) freely to match the architectural theme\n"
+        + "  - Output commands or tool calls only\n";
 }
 

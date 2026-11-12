@@ -223,12 +223,11 @@ tasks.register("prepareModsFolder") {
         }
 
         // modmenu: modLocalRuntime 대신 mods 폴더 방식으로 로드 (FabricLoaderImpl classloader 충돌 방지)
-        val modMenuRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
-        val modMenuJar = if (modMenuRepoDir.exists()) {
-            modMenuRepoDir.walkTopDown().maxDepth(5).firstOrNull { f ->
-                f.isFile && f.name == "modmenu-${rootProject.property("modmenu_1_21_1_version")}.jar"
-            }
-        } else null
+        // resolved through Gradle (downloaded when missing): the Gradle cache search found nothing for a version
+        // Gradle had never downloaded, and Mod Menu silently stayed out
+        val modMenuJar: File? = configurations.detachedConfiguration(
+            dependencies.create("com.terraformersmc:modmenu:${rootProject.property("modmenu_1_21_1_version")}")
+        ).apply { isTransitive = false }.singleFile
         if (modMenuJar != null) {
             modMenuJar.copyTo(modsDir.resolve(modMenuJar.name), overwrite = true)
             println("??Copied modmenu")

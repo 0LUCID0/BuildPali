@@ -1,12 +1,14 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.BuildPaliActivitySidebar;
-
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.GuiInputDispatcher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InventoryClickHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.inventory.InventorySyncManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.PanelLayoutManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.lifecycle.GuiLifecycleManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GuiRenderDispatcher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.TabStateManager;
@@ -47,11 +49,23 @@ public final class MainScreenLifecycleCoordinator {
             }
             if (lifecycleManager != null) {
                 lifecycleManager.shutdown();
+            } else {
+                new GuiLifecycleManager(client).restoreHudState();
             }
             if (screenDimRenderer != null) {
                 screenDimRenderer.dispose();
             }
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.disable(client, true);
+            if (EditorCameraManager.isActive()) {
+                EditorCameraManager.teleportPlayerToCamera(client);
+                if (client != null && client.player != null) {
+                    boolean canFly = client.player.isCreative() || client.player.isSpectator() || client.player.getAbilities().allowFlying;
+                    if (canFly) {
+                        client.player.getAbilities().flying = true;
+                    }
+                    client.player.setVelocity(0, 0, 0);
+                }
+            }
+            EditorCameraManager.disable(client, true);
             restorePerspective(client, guiStateManager);
             logger.debug("BuildPaliOwoMainScreen cleanup OK");
         } catch (Exception e) {
@@ -91,7 +105,7 @@ public final class MainScreenLifecycleCoordinator {
         GuiLifecycleManager lifecycle = new GuiLifecycleManager(client);
         lifecycle.initialize(width, height);
         GuiStateManager state = lifecycle.getStateManager();
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig.Config config = lifecycle.getConfig();
+        PanelConfig.Config config = lifecycle.getConfig();
 
         if (activitySidebarManager != null) {
             activitySidebarManager.setCollapsedState(
@@ -129,7 +143,7 @@ public final class MainScreenLifecycleCoordinator {
         }
 
         if (client != null && client.player != null) {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.inventory.InventorySyncManager.initializeSync(client.player);
+            InventorySyncManager.initializeSync(client.player);
         }
 
         return new InitResult(lifecycle, state, panelLayout, invPanel, tabState, tabManagers, renderDisp, inputDisp, restored);

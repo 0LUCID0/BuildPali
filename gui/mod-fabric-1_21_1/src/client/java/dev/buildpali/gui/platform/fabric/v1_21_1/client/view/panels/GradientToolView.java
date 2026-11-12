@@ -5,6 +5,7 @@ import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.GradientBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import io.wispforest.owo.ui.component.Components;
@@ -37,23 +38,35 @@ public final class GradientToolView {
     /** The tool's options under the tool row. */
     public static void buildOptions(FlowLayout col, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         EditorState st = EditorState.get();
+        LinePanelView.buildLineModeSwitcher(col, onRebuild);
         col.child(sectionHeader(Text.translatable("gui.panel.gradient_tool.header").getString()));
         if (st.gradientA == null) {
             col.child(infoLabel(Text.translatable("gui.panel.gradient_tool.hint_start").getString()));
         } else {
-            col.child(infoLabel(GuiText.tr("gui.panel.gradient_tool.hint_end",
+            FlowLayout startRow = iconRow(2);
+            startRow.child(w(squareIconBtn(GuiIconResources.REFRESH, 18, "tool.gradient.reset",
+                Text.translatable("gui.panel.gradient_tool.reset"), b -> {
+                    st.gradientA = null;
+                    if (onRebuild != null) onRebuild.run();
+                })));
+            startRow.child(infoLabel(GuiText.tr("gui.panel.gradient_tool.hint_end",
                 st.gradientA.getX(), st.gradientA.getY(), st.gradientA.getZ()).getString()));
-            col.child(fullWidthBtn(Text.translatable("gui.panel.gradient_tool.reset").getString(), b -> {
-                st.gradientA = null;
-                if (onRebuild != null) onRebuild.run();
-            }));
+            col.child(startRow);
         }
 
         col.child(infoLabel(Text.translatable("gui.panel.gradient_tool.shape").getString()));
-        col.child(optionChips(new String[]{
-            Text.translatable("gui.panel.gradient_tool.shape.plane").getString(),
-            Text.translatable("gui.panel.gradient_tool.shape.sphere").getString()}, st.gradientSphere ? 1 : 0,
-            i -> st.gradientSphere = i == 1));
+        FlowLayout shapeRow = iconRow(3);
+        shapeRow.child(w(squareToggleBtn(GuiIconResources.FACES, 22, "tool.gradient.shape.plane",
+            Text.translatable("gui.panel.gradient_tool.shape.plane"), () -> !st.gradientSphere, b -> {
+                st.gradientSphere = false;
+                if (onRebuild != null) onRebuild.run();
+            })));
+        shapeRow.child(w(squareToggleBtn(GuiIconResources.SPHERE, 22, "tool.gradient.shape.sphere",
+            Text.translatable("gui.panel.gradient_tool.shape.sphere"), () -> st.gradientSphere, b -> {
+                st.gradientSphere = true;
+                if (onRebuild != null) onRebuild.run();
+            })));
+        col.child(shapeRow);
         col.child(infoLabel(Text.translatable("gui.panel.gradient_tool.curve").getString()));
         col.child(optionChips(new String[]{
             Text.translatable("gui.panel.gradient_tool.curve.linear").getString(),
@@ -103,12 +116,15 @@ public final class GradientToolView {
                 }
             });
             col.child(bar);
-            col.child(infoLabel("§7" + String.join(", ", shortIds(stops))));
+            col.child(infoLabel(String.join(", ", shortIds(stops))));
         }
-        col.child(fullWidthBtn(Text.translatable("gui.panel.gradient_tool.make_ladder").getString(), b -> {
-            st.gradientStops = ladder(st, st.gradientA, null);
-            if (onRebuild != null) onRebuild.run();
-        }));
+        FlowLayout actionRow = iconRow(3);
+        actionRow.child(w(squareIconBtn(GuiIconResources.LAYERS, 22, "tool.gradient.make_ladder",
+            Text.translatable("gui.panel.gradient_tool.make_ladder"), b -> {
+                st.gradientStops = ladder(st, st.gradientA, null);
+                if (onRebuild != null) onRebuild.run();
+            })));
+        col.child(actionRow);
     }
 
     private static List<String> shortIds(List<String> ids) {

@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.BlockPos;
 
 /**
@@ -47,9 +49,17 @@ public class EditorToolInteractionState extends EditorSelectionState {
     public boolean toastIsError   = false;
 
     public void showToast(String msg, boolean error) {
-        toastMessage  = msg;
+        toastMessage  = msg == null ? "" : msg;
         toastExpireMs = System.currentTimeMillis() + 2500;
         toastIsError  = error;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc != null && mc.currentScreen != null && !toastMessage.isBlank()) {
+            ToastNotificationManager.getInstance().showToast(
+                    toastMessage,
+                    error ? ToastNotificationManager.ToastType.ERROR : ToastNotificationManager.ToastType.INFO,
+                    2500L
+            );
+        }
     }
 
     public boolean toastActive() {

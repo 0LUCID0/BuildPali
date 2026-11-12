@@ -10,6 +10,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 public class MainScreenSidebarLayoutController {
 
     public static void refreshLayoutAndDocks(BuildPaliOwoMainScreen screen) {
+        UiFrameCache.markDirty();
         screen.updateBodyLayoutWidths();
         screen.rebuildAllDockTabs();
         var header = screen.getHeaderBarManager();
@@ -79,6 +80,7 @@ public class MainScreenSidebarLayoutController {
         st.styleName = EditorStyle.name();
         st.uiAccentColor = EditorStyle.get(EditorStyle.Token.ACCENT);
         EditorConfigPersistenceManager.autoSaveSettings();
+        UiFrameCache.markDirty();
         screen.rebuildAllDockTabs();
         var header = screen.getHeaderBarManager();
         if (header != null) {

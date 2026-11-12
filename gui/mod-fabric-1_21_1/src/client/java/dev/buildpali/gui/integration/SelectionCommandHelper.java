@@ -1,5 +1,7 @@
 package dev.buildpali.gui.integration;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
@@ -32,6 +34,8 @@ public final class SelectionCommandHelper {
     public static void sendClearSelectionCommand() {
         GuiEditorPackets.op("sel_clear");
         EditorState.get().clearSelection();
+        SelectionGrabHandler.resetAllState();
+        GhostPreviewRenderer.invalidateCache();
         EditorState.get().showToast(Text.translatable("gui.toast.sel.cleared").getString(), false);
     }
 

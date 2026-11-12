@@ -29,7 +29,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
 /**
  * A tool's material in its options: the current pattern as a 100% bar that is also its text box. A click on the bar
  * turns it into the pattern's text ("60%stone,40%andesite"), with a thin bar under it showing what is typed; Enter or
- * clicking elsewhere puts it in use, Esc leaves it as it was. The 🎨 button beside it opens the pattern editor. Every
+ * clicking elsewhere puts it in use, Esc leaves it as it was. The  button beside it opens the pattern editor. Every
  * tool shows the same material ({@link CurrentMaterial}).
  */
 public final class MaterialFieldView {

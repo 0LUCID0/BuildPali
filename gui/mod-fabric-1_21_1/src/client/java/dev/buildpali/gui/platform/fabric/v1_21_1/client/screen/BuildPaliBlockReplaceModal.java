@@ -6,8 +6,10 @@ import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -26,7 +28,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
- * 🔄 시각적 블록 치환 & 마스크 스튜디오 모달 (BuildPaliBlockReplaceModal)
+ *  시각적 블록 치환 & 마스크 스튜디오 모달 (BuildPaliBlockReplaceModal)
  *
  * <p>명령어 직접 타이핑 없이, 원본 블록(마스크 필터)과 대체할 블록 패턴을
  * 조준점(Crosshair Target) 기반 반경 치환 또는 선택 영역 전체 치환 모드로
@@ -82,7 +84,7 @@ public final class BuildPaliBlockReplaceModal {
         card.gap(8);
         card.mouseDown().subscribe((x, y, btn) -> true);
 
-        // 1. 헤더 (아이콘 + 타이틀 + ✖ 닫기)
+        // 1. 헤더 (아이콘 + 타이틀 + ✗ 닫기)
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
         header.verticalAlignment(VerticalAlignment.CENTER);
 
@@ -92,10 +94,8 @@ public final class BuildPaliBlockReplaceModal {
         titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
-        var closeBtn = Components.button(Text.literal("×"), b -> closeModal());
+        var closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> closeModal()));
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
-        closeBtn.renderer(EditorStyle.button());
-        UIButtonStyler.markCustomRenderer(closeBtn);
         header.child(w(closeBtn));
         card.child(header);
 
@@ -115,12 +115,11 @@ public final class BuildPaliBlockReplaceModal {
         fromSection.child(w(fromBox));
 
         // 퀵 프리셋 버튼들
-        FlowLayout fromBtns = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
-        fromBtns.gap(4);
-        addQuickButton(fromBtns, Text.translatable("gui.replace_modal.all").getString(), "");
-        addQuickButton(fromBtns, Text.translatable("gui.replace_modal.air_only").getString(), "#air");
-        addQuickButton(fromBtns, Text.translatable("gui.replace_modal.non_air").getString(), "!#air");
-        addQuickButton(fromBtns, Text.translatable("gui.replace_modal.natural_terrains").getString(), "stone,dirt,grass_block");
+        FlowLayout fromBtns = BPViewBuilder.iconGrid(4);
+        addQuickIconButton(fromBtns, GuiIconResources.CUBE, "replace.from.all", Text.translatable("gui.replace_modal.all"), "");
+        addQuickIconButton(fromBtns, GuiIconResources.AIR, "replace.from.air", Text.translatable("gui.replace_modal.air_only"), "#air");
+        addQuickIconButton(fromBtns, GuiIconResources.MATERIAL, "replace.from.solid", Text.translatable("gui.replace_modal.non_air"), "!#air");
+        addQuickIconButton(fromBtns, GuiIconResources.BIOME, "replace.from.terrain", Text.translatable("gui.replace_modal.natural_terrains"), "stone,dirt,grass_block");
         fromSection.child(fromBtns);
         card.child(fromSection);
 
@@ -139,14 +138,14 @@ public final class BuildPaliBlockReplaceModal {
         toSection.child(w(toBox));
 
         // 퀵 프리셋 버튼들
-        FlowLayout toBtns = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
-        toBtns.gap(4);
-        addQuickToButton(toBtns, "Air (Delete)", "air");
-        addQuickToButton(toBtns, "Stone", "stone");
-        addQuickToButton(toBtns, "Glass", "glass");
-        addQuickToButton(toBtns, "Oak Planks", "oak_planks");
+        FlowLayout toBtns = BPViewBuilder.iconGrid(4);
+        addQuickToItemButton(toBtns, net.minecraft.item.Items.AIR.getDefaultStack(), "replace.to.air", "Air (Delete)", "air");
+        addQuickToItemButton(toBtns, net.minecraft.item.Items.STONE.getDefaultStack(), "replace.to.stone", "Stone", "stone");
+        addQuickToItemButton(toBtns, net.minecraft.item.Items.GLASS.getDefaultStack(), "replace.to.glass", "Glass", "glass");
+        addQuickToItemButton(toBtns, net.minecraft.item.Items.OAK_PLANKS.getDefaultStack(), "replace.to.oak_planks", "Oak Planks", "oak_planks");
 
-        var currentPatBtn = Components.button(Text.translatable("gui.replace_modal.use_current_pattern"), b -> {
+        var currentPatBtn = BPViewBuilder.squareIconBtn(GuiIconResources.PALETTE, 22, "replace.to.pattern",
+                Text.translatable("gui.replace_modal.use_current_pattern"), b -> {
             playClickSound();
             var state = WorldEditorPanelState.get();
             if (state != null) {
@@ -154,8 +153,6 @@ public final class BuildPaliBlockReplaceModal {
                 if (pat != null && !pat.isBlank()) toBox.setText(pat);
             }
         });
-        size(currentPatBtn, Sizing.content(), Sizing.fixed(18));
-        currentPatBtn.renderer(EditorStyle.button());
         toBtns.child(w(currentPatBtn));
 
         toSection.child(toBtns);
@@ -171,33 +168,24 @@ public final class BuildPaliBlockReplaceModal {
         scopeLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
         scopeSection.child(w(scopeLbl));
 
-        FlowLayout modeRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
-        modeRow.gap(8);
+        FlowLayout modeRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
+        modeRow.gap(6);
         modeRow.verticalAlignment(VerticalAlignment.CENTER);
 
-        int modeBtnFill = AdaptiveContainer.fillColumnsPercent(innerW, 2, 8);
-
-        final ButtonComponent[] btnRefs = new ButtonComponent[2];
-
-        var selBoxModeBtn = Components.button(Text.translatable("gui.replace_modal.scope_selection"), b -> {
+        var selBoxModeBtn = BPViewBuilder.squareToggleBtn(GuiIconResources.REGION, 22, "replace.scope.selection",
+                Text.translatable("gui.replace_modal.scope_selection"), () -> !isRadiusMode, b -> {
             playClickSound();
             isRadiusMode = false;
-            updateModeButtonStyles(btnRefs[0], btnRefs[1]);
         });
-        size(selBoxModeBtn, Sizing.fill(modeBtnFill), Sizing.fixed(20));
-        btnRefs[0] = selBoxModeBtn;
         modeRow.child(w(selBoxModeBtn));
 
-        var radiusModeBtn = Components.button(Text.translatable("gui.replace_modal.scope_radius"), b -> {
+        var radiusModeBtn = BPViewBuilder.squareToggleBtn(GuiIconResources.SPHERE, 22, "replace.scope.radius",
+                Text.translatable("gui.replace_modal.scope_radius"), () -> isRadiusMode, b -> {
             playClickSound();
             isRadiusMode = true;
-            updateModeButtonStyles(btnRefs[0], btnRefs[1]);
         });
-        size(radiusModeBtn, Sizing.fill(modeBtnFill), Sizing.fixed(20));
-        btnRefs[1] = radiusModeBtn;
         modeRow.child(w(radiusModeBtn));
 
-        updateModeButtonStyles(selBoxModeBtn, radiusModeBtn);
         scopeSection.child(modeRow);
 
         FlowLayout radiusInputRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
@@ -247,27 +235,18 @@ public final class BuildPaliBlockReplaceModal {
             return false;
         });
 
-        // 3. 하단 실행 바 - 40:60 가중치 비례 동적 Sizing.fill 변수 산출
-        int cancelFill = AdaptiveContainer.fillWeightedPercent(innerW, 0.40, 8);
-        int executeFill = AdaptiveContainer.fillWeightedPercent(innerW, 0.60, 8);
-
-        FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
-        actions.gap(8);
+        FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(26));
+        actions.horizontalAlignment(HorizontalAlignment.RIGHT);
+        actions.gap(6);
         actions.verticalAlignment(VerticalAlignment.CENTER);
 
-        var cancelBtn = Components.button(Text.literal(Text.translatable("gui.modal.cancel").getString()), b -> closeModal());
-        size(cancelBtn, Sizing.fill(cancelFill), Sizing.fixed(22));
-        cancelBtn.renderer(EditorStyle.button());
+        var cancelBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLOSE, 22, "replace.cancel",
+                Text.translatable("gui.modal.cancel"), b -> closeModal());
         actions.child(w(cancelBtn));
 
-        var executeBtn = Components.button(Text.literal("⚡ " + Text.translatable("gui.replace_modal.execute").getString()), b -> executeReplace());
-        size(executeBtn, Sizing.fill(executeFill), Sizing.fixed(22));
-        executeBtn.renderer(ButtonComponent.Renderer.flat(
-                0xFF2563EB,
-                0xFF3B82F6,
-                0xFF1D4ED8
-        ));
-        UIButtonStyler.markCustomRenderer(executeBtn);
+        var executeBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.REPLACE, 22, "replace.execute",
+                Text.translatable("gui.replace_modal.execute"),
+                0xFF2563EB, 0xFF3B82F6, 0xFF60A5FA, b -> executeReplace());
         actions.child(w(executeBtn));
 
         card.child(actions);
@@ -277,35 +256,25 @@ public final class BuildPaliBlockReplaceModal {
         return overlay;
     }
 
-    private void updateModeButtonStyles(ButtonComponent selBtn, ButtonComponent radBtn) {
-        if (!isRadiusMode) {
-            selBtn.renderer(ButtonComponent.Renderer.flat(0xFF1E3A8A, 0xFF2563EB, 0xFF1D4ED8));
-            radBtn.renderer(EditorStyle.button());
-        } else {
-            selBtn.renderer(EditorStyle.button());
-            radBtn.renderer(ButtonComponent.Renderer.flat(0xFF1E3A8A, 0xFF2563EB, 0xFF1D4ED8));
-        }
-        UIButtonStyler.markCustomRenderer(selBtn);
-        UIButtonStyler.markCustomRenderer(radBtn);
-    }
-
-    private void addQuickButton(FlowLayout parent, String label, String value) {
-        var btn = Components.button(Text.literal(label), b -> {
+    private void addQuickIconButton(FlowLayout parent, net.minecraft.util.Identifier icon, String id,
+                                    Text tip, String value) {
+        var btn = BPViewBuilder.squareIconBtn(icon, 22, id, tip, b -> {
             playClickSound();
             if (fromBox != null) fromBox.setText(value);
         });
-        size(btn, Sizing.content(), Sizing.fixed(18));
-        btn.renderer(EditorStyle.button());
         parent.child(w(btn));
     }
 
-    private void addQuickToButton(FlowLayout parent, String label, String value) {
-        var btn = Components.button(Text.literal(label), b -> {
+    private void addQuickToItemButton(FlowLayout parent, net.minecraft.item.ItemStack stack, String id,
+                                      String label, String value) {
+        var btn = Components.button(Text.empty(), b -> {
             playClickSound();
             if (toBox != null) toBox.setText(value);
         });
-        size(btn, Sizing.content(), Sizing.fixed(18));
-        btn.renderer(EditorStyle.button());
+        size(btn, Sizing.fixed(22), Sizing.fixed(22));
+        GuiIconResources.styleItemSquareButton(btn, stack);
+        w(btn).id(id);
+        tooltip(btn, Text.literal(label));
         parent.child(w(btn));
     }
 

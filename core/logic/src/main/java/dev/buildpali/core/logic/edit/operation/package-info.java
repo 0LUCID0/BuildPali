@@ -2,17 +2,17 @@
  * Package <code>dev.buildpali.core.logic.edit.operation</code>.
  *
  *
- * <h2>🧭 Information Hierarchy</h2>
+ * <h2> Information Hierarchy</h2>
  * <ul>
  *   <li><strong>Level 1 (Markdown):</strong> Refer to {@code docs/STRUCTURE.md} and module {@code README.md} for macro architecture.</li>
  *   <li><strong>Level 2 (Package-Info):</strong> High-level role, key components, state, and methods listed below.</li>
  *   <li><strong>Level 3 (Comments/Javadoc):</strong> Navigate into individual {@link ...} components for micro implementation details.</li>
  * </ul>
  *
- * <h2>📦 Responsibilities</h2>
+ * <h2> Responsibilities</h2>
  * <p>Provides core components, state managers, and service contracts for dev.buildpali.core.logic.edit.operation.</p>
  *
- * <h2>📋 Components, Key State & Methods</h2>
+ * <h2> Components, Key State & Methods</h2>
  * <ul>
  *   <li><strong>{@link AsyncEditSession}</strong> - Async edit session that buffers block changes and submits them as optimized batches to the BatchQueue.   This provides a high-level API for async world editi...
  *     <ul>
@@ -55,7 +55,7 @@
  *       <li><strong>Key Methods:</strong> <code>equals()</code>, <code>hashCode()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link CompressedBatchOperation}</strong> - Compresses batch operations to reduce memory usage. Uses run-length encoding and GZIP compression for large batches.
+ *   <li><strong>{@link CompressedBatchOperation}</strong> - Compresses batch operations to reduce memory usage. Uses palette deduplication, run-length + coordinate-delta encoding, and pure-Java LZ4 compression.
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>compress()</code>, <code>getBatchId()</code>, <code>getBlockCount()</code>, <code>getPriority()</code></li>
  *     </ul>

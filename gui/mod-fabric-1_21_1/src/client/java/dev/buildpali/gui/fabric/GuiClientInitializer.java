@@ -54,6 +54,7 @@ public class GuiClientInitializer implements ClientModInitializer {
         });
         dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGizmoRenderer.register();
         dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VerificationRenderer.register();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VlmCritiqueOverlayRenderer.register();
         dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud.register();
         dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SculptPreviewRenderer.register();
         dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ToolHotbarBinding.register();

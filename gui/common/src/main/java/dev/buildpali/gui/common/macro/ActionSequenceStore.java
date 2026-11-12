@@ -5,7 +5,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 /**
- * 🎬 GUI 액션 시퀀스 및 매크로 공통 저장소 (ActionSequenceStore)
+ *  GUI 액션 시퀀스 및 매크로 공통 저장소 (ActionSequenceStore)
  *
  * <p>CLI 텍스트 명령어의 단순 나열을 지양하고, 사용자가 읽기 쉽고 제어하기 쉬운
  * '시각적 액션 카드(Action Card)' 블록 단위로 건축 시퀀스를 보관하고 순차 재생합니다.</p>
@@ -17,12 +17,12 @@ import java.util.function.Consumer;
 public final class ActionSequenceStore {
 
     public enum ActionCategory {
-        CLIPBOARD("✂️", "gui.action_studio.category.clipboard", "#4A90E2"),
-        TRANSFORM("🔄", "gui.action_studio.category.transform", "#F5A623"),
-        BLOCK_EDIT("🧱", "gui.action_studio.category.block_edit", "#7ED321"),
-        SELECTION("📦", "gui.action_studio.category.selection", "#9013FE"),
-        BRUSH("🖌️", "gui.action_studio.category.brush", "#50E3C2"),
-        CUSTOM("⚡", "gui.action_studio.category.custom", "#B8E986");
+        CLIPBOARD("CLIP", "gui.action_studio.category.clipboard", "#4A90E2"),
+        TRANSFORM("XFM", "gui.action_studio.category.transform", "#F5A623"),
+        BLOCK_EDIT("BLK", "gui.action_studio.category.block_edit", "#7ED321"),
+        SELECTION("SEL", "gui.action_studio.category.selection", "#9013FE"),
+        BRUSH("BRS", "gui.action_studio.category.brush", "#50E3C2"),
+        CUSTOM("CMD", "gui.action_studio.category.custom", "#B8E986");
 
         public final String icon;
         public final String label;
@@ -133,35 +133,13 @@ public final class ActionSequenceStore {
 
     public static synchronized void initDefaultPresets() {
         SEQUENCES.clear();
-
-        // 프리셋 1: 4방향 회전 대칭 복사
-        ActionSequence rot4 = new ActionSequence("preset_rot4", "gui.action_studio.preset.rot4.name", "gui.action_studio.preset.rot4.desc");
-        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.CLIPBOARD, "gui.action_studio.card.copy", "gui.action_studio.card.copy_origin", "/bp clip copy", true));
-        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.TRANSFORM, "gui.action_studio.card.rotate90", "gui.action_studio.card.rotate90_first", "/bp clip rotate 90", true));
-        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.CLIPBOARD, "gui.action_studio.card.paste_no_air", "gui.action_studio.card.paste_rotated|1", "/bp clip paste -a", true));
-        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.TRANSFORM, "gui.action_studio.card.rotate90", "gui.action_studio.card.rotate90_more", "/bp clip rotate 90", true));
-        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.CLIPBOARD, "gui.action_studio.card.paste_no_air", "gui.action_studio.card.paste_rotated|2", "/bp clip paste -a", true));
-        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.TRANSFORM, "gui.action_studio.card.rotate90", "gui.action_studio.card.rotate90_last", "/bp clip rotate 90", true));
-        rot4.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.CLIPBOARD, "gui.action_studio.card.paste_no_air", "gui.action_studio.card.paste_rotated|3", "/bp clip paste -a", true));
-        SEQUENCES.add(rot4);
-
-        // 프리셋 2: 벽면 자연 노후화 (Wall Weathering)
-        ActionSequence weather = new ActionSequence("preset_weather", "gui.action_studio.preset.weather.name", "gui.action_studio.preset.weather.desc");
-        weather.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.BLOCK_EDIT, "gui.action_studio.card.mossy", "gui.action_studio.card.mossy_detail", "/bp edit replace stone_bricks 25%mossy_stone_bricks,75%stone_bricks", true));
-        weather.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.BLOCK_EDIT, "gui.action_studio.card.cracked", "gui.action_studio.card.cracked_detail", "/bp edit replace stone_bricks 15%cracked_stone_bricks,85%stone_bricks", true));
-        weather.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.BLOCK_EDIT, "gui.action_studio.card.andesite", "gui.action_studio.card.andesite_detail", "/bp edit replace stone 30%andesite,70%stone", true));
-        SEQUENCES.add(weather);
-
-        // 프리셋 3: 도로 세그먼트 생성 & 가로등 스트라이드
-        ActionSequence road = new ActionSequence("preset_road", "gui.action_studio.preset.road.name", "gui.action_studio.preset.road.desc");
-        road.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.BLOCK_EDIT, "gui.action_studio.card.road_fill", "gui.action_studio.card.road_fill_detail", "/bp edit set 70%gray_concrete,30%polished_andesite", true));
-        road.addAction(new ActionCard(UUID.randomUUID().toString(), ActionCategory.SELECTION, "gui.action_studio.card.road_shift", "gui.action_studio.card.road_shift_detail", "/bp sel shift 10 north", true));
-        SEQUENCES.add(road);
-
-        activeSequenceId = rot4.getId();
+        ActionSequence userSeq = new ActionSequence("user_seq_1", "gui.action_studio.my_seq", "gui.action_studio.new_seq_desc");
+        SEQUENCES.add(userSeq);
+        activeSequenceId = userSeq.getId();
         isRecording = false;
         isReplaying = false;
     }
+
 
     public static List<ActionSequence> getSequences() {
         return SEQUENCES;
@@ -243,6 +221,45 @@ public final class ActionSequenceStore {
         String detail = parts.length >= 3 ? parts[2] : bare;
         recordAction(cat, title, detail, "/bp " + bare);
     }
+
+    /**
+     * Exports a list of AI-generated build commands into a dedicated {@link ActionSequence}
+     * and sets it as the active sequence in the Action Sequencer.
+     */
+    public static ActionSequence exportAiPlan(String planName, List<String> commands) {
+        if (commands == null || commands.isEmpty()) return getActiveSequence();
+        String titleName = (planName == null || planName.isBlank()) ? "AI Build Plan" : planName;
+        ActionSequence seq = createNewSequence(titleName);
+        for (String raw : commands) {
+            if (raw == null || raw.isBlank()) continue;
+            String bare = raw.trim();
+            if (bare.startsWith("/")) bare = bare.substring(1).trim();
+            if (bare.startsWith("bp ")) bare = bare.substring(3).trim();
+            if (bare.isEmpty()) continue;
+
+            String lower = bare.toLowerCase(Locale.ROOT);
+            ActionCategory cat;
+            if (lower.startsWith("clip ") || lower.startsWith("schem ")) {
+                cat = lower.contains("rotate") || lower.contains("flip") ? ActionCategory.TRANSFORM : ActionCategory.CLIPBOARD;
+            } else if (lower.startsWith("sel ")) {
+                cat = ActionCategory.SELECTION;
+            } else if (lower.startsWith("brush ") || lower.startsWith("shape ")) {
+                cat = ActionCategory.BRUSH;
+            } else if (lower.startsWith("edit ") || lower.startsWith("gen ")) {
+                cat = ActionCategory.BLOCK_EDIT;
+            } else {
+                cat = ActionCategory.CUSTOM;
+            }
+
+            String[] parts = bare.split("\\s+", 3);
+            String cardTitle = parts.length >= 2 ? (parts[0] + " " + parts[1]) : parts[0];
+            String cardDetail = parts.length >= 3 ? parts[2] : bare;
+            String fullCmd = raw.trim().startsWith("/") ? raw.trim() : ("/" + raw.trim());
+            seq.addAction(new ActionCard(UUID.randomUUID().toString(), cat, cardTitle, cardDetail, fullCmd, true));
+        }
+        return seq;
+    }
+
 
     /**
      * Records a structured C2S editor operation ({@code set}, {@code replace}, {@code copy}, {@code rotate}, etc.)

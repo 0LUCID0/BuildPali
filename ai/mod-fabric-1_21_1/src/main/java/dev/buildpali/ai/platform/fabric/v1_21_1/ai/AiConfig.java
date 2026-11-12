@@ -8,14 +8,15 @@ public final class AiConfig {
     private static final String DEFAULT_OPENAI_MODEL = "gpt-4o";
     private static final String DEFAULT_OPENAI_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions";
     private static final double DEFAULT_TEMPERATURE = 0.4;
-    private static final int DEFAULT_MAX_TOKENS = 512;
+    private static final int DEFAULT_MAX_TOKENS = 2048;
     private static final boolean DEFAULT_AUTO_EXECUTE = false;
     private static final boolean DEFAULT_USE_LOCAL_LLM = true;
     private static final String DEFAULT_LOCAL_LLM_URL = "http://localhost:11434/api/chat";
-    private static final String DEFAULT_LOCAL_LLM_MODEL = "mistral";
+    private static final String DEFAULT_LOCAL_LLM_MODEL = "qwen2.5-coder:7b";
     private static final long DEFAULT_LOCAL_MODELS_CACHE_TTL_SECONDS = 300;
     private static final boolean DEFAULT_ENABLE_CHAIN_OF_THOUGHT = true;
     private static final boolean DEFAULT_ENABLE_FEW_SHOT = true;
+    private static final boolean DEFAULT_ENABLE_NATIVE_TOOLS = true;
 
     private String openAiApiKey = "";
     private String model = DEFAULT_OPENAI_MODEL;
@@ -36,6 +37,11 @@ public final class AiConfig {
     private boolean enableChainOfThought = DEFAULT_ENABLE_CHAIN_OF_THOUGHT;
     /** Enable few-shot examples in prompts */
     private boolean enableFewShot = DEFAULT_ENABLE_FEW_SHOT;
+    /** Enable native OpenAI/Claude tools schema injection */
+    private boolean enableNativeTools = DEFAULT_ENABLE_NATIVE_TOOLS;
+
+    public boolean isEnableNativeTools() { return enableNativeTools; }
+    public void setEnableNativeTools(boolean enableNativeTools) { this.enableNativeTools = enableNativeTools; }
 
     public String getOpenAiApiKey() {
         return openAiApiKey;

@@ -77,4 +77,15 @@ class BlockTextTest {
         for (int[] p : px) top = Math.max(top, p[1]);
         assertEquals(7 + BlockText.LINE_GAP + 6, top);
     }
+
+    @Test
+    @DisplayName("AWT font rasterization produces non-empty pixels and positive width")
+    void awtFontRasterization() {
+        java.awt.Font f = new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.PLAIN, 14);
+        assertTrue(BlockText.widthWithFont("AB", f) > 0);
+        List<int[]> px = BlockText.pixelsWithFont("AB", f);
+        assertFalse(px.isEmpty());
+        List<BlockPos3i> blocks = BlockText.positionsFromPixels(px, 1, 2, new BlockPos3i(0, 64, 0), 1, 0, 0, -1, false);
+        assertEquals(px.size() * 2, blocks.size());
+    }
 }

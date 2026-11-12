@@ -99,15 +99,13 @@ public final class BuildPaliDecisionModal {
         header.verticalAlignment(VerticalAlignment.CENTER);
 
         int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 18 + 6, 60, 92);
-        var titleLbl = Components.label(Text.literal("⚠ ").append(resolveText(title)));
+        var titleLbl = Components.label(resolveText(title));
         titleLbl.color(Color.ofArgb(accentColor));
         titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
-        var closeBtn = Components.button(Text.literal("×"), b -> handleCancel());
+        var closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> handleCancel()));
         size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
-        closeBtn.renderer(EditorStyle.button());
-        UIButtonStyler.markCustomRenderer(closeBtn);
         header.child(w(closeBtn));
         card.child(header);
 
@@ -130,26 +128,19 @@ public final class BuildPaliDecisionModal {
             card.child(w(d2));
         }
 
-        // 3. 하단 액션 버튼 행 (취소 / 확인) - 2개 버튼과 갭(6px)에 맞춘 동적 fill 변수 산출
-        int actionBtnFill = AdaptiveContainer.fillColumnsPercent(innerW, 2, 6);
-
-        FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
+        FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(26));
+        actions.horizontalAlignment(HorizontalAlignment.RIGHT);
         actions.gap(6);
         actions.verticalAlignment(VerticalAlignment.CENTER);
 
-        var cancelBtn = Components.button(resolveText(cancelLabel), b -> handleCancel());
-        size(cancelBtn, Sizing.fill(actionBtnFill), Sizing.fixed(22));
-        cancelBtn.renderer(EditorStyle.button());
+        var cancelBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn(
+                GuiIconResources.CLOSE, 24, "decision.cancel", resolveText(cancelLabel), b -> handleCancel());
         actions.child(w(cancelBtn));
 
-        var confirmBtn = Components.button(resolveText(confirmLabel), b -> handleConfirm());
-        size(confirmBtn, Sizing.fill(actionBtnFill), Sizing.fixed(22));
-        confirmBtn.renderer(ButtonComponent.Renderer.flat(
-                accentColor,
-                blendColor(accentColor, 0xFFFFFFFF, 0.15f),
-                blendColor(accentColor, 0xFF000000, 0.3f)
-        ));
-        UIButtonStyler.markCustomRenderer(confirmBtn);
+        var confirmBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareSemanticBtn(
+                GuiIconResources.CHECK, 24, "decision.confirm", resolveText(confirmLabel),
+                accentColor, blendColor(accentColor, 0xFFFFFFFF, 0.15f), blendColor(accentColor, 0xFFFFFFFF, 0.25f),
+                b -> handleConfirm());
         actions.child(w(confirmBtn));
 
         card.child(actions);

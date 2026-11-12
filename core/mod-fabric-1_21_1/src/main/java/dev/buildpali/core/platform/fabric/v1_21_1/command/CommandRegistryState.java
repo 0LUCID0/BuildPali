@@ -56,7 +56,7 @@ public final class CommandRegistryState {
         configSupplier = configSup;
         historyService = history;
 
-        // 🆕 Initialize CommandServices with the same config and history
+        //  Initialize CommandServices with the same config and history
         CommandServices.init(configSup, history, aliasRegistry);
     }
 

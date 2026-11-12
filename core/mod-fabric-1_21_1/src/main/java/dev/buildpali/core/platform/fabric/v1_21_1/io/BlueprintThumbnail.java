@@ -2,19 +2,33 @@ package dev.buildpali.core.platform.fabric.v1_21_1.io;
 
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
+import dev.buildpali.api.object.VoxelObject;
+import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.BlockColorTable;
+import dev.buildpali.core.logic.object.VoxelObjectBaker;
+import dev.buildpali.core.logic.util.Lz4BlockCodec;
+import dev.buildpali.core.logic.util.Lz4BlockCodec.FastByteReader;
+import dev.buildpali.core.logic.util.Lz4BlockCodec.FastByteWriter;
+import dev.buildpali.core.logic.util.ThumbnailRaytracer;
+import dev.buildpali.core.logic.util.ThumbnailRaytracer.BlockGeometry;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.MapColor;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.world.EmptyBlockView;
 
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
-import dev.buildpali.api.world.Block;
 
 /**
  * An isometric picture of a blueprint for the browser, seen from above its south-east
@@ -28,21 +42,132 @@ import dev.buildpali.api.world.Block;
  */
 public final class BlueprintThumbnail {
 
-    /** Voxel cells kept before a large blueprint is sampled coarser (one byte each). */
+    /** Voxel cells kept before a large blueprint is sampled coarser (one int each). */
     private static final long MAX_CELLS = 4_000_000L;
-
-    private static final double INV_SQRT2 = 1 / Math.sqrt(2);
-    private static final double INV_SQRT6 = 1 / Math.sqrt(6);
-
-    private static final int FACE_EAST = 0, FACE_TOP = 1, FACE_SOUTH = 2;
 
     private BlueprintThumbnail() {}
 
-    /** @return size*size ABGR pixels, row-major, top row first */
+    private static final byte[] THUMB_MAGIC = new byte[]{'B', 'P', 'T', '1'};
+    public static final int MAX_THUMBNAIL_DIM = 256;
+
+    /** Decoded ABGR thumbnail bitmap stored in an archive's {@code THMB} section. */
+    public record DecodedThumbnail(int width, int height, int[] abgrPixels) {}
+
+    /** @return size*size ABGR pixels, row-major, top row first (classic isometric MapColor view) */
     public static int[] render(Clipboard clipboard, int size) {
+        if (clipboard == null || clipboard.getBlockCount() == 0 || size <= 0) {
+            return new int[Math.max(0, size) * Math.max(0, size)];
+        }
+        return renderEntries(clipboard.streamBlocks().collect(Collectors.toList()), size, null, false);
+    }
+
+    /**
+     * Renders an enhanced thumbnail using the player's resource-pack {@link BlockColorTable},
+     * optimal 4-corner facade selection, slightly tilted camera rays, voxel AO, and smooth
+     * silhouette anti-aliasing. Intended for large schematics and archive thumbnails.
+     */
+    public static int[] renderEnhanced(Clipboard clipboard, int size, String playerUuid) {
+        if (clipboard == null || clipboard.getBlockCount() == 0 || size <= 0) {
+            return new int[Math.max(0, size) * Math.max(0, size)];
+        }
+        return renderEntries(
+            clipboard.streamBlocks().collect(Collectors.toList()),
+            size,
+            BlockColorTable.forPlayer(playerUuid),
+            true
+        );
+    }
+
+    /** Renders a {@link VoxelObject} scene into a compressed {@code BPT1} {@code THMB} payload. */
+    public static byte[] renderObjectArchiveThumbnail(Collection<VoxelObject> objects, int size) {
+        return renderObjectArchiveThumbnail(objects, size, null);
+    }
+
+    /**
+     * Renders a {@link VoxelObject} scene into a compressed {@code BPT1} {@code THMB} payload using the
+     * player's pack {@link BlockColorTable} (falling back to vanilla pack colours, then {@link MapColor}).
+     */
+    public static byte[] renderObjectArchiveThumbnail(
+        Collection<VoxelObject> objects,
+        int size,
+        String playerUuid
+    ) {
+        if (objects == null || objects.isEmpty() || size <= 0) {
+            return null;
+        }
+        List<ClipboardBlockEntry> entries = new ArrayList<>();
+        for (VoxelObject obj : objects) {
+            if (obj == null || !obj.metadata().isVisible() || obj.blocks().isEmpty()) {
+                continue;
+            }
+            entries.addAll(VoxelObjectBaker.bakeToWorld(obj).values());
+        }
+        if (entries.isEmpty()) {
+            return null;
+        }
+        int[] pixels = renderEntries(entries, size, BlockColorTable.forPlayer(playerUuid), true);
+        return encodeAbgrThumbnail(size, size, pixels);
+    }
+
+    /** Encodes an ABGR bitmap using {@link Lz4BlockCodec} for archive {@code THMB} storage. */
+    public static byte[] encodeAbgrThumbnail(int width, int height, int[] abgrPixels) {
+        if (width <= 0 || height <= 0 || width > MAX_THUMBNAIL_DIM || height > MAX_THUMBNAIL_DIM
+            || abgrPixels == null || abgrPixels.length < width * height) {
+            return null;
+        }
+        FastByteWriter raw = new FastByteWriter(width * height * 4);
+        int count = width * height;
+        for (int i = 0; i < count; i++) {
+            raw.writeIntBE(abgrPixels[i]);
+        }
+        byte[] framed = raw.toFramedBytes();
+        FastByteWriter out = new FastByteWriter(8 + framed.length);
+        out.writeBytes(THUMB_MAGIC, 0, THUMB_MAGIC.length);
+        out.writeShortBE(width);
+        out.writeShortBE(height);
+        out.writeBytes(framed, 0, framed.length);
+        return out.toRawBytes();
+    }
+
+    /** Decodes a {@code BPT1} thumbnail payload back into ABGR pixels. */
+    public static DecodedThumbnail decodeAbgrThumbnail(byte[] encoded) throws IOException {
+        if (encoded == null || encoded.length < 8
+            || encoded[0] != THUMB_MAGIC[0] || encoded[1] != THUMB_MAGIC[1]
+            || encoded[2] != THUMB_MAGIC[2] || encoded[3] != THUMB_MAGIC[3]) {
+            throw new IOException("Invalid BPT1 thumbnail header");
+        }
+        FastByteReader in = new FastByteReader(encoded);
+        in.skip(4);
+        int width = in.readShortBE();
+        int height = in.readShortBE();
+        if (width <= 0 || height <= 0 || width > MAX_THUMBNAIL_DIM || height > MAX_THUMBNAIL_DIM) {
+            throw new IOException("Invalid BPT1 dimensions: " + width + "x" + height);
+        }
+        byte[] raw = Lz4BlockCodec.decompressFrame(in.readBytes(in.remaining()));
+        if (raw.length != width * height * 4) {
+            throw new IOException("Thumbnail pixel byte count mismatch");
+        }
+        FastByteReader pxReader = new FastByteReader(raw);
+        int[] pixels = new int[width * height];
+        for (int i = 0; i < pixels.length; i++) {
+            pixels[i] = pxReader.readIntBE();
+        }
+        return new DecodedThumbnail(width, height, pixels);
+    }
+
+    /** @return size*size ABGR pixels, row-major, top row first */
+    public static int[] renderEntries(Collection<ClipboardBlockEntry> entries, int size) {
+        return renderEntries(entries, size, null, false);
+    }
+
+    private static int[] renderEntries(
+        Collection<ClipboardBlockEntry> entries,
+        int size,
+        BlockColorTable colorTable,
+        boolean enhanced
+    ) {
         int[] out = new int[Math.max(0, size) * Math.max(0, size)];
-        if (clipboard == null || clipboard.getBlockCount() == 0 || size <= 0) return out;
-        List<ClipboardBlockEntry> entries = clipboard.streamBlocks().collect(Collectors.toList());
+        if (entries == null || entries.isEmpty() || size <= 0) return out;
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
         for (ClipboardBlockEntry e : entries) {
@@ -57,100 +182,135 @@ public final class BlueprintThumbnail {
         int gw = (int) ceilDiv(w, k), gh = (int) ceilDiv(h, k), gl = (int) ceilDiv(l, k);
 
         // voxel grid of palette indices; 0 = empty
-        byte[] grid = new byte[gw * gh * gl];
-        List<MapColor> palette = new ArrayList<>();
+        int[] grid = new int[gw * gh * gl];
+        List<int[]> palette = new ArrayList<>(); // [FACE_EAST, FACE_TOP, FACE_SOUTH] ABGR
+        List<BlockGeometry> geometries = new ArrayList<>();
         palette.add(null);
-        Map<MapColor, Integer> paletteIndex = new HashMap<>();
-        Map<String, MapColor> colors = new HashMap<>();
+        geometries.add(null);
+        Map<String, Integer> paletteIndex = new HashMap<>();
+        boolean fullResolution = (k == 1);
+        int[] voteBalance = fullResolution ? null : new int[grid.length];
+
         for (ClipboardBlockEntry e : entries) {
-            MapColor c = colors.computeIfAbsent(e.block().getId() + e.block().getProperties(),
-                    key -> mapColor(e.block()));
-            if (c == null || c == MapColor.CLEAR) continue;
-            Integer idx = paletteIndex.get(c);
+            String key = e.block().getId() + e.block().getProperties();
+            Integer idx = paletteIndex.get(key);
             if (idx == null) {
+                BlockState state = resolveBlockState(e.block());
+                int[] shades = resolveFaceShades(e.block(), state, colorTable);
+                if (shades == null) {
+                    paletteIndex.put(key, 0);
+                    continue;
+                }
                 idx = palette.size();
-                palette.add(c);
-                paletteIndex.put(c, idx);
+                palette.add(shades);
+                geometries.add(fullResolution ? resolveGeometry(state) : BlockGeometry.fullCube());
+                paletteIndex.put(key, idx);
             }
+            if (idx == 0) continue;
             BlockPos3i p = e.position();
             int x = (p.getX() - minX) / k, y = (p.getY() - minY) / k, z = (p.getZ() - minZ) / k;
-            grid[(y * gl + z) * gw + x] = (byte) (int) idx;
-        }
-
-        // screen right = (1,0,-1)/√2 (east to the right), screen up = (-1,2,-1)/√6;
-        // fit the box's projection into the square with a small margin
-        double cx = gw / 2.0, cy = gh / 2.0, cz = gl / 2.0;
-        double spanRight = (gw + gl) * INV_SQRT2, spanUp = (gw + 2.0 * gh + gl) * INV_SQRT6;
-        double scale = Math.max(spanRight, spanUp) / (size * 0.94);   // voxels per pixel
-        double reach = gw + gh + gl;                                   // starts every ray outside
-        for (int py = 0; py < size; py++) {
-            for (int px = 0; px < size; px++) {
-                double a = (px + 0.5 - size / 2.0) * scale;
-                double b = (size / 2.0 - (py + 0.5)) * scale;
-                double ox = cx + a * INV_SQRT2 - b * INV_SQRT6 + reach;
-                double oy = cy + 2 * b * INV_SQRT6 + reach;
-                double oz = cz - a * INV_SQRT2 - b * INV_SQRT6 + reach;
-                int hit = march(grid, gw, gh, gl, ox, oy, oz);
-                if (hit < 0) continue;
-                MapColor c = palette.get(hit >> 2);
-                MapColor.Brightness shade = switch (hit & 3) {
-                    case FACE_TOP -> MapColor.Brightness.HIGH;
-                    case FACE_SOUTH -> MapColor.Brightness.NORMAL;
-                    default -> MapColor.Brightness.LOW;
-                };
-                out[py * size + px] = c.getRenderColor(shade);
+            int cell = (y * gl + z) * gw + x;
+            if (fullResolution) {
+                grid[cell] = idx;
+            } else if (voteBalance[cell] == 0) {
+                grid[cell] = idx;
+                voteBalance[cell] = 1;
+            } else if (grid[cell] == idx) {
+                voteBalance[cell]++;
+            } else {
+                voteBalance[cell]--;
             }
         }
-        return out;
+
+        ThumbnailRaytracer.RenderOptions options;
+        if (enhanced) {
+            boolean[] fullCubes = new boolean[geometries.size()];
+            for (int i = 1; i < geometries.size(); i++) {
+                fullCubes[i] = geometries.get(i).fullOpaqueCube;
+            }
+            int corner = ThumbnailRaytracer.pickBestCorner(grid, gw, gh, gl, fullCubes);
+            double[] ray = ThumbnailRaytracer.tiltedRayForCorner(corner);
+            options = ThumbnailRaytracer.RenderOptions.enhanced(ray[0], ray[1], ray[2]);
+        } else {
+            options = ThumbnailRaytracer.RenderOptions.classic();
+        }
+
+        return ThumbnailRaytracer.render(
+            grid, gw, gh, gl, geometries,
+            (palIdx, face, u, v) -> palette.get(palIdx)[face],
+            size,
+            options
+        );
     }
 
-    /**
-     * Marches a ray from (ox,oy,oz) along (-1,-1,-1) through the grid (Amanatides-Woo).
-     *
-     * @return {@code paletteIndex << 2 | face} of the first filled voxel, or -1 on a miss
-     */
-    private static int march(byte[] grid, int gw, int gh, int gl, double ox, double oy, double oz) {
-        // the ray enters through the box's east, top or south plane — the latest of the three
-        double tx = ox - gw, ty = oy - gh, tz = oz - gl;
-        double tEnter = Math.max(tx, Math.max(ty, tz));
-        double tExit = Math.min(ox, Math.min(oy, oz));
-        if (tEnter >= tExit) return -1;
-        int face = tEnter == ty ? FACE_TOP : tEnter == tx ? FACE_EAST : FACE_SOUTH;
-        double t = tEnter + 1e-9;
-        int x = clamp((int) Math.floor(ox - t), gw), y = clamp((int) Math.floor(oy - t), gh),
-            z = clamp((int) Math.floor(oz - t), gl);
-        // t at which the ray crosses each cell's lower boundary
-        double nextX = ox - x, nextY = oy - y, nextZ = oz - z;
-        while (true) {
-            int v = grid[(y * gl + z) * gw + x] & 0xFF;
-            if (v != 0) return v << 2 | face;
-            if (nextY <= nextX && nextY <= nextZ) {
-                if (--y < 0) return -1;
-                nextY += 1; face = FACE_TOP;
-            } else if (nextX <= nextZ) {
-                if (--x < 0) return -1;
-                nextX += 1; face = FACE_EAST;
-            } else {
-                if (--z < 0) return -1;
-                nextZ += 1; face = FACE_SOUTH;
+    private static BlockGeometry resolveGeometry(BlockState state) {
+        if (state == null) return BlockGeometry.fullCube();
+        if (state.isOpaqueFullCube(EmptyBlockView.INSTANCE, BlockPos.ORIGIN)) {
+            return BlockGeometry.fullCube();
+        }
+        List<Box> boxes = state.getOutlineShape(EmptyBlockView.INSTANCE, BlockPos.ORIGIN).getBoundingBoxes();
+        if (!boxes.isEmpty()) {
+            List<double[]> raw = new ArrayList<>(boxes.size());
+            for (Box box : boxes) {
+                raw.add(new double[]{box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ});
+            }
+            BlockGeometry geom = ThumbnailRaytracer.geometryFromBoxes(raw, false);
+            return geom != null ? geom : BlockGeometry.fullCube();
+        }
+        if (!state.getFluidState().isEmpty()) {
+            double fluidH = Math.max(0.125, Math.min(1.0, state.getFluidState().getHeight()));
+            return BlockGeometry.ofBoxes(new double[]{0.0, 0.0, 0.0, 1.0, fluidH, 1.0}, false);
+        }
+        return BlockGeometry.fullCube();
+    }
+
+    private static int[] resolveFaceShades(Block block, BlockState state, BlockColorTable colorTable) {
+        MapColor mc = state == null || state.isAir() ? null : state.getMapColor(null, null);
+        if (colorTable != null && !colorTable.isEmpty()) {
+            String id = block.getId() == null ? null : block.getId().toLowerCase(Locale.ROOT);
+            int topRgb = colorTable.face(id, BlockColorTable.TOP);
+            int sideRgb = colorTable.face(id, BlockColorTable.SIDE);
+            if (topRgb >= 0 || sideRgb >= 0) {
+                if (topRgb < 0) topRgb = sideRgb;
+                if (sideRgb < 0) sideRgb = topRgb;
+                if (mc == MapColor.CLEAR && topRgb < 0) {
+                    return null;
+                }
+                return new int[]{
+                    shadedAbgr(sideRgb, 0.68f), // FACE_EAST
+                    shadedAbgr(topRgb, 1.00f),  // FACE_TOP
+                    shadedAbgr(sideRgb, 0.82f), // FACE_SOUTH
+                    shadedAbgr(sideRgb, 0.64f), // FACE_WEST
+                    shadedAbgr(topRgb, 0.54f),  // FACE_BOTTOM
+                    shadedAbgr(sideRgb, 0.78f)  // FACE_NORTH
+                };
             }
         }
+        if (mc == null || mc == MapColor.CLEAR) return null;
+        return new int[]{
+            mc.getRenderColor(MapColor.Brightness.LOW),
+            mc.getRenderColor(MapColor.Brightness.HIGH),
+            mc.getRenderColor(MapColor.Brightness.NORMAL),
+            mc.getRenderColor(MapColor.Brightness.LOW),
+            mc.getRenderColor(MapColor.Brightness.LOWEST),
+            mc.getRenderColor(MapColor.Brightness.NORMAL)
+        };
+    }
+
+    private static int shadedAbgr(int rgb, float shade) {
+        int r = (int) (((rgb >> 16) & 0xFF) * shade);
+        int g = (int) (((rgb >> 8) & 0xFF) * shade);
+        int b = (int) ((rgb & 0xFF) * shade);
+        return 0xFF000000 | (b << 16) | (g << 8) | r;
     }
 
     private static long ceilDiv(long a, int b) {
         return (a + b - 1) / b;
     }
 
-    private static int clamp(int v, int n) {
-        return v < 0 ? 0 : v >= n ? n - 1 : v;
-    }
-
-    private static MapColor mapColor(Block block) {
+    private static BlockState resolveBlockState(Block block) {
         Identifier id = Identifier.tryParse(block.getId());
         if (id == null || !Registries.BLOCK.containsId(id)) return null;
-        BlockState state = FabricBlockStates.withProperties(Registries.BLOCK.get(id).getDefaultState(), block.getProperties());
-        if (state.isAir()) return null;
-        // the map colour is fixed per state; the world/pos arguments are unused
-        return state.getMapColor(null, null);
+        return FabricBlockStates.withProperties(Registries.BLOCK.get(id).getDefaultState(), block.getProperties());
     }
 }

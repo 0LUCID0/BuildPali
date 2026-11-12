@@ -7,7 +7,7 @@ import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -38,7 +38,7 @@ public enum RightActivity {
         this.titleKey = titleKey;
         this.icon = icon;
         this.primaryPanel = primaryPanel;
-        this.panelTypes = new HashSet<>(Arrays.asList(types));
+        this.panelTypes = new LinkedHashSet<>(Arrays.asList(types));
     }
 
     public boolean matches(DockablePanel.PanelType type) {

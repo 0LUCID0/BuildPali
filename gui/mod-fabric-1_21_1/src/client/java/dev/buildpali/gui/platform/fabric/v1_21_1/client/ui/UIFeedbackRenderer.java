@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -146,14 +147,14 @@ public class UIFeedbackRenderer {
         context.fill(x, y - 1, x + width, y, UIThemeManager.getColor("border"));
         context.fill(x, y + height, x + width, y + height + 1, UIThemeManager.getColor("border"));
 
-        // 아이콘 (문자)
-        String icon = switch (type) {
-            case "success" -> "✔";
-            case "warning" -> "⚠";
-            case "error" -> "×";
-            default -> "ℹ";
+        // 아이콘 (이미지)
+        var icon = switch (type) {
+            case "success" -> GuiIconResources.CHECK;
+            case "warning" -> GuiIconResources.WARNING;
+            case "error" -> GuiIconResources.CLOSE;
+            default -> GuiIconResources.INFO;
         };
-        context.drawTextWithShadow(textRenderer, icon, x + 10, y + 16, borderColor);
+        GuiIconResources.draw(context, icon, x + 6, y + 12, borderColor);
 
         // 메시지
         context.drawTextWithShadow(textRenderer, message, x + 25, y + 16, textColor);

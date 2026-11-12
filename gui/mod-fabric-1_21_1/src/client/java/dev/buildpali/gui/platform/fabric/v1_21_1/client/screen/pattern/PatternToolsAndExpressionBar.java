@@ -1,7 +1,10 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.pattern;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -43,34 +46,29 @@ public final class PatternToolsAndExpressionBar {
         FlowLayout toolRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         toolRow.gap(4);
 
-        var normBtn = Components.button(Text.translatable("gui.pattern.btn.normalize"), b -> {
+        var normBtn = BPViewBuilder.squareIconBtn(GuiIconResources.NORMALIZE, 20, "pattern.normalize",
+                Text.translatable("gui.pattern.tip.normalize"), b -> {
             model.normalize();
             if (onPlayClickSound != null) onPlayClickSound.run();
             if (onEntriesRebuild != null) onEntriesRebuild.run();
         });
-        size(normBtn, Sizing.content(), Sizing.fixed(18));
-        normBtn.renderer(ButtonComponent.Renderer.flat(0xFF282830, 0xFF3A3A42, 0xFF1A1A1E));
-        tooltip(normBtn, Text.translatable("gui.pattern.tip.normalize"));
         toolRow.child(w(normBtn));
 
-        var eqBtn = Components.button(Text.translatable("gui.pattern.btn.equalize"), b -> {
+        var eqBtn = BPViewBuilder.squareIconBtn(GuiIconResources.EQUALIZE, 20, "pattern.equalize",
+                Text.translatable("gui.pattern.tip.equalize"), b -> {
             model.equalize();
             if (onPlayClickSound != null) onPlayClickSound.run();
             if (onEntriesRebuild != null) onEntriesRebuild.run();
         });
-        size(eqBtn, Sizing.content(), Sizing.fixed(18));
-        eqBtn.renderer(ButtonComponent.Renderer.flat(0xFF282830, 0xFF3A3A42, 0xFF1A1A1E));
-        tooltip(eqBtn, Text.translatable("gui.pattern.tip.equalize"));
         toolRow.child(w(eqBtn));
 
-        var clearBtn = Components.button(Text.translatable("gui.pattern.btn.reset"), b -> {
+        var clearBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.REFRESH, 20, "pattern.reset",
+                Text.translatable("gui.pattern.tip.reset"),
+                Semantic.DANGER_BG, Semantic.DANGER_HOVER, Semantic.DANGER, b -> {
             model.clear();
             if (onPlayClickSound != null) onPlayClickSound.run();
             if (onEntriesRebuild != null) onEntriesRebuild.run();
         });
-        size(clearBtn, Sizing.content(), Sizing.fixed(18));
-        clearBtn.renderer(ButtonComponent.Renderer.flat(0xFF382020, 0xFF4A2A2A, 0xFF1E1414));
-        tooltip(clearBtn, Text.translatable("gui.pattern.tip.reset"));
         toolRow.child(w(clearBtn));
 
         return toolRow;
@@ -85,7 +83,8 @@ public final class PatternToolsAndExpressionBar {
         exprBox = Components.textBox(Sizing.expand(), model.toPatternString());
         exprRow.child(w(exprBox));
 
-        var parseBtn = Components.button(Text.translatable("gui.pattern.btn.load"), b -> {
+        var parseBtn = BPViewBuilder.squareIconBtn(GuiIconResources.ARROW_UP, 20, "pattern.load",
+                Text.translatable("gui.pattern.btn.load"), b -> {
             String text = exprBox.getText();
             if (model.loadFromPatternString(text)) {
                 if (onPlayClickSound != null) onPlayClickSound.run();
@@ -95,8 +94,6 @@ public final class PatternToolsAndExpressionBar {
                 EditorState.get().showToast(Text.translatable("gui.pattern.toast.invalid").getString(), true);
             }
         });
-        size(parseBtn, Sizing.content(), Sizing.fixed(18));
-        parseBtn.renderer(ButtonComponent.Renderer.flat(0xFF282830, 0xFF3A3A42, 0xFF1A1A1E));
         exprRow.child(w(parseBtn));
 
         return exprRow;

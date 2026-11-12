@@ -1,8 +1,10 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import org.lwjgl.glfw.GLFW;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -25,7 +27,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
- * 🌲 식생 & 절차적 오브젝트 스캐터 스튜디오 모달 (BuildPaliScatterStudioModal)
+ *  식생 & 절차적 오브젝트 스캐터 스튜디오 모달 (BuildPaliScatterStudioModal)
  */
 public final class BuildPaliScatterStudioModal {
 
@@ -49,6 +51,9 @@ public final class BuildPaliScatterStudioModal {
     private TextBoxComponent surfaceMaskBox;
     private LabelComponent statusLabel;
 
+    public record ScatterPreset(String id, String name, List<ScatterItem> items, String mask) {}
+    private static final List<ScatterPreset> USER_SCATTER_PRESETS = new ArrayList<>();
+
     private final List<ScatterItem> items = new ArrayList<>();
     private boolean ignoreFirstBackdropClick = true;
 
@@ -62,6 +67,7 @@ public final class BuildPaliScatterStudioModal {
         items.add(new ScatterItem("cornflower", 10));
         items.add(new ScatterItem("oxeye_daisy", 5));
     }
+
 
     public FlowLayout buildModal() {
         int sw = 854, sh = 480;
@@ -119,9 +125,9 @@ public final class BuildPaliScatterStudioModal {
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        ButtonComponent closeBtn = Components.button(Text.literal("×"), btn -> {
+        ButtonComponent closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), btn -> {
             if (onClose != null) onClose.run();
-        });
+        }));
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
 
         header.child(w(title));
@@ -130,33 +136,85 @@ public final class BuildPaliScatterStudioModal {
         header.child(w(closeBtn));
         root.child(header);
 
-        // 프리셋 바
+        // 사용자 맞춤형 분산 프리셋 바 & 편의 도구
         FlowLayout presetBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         presetBar.verticalAlignment(VerticalAlignment.CENTER);
-        presetBar.margins(Insets.bottom(8));
-        presetBar.gap(4);
+        presetBar.margins(Insets.bottom(6));
+        presetBar.gap(3);
 
         LabelComponent pLbl = Components.label(Text.translatable("gui.scatter_modal.preset_label"));
         pLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         presetBar.child(w(pLbl));
 
-        ButtonComponent pMeadow = Components.button(Text.literal("" + Text.translatable("gui.panel.world.preset.meadow").getString()), b -> loadPresetMeadow());
-        size(pMeadow, Sizing.content(), Sizing.fixed(18));
-        presetBar.child(w(pMeadow));
+        var pNameBox = Components.textBox(Sizing.fixed(80), "");
+        pNameBox.setPlaceholder(Text.translatable("gui.action_studio.my_seq"));
+        size(pNameBox, Sizing.fixed(80), Sizing.fixed(18));
+        presetBar.child(w(pNameBox));
 
-        ButtonComponent pForest = Components.button(Text.literal("" + Text.translatable("gui.panel.world.preset.forest_floor").getString()), b -> loadPresetForest());
-        size(pForest, Sizing.content(), Sizing.fixed(18));
-        presetBar.child(w(pForest));
+        FlowLayout chipsContainer = Containers.horizontalFlow(Sizing.content(), Sizing.fixed(18));
+        chipsContainer.gap(2);
+        chipsContainer.verticalAlignment(VerticalAlignment.CENTER);
 
-        ButtonComponent pRocky = Components.button(Text.literal("" + Text.translatable("gui.panel.world.preset.rocky").getString()), b -> loadPresetRocky());
-        size(pRocky, Sizing.content(), Sizing.fixed(18));
-        presetBar.child(w(pRocky));
+        Runnable rebuildChips = new Runnable() {
+            @Override
+            public void run() {
+                chipsContainer.clearChildren();
+                for (ScatterPreset sp : new ArrayList<>(USER_SCATTER_PRESETS)) {
+                    var loadBtn = Components.button(Text.literal(sp.name()), b -> {
+                        items.clear();
+                        for (ScatterItem it : sp.items()) items.add(new ScatterItem(it.blockId, it.weight));
+                        if (surfaceMaskBox != null && sp.mask() != null) surfaceMaskBox.text(sp.mask());
+                        refreshItems();
+                        showStatus(GuiText.tr("gui.scatter_modal.loaded_toast", sp.name()).getString(), 0x55FF55);
+                    });
+                    size(loadBtn, Sizing.content(), Sizing.fixed(16));
+                    var delBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> {
+                        USER_SCATTER_PRESETS.removeIf(item -> item.id().equals(sp.id()));
+                        this.run();
+                    }));
+                    size(delBtn, Sizing.fixed(16), Sizing.fixed(16));
+                    chipsContainer.child(w(loadBtn));
+                    chipsContainer.child(w(delBtn));
+                }
+            }
+        };
 
-        ButtonComponent pDesert = Components.button(Text.literal("" + Text.translatable("gui.panel.world.preset.desert").getString()), b -> loadPresetDesert());
-        size(pDesert, Sizing.content(), Sizing.fixed(18));
-        presetBar.child(w(pDesert));
+        ButtonComponent savePresetBtn = BPViewBuilder.squareIconBtn(GuiIconResources.SAVE, 20, "scatter.save_preset",
+                Text.translatable("gui.scatter_modal.save_preset"), b -> {
+            String pName = pNameBox.getText().trim();
+            if (pName.isEmpty()) pName = "Scatter #" + (USER_SCATTER_PRESETS.size() + 1);
+            List<ScatterItem> cloned = new ArrayList<>();
+            for (ScatterItem it : items) cloned.add(new ScatterItem(it.blockId, it.weight));
+            String mask = surfaceMaskBox == null ? "" : surfaceMaskBox.getText();
+            USER_SCATTER_PRESETS.add(new ScatterPreset(java.util.UUID.randomUUID().toString(), pName, cloned, mask));
+            showStatus(GuiText.tr("gui.scatter_modal.saved_toast", pName).getString(), 0x55FF55);
+            pNameBox.setText("");
+            rebuildChips.run();
+        });
+        presetBar.child(w(savePresetBtn));
 
+        ButtonComponent eqBtn = BPViewBuilder.squareIconBtn(GuiIconResources.EQUALIZE, 20, "scatter.equalize",
+                Text.translatable("gui.scatter_modal.equalize"), b -> {
+            if (!items.isEmpty()) {
+                int eq = Math.max(1, 100 / items.size());
+                for (ScatterItem it : items) it.weight = eq;
+                refreshItems();
+            }
+        });
+        presetBar.child(w(eqBtn));
+
+        ButtonComponent clrBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.CLEAR, 20, "scatter.clear",
+                Text.translatable("gui.scatter_modal.clear"),
+                Semantic.DANGER_BG, Semantic.DANGER_HOVER, Semantic.DANGER, b -> {
+            items.clear();
+            refreshItems();
+        });
+        presetBar.child(w(clrBtn));
+
+        rebuildChips.run();
+        presetBar.child(chipsContainer);
         root.child(presetBar);
+
 
         // 가중치 팔레트 목록 (스크롤)
         itemListContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -173,13 +231,13 @@ public final class BuildPaliScatterStudioModal {
         addBar.margins(Insets.top(4));
         addBar.gap(4);
 
-        ButtonComponent addItemBtn = Components.button(Text.literal("+ " + Text.translatable("gui.scatter_modal.add_item").getString()), b -> {
+        ButtonComponent addItemBtn = BPViewBuilder.squareIconBtn(GuiIconResources.PLUS, 20, "scatter.add_item",
+                Text.translatable("gui.scatter_modal.add_item"), b -> {
             if (items.size() < 10) {
                 items.add(new ScatterItem("fern", 10));
                 refreshItems();
             }
         });
-        size(addItemBtn, Sizing.content(), Sizing.fixed(18));
         addBar.child(w(addItemBtn));
 
         root.child(addBar);
@@ -227,20 +285,21 @@ public final class BuildPaliScatterStudioModal {
         footer.margins(Insets.top(8));
         footer.gap(6);
 
-        ButtonComponent scatterBtn = Components.button(Text.literal("★ " + Text.translatable("gui.scatter_modal.btn_scatter").getString()), b -> {
+        ButtonComponent scatterBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.SCATTER, 22, "scatter.apply",
+                Text.translatable("gui.scatter_modal.btn_scatter"),
+                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> {
             applyScatter();
             playClickSound();
         });
-        size(scatterBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(scatterBtn));
 
         FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         footer.child(w(footerSpacer));
 
-        ButtonComponent closeBottomBtn = Components.button(Text.literal(Text.translatable("gui.modal.close").getString()), b -> {
+        ButtonComponent closeBottomBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLOSE, 22, "scatter.close",
+                Text.translatable("gui.modal.close"), b -> {
             if (onClose != null) onClose.run();
         });
-        size(closeBottomBtn, Sizing.fixed(60), Sizing.fixed(22));
         footer.child(w(closeBottomBtn));
 
         root.child(footer);
@@ -295,10 +354,10 @@ public final class BuildPaliScatterStudioModal {
             row.child(w(rowSpacer));
 
             if (items.size() > 1) {
-                ButtonComponent delBtn = Components.button(Text.literal("×"), b -> {
+                ButtonComponent delBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> {
                     items.remove(index);
                     refreshItems();
-                });
+                }));
                 size(delBtn, Sizing.fixed(18), Sizing.fixed(18));
                 row.child(w(delBtn));
             }
@@ -307,50 +366,6 @@ public final class BuildPaliScatterStudioModal {
         }
     }
 
-    private void loadPresetMeadow() {
-        items.clear();
-        items.add(new ScatterItem("short_grass", 50));
-        items.add(new ScatterItem("poppy", 20));
-        items.add(new ScatterItem("dandelion", 15));
-        items.add(new ScatterItem("cornflower", 10));
-        items.add(new ScatterItem("oxeye_daisy", 5));
-        surfaceMaskBox.text("grass_block,dirt,moss_block");
-        refreshItems();
-        showStatus("" + Text.translatable("gui.scatter_modal.preset_loaded.meadow").getString(), 0x55FF55);
-    }
-
-    private void loadPresetForest() {
-        items.clear();
-        items.add(new ScatterItem("fern", 40));
-        items.add(new ScatterItem("large_fern", 20));
-        items.add(new ScatterItem("red_mushroom", 15));
-        items.add(new ScatterItem("brown_mushroom", 15));
-        items.add(new ScatterItem("sweet_berry_bush", 10));
-        surfaceMaskBox.text("podzol,coarse_dirt,dirt");
-        refreshItems();
-        showStatus("" + Text.translatable("gui.scatter_modal.preset_loaded.forest").getString(), 0x55FF55);
-    }
-
-    private void loadPresetRocky() {
-        items.clear();
-        items.add(new ScatterItem("stone_button", 40));
-        items.add(new ScatterItem("cobblestone", 30));
-        items.add(new ScatterItem("andesite", 20));
-        items.add(new ScatterItem("gravel", 10));
-        surfaceMaskBox.text("stone,cobblestone,gravel");
-        refreshItems();
-        showStatus("" + Text.translatable("gui.scatter_modal.preset_loaded.rocky").getString(), 0xAAAAAA);
-    }
-
-    private void loadPresetDesert() {
-        items.clear();
-        items.add(new ScatterItem("dead_bush", 60));
-        items.add(new ScatterItem("cactus", 30));
-        items.add(new ScatterItem("sandstone_slab", 10));
-        surfaceMaskBox.text("sand,red_sand");
-        refreshItems();
-        showStatus("" + Text.translatable("gui.scatter_modal.preset_loaded.desert").getString(), 0xFFFF55);
-    }
 
     private void applyScatter() {
         if (items.isEmpty()) return;

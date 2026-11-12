@@ -2,17 +2,17 @@
  * Package <code>dev.buildpali.ai.logic.pipeline</code>.
  *
  *
- * <h2>🧭 Information Hierarchy</h2>
+ * <h2> Information Hierarchy</h2>
  * <ul>
  *   <li><strong>Level 1 (Markdown):</strong> Refer to {@code docs/STRUCTURE.md} and module {@code README.md} for macro architecture.</li>
  *   <li><strong>Level 2 (Package-Info):</strong> High-level role, key components, state, and methods listed below.</li>
  *   <li><strong>Level 3 (Comments/Javadoc):</strong> Navigate into individual {@link ...} components for micro implementation details.</li>
  * </ul>
  *
- * <h2>📦 Responsibilities</h2>
+ * <h2> Responsibilities</h2>
  * <p>Provides core components, state managers, and service contracts for dev.buildpali.ai.logic.pipeline.</p>
  *
- * <h2>📋 Components, Key State & Methods</h2>
+ * <h2> Components, Key State & Methods</h2>
  * <ul>
  *   <li><strong>{@link AbstractBuildModule}</strong> - 기본 모듈 구현 베이스: 프롬프트 로더 사용, 명령은 LLM이 추출한 그대로 통과시킴. 산출 아티팩트는 기본 단일 키("&lt;id&gt;.summary")로 응답 첫 줄을 노트로 저장.
  *     <ul>

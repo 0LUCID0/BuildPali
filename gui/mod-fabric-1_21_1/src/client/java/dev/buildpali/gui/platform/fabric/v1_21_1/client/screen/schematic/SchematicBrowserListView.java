@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.schematic;
 
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
@@ -104,13 +105,15 @@ public final class SchematicBrowserListView {
             breadcrumbBar.child(w(pathLbl));
 
             if (!folder.isEmpty()) {
-                var upBtn = Components.button(Text.literal("↑ [..]"), b -> {
+                var upBtn = Components.button(Text.empty(), b -> {
                     if (onPlayClickSound != null) onPlayClickSound.run();
                     SchematicListStore.setFolder(SchematicListStore.parentOf(folder));
                     rebuildList();
                 });
-                size(upBtn, Sizing.content(), Sizing.fixed(18));
-                upBtn.renderer(EditorStyle.button());
+                size(upBtn, Sizing.fixed(18), Sizing.fixed(18));
+                GuiIconResources.styleSquareIconButton(upBtn, GuiIconResources.ARROW_UP);
+                w(upBtn).id("schem.up");
+                tooltip(upBtn, Text.literal(".."));
                 breadcrumbBar.child(w(upBtn));
             }
         }
@@ -159,8 +162,8 @@ public final class SchematicBrowserListView {
             var row = fileRows.get(fi);
             final String name = row.path();
             boolean isSel = name.equals(selected);
-            String label = (isSel ? "§e▶ " : "§7• ") + row.label()
-                    + (row.size() == null || row.size().isEmpty() ? "" : " §8(" + row.size() + ")");
+            String label = row.label()
+                    + (row.size() == null || row.size().isEmpty() ? "" : " (" + row.size() + ")");
 
             var fileBtn = Components.button(Text.literal(label), b -> {
                 if (onPlayClickSound != null) onPlayClickSound.run();
@@ -172,7 +175,8 @@ public final class SchematicBrowserListView {
                 if (onSelectionChanged != null) onSelectionChanged.run();
             });
             size(fileBtn, Sizing.fill(100), Sizing.fixed(20));
-            fileBtn.renderer(EditorStyle.button());
+            fileBtn.renderer(EditorStyle.chip(isSel));
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler.markCustomRenderer(fileBtn);
             tooltip(fileBtn, Text.literal(name + (row.size() == null || row.size().isEmpty() ? "" : " (" + row.size() + ")")));
             listContainer.child(w(fileBtn));
         }
@@ -184,11 +188,13 @@ public final class SchematicBrowserListView {
             paginationBar.clearChildren();
             if (totalPages > 1) {
                 boolean hasPrev = currentPage > 0;
-                var prevBtn = Components.button(Text.literal("◀"), b -> {
+                var prevBtn = Components.button(Text.empty(), b -> {
                     if (currentPage > 0) { currentPage--; rebuildList(); }
                 });
-                size(prevBtn, Sizing.fixed(20), Sizing.fixed(18));
-                prevBtn.renderer(EditorStyle.button());
+                size(prevBtn, Sizing.fixed(18), Sizing.fixed(18));
+                GuiIconResources.styleSquareIconButton(prevBtn, GuiIconResources.CHEVRON_LEFT);
+                w(prevBtn).id("schem.prev");
+                tooltip(prevBtn, Text.literal("<"));
                 if (!hasPrev) prevBtn.active(false);
                 paginationBar.child(w(prevBtn));
 
@@ -196,7 +202,7 @@ public final class SchematicBrowserListView {
                 paginationBar.child(sp);
 
                 var pageLbl = Components.label(
-                        Text.literal("§7" + (currentPage + 1) + " / " + totalPages)
+                        Text.literal((currentPage + 1) + " / " + totalPages)
                 );
                 pageLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
                 paginationBar.child(w(pageLbl));
@@ -205,11 +211,13 @@ public final class SchematicBrowserListView {
                 paginationBar.child(sp2);
 
                 boolean hasNext = currentPage < totalPages - 1;
-                var nextBtn = Components.button(Text.literal("▶"), b -> {
+                var nextBtn = Components.button(Text.empty(), b -> {
                     if (currentPage < totalPages - 1) { currentPage++; rebuildList(); }
                 });
-                size(nextBtn, Sizing.fixed(20), Sizing.fixed(18));
-                nextBtn.renderer(EditorStyle.button());
+                size(nextBtn, Sizing.fixed(18), Sizing.fixed(18));
+                GuiIconResources.styleSquareIconButton(nextBtn, GuiIconResources.CHEVRON_RIGHT);
+                w(nextBtn).id("schem.next");
+                tooltip(nextBtn, Text.literal(">"));
                 if (!hasNext) nextBtn.active(false);
                 paginationBar.child(w(nextBtn));
 

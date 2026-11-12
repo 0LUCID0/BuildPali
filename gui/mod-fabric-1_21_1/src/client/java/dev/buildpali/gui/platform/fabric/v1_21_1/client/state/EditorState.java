@@ -37,6 +37,15 @@ public final class EditorState extends EditorToolState {
         }
     }
 
+    @Override
+    public void clearSelection() {
+        super.clearSelection();
+        this.builderTool = "";
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.resetAllState();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer.invalidateCache();
+        ClipboardGhostStore.clear();
+    }
+
     // ── 작업 큐 (Job Queue) HUD ───────────────────────────
     private final ArrayDeque<String> jobQueue = new ArrayDeque<>();
     public String activeJob = "";

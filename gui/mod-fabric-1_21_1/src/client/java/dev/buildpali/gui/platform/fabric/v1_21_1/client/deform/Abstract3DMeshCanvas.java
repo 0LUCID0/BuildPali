@@ -9,7 +9,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 
 /**
- * 📐 범용 3D 와이어프레임 메쉬 뷰포트 베이스 클래스 (Abstract3DMeshCanvas)
+ *  범용 3D 와이어프레임 메쉬 뷰포트 베이스 클래스 (Abstract3DMeshCanvas)
  *
  * <p>사이드패널 및 모달 등 임베딩 환경에 최적화된 3D 뷰포트입니다.
  * 마우스 드래그 오빗 회전(Yaw/Pitch), 투영 변환, 동적 LOD(격자 크기) 조절,

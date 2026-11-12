@@ -2,17 +2,17 @@
  * Package <code>dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers</code>.
  *
  *
- * <h2>🧭 Information Hierarchy</h2>
+ * <h2> Information Hierarchy</h2>
  * <ul>
  *   <li><strong>Level 1 (Markdown):</strong> Refer to {@code docs/STRUCTURE.md} and module {@code README.md} for macro architecture.</li>
  *   <li><strong>Level 2 (Package-Info):</strong> High-level role, key components, state, and methods listed below.</li>
  *   <li><strong>Level 3 (Comments/Javadoc):</strong> Navigate into individual {@link ...} components for micro implementation details.</li>
  * </ul>
  *
- * <h2>📦 Responsibilities</h2>
+ * <h2> Responsibilities</h2>
  * <p>Provides core components, state managers, and service contracts for dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.</p>
  *
- * <h2>📋 Components, Key State & Methods</h2>
+ * <h2> Components, Key State & Methods</h2>
  * <ul>
  *   <li><strong>{@link AiAgentHandler}</strong>
  *     <ul>
@@ -47,11 +47,6 @@
  *   <li><strong>{@link AiStrategyHandler}</strong>
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>executeStrategyStatus()</code>, <code>executeStrategyWeights()</code>, <code>executeStrategyPreset()</code>, <code>executeStrategyReset()</code></li>
- *     </ul>
- *   </li>
- *   <li><strong>{@link AntiBiasBuildScorer}</strong> - 플레이어 선택 영역 내 블록 데이터를 분석하고 dynamic score를 채점하는 헬퍼 클래스.
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>getSelectionInfo()</code>, <code>getBlockType()</code>, <code>isAir()</code>, <code>calculateDynamicScores()</code></li>
  *     </ul>
  *   </li>
  * </ul>

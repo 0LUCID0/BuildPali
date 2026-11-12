@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 import net.minecraft.text.Text;
 
 /**
- * 🧱 BE(베드락 에디터) 스타일 블록 패턴 데이터 모델.
+ *  BE(베드락 에디터) 스타일 블록 패턴 데이터 모델.
  *
  * <p>다중 블록 가중치 리스트, 정규화(Normalize), 균등 분배(Equalize),
  * 내장 건축 프리셋 및 WorldEdit 호환 양방향 문자열 파싱/직렬화를 담당한다.</p>

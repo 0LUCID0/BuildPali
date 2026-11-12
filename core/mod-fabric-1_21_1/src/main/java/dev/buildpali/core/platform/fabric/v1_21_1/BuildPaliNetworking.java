@@ -69,6 +69,7 @@ final class BuildPaliNetworking {
             PayloadTypeRegistry.playS2C().register(NbtViewPayload.ID, NbtViewPayload.CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.SCHEM_THUMB_ID, SelectionCustomPayloads.SCHEM_THUMB_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.SELECTION_SHAPE_ID, SelectionCustomPayloads.SELECTION_SHAPE_CODEC);
+            PayloadTypeRegistry.playS2C().register(ObjectThumbRequestPayload.ID, ObjectThumbRequestPayload.CODEC);
 
             // C2S Sculpt Action -> ServerSculptHandler 위임
             PayloadTypeRegistry.playC2S().register(SculptActionPayload.ID, SculptActionPayload.CODEC);
@@ -130,8 +131,28 @@ final class BuildPaliNetworking {
                     player.getServer().execute(() -> dev.buildpali.core.logic.edit.BlockColorTable.receive(
                         id, payload.first(), payload.last(), payload.chunk()));
                 });
-            net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-                dev.buildpali.core.logic.edit.BlockColorTable.forget(handler.getPlayer().getUuidAsString()));
+            net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+                String playerUuid = handler.getPlayer().getUuidAsString();
+                dev.buildpali.core.logic.edit.BlockColorTable.forget(playerUuid);
+                dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectArchiveService.getInstance()
+                    .forgetPendingRequests(playerUuid);
+            });
+
+            // C2S textured BPT1 thumbnail upload for freshly saved .bpobj object archives
+            PayloadTypeRegistry.playC2S().register(ObjectThumbUploadPayload.ID, ObjectThumbUploadPayload.CODEC);
+            ServerPlayNetworking.registerGlobalReceiver(ObjectThumbUploadPayload.ID, (payload, context) -> {
+                var player = context.player();
+                if (player == null || player.getServer() == null) return;
+                String playerUuid = player.getUuidAsString();
+                player.getServer().execute(() -> {
+                    try {
+                        dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectArchiveService.getInstance()
+                            .acceptClientThumbnail(playerUuid, payload.archiveName(), payload.bpt1Bytes());
+                    } catch (Exception e) {
+                        logger.debug("Ignored invalid object archive thumbnail upload for {}", payload.archiveName(), e);
+                    }
+                });
+            });
 
             // C2S Wand Action -> ServerWandActionHandler 위임
             PayloadTypeRegistry.playC2S().register(WandActionPayload.ID, WandActionPayload.CODEC);

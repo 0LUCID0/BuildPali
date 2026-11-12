@@ -27,6 +27,9 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.world.World;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.BlueprintThumbnail;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ObjectThumbRequestPayload;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ObjectThumbUploadPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerHandshakePayload;
 
@@ -283,6 +286,41 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             );
         } catch (Exception e) {
             LOGGER.warn("Could not register blueprint-thumbnail receiver", e);
+        }
+
+        // ── Hybrid object-archive textured thumbnail S2C -> render -> C2S upload ──
+        try {
+            ClientPlayNetworking.registerGlobalReceiver(
+                ObjectThumbRequestPayload.ID,
+                (payload, context) -> {
+                    try {
+                        Map<BlockPos, Integer> blocks = ObjectThumbRequestPayload.unpackBlocks(payload.lz4Blocks());
+                        if (blocks.isEmpty()) return;
+                        MinecraftClient mc = context.client();
+                        int size = Math.max(16, Math.min(BlueprintThumbnail.MAX_THUMBNAIL_DIM, payload.size()));
+                        String archiveName = payload.archiveName();
+                        mc.execute(() -> {
+                            try {
+                                Class<?> rendererClass = Class.forName(
+                                    "dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintTextureRenderer");
+                                int[] pixels = (int[]) rendererClass
+                                    .getMethod("render", Map.class, int.class)
+                                    .invoke(null, blocks, size);
+                                byte[] bpt1 = BlueprintThumbnail.encodeAbgrThumbnail(size, size, pixels);
+                                if (bpt1 != null && ClientPlayNetworking.canSend(ObjectThumbUploadPayload.ID)) {
+                                    ClientPlayNetworking.send(new ObjectThumbUploadPayload(archiveName, bpt1));
+                                }
+                            } catch (Exception failure) {
+                                LOGGER.debug("Could not render textured object-archive thumbnail (is the GUI mod there?)", failure);
+                            }
+                        });
+                    } catch (Exception failure) {
+                        LOGGER.debug("Could not decode object-archive thumbnail request", failure);
+                    }
+                }
+            );
+        } catch (Exception e) {
+            LOGGER.warn("Could not register object-archive thumbnail request receiver", e);
         }
 
         // ── Register schematic verification S2C receiver ──

@@ -319,20 +319,36 @@ final class EditorBrushActionDispatcher {
         String pat = p.mask() == null || p.mask().isBlank() ? "stone" : p.mask().trim();
         int scale = Math.clamp(p.amount(), 1, 6);
         int depth = Math.clamp(p.radius(), 1, 8);
-        String[] how = (p.brushType() == null ? "" : p.brushType()).split(":");
+        String[] how = (p.brushType() == null ? "" : p.brushType()).split(":", 3);
         boolean floor = "floor".equals(how[0]);
         Direction away = how.length > 1 ? Direction.byName(how[1]) : null;
         if (away == null || !away.getAxis().isHorizontal()) away = player.getHorizontalFacing();
         Direction right = away.rotateYClockwise();
-        int widest = 0;
-        for (String line : BlockText.lines(text)) {
-            widest = Math.max(widest, BlockText.width(line));
-        }
-        int half = widest * scale / 2;
+        String fontSpec = how.length > 2 ? how[2] : "pixel";
+        java.awt.Font awtFont = resolveTextToolFont(fontSpec, 12f + (scale - 1) * 3f);
+
+        int half;
+        java.util.List<BlockPos3i> at;
         BlockPos c = p.center();
-        BlockPos3i origin = BlockPos3i.of(c.getX() - right.getOffsetX() * half, c.getY(), c.getZ() - right.getOffsetZ() * half);
-        java.util.List<BlockPos3i> at = BlockText.positions(text, scale, depth, origin,
-            right.getOffsetX(), right.getOffsetZ(), away.getOffsetX(), away.getOffsetZ(), floor);
+        if (awtFont != null) {
+            int widest = 0;
+            for (String line : BlockText.lines(text)) {
+                widest = Math.max(widest, BlockText.widthWithFont(line, awtFont));
+            }
+            half = widest / 2;
+            BlockPos3i origin = BlockPos3i.of(c.getX() - right.getOffsetX() * half, c.getY(), c.getZ() - right.getOffsetZ() * half);
+            at = BlockText.positionsFromPixels(BlockText.pixelsWithFont(text, awtFont), 1, depth, origin,
+                right.getOffsetX(), right.getOffsetZ(), away.getOffsetX(), away.getOffsetZ(), floor);
+        } else {
+            int widest = 0;
+            for (String line : BlockText.lines(text)) {
+                widest = Math.max(widest, BlockText.width(line));
+            }
+            half = widest * scale / 2;
+            BlockPos3i origin = BlockPos3i.of(c.getX() - right.getOffsetX() * half, c.getY(), c.getZ() - right.getOffsetZ() * half);
+            at = BlockText.positions(text, scale, depth, origin,
+                right.getOffsetX(), right.getOffsetZ(), away.getOffsetX(), away.getOffsetZ(), floor);
+        }
         if (at.size() > MAX_TEXT_BLOCKS) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.text.too_big",
                 "count", String.valueOf(at.size()), "max", String.valueOf(MAX_TEXT_BLOCKS)), false);
@@ -345,5 +361,33 @@ final class EditorBrushActionDispatcher {
             return;
         }
         SessionEditRunner.apply(player, session -> at.forEach(sp -> session.setBlockWithPattern(sp, pattern)));
+    }
+
+    private static java.awt.Font resolveTextToolFont(String fontSpec, float pixelSize) {
+        if (fontSpec == null || fontSpec.isBlank() || "pixel".equals(fontSpec)) {
+            return null;
+        }
+        try {
+            if ("suit".equals(fontSpec)) {
+                try (java.io.InputStream in = EditorBrushActionDispatcher.class.getResourceAsStream("/assets/buildpali/font/suit_medium.ttf")) {
+                    if (in == null) return null;
+                    return java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, in).deriveFont(pixelSize);
+                }
+            }
+            if (fontSpec.contains("..") || fontSpec.contains("/") || fontSpec.contains("\\")) {
+                return null;
+            }
+            java.nio.file.Path fontsDir = net.fabricmc.loader.api.FabricLoader.getInstance()
+                .getConfigDir().resolve("buildpali").resolve("fonts").normalize();
+            java.nio.file.Path file = fontsDir.resolve(fontSpec).normalize();
+            if (!file.startsWith(fontsDir) || !java.nio.file.Files.isRegularFile(file)) {
+                return null;
+            }
+            try (java.io.InputStream in = java.nio.file.Files.newInputStream(file)) {
+                return java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, in).deriveFont(pixelSize);
+            }
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 }

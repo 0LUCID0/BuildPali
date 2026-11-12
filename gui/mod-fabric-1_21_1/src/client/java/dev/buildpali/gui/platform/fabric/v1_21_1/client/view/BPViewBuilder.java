@@ -14,10 +14,13 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import org.lwjgl.glfw.GLFW;
 
@@ -94,6 +97,40 @@ public class BPViewBuilder {
                 }
             }
         };
+    }
+
+    public static final int SCROLL_MARKER_ZERO = 0;
+
+    /**
+     * Vertical scroll container supporting instant programmatic jump (zero lerp lag when jumping to a tool group
+     * or revealing a tool button).
+     */
+    public static final class DockScrollContainer extends io.wispforest.owo.ui.container.ScrollContainer<FlowLayout> {
+        public DockScrollContainer(Sizing horizontalSizing, Sizing verticalSizing, FlowLayout child) {
+            super(ScrollDirection.VERTICAL, horizontalSizing, verticalSizing, child);
+        }
+
+        public double getScrollOffset() {
+            return this.scrollOffset;
+        }
+
+        public void restoreScrollOffset(double pixelOffset) {
+            if (pixelOffset <= 0) return;
+            this.scrollOffset = pixelOffset;
+            this.currentScrollPosition = pixelOffset;
+        }
+
+        public void jumpTo(double fraction) {
+            jumpToPixel(Math.max(0.0, Math.min(1.0, fraction)) * maxScroll);
+        }
+
+        public void jumpToPixel(double pixelOffset) {
+            double target = Math.max(0.0, Math.min(maxScroll, pixelOffset));
+            this.scrollOffset = target;
+            this.currentScrollPosition = target;
+            this.child.updateY(this.y - (int) Math.round(target) + this.padding.get().top() + this.child.margins().get().top());
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache.markDirty();
+        }
     }
 
     /** Which folded sections are open, by "key/title"; a section never toggled is open if its title was asked for. */
@@ -184,8 +221,127 @@ public class BPViewBuilder {
         label.horizontalSizing(Sizing.fill(100));
         row.child(label);
         // the editor's UI is redrawn from its buffer only when it can have changed: this value redraws it the frame it
-        // changes (a box being dragged, the ruler's length)
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache.watch(label, source);
+        // changes (a box being dragged, the ruler's length), and updates the label even when scrolled past the viewport
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache.watch(label, () -> {
+            String now = source.get();
+            if (now == null) now = "";
+            if (!now.equals(label.text().getString())) label.text(Text.literal(now));
+            return now;
+        });
+        return row;
+    }
+
+    public static final int SQUARE_ICON_SIZE = 22;
+
+    /** Creates a square pure-icon action button with 16x16 white line art, border, id, and tooltip. */
+    public static ButtonComponent squareIconBtn(Identifier icon, int sizePx, String id,
+                                                Text tooltipText, Consumer<ButtonComponent> onPress) {
+        var btn = Components.button(Text.empty(), onPress::accept);
+        size(btn, Sizing.fixed(sizePx), Sizing.fixed(sizePx));
+        GuiIconResources.styleSquareIconButton(btn, icon);
+        if (id != null && !id.isEmpty()) w(btn).id(id);
+        if (tooltipText != null) tooltip(btn, tooltipText);
+        return btn;
+    }
+
+    public static ButtonComponent squareIconBtn(Identifier icon, String id,
+                                                Text tooltipText, Consumer<ButtonComponent> onPress) {
+        return squareIconBtn(icon, SQUARE_ICON_SIZE, id, tooltipText, onPress);
+    }
+
+    public static ButtonComponent squareIconBtn(Identifier icon, String id,
+                                                String tooltipText, Consumer<ButtonComponent> onPress) {
+        return squareIconBtn(icon, SQUARE_ICON_SIZE, id, Text.literal(tooltipText), onPress);
+    }
+
+    /** Creates a square pure-icon toggle button that lights up when {@code active} returns true. */
+    public static ButtonComponent squareToggleBtn(Identifier icon, int sizePx, String id,
+                                                  Text tooltipText, BooleanSupplier active,
+                                                  Consumer<ButtonComponent> onPress) {
+        var btn = Components.button(Text.empty(), onPress::accept);
+        size(btn, Sizing.fixed(sizePx), Sizing.fixed(sizePx));
+        GuiIconResources.styleSquareToggleButton(btn, icon, active);
+        if (id != null && !id.isEmpty()) w(btn).id(id);
+        if (tooltipText != null) tooltip(btn, tooltipText);
+        return btn;
+    }
+
+    public static ButtonComponent squareToggleBtn(Identifier icon, String id, Text tooltipText,
+                                                  BooleanSupplier active, Consumer<ButtonComponent> onPress) {
+        return squareToggleBtn(icon, SQUARE_ICON_SIZE, id, tooltipText, active, onPress);
+    }
+
+    /** Creates a semantic-colored square icon button (e.g., confirm/cancel/danger). */
+    public static ButtonComponent squareSemanticBtn(Identifier icon, int sizePx, String id,
+                                                    Text tooltipText, int idleBg, int hoverBg, int borderColor,
+                                                    Consumer<ButtonComponent> onPress) {
+        var btn = Components.button(Text.empty(), onPress::accept);
+        size(btn, Sizing.fixed(sizePx), Sizing.fixed(sizePx));
+        GuiIconResources.styleSemanticSquareButton(btn, icon, idleBg, hoverBg, borderColor);
+        if (id != null && !id.isEmpty()) w(btn).id(id);
+        if (tooltipText != null) tooltip(btn, tooltipText);
+        return btn;
+    }
+
+    /** Transparent empty cell matching an icon button's footprint to pad incomplete centered rows. */
+    public static FlowLayout emptySlot(int sizePx) {
+        FlowLayout slot = Containers.verticalFlow(Sizing.fixed(sizePx), Sizing.fixed(sizePx));
+        slot.surface(Surface.BLANK);
+        return slot;
+    }
+
+    /** Responsive wrapping icon grid that balances multi-row icon counts and aligns columns as a centered rectangle. */
+    public static FlowLayout iconGrid(int gap) {
+        return new AlignedIconGrid(gap);
+    }
+
+    private static final class AlignedIconGrid extends FlowLayout {
+        AlignedIconGrid(int gap) {
+            super(Sizing.fill(100), Sizing.content(), Algorithm.LTR_TEXT);
+            this.gap(gap).padding(Insets.of(2, 0, 2, 0));
+        }
+
+        @Override
+        public void layout(Size space) {
+            super.layout(space);
+            int n = children.size();
+            if (n <= 1) return;
+            int cellW = 0, cellH = 0;
+            for (Component c : children) {
+                var fs = c.fullSize();
+                cellW = Math.max(cellW, fs.width());
+                cellH = Math.max(cellH, fs.height());
+            }
+            if (cellW <= 0 || cellH <= 0) return;
+            int g = this.gap.get();
+            var pad = this.padding.get();
+            int availW = Math.max(cellW, this.width - pad.horizontal());
+            int maxCols = Math.max(1, (availW + g) / (cellW + g));
+            if (n <= maxCols) return;
+            int rows = (n + maxCols - 1) / maxCols;
+            int cols = (n + rows - 1) / rows;
+            int gridW = cols * cellW + Math.max(0, cols - 1) * g;
+            int gridH = rows * cellH + Math.max(0, rows - 1) * g;
+            this.contentSize = Size.of(Math.max(this.contentSize.width(), gridW), gridH);
+            int startX = this.x + pad.left() + Math.max(0, (availW - gridW) / 2);
+            int startY = this.y + pad.top();
+            for (int i = 0; i < n; i++) {
+                Component c = children.get(i);
+                int r = i / cols, col = i % cols;
+                var fs = c.fullSize();
+                int cx = startX + col * (cellW + g) + (cellW - fs.width()) / 2;
+                int cy = startY + r * (cellH + g) + (cellH - fs.height()) / 2;
+                var m = c.margins().get();
+                c.mount(this, cx + m.left(), cy + m.top());
+            }
+        }
+    }
+
+    /** Compact single-line horizontal strip of square icons. */
+    public static FlowLayout iconRow(int gap) {
+        FlowLayout row = Containers.horizontalFlow(Sizing.content(), Sizing.content());
+        row.gap(gap);
+        row.verticalAlignment(VerticalAlignment.CENTER);
         return row;
     }
 
@@ -212,6 +368,40 @@ public class BPViewBuilder {
         row.child(w(btn1));
         row.child(w(btn2));
         return row;
+    }
+
+    /**
+     * 폭에 따른 반응형 버튼 행:
+     * 좁은 독 너비(thresholdWidth 미만)에서는 세로 2줄로 배치하여 글자 잘림을 방지하고,
+     * 일반/넓은 독 너비에서는 가로 2분할 행으로 나란히 배치한다.
+     */
+    public static FlowLayout responsiveBtnRow(int dockWidth, int thresholdWidth,
+                                              String lbl1, Consumer<ButtonComponent> p1,
+                                              String lbl2, Consumer<ButtonComponent> p2) {
+        if (dockWidth > 0 && dockWidth < thresholdWidth) {
+            FlowLayout col = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            col.gap(2).padding(Insets.of(0, 0, 2, 0));
+            col.child(fullWidthBtn(lbl1, p1));
+            col.child(fullWidthBtn(lbl2, p2));
+            return col;
+        } else {
+            return halfBtnRow(lbl1, p1, lbl2, p2);
+        }
+    }
+
+    /** Wraps canvas hint text vertically centered within {@code boxH} instead of mid-sentence clipping. */
+    public static void drawWrappedCanvasText(io.wispforest.owo.ui.core.OwoUIDrawContext ctx,
+                                             net.minecraft.client.font.TextRenderer font,
+                                             String text, int x, int y, int maxW, int boxH, int color) {
+        if (text == null || text.isEmpty() || maxW <= 8) return;
+        var lines = font.wrapLines(Text.literal(text), maxW);
+        int lineH = 10;
+        int maxLines = Math.max(1, boxH / lineH);
+        int count = Math.min(lines.size(), maxLines);
+        int startY = y + Math.max(0, (boxH - count * lineH) / 2);
+        for (int i = 0; i < count; i++) {
+            ctx.drawText(font, lines.get(i), x, startY + i * lineH, color, false);
+        }
     }
 
     /** One on/off lever across the row, for what used to be an "X off" | "X on" button pair. */
@@ -316,12 +506,40 @@ public class BPViewBuilder {
             }
         });
 
-        // 1행: 라벨 (좌측 expand) + 수치 박스 + 단위 + 초기화 버튼
+        appendSliderHeader(col, label, w(valueBox), unit, disp.apply(current), () -> setValue.accept(current));
+
+        // 2행: [-] 슬라이더 [+]
+        FlowLayout sliderRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        sliderRow.gap(2);
+        sliderRow.verticalAlignment(VerticalAlignment.CENTER);
+
+        sliderRow.child(w(stepBtn("-", () -> setValue.accept(val[0] - stp))));
+        sliderRow.child(w(slider));
+        sliderRow.child(w(stepBtn("+", () -> setValue.accept(val[0] + stp))));
+
+        col.child(sliderRow);
+        return col;
+    }
+
+    /** Builds slider header: stacks full-width label above controls when label is wider than 48px so 130px docks never clip. */
+    private static void appendSliderHeader(FlowLayout col, String label, Component valueBox, String unit, String resetDisplay, Runnable onReset) {
+        var mc = MinecraftClient.getInstance();
+        var tr = mc != null ? mc.textRenderer : null;
+        boolean hasLabel = label != null && !label.isEmpty();
+        boolean stackLabel = hasLabel && (tr != null ? tr.getWidth(label) > 48 : label.length() > 5);
+
+        if (stackLabel) {
+            var nameLabel = Components.label(Text.literal(label));
+            nameLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+            nameLabel.sizing(Sizing.fill(100), Sizing.content());
+            col.child(w(nameLabel));
+        }
+
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         header.gap(2);
         header.verticalAlignment(VerticalAlignment.CENTER);
 
-        if (label != null && !label.isEmpty()) {
+        if (hasLabel && !stackLabel) {
             var nameLabel = Components.label(Text.literal(label));
             nameLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
             nameLabel.sizing(Sizing.expand(), Sizing.content());
@@ -337,31 +555,23 @@ public class BPViewBuilder {
             header.child(w(unitLabel));
         }
 
-        var resetBtn = Components.button(Text.literal("⏪"), b -> {   // back to the default (a Latin-font glyph: ↺ broke at GUI scale 1)
-            MinecraftClient.getInstance().getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
-            setValue.accept(current);
+        if (stackLabel) {
+            header.child(w(Containers.horizontalFlow(Sizing.expand(), Sizing.fixed(1))));
+        }
+
+        var resetBtn = Components.button(Text.empty(), b -> {
+            if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().getSoundManager() != null) {
+                MinecraftClient.getInstance().getSoundManager().play(
+                        PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
+            }
+            onReset.run();
         });
-        size(resetBtn, Sizing.fixed(14), Sizing.fixed(14));
-        resetBtn.renderer(EditorStyle.button());
-        tooltip(resetBtn, Text.translatable("gui.builder.reset_tooltip", disp.apply(current) + (unit != null && !unit.isEmpty() ? " " + unit : "")));
+        size(resetBtn, Sizing.fixed(16), Sizing.fixed(16));
+        GuiIconResources.styleThemedIconButton(resetBtn, GuiIconResources.REFRESH);
+        tooltip(resetBtn, Text.translatable("gui.builder.reset_tooltip", resetDisplay + (unit != null && !unit.isEmpty() ? " " + unit : "")));
         header.child(w(resetBtn));
         col.child(header);
-
-        // 2행: [-] 슬라이더 [+]
-        FlowLayout sliderRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
-        sliderRow.gap(2);
-        sliderRow.verticalAlignment(VerticalAlignment.CENTER);
-
-        sliderRow.child(w(stepBtn("-", () -> setValue.accept(val[0] - stp))));
-        sliderRow.child(w(slider));
-        sliderRow.child(w(stepBtn("+", () -> setValue.accept(val[0] + stp))));
-
-        col.child(sliderRow);
-        return col;
     }
-
-    /** 2의 거듭제곱 스냅 슬라이더. minPow..maxPow (예: 8..12 -> 256..4096). */
     public static FlowLayout buildPow2SliderRow(String label, int minPow, int maxPow, int current, String unit, Consumer<Integer> onChanged) {
         int n = Math.max(1, maxPow - minPow + 1);
         int[] stops = new int[n];
@@ -434,38 +644,8 @@ public class BPViewBuilder {
             }
         });
 
-        // 1행: 라벨 (좌측 expand) + 수치 박스 + 단위 + 초기화 버튼
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
-        header.gap(2);
-        header.verticalAlignment(VerticalAlignment.CENTER);
-
-        if (label != null && !label.isEmpty()) {
-            var nameLabel = Components.label(Text.literal(label));
-            nameLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-            nameLabel.sizing(Sizing.expand(), Sizing.content());
-            header.child(w(nameLabel));
-        }
-
-        header.child(w(valueBox));
-
-        if (unit != null && !unit.isEmpty()) {
-            var unitLabel = Components.label(Text.literal(unit));
-            unitLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
-            unitLabel.sizing(Sizing.content(), Sizing.content());
-            header.child(w(unitLabel));
-        }
-
         final int defaultIndex = nearestStopIndex(table, current);
-        var resetBtn = Components.button(Text.literal("⏪"), b -> {   // back to the default (a Latin-font glyph: ↺ broke at GUI scale 1)
-            MinecraftClient.getInstance().getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
-            setIndex.accept(defaultIndex);
-        });
-        size(resetBtn, Sizing.fixed(14), Sizing.fixed(14));
-        resetBtn.renderer(EditorStyle.button());
-        tooltip(resetBtn, Text.translatable("gui.builder.reset_tooltip", current + (unit != null && !unit.isEmpty() ? " " + unit : "")));
-        header.child(w(resetBtn));
-        col.child(header);
+        appendSliderHeader(col, label, w(valueBox), unit, String.valueOf(current), () -> setIndex.accept(defaultIndex));
 
         // 2행: [-] 슬라이더 [+]
         FlowLayout sliderRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
@@ -480,10 +660,11 @@ public class BPViewBuilder {
         return col;
     }
     private static ButtonComponent stepBtn(String glyph, Runnable onPress) {
-        var btn = Components.button(Text.literal(glyph), b -> onPress.run());
-        size(btn, Sizing.fixed(glyph.length() >= 2 ? 16 : 12), Sizing.fixed(16));
-        btn.renderer(EditorStyle.button());
-        btn.textShadow(false);
+        Identifier icon = "+".equals(glyph) ? GuiIconResources.PLUS : GuiIconResources.MINUS;
+        var btn = Components.button(Text.empty(), b -> onPress.run());
+        size(btn, Sizing.fixed(16), Sizing.fixed(16));
+        GuiIconResources.styleSquareIconButton(btn, icon);
+        tooltip(btn, Text.literal(glyph));
         return btn;
     }
     public static FlowLayout buildFloatSliderRow(String label, int min, int max, int currentDiscrete, Consumer<Integer> onChanged) {
@@ -498,7 +679,7 @@ public class BPViewBuilder {
     }
 
     public static ButtonComponent armChip(String label, boolean armed, Consumer<ButtonComponent> onPress) {
-        var btn = Components.button(Text.literal((armed ? "■ " : "□ ") + label), onPress::accept);
+        var btn = Components.button(Text.literal(label), onPress::accept);
         size(btn, Sizing.content(), Sizing.fixed(16));
         btn.renderer(EditorStyle.chip(armed));
         btn.textShadow(false);

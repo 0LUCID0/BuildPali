@@ -69,6 +69,7 @@ public class BrushPanelView {
         EditorState st = EditorState.get();
         st.brushType = type;
         if ("catenary".equals(type) && st.brushAmount < 100) st.brushAmount = 120;
+        LeftToolGlobalActionsView.rememberBrushSelection(type);
         BuildPaliPickerModal.remember("brush", type);
         armBrushPaint(st);
         GhostPreviewRenderer.invalidateCache();
@@ -77,23 +78,28 @@ public class BrushPanelView {
         else if (net.minecraft.client.MinecraftClient.getInstance().currentScreen instanceof BuildPaliOwoMainScreen scr) scr.rebuildAllDockTabs();
     }
 
-    /** The brush in use as a button that opens the picker ("Sphere v"), then the last few picked as chips. */
+    /** The brush in use as a dropdown button that opens the picker, then the last few picked as chips. */
     public static void brushChoiceRow(FlowLayout content, Runnable onRebuild) {
         EditorState st = EditorState.get();
+        var pick = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ModernUiKit.dropdownTrigger(
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16(
+                        LeftToolGlobalActionsView.brushIcon(st.brushType)),
+                brushName(st.brushType).getString(),
+                "brush.picker_open",
+                Text.translatable("gui.picker.brush.open_tip"),
+                () -> openBrushPicker(onRebuild));
+        content.child(w(pick));
         FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         row.gap(3);
-        var pick = Components.button(Text.literal(brushName(st.brushType).getString() + " \u25BE"), b -> openBrushPicker(onRebuild));
-        w(pick).id("brush.picker_open");
-        size(pick, Sizing.content(4), Sizing.fixed(18));
-        tooltip(pick, Text.translatable("gui.picker.brush.open_tip"));
-        row.child(w(pick));
         for (String id : BuildPaliPickerModal.recent("brush")) {
             if (id.equals(st.brushType)) continue;
             var chip = Components.button(brushName(id), b -> pickBrush(id, onRebuild));
             size(chip, Sizing.content(3), Sizing.fixed(18));
             row.child(w(chip));
         }
-        content.child(row);
+        if (!row.children().isEmpty()) {
+            content.child(row);
+        }
     }
 
     /** 현재 브러시 파라미터를 서버에 바인딩 (C2S configure 패킷). */
@@ -135,9 +141,44 @@ public class BrushPanelView {
      * without choosing a brush. The quick tools show just this under the brush you picked; the studio's brush panel
      * puts the brush choice above it. A change re-binds the brush when it's armed (the server keeps its settings).
      */
+    private static String[] familyPresets(String family) {
+        return switch (family == null ? "" : family) {
+            case "form" -> new String[]{"sphere", "cyl", "pattern", "fill", "fluid"};
+            case "sculpt" -> new String[]{"smooth", "raise", "lower", "flatten", "erosion"};
+            case "terrain" -> new String[]{"noise", "heightmap", "surface", "snow", "image"};
+            case "paint" -> new String[]{"paint", "replace", "draw"};
+            case "scatter" -> new String[]{"scatter", "splatter"};
+            default -> new String[0];
+        };
+    }
+
     public static void buildBrushOptions(FlowLayout content, Runnable onRebuild) {
         EditorState st = EditorState.get();
         if (st.brushType == null || st.brushType.isBlank()) st.brushType = "sphere";
+        if (!"sweep".equals(st.brushType)) {
+            String family = LeftToolGlobalActionsView.brushFamily(st.brushType);
+            String[] presets = familyPresets(family);
+            if (presets.length > 0) {
+                FlowLayout pRow = iconRow(3);
+                for (String p : presets) {
+                    pRow.child(w(squareToggleBtn(
+                            dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16(
+                                    LeftToolGlobalActionsView.brushIcon(p)),
+                            20, "panel.brush.preset." + p, brushName(p),
+                            () -> p.equals(st.brushType),
+                            b -> pickBrush(p, onRebuild))));
+                }
+                content.child(pRow);
+            }
+            var pick = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ModernUiKit.dropdownTrigger(
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16(
+                            LeftToolGlobalActionsView.brushIcon(st.brushType)),
+                    brushName(st.brushType).getString(),
+                    "brush.picker_open",
+                    Text.translatable("gui.picker.brush.open_tip"),
+                    () -> openBrushPicker(onRebuild));
+            content.child(w(pick));
+        }
         content.child(buildSliderRow(Text.translatable("gui.panel.brush.radius").getString(), 1, 20,
                 Math.max(1, st.brushRadius), v -> {
                     st.brushRadius = v;
@@ -171,9 +212,5 @@ public class BrushPanelView {
 
         ModeSpecificBrushParamView.buildModeSpecificParams(content, st, onRebuild);
         SymmetryToolPanelView.buildSymmetrySection(content, onRebuild);
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(),
-            b -> BuildPaliOwoMainScreen.openSettings(
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD,
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_ENGINE)));
     }
 }

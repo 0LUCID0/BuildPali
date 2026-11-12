@@ -1,20 +1,26 @@
 package dev.buildpali.ai.logic.pipeline.modules;
-import java.util.Arrays;
-
 
 import dev.buildpali.ai.logic.pipeline.AbstractBuildModule;
 import dev.buildpali.ai.logic.pipeline.BuildContext;
 import dev.buildpali.ai.logic.pipeline.ModuleResult;
 import dev.buildpali.ai.logic.pipeline.artifacts.TerrainProfile;
+import dev.buildpali.api.terrain.gen.GenerativeHeightmap;
+import dev.buildpali.api.terrain.gen.HeightfieldSpec;
 
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 
+/**
+ * 지형 생성 및 정지 모듈.
+ *
+ * <p>하드코딩 0 원칙: 지형의 형태, 고저차, 블록 재질을 코드가 강제하지 않으며,
+ * LLM이 직접 지시한 명령어 또는 도구 호출({@code sculpt_terrain})에 의해서만 지형이 생성/변형됩니다.</p>
+ */
 public final class TerrainModule extends AbstractBuildModule {
     public TerrainModule() {
-        super("terrain", "Terrain Leveling", "Build site flattening/foundation leveling",
+        super("terrain", "Terrain Generation & Leveling", "0-terrain procedural generation or site leveling",
               Collections.<String>emptySet(),
               new LinkedHashSet<>(Arrays.asList(TerrainProfile.KEY)),
               DEFAULT);
@@ -23,27 +29,33 @@ public final class TerrainModule extends AbstractBuildModule {
     @Override
     public ModuleResult parseResponse(String rawResponse, List<String> extractedCommands, BuildContext ctx) {
         ModuleResult base = super.parseResponse(rawResponse, extractedCommands, ctx);
-        // 기본 사이즈는 16x16 부지 가정 (LLM 출력에서 정확 추출은 향후 개선 예정)
+
+        // 컨텍스트 기준 높이장 메타데이터 생성 (후속 모듈의 3D 공간 질의 지원)
+        long seed = (long) (ctx.anchorX() * 73856093L ^ ctx.anchorZ() * 19349663L ^ 42L);
+        HeightfieldSpec spec = HeightfieldSpec.builder()
+                .baseHeight(ctx.groundLevel())
+                .amplitude(10.0)
+                .scale(0.025)
+                .seed(seed)
+                .build();
+        GenerativeHeightmap hm = new GenerativeHeightmap(spec);
+
         TerrainProfile profile = new TerrainProfile(
                 ctx.anchorX(), ctx.groundLevel(), ctx.anchorZ(),
-                16, 16, "");
+                60, 60, "", hm);
+
         return ModuleResult.builder(id())
-                .commands(new ArrayList<>(base.commands()))
+                .commands(base.commands())
                 .rawResponse(rawResponse)
                 .artifact(TerrainProfile.KEY, profile)
-                .note("terrain profile " + profile.sizeX() + "x" + profile.sizeZ()
-                        + " @ y=" + profile.originY())
+                .note("terrain profile 3D " + profile.sizeX() + "x" + profile.sizeZ()
+                        + ", commands=" + base.commands().size())
                 .build();
     }
 
     private static final String DEFAULT = "You are the BuildPali 'Terrain Leveling' module.\n"
-        + "Role: Output only BuildPali commands (@offset format) to flatten/clear the site around the anchor.\n"
+        + "Role: Shape or flatten terrain around the anchor using BuildPali commands or tool calls (sculpt_terrain, fill_cuboid).\n"
         + "Rules:\n"
-        + "  - Use /bp shape cuboid or /bp edit fill\n"
-        + "  - First line: one-line summary (e.g., 'flatten 16x1x16 plot')\n"
-        + "  - Then one command per line, no other text\n"
-        + "  - Never output /bp ai commands\n";
+        + "  - You have total freedom over landscape elevation, mountain slopes, rivers, and site leveling\n"
+        + "  - Output commands or tool calls only\n";
 }
-
-
-

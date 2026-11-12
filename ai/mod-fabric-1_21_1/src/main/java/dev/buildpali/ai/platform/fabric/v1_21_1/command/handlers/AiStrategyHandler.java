@@ -1,8 +1,8 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
-import dev.buildpali.ai.logic.advanced.AiStrategyLearningOrchestrator;
-import dev.buildpali.ai.logic.advanced.AiStrategyCircuitBreaker;
+import dev.buildpali.ai.logic.strategy.AiStrategyLearningOrchestrator;
+import dev.buildpali.ai.logic.strategy.AiStrategyCircuitBreaker;
 import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiStrategySnapshotReader;

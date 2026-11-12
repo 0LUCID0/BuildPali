@@ -2,8 +2,10 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import io.wispforest.owo.ui.component.Components;
+import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.text.Text;
@@ -32,16 +34,47 @@ public final class TextToolPanelView {
                 Math.clamp(st.textToolScale, 1, 6), v -> st.textToolScale = v));
         content.child(buildSliderRow(Text.translatable("gui.panel.text.depth").getString(), 1, 8,
                 Math.clamp(st.textToolDepth, 1, 8), v -> st.textToolDepth = v));
-        content.child(halfBtnRow(
-                (st.textToolFloor ? "§7" : "§e▶ ") + Text.translatable("gui.panel.text.wall").getString(), b -> {
+        FlowLayout modeRow = iconRow(3);
+        modeRow.child(w(squareToggleBtn(GuiIconResources.WALL, 22, "text.wall",
+                Text.translatable("gui.panel.text.wall"), () -> !st.textToolFloor, b -> {
                     st.textToolFloor = false;
                     if (onRebuild != null) onRebuild.run();
-                },
-                (st.textToolFloor ? "§e▶ " : "§7") + Text.translatable("gui.panel.text.floor").getString(), b -> {
+                })));
+        modeRow.child(w(squareToggleBtn(GuiIconResources.GRID, 22, "text.floor",
+                Text.translatable("gui.panel.text.floor"), () -> st.textToolFloor, b -> {
                     st.textToolFloor = true;
                     if (onRebuild != null) onRebuild.run();
-                }));
+                })));
+        content.child(modeRow);
+
+        FlowLayout fontRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        fontRow.gap(2);
+        var fontBtn = Components.button(Text.literal(textFontLabel(st.textToolFont)), b -> {
+            java.util.List<String> options = new java.util.ArrayList<>();
+            options.add("pixel");
+            options.add("suit");
+            options.addAll(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.listAvailableFonts());
+            int cur = options.indexOf(st.textToolFont);
+            st.textToolFont = options.get((cur + 1) % options.size());
+            b.setMessage(Text.literal(textFontLabel(st.textToolFont)));
+        });
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size(fontBtn, Sizing.expand(), Sizing.fixed(20));
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(fontBtn, Text.translatable("gui.panel.text.font_tip"));
+        fontRow.child(w(fontBtn));
+        fontRow.child(w(squareIconBtn(GuiIconResources.FOLDER, 20, "text.font_folder",
+                Text.translatable("gui.settings.theme.custom_font.open_folder"),
+                b -> dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.openFontsFolder())));
+        content.child(fontRow);
+
         content.child(infoLabel(Text.translatable("gui.text.place_hint").getString()));
+    }
+
+    private static String textFontLabel(String fontSpec) {
+        if ("suit".equals(fontSpec)) return "SUIT";
+        if (fontSpec == null || fontSpec.isBlank() || "pixel".equals(fontSpec)) {
+            return Text.translatable("gui.panel.text.font_pixel").getString();
+        }
+        return dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.displayLabel(fontSpec);
     }
 
     /** Places the text on {@code anchor}, facing the way the camera looks. */
@@ -53,7 +86,7 @@ public final class TextToolPanelView {
             String facing = Direction.fromRotation(yaw).asString();
             String material = st.shapePreviewMaterial == null || st.shapePreviewMaterial.isBlank() ? "stone" : st.shapePreviewMaterial;
             GuiEditorPackets.text(st.textToolText.replace('|', '\n'), material, st.textToolScale, st.textToolDepth,
-                    st.textToolFloor, facing, anchor);
+                    st.textToolFloor, facing, anchor, st.textToolFont);
         }
     }
 
@@ -88,7 +121,7 @@ public final class TextToolPanelView {
             float yaw = EditorCameraManager.isActive() ? EditorCameraManager.getYaw(partialTicks) : 0f;
             String facing = Direction.fromRotation(yaw).asString().toUpperCase(java.util.Locale.ROOT);
             String mode = st.textToolFloor ? "Floor" : "Wall";
-            String meta = String.format(java.util.Locale.ROOT, "%s · %dx · D:%d · 🧭 %s", mode, st.textToolScale, st.textToolDepth, facing);
+            String meta = String.format(java.util.Locale.ROOT, "%s · %dx · D:%d · ◎ %s", mode, st.textToolScale, st.textToolDepth, facing);
             ctx.drawText(font, font.trimToWidth(meta, Math.max(20, bw - 12)), bx + 6, by + 23, 0xFF38BDF8, false);
         }
     }

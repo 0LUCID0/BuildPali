@@ -5,6 +5,8 @@ import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import io.wispforest.owo.ui.base.BaseComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -17,11 +19,12 @@ import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fullWidthBtn;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.halfBtnRow;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.iconRow;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.infoLabel;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.sectionHeader;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.separator;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn;
 
 /**
  * Single-responsibility panel builder for {@code BLOCK_HISTORY} (Right Inspector Sidebar):
@@ -43,41 +46,47 @@ public final class BlockHistoryPanelView {
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.block_hist.actions_header").getString()));
 
-        content.child(fullWidthBtn(Text.translatable("gui.panel.block_hist.inspect").getString(), b -> {
-            BlockPos target = requireCrosshairTarget();
-            if (target != null) {
-                ClipboardCommandHelper.sendHistoryFindCommand(0, 60 * 24 * 7, target);
-            }
-        }));
-
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.block_hist.rollback_1h").getString(), b -> {
+        FlowLayout targetActions = iconRow(4);
+        targetActions.child(w(squareIconBtn(GuiIconResources.SEARCH, 22, "panel.block_hist.inspect",
+            Text.translatable("gui.panel.block_hist.inspect"), b -> {
+                BlockPos target = requireCrosshairTarget();
+                if (target != null) {
+                    ClipboardCommandHelper.sendHistoryFindCommand(0, 60 * 24 * 7, target);
+                }
+            })));
+        targetActions.child(w(squareIconBtn(GuiIconResources.UNDO, 22, "panel.block_hist.rollback_1h",
+            Text.translatable("gui.panel.block_hist.rollback_1h"), b -> {
                 BlockPos target = requireCrosshairTarget();
                 if (target != null) {
                     ClipboardCommandHelper.sendHistoryRestoreCommand(false, blockHistMinutes, 0, target);
                 }
-            },
-            Text.translatable("gui.panel.block_hist.restore_1h").getString(), b -> {
+            })));
+        targetActions.child(w(squareIconBtn(GuiIconResources.REDO, 22, "panel.block_hist.restore_1h",
+            Text.translatable("gui.panel.block_hist.restore_1h"), b -> {
                 BlockPos target = requireCrosshairTarget();
                 if (target != null) {
                     ClipboardCommandHelper.sendHistoryRestoreCommand(true, blockHistMinutes, 0, target);
                 }
-            }
-        ));
-
-        content.child(fullWidthBtn(Text.translatable("gui.panel.block_hist.scan_radius").getString(), b -> {
-            BlockPos target = requireCrosshairTarget();
-            if (target != null) {
-                ClipboardCommandHelper.sendHistoryFindCommand(blockHistRadius, blockHistMinutes, target);
-            }
-        }));
+            })));
+        targetActions.child(w(squareIconBtn(GuiIconResources.CHUNK, 22, "panel.block_hist.scan_radius",
+            Text.translatable("gui.panel.block_hist.scan_radius"), b -> {
+                BlockPos target = requireCrosshairTarget();
+                if (target != null) {
+                    ClipboardCommandHelper.sendHistoryFindCommand(blockHistRadius, blockHistMinutes, target);
+                }
+            })));
+        content.child(targetActions);
 
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.block_hist.region_header").getString()));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.block_hist.rollback_sel").getString(), b -> ClipboardCommandHelper.sendHistoryRestoreCommand(false, blockHistMinutes, 0, null),
-            Text.translatable("gui.panel.block_hist.restore_sel").getString(), b -> ClipboardCommandHelper.sendHistoryRestoreCommand(true, blockHistMinutes, 0, null)
-        ));
+        FlowLayout regionActions = iconRow(3);
+        regionActions.child(w(squareIconBtn(GuiIconResources.UNDO, 22, "panel.block_hist.rollback_sel",
+            Text.translatable("gui.panel.block_hist.rollback_sel"),
+            b -> ClipboardCommandHelper.sendHistoryRestoreCommand(false, blockHistMinutes, 0, null))));
+        regionActions.child(w(squareIconBtn(GuiIconResources.REDO, 22, "panel.block_hist.restore_sel",
+            Text.translatable("gui.panel.block_hist.restore_sel"),
+            b -> ClipboardCommandHelper.sendHistoryRestoreCommand(true, blockHistMinutes, 0, null))));
+        content.child(regionActions);
     }
 
     private static BlockPos requireCrosshairTarget() {
@@ -123,49 +132,55 @@ public final class BlockHistoryPanelView {
             var font = mc.textRenderer;
             int bx = this.x, by = this.y, bw = this.width;
 
-            ctx.fill(bx, by, bx + bw, by + H, 0xFF141720);
-            ctx.fill(bx, by, bx + bw, by + 1, 0xFF282E3E);
-            ctx.fill(bx, by + H - 1, bx + bw, by + H, 0xFF282E3E);
+            int secBg = EditorStyle.get(EditorStyle.Token.SECTION_BG);
+            int borderCol = EditorStyle.get(EditorStyle.Token.BORDER);
+            int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+            int mutedCol = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+            int btnCol = EditorStyle.get(EditorStyle.Token.BUTTON);
+
+            ctx.fill(bx, by, bx + bw, by + H, secBg);
+            ctx.fill(bx, by, bx + bw, by + 1, borderCol);
+            ctx.fill(bx, by + H - 1, bx + bw, by + H, borderCol);
 
             BlockPos target = CommandContextHelper.getCrosshairTarget();
             if (target != null && mc.world != null) {
                 var state = mc.world.getBlockState(target);
                 var block = state.getBlock();
-                ctx.fill(bx, by, bx + 3, by + 32, 0xFF38BDF8);
+                ctx.fill(bx, by, bx + 3, by + 32, Canvas.GAUGE_CYAN);
                 var stack = new ItemStack(block.asItem());
                 if (!stack.isEmpty() && stack.getItem() != Items.AIR) {
                     ctx.drawItem(stack, bx + 8, by + 8);
                 } else {
-                    GuiIconResources.draw(ctx, GuiIconResources.HISTORY, bx + 8, by + 8, 0xFF38BDF8);
+                    GuiIconResources.draw(ctx, GuiIconResources.HISTORY, bx + 8, by + 8, Canvas.GAUGE_CYAN);
                 }
                 int tx = bx + 28;
                 int tw = Math.max(20, bw - 32);
-                ctx.drawText(font, font.trimToWidth("§6" + block.getName().getString(), tw), tx, by + 5, 0xFFFBBF24, false);
-                ctx.drawText(font, font.trimToWidth("§7" + GuiText.tr("gui.common.pos", target.getX(), target.getY(), target.getZ()).getString(), tw), tx, by + 17, 0xFF94A3B8, false);
+                ctx.drawText(font, font.trimToWidth(block.getName().getString(), tw), tx, by + 5, Canvas.GAUGE_AMBER, false);
+                ctx.drawText(font, font.trimToWidth(GuiText.tr("gui.common.pos", target.getX(), target.getY(), target.getZ()).getString(), tw), tx, by + 17, mutedCol, false);
             } else {
-                ctx.fill(bx, by, bx + 3, by + 32, 0xFF475569);
-                GuiIconResources.draw(ctx, GuiIconResources.HISTORY, bx + 8, by + 8, 0xFF64748B);
-                ctx.drawText(font, font.trimToWidth(Text.translatable("gui.panel.common.no_target").getString(), Math.max(20, bw - 32)), bx + 28, by + 12, 0xFF8A8A9A, false);
+                ctx.fill(bx, by, bx + 3, by + 32, mutedCol);
+                GuiIconResources.draw(ctx, GuiIconResources.HISTORY, bx + 8, by + 8, mutedCol);
+                ctx.drawText(font, font.trimToWidth(Text.translatable("gui.panel.common.no_target").getString(), Math.max(20, bw - 32)), bx + 28, by + 12, mutedCol, false);
             }
 
-            int tColW = Math.max(12, bw / TIME_MINS.length);
             for (int i = 0; i < TIME_MINS.length; i++) {
-                int cx = bx + i * tColW;
+                int cx = bx + (i * bw) / TIME_MINS.length;
+                int cw = ((i + 1) * bw) / TIME_MINS.length - (i * bw) / TIME_MINS.length;
                 boolean active = (blockHistMinutes == TIME_MINS[i]);
-                ctx.fill(cx + 1, by + 34, cx + tColW - 1, by + 48, active ? 0xFF1E3A8A : 0xFF1B1F2C);
-                if (active) ctx.fill(cx + 1, by + 47, cx + tColW - 1, by + 48, 0xFF60A5FA);
+                ctx.fill(cx + 1, by + 34, cx + cw - 1, by + 48, active ? EditorStyle.tone(EditorStyle.Token.SECTION_BG, EditorStyle.Token.CHIP_ARMED, 0.5f) : btnCol);
+                if (active) ctx.fill(cx + 1, by + 47, cx + cw - 1, by + 48, Canvas.GAUGE_BLUE);
                 String lbl = TIME_LABELS[i];
-                ctx.drawText(font, lbl, cx + (tColW - font.getWidth(lbl)) / 2, by + 37, active ? 0xFFE2E8F0 : 0xFF64748B, false);
+                ctx.drawText(font, lbl, cx + (cw - font.getWidth(lbl)) / 2, by + 37, active ? textCol : mutedCol, false);
             }
 
-            int rColW = Math.max(16, bw / RADII.length);
             for (int i = 0; i < RADII.length; i++) {
-                int cx = bx + i * rColW;
+                int cx = bx + (i * bw) / RADII.length;
+                int cw = ((i + 1) * bw) / RADII.length - (i * bw) / RADII.length;
                 boolean active = (blockHistRadius == RADII[i]);
-                ctx.fill(cx + 1, by + 50, cx + rColW - 1, by + 64, active ? 0xFF1E3A2F : 0xFF1B1F2C);
-                if (active) ctx.fill(cx + 1, by + 63, cx + rColW - 1, by + 64, 0xFF4ADE80);
-                String lbl = "R:" + RADIUS_LABELS[i];
-                ctx.drawText(font, font.trimToWidth(lbl, rColW - 2), cx + (rColW - font.getWidth(lbl)) / 2, by + 53, active ? 0xFF86EFAC : 0xFF64748B, false);
+                ctx.fill(cx + 1, by + 50, cx + cw - 1, by + 64, active ? Canvas.GAUGE_GREEN_BG : btnCol);
+                if (active) ctx.fill(cx + 1, by + 63, cx + cw - 1, by + 64, Canvas.GAUGE_GREEN);
+                String lbl = cw < 34 ? RADIUS_LABELS[i] : ("R:" + RADIUS_LABELS[i]);
+                ctx.drawText(font, font.trimToWidth(lbl, cw - 2), cx + (cw - Math.min(font.getWidth(lbl), cw - 2)) / 2, by + 53, active ? Canvas.GAUGE_GREEN_LIGHT : mutedCol, false);
             }
         }
     }

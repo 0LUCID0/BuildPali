@@ -97,7 +97,7 @@ public final class SelectionGrabDragController {
         deg = ((deg % 360) + 360) % 360;
         if (deg != builderRotateDegrees) {
             builderRotateDegrees = deg;
-            EditorState.get().showToast(deg == 0 ? "§d§7cancel" : "§d§f" + formatDegrees(deg) + "°", false);
+            EditorState.get().showToast(deg == 0 ? "cancel" : formatDegrees(deg) + "°", false);
         }
     }
 
@@ -173,8 +173,8 @@ public final class SelectionGrabDragController {
 
         if ("extrude".equals(EditorState.get().builderTool)) {
             builderExtrudeBlocks = blocks;
-            EditorState.get().showToast(blocks > 0 ? "§d→ §fextrude +" + blocks
-                                                   : "§d← §fcarve " + (-blocks), false);
+            EditorState.get().showToast(blocks > 0 ? "extrude +" + blocks
+                                                   : "carve " + (-blocks), false);
             return;
         }
         if (delta > 0) {
@@ -192,7 +192,7 @@ public final class SelectionGrabDragController {
             int deg = Math.floorMod(steps * 90, 360);
             if (deg != builderRotateDegrees) {
                 builderRotateDegrees = deg;
-                EditorState.get().showToast(deg == 0 ? "§d§7cancel" : "§d§f" + deg + "°", false);
+                EditorState.get().showToast(deg == 0 ? "cancel" : deg + "°", false);
             }
             return;
         }

@@ -7,8 +7,10 @@ import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardHistoryStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -29,7 +31,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
- * 📋 클립보드 스냅샷 히스토리 모달 (BuildPaliClipboardHistoryModal)
+ *  클립보드 스냅샷 히스토리 모달 (BuildPaliClipboardHistoryModal)
  *
  * <p>최근 복사/잘라내기한 클립보드 구조물 스냅샷을 열람하고,
  * 원하는 이전 클립을 즉시 현재 활성 클립보드로 복구하거나
@@ -139,7 +141,7 @@ public final class BuildPaliClipboardHistoryModal {
             return false;
         });
 
-        // 1. 헤더 (아이콘 + 타이틀 + 전체 비우기 + ✖ 닫기)
+        // 1. 헤더 (아이콘 + 타이틀 + 전체 비우기 + ✗ 닫기)
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
         header.verticalAlignment(VerticalAlignment.CENTER);
 
@@ -149,19 +151,17 @@ public final class BuildPaliClipboardHistoryModal {
         titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
-        var clearBtn = Components.button(Text.translatable("gui.clipboard_history.btn_clear_all"), b -> {
+        var clearBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.CLEAR, 20, "cliphist.clear_all",
+                Text.translatable("gui.clipboard_history.btn_clear_all"),
+                Semantic.DANGER_BG, Semantic.DANGER_HOVER, Semantic.DANGER, b -> {
             playClickSound();
             GuiEditorPackets.bpCommand("clip history clear");
             ClipboardHistoryStore.request();
         });
-        size(clearBtn, Sizing.content(), Sizing.fixed(20));
-        clearBtn.renderer(EditorStyle.button());
         header.child(w(clearBtn));
 
-        var closeBtn = Components.button(Text.literal("×"), b -> closeModal());
+        var closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> closeModal()));
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
-        closeBtn.renderer(EditorStyle.button());
-        UIButtonStyler.markCustomRenderer(closeBtn);
         header.child(w(closeBtn));
         card.child(header);
 
@@ -220,9 +220,8 @@ public final class BuildPaliClipboardHistoryModal {
             var entry = entries.get(i);
             boolean isSelected = (index == selectedIndex);
 
-            String label = (isSelected ? "▶ " : "• ") + GuiText.tr("gui.clipboard_history.row", entry.formattedTime(),
-                    entry.width(), entry.height(), entry.depth(), entry.blockCount()).getString()
-                    + (entry.current() ? "  ◆" : "");
+            String label = GuiText.tr("gui.clipboard_history.row", entry.formattedTime(),
+                    entry.width(), entry.height(), entry.depth(), entry.blockCount()).getString();
 
             var itemBtn = Components.button(Text.literal(label), b -> {
                 playClickSound();
@@ -231,7 +230,8 @@ public final class BuildPaliClipboardHistoryModal {
                 rebuildDetail();
             });
             size(itemBtn, Sizing.fill(100), Sizing.fixed(22));
-            itemBtn.renderer(EditorStyle.button());
+            itemBtn.renderer(EditorStyle.chip(isSelected || entry.current()));
+            UIButtonStyler.markCustomRenderer(itemBtn);
             listContainer.child(w(itemBtn));
         }
 
@@ -280,18 +280,18 @@ public final class BuildPaliClipboardHistoryModal {
         detailContainer.child(spacer);
 
         // 3. 액션 버튼 행
-        FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
+        FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(26));
+        actions.horizontalAlignment(HorizontalAlignment.RIGHT);
         actions.gap(6);
         actions.verticalAlignment(VerticalAlignment.CENTER);
 
-        var restoreBtn = Components.button(Text.translatable("gui.clipboard_history.btn_restore"), b -> applySelectedSnapshot());
-        int actionBtnFill = AdaptiveContainer.fillColumnsPercent(100, 2, 6);
-        size(restoreBtn, Sizing.fill(actionBtnFill), Sizing.fixed(22));
-        restoreBtn.renderer(EditorStyle.button());
-        tooltip(restoreBtn, Text.translatable("gui.clipboard_history.tip_restore"));
+        var restoreBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLIPBOARD, 22, "cliphist.restore",
+                Text.translatable("gui.clipboard_history.btn_restore"), b -> applySelectedSnapshot());
         actions.child(w(restoreBtn));
 
-        var pasteBtn = Components.button(Text.translatable("gui.clipboard_history.btn_paste_target"), b -> {
+        var pasteBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.PASTE, 22, "cliphist.paste",
+                Text.translatable("gui.clipboard_history.btn_paste_target"),
+                0xFF2563EB, 0xFF3B82F6, 0xFF60A5FA, b -> {
             playClickSound();
             BlockPos aimed = CommandContextHelper.getCrosshairTarget();
             if (aimed == null) {
@@ -303,14 +303,6 @@ public final class BuildPaliClipboardHistoryModal {
             GuiEditorPackets.pasteAt(aimed.up());
             closeModal();
         });
-        size(pasteBtn, Sizing.fill(actionBtnFill), Sizing.fixed(22));
-        pasteBtn.renderer(ButtonComponent.Renderer.flat(
-                0xFF2563EB,
-                0xFF3B82F6,
-                0xFF1D4ED8
-        ));
-        UIButtonStyler.markCustomRenderer(pasteBtn);
-        tooltip(pasteBtn, Text.translatable("gui.clipboard_history.tip_paste"));
         actions.child(w(pasteBtn));
 
         detailContainer.child(actions);

@@ -52,6 +52,10 @@ public class EditorSettingsState {
     public int selectedGridSnap = 0;
     /** The editor's own GUI scale: 0 auto (the largest leaving at least 640x360), else 1..4. See EditorGuiScale. */
     public int editorGuiScale = 0;
+    /** Uses the bundled SUIT TTF UI font inside the editor screen when true, falling back to vanilla default when false. */
+    public boolean editorModernFont = true;
+    /** Optional user TTF/OTF filename in config/buildpali/fonts ("" = bundled SUIT-Medium). */
+    public String editorCustomFont = "";
     /** Whether shape, brush and paste previews are drawn in the world. */
     public boolean ghostPreview = true;
 
@@ -106,6 +110,7 @@ public class EditorSettingsState {
         shiftSpeedMultiplier = 2.5;
 
         selectedGridSnap = 0;
+        editorCustomFont = "";
         ghostPreview = true;
         gizmoRenderStyle = GizmoRenderStyle.ARROW;
         overlapResolutionPolicy = OverlapResolutionPolicy.ASK;

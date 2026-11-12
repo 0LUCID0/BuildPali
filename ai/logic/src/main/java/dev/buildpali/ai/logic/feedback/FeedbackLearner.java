@@ -30,22 +30,22 @@ public class FeedbackLearner {
             StringBuilder sb = new StringBuilder();
             sb.append("=== Learning Results ===\n\n");
 
-            sb.append("✅ Improvements\n");
+            sb.append("Improvements\n");
             improvements.forEach(i -> sb.append(String.format("  • %s\n", i)));
 
             if (!recommendedActions.isEmpty()) {
-                sb.append("\n💡 Recommendations\n");
+                sb.append("\nRecommendations\n");
                 recommendedActions.forEach(a -> sb.append(String.format("  • %s\n", a)));
             }
 
             if (!confidenceChanges.isEmpty()) {
-                sb.append("\n📈 Confidence Change\n");
+                sb.append("\nConfidence Change\n");
                 confidenceChanges.forEach((key, change) ->
                     sb.append(String.format("  %s: %+.1f%%\n", key, change))
                 );
             }
 
-            sb.append(String.format("\n🎯 Total improvement score: %.2f\n", totalImprovementScore));
+            sb.append(String.format("\nTotal improvement score: %.2f\n", totalImprovementScore));
 
             return sb.toString();
         }

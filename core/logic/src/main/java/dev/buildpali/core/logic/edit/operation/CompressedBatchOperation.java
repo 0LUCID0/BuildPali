@@ -4,15 +4,22 @@ import dev.buildpali.api.edit.operation.BatchOperation;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
+import dev.buildpali.core.logic.util.Lz4BlockCodec;
+import dev.buildpali.core.logic.util.Lz4BlockCodec.FastByteReader;
+import dev.buildpali.core.logic.util.Lz4BlockCodec.FastByteWriter;
 
-import java.io.*;
-import java.util.*;
-import java.util.zip.GZIPInputStream;
-import java.util.zip.GZIPOutputStream;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Compresses batch operations to reduce memory usage.
- * Uses run-length encoding and GZIP compression for large batches.
+ * Uses block-state palette deduplication, run-length + coordinate-delta encoding,
+ * and pure-Java LZ4 block compression.
  */
 public class CompressedBatchOperation implements BatchOperation {
 
@@ -21,8 +28,8 @@ public class CompressedBatchOperation implements BatchOperation {
     private final int priority;
     private final int blockCount;
 
-    // Compressed data
-    private byte[] compressedData;
+    // LZ4-framed compressed data
+    private final byte[] compressedData;
     private boolean cancelled = false;
 
     // Cached decompressed data (lazy)
@@ -96,7 +103,7 @@ public class CompressedBatchOperation implements BatchOperation {
     public double getCompressionRatio() {
         // Estimate: each block change is ~20 bytes uncompressed
         int estimatedOriginal = blockCount * 20;
-        return (double) estimatedOriginal / compressedData.length;
+        return (double) estimatedOriginal / Math.max(1, compressedData.length);
     }
 
     /**
@@ -113,94 +120,196 @@ public class CompressedBatchOperation implements BatchOperation {
         cachedChanges = null;
     }
 
-    private byte[] compressChanges(Iterable<BlockChange> changes) throws IOException {
-        ByteArrayOutputStream byteOut = new ByteArrayOutputStream();
+    private byte[] compressChanges(Iterable<BlockChange> changes) {
+        List<Block> palette = new ArrayList<>();
+        Map<BlockKey, Integer> paletteIndex = new HashMap<>();
+        FastByteWriter runsWriter = new FastByteWriter(Math.max(64, blockCount * 3));
 
-        try (GZIPOutputStream gzipOut = new GZIPOutputStream(byteOut);
-             DataOutputStream dataOut = new DataOutputStream(gzipOut)) {
+        int totalEncoded = 0;
+        int runCount = 0;
+        int currentPaletteIdx = -1;
+        int currentRunLen = 0;
 
-            // Apply run-length encoding for consecutive identical blocks
-            Block lastBlock = null;
-            List<BlockPos3i> positions = new ArrayList<>();
+        // Reusable primitive coordinate buffers for the active run (avoids boxing/list churn)
+        int[] runX = new int[64];
+        int[] runY = new int[64];
+        int[] runZ = new int[64];
 
-            for (BlockChange change : changes) {
-                Block currentBlock = change.getBlock();
+        // Delta state across the whole batch (sequential runs stay spatially close)
+        int[] prevPos = new int[3];
 
-                if (lastBlock != null && !blocksEqual(lastBlock, currentBlock)) {
-                    // Write run
-                    writeRun(dataOut, lastBlock, positions);
-                    positions.clear();
-                }
-
-                positions.add(change.getPosition());
-                lastBlock = currentBlock;
+        for (BlockChange change : changes) {
+            int idx = internBlock(change.getBlock(), palette, paletteIndex);
+            if (currentPaletteIdx != -1 && idx != currentPaletteIdx) {
+                writeRun(runsWriter, currentPaletteIdx, currentRunLen, runX, runY, runZ, prevPos);
+                runCount++;
+                currentRunLen = 0;
             }
+            currentPaletteIdx = idx;
 
-            // Write final run
-            if (!positions.isEmpty()) {
-                writeRun(dataOut, lastBlock, positions);
+            if (currentRunLen == runX.length) {
+                int nextCap = runX.length << 1;
+                runX = java.util.Arrays.copyOf(runX, nextCap);
+                runY = java.util.Arrays.copyOf(runY, nextCap);
+                runZ = java.util.Arrays.copyOf(runZ, nextCap);
             }
+            BlockPos3i pos = change.getPosition();
+            runX[currentRunLen] = pos.getX();
+            runY[currentRunLen] = pos.getY();
+            runZ[currentRunLen] = pos.getZ();
+            currentRunLen++;
+            totalEncoded++;
         }
 
-        return byteOut.toByteArray();
+        if (currentRunLen > 0) {
+            writeRun(runsWriter, currentPaletteIdx, currentRunLen, runX, runY, runZ, prevPos);
+            runCount++;
+        }
+
+        FastByteWriter out = new FastByteWriter(64 + runsWriter.size());
+        out.writeVarInt(totalEncoded);
+        out.writeVarInt(palette.size());
+        for (Block block : palette) {
+            out.writeString(block.getId());
+            Map<String, String> props = block.getProperties();
+            if (props == null || props.isEmpty()) {
+                out.writeVarInt(0);
+            } else {
+                out.writeVarInt(props.size());
+                for (Map.Entry<String, String> entry : props.entrySet()) {
+                    out.writeString(entry.getKey());
+                    out.writeString(entry.getValue());
+                }
+            }
+        }
+        out.writeVarInt(runCount);
+        byte[] runsBuf = runsWriter.buffer();
+        int runsLen = runsWriter.size();
+        // Append runs payload and LZ4-frame the combined stream
+        byte[] combined = new byte[out.size() + runsLen];
+        System.arraycopy(out.buffer(), 0, combined, 0, out.size());
+        System.arraycopy(runsBuf, 0, combined, out.size(), runsLen);
+        return Lz4BlockCodec.compressFrame(combined, combined.length);
+    }
+
+    private static void writeRun(
+        FastByteWriter out,
+        int paletteIdx,
+        int len,
+        int[] xs,
+        int[] ys,
+        int[] zs,
+        int[] prevPos
+    ) {
+        int prevX = prevPos[0];
+        int prevY = prevPos[1];
+        int prevZ = prevPos[2];
+        out.writeVarInt(paletteIdx);
+        out.writeVarInt(len);
+        for (int i = 0; i < len; i++) {
+            int x = xs[i];
+            int y = ys[i];
+            int z = zs[i];
+            int dx = x - prevX;
+            int dy = y - prevY;
+            int dz = z - prevZ;
+            int mask = ((dx != 0) ? 1 : 0) | ((dy != 0) ? 2 : 0) | ((dz != 0) ? 4 : 0);
+            out.writeByte(mask);
+            if ((mask & 1) != 0) out.writeZigZagVarInt(dx);
+            if ((mask & 2) != 0) out.writeZigZagVarInt(dy);
+            if ((mask & 4) != 0) out.writeZigZagVarInt(dz);
+            prevX = x;
+            prevY = y;
+            prevZ = z;
+        }
+        prevPos[0] = prevX;
+        prevPos[1] = prevY;
+        prevPos[2] = prevZ;
     }
 
     private List<BlockChange> decompressChanges(byte[] compressed) throws IOException {
-        List<BlockChange> changes = new ArrayList<>();
+        byte[] raw = Lz4BlockCodec.decompressFrame(compressed);
+        FastByteReader in = new FastByteReader(raw);
 
-        try (ByteArrayInputStream byteIn = new ByteArrayInputStream(compressed);
-             GZIPInputStream gzipIn = new GZIPInputStream(byteIn);
-             DataInputStream dataIn = new DataInputStream(gzipIn)) {
-
-            while (dataIn.available() > 0) {
-                // Read block identifier
-                String blockId = dataIn.readUTF();
-                Block block = reconstructBlock(blockId);
-
-                // Read positions
-                int posCount = dataIn.readInt();
-                for (int i = 0; i < posCount; i++) {
-                    int x = dataIn.readInt();
-                    int y = dataIn.readInt();
-                    int z = dataIn.readInt();
-                    BlockPos3i pos = BlockPos3i.of(x, y, z);
-                    changes.add(new SimpleBlockChange(pos, block));
+        int totalEncoded = in.readVarInt();
+        int paletteSize = in.readVarInt();
+        Block[] palette = new Block[paletteSize];
+        for (int i = 0; i < paletteSize; i++) {
+            String id = in.readString();
+            int propCount = in.readVarInt();
+            if (propCount == 0) {
+                palette[i] = SimpleBlock.of(id);
+            } else {
+                Map<String, String> props = new HashMap<>(propCount * 2);
+                for (int p = 0; p < propCount; p++) {
+                    props.put(in.readString(), in.readString());
                 }
+                palette[i] = SimpleBlock.of(id, props);
+            }
+        }
+
+        int runCount = in.readVarInt();
+        List<BlockChange> changes = new ArrayList<>(totalEncoded);
+        int prevX = 0;
+        int prevY = 0;
+        int prevZ = 0;
+
+        for (int r = 0; r < runCount; r++) {
+            int pIdx = in.readVarInt();
+            if (pIdx < 0 || pIdx >= paletteSize) {
+                throw new IOException("Invalid palette index: " + pIdx);
+            }
+            Block block = palette[pIdx];
+            int len = in.readVarInt();
+            for (int i = 0; i < len; i++) {
+                int mask = in.readByte();
+                if ((mask & 1) != 0) prevX += in.readZigZagVarInt();
+                if ((mask & 2) != 0) prevY += in.readZigZagVarInt();
+                if ((mask & 4) != 0) prevZ += in.readZigZagVarInt();
+                changes.add(new SimpleBlockChange(BlockPos3i.of(prevX, prevY, prevZ), block));
             }
         }
 
         return changes;
     }
 
-    private void writeRun(DataOutputStream out, Block block, List<BlockPos3i> positions)
-            throws IOException {
-        // Write block identifier
-        out.writeUTF(getBlockIdentifier(block));
-
-        // Write number of positions
-        out.writeInt(positions.size());
-
-        // Write each position
-        for (BlockPos3i pos : positions) {
-            out.writeInt(pos.getX());
-            out.writeInt(pos.getY());
-            out.writeInt(pos.getZ());
+    private static int internBlock(Block block, List<Block> palette, Map<BlockKey, Integer> paletteIndex) {
+        BlockKey key = new BlockKey(block.getId(), block.getProperties());
+        Integer existing = paletteIndex.get(key);
+        if (existing != null) {
+            return existing;
         }
+        int nextIdx = palette.size();
+        palette.add(block);
+        paletteIndex.put(key, nextIdx);
+        return nextIdx;
     }
 
-    private boolean blocksEqual(Block a, Block b) {
-        return getBlockIdentifier(a).equals(getBlockIdentifier(b));
-    }
+    private static final class BlockKey {
+        private final String id;
+        private final Map<String, String> sortedProps;
+        private final int hash;
 
-    private String getBlockIdentifier(Block block) {
-        // Simple identifier - can be enhanced with NBT data
-        return block.getId();
-    }
+        BlockKey(String id, Map<String, String> props) {
+            this.id = id;
+            this.sortedProps = (props == null || props.isEmpty())
+                ? Collections.<String, String>emptyMap()
+                : new TreeMap<>(props);
+            this.hash = 31 * id.hashCode() + this.sortedProps.hashCode();
+        }
 
-    private Block reconstructBlock(String identifier) {
-        // Reconstruct block from identifier
-        // This is a simplified version - real implementation would handle NBT
-        return SimpleBlock.of(identifier);
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof BlockKey)) return false;
+            BlockKey other = (BlockKey) o;
+            return id.equals(other.id) && sortedProps.equals(other.sortedProps);
+        }
+
+        @Override
+        public int hashCode() {
+            return hash;
+        }
     }
 
     private static class SimpleBlockChange implements BlockChange {
@@ -223,4 +332,3 @@ public class CompressedBatchOperation implements BatchOperation {
         }
     }
 }
-

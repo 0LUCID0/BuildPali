@@ -89,6 +89,8 @@ public final class BuildPaliPanelDropdownHeader {
 
     /** The left dock header's dropdown, open or not (the right's is {@code dropdownOpen}). */
     private static boolean leftDropdownOpen = false;
+    /** Whether secondary sub-panels (>3) are expanded in narrow right docks (<185px). */
+    private static boolean subtabMoreOpen = false;
 
     private static void toggleOpen(boolean left) {
         if (left) leftDropdownOpen = !leftDropdownOpen;
@@ -108,7 +110,7 @@ public final class BuildPaliPanelDropdownHeader {
     private BuildPaliPanelDropdownHeader() {}
 
     /**
-     * The header of a dock's panel: its group's panels in a dropdown, its title, the dock's ✕. {@code left}: the left
+     * The header of a dock's panel: its group's panels in a dropdown, its title, the dock's x. {@code left}: the left
      * dock's (a {@link LeftActivity} group, its own open flag, a pick opening on the left).
      */
     public static FlowLayout create(BuildPaliOwoMainScreen mainScreen, DockablePanel.PanelType currentType, boolean left,
@@ -133,148 +135,205 @@ public final class BuildPaliPanelDropdownHeader {
         }
         boolean hasMultipleSubPanels = activityItems.size() > 1;
 
-        // 1. 헤더 상단 바 (아이콘 드롭다운 + 플로팅 라벨 + 닫기 버튼)
+        // Current dock width for responsive layout
+        int dockWidth = 240;
+        if (mainScreen != null && mainScreen.getActivitySidebarManager() != null) {
+            dockWidth = left ? mainScreen.getActivitySidebarManager().getLeftDockWidth()
+                             : mainScreen.getActivitySidebarManager().getRightDockWidth();
+        }
+        if (dockWidth <= 0) dockWidth = 240;
+        final boolean isCompact = dockWidth < 195;
+        final boolean isTightRight = !left && dockWidth < 160;
+        final boolean isWide = dockWidth > 260;
+
+        // 1. 헤더 상단 바 (아이콘 + 타이틀 라벨 + 우측 닫기 버튼)
+        // 2번 방향: 패널 내부의 드롭다운/서브탭 이중 구조를 완전히 제거하고
+        // 액티비티 레일과 패널을 1:1 직결하는 순수한 단일 책임 헤더로 구성
         FlowLayout headerBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(HEADER_H));
         headerBar.surface(EditorStyle.panelHeaderSurface(() -> mainScreen != null
             && mainScreen.getActivePanelZone() == (left ? PanelZone.LEFT_DOCK : PanelZone.RIGHT_DOCK)));
-        headerBar.padding(Insets.of(2, 2, 4, 4));
+        headerBar.padding(Insets.of(2, 2, isTightRight ? 3 : 4, isTightRight ? 3 : 4));
         headerBar.verticalAlignment(VerticalAlignment.CENTER);
 
-        // (1) 아이콘 드롭다운 트리거 버튼 [ Icon ▼ ]
-        var iconTriggerBtn = Components.button(Text.empty(), b -> {
-            if (hasMultipleSubPanels) {
-                toggleOpen(left);
-                if (onRebuild != null) onRebuild.run();
-            }
-        });
-        int triggerWidth = hasMultipleSubPanels ? 24 : 18;
-        size(iconTriggerBtn, Sizing.fixed(triggerWidth), Sizing.fixed(20));
-        iconTriggerBtn.renderer((context, button, delta) -> {
-            int x = button.getX();
-            int y = button.getY();
-            int w = button.getWidth();
-            int h = button.getHeight();
-
-            int bg = (open && hasMultipleSubPanels) ? 0xFF2563EB : (button.isHovered() && hasMultipleSubPanels ? 0xFF383842 : 0xFF26262C);
-            int border = (open && hasMultipleSubPanels) ? 0xFF60A5FA : (button.isHovered() && hasMultipleSubPanels ? 0xFF52525E : 0xFF33333A);
-
-            context.fill(x, y, x + w, y + h, border);
-            context.fill(x + 1, y + 1, x + w - 1, y + h - 1, bg);
-
-            if (currentItem != null && currentItem.icon() != null) {
-                int iconX = hasMultipleSubPanels ? x + 2 : x + (w - GuiIconResources.SIZE) / 2;
-                GuiIconResources.draw(context, currentItem.icon(), iconX, y + (h - GuiIconResources.SIZE) / 2, 0xFFE5E7EB);
-            }
-            if (hasMultipleSubPanels) {
-                // 미니 드롭다운 화살표 'v'
-                context.drawText(MinecraftClient.getInstance().textRenderer,
-                        open ? "▲" : "▼", x + 15, y + 6, 0xFFB0B0B8, false);
-            }
-        });
-        UIButtonStyler.markCustomRenderer(iconTriggerBtn);
-        if (hasMultipleSubPanels) {
-            tooltip(iconTriggerBtn, Text.translatable("gui.dropdown_header.trigger_tooltip"));
-        }
-        headerBar.child(w(iconTriggerBtn));
-
-        // (2) 플로팅 라벨 (Floating Label / Pill Badge)
-        FlowLayout floatingLabelPill = Containers.horizontalFlow(Sizing.content(), Sizing.fixed(20));
-        floatingLabelPill.surface(EditorStyle.surface(EditorStyle.Token.PILL_BG));
-        floatingLabelPill.padding(Insets.of(2, 2, 6, 6));
-        floatingLabelPill.verticalAlignment(VerticalAlignment.CENTER);
-        floatingLabelPill.horizontalAlignment(HorizontalAlignment.LEFT);
+        // (1) 타이틀 라벨 (단일 책임 뷰의 이름 표시 - 좌상단 장식 아이콘 제거로 폭 확보)
+        FlowLayout labelContainer = Containers.horizontalFlow(Sizing.content(), Sizing.fixed(20));
+        labelContainer.padding(Insets.of(2, 2, isTightRight ? 3 : 4, isTightRight ? 1 : 4));
+        labelContainer.verticalAlignment(VerticalAlignment.CENTER);
+        labelContainer.horizontalAlignment(HorizontalAlignment.LEFT);
 
         String titleStr = currentItem != null ? currentItem.title() : Text.translatable("gui.dropdown_header.default_title").getString();
-        var label = Components.label(Text.literal(titleStr));
-        label.color(Color.ofArgb(0xFFE2E8F0));
-        floatingLabelPill.child(w(label));
-
-        // 플로팅 라벨 클릭 시에도 드롭다운 토글 (하위 패널 복수 개일 때)
-        if (hasMultipleSubPanels) {
-            floatingLabelPill.mouseDown().subscribe((clickX, clickY, btn) -> {
-                toggleOpen(left);
-                if (onRebuild != null) onRebuild.run();
-                return true;
-            });
-            tooltip(floatingLabelPill, Text.translatable("gui.dropdown_header.active_panel_tooltip", titleStr));
+        var mcClient = MinecraftClient.getInstance();
+        int availTitlePx = Math.max(24, dockWidth - (left ? 54 : (isTightRight ? 68 : 74)));
+        if (mcClient != null && mcClient.textRenderer != null) {
+            if (mcClient.textRenderer.getWidth(titleStr) > availTitlePx) {
+                int ellW = mcClient.textRenderer.getWidth("…");
+                titleStr = mcClient.textRenderer.trimToWidth(titleStr, Math.max(8, availTitlePx - ellW)) + "…";
+            }
+        } else {
+            int maxChars = dockWidth < 155 ? 5 : (isCompact ? 9 : 24);
+            if (titleStr.length() > maxChars) {
+                titleStr = titleStr.substring(0, Math.max(1, maxChars - 1)) + "…";
+            }
         }
-        headerBar.child(w(floatingLabelPill));
+        var label = Components.label(Text.literal(titleStr));
+        label.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+        labelContainer.child(w(label));
+        headerBar.child(w(labelContainer));
 
-        // (3) 우측 스페이서 및 독 접기 [ ✕ ] 버튼
+        // (3) 우측 스페이서, 1-클릭 AI↔인스펙터 전환, 독 접기 [ x ] 버튼
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
         headerBar.child(spacer);
 
-        var closeBtn = Components.button(Text.literal("×"), b -> {
-            closeOpen(left);
-            if (onToggleCollapse != null) onToggleCollapse.run();
-        });
+        if (!left && dockWidth >= 120) {
+            DockablePanel.PanelType swapTarget = currentType == DockablePanel.PanelType.AI
+                    ? DockablePanel.PanelType.PROPERTIES : DockablePanel.PanelType.AI;
+            String swapTipKey = currentType == DockablePanel.PanelType.AI
+                    ? "gui.activity.inspector" : "gui.activity.ai";
+            Identifier swapIcon = currentType == DockablePanel.PanelType.AI
+                    ? PanelIcons.of(DockablePanel.PanelType.PROPERTIES) : GuiIconResources.CHAT_AGENT;
+            ButtonComponent swapBtn = subPanelIconButton(swapIcon, Text.translatable(swapTipKey), false, () -> {
+                if (mainScreen != null) mainScreen.activateRightPanel(swapTarget);
+                if (onRebuild != null) onRebuild.run();
+            });
+            w(swapBtn).margins(Insets.right(isTightRight ? 1 : 2));
+            headerBar.child(w(swapBtn).id("header.right.quick_swap"));
+        }
+
+        if (currentType != DockablePanel.PanelType.SETTINGS) {
+            int settingsCat = settingsCategoryFor(currentType);
+            ButtonComponent settingsBtn = subPanelIconButton(
+                    GuiIconResources.SETTINGS,
+                    Text.translatable("gui.panel.edit.settings_btn"),
+                    false,
+                    () -> BuildPaliOwoMainScreen.openSettings(settingsCat));
+            w(settingsBtn).margins(Insets.right(isTightRight ? 1 : 2));
+            headerBar.child(w(settingsBtn).id("header.right.settings"));
+        }
+
+        var closeBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.styleCloseButton(
+            Components.button(Text.empty(), b -> {
+                closeOpen(left);
+                if (onToggleCollapse != null) onToggleCollapse.run();
+            })
+        );
         size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
-        closeBtn.renderer(ButtonComponent.Renderer.flat(0xFF26262C, 0xFFDC2626, 0xFF1E1E22));
-        closeBtn.textShadow(false);
         tooltip(closeBtn, Text.translatable("gui.dropdown_header.collapse_tooltip"));
         headerBar.child(w(closeBtn));
 
         root.child(headerBar);
 
-        // 2. 드롭다운 팝오버 메뉴 (dropdownOpen == true 일 때 렌더링)
-        if (open && hasMultipleSubPanels) {
-            FlowLayout popover = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-            popover.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
-            popover.padding(Insets.of(4));
-            popover.gap(2);
+        // (4) Option 1.5: 우측 하위 패널 퀵 전환 스트립 (좁은 도크에서 5개 이상이면 Core 3개 + 더보기▾ 1줄 유지)
+        if (!left && hasMultipleSubPanels && dockWidth >= 120) {
+            FlowLayout strip = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            strip.surface((ctx, c) -> {
+                ctx.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(),
+                        EditorStyle.get(EditorStyle.Token.ACTIVITY_BAR));
+                ctx.fill(c.x(), c.y() + c.height() - 1, c.x() + c.width(), c.y() + c.height(),
+                        EditorStyle.get(EditorStyle.Token.SEPARATOR));
+            });
+            strip.padding(Insets.of(2, 3, 4, 4));
+            strip.gap(2);
 
-            for (PanelMenuItem item : activityItems) {
-                boolean isCurrent = item.type() == currentType;
-                var itemBtn = Components.button(Text.empty(), b -> {
-                    closeOpen(left);
-                    if (mainScreen != null) {
-                        mainScreen.activateRightPanel(item.type());
-                    }
-                    if (onRebuild != null) onRebuild.run();
-                });
-                size(itemBtn, Sizing.fill(100), Sizing.fixed(22));
+            int activeIdx = -1;
+            for (int i = 0; i < activityItems.size(); i++) {
+                if (activityItems.get(i).type() == currentType) { activeIdx = i; break; }
+            }
+            boolean compactMore = activityItems.size() > 4 && dockWidth < 185;
+            boolean showSecondary = !compactMore || subtabMoreOpen || activeIdx >= 3;
+            int coreLimit = compactMore ? Math.min(3, activityItems.size()) : activityItems.size();
+            int perRow = Math.max(1, (dockWidth - 8) / 20);
 
-                itemBtn.renderer((context, button, delta) -> {
-                    int x = button.getX();
-                    int y = button.getY();
-                    int w = button.getWidth();
-                    int h = button.getHeight();
+            FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+            row.gap(2);
+            strip.child(row);
+            int inRow = 0;
 
-                    int bg = isCurrent ? 0xFF1E3A8A : (button.isHovered() ? 0xFF2D2D35 : 0xFF1E1E24);
-                    int border = isCurrent ? 0xFF3B82F6 : (button.isHovered() ? 0xFF3F3F4C : 0xFF26262C);
-
-                    context.fill(x, y, x + w, y + h, border);
-                    context.fill(x + 1, y + 1, x + w - 1, y + h - 1, bg);
-
-                    // 아이콘
-                    if (item.icon() != null) {
-                        GuiIconResources.draw(context, item.icon(), x + 3, y + (h - GuiIconResources.SIZE) / 2, 0xFFE5E7EB);
-                    }
-
-                    var tr = MinecraftClient.getInstance().textRenderer;
-                    // 메인 제목
-                    int titleColor = isCurrent ? 0xFF93C5FD : 0xFFE2E8F0;
-                    context.drawText(tr, item.title(), x + 20, y + 7, titleColor, false);
-
-                    // 현재 활성화된 패널 표시 (체크마크)
-                    if (isCurrent) {
-                        context.drawText(tr, "✔", x + w - 12, y + 7, 0xFF60A5FA, false);
-                    }
-                });
-
-                UIButtonStyler.markCustomRenderer(itemBtn);
-                tooltip(itemBtn, Text.translatable("gui.dropdown_header.item_tooltip", item.title(), item.subtitle()));
-                popover.child(w(itemBtn));
+            for (int i = 0; i < coreLimit; i++) {
+                if (inRow >= perRow) {
+                    row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+                    row.gap(2);
+                    strip.child(row);
+                    inRow = 0;
+                }
+                row.child(buildSubtabBtn(activityItems.get(i), currentType, mainScreen, onRebuild));
+                inRow++;
             }
 
-            int neededHeight = activityItems.size() * 24 + 8;
-            int maxH = mainScreen != null ? Math.max(120, mainScreen.height - 80) : 240;
-            var scroll = Containers.verticalScroll(Sizing.fill(100), Sizing.fixed(Math.min(maxH, neededHeight)), popover);
-            scroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
-            root.child(scroll);
+            if (compactMore) {
+                boolean expanded = showSecondary;
+                ButtonComponent moreBtn = subPanelIconButton(
+                        expanded ? GuiIconResources.ARROW_UP : GuiIconResources.ARROW_DOWN,
+                        Text.translatable(expanded ? "gui.dropdown_header.subtab_less" : "gui.dropdown_header.subtab_more"),
+                        expanded,
+                        () -> {
+                            subtabMoreOpen = !subtabMoreOpen;
+                            if (onRebuild != null) onRebuild.run();
+                        });
+                row.child(w(moreBtn).id("right.subtab.more"));
+            }
+
+            if (compactMore && showSecondary) {
+                FlowLayout extraRow = null;
+                for (int j = 0, i = coreLimit; i < activityItems.size(); i++, j++) {
+                    if (j % perRow == 0) {
+                        extraRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+                        extraRow.gap(2);
+                        strip.child(extraRow);
+                    }
+                    extraRow.child(buildSubtabBtn(activityItems.get(i), currentType, mainScreen, onRebuild));
+                }
+            }
+            root.child(strip);
         }
 
         return root;
+    }
+
+    private static io.wispforest.owo.ui.core.Component buildSubtabBtn(
+            PanelMenuItem item, DockablePanel.PanelType currentType,
+            BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        boolean active = item.type() == currentType;
+        String sub = item.subtitle();
+        Text tip = Text.literal(item.title()).append(sub == null || sub.isBlank() || sub.equals(item.title())
+                ? Text.empty() : Text.literal("\n" + sub));
+        ButtonComponent tabBtn = subPanelIconButton(item.icon(), tip, active, () -> {
+            if (mainScreen != null) mainScreen.activateRightPanel(item.type());
+            if (onRebuild != null) onRebuild.run();
+        });
+        return w(tabBtn).id("right.subtab." + item.type().name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    private static int settingsCategoryFor(DockablePanel.PanelType type) {
+        if (type == null) return dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD;
+        return switch (type) {
+            case AI -> dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_AI;
+            case WORLD -> dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_CAMERA;
+            case MONITORING -> dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BRIDGE;
+            default -> dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD;
+        };
+    }
+
+    public static ButtonComponent subPanelIconButton(Identifier icon, Text tooltipText, boolean active, Runnable onClick) {
+        ButtonComponent btn = Components.button(Text.empty(), b -> onClick.run());
+        size(btn, Sizing.fixed(18), Sizing.fixed(18));
+        btn.textShadow(false);
+        btn.renderer((context, button, delta) -> {
+            int x = button.getX(), y = button.getY(), w = button.getWidth(), h = button.getHeight();
+            int bg = active
+                    ? EditorStyle.get(button.isHovered() ? EditorStyle.Token.CHIP_ARMED_HOVERED : EditorStyle.Token.CHIP_ARMED)
+                    : (button.isHovered() ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED) : EditorStyle.get(EditorStyle.Token.BUTTON));
+            context.fill(x, y, x + w, y + h, bg);
+            if (active) {
+                context.fill(x, y + h - 2, x + w, y + h, EditorStyle.get(EditorStyle.Token.ACCENT));
+            }
+            int iconCol = active ? 0xFFFFFFFF : EditorStyle.get(EditorStyle.Token.TEXT);
+            if (icon != null) {
+                GuiIconResources.drawCentered(context, icon, x, y, w, h, iconCol);
+            }
+        });
+        UIButtonStyler.markCustomRenderer(btn);
+        if (tooltipText != null) tooltip(btn, tooltipText);
+        return btn;
     }
 
     private static PanelMenuItem getItemForType(DockablePanel.PanelType type) {

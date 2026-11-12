@@ -72,7 +72,10 @@ public final class AiTextSupport {
         else if (n.contains(TOKEN_GEN) && n.contains(TOKEN_MAZE)) action = ACTION_GENERATING_MAZE;
         else if (n.contains(TOKEN_GEN)) action = ACTION_GENERATING_TERRAIN;
 
-        return String.format(Locale.ROOT, "[AI] (%d/%d) %s... /bp %s", stepNum, totalSteps, action, cmd);
+        String displayCmd = cmd == null ? "" : cmd.trim();
+        if (displayCmd.startsWith("/")) displayCmd = displayCmd.substring(1).trim();
+        if (displayCmd.startsWith("bp ")) displayCmd = displayCmd.substring(3).trim();
+        return String.format(Locale.ROOT, "[AI] (%d/%d) %s... /bp %s", stepNum, totalSteps, action, displayCmd);
     }
 
     public static int findGroundLevel(ServerWorld world, BlockPos pos) {

@@ -1,9 +1,14 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.modal;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 /**
  * 재사용 가능한 2-버튼 결정 모달.
@@ -63,23 +68,60 @@ public final class DecisionModalScreen extends Screen {
         }
 
         int actionY = hasRememberToggle() ? top + 114 : top + 88;
-        this.addDrawableChild(ButtonWidget.builder(
-                Text.literal(confirmLabel),
-                b -> {
+        int centerX = left + boxW / 2;
+        this.addDrawableChild(new SquareIconButtonWidget(
+                centerX - 28, actionY, 24, GuiIconResources.CHECK,
+                EditorFixedColors.Semantic.SUCCESS, EditorFixedColors.Semantic.SUCCESS_HOVER,
+                EditorFixedColors.Semantic.SUCCESS_HOVER, confirmLabel,
+                () -> {
                     resolved = true;
                     onConfirm.run();
                     close();
-                }
-        ).dimensions(left + 20, actionY, 156, 20).build());
+                }));
 
-        this.addDrawableChild(ButtonWidget.builder(
-                Text.literal(cancelLabel),
-                b -> {
+        this.addDrawableChild(new SquareIconButtonWidget(
+                centerX + 4, actionY, 24, GuiIconResources.CLOSE,
+                EditorStyle.get(EditorStyle.Token.BUTTON), EditorFixedColors.Semantic.DANGER_HOVER,
+                EditorStyle.get(EditorStyle.Token.BORDER), cancelLabel,
+                () -> {
                     resolved = true;
                     onCancel.run();
                     close();
-                }
-        ).dimensions(left + boxW - 176, actionY, 156, 20).build());
+                }));
+    }
+
+    private static final class SquareIconButtonWidget extends ButtonWidget {
+        private final Identifier icon;
+        private final int idleBg;
+        private final int hoverBg;
+        private final int borderColor;
+
+        SquareIconButtonWidget(int x, int y, int size, Identifier icon,
+                               int idleBg, int hoverBg, int borderColor,
+                               String tooltip, Runnable action) {
+            super(x, y, size, size, Text.empty(), b -> action.run(), DEFAULT_NARRATION_SUPPLIER);
+            this.icon = icon;
+            this.idleBg = idleBg;
+            this.hoverBg = hoverBg;
+            this.borderColor = borderColor;
+            if (tooltip != null && !tooltip.isEmpty()) {
+                setTooltip(Tooltip.of(Text.literal(tooltip)));
+            }
+        }
+
+        @Override
+        protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
+            int x = getX();
+            int y = getY();
+            int w = getWidth();
+            int h = getHeight();
+            int bg = !active ? EditorStyle.get(EditorStyle.Token.BUTTON_DISABLED) : (isHovered() ? hoverBg : idleBg);
+            int border = isFocused() ? EditorFixedColors.Semantic.FOCUS_INDICATOR_BAR : borderColor;
+            context.fill(x, y, x + w, y + h, bg);
+            context.drawBorder(x, y, w, h, border);
+            GuiIconResources.drawCentered(context, icon, x, y, w, h,
+                active ? EditorFixedColors.Semantic.ICON_WHITE : EditorFixedColors.Semantic.ICON_DISABLED);
+        }
     }
 
     @Override

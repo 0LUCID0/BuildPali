@@ -8,12 +8,19 @@ import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Sizing;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
 
@@ -47,31 +54,52 @@ public class ShapePanelView {
      */
     public static void buildShapeOptions(FlowLayout content, Runnable onRebuild) {
         EditorState st = EditorState.get();
+        String cur = st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType;
+        String bare = bareShape(cur);
+        content.child(infoLabel(Text.translatable("gui.panel.shape." + bare).getString()));
+        shapeChoice(content, onRebuild);
         // the hollow variant: an "h" before the shape's name, on and off (the server reads hsphere and the like)
-        content.child(fullWidthBtn(Text.translatable("gui.panel.shape.hollow_toggle").getString(), b -> {
-            String t = st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType;
-            st.shapePreviewType = t.startsWith("h") ? t.substring(1) : "h" + t;
-            GhostPreviewRenderer.invalidateCache();
-            st.showToast(Text.translatable("gui.panel.shape.hollow_toast", st.shapePreviewType).getString(), false);
-        }));
+        content.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ModernUiKit.pillSwitchRow(
+            Text.translatable("gui.panel.shape.hollow_toggle").getString(),
+            "panel.shape.hollow",
+            () -> {
+                String t = st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType;
+                return t.startsWith("h") && !t.equals("hollow");
+            },
+            hollowOn -> {
+                String t = st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType;
+                boolean currentlyHollow = t.startsWith("h") && !t.equals("hollow");
+                if (currentlyHollow == hollowOn) return;
+                st.shapePreviewType = hollowOn ? "h" + t : t.substring(1);
+                GhostPreviewRenderer.invalidateCache();
+                st.showToast(Text.translatable("gui.panel.shape.hollow_toast", st.shapePreviewType).getString(), false);
+                if (onRebuild != null) onRebuild.run();
+            },
+            Text.translatable("gui.panel.shape.hollow_toggle")));
         shapeOptionsRest(content, onRebuild);
     }
 
-    /** The nine shapes as chips, for the panels that pick the shape themselves (the tools dock has a button for each). */
+    /** The nine shapes as square icon toggles, for the panels that pick the shape themselves (the tools dock has a button for each). */
     public static void shapeChoice(FlowLayout content, Runnable onRebuild) {
         EditorState st = EditorState.get();
         String cur = st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType;
         String bare = cur.startsWith("h") && !cur.equals("hollow") ? cur.substring(1) : cur;
-        FlowLayout types = io.wispforest.owo.ui.container.Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
-        types.gap(3);
-        for (String t : SHAPE_TYPES) {
-            types.child(w(armChip(Text.translatable("gui.panel.shape." + t).getString(), t.equals(bare), b -> {
-                boolean hollow = st.shapePreviewType != null && st.shapePreviewType.startsWith("h") && !st.shapePreviewType.equals("hollow");
-                st.shapePreviewType = hollow ? "h" + t : t;
-                if ("shape".equals(st.activeTool)) st.activateShapeTool(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, st.shapePreviewHeight);
-                GhostPreviewRenderer.invalidateCache();
-                if (onRebuild != null) onRebuild.run();
-            })));
+        Identifier[] shapeIcons = {
+            GuiIconResources.SPHERE, GuiIconResources.DOME, GuiIconResources.CYLINDER,
+            GuiIconResources.CONE, GuiIconResources.PYRAMID, GuiIconResources.ELLIPSOID,
+            GuiIconResources.TORUS, GuiIconResources.CUBE, GuiIconResources.CIRCLE
+        };
+        FlowLayout types = iconGrid(3);
+        for (int i = 0; i < SHAPE_TYPES.length; i++) {
+            final String t = SHAPE_TYPES[i];
+            types.child(w(squareToggleBtn(shapeIcons[i], 22, "panel.shape.type." + t,
+                Text.translatable("gui.panel.shape." + t), () -> t.equals(bare), b -> {
+                    boolean hollow = st.shapePreviewType != null && st.shapePreviewType.startsWith("h") && !st.shapePreviewType.equals("hollow");
+                    st.shapePreviewType = hollow ? "h" + t : t;
+                    if ("shape".equals(st.activeTool)) st.activateShapeTool(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, st.shapePreviewHeight);
+                    GhostPreviewRenderer.invalidateCache();
+                    if (onRebuild != null) onRebuild.run();
+                })));
         }
         content.child(types);
     }
@@ -85,14 +113,6 @@ public class ShapePanelView {
         }));
 
         content.child(MaterialFieldView.create());
-        // the same shape filled into the selection instead of stamped
-        content.child(infoLabel(Text.translatable("gui.shape.fill_selection").getString()));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.shape.solid").getString(),
-                b -> ShapeCommandHelper.sendShapeCommand(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, 0),
-            Text.translatable("gui.panel.shape.hollow").getString(),
-                b -> ShapeCommandHelper.sendHollowShapeCommand(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, 1)
-        ));
         SymmetryToolPanelView.buildSymmetrySection(content, onRebuild);
     }
 
@@ -131,15 +151,18 @@ public class ShapePanelView {
         content.child(infoLabel(Text.translatable("gui.panel.gen.type").getString()));
         // the maze is a tool of its own (the left tool row), with the world in view for its preview
         String[] genTypes = { "ore", "noise", "caves" };
-        String[] genLabels = {
-            Text.translatable("gui.panel.gen.ore").getString(),
-            Text.translatable("gui.panel.gen.noise").getString(),
-            Text.translatable("gui.panel.gen.caves").getString()
-        };
-        content.child(optionChips(genLabels, java.util.Arrays.asList(genTypes).indexOf(currentGenType), i -> {
-            currentGenType = genTypes[Math.min(i, genTypes.length - 1)];
-            if (onRebuild != null) onRebuild.run();
-        }));
+        String[] genKeys = { "gui.panel.gen.ore", "gui.panel.gen.noise", "gui.panel.gen.caves" };
+        Identifier[] genIcons = { GuiIconResources.ORE, GuiIconResources.NOISE, GuiIconResources.CAVE };
+        FlowLayout genTypeRow = iconRow(3);
+        for (int i = 0; i < genTypes.length; i++) {
+            final String gt = genTypes[i];
+            genTypeRow.child(w(squareToggleBtn(genIcons[i], 22, "panel.gen.type." + gt,
+                Text.translatable(genKeys[i]), () -> gt.equals(currentGenType), b -> {
+                    currentGenType = gt;
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        }
+        content.child(genTypeRow);
 
         content.child(separator());
         switch (currentGenType) {
@@ -150,25 +173,31 @@ public class ShapePanelView {
                 content.child(w(oreBox));
                 content.child(buildSliderRow(Text.translatable("gui.panel.gen.ore_size").getString(), 1, 32, currentGenOreSize, v -> currentGenOreSize = v));
                 content.child(buildSliderRow(Text.translatable("gui.panel.gen.ore_count").getString(), 1, 64, currentGenOreCount, v -> currentGenOreCount = v));
-                content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_ore").getString(), b -> {
-                    GenCommandHelper.sendGenOreCommand(currentGenOreMaterial, currentGenOreSize, currentGenOreCount);
-                }));
+                FlowLayout oreRow = iconRow(3);
+                oreRow.child(w(squareIconBtn(GuiIconResources.CHECK, 22, "panel.gen.ore.run",
+                    Text.translatable("gui.panel.gen.btn_ore"),
+                    b -> GenCommandHelper.sendGenOreCommand(currentGenOreMaterial, currentGenOreSize, currentGenOreCount))));
+                content.child(oreRow);
             }
             case "noise" -> {
                 content.child(infoLabel(Text.translatable("gui.panel.gen.noise_type").getString()));
                 String[] noises = { "perlin", "simplex", "voronoi" };
                 content.child(optionChips(noises, nIdx -> currentGenNoiseType = noises[nIdx]));
                 content.child(buildSliderRow(Text.translatable("gui.panel.gen.noise_scale").getString(), 1, 50, (int)(currentGenNoiseScale * 100), v -> currentGenNoiseScale = v / 100.0));
-                content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_noise").getString(), b -> {
-                    GenCommandHelper.sendGenNoiseCommand(currentGenNoiseType, currentGenNoiseScale);
-                }));
+                FlowLayout noiseRow = iconRow(3);
+                noiseRow.child(w(squareIconBtn(GuiIconResources.CHECK, 22, "panel.gen.noise.run",
+                    Text.translatable("gui.panel.gen.btn_noise"),
+                    b -> GenCommandHelper.sendGenNoiseCommand(currentGenNoiseType, currentGenNoiseScale))));
+                content.child(noiseRow);
             }
             case "caves" -> {
                 content.child(infoLabel(Text.translatable("gui.panel.gen.caves_threshold").getString()));
                 content.child(buildSliderRow(Text.translatable("gui.panel.gen.caves_threshold").getString(), 1, 10, (int)(currentGenCavesThreshold * 10), v -> currentGenCavesThreshold = v / 10.0));
-                content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_caves").getString(), b -> {
-                    GenCommandHelper.sendGenCavesCommand(currentGenCavesThreshold);
-                }));
+                FlowLayout cavesRow = iconRow(3);
+                cavesRow.child(w(squareIconBtn(GuiIconResources.CHECK, 22, "panel.gen.caves.run",
+                    Text.translatable("gui.panel.gen.btn_caves"),
+                    b -> GenCommandHelper.sendGenCavesCommand(currentGenCavesThreshold))));
+                content.child(cavesRow);
             }
         }
 
@@ -183,18 +212,29 @@ public class ShapePanelView {
         // the material every tool shares: its bar, its text, the pattern editor
         content.child(MaterialFieldView.create());
         // what a left click in the world does too
-        content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_maze").getString(), b -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.generate()));
+        FlowLayout genRow = iconRow(3);
+        genRow.child(w(squareIconBtn(GuiIconResources.CHECK, 22, "panel.gen.maze.run",
+            Text.translatable("gui.panel.gen.btn_maze"),
+            b -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.generate())));
+        content.child(genRow);
         content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_corridor").getString(), 1, 10, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.room, v -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.room = v));
         content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_wall").getString(), 1, 10, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.wall, v -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.wall = v));
         // the outline: the selection itself, or a round, half or quarter round one fitted into it
         content.child(infoLabel(Text.translatable("gui.panel.gen.maze_shape").getString()));
         String[] shapes = { "rect", "circle", "half", "quarter" };
-        String[] shapeLabels = new String[shapes.length];
-        for (int i = 0; i < shapes.length; i++) shapeLabels[i] = Text.translatable("gui.maze.shape." + shapes[i]).getString();
-        content.child(optionChips(shapeLabels, java.util.Arrays.asList(shapes).indexOf(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.shape), sIdx -> {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.shape = shapes[sIdx];
-            if (onRebuild != null) onRebuild.run();
-        }));
+        Identifier[] shapeIcons = { GuiIconResources.CUBE, GuiIconResources.CIRCLE, GuiIconResources.DOME, GuiIconResources.WEDGE };
+        FlowLayout mazeShapeRow = iconRow(3);
+        for (int i = 0; i < shapes.length; i++) {
+            final String sh = shapes[i];
+            mazeShapeRow.child(w(squareToggleBtn(shapeIcons[i], 22, "panel.gen.maze.shape." + sh,
+                Text.translatable("gui.maze.shape." + sh),
+                () -> sh.equals(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.shape),
+                b -> {
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.shape = sh;
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        }
+        content.child(mazeShapeRow);
         if (dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.shape.equals("half") || dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.shape.equals("quarter")) {
             content.child(infoLabel(Text.translatable("gui.panel.gen.maze_aim").getString()));
         }
@@ -245,20 +285,23 @@ public class ShapePanelView {
         var waysBox = Components.textBox(Sizing.fill(100), dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways);
         waysBox.onChanged().subscribe(v -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways = v == null ? "" : v.trim());
         more.child(w(waysBox));
-        // the block under the crosshair as a place: the way in opens on the wall right there
-        more.child(fullWidthBtn(Text.translatable("gui.panel.gen.maze_ways_aim").getString(), b -> {
-            var aimed = dev.buildpali.gui.integration.CommandContextHelper.getCrosshairTarget();
-            if (aimed == null) return;
-            String place = aimed.getX() + "/" + aimed.getZ();
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways.isEmpty() || dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways.matches("\\d+")
-                ? place : dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways + "," + place;
-            if (onRebuild != null) onRebuild.run();
-        }));
-        // or the next click in the world: armed, it picks a way in instead of making the maze
-        more.child(fullWidthBtn(Text.translatable(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay ? "gui.panel.gen.maze_ways_pick_cancel" : "gui.panel.gen.maze_ways_pick").getString(), b -> {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay = !dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay;
-            if (onRebuild != null) onRebuild.run();
-        }));
+        FlowLayout waysActions = iconRow(3);
+        waysActions.child(w(squareIconBtn(GuiIconResources.CENTER, 22, "panel.gen.maze.ways_aim",
+            Text.translatable("gui.panel.gen.maze_ways_aim"), b -> {
+                var aimed = dev.buildpali.gui.integration.CommandContextHelper.getCrosshairTarget();
+                if (aimed == null) return;
+                String place = aimed.getX() + "/" + aimed.getZ();
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways.isEmpty() || dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways.matches("\\d+")
+                    ? place : dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways + "," + place;
+                if (onRebuild != null) onRebuild.run();
+            })));
+        waysActions.child(w(squareToggleBtn(GuiIconResources.MAGIC, 22, "panel.gen.maze.ways_pick",
+            Text.translatable(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay ? "gui.panel.gen.maze_ways_pick_cancel" : "gui.panel.gen.maze_ways_pick"),
+            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay, b -> {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay = !dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay;
+                if (onRebuild != null) onRebuild.run();
+            })));
+        more.child(waysActions);
         if (dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.levels > 1) {
             // which level a picked way in opens on
             String[] levelLabels = new String[dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.levels];
@@ -290,11 +333,15 @@ public class ShapePanelView {
         seedBox.onChanged().subscribe(v -> { dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.seed = v == null ? "" : v.trim(); dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.seedTyped(); });
         more.child(w(seedBox));
         // the preview: shown on the selection while the tool is in hand
-        more.child(fullWidthBtn(Text.translatable(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on ? "gui.panel.gen.maze_preview_off" : "gui.panel.gen.maze_preview_on").getString(), b -> {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on = !dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on;
-            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on) dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.fixSeed();
-            if (onRebuild != null) onRebuild.run();
-        }));
+        FlowLayout previewRow = iconRow(3);
+        previewRow.child(w(squareToggleBtn(GuiIconResources.EYE, 22, "panel.gen.maze.preview",
+            Text.translatable(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on ? "gui.panel.gen.maze_preview_off" : "gui.panel.gen.maze_preview_on"),
+            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on, b -> {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on = !dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on;
+                if (dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on) dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.fixSeed();
+                if (onRebuild != null) onRebuild.run();
+            })));
+        more.child(previewRow);
         if (dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on) more.child(infoLabel(Text.translatable("gui.panel.gen.maze_preview_note").getString()));
         foldSections(more, content, "maze", java.util.Collections.<String>emptySet(), onRebuild);
     }
@@ -306,18 +353,20 @@ public class ShapePanelView {
         content.child(sectionHeader(Text.translatable("gui.panel.object.header").getString()));
         content.child(infoLabel(Text.translatable("gui.panel.object.select_desc").getString()));
 
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.object.target").getString(), b -> SystemCommandHelper.sendObjectTargetCommand(),
-            Text.translatable("gui.panel.object.scan").getString(), b -> SystemCommandHelper.sendObjectScanCommand(15)
-        ));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.object.prev").getString(), b -> SystemCommandHelper.sendObjectPrevCommand(),
-            Text.translatable("gui.panel.object.next").getString(), b -> SystemCommandHelper.sendObjectNextCommand()
-        ));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.object.deselect").getString(), b -> SystemCommandHelper.sendObjectDeselectCommand(),
-            Text.translatable("gui.panel.object.info").getString(), b -> SystemCommandHelper.sendObjectInfoCommand()
-        ));
+        FlowLayout selectGrid = iconGrid(3);
+        selectGrid.child(w(squareIconBtn(GuiIconResources.CENTER, 22, "panel.object.target",
+            Text.translatable("gui.panel.object.target"), b -> SystemCommandHelper.sendObjectTargetCommand())));
+        selectGrid.child(w(squareIconBtn(GuiIconResources.SEARCH, 22, "panel.object.scan",
+            Text.translatable("gui.panel.object.scan"), b -> SystemCommandHelper.sendObjectScanCommand(15))));
+        selectGrid.child(w(squareIconBtn(GuiIconResources.CHEVRON_LEFT, 22, "panel.object.prev",
+            Text.translatable("gui.panel.object.prev"), b -> SystemCommandHelper.sendObjectPrevCommand())));
+        selectGrid.child(w(squareIconBtn(GuiIconResources.CHEVRON_RIGHT, 22, "panel.object.next",
+            Text.translatable("gui.panel.object.next"), b -> SystemCommandHelper.sendObjectNextCommand())));
+        selectGrid.child(w(squareIconBtn(GuiIconResources.DESELECT, 22, "panel.object.deselect",
+            Text.translatable("gui.panel.object.deselect"), b -> SystemCommandHelper.sendObjectDeselectCommand())));
+        selectGrid.child(w(squareIconBtn(GuiIconResources.INFO, 22, "panel.object.info",
+            Text.translatable("gui.panel.object.info"), b -> SystemCommandHelper.sendObjectInfoCommand())));
+        content.child(selectGrid);
 
         // 2. 객체 이동 (Transform Move)
         content.child(separator());
@@ -329,36 +378,46 @@ public class ShapePanelView {
             () -> objectCopyMode, v -> objectCopyMode = v));
 
         int step = s != null ? s.objMoveStep : 1;
-        content.child(halfBtnRow(
-            "-X " + Text.translatable("gui.panel.object.move").getString(), b -> SystemCommandHelper.sendObjectMoveCommand(-step, 0, 0, objectCopyMode),
-            "+X " + Text.translatable("gui.panel.object.move").getString(), b -> SystemCommandHelper.sendObjectMoveCommand(step, 0, 0, objectCopyMode)
-        ));
-        content.child(halfBtnRow(
-            "-Y " + Text.translatable("gui.panel.object.move").getString(), b -> SystemCommandHelper.sendObjectMoveCommand(0, -step, 0, objectCopyMode),
-            "+Y " + Text.translatable("gui.panel.object.move").getString(), b -> SystemCommandHelper.sendObjectMoveCommand(0, step, 0, objectCopyMode)
-        ));
-        content.child(halfBtnRow(
-            "-Z " + Text.translatable("gui.panel.object.move").getString(), b -> SystemCommandHelper.sendObjectMoveCommand(0, 0, -step, objectCopyMode),
-            "+Z " + Text.translatable("gui.panel.object.move").getString(), b -> SystemCommandHelper.sendObjectMoveCommand(0, 0, step, objectCopyMode)
-        ));
+        String moveLabel = Text.translatable("gui.panel.object.move").getString();
+        String[] axisTokens = { "-X", "+X", "-Y", "+Y", "-Z", "+Z" };
+        int[][] axisDeltas = { { -step, 0, 0 }, { step, 0, 0 }, { 0, -step, 0 }, { 0, step, 0 }, { 0, 0, -step }, { 0, 0, step } };
+        FlowLayout moveRow = iconGrid(3);
+        for (int i = 0; i < axisTokens.length; i++) {
+            final int dx = axisDeltas[i][0], dy = axisDeltas[i][1], dz = axisDeltas[i][2];
+            final String tok = axisTokens[i];
+            var mBtn = Components.button(Text.literal(tok), b -> SystemCommandHelper.sendObjectMoveCommand(dx, dy, dz, objectCopyMode));
+            size(mBtn, Sizing.fixed(22), Sizing.fixed(22));
+            mBtn.renderer(EditorStyle.chip(false));
+            mBtn.textShadow(false);
+            w(mBtn).id("panel.object.move." + tok.toLowerCase());
+            tooltip(mBtn, Text.literal(tok + " " + moveLabel));
+            moveRow.child(w(mBtn));
+        }
+        content.child(moveRow);
 
         // 3. 회전 및 반전 (Rotate & Flip)
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.object.rot_flip_header").getString()));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.object.rotate_90").getString(), b -> SystemCommandHelper.sendObjectRotateCommand(90)));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.object.flip_x").getString(), b -> SystemCommandHelper.sendObjectFlipCommand("x"),
-            Text.translatable("gui.panel.object.flip_y").getString(), b -> SystemCommandHelper.sendObjectFlipCommand("y")
-        ));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.object.flip_z").getString(), b -> SystemCommandHelper.sendObjectFlipCommand("z")));
+        FlowLayout rotFlipRow = iconRow(3);
+        rotFlipRow.child(w(squareIconBtn(GuiIconResources.ROTATE, 22, "panel.object.rotate_90",
+            Text.translatable("gui.panel.object.rotate_90"), b -> SystemCommandHelper.sendObjectRotateCommand(90))));
+        rotFlipRow.child(w(squareIconBtn(GuiIconResources.AXIS_X, 22, "panel.object.flip_x",
+            Text.translatable("gui.panel.object.flip_x"), b -> SystemCommandHelper.sendObjectFlipCommand("x"))));
+        rotFlipRow.child(w(squareIconBtn(GuiIconResources.AXIS_Y, 22, "panel.object.flip_y",
+            Text.translatable("gui.panel.object.flip_y"), b -> SystemCommandHelper.sendObjectFlipCommand("y"))));
+        rotFlipRow.child(w(squareIconBtn(GuiIconResources.AXIS_Z, 22, "panel.object.flip_z",
+            Text.translatable("gui.panel.object.flip_z"), b -> SystemCommandHelper.sendObjectFlipCommand("z"))));
+        content.child(rotFlipRow);
 
         // 4. 복제 및 삭제 (Clone & Delete)
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.object.manage_header").getString()));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.object.clone").getString(), b -> SystemCommandHelper.sendObjectCloneCommand(),
-            Text.translatable("gui.panel.object.delete").getString(), b -> SystemCommandHelper.sendObjectDeleteCommand()
-        ));
+        FlowLayout manageRow = iconRow(3);
+        manageRow.child(w(squareIconBtn(GuiIconResources.CLIPBOARD, 22, "panel.object.clone",
+            Text.translatable("gui.panel.object.clone"), b -> SystemCommandHelper.sendObjectCloneCommand())));
+        manageRow.child(w(squareIconBtn(GuiIconResources.CLEAR, 22, "panel.object.delete",
+            Text.translatable("gui.panel.object.delete"), b -> SystemCommandHelper.sendObjectDeleteCommand())));
+        content.child(manageRow);
 
         // 5. 재질 치환 (Replace Material)
         content.child(separator());
@@ -369,20 +428,26 @@ public class ShapePanelView {
         toBox.onChanged().subscribe(val -> { if (s != null) s.objReplaceTo = val.trim(); });
         content.child(w(fromBox));
         content.child(w(toBox));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.object.replace_btn").getString(), b -> {
-            String from = s != null ? s.objReplaceFrom : fromBox.getText().trim();
-            String to = s != null ? s.objReplaceTo : toBox.getText().trim();
-            SystemCommandHelper.sendObjectReplaceCommand(from, to);
-        }));
+        FlowLayout replaceRow = iconRow(3);
+        replaceRow.child(w(squareIconBtn(GuiIconResources.REPLACE, 22, "panel.object.replace_btn",
+            Text.translatable("gui.panel.object.replace_btn"), b -> {
+                String from = s != null ? s.objReplaceFrom : fromBox.getText().trim();
+                String to = s != null ? s.objReplaceTo : toBox.getText().trim();
+                SystemCommandHelper.sendObjectReplaceCommand(from, to);
+            })));
+        content.child(replaceRow);
 
         // 6. 절차적 레시피 반복 (Recipe Repeat)
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.object.repeat_header").getString()));
         content.child(buildSliderRow(Text.translatable("gui.panel.object.repeat_count").getString(), 1, 16,
             s != null ? s.objRepeatCount : 4, v -> { if (s != null) s.objRepeatCount = v; }));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.object.repeat_btn").getString(), b -> {
-            int cnt = s != null ? s.objRepeatCount : 4;
-            SystemCommandHelper.sendObjectRecipeRepeatCommand(cnt);
-        }));
+        FlowLayout repeatRow = iconRow(3);
+        repeatRow.child(w(squareIconBtn(GuiIconResources.PLAY, 22, "panel.object.repeat_btn",
+            Text.translatable("gui.panel.object.repeat_btn"), b -> {
+                int cnt = s != null ? s.objRepeatCount : 4;
+                SystemCommandHelper.sendObjectRecipeRepeatCommand(cnt);
+            })));
+        content.child(repeatRow);
     }
 }

@@ -2,23 +2,18 @@
  * Package <code>dev.buildpali.ai.logic.analysis.evaluation</code>.
  *
  *
- * <h2>🧭 Information Hierarchy</h2>
+ * <h2> Information Hierarchy</h2>
  * <ul>
  *   <li><strong>Level 1 (Markdown):</strong> Refer to {@code docs/STRUCTURE.md} and module {@code README.md} for macro architecture.</li>
  *   <li><strong>Level 2 (Package-Info):</strong> High-level role, key components, state, and methods listed below.</li>
  *   <li><strong>Level 3 (Comments/Javadoc):</strong> Navigate into individual {@link ...} components for micro implementation details.</li>
  * </ul>
  *
- * <h2>📦 Responsibilities</h2>
+ * <h2> Responsibilities</h2>
  * <p>Provides core components, state managers, and service contracts for dev.buildpali.ai.logic.analysis.evaluation.</p>
  *
- * <h2>📋 Components, Key State & Methods</h2>
+ * <h2> Components, Key State & Methods</h2>
  * <ul>
- *   <li><strong>{@link AiAuditBridgeHandler}</strong> - AI 감사 리포트 요청(BUILDPALI_AUDIT_REQ)을 구독하고 처리하는 플랫폼 독립적인 브리지 핸들러.
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>register()</code>, <code>accept()</code></li>
- *     </ul>
- *   </li>
  *   <li><strong>{@link AntiBiasBuildEvaluator}</strong> - 점수 편향(Goodhart's Law) 완화를 위한 건축 평가기.
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>evaluate()</code></li>

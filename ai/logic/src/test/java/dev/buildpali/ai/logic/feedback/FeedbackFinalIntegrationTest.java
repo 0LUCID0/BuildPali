@@ -26,7 +26,7 @@ public class FeedbackFinalIntegrationTest {
      * Test 1: 연속 피드백 루프
      */
     private static void testContinuousFeedbackLoop() {
-        System.out.println("🔄 Test 1: Continuous feedback loop");
+        System.out.println("[Test 1] Continuous feedback loop");
         System.out.println(divider());
 
         ContinuousFeedbackLoop loop = new ContinuousFeedbackLoop();
@@ -43,14 +43,14 @@ public class FeedbackFinalIntegrationTest {
      * Test 2: 다중 사이클
      */
     private static void testMultipleCycles() {
-        System.out.println("\n\n🔄 Test 2: Multi-cycle (improvement tracking)");
+        System.out.println("\n\n[Test 2] Multi-cycle (improvement tracking)");
         System.out.println(divider());
 
         ContinuousFeedbackLoop loop = new ContinuousFeedbackLoop();
 
         // 3개 사이클 실행
         for (int cycle = 1; cycle <= MULTI_CYCLE_COUNT; cycle++) {
-            System.out.println(String.format("\n📍 Cycle %d\n", cycle));
+            System.out.println(String.format("\n[Cycle %d]\n", cycle));
 
             // 각 사이클에 새로운 피드백 추가
             addTestFeedback(loop, MULTI_CYCLE_BASE_FEEDBACK_COUNT + cycle * MULTI_CYCLE_INCREMENT);

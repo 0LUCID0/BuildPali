@@ -38,7 +38,7 @@ public final class AiAnalysisHandler {
         ServerPlayerEntity player = source.getPlayer();
 
         if (player == null) {
-            source.sendError(Text.translatable("ai.analysis.player_only"));
+            source.sendError(Text.translatable("ai.common.players_only"));
             return 0;
         }
 

@@ -29,6 +29,8 @@ public class BuildPaliActivitySidebar {
     private int currentRightWidth = GuiLayoutConstants.RIGHT_PANEL_WIDTH;
     private int effectiveLeftWidth = GuiLayoutConstants.LEFT_PANEL_WIDTH;
     private int effectiveRightWidth = GuiLayoutConstants.RIGHT_PANEL_WIDTH;
+    private boolean leftWidthCustomized = false;
+    private boolean rightWidthCustomized = false;
     private int lastScreenWidth = 0;
 
     private final BuildPaliOwoMainScreen mainScreen;
@@ -191,6 +193,7 @@ public class BuildPaliActivitySidebar {
     }
 
     public void setLeftDockWidth(int width) {
+        this.leftWidthCustomized = true;
         this.currentLeftWidth = Math.max(MIN_DOCK_WIDTH, Math.min(MAX_DOCK_WIDTH, width));
         this.effectiveLeftWidth = this.currentLeftWidth;
         if (lastScreenWidth > 0) fitToScreenWidth(lastScreenWidth);
@@ -198,6 +201,7 @@ public class BuildPaliActivitySidebar {
     }
 
     public void setRightDockWidth(int width) {
+        this.rightWidthCustomized = true;
         this.currentRightWidth = Math.max(MIN_DOCK_WIDTH, Math.min(MAX_DOCK_WIDTH, width));
         this.effectiveRightWidth = this.currentRightWidth;
         if (lastScreenWidth > 0) fitToScreenWidth(lastScreenWidth);
@@ -206,26 +210,34 @@ public class BuildPaliActivitySidebar {
 
     public void fitToScreenWidth(int screenWidth) {
         this.lastScreenWidth = screenWidth;
+        boolean wide = !ActivitySidebarLayoutCalculator.isCompactViewport(screenWidth);
+        int prefLeft = (!leftWidthCustomized && wide) ? Math.max(currentLeftWidth, 160) : currentLeftWidth;
+        int prefRight = (!rightWidthCustomized && wide) ? Math.max(currentRightWidth, 160) : currentRightWidth;
         var result = ActivitySidebarLayoutCalculator.fitToScreenWidth(
-                screenWidth, currentLeftWidth, currentRightWidth,
+                screenWidth, prefLeft, prefRight,
                 isLeftSidebarCollapsed, isRightSidebarCollapsed,
                 isLeftDockCollapsed, isRightDockCollapsed, preferRight
         );
         this.effectiveLeftWidth = result.effectiveLeftWidth();
         this.effectiveRightWidth = result.effectiveRightWidth();
         // the layout's own hiding, kept apart from the user's state (it used to overwrite it)
-        boolean changed = autoLeftDock != result.leftDockHidden() || autoRightDock != result.rightDockHidden()
+        boolean dockAutoChanged = autoLeftDock != result.leftDockHidden() || autoRightDock != result.rightDockHidden();
+        boolean changed = dockAutoChanged
             || autoLeftBar != result.leftBarHidden() || autoRightBar != result.rightBarHidden();
         this.autoLeftDock = result.leftDockHidden();
         this.autoRightDock = result.rightDockHidden();
         this.autoLeftBar = result.leftBarHidden();
         this.autoRightBar = result.rightBarHidden();
+        updateLeftDockSize();
+        updateRightDockSize();
         if (changed) {   // the bars' open/shut marks follow
             if (leftActivityBar != null) rebuildLeftActivityBar();
             if (rightActivityBar != null) rebuildRightActivityBar();
         }
-        updateLeftDockSize();
-        updateRightDockSize();
+        if (dockAutoChanged && mainScreen != null && mainScreen.getTabStateManager() != null) {
+            // Re-evaluate Mode A active-tool hosting inside the right dock when crossing the responsive breakpoint
+            mainScreen.rebuildAllDockTabs();
+        }
     }
 
     public void updateLeftDockSize() {

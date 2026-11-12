@@ -127,11 +127,11 @@ public class InputLatencyMonitor {
 
         float avg = getAverageLatency();
         if (avg < 16) {
-            LOGGER.info("Status: ✔ GOOD (within 1 frame)");
+            LOGGER.info("Status: [GOOD] (within 1 frame)");
         } else if (avg < 33) {
-            LOGGER.warn("Status: ⚠ WARNING (1-2 frames)");
+            LOGGER.warn("Status: [WARN] WARNING (1-2 frames)");
         } else {
-            LOGGER.error("Status: ❌ BAD (> 2 frames)");
+            LOGGER.error("Status: [BAD] (> 2 frames)");
         }
     }
 

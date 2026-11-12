@@ -1,7 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.properties;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.i18n.GuiText;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.GuiColors;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.PanelPositionHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ViewportRenderer;
 import net.minecraft.client.font.TextRenderer;
@@ -10,6 +10,7 @@ import net.minecraft.enchantment.Enchantment;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.text.Text;
 
 import java.util.List;
 
@@ -19,6 +20,10 @@ import java.util.List;
 public final class ItemPropertySectionRenderer {
 
     private ItemPropertySectionRenderer() {}
+
+    private static String tr(String key) {
+        return Text.translatable(key).getString();
+    }
 
     public static void renderContent(
             DrawContext context,
@@ -31,13 +36,18 @@ public final class ItemPropertySectionRenderer {
             int panelWidth,
             int panelHeight
     ) {
+        int textPrimary = EditorStyle.get(EditorStyle.Token.TEXT);
+        int textMuted = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+        int borderCol = EditorStyle.get(EditorStyle.Token.BORDER);
+        int sectionBg = EditorStyle.get(EditorStyle.Token.SECTION_BG);
+        int windowBg = EditorStyle.get(EditorStyle.Token.WINDOW_BG);
+
         // 1. Panel background
-        context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, GuiColors.BACKGROUND_DARK);
-        context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, GuiColors.BACKGROUND_BORDER);
-        context.fill(panelX + 2, panelY + 2, panelX + panelWidth - 2, panelY + panelHeight - 2, GuiColors.BACKGROUND_CONTENT);
+        context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, borderCol);
+        context.fill(panelX + 2, panelY + 2, panelX + panelWidth - 2, panelY + panelHeight - 2, windowBg);
 
         // 2. Title bar
-        String title = selectedItem.isEmpty() ? GuiText.get("properties.title.empty") : GuiText.get("properties.title");
+        String title = selectedItem.isEmpty() ? tr("properties.title.empty") : tr("properties.title");
         ViewportRenderer.renderTitleBar(context, textRenderer, panelX, panelY, panelWidth, title, true);
 
         // 3. Viewport scissor
@@ -55,8 +65,8 @@ public final class ItemPropertySectionRenderer {
         int iconX = PanelPositionHelper.centerX(baseX, viewport.width, iconSize);
         int iconY = currentY + 5;
 
-        context.fill(iconX - 2, iconY - 2, iconX + iconSize + 2, iconY + iconSize + 2, GuiColors.PANEL_BACKGROUND);
-        context.fill(iconX - 1, iconY - 1, iconX + iconSize + 1, iconY + iconSize + 1, GuiColors.PANEL_BORDER);
+        context.fill(iconX - 2, iconY - 2, iconX + iconSize + 2, iconY + iconSize + 2, sectionBg);
+        context.fill(iconX - 1, iconY - 1, iconX + iconSize + 1, iconY + iconSize + 1, borderCol);
 
         if (!selectedItem.isEmpty()) {
             context.getMatrices().push();
@@ -66,7 +76,7 @@ public final class ItemPropertySectionRenderer {
             context.drawItemInSlot(textRenderer, selectedItem, 0, 0);
             context.getMatrices().pop();
         } else {
-            context.drawTextWithShadow(textRenderer, "AIR", iconX + 4, iconY + 12, 0x808080);
+            context.drawTextWithShadow(textRenderer, "AIR", iconX + 4, iconY + 12, textMuted);
         }
         currentY += 50;
 
@@ -75,27 +85,27 @@ public final class ItemPropertySectionRenderer {
         int fieldHeight = 16;
 
         // 5. Basic info
-        context.drawTextWithShadow(textRenderer, GuiText.get("properties.section.basic"), baseX + 10, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, tr("properties.section.basic"), baseX + 10, currentY, textPrimary);
         currentY += 20;
 
-        context.drawTextWithShadow(textRenderer, "§eID:", baseX + 10, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, "ID:", baseX + 10, currentY, EditorStyle.get(EditorStyle.Token.ACCENT));
         currentY += 15;
         String itemId = selectedItem.isEmpty() ? "minecraft:air" : Registries.ITEM.getId(selectedItem.getItem()).toString();
-        context.drawTextWithShadow(textRenderer, "  " + itemId, baseX + 15, currentY, 0xAAAAAA);
+        context.drawTextWithShadow(textRenderer, "  " + itemId, baseX + 15, currentY, textMuted);
         currentY += 20;
 
         if (selectedItem.isEmpty()) {
-            context.drawTextWithShadow(textRenderer, GuiText.get("properties.field.type"), baseX + 10, currentY, 0xFFFFFF);
+            context.drawTextWithShadow(textRenderer, tr("properties.field.type"), baseX + 10, currentY, textPrimary);
             currentY += 15;
-            context.drawTextWithShadow(textRenderer, GuiText.get("properties.empty.air"), baseX + 15, currentY, 0xAAAAAA);
+            context.drawTextWithShadow(textRenderer, tr("properties.empty.air"), baseX + 15, currentY, textMuted);
             currentY += 20;
 
-            context.drawTextWithShadow(textRenderer, GuiText.get("properties.field.count"), baseX + 10, currentY, 0xFFFFFF);
+            context.drawTextWithShadow(textRenderer, tr("properties.field.count"), baseX + 10, currentY, textPrimary);
             currentY += 15;
-            context.drawTextWithShadow(textRenderer, "  0", baseX + 15, currentY, 0xAAAAAA);
+            context.drawTextWithShadow(textRenderer, "  0", baseX + 15, currentY, textMuted);
             currentY += 20;
 
-            context.drawTextWithShadow(textRenderer, GuiText.get("properties.empty.slot"), baseX + 10, currentY, 0x808080);
+            context.drawTextWithShadow(textRenderer, tr("properties.empty.slot"), baseX + 10, currentY, textMuted);
 
             ViewportRenderer.endViewport(context);
             ViewportRenderer.renderVerticalScrollbar(context, panelX, panelY, panelWidth, panelHeight, scrollHandler.getScrollOffsetY(), 0);
@@ -104,67 +114,67 @@ public final class ItemPropertySectionRenderer {
         }
 
         // Count
-        currentY = renderTextField(context, textRenderer, inputEditor, GuiText.get("properties.field.count"), inputEditor.getCountInput(),
+        currentY = renderTextField(context, textRenderer, inputEditor, tr("properties.field.count"), inputEditor.getCountInput(),
             ItemPropertyInputEditor.EditField.COUNT, fieldX, currentY, fieldWidth, fieldHeight);
         context.drawTextWithShadow(textRenderer, "/ " + selectedItem.getMaxCount(),
-            fieldX + fieldWidth + 5, currentY - 16, 0xAAAAAA);
+            fieldX + fieldWidth + 5, currentY - 16, textMuted);
         currentY += 5;
 
         // Durability
         if (selectedItem.isDamageable()) {
             int maxDamage = selectedItem.getMaxDamage();
-            currentY = renderTextField(context, textRenderer, inputEditor, GuiText.get("properties.field.durability"), inputEditor.getDamageInput(),
+            currentY = renderTextField(context, textRenderer, inputEditor, tr("properties.field.durability"), inputEditor.getDamageInput(),
                 ItemPropertyInputEditor.EditField.DAMAGE, fieldX, currentY, fieldWidth, fieldHeight);
             context.drawTextWithShadow(textRenderer, "/ " + maxDamage,
-                fieldX + fieldWidth + 5, currentY - 16, 0xAAAAAA);
+                fieldX + fieldWidth + 5, currentY - 16, textMuted);
             currentY += 5;
         }
 
         // 6. Display info
-        context.drawTextWithShadow(textRenderer, GuiText.get("properties.section.display"), baseX + 10, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, tr("properties.section.display"), baseX + 10, currentY, textPrimary);
         currentY += 20;
 
-        currentY = renderTextField(context, textRenderer, inputEditor, GuiText.get("properties.field.display_name"), inputEditor.getDisplayNameInput(),
+        currentY = renderTextField(context, textRenderer, inputEditor, tr("properties.field.display_name"), inputEditor.getDisplayNameInput(),
             ItemPropertyInputEditor.EditField.DISPLAY_NAME, fieldX, currentY, fieldWidth, fieldHeight);
         currentY += 5;
 
         // Lore
-        context.drawTextWithShadow(textRenderer, GuiText.get("properties.field.lore"), baseX + 10, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, tr("properties.field.lore"), baseX + 10, currentY, textPrimary);
         currentY += 15;
 
         List<String> loreInputs = inputEditor.getLoreInputs();
         for (int i = 0; i < loreInputs.size(); i++) {
             boolean isEditing = (inputEditor.getCurrentEditField() == ItemPropertyInputEditor.EditField.LORE && inputEditor.getCurrentLoreIndex() == i);
             context.fill(fieldX, currentY, fieldX + fieldWidth, currentY + fieldHeight,
-                isEditing ? 0xFF3E3E3E : 0xFF2C2C2C);
-            context.fill(fieldX + 1, currentY + 1, fieldX + fieldWidth - 1, currentY + fieldHeight - 1, 0xFF1C1C1C);
+                isEditing ? borderCol : sectionBg);
+            context.fill(fieldX + 1, currentY + 1, fieldX + fieldWidth - 1, currentY + fieldHeight - 1, windowBg);
             String displayText = loreInputs.get(i) + (isEditing ? "_" : "");
-            context.drawTextWithShadow(textRenderer, displayText, fieldX + 5, currentY + 4, 0xFFFF55);
+            context.drawTextWithShadow(textRenderer, displayText, fieldX + 5, currentY + 4, Semantic.WARNING_TEXT);
 
             int deleteX = fieldX + fieldWidth + 5;
-            context.fill(deleteX, currentY, deleteX + 15, currentY + fieldHeight, 0xFFFF0000);
-            context.drawTextWithShadow(textRenderer, "-", deleteX + 5, currentY + 4, 0xFFFFFF);
+            context.fill(deleteX, currentY, deleteX + 15, currentY + fieldHeight, Semantic.DANGER);
+            context.drawTextWithShadow(textRenderer, "-", deleteX + 5, currentY + 4, Semantic.ICON_WHITE);
 
             currentY += 18;
         }
 
         int addLoreX = fieldX;
-        context.fill(addLoreX, currentY, addLoreX + 80, currentY + 16, 0xFF2D7D46);
-        context.drawTextWithShadow(textRenderer, GuiText.get("properties.button.add_lore"), addLoreX + 5, currentY + 4, 0xFFFFFF);
+        context.fill(addLoreX, currentY, addLoreX + 80, currentY + 16, Semantic.SUCCESS);
+        context.drawTextWithShadow(textRenderer, tr("properties.button.add_lore"), addLoreX + 5, currentY + 4, Semantic.ICON_WHITE);
         currentY += 20;
 
         // Unbreakable
-        context.drawTextWithShadow(textRenderer, GuiText.get("properties.field.unbreakable"), baseX + 10, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, tr("properties.field.unbreakable"), baseX + 10, currentY, textPrimary);
         currentY += 15;
         int checkboxX = fieldX;
         boolean unbreakable = inputEditor.isUnbreakableInput();
         dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent.drawSwitch(context, checkboxX, currentY + 2, unbreakable, unbreakable ? 1f : 0f);
-        context.drawTextWithShadow(textRenderer, unbreakable ? GuiText.get("properties.toggle.on") : GuiText.get("properties.toggle.off"),
-            checkboxX + 26, currentY + 3, unbreakable ? 0x55FF55 : 0xAAAAAA);
+        context.drawTextWithShadow(textRenderer, unbreakable ? tr("properties.toggle.on") : tr("properties.toggle.off"),
+            checkboxX + 26, currentY + 3, unbreakable ? Semantic.SUCCESS_HOVER : textMuted);
         currentY += 20;
 
         // 7. Enchants
-        context.drawTextWithShadow(textRenderer, GuiText.get("properties.section.enchant"), baseX + 10, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, tr("properties.section.enchant"), baseX + 10, currentY, textPrimary);
         currentY += 20;
 
         var enchantments = selectedItem.getEnchantments();
@@ -174,20 +184,20 @@ public final class ItemPropertySectionRenderer {
                 int level = enchantments.getLevel(enchantment);
                 String name = enchantment.getIdAsString();
                 context.drawTextWithShadow(textRenderer, "  " + name + " " + level,
-                    baseX + 15, currentY, 0xFFAA00);
+                    baseX + 15, currentY, Semantic.GOLD_LABEL);
                 currentY += 15;
             }
         } else {
-            context.drawTextWithShadow(textRenderer, GuiText.get("properties.empty.enchant"), baseX + 15, currentY, 0xAAAAAA);
+            context.drawTextWithShadow(textRenderer, tr("properties.empty.enchant"), baseX + 15, currentY, textMuted);
             currentY += 15;
         }
         currentY += 5;
 
         // 8. Custom NBT
-        context.drawTextWithShadow(textRenderer, GuiText.get("properties.section.nbt"), baseX + 10, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, tr("properties.section.nbt"), baseX + 10, currentY, textPrimary);
         currentY += 20;
 
-        currentY = renderTextField(context, textRenderer, inputEditor, GuiText.get("properties.field.nbt"), inputEditor.getNbtInput(),
+        currentY = renderTextField(context, textRenderer, inputEditor, tr("properties.field.nbt"), inputEditor.getNbtInput(),
             ItemPropertyInputEditor.EditField.NBT, fieldX, currentY, fieldWidth, fieldHeight * 3);
         currentY += 5;
 
@@ -196,9 +206,9 @@ public final class ItemPropertySectionRenderer {
         int buttonY = currentY;
         int buttonWidth = 120;
         int buttonHeight = 25;
-        context.fill(buttonX, buttonY, buttonX + buttonWidth, buttonY + buttonHeight, 0xFF3E3E3E);
-        context.fill(buttonX + 1, buttonY + 1, buttonX + buttonWidth - 1, buttonY + buttonHeight - 1, 0xFF2D7D46);
-        context.drawTextWithShadow(textRenderer, GuiText.get("properties.button.apply"), buttonX + 10, buttonY + 8, 0xFFFFFF);
+        context.fill(buttonX, buttonY, buttonX + buttonWidth, buttonY + buttonHeight, borderCol);
+        context.fill(buttonX + 1, buttonY + 1, buttonX + buttonWidth - 1, buttonY + buttonHeight - 1, Semantic.SUCCESS);
+        context.drawTextWithShadow(textRenderer, tr("properties.button.apply"), buttonX + 10, buttonY + 8, Semantic.ICON_WHITE);
 
         ViewportRenderer.endViewport(context);
 
@@ -225,16 +235,17 @@ public final class ItemPropertySectionRenderer {
             int fieldWidth,
             int fieldHeight
     ) {
-        context.drawTextWithShadow(textRenderer, label, fieldX - 10, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, label, fieldX - 10, currentY, EditorStyle.get(EditorStyle.Token.TEXT));
         currentY += 15;
 
         boolean isEditing = (inputEditor.getCurrentEditField() == field);
         context.fill(fieldX, currentY, fieldX + fieldWidth, currentY + fieldHeight,
-            isEditing ? 0xFF3E3E3E : 0xFF2C2C2C);
-        context.fill(fieldX + 1, currentY + 1, fieldX + fieldWidth - 1, currentY + fieldHeight - 1, 0xFF1C1C1C);
+            isEditing ? EditorStyle.get(EditorStyle.Token.BORDER) : EditorStyle.get(EditorStyle.Token.SECTION_BG));
+        context.fill(fieldX + 1, currentY + 1, fieldX + fieldWidth - 1, currentY + fieldHeight - 1,
+            EditorStyle.get(EditorStyle.Token.WINDOW_BG));
 
         String displayText = (value != null ? value : "") + (isEditing ? "_" : "");
-        context.drawTextWithShadow(textRenderer, displayText, fieldX + 5, currentY + 4, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, displayText, fieldX + 5, currentY + 4, EditorStyle.get(EditorStyle.Token.TEXT));
 
         return currentY + fieldHeight + 15;
     }

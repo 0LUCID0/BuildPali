@@ -95,6 +95,10 @@ public final class AiCommands {
                 .then(CommandManager.argument("prompt", StringArgumentType.greedyString())
                         .executes(ctx -> AiAgentHandler.agent(ctx, StringArgumentType.getString(ctx, "prompt")))));
 
+        ai.then(CommandManager.literal("orchestrate")
+                .then(CommandManager.argument("prompt", StringArgumentType.greedyString())
+                        .executes(ctx -> AiAgentHandler.orchestrate(ctx, StringArgumentType.getString(ctx, "prompt")))));
+
         ai.then(CommandManager.literal("chat")
                 .then(CommandManager.argument("message", StringArgumentType.greedyString())
                         .executes(ctx -> AiAgentHandler.chat(ctx, StringArgumentType.getString(ctx, "message")))));

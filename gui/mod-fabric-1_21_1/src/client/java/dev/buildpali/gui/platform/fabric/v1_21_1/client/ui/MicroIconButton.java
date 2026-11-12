@@ -50,6 +50,45 @@ public final class MicroIconButton {
         return create(null, null, symbol, microLabel, tooltipText, selected, onPress);
     }
 
+    /**
+     * 넓은 도크(>=175px)용 가로형 16px 아이콘 + 라벨 버튼 생성.
+     */
+    public static ButtonComponent wideIconLabel(Identifier icon, String label, String tooltipText,
+                                                boolean selected, Consumer<ButtonComponent> onPress) {
+        var btn = Components.button(Text.empty(), onPress != null ? onPress : b -> {});
+        size(btn, Sizing.fill(100), Sizing.fixed(20));
+
+        btn.renderer((context, button, delta) -> {
+            drawButtonChrome(context, button, selected);
+            int x = button.getX(), y = button.getY(), w = button.getWidth(), h = button.getHeight();
+            int iconX = x + 3;
+            int iconY = y + (h - dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.SIZE) / 2;
+            if (icon != null) {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.draw(context, icon, iconX, iconY,
+                    selected ? EditorFixedColors.Semantic.ICON_WHITE
+                        : (button.isHovered() ? EditorFixedColors.Semantic.ICON_HOVER_TINT : EditorFixedColors.Semantic.ICON_IDLE_TINT));
+            }
+            if (label != null && !label.isEmpty() && w > 24) {
+                TextRenderer tr = MinecraftClient.getInstance().textRenderer;
+                int textCol = selected ? EditorFixedColors.Semantic.ICON_WHITE
+                    : (button.isHovered() ? EditorStyle.get(EditorStyle.Token.TEXT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED));
+                int maxTextW = Math.max(4, w - 24);
+                String shown = tr.getWidth(label) > maxTextW ? tr.trimToWidth(label, Math.max(4, maxTextW - tr.getWidth("…"))) + "…" : label;
+                context.drawText(tr, shown, x + 21, y + (h - 8) / 2, textCol, false);
+            }
+        });
+
+        UIButtonStyler.markCustomRenderer(btn);
+        if (tooltipText != null && !tooltipText.isEmpty()) {
+            tooltip(btn, Text.literal(tooltipText));
+        }
+        return btn;
+    }
+
+    private static void drawButtonChrome(DrawContext context, ButtonComponent button, boolean selected) {
+        EditorStyle.drawModernButtonChrome(context, button, selected);
+    }
+
     private static ButtonComponent create(ItemStack item, Identifier icon, String symbol,
                                          String microLabel, String tooltipText,
                                          boolean selected, Consumer<ButtonComponent> onPress) {
@@ -57,23 +96,11 @@ public final class MicroIconButton {
         size(btn, Sizing.fixed(26), Sizing.fixed(28));
 
         btn.renderer((context, button, delta) -> {
+            drawButtonChrome(context, button, selected);
             int x = button.getX();
             int y = button.getY();
             int w = button.getWidth();
             int h = button.getHeight();
-
-            // 1. 테마 색상
-            int bg = selected ? 0xFF1D4ED8 : (button.isHovered() ? 0xFF35353E : 0xFF202025);
-            int border = selected ? 0xFF60A5FA : (button.isHovered() ? 0xFF525264 : 0xFF2D2D36);
-
-            // 2. 배경 & 테두리
-            context.fill(x, y, x + w, y + h, border);
-            context.fill(x + 1, y + 1, x + w - 1, y + h - 1, bg);
-
-            if (selected) {
-                // 액티브 상태 하단 인디케이터 바
-                context.fill(x + 2, y + h - 2, x + w - 2, y + h - 1, 0xFF93C5FD);
-            }
 
             TextRenderer tr = MinecraftClient.getInstance().textRenderer;
 
@@ -87,19 +114,22 @@ public final class MicroIconButton {
                 int iconX = x + (w - dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.SIZE) / 2;
                 int iconY = y + 1;
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.draw(context, icon, iconX, iconY,
-                    selected ? 0xFFFFFFFF : (button.isHovered() ? 0xFFE0E0FF : 0xFFCDD4E6));
+                    selected ? EditorFixedColors.Semantic.ICON_WHITE
+                        : (button.isHovered() ? EditorFixedColors.Semantic.ICON_HOVER_TINT : EditorFixedColors.Semantic.ICON_IDLE_TINT));
             } else if (symbol != null && !symbol.isEmpty()) {
                 int symW = tr.getWidth(symbol);
                 int symX = x + (w - symW) / 2;
                 int symY = y + 2;
-                int symCol = selected ? 0xFFFFFFFF : (button.isHovered() ? 0xFFE0E0FF : 0xFF90CAF9);
+                int symCol = selected ? EditorFixedColors.Semantic.ICON_WHITE
+                    : (button.isHovered() ? EditorFixedColors.Semantic.ICON_HOVER_TINT : EditorFixedColors.Semantic.SYMBOL_IDLE_TINT);
                 context.drawTextWithShadow(tr, symbol, symX, symY, symCol);
             }
 
             // 4. the label under it, at 1x: a label wider than the button is cut to it (the tooltip has it whole);
             //    scaling it down (0.8x and the like) blurred Latin text and broke Korean glyphs apart
             if (microLabel != null && !microLabel.isEmpty()) {
-                int textCol = selected ? 0xFFFFFFFF : (button.isHovered() ? 0xFFE5E7EB : 0xFF9CA3AF);
+                int textCol = selected ? EditorFixedColors.Semantic.ICON_WHITE
+                    : (button.isHovered() ? EditorStyle.get(EditorStyle.Token.TEXT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED));
                 String shown = tr.getWidth(microLabel) > w - 2 ? tr.trimToWidth(microLabel, w - 2) : microLabel;
                 context.drawText(tr, shown, x + (w - tr.getWidth(shown)) / 2, y + h - 9, textCol, false);
             }

@@ -182,27 +182,27 @@ public class SimulationMetrics {
         StringBuilder sb = new StringBuilder();
         sb.append("=== Simulation Performance Report ===\n\n");
 
-        sb.append("⏱️  Time Metrics\n");
+        sb.append("Time Metrics\n");
         sb.append(String.format("  Elapsed time: %.2fs\n", getElapsedTime() / 1000.0));
         sb.append(String.format("  Avg task time: %.2fms\n", getAverageOperationTime()));
 
-        sb.append("\n📊 Throughput Metrics\n");
+        sb.append("\nThroughput Metrics\n");
         sb.append(String.format("  Total blocks placed: %d\n", getTotalBlocksPlaced()));
         sb.append(String.format("  Total tasks: %d\n", getTotalOperations()));
         sb.append(String.format("  Placement rate: %.2f blocks/s\n", getBlocksPerSecond()));
 
-        sb.append("\n✅ Result Metrics\n");
+        sb.append("\nResult Metrics\n");
         sb.append(String.format("  Success: %d\n", successCount));
         sb.append(String.format("  Failure: %d\n", failureCount));
         sb.append(String.format("  Success rate: %.1f%%\n", getSuccessRate()));
 
-        sb.append("\n🎯 Quality Metrics\n");
+        sb.append("\nQuality Metrics\n");
         sb.append(String.format("  Symmetry: %.1f\n", symmetryScore));
         sb.append(String.format("  Style match: %.1f\n", styleConsistency));
         sb.append(String.format("  Pattern recognition: %.1f\n", patternRecognition));
         sb.append(String.format("  Overall confidence: %.1f/100\n", getConfidenceScore()));
 
-        sb.append("\n🐢 Top 5 Slowest Tasks\n");
+        sb.append("\nTop 5 Slowest Tasks\n");
         getTopSlowOperations(5).forEach(e ->
             sb.append(String.format("  %s: %.2fms\n", e.getKey(), (double) e.getValue()))
         );

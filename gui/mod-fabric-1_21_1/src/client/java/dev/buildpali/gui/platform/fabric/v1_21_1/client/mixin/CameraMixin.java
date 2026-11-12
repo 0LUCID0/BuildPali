@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * 📷 BuildPali CameraMixin:
+ *  BuildPali CameraMixin:
  * 에디터 카메라 모드 활성화 시 Minecraft Camera의 위치와 회전을
  * EditorCameraManager의 6DOF 좌표로 오버라이드합니다.
  */

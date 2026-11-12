@@ -3,7 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.deform;
 import dev.buildpali.core.logic.expression.ExpressionParser;
 
 /**
- * 📐 사이드패널 특화 실시간 3D 기하 변형 메쉬 캔버스 (DeformMeshCanvas)
+ *  사이드패널 특화 실시간 3D 기하 변형 메쉬 캔버스 (DeformMeshCanvas)
  *
  * <p>사용자가 입력한 X', Y', Z' 수식에 따라 점 그리드가 실시간으로 왜곡되는 형태를
  * 마우스 회전(Orbit) 및 고도별 그라데이션 와이어프레임으로 렌더링합니다.

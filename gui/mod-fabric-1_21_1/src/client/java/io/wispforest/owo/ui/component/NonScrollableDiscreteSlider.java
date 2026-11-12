@@ -1,5 +1,6 @@
 package io.wispforest.owo.ui.component;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import io.wispforest.owo.ui.core.Component;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.util.FocusHandler;
@@ -72,10 +73,49 @@ public class NonScrollableDiscreteSlider extends DiscreteSliderComponent {
 
     @Override
     public void renderWidget(net.minecraft.client.gui.DrawContext context, int mouseX, int mouseY, float delta) {
-        super.renderWidget(context, mouseX, mouseY, delta);
+        int x = this.getX(), y = this.getY(), w = this.getWidth(), h = this.getHeight();
+        if (w <= 4 || h <= 4) return;
+
+        double frac = Math.max(0.0, Math.min(1.0, this.value));
+        boolean hoverOrActive = this.isHovered() || isFocusedInHierarchy();
+
+        int trackH = Math.min(6, Math.max(4, h - 8));
+        int trackY = y + (h - trackH) / 2;
+        int trackBg = EditorStyle.tone(EditorStyle.Token.WINDOW_BG, EditorStyle.Token.BORDER, 0.35f);
+        int trackBorder = EditorStyle.get(hoverOrActive ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER);
+        EditorStyle.drawChamferedFrame(context, x, trackY, w, trackH, trackBg, trackBorder, 0);
+
+        int accent = EditorStyle.get(this.active ? EditorStyle.Token.ACCENT : EditorStyle.Token.BUTTON_DISABLED);
+        int sheen = EditorStyle.blend(accent, EditorStyle.get(EditorStyle.Token.TEXT), 0.22f);
+        EditorStyle.withPhysicalPixels(context, s -> {
+            int pw = w * s, ph = trackH * s, px = x * s, py = trackY * s;
+            int innerPw = Math.max(0, pw - 2);
+            int fillPw = (int) Math.round(innerPw * frac);
+            if (fillPw > 0 && ph >= 4) {
+                context.fill(px + 1, py + 1, px + 1 + fillPw, py + ph - 1, accent);
+                context.fill(px + 1, py + 1, px + 1 + fillPw, py + 2, sheen);
+            }
+        });
+
+        int thumbW = EditorStyle.guiScale() >= 2 ? Math.min(7, Math.max(5, w / 9)) : Math.min(8, Math.max(5, w / 8));
+        int thumbH = Math.min(h - 2, trackH + 6);
+        int thumbX = x + (int) Math.round(Math.max(0, w - thumbW) * frac);
+        int thumbY = y + (h - thumbH) / 2;
+        int thumbBg = this.active
+            ? EditorStyle.blend(EditorStyle.get(EditorStyle.Token.TEXT), accent, hoverOrActive ? 0.15f : 0.0f)
+            : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+        EditorStyle.drawChamferedFrame(context, thumbX, thumbY, thumbW, thumbH, thumbBg, trackBorder, 0);
+
+        var msg = this.getMessage();
+        if (msg != null && !msg.getString().isEmpty()) {
+            var tr = net.minecraft.client.MinecraftClient.getInstance().textRenderer;
+            String s = msg.getString();
+            int tw = tr.getWidth(s);
+            context.drawText(tr, s, x + (w - tw) / 2, y + (h - 8) / 2,
+                EditorStyle.get(EditorStyle.Token.TEXT), false);
+        }
         if (isFocusedInHierarchy()) {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.drawFocusOutline(
-                    context, this.getX(), this.getY(), this.getWidth(), this.getHeight());
+            EditorStyle.drawFocusOutline(context, x, y, w, h);
         }
     }
 }

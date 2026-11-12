@@ -141,7 +141,11 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
                     continue;
                 }
                 a.writes.poll();
-                r.run();
+                if (!a.effects.on(SideEffects.Effect.NEIGHBORS) && !a.effects.on(SideEffects.Effect.UPDATE)) {
+                    PlacementPhysics.withoutPhysics(r);
+                } else {
+                    r.run();
+                }
                 ran = true;
                 if (System.nanoTime() > end) break outer;
             }
@@ -155,7 +159,13 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
 
     private void placeQueued() {
         Runnable r;
-        while ((r = writes.poll()) != null) r.run();
+        while ((r = writes.poll()) != null) {
+            if (!effects.on(SideEffects.Effect.NEIGHBORS) && !effects.on(SideEffects.Effect.UPDATE)) {
+                PlacementPhysics.withoutPhysics(r);
+            } else {
+                r.run();
+            }
+        }
     }
 
     @Override
@@ -296,6 +306,13 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
             WITH_WRITES.add(this);
             if (first) srv.execute(() -> drain(budgetNanos()));
             return n;
+        }
+        if (!effects.on(SideEffects.Effect.NEIGHBORS) && !effects.on(SideEffects.Effect.UPDATE)) {
+            final int[] written = new int[1];
+            PlacementPhysics.withoutPhysics(() -> {
+                written[0] = bulkHelper.writeBulkNow(positions, ids, palette, from, to, changes);
+            });
+            return written[0];
         }
         return bulkHelper.writeBulkNow(positions, ids, palette, from, to, changes);
     }

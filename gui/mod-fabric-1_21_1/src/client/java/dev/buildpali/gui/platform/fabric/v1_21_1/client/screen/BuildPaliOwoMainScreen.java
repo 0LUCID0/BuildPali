@@ -73,6 +73,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     private final DockSplitterHandler splitterHandler = new DockSplitterHandler();
     private final DockNavigationCoordinator navigationCoordinator = new DockNavigationCoordinator();
     private final MainScreenLifecycleCoordinator lifecycleCoordinator = new MainScreenLifecycleCoordinator();
+    private final ViewportSelectionBar viewportSelectionBar = new ViewportSelectionBar();
     private MainScreenInputCoordinator inputCoordinator;
 
     // ── 하위 호환성용 열거형 ──────────────────
@@ -154,6 +155,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         this.leftDockContainer = layout.leftDockContainer();
         this.rightDockContainer = layout.rightDockContainer();
 
+        viewportSelectionBar.reset();
         updateBodyLayoutWidths();
         restyleButtons();
     }
@@ -169,7 +171,16 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         // the dock shows its active tab, however that tab was chosen
         if (dockManager != null) dockManager.syncWithActiveTabs(tabStateManager, leftDockContainer, rightDockContainer);
+        viewportSelectionBar.sync(centerViewportContainer, modalCoordinator.isAnyModalOpen());
         MainScreenOverlayRenderer.render(this, context, mouseX, mouseY, delta, modalCoordinator, screenDimRenderer);
+        var hook = afterRenderHook;
+        if (hook != null) hook.accept(context);
+    }
+
+    private static volatile java.util.function.Consumer<DrawContext> afterRenderHook;
+
+    public static void setAfterRenderHook(java.util.function.Consumer<DrawContext> hook) {
+        afterRenderHook = hook;
     }
 
     void renderRootComponentDirect(DrawContext context, int mouseX, int mouseY, float delta) {
@@ -331,6 +342,19 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     public void onStyleChanged() { MainScreenSidebarLayoutController.handleStyleChanged(this); }
     public void onUiScaleChanged() { refreshLayoutAndDocks(); }
     public void openOwoPanelScreen(String panelKey) { BuildPaliSubScreenRouter.routeToPanel(this, panelKey); }
+
+    @Override
+    public void filesDragged(java.util.List<java.nio.file.Path> paths) {
+        if (paths != null && !paths.isEmpty()) {
+            for (java.nio.file.Path p : paths) {
+                if (dev.buildpali.gui.platform.fabric.v1_21_1.client.vlm.VlmImageAttachmentManager.getInstance().attachImage(p)) {
+                    refreshLayoutAndDocks();
+                    break;
+                }
+            }
+        }
+        super.filesDragged(paths);
+    }
 
     // ── 화면 종료 및 정리 ──────────────────
     @Override

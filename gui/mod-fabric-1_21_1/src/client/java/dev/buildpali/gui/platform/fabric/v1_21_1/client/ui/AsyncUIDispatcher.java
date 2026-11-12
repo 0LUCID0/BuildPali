@@ -10,7 +10,7 @@ import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
- * ⚡ 비동기 스레드 안전 UI 디스패처 (AsyncUIDispatcher)
+ *  비동기 스레드 안전 UI 디스패처 (AsyncUIDispatcher)
  * AI 파이프라인, 스키매틱 백그라운드 IO, 비동기 스레드에서 발생하는 UI 변경 요청을
  * 마인크래프트 Render Thread로 안전하게 배칭 전송하여 ConcurrentModificationException 및 크래시를 원천 차단한다.
  */

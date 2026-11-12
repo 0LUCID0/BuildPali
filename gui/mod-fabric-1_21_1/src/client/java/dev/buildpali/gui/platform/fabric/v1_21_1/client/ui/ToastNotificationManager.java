@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
 import dev.buildpali.gui.common.toast.ToastQueue;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import org.slf4j.Logger;
@@ -121,15 +123,29 @@ public final class ToastNotificationManager {
         showToast(message, type, DEFAULT_DURATION_MS);
     }
 
+    private String lastMessage = "";
+    private ToastType lastType = ToastType.INFO;
+    private long lastPushAtMs = 0L;
+
     public void showToast(String message, ToastType type, long durationMs) {
         if (message == null || message.trim().isEmpty()) return;
+        String trimmed = message.trim();
         ToastType resolvedType = type != null ? type : ToastType.INFO;
-        ToastQueue.ToastItem item = queue.push(message.trim(), resolvedType.toLevel(), durationMs);
+        long now = System.currentTimeMillis();
+        if (trimmed.equals(lastMessage) && resolvedType == lastType && now - lastPushAtMs < 600L) {
+            return;
+        }
+        lastMessage = trimmed;
+        lastType = resolvedType;
+        lastPushAtMs = now;
+        ToastQueue.ToastItem item = queue.push(trimmed, resolvedType.toLevel(), durationMs);
         LOGGER.debug("Toast queued [#{}] [{}] {}", item.id(), resolvedType, item.message());
     }
 
     public void clear() {
         queue.clear();
+        lastMessage = "";
+        lastPushAtMs = 0L;
     }
 
     public int getActiveToastCount() {
@@ -145,60 +161,74 @@ public final class ToastNotificationManager {
      * 메인 화면 오버레이에서 활성 토스트 목록을 렌더링합니다.
      */
     public void render(DrawContext context, TextRenderer textRenderer, int screenWidth, int screenHeight) {
+        render(context, textRenderer, screenWidth, screenHeight, null);
+    }
+
+    /**
+     * 중앙 3D 뷰포트 영역 상단 중앙(또는 뷰포트가 없을 경우 화면 상단 중앙)에 토스트를 렌더링합니다.
+     * 좌/우 독을 가리지 않고 즉각적인 작업 피드백(툴 전환, 실행 취소/다시 실행, 오류 등)을 제공합니다.
+     */
+    public void render(DrawContext context, TextRenderer textRenderer, int screenWidth, int screenHeight, ViewportBounds viewport) {
         long now = System.currentTimeMillis();
         List<ToastQueue.ToastItem> active = queue.getActiveToasts(now);
         if (active.isEmpty()) return;
 
-        int width = 210;
-        int height = 36;
-        int marginX = 16;
-        int marginY = 32; // 하단 상태바 바로 위
+        boolean hasViewport = viewport != null && viewport.width >= 96;
+        int areaX = hasViewport ? viewport.x : 0;
+        int areaW = hasViewport ? viewport.width : Math.max(120, screenWidth);
+        int baseTop = (hasViewport ? viewport.y : 32) + 8;
+
+        int maxWidth = Math.min(260, Math.max(90, areaW - 16));
+        int height = 24;
+        int gap = 5;
 
         int index = 0;
         for (ToastQueue.ToastItem toast : active) {
             float alpha = toast.calculateAlpha(now);
             if (alpha <= 0.01f) continue;
 
-            int x = screenWidth - width - marginX;
-            int y = screenHeight - marginY - ((index + 1) * (height + 6));
+            String msg = toast.message();
+            int textW = textRenderer != null ? textRenderer.getWidth(msg) : msg.length() * 6;
+            int width = Math.min(maxWidth, Math.max(124, textW + 34));
+            if (textRenderer != null && textW > width - 34) {
+                msg = textRenderer.trimToWidth(msg, Math.max(24, width - 42)) + "…";
+            }
 
-            int bgAlphaInt = (int) (alpha * 240);
-            int bgColor = (bgAlphaInt << 24) | (UIThemeManager.getColor("surface") & 0x00FFFFFF);
+            int x = areaX + Math.max(8, (areaW - width) / 2);
+            int y = baseTop + index * (height + gap);
+
+            int bgAlphaInt = (int) (alpha * 238);
+            int bgColor = (bgAlphaInt << 24) | (EditorStyle.get(EditorStyle.Token.POPUP_BG) & 0x00FFFFFF);
 
             ToastType toastType = ToastType.fromLevel(toast.level());
             int accentRgb = switch (toastType) {
-                case SUCCESS -> UIThemeManager.getColor("success");
-                case WARNING -> UIThemeManager.getColor("warning");
-                case ERROR -> UIThemeManager.getColor("danger");
-                default -> UIThemeManager.getColor("info");
+                case SUCCESS -> EditorFixedColors.Semantic.SUCCESS_HOVER;
+                case WARNING -> EditorFixedColors.Semantic.WARNING_TEXT;
+                case ERROR -> EditorFixedColors.Semantic.DANGER_TEXT;
+                default -> EditorStyle.get(EditorStyle.Token.ACCENT);
             };
             int borderColor = ((int) (alpha * 255) << 24) | (accentRgb & 0x00FFFFFF);
-            int outlineColor = ((int) (alpha * 120) << 24) | (UIThemeManager.getColor("border") & 0x00FFFFFF);
-            int textColor = ((int) (alpha * 255) << 24) | 0x00FFFFFF;
+            int outlineColor = ((int) (alpha * 180) << 24) | (EditorStyle.get(EditorStyle.Token.BORDER) & 0x00FFFFFF);
+            int textColor = ((int) (alpha * 255) << 24) | (EditorStyle.get(EditorStyle.Token.TEXT) & 0x00FFFFFF);
 
-            // 배경 및 아웃라인
+            // 배경 및 외곽선
             context.fill(x - 1, y - 1, x + width + 1, y + height + 1, outlineColor);
             context.fill(x, y, x + width, y + height, bgColor);
 
-            // 좌측 액센트 바 (4px)
-            context.fill(x, y, x + 4, y + height, borderColor);
+            // 좌측 액센트 바 (3px)
+            context.fill(x, y, x + 3, y + height, borderColor);
 
-            // 상태 아이콘
-            String icon = switch (toastType) {
-                case SUCCESS -> "✔";
-                case WARNING -> "⚠";
-                case ERROR -> "×";
-                default -> "ℹ";
+            // 상태 아이콘 + 메시지
+            var icon = switch (toastType) {
+                case SUCCESS -> GuiIconResources.CHECK;
+                case WARNING -> GuiIconResources.WARNING;
+                case ERROR -> GuiIconResources.CLOSE;
+                default -> GuiIconResources.INFO;
             };
+            GuiIconResources.draw(context, icon, x + 5, y + (height - 16) / 2, borderColor);
             if (textRenderer != null) {
-                context.drawTextWithShadow(textRenderer, icon, x + 10, y + (height - 8) / 2, borderColor);
-
-                // 말줄임표 처리 (24자 초과 시)
-                String msg = toast.message();
-                if (textRenderer.getWidth(msg) > width - 36) {
-                    msg = textRenderer.trimToWidth(msg, width - 46) + "…";
-                }
-                context.drawTextWithShadow(textRenderer, msg, x + 24, y + (height - 8) / 2, textColor);
+                int textY = y + (height - 8) / 2;
+                context.drawTextWithShadow(textRenderer, msg, x + 22, textY, textColor);
             }
 
             index++;

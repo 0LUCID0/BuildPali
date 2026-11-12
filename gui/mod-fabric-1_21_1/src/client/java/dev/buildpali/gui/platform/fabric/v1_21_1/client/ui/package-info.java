@@ -2,24 +2,24 @@
  * Package <code>dev.buildpali.gui.platform.fabric.v1_21_1.client.ui</code>.
  *
  *
- * <h2>🧭 Information Hierarchy</h2>
+ * <h2> Information Hierarchy</h2>
  * <ul>
  *   <li><strong>Level 1 (Markdown):</strong> Refer to {@code docs/STRUCTURE.md} and module {@code README.md} for macro architecture.</li>
  *   <li><strong>Level 2 (Package-Info):</strong> High-level role, key components, state, and methods listed below.</li>
  *   <li><strong>Level 3 (Comments/Javadoc):</strong> Navigate into individual {@link ...} components for micro implementation details.</li>
  * </ul>
  *
- * <h2>📦 Responsibilities</h2>
+ * <h2> Responsibilities</h2>
  * <p>Provides core components, state managers, and service contracts for dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.</p>
  *
- * <h2>📋 Components, Key State & Methods</h2>
+ * <h2> Components, Key State & Methods</h2>
  * <ul>
  *   <li><strong>{@link AdaptiveContainer}</strong> - 제약조건 기반 적응형 레이아웃 팩토리 (AdaptiveContainer) OwO-UI의 Sizing.fill()과 Sizing.content() 충돌로 인한 0px 찌그러짐을 영구 방지하고, 마인크래프트 창 크기(Window Size) 및 GUI 스케일 변경 시 항상 최적의 비율로...
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>autoCard()</code>, <code>fluidCard()</code>, <code>resolveWidth()</code>, <code>resolveHeight()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link AsyncUIDispatcher}</strong> - ⚡ 비동기 스레드 안전 UI 디스패처 (AsyncUIDispatcher) AI 파이프라인, 스키매틱 백그라운드 IO, 비동기 스레드에서 발생하는 UI 변경 요청을 마인크래프트 Render Thread로 안전하게 배칭 전송하여 ConcurrentModificationException...
+ *   <li><strong>{@link AsyncUIDispatcher}</strong> -  비동기 스레드 안전 UI 디스패처 (AsyncUIDispatcher) AI 파이프라인, 스키매틱 백그라운드 IO, 비동기 스레드에서 발생하는 UI 변경 요청을 마인크래프트 Render Thread로 안전하게 배칭 전송하여 ConcurrentModificationException...
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>runOnRenderThread()</code>, <code>drainQueue()</code>, <code>postToast()</code></li>
  *     </ul>
@@ -29,10 +29,12 @@
  *       <li><strong>Key Methods:</strong> <code>button()</code>, <code>textBox()</code>, <code>label()</code>, <code>discreteSlider()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link GuiColors}</strong> - GUI 색상 상수 (WCAG AA 대비율 기준 충족) 하드코딩된 색상 값을 의미있는 이름으로 관리
+ *   <li><strong>{@link EditorStyle}</strong> - 변경 가능 테마 색상 관리기 (Mutable Theme Colors)
  *     <ul>
- *       <li><strong>Key Methods:</strong> <code>argb()</code>, <code>rgb()</code>, <code>withAlpha()</code>, <code>lighten()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>get()</code>, <code>surface()</code>, <code>button()</code>, <code>chip()</code></li>
  *     </ul>
+ *   </li>
+ *   <li><strong>{@link EditorFixedColors}</strong> - 고정 시맨틱·도메인 색상 상수 저장소 (Immutable Semantic & Domain Colors)
  *   </li>
  *   <li><strong>{@link PanelPositionHelper}</strong> - 패널 렌더링 및 이벤트 위치 동기화 유틸리티 모든 패널이 이동해도 렌더링과 클릭 이벤트가 정확하게 일치하도록 보장
  *     <ul>

@@ -2,21 +2,29 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.FlowLayout;
+import net.minecraft.block.Block;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fullWidthBtn;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.halfBtnRow;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.iconGrid;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.infoLabel;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.sectionHeader;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.separator;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn;
 
 /**
  * 즐겨찾기 커스텀 블록 컬렉션 패널 뷰.
@@ -36,39 +44,38 @@ public final class CustomCollectionPanelView {
         content.child(sectionHeader(Text.translatable("gui.panel.fav.header").getString()));
         content.child(infoLabel(Text.translatable("gui.panel.fav.desc").getString()));
 
-        content.child(fullWidthBtn(Text.translatable("gui.panel.fav.add_target").getString(), b -> {
-            BlockPos target = CommandContextHelper.getCrosshairTarget();
-            var mc = MinecraftClient.getInstance();
-            if (mc.world != null && target != null) {
-                var state = mc.world.getBlockState(target);
-                String id = Registries.BLOCK.getId(state.getBlock()).toString();
-                if (!FAVORITE_BLOCKS.contains(id)) {
-                    FAVORITE_BLOCKS.add(0, id);
-                    if (FAVORITE_BLOCKS.size() > 32) FAVORITE_BLOCKS.remove(FAVORITE_BLOCKS.size() - 1);
-                    EditorState.get().showToast(Text.translatable("gui.toast.fav_added", id).getString(), false);
-                    if (onRebuild != null) onRebuild.run();
-                }
-            } else {
-                EditorState.get().showToast(Text.translatable("gui.panel.common.no_target").getString(), true);
-            }
-        }));
+        content.child(w(squareIconBtn(GuiIconResources.EYEDROPPER, 20, "fav.add_target",
+                Text.translatable("gui.panel.fav.add_target"), b -> {
+                    BlockPos target = CommandContextHelper.getCrosshairTarget();
+                    var mc = MinecraftClient.getInstance();
+                    if (mc.world != null && target != null) {
+                        var state = mc.world.getBlockState(target);
+                        String id = Registries.BLOCK.getId(state.getBlock()).toString();
+                        if (!FAVORITE_BLOCKS.contains(id)) {
+                            FAVORITE_BLOCKS.add(0, id);
+                            if (FAVORITE_BLOCKS.size() > 32) FAVORITE_BLOCKS.remove(FAVORITE_BLOCKS.size() - 1);
+                            EditorState.get().showToast(Text.translatable("gui.toast.fav_added", id).getString(), false);
+                            if (onRebuild != null) onRebuild.run();
+                        }
+                    } else {
+                        EditorState.get().showToast(Text.translatable("gui.panel.common.no_target").getString(), true);
+                    }
+                })));
 
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.fav.grid_header").getString()));
 
-        for (int i = 0; i < FAVORITE_BLOCKS.size(); i += 2) {
-            final String b1 = FAVORITE_BLOCKS.get(i);
-            final String b2 = (i + 1 < FAVORITE_BLOCKS.size()) ? FAVORITE_BLOCKS.get(i + 1) : null;
-            String name1 = b1.replace("minecraft:", "");
-            if (b2 != null) {
-                String name2 = b2.replace("minecraft:", "");
-                content.child(halfBtnRow(
-                    name1, btn -> PalettePanelView.pickBlock(b1),
-                    name2, btn -> PalettePanelView.pickBlock(b2)
-                ));
-            } else {
-                content.child(fullWidthBtn(name1, btn -> PalettePanelView.pickBlock(b1)));
-            }
+        FlowLayout grid = iconGrid(3);
+        for (String blockId : FAVORITE_BLOCKS) {
+            Block blk = Registries.BLOCK.get(Identifier.tryParse(blockId));
+            ItemStack stack = new ItemStack(blk.asItem());
+            var btn = Components.button(Text.empty(), b -> PalettePanelView.pickBlock(blockId));
+            size(btn, io.wispforest.owo.ui.core.Sizing.fixed(22), io.wispforest.owo.ui.core.Sizing.fixed(22));
+            GuiIconResources.styleItemSquareButton(btn, stack);
+            w(btn).id("fav.block." + blockId.replace("minecraft:", ""));
+            tooltip(btn, blk.getName());
+            grid.child(w(btn));
         }
+        content.child(grid);
     }
 }

@@ -121,7 +121,7 @@ public class MouseClickHandler {
             // 3단계: 남은 슬롯들도 병합 (더블클릭한 슬롯이 우선적으로 최대값을 채움!)
             InventoryClickHandler.consolidateSameItems(client.player, cursorItem, clickedSlot);
 
-            LOGGER.debug("Left double-click collected items: {} x{} → placed in slot {} and consolidated",
+            LOGGER.debug("Left double-click collected items: {} x{} -> placed in slot {} and consolidated",
                        cursorItem.getItem(), cursorItem.getCount(), clickedSlot);
 
             // 더블클릭 상태를 장시간 리셋하여 연속 더블클릭 방지 (500ms)

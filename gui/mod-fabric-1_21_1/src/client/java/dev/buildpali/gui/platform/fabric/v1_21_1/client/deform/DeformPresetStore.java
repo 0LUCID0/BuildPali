@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * 💾 사용자 맞춤형 기하 변형 수식 프리셋 저장소 (DeformPresetStore)
+ *  사용자 맞춤형 기하 변형 수식 프리셋 저장소 (DeformPresetStore)
  *
  * <p>사용자의 순수한 창작 자유도를 보장하기 위해 기본(하드코딩) 프리셋을 일절 제공하지 않으며,
  * 사용자가 직접 실험하고 고안한 자신만의 수식을 이름과 함께 자유롭게 저장하고 관리할 수 있도록 지원합니다.</p>

@@ -368,7 +368,7 @@ public final class EditorInteractionTestHarness {
         }
 
         // -PeditorTestFlag=layout: every panel and modal measured at several screen sizes instead of the cases
-        if (Boolean.getBoolean("buildpali.editorTest.layout")) {
+        if (Boolean.getBoolean("buildpali.editorTest.layout") || Boolean.getBoolean("buildpali.editorTest.layoutShots")) {
             LOGGER.info("[EditorTest] layout audit instead of the cases");
             client.setScreen(new BuildPaliOwoMainScreen());
             phase = Phase.LAYOUT;
@@ -521,9 +521,9 @@ public final class EditorInteractionTestHarness {
         "world.capability_tiles", "world.slice_rules", "world.sky_clock", "world.bed_detail", "world.farm_detail",
         "world.mob_detail", "tool.clentaminator", "window.animated_rebuild", "tool.superpickaxe_area",
         "ui.style_editor_recolors", "keys.ctrl_z_undoes", "keys.r_rotates_clipboard", "keys.ctrl_c_ctrl_v",
-        "schem.browser_thumbnail", "tool.paste_place_click", "clip.history_modal",
+        "schem.browser_thumbnail", "schem.rich_thumbnail", "tool.paste_place_click", "clip.history_modal",
         "settings.ai_provider_key", "settings.pages_apply", "creative.hotbar_history", "tools.click_replace",
-        "tools.sculpt_mode", "settings.survives_resize", "ui.modals_follow_resize", "ui.palette_fits_small_screen", "ui.statusbar_fits_small_screen",
+        "tools.sculpt_mode", "settings.survives_resize", "ui.modals_follow_resize", "ui.responsive_and_viewport_bar", "ui.palette_fits_small_screen", "ui.statusbar_fits_small_screen",
         "brush.stroke_follows_ground", "gizmo.ring_rotate", "viewport.cursor_ray_on_cursor", "jobs.monitor_live"
     };
 
@@ -751,6 +751,7 @@ public final class EditorInteractionTestHarness {
         "edit.regen_restores_terrain",
         "mask.gmask_limits_set",
         "schem.browser_thumbnail",
+        "schem.rich_thumbnail",
         "tool.paste_place_click",
         "schem.browser_folders_search",
         "schem.browser_folder_pick",
@@ -782,6 +783,7 @@ public final class EditorInteractionTestHarness {
         "gen.maze_big_server_ticks",
         "gen.maze_pick_way",
         "gen.maze_level_materials",
+        "gen.ai_llm_watchtower",
         "settings.ai_provider_key",
         "settings.pages_apply",
         "creative.hotbar_history",
@@ -789,6 +791,7 @@ public final class EditorInteractionTestHarness {
         "tools.sculpt_mode",
         "settings.survives_resize",
         "ui.modals_follow_resize",
+        "ui.responsive_and_viewport_bar",
         "ui.palette_fits_small_screen",
         "ui.statusbar_fits_small_screen",
         "viewport.cursor_ray_on_cursor",
@@ -963,7 +966,7 @@ public final class EditorInteractionTestHarness {
                 }
                 restoreWaitTicks = 0;
                 boolean restored = diffs.isEmpty();
-                LOGGER.info("[EditorTest]   undo   : region solid={} (baseline {}), {} cells differ → {}",
+                LOGGER.info("[EditorTest]   undo   : region solid={} (baseline {}), {} cells differ -> {}",
                         solid, pendingBaseline, diffs.size(), restored ? "restored" : "NOT restored");
                 for (int k = 0; k < Math.min(3, diffs.size()); k++) {
                     LOGGER.info("[EditorTest]     diff {}", diffs.get(k));

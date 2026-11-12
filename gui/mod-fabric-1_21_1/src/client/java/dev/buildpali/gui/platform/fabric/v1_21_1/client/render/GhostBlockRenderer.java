@@ -117,6 +117,9 @@ public final class GhostBlockRenderer {
 
             // 8. the maze panel's preview: the maze its Generate button would make
             MazePreview.render(matrices, cam, f);
+
+            // 9. AI Structure Holographic Ghost Preview before physical placement
+            AiStructureGhostPreview.render(matrices, cam, f);
         } finally {
             RenderSystem.disableBlend();
         }

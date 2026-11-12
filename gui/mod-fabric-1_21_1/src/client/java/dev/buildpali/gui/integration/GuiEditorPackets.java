@@ -188,9 +188,14 @@ public final class GuiEditorPackets {
      * reader who looks {@code facing} (north/south/east/west). Standing, or lying on the floor.
      */
     public static void text(String text, String pattern, int scale, int depth, boolean floor, String facing, BlockPos anchor) {
+        text(text, pattern, scale, depth, floor, facing, anchor, "pixel");
+    }
+
+    public static void text(String text, String pattern, int scale, int depth, boolean floor, String facing, BlockPos anchor, String fontSpec) {
         String t = text == null ? "" : text;
         if (t.isBlank() || t.length() > 256) return;
-        send("op", "text", (floor ? "floor:" : "wall:") + (facing == null ? "north" : facing), t,
+        String safeFont = (fontSpec == null || fontSpec.isBlank()) ? "pixel" : fontSpec.replace(':', '_');
+        send("op", "text", (floor ? "floor:" : "wall:") + (facing == null ? "north" : facing) + ":" + safeFont, t,
             depth, scale, anchor, pattern == null ? "" : (pattern.length() > 128 ? pattern.substring(0, 128) : pattern));
     }
 

@@ -1,4 +1,4 @@
-# BuildPali 개발 환경 설정 가이드
+# 빌드빨리 (BuildPali) 개발 환경 설정 가이드
 
 ## 환경 요구사항
 
@@ -324,12 +324,12 @@ tasks.named<JavaExec>("runAllModsClient") {
 AI 모듈의 `runtimeClasspath` 에서 sponge-mixin을 exclude하면 solo 실행 시 `NoClassDefFoundError: MixinBootstrap`가 발생합니다.
 
 ```kotlin
-// ❌ 잘못된 설정
+//  잘못된 설정
 configurations.named("runtimeClasspath") {
     exclude(group = "net.fabricmc", module = "sponge-mixin") // 제거할 것
 }
 
-// ✅ 올바른 설정
+//  올바른 설정
 configurations.named("runtimeClasspath") {
     exclude(group = "io.github.llamalad7", module = "mixinextras-fabric") // 이것만
 }
@@ -362,9 +362,41 @@ configurations.named("runtimeClasspath") {
 
 ---
 
-## 8. GUI 개발 실행·하네스 옵션 (`:gui:mod-fabric-1_21_1:runClient`)
+## 8. 실행 옵션 및 GUI 하네스 플래그 (`-P`, `-D`)
 
-모든 실행 옵션(`-P`, `-D`)과 하네스 플래그, 자주 쓰는 조합은 [실행 옵션](RUN_OPTIONS.md)에 정리되어 있습니다.
+### Gradle 태스크
 
+| 태스크 | 용도 |
+|--------|------|
+| `:core:mod-fabric-1_21_1:runAllModsClient` | 모든 모듈을 로드한 통합 클라이언트 |
+| `:core:mod-fabric-1_21_1:runAllModsServer` | 모든 모듈을 로드한 통합 서버 |
+| `:<module>:mod-fabric-1_21_1:runClient` | 단일 모듈 클라이언트 (`core`, `gui`, `terrain`, `3dio`, `ai`) |
+| `:<module>:mod-fabric-1_21_1:runServer` | 단일 모듈 서버 (`core`, `terrain`, `3dio`, `ai`) |
+| `check` (`checkLogging`, `checkUiSymbols` 포함) | 정적 검증 및 전체 유닛 테스트 |
+
+### Gradle 프로퍼티 (`-P`) 및 JVM 프로퍼티 (`-D`)
+
+| 플래그 | 기본값 | 설명 |
+|--------|--------|------|
+| `-PmcOffline=true` | `true` | 오프라인 실행 |
+| `-PmcUsername=<이름>` | `BuildPaliDev` | 오프라인 플레이어 이름 |
+| `-PmcSkipQuickPlay=true` | `false` | 타이틀 화면으로 진입 (자동 월드 진입 생략) |
+| `-PmcAutoWorld=<폴더명>` | `BuildPaliDev` | Quick Play 자동 진입 싱글플레이 월드 폴더 |
+| `-Dbuildpali.dev.autoCreateWorld=false` | `true` | 지정 월드가 없을 때 평지 크리에이티브 월드 자동 생성 여부 |
+| `-PguiTest=true` / `-Dbuildpali.gui.test=true` | `false` | 월드 진입 후 GUI 인게임 통합 테스트 하네스 자동 실행 |
+| `-PguiTestFilter=<부분문자열>` | (전체) | 시나리오 이름 부분 일치 필터 (쉼표 구분) |
+| `-PguiTestDump=true` | `false` | 각 시나리오 직후 컴포넌트 트리 로그 덤프 |
+| `-PguiTestScreenshots=true` | `false` | 시나리오별 PNG 스크린샷 저장 (`.gradle/mc-run/screenshots/gui_tests/`) |
+| `-PguiTestKeepOpen=true` | `false` | 하네스 완료 후 클라이언트를 종료하지 않고 유지 |
+
+### 자주 쓰는 조합
+
+```powershell
+# 전체 GUI 하네스 헤드리스 실행 후 자동 종료
+.\gradlew.bat :gui:mod-fabric-1_21_1:runClient -PguiTest=true
+
+# 특정 시나리오만 필터링 + 트리 덤프 + 스크린샷
+.\gradlew.bat :gui:mod-fabric-1_21_1:runClient -PguiTest=true -PguiTestFilter=Dock -PguiTestDump=true -PguiTestScreenshots=true
+```
 
 로깅 규칙: main 코드는 SLF4J(`buildpali-<영역>` 로거)만 씁니다. `./gradlew checkLogging`(`check`에 포함)이 `System.out/err`, `printStackTrace`, `java.util.logging`을 막습니다.

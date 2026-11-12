@@ -217,7 +217,7 @@ public final class SelectionGrabHandler {
             : GizmoLayout.of(f.selectionPos1, f.selectionPos2).ringAngle(GizmoLayout.axisIndex(grabbedAxis), ray[0], ray[1]);
         SelectionGrabDragController.beginRing(angle);
         snapshotFor(f.builderTool == null ? "" : f.builderTool);
-        f.showToast("§d§f" + SelectionGrabPreviewHelper.axisLabel(grabbedAxis), false);
+        f.showToast(SelectionGrabPreviewHelper.axisLabel(grabbedAxis), false);
         return true;
     }
 
@@ -253,7 +253,7 @@ public final class SelectionGrabHandler {
         SelectionGrabDragController.resetRotateFlip();
         String bt = f.builderTool == null ? "" : f.builderTool;
         snapshotFor(bt);
-        f.showToast((bt.isEmpty() ? "§d□ §fObject Grab: §e" : "§d□ §f" + bt + ": §e")
+        f.showToast((bt.isEmpty() ? "Object Grab: " : bt + ": ")
                 + SelectionGrabPreviewHelper.axisLabel(grabbedAxis), false);
         return true;
     }
@@ -270,10 +270,10 @@ public final class SelectionGrabHandler {
     public static void cancelGrab() {
         if (!isGrabbing()) return;
         resetAllState();
-        EditorState.get().showToast(Text.translatable("gui.grab.cancelled_toast").getString(), false);
+        EditorState.get().showToast(Text.translatable("gui.grab.canceled_toast").getString(), false);
     }
 
-    private static void resetAllState() {
+    public static void resetAllState() {
         if (modeFromHandle) {
             EditorState.get().builderTool = "";
             modeFromHandle = false;

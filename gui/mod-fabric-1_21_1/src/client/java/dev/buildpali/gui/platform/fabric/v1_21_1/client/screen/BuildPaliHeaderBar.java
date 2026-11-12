@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.CommandCenterRouter;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelZone;
 
@@ -15,7 +16,9 @@ import net.minecraft.text.Text;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 
 /**
  * 상단바 UI 관리자 (Header Bar Manager)
@@ -27,7 +30,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 public class BuildPaliHeaderBar {
 
     private static final int TOOLBAR_H = 28;
-    private static final int C_TOOLBAR  = 0xFF1A1A1A;
 
     private final BuildPaliOwoMainScreen mainScreen;
     private FlowLayout container;
@@ -76,14 +78,27 @@ public class BuildPaliHeaderBar {
         container.verticalAlignment(VerticalAlignment.CENTER);
         container.gap(4);
 
-        // 1. 좌측 영역: 사이드바 접기 버튼 + 서브모듈 인디케이터 3종 + 브릿지 점
-        FlowLayout leftGroup = Containers.horizontalFlow(Sizing.fixed(92), Sizing.fill());
+        // 1. 좌측 영역: 사이드바 접기 + 전역 실행 취소/다시 실행 + 서브모듈 인디케이터 3종 + 브릿지 점
+        FlowLayout leftGroup = Containers.horizontalFlow(Sizing.fixed(122), Sizing.fill());
         leftGroup.verticalAlignment(VerticalAlignment.CENTER);
         leftGroup.horizontalAlignment(HorizontalAlignment.LEFT);
-        leftGroup.gap(6);
+        leftGroup.gap(4);
         // « shuts the left side, » opens it: from what shows now (the user's choice or the layout's)
-        leftGroup.child(sideBtn(() -> leftShown() ? "«" : "»", Text.translatable("gui.header.toggle_left_sidebar"),
+        leftGroup.child(sideBtn(() -> leftShown() ? GuiIconResources.CHEVRONS_LEFT : GuiIconResources.CHEVRONS_RIGHT,
+                "header.toggle_left", Text.translatable("gui.header.toggle_left_sidebar"),
                 b -> { if (mainScreen != null) MainScreenSidebarLayoutController.toggleLeftShown(mainScreen); }));
+
+        // Global History actions: Undo / Redo always accessible at top-left regardless of panel mode
+        FlowLayout historyGroup = Containers.horizontalFlow(Sizing.content(), Sizing.content());
+        historyGroup.verticalAlignment(VerticalAlignment.CENTER);
+        historyGroup.gap(2);
+        historyGroup.child(actionIconBtn(GuiIconResources.UNDO,
+                Text.translatable("gui.panel.actions.undo.tip"),
+                b -> ClipboardCommandHelper.sendUndoCommand()).id("header.undo"));
+        historyGroup.child(actionIconBtn(GuiIconResources.REDO,
+                Text.translatable("gui.panel.actions.redo.tip"),
+                b -> ClipboardCommandHelper.sendRedoCommand()).id("header.redo"));
+        leftGroup.child(historyGroup);
 
         // Optional sub-module icons in the modules' order (api → core → gui → terrain → 3dio → ai) + bridge status dot
         FlowLayout moduleGroup = Containers.horizontalFlow(Sizing.content(), Sizing.content());
@@ -94,12 +109,18 @@ public class BuildPaliHeaderBar {
         moduleGroup.child(moduleIcon("3dio", "gui.header.mod.3dio", "buildpali-3dio"));
         moduleGroup.child(moduleIcon("ai", "gui.header.mod.ai", "buildpali-ai"));
 
-        // Bridge connection status dot
+        // Bridge connection status indicator (integer-grid 6x6 pixel dot)
         boolean bridgeOn = isBridgeConnected();
-        var dot = Components.label(Text.literal("●"));
-        dot.color(Color.ofArgb(bridgeOn ? 0xFF55FF55 : 0xFF555555));
+        var dot = new io.wispforest.owo.ui.base.BaseComponent() {
+            { sizing(Sizing.fixed(6), Sizing.fixed(6)); }
+            @Override
+            public void draw(OwoUIDrawContext ctx, int mx, int my, float pt, float d) {
+                int col = bridgeOn ? EditorFixedColors.Semantic.SUCCESS_HOVER : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+                ctx.fill(this.x + 1, this.y + 1, this.x + 5, this.y + 5, col);
+            }
+        };
         tooltip(dot, Text.translatable(bridgeOn ? "gui.header.bridge.on" : "gui.header.bridge.off"));
-        moduleGroup.child(w(dot));
+        moduleGroup.child(dot);
 
         leftGroup.child(moduleGroup);
         container.child(leftGroup);
@@ -109,11 +130,11 @@ public class BuildPaliHeaderBar {
         center.verticalAlignment(VerticalAlignment.CENTER);
         center.horizontalAlignment(HorizontalAlignment.CENTER);
 
-        // at most 300 wide, less on a narrow screen (a fixed 300 ran past the middle and lost its left end)
-        FlowLayout commandCenterPill = Containers.horizontalFlow(Sizing.fixed(300), Sizing.fixed(20));
+        // at most 280 wide, clamped inside center group on narrow screens so the right shortcut never clips
+        FlowLayout commandCenterPill = Containers.horizontalFlow(Sizing.fixed(280), Sizing.fixed(20));
         dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.track(commandCenterPill, () ->
-            commandCenterPill.sizing(Sizing.fixed(Math.max(120, Math.min(300,
-                (int) (net.minecraft.client.MinecraftClient.getInstance().getWindow().getScaledWidth() * 0.45)))),
+            commandCenterPill.sizing(Sizing.fixed(Math.max(100, Math.min(280,
+                net.minecraft.client.MinecraftClient.getInstance().getWindow().getScaledWidth() - 268))),
                 Sizing.fixed(20)));
         commandCenterPill.surface((context, component) -> {
             int bg = EditorStyle.get(EditorStyle.Token.PILL_BG);
@@ -150,7 +171,9 @@ public class BuildPaliHeaderBar {
         commandCenterPill.child(w(Containers.horizontalFlow(Sizing.expand(), Sizing.fill())));
 
         // 단축키 힌트 라벨
-        commandCenterPill.child(w(Components.label(Text.literal("§8Ctrl+P"))));
+        var shortcutHint = Components.label(Text.literal("Ctrl+P"));
+        shortcutHint.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+        commandCenterPill.child(w(shortcutHint));
 
         commandCenterPill.mouseDown().subscribe((mouseX, mouseY, button) -> {
             openCommandPalette();
@@ -162,7 +185,7 @@ public class BuildPaliHeaderBar {
         container.child(center);
 
         // 3. 우측 영역: 퀵 액션 도구 3종(모니터, 도움말, 설정) + 우측 접기(») 버튼
-        FlowLayout rightGroup = Containers.horizontalFlow(Sizing.fixed(92), Sizing.fill());
+        FlowLayout rightGroup = Containers.horizontalFlow(Sizing.fixed(122), Sizing.fill());
         rightGroup.verticalAlignment(VerticalAlignment.CENTER);
         rightGroup.horizontalAlignment(HorizontalAlignment.RIGHT);
         rightGroup.gap(6);
@@ -189,7 +212,8 @@ public class BuildPaliHeaderBar {
         rightGroup.child(actionGroup);
 
         // 3-4. 우측 사이드바 접기/펼치기 버튼
-        rightGroup.child(sideBtn(() -> rightShown() ? "»" : "«", Text.translatable("gui.header.toggle_right_sidebar"),
+        rightGroup.child(sideBtn(() -> rightShown() ? GuiIconResources.CHEVRONS_RIGHT : GuiIconResources.CHEVRONS_LEFT,
+                "header.toggle_right", Text.translatable("gui.header.toggle_right_sidebar"),
                 b -> { if (mainScreen != null) MainScreenSidebarLayoutController.toggleRightShown(mainScreen); }));
 
         container.child(rightGroup);
@@ -226,19 +250,24 @@ public class BuildPaliHeaderBar {
         return s != null && !s.isRightDockCollapsed();
     }
 
-    /** A glyph button whose glyph is read as it's drawn (the side buttons follow the docks without a rebuild). */
-    private Component sideBtn(java.util.function.Supplier<String> glyph, Text tipText, Consumer<ButtonComponent> onPress) {
-        var btn = new ButtonComponent(Text.literal(glyph.get()), onPress) {
-            @Override
-            public void renderWidget(net.minecraft.client.gui.DrawContext context, int mouseX, int mouseY, float delta) {
-                String g = glyph.get();
-                if (!g.equals(getMessage().getString())) setMessage(Text.literal(g));
-                super.renderWidget(context, mouseX, mouseY, delta);
-            }
-        };
+    /** Square icon button whose chevron direction tracks dock visibility without rebuilding. */
+    private Component sideBtn(java.util.function.Supplier<net.minecraft.util.Identifier> iconSupplier,
+                              String id, Text tipText, Consumer<ButtonComponent> onPress) {
+        var btn = Components.button(Text.empty(), onPress);
         int dim = TOOLBAR_H - 8;
         size(btn, Sizing.fixed(dim), Sizing.fixed(dim));
+        btn.renderer((context, b, delta) -> {
+            int bg = !b.active() ? EditorStyle.get(EditorStyle.Token.BUTTON_DISABLED)
+                : (b.isHovered() ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED) : EditorStyle.get(EditorStyle.Token.BUTTON));
+            context.fill(b.getX(), b.getY(), b.getX() + b.getWidth(), b.getY() + b.getHeight(), bg);
+            context.drawBorder(b.getX(), b.getY(), b.getWidth(), b.getHeight(),
+                b.isFocused() ? EditorFixedColors.Semantic.FOCUS_INDICATOR_BAR : EditorStyle.get(EditorStyle.Token.BORDER));
+            GuiIconResources.drawCentered(context, iconSupplier.get(), b.getX(), b.getY(), b.getWidth(), b.getHeight(),
+                b.active() ? EditorFixedColors.Semantic.ICON_ACTIVE : EditorFixedColors.Semantic.ICON_DISABLED);
+        });
         btn.textShadow(false);
+        UIButtonStyler.markCustomRenderer(btn);
+        w(btn).id(id);
         tooltip(btn, tipText);
         return w(btn);
     }
@@ -247,8 +276,11 @@ public class BuildPaliHeaderBar {
     private Component moduleIcon(String moduleKey, String langKey, String modId) {
         boolean loaded = isModLoaded(modId);
         String ver = loaded ? getModVersion(modId) : "—";
-        String tipText = Text.translatable(langKey).getString() + " v" + ver
-            + (loaded ? "" : " §7(not loaded)");
+        net.minecraft.text.MutableText tipText = Text.translatable(langKey)
+            .append(Text.literal(" v" + ver));
+        if (!loaded) {
+            tipText.append(Text.translatable("gui.header.module.not_loaded").styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
+        }
 
         // Bundled within buildpali-gui assets: always loads safely even if module mod is absent!
         net.minecraft.util.Identifier icon = net.minecraft.util.Identifier.of(
@@ -262,11 +294,11 @@ public class BuildPaliHeaderBar {
             int x = button.getX();
             int y = button.getY();
             if (button.isHovered()) {
-                context.fill(x, y, x + sz, y + sz, 0x30FFFFFF);
+                context.fill(x, y, x + sz, y + sz, EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED));
             }
             context.drawTexture(icon, x + 1, y + 1, 0, 0, sz - 2, sz - 2, sz - 2, sz - 2);
         });
-        tooltip(btn, Text.literal(tipText));
+        tooltip(btn, tipText);
         btn.active(true);
         return w(btn);
     }
@@ -281,9 +313,9 @@ public class BuildPaliHeaderBar {
             int x = button.getX();
             int y = button.getY();
             if (button.isHovered()) {
-                context.fill(x, y, x + sz, y + sz, 0x30FFFFFF);
+                context.fill(x, y, x + sz, y + sz, EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED));
             }
-            GuiIconResources.drawCentered(context, icon, x, y, sz, sz, 0xFFE5E7EB);
+            GuiIconResources.drawCentered(context, icon, x, y, sz, sz, EditorStyle.get(EditorStyle.Token.TEXT));
         });
         tooltip(btn, tipText);
         return w(btn);

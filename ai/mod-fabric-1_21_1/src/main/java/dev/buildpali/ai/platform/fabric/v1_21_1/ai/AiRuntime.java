@@ -1,10 +1,10 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.ai;
 
-import dev.buildpali.ai.logic.advanced.AiOutcomeEvent;
-import dev.buildpali.ai.logic.advanced.AiStrategyLearningOrchestrator;
-import dev.buildpali.ai.logic.advanced.AiPerformanceAnomalyDetector;
-import dev.buildpali.ai.logic.advanced.AiStrategyCircuitBreaker;
-import dev.buildpali.ai.logic.advanced.PolicyBanditOptimizer;
+import dev.buildpali.ai.logic.strategy.AiOutcomeEvent;
+import dev.buildpali.ai.logic.strategy.AiStrategyLearningOrchestrator;
+import dev.buildpali.ai.logic.strategy.AiPerformanceAnomalyDetector;
+import dev.buildpali.ai.logic.strategy.AiStrategyCircuitBreaker;
+import dev.buildpali.ai.logic.strategy.PolicyBanditOptimizer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -112,6 +112,10 @@ public final class AiRuntime {
 
     public AiService getService() {
         return service;
+    }
+
+    public AiCommandHistory getHistory() {
+        return commandHistory;
     }
 
     public boolean markJoinGuideShown(String playerId) {

@@ -1,12 +1,12 @@
 /**
  * Package <code>dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing</code>.
  *
- * <h2>📦 Responsibilities</h2>
+ * <h2> Responsibilities</h2>
  * <p>In-game test harness and diagnostics for the Fabric editor client, driven by the
  * {@code -PeditorTestFlag} runtime flag. This code runs inside a live Minecraft client
  * (not JUnit), so it lives in the main client source set rather than {@code src/test}.</p>
  *
- * <h2>📋 Component Groups</h2>
+ * <h2> Component Groups</h2>
  * <ul>
  *   <li><strong>Runner / harness:</strong> {@code MinecraftTestHarnessRunner},
  *       {@code EditorInteractionTestHarness}, {@code Harness*} — bootstrap and shared fixtures.</li>

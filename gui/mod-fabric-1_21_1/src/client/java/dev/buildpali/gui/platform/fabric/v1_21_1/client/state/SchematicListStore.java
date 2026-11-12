@@ -69,8 +69,11 @@ public final class SchematicListStore {
     /** Whether the picture on the texture now was drawn here with block textures. */
     private static final java.util.concurrent.atomic.AtomicBoolean TEXTURED =
         new java.util.concurrent.atomic.AtomicBoolean(false);
-    /** Size of the textured picture (the panel shows it at 96 GUI pixels). */
-    private static final int TEXTURED_SIZE = 128;
+    /** Whether ClipboardGhostStore holds every block of the selected schematic (not truncated at cap). */
+    private static final java.util.concurrent.atomic.AtomicBoolean PREVIEW_COMPLETE =
+        new java.util.concurrent.atomic.AtomicBoolean(false);
+    /** Size of the textured picture (sharper 256px bitmap downsampled smoothly in UI panels). */
+    private static final int TEXTURED_SIZE = 256;
 
     public static void setThumbnail(String name, int size, int[] pixels) {
         setThumbnail(name, size, pixels, false);
@@ -83,6 +86,7 @@ public final class SchematicListStore {
      */
     public static void setThumbnail(String name, int size, int[] pixels, boolean previewComplete) {
         THUMBNAIL.set(new Thumbnail(name, size, pixels));
+        PREVIEW_COMPLETE.set(previewComplete);
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null) return;
         mc.execute(() -> {
@@ -101,6 +105,10 @@ public final class SchematicListStore {
 
     public static boolean isTextured() {
         return TEXTURED.get();
+    }
+
+    public static boolean isPreviewComplete() {
+        return PREVIEW_COMPLETE.get();
     }
 
     public static Thumbnail getThumbnail() {

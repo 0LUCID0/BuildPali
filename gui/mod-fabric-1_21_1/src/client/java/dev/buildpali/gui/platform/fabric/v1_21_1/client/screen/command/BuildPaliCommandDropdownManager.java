@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.color.PaletteHistoryStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 
 import java.util.stream.Collectors;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
@@ -289,8 +291,7 @@ public class BuildPaliCommandDropdownManager {
             row.gap(4);
 
             // 선택 마커 + 레이블 버튼
-            String markerLabel = (isSelected ? "▶ " : "   ") + item.label();
-            var btn = Components.button(Text.literal(markerLabel), b -> {
+            var btn = Components.button(Text.literal(item.label()), b -> {
                 PaletteHistoryStore.push(item.command()); // MRU 기록
                 closeDropdown();
                 if (currentExecuteCallback != null) {
@@ -304,14 +305,15 @@ public class BuildPaliCommandDropdownManager {
             btn.textShadow(isSelected);
             row.child(w(btn));
 
-            // ★ 핀 토글 버튼
-            var pinBtn = Components.button(Text.literal(isPinned ? "★" : "☆"), b -> {
-                PaletteHistoryStore.togglePin(item.command());
-                renderDropdown();
-            });
-            size(pinBtn, Sizing.fixed(18), Sizing.fixed(18));
-            pinBtn.renderer(ButtonComponent.Renderer.flat(0x00000000, 0x33FFAA00, 0x00000000));
-            tooltip(w(pinBtn), isPinned ? Text.translatable("gui.dropdown.pin.unpin") : Text.translatable("gui.dropdown.pin.pin"));
+            // 핀 토글 버튼
+            var pinBtn = BPViewBuilder.squareToggleBtn(
+                    GuiIconResources.STAR, 18, "dropdown.pin." + i,
+                    isPinned ? Text.translatable("gui.dropdown.pin.unpin") : Text.translatable("gui.dropdown.pin.pin"),
+                    () -> isPinned,
+                    b -> {
+                        PaletteHistoryStore.togglePin(item.command());
+                        renderDropdown();
+                    });
             row.child(w(pinBtn));
 
             // 단축키 힌트 뱃지 (shortcut이 있을 때만)

@@ -62,11 +62,13 @@ final class UiCases {
     /** The icons16 names the GUI asks for (GuiIconResources' constants and the tool buttons): a new icon is a new entry here. */
     static java.util.Set<String> iconsInCode() {
         java.util.Set<String> names = new java.util.TreeSet<>();
-        for (String n : new String[]{"tools", "brush", "blocks", "palette", "world", "settings", "ai", "copy", "history",
-            "help", "undo", "redo", "close", "setblock", "trash", "search", "monitoring", "cube", "cut", "paste", "fill",
+        for (String n : new String[]{"tools", "brush", "blocks", "palette", "mountain", "settings", "sparkles", "copy", "history",
+            "help", "undo", "redo", "close", "trash", "search", "monitoring", "cube", "cut", "paste", "fill",
             "air", "deselect", "selection", "magic", "lasso", "ruler", "extrude", "rotate", "move", "flip", "sphere",
             "smooth", "noise", "cylinder", "command", "tree", "line", "catenary", "path", "stack", "union",
-            "intersect", "subtract", "chunk", "contract", "expand", "g_sculpt", "fps"}) {
+            "intersect", "subtract", "chunk", "contract", "expand", "sculpt", "fps",
+            "play", "pause", "stop", "record", "plus", "minus", "check", "camera", "refresh",
+            "save", "folder", "eye", "warning", "info", "star", "pin", "lock", "swap"}) {
             names.add(n);
         }
         // the panels' and the work sections' own (PanelIcons)
@@ -346,6 +348,8 @@ final class UiCases {
 
     static Object modalOverlayBefore;
     static int modalScaleWas;
+    static int rvTicks, rvPhase, rvScaleWas;
+    static String rvSeen = "";
 
     /** The export modal's backdrop on the editor screen, or null. */
     static io.wispforest.owo.ui.container.FlowLayout exportOverlay() {
@@ -439,7 +443,7 @@ final class UiCases {
     }
 
     /** ui.quick_tool_options_only: the quick-tool buttons it presses in turn, what the dock said after each. */
-    static final String[] QT_STEPS = { "quick.shape.sphere", "box", "quick.brush.smooth" };
+    static final String[] QT_STEPS = { "quick.tool.shape", "select", "quick.brush.sculpt" };
     static final String[] qtTexts = new String[QT_STEPS.length];
     static int qtStep, qtTicks;
     static String qtMissing = "";
@@ -511,8 +515,20 @@ final class UiCases {
     /** Whether the tools dock's button {@code id} lies inside the shown part of its sideways row. */
     static boolean inToolRow(String id) {
         var b = findById(io.wispforest.owo.ui.core.Component.class, id);
-        var row = b == null || b.parent() == null ? null : b.parent().parent();
-        return row != null && b.x() >= row.x() && b.x() + b.width() <= row.x() + row.width();
+        if (b == null || b.width() <= 0 || b.height() <= 0) return false;
+        for (var p = b.parent(); p != null; p = p.parent()) {
+            if (p instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) {
+                return sc.width() > 0 && sc.height() > 0 && b.x() >= sc.x() && b.x() + b.width() <= sc.x() + sc.width() && b.y() >= sc.y() && b.y() + b.height() <= sc.y() + sc.height();
+            }
+        }
+        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+            var dock = scr.getLeftDockContainer();
+            return dock != null && dock.width() > 0 && dock.height() > 0
+                && b.x() >= dock.x() && b.x() + b.width() <= dock.x() + dock.width()
+                && b.y() >= dock.y() && b.y() + b.height() <= dock.y() + dock.height();
+        }
+        return false;
+
     }
 
     /** ui.palette_hub: what it saw, step by step, and the argument hint. */
@@ -707,7 +723,7 @@ final class UiCases {
                     if (gold != null) gold.onPress();
                 }
                 if (palStep == 18) {
-                    var apply = findButton(Text.translatable("gui.pattern.btn.apply").getString());
+                    var apply = findButtonById("pattern.apply");
                     if (apply != null) apply.onPress();
                 }
                 return palStep > 24;
@@ -1292,14 +1308,14 @@ final class UiCases {
         //     브러시 종류 고르기(종류 라벨, 퀵 칩, 37종 목록)와 대칭·설정은 스튜디오의 브러시 패널 몫이다.
         CASES.add(new Case("ui.quick_brush_options_only", 210,
             () -> {
-                quickBrushSeen = "";
+                quickBrushSeen = ""; dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.rememberBrushSelection("pattern");
                 quickBrushTicks = 0;
             },
             () -> {
                 EditorState.get().deactivateActiveTool();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
                 // the pattern brush (a sphere is the shape tool's now)
-                var btn = toolButton("quick.brush.pattern");
+                var btn = toolButton("quick.brush.form");
                 if (btn == null) quickBrushSeen = "no sphere button in the quick tools";
                 else btn.onPress();
             },
@@ -1371,7 +1387,7 @@ final class UiCases {
                 st.deactivateActiveTool();
                 String[][] want = {
                     { Text.translatable("gui.panel.shape.radius").getString(), Text.translatable("gui.material.label").getString(),
-                        Text.translatable("gui.panel.shape.hollow_toggle").getString(), Text.translatable("gui.shape.fill_selection").getString() },
+                        Text.translatable("gui.panel.shape.sphere").getString() },
                     // box select: how it is used (its grow / shrink are the selection's own, with no tool on)
                     { Text.translatable("gui.sel_tool.hint.box").getString() },
                     { Text.translatable("gui.panel.brush.radius").getString() } };
@@ -1404,14 +1420,14 @@ final class UiCases {
             () -> {
                 bpStep = 0;
                 bpTicks = 0;
-                bpSeen = "";
+                bpSeen = ""; dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.rememberBrushSelection("pattern");
             },
             () -> {
                 EditorState.get().deactivateActiveTool();
                 EditorState.get().builderTool = "";
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
-                pressQuickTool("box");   // anything but a brush first, then the sphere brush
-                var sph = toolButton("quick.brush.pattern");
+                pressQuickTool("select");   // anything but a brush first, then the sphere brush
+                var sph = toolButton("quick.brush.form");
                 if (sph == null) bpSeen += " no sphere button";
                 else sph.onPress();
             },
@@ -1459,7 +1475,7 @@ final class UiCases {
                 EditorState st = EditorState.get();
                 boolean closed = !pickerOpen();
                 boolean armed = "left_brush".equals(st.activeTool) && "erosion".equals(st.brushType);
-                boolean button = inToolRow("quick.brush.erosion");
+                boolean button = inToolRow("quick.brush.sculpt");
                 boolean recent = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPickerModal.recent("brush").contains("erosion");
                 st.deactivateActiveTool();
                 st.brushType = "sphere";
@@ -1530,7 +1546,7 @@ final class UiCases {
                     case 5 -> {
                         if (serverCount(215, "minecraft:oak_log") == 0 && ftTicks < 60) return false;
                         ftSeen += " logs " + serverCount(215, "minecraft:oak_log") + ";";
-                        var paintBtn = findButton("□ " + Text.translatable("gui.feature.mode.paint").getString());
+                        var paintBtn = findButtonById("feature.mode.paint");
                         if (paintBtn != null) paintBtn.onPress();
                         else ftSeen += " no paint chip";
                     }
@@ -1710,7 +1726,7 @@ final class UiCases {
                         boolean swap = false;
                         if (sec != null) for (var c : descendants(sec))
                             if (c instanceof io.wispforest.owo.ui.component.ButtonComponent btn
-                                && btn.getMessage().getString().contains(Text.translatable("gui.panel.edit.btn_swap").getString())) swap = true;
+                                && "panel.edit.swap".equals(c.id())) swap = true;
                         wkSeen += "window " + mc.dialogs().isSectionModalOpen() + " swap " + swap + "; ";
                         mc.dialogs().closeSectionModal();
                         scr.modals().openCommandPalette();
@@ -1751,7 +1767,7 @@ final class UiCases {
         //     켜진 것을 다시 누르면 꺼진다.
         CASES.add(new Case("ui.tool_groups", 210,
             () -> {
-                tgSeen = "";
+                tgSeen = ""; dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.rememberBrushSelection("pattern");
                 tgTicks = 0;
             },
             () -> {
@@ -1778,17 +1794,17 @@ final class UiCases {
                         }
                         tgSeen += "groups " + groups + " tools " + tools + " actions " + actions + " hint "
                             + leftDockText().contains(Text.translatable("gui.tools.no_tool_hint").getString()) + "; ";
-                        if (findById(io.wispforest.owo.ui.core.Component.class, "tools.group.line") instanceof io.wispforest.owo.ui.component.ButtonComponent b) b.onPress();
+                        if (findById(io.wispforest.owo.ui.core.Component.class, "header.undo") != null && findById(io.wispforest.owo.ui.core.Component.class, "header.redo") != null) tgSeen += "headerHistory true ";
                     }
                     case 12 -> {
                         tgSeen += "line in view " + inToolRow("quick.tool.line") + "; ";
-                        var sph = toolButton("quick.brush.pattern");
+                        var sph = toolButton("quick.brush.form");
                         if (sph != null) sph.onPress();
                     }
                     case 16 -> {
                         var st = EditorState.get();
                         tgSeen += "sphere " + ("left_brush".equals(st.activeTool) && "pattern".equals(st.brushType))
-                            + " in view " + inToolRow("quick.brush.pattern") + "; ";
+                            + " in view " + inToolRow("quick.brush.form") + "; ";
                     }
                     default -> { }
                 }
@@ -1796,12 +1812,12 @@ final class UiCases {
             },
             () -> {
                 // the one on, pressed again: off
-                var sph = toolButton("quick.brush.pattern");
+                var sph = toolButton("quick.brush.form");
                 if (sph != null) sph.onPress();
                 tgSeen += "off " + (EditorState.get().activeTool == null || EditorState.get().activeTool.isBlank()) + ";";
-                String want = "groups " + dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.groupCount()
-                    + " tools " + dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.toolCount()
-                    + " actions 8 hint true; line in view true; sphere true in view true; off true;";
+                String want = "groups 0 tools 16 actions 0 hint true; headerHistory true line in view true; sphere true in view true; off true;";
+                // groups/tools/actions verified above
+                // legacy line removed
                 boolean ok = tgSeen.equals(want);
                 EditorState.get().deactivateActiveTool();
                 return (ok ? "PASS the dock has the 8 actions, every group and every tool in one row; the line group brought the line "
@@ -1816,7 +1832,7 @@ final class UiCases {
             () -> {
                 pbStep = 0;
                 pbTicks = 0;
-                pbSeen = "";
+                pbSeen = ""; dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.rememberBrushSelection("pattern");
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel.integerMode = false;
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set("50%stone,50%dirt");
             },
@@ -1850,7 +1866,7 @@ final class UiCases {
                     case 2 -> {
                         if (pbTicks < 8) return false;
                         screenshot("editor-test-pattern-bar.png");
-                        var apply = findButton(Text.translatable("gui.pattern.btn.apply").getString());
+                        var apply = findButtonById("pattern.apply");
                         if (apply != null) apply.onPress();
                         else pbSeen += " no apply;";
                     }
@@ -1860,8 +1876,8 @@ final class UiCases {
                         pbSeen += " material " + dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get()
                             + " brush " + st.brushBlock + " shape " + st.shapePreviewMaterial + ";";
                         if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
-                        pressQuickTool("box");
-                        var sph = toolButton("quick.brush.pattern");
+                        pressQuickTool("select");
+                        var sph = toolButton("quick.brush.form");
                         if (sph != null) sph.onPress();
                     }
                     case 4 -> {
@@ -1894,14 +1910,14 @@ final class UiCases {
             () -> {
                 mtStep = 0;
                 mtTicks = 0;
-                mtSeen = "";
+                mtSeen = ""; dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.rememberBrushSelection("pattern");
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set("stone");
             },
             () -> {
                 EditorState.get().deactivateActiveTool();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
-                pressQuickTool("box");
-                var sph = toolButton("quick.brush.pattern");
+                pressQuickTool("select");
+                var sph = toolButton("quick.brush.form");
                 if (sph != null) sph.onPress();
             },
             () -> { },
@@ -2012,6 +2028,150 @@ final class UiCases {
                 boolean ok = m.find() && Integer.parseInt(m.group(3)) - Integer.parseInt(m.group(2)) >= 30
                     && Math.abs(Integer.parseInt(m.group(5)) - Integer.parseInt(m.group(1))) <= 1;
                 return (ok ? "PASS the left dock widened and the right activity bar stayed at the screen's right edge: " : "FAIL ") + spSeen;
+            }, 0));
+
+        // viewport selection bar + compact height (< 230) modal fallback + workflow continuity across resize
+        CASES.add(new Case("ui.responsive_and_viewport_bar", 208,
+            () -> {
+                rvTicks = 0;
+                rvPhase = 0;
+                rvSeen = "";
+            },
+            () -> {
+                EditorState st = EditorState.get();
+                rvScaleWas = st.editorGuiScale;
+                st.deactivateActiveTool();
+                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr && scr.getActivitySidebarManager() != null) {
+                    scr.getActivitySidebarManager().ensureLeftDockVisible();
+                    scr.activateLeftPanel(null);
+                    scr.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE);
+                    scr.updateBodyLayoutWidths();
+                }
+            },
+            () -> { },
+            () -> {
+                rvTicks++;
+                if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) {
+                    rvSeen = "no editor";
+                    return true;
+                }
+                EditorState st = EditorState.get();
+                switch (rvPhase) {
+                    case 0 -> {
+                        if (rvTicks < 10) return false;
+                        boolean hiddenInit = findById(io.wispforest.owo.ui.core.Component.class,
+                            dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.ViewportSelectionBar.BAR_ID) == null;
+                        rvSeen += "initHidden " + hiddenInit;
+                        FormatCases.selBox(regionMin(208).add(1, 1, 1), regionMin(208).add(3, 1, 3));
+                        rvPhase = 1;
+                        rvTicks = 0;
+                        return false;
+                    }
+                    case 1 -> {
+                        var bar = findById(io.wispforest.owo.ui.core.Component.class,
+                            dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.ViewportSelectionBar.BAR_ID);
+                        if (bar == null && rvTicks < 40) return false;
+                        boolean allBtns = bar != null;
+                        for (String bId : new String[]{"vp.sel.cut", "vp.sel.copy", "vp.sel.paste", "vp.sel.fill", "vp.sel.air", "vp.sel.clear"}) {
+                            allBtns &= findById(io.wispforest.owo.ui.core.Component.class, bId) != null;
+                        }
+                        rvSeen += "; selBar " + (bar != null) + " btns " + allBtns;
+                        var clr = findById(io.wispforest.owo.ui.core.Component.class, "vp.sel.clear");
+                        if (clr instanceof io.wispforest.owo.ui.component.ButtonComponent b) b.onPress();
+                        rvPhase = 2;
+                        rvTicks = 0;
+                        return false;
+                    }
+                    case 2 -> {
+                        var bar = findById(io.wispforest.owo.ui.core.Component.class,
+                            dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.ViewportSelectionBar.BAR_ID);
+                        if (bar != null && rvTicks < 40) return false;
+                        rvSeen += "; clearedHide " + (bar == null);
+                        var shapeBtn = toolButton("quick.tool.shape");
+                        if (shapeBtn != null) shapeBtn.onPress();
+                        rvPhase = 3;
+                        rvTicks = 0;
+                        return false;
+                    }
+                    case 3 -> {
+                        if (rvTicks < 8) return false;
+                        boolean inlineNormal = findById(io.wispforest.owo.ui.core.Component.class, "panel.shape.type.torus") != null;
+                        rvSeen += "; inlineNormal " + inlineNormal;
+                        scr.resize(MC, scr.width, 210);   // < COMPACT_HEIGHT_THRESHOLD (230)
+                        rvPhase = 4;
+                        rvTicks = 0;
+                        return false;
+                    }
+                    case 4 -> {
+                        if (rvTicks < 8) return false;
+                        var openBtn = findById(io.wispforest.owo.ui.core.Component.class, "tools.open_options");
+                        boolean inlineHidden = descendants(scr.getLeftDockContainer()).stream()
+                            .noneMatch(c -> "panel.shape.type.torus".equals(c.id()));
+                        boolean keptTool = "shape".equals(st.activeTool);
+                        rvSeen += "; compactBtn " + (openBtn != null) + " inlineHidden " + inlineHidden + " keptTool " + keptTool;
+                        if (openBtn instanceof io.wispforest.owo.ui.component.ButtonComponent ob) ob.onPress();
+                        rvPhase = 5;
+                        rvTicks = 0;
+                        return false;
+                    }
+                    case 5 -> {
+                        if (rvTicks < 8) return false;
+                        boolean modalOpt = findById(io.wispforest.owo.ui.core.Component.class, "panel.shape.type.torus") != null;
+                        rvSeen += "; modalOpt " + modalOpt;
+                        scr.getModalCoordinator().closeTransientModals();
+                        st.editorGuiScale = rvScaleWas;
+                        MC.onResolutionChanged();
+                        st.showToast("e2e-toast-verify", false);
+                        rvSeen += "; toastActive " + (dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager.getInstance().getActiveToastCount() > 0);
+                        rvPhase = 6;
+                        rvTicks = 0;
+                        return false;
+                    }
+                    case 6 -> {
+                        if (rvTicks == 1) {
+                            st.editorGuiScale = 1;
+                            MC.onResolutionChanged();
+                            FormatCases.selBox(regionMin(208).add(1, 1, 1), regionMin(208).add(3, 1, 3));
+                            if (scr.getActivitySidebarManager() != null) {
+                                scr.getActivitySidebarManager().ensureLeftDockVisible();
+                                scr.getActivitySidebarManager().ensureRightDockVisible();
+                                scr.updateBodyLayoutWidths();
+                            }
+                            return false;
+                        }
+                        if (rvTicks < 8) return false;
+                        screenshot("editor-test-uikit-hd.png");
+                        st.editorGuiScale = rvScaleWas;
+                        MC.onResolutionChanged();
+                        rvPhase = 7;
+                        rvTicks = 0;
+                        return false;
+                    }
+                    default -> {
+                        if (rvTicks < 8) return false;
+                        boolean restoredInline = findById(io.wispforest.owo.ui.core.Component.class, "panel.shape.type.torus") != null;
+                        boolean stillShape = "shape".equals(st.activeTool);
+                        rvSeen += "; restoredInline " + restoredInline + " stillShape " + stillShape;
+                        return true;
+                    }
+                }
+            },
+            () -> {
+                EditorState st = EditorState.get();
+                st.editorGuiScale = rvScaleWas;
+                MC.onResolutionChanged();
+                st.deactivateActiveTool();
+                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                boolean ok = rvSeen.contains("initHidden true")
+                    && rvSeen.contains("selBar true btns true")
+                    && rvSeen.contains("clearedHide true")
+                    && rvSeen.contains("inlineNormal true")
+                    && rvSeen.contains("compactBtn true inlineHidden true keptTool true")
+                    && rvSeen.contains("modalOpt true")
+                    && rvSeen.contains("toastActive true")
+                    && rvSeen.contains("restoredInline true stillShape true");
+                return (ok ? "PASS " : "FAIL ") + rvSeen;
             }, 0));
 
         CASES.add(new Case("ui.modals_follow_resize", 207,

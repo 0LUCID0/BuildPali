@@ -1,5 +1,8 @@
 package dev.buildpali.ai.logic.pipeline;
 
+import dev.buildpali.api.world.BlockRegistryQuery;
+import dev.buildpali.api.world.TexturePaletteQuery;
+
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -22,6 +25,8 @@ public final class BuildContext {
     private final String environmentSummary;
     private final Map<String, ModuleArtifact> artifacts;
     private final String userFeedback;
+    private final BlockRegistryQuery registryQuery;
+    private final TexturePaletteQuery textureQuery;
 
     private BuildContext(Builder b) {
         this.goal = nz(b.goal);
@@ -39,6 +44,8 @@ public final class BuildContext {
                 ? Collections.<String, ModuleArtifact>emptyMap()
                 : Collections.unmodifiableMap(new LinkedHashMap<>(b.artifacts));
         this.userFeedback = nz(b.userFeedback);
+        this.registryQuery = b.registryQuery;
+        this.textureQuery = b.textureQuery;
     }
 
     private static String nz(String s) { return s == null ? "" : s; }
@@ -56,6 +63,13 @@ public final class BuildContext {
     public String environmentSummary() { return environmentSummary; }
     public Map<String, ModuleArtifact> artifacts() { return artifacts; }
     public String userFeedback() { return userFeedback; }
+    public BlockRegistryQuery registryQuery() { return registryQuery; }
+    public TexturePaletteQuery textureQuery() { return textureQuery; }
+
+    /** 특정 키의 아티팩트를 안전하게 조회합니다. */
+    public ModuleArtifact getArtifact(String key) {
+        return artifacts.get(key);
+    }
 
     /** 이 컨텍스트를 토대로 새 아티팩트 맵을 머지한 신규 컨텍스트 반환. */
     public BuildContext withMergedArtifacts(Map<String, ModuleArtifact> newArtifacts) {
@@ -80,12 +94,12 @@ public final class BuildContext {
         b.environmentSummary = environmentSummary;
         b.artifacts = new LinkedHashMap<>(artifacts);
         b.userFeedback = userFeedback;
+        b.registryQuery = registryQuery;
+        b.textureQuery = textureQuery;
         return b;
     }
 
-    public static Builder builder() {
-        return new Builder();
-    }
+    public static Builder builder() { return new Builder(); }
 
     public static final class Builder {
         private String goal;
@@ -96,33 +110,38 @@ public final class BuildContext {
         private int anchorX;
         private int anchorY;
         private int anchorZ;
-        private int groundLevel;
+        private int groundLevel = 64;
         private String biome;
         private String environmentSummary;
         private Map<String, ModuleArtifact> artifacts;
         private String userFeedback;
+        private BlockRegistryQuery registryQuery;
+        private TexturePaletteQuery textureQuery;
 
-        public Builder goal(String v) { this.goal = v; return this; }
-        public Builder subGoal(String v) { this.subGoal = v; return this; }
-        public Builder playerName(String v) { this.playerName = v; return this; }
-        public Builder localeCode(String v) { this.localeCode = v; return this; }
-        public Builder worldId(String v) { this.worldId = v; return this; }
-        public Builder anchor(int x, int y, int z) { this.anchorX = x; this.anchorY = y; this.anchorZ = z; return this; }
-        public Builder groundLevel(int v) { this.groundLevel = v; return this; }
-        public Builder biome(String v) { this.biome = v; return this; }
-        public Builder environmentSummary(String v) { this.environmentSummary = v; return this; }
-        public Builder artifacts(Map<String, ModuleArtifact> v) {
-            this.artifacts = v == null ? null : new LinkedHashMap<>(v);
+        public Builder goal(String s) { this.goal = s; return this; }
+        public Builder subGoal(String s) { this.subGoal = s; return this; }
+        public Builder playerName(String s) { this.playerName = s; return this; }
+        public Builder localeCode(String s) { this.localeCode = s; return this; }
+        public Builder worldId(String s) { this.worldId = s; return this; }
+        public Builder anchor(int x, int y, int z) {
+            this.anchorX = x; this.anchorY = y; this.anchorZ = z;
             return this;
         }
-        public Builder addArtifact(String key, ModuleArtifact value) {
+        public Builder groundLevel(int y) { this.groundLevel = y; return this; }
+        public Builder biome(String s) { this.biome = s; return this; }
+        public Builder environmentSummary(String s) { this.environmentSummary = s; return this; }
+        public Builder artifacts(Map<String, ModuleArtifact> m) { this.artifacts = m; return this; }
+        public Builder artifact(String key, ModuleArtifact a) {
             if (this.artifacts == null) this.artifacts = new LinkedHashMap<>();
-            this.artifacts.put(key, value);
+            this.artifacts.put(key, a);
             return this;
         }
-        public Builder userFeedback(String v) { this.userFeedback = v; return this; }
-
+        public Builder addArtifact(String key, ModuleArtifact a) {
+            return artifact(key, a);
+        }
+        public Builder userFeedback(String s) { this.userFeedback = s; return this; }
+        public Builder registryQuery(BlockRegistryQuery q) { this.registryQuery = q; return this; }
+        public Builder textureQuery(TexturePaletteQuery q) { this.textureQuery = q; return this; }
         public BuildContext build() { return new BuildContext(this); }
     }
 }
-

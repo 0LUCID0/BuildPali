@@ -1,11 +1,11 @@
 /**
  *
- * <h2>📦 Package Structure</h2>
- * <p><strong>3 files</strong> | <strong>3 classes</strong>
+ * <h2> Package Structure</h2>
+ * <p><strong>2 files</strong> | <strong>2 classes</strong>
  *
- * <h3>📋 Core Types</h3>
+ * <h3> Core Types</h3>
  * <ul>
- * <li><strong>Implementations:</strong> <code>ABTestRegressionTest</code>, <code>AiDashboardTest</code>, <code>OfflineSimulationEngineTest</code>
+ * <li><strong>Implementations:</strong> <code>GoldenDatasetBenchmarkTest</code>, <code>OfflineSimulationEngineTest</code>
  * </ul>
  *
  */

@@ -237,18 +237,18 @@ public class FeedbackAnalyzer {
             StringBuilder sb = new StringBuilder();
             sb.append("=== Feedback Analysis Report ===\n\n");
 
-            sb.append("📊 Basic Statistics\n");
+            sb.append("Basic Statistics\n");
             sb.append(String.format("  Total feedback: %d\n", totalCount));
             sb.append(String.format("  Avg satisfaction: %.2f/5\n", averageScore));
             sb.append(String.format("  Avg confidence: %.1f%%\n\n", averageConfidence * 100));
 
-            sb.append("😊 Sentiment Distribution\n");
+            sb.append("Sentiment Distribution\n");
             sentimentDistribution.forEach((sentiment, ratio) ->
                 sb.append(String.format("  %s: %.1f%%\n", sentiment, ratio * 100))
             );
             sb.append("\n");
 
-            sb.append("⚠️  Problem Areas\n");
+            sb.append("Problem Areas\n");
             if (problemAreas.isEmpty()) {
                 sb.append("  No issues\n");
             } else {
@@ -256,13 +256,13 @@ public class FeedbackAnalyzer {
             }
             sb.append("\n");
 
-            sb.append("🏷️  Top Tags\n");
+            sb.append("Top Tags\n");
             tagFrequency.entrySet().stream().limit(5).forEach(e ->
                 sb.append(String.format("  %s: %d\n", e.getKey(), e.getValue()))
             );
             sb.append("\n");
 
-            sb.append("💡 Key Suggestions\n");
+            sb.append("Key Suggestions\n");
             if (topSuggestions.isEmpty()) {
                 sb.append("  No suggestions\n");
             } else {

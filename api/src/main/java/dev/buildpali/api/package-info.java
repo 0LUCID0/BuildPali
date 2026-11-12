@@ -1,9 +1,9 @@
 /**
  *
- * <h2>📦 Central API Module</h2>
+ * <h2> Central API Module</h2>
  * <p><strong>Root package for all shared API contracts</strong> | Java 8+ | Platform-agnostic
  *
- * <h3>📁 Sub-packages</h3>
+ * <h3> Sub-packages</h3>
  * <ul>
  * <li><strong>annotations/</strong> - Custom annotation framework (marker, config, validation)
  * <li><strong>capabilities/</strong> - Capability provider registry & negotiation
@@ -30,11 +30,11 @@
  * <li><strong>world/</strong> - World view, block access, biome queries, entity data
  * </ul>
  *
- * <h3>🎯 Purpose</h3>
+ * <h3> Purpose</h3>
  * <p>Defines all cross-cutting interfaces implemented by core, gui, 3dio, ai, terrain modules.
  * No implementation, no dependencies on Minecraft libraries — pure contracts for platform isolation.</p>
  *
- * <h3>⚙️ Key Contracts</h3>
+ * <h3> Key Contracts</h3>
  * <ul>
  * <li><code>EditOperation</code> — Edit transaction framework (undo/redo support)
  * <li><code>Clipboard</code> — Schematic clipboard state

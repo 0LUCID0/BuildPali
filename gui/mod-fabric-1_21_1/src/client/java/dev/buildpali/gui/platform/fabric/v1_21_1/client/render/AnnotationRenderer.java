@@ -47,7 +47,7 @@ public final class AnnotationRenderer {
             // name-tag size and up: a note should read from across a build, not only up close
             float s = 0.025f * (float) Math.max(1.5, dist / 8.0);
             m.scale(s, -s, s);
-            String text = "✎ " + a.text();
+            String text = a.text();
             float x = -tr.getWidth(text) / 2f;
             tr.draw(text, x, 0, 0xFFFFE680, false, m.peek().getPositionMatrix(), ctx.consumers(),
                 TextRenderer.TextLayerType.SEE_THROUGH, 0x66000000, LightmapTextureManager.MAX_LIGHT_COORDINATE);

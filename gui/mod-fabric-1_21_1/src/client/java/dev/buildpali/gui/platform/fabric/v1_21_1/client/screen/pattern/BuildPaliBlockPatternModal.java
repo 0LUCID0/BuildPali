@@ -1,8 +1,11 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.pattern;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.catalog.BlockCatalogFilterBar;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.catalog.BlockCatalogGridView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 
 import net.minecraft.client.MinecraftClient;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
@@ -28,7 +31,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.too
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🧱 크리에이티브 인벤토리 수준의 전방위 블록 탐색 & 패턴 편집기 모달
+ *  크리에이티브 인벤토리 수준의 전방위 블록 탐색 & 패턴 편집기 모달
  *
  * <p>모장의 Creative Inventory와 Bedrock Editor를 결합하여,
  * 하드코딩된 프리셋에 의존하지 않고 마인크래프트 레지스트리의 전체 블록을
@@ -127,9 +130,10 @@ public final class BuildPaliBlockPatternModal {
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fixed(1));
         header.child(spacer);
 
-        var closeBtn = Components.button(Text.literal("×"), b -> closeModal());
+        var closeBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.styleCloseButton(
+            Components.button(Text.empty(), b -> closeModal())
+        );
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
-        closeBtn.renderer(ButtonComponent.Renderer.flat(0xFF2E2E34, 0xFF42424A, 0xFF18181A));
         header.child(w(closeBtn));
         card.child(header);
 
@@ -162,7 +166,7 @@ public final class BuildPaliBlockPatternModal {
 
         // 우측 열: 패턴 컴포지션 & 가중치 슬라이더 (50% 너비)
         FlowLayout rightCol = Containers.verticalFlow(Sizing.expand(50), Sizing.fill(100));
-        rightCol.surface(Surface.flat(0xFF1E1E24));
+        rightCol.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.PANEL_HEADER_BG));
         rightCol.padding(Insets.of(8));
         rightCol.gap(6);
 
@@ -184,19 +188,22 @@ public final class BuildPaliBlockPatternModal {
         modeRow.child(w(Components.label(Text.translatable("gui.pattern.distribution_label"))));
 
         for (BlockPatternModel.DistributionMode mode : BlockPatternModel.DistributionMode.values()) {
-            boolean isSelected = model.getDistributionMode() == mode;
-            var modeBtn = Components.button(mode.getLabel(), b -> {
+            net.minecraft.util.Identifier mIcon = switch (mode) {
+                case RANDOM_NOISE -> GuiIconResources.NOISE;
+                case VERTICAL_GRADIENT -> GuiIconResources.GRADIENT;
+                case LAYERED -> GuiIconResources.LAYERS;
+            };
+            var modeBtn = BPViewBuilder.squareToggleBtn(mIcon, 20, "pattern.dist." + mode.name().toLowerCase(java.util.Locale.ROOT),
+                    Text.empty()
+                        .append(mode.getLabel().copy().styled(s -> s.withColor(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.ACCENT))))
+                        .append("\n")
+                        .append(mode.getDescription().copy().styled(s -> s.withColor(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED)))),
+                    () -> model.getDistributionMode() == mode,
+                    b -> {
                 model.setDistributionMode(mode);
                 playClickSound();
                 if (mainScreen != null) mainScreen.rebuildAllDockTabs();
             });
-            size(modeBtn, Sizing.content(), Sizing.fixed(16));
-            modeBtn.renderer(ButtonComponent.Renderer.flat(
-                    isSelected ? 0xFF1D4ED8 : 0xFF282830,
-                    isSelected ? 0xFF2563EB : 0xFF3A3A42,
-                    0xFF1A1A1E
-            ));
-            tooltip(modeBtn, Text.empty().append("§e").append(mode.getLabel()).append("§r\n§7").append(mode.getDescription()));
             modeRow.child(w(modeBtn));
         }
         rightInner.child(modeRow);
@@ -207,25 +214,24 @@ public final class BuildPaliBlockPatternModal {
         rightInner.child(builtInPresets());
         rightInner.child(toolsExprBar.buildExpressionRow());
 
-        var rightScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.fill(100), rightInner);
-        rightScroll.scrollbarThiccness(3);
+        var rightScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), rightInner);
+        rightScroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
         rightCol.child(rightScroll);
         bodyColumns.child(rightCol);
         card.child(bodyColumns);
 
         // ── 3. 하단 액션 버튼 행 ──────────────────────────────────
         FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        actions.gap(8);
+        actions.gap(6);
         actions.horizontalAlignment(HorizontalAlignment.RIGHT);
 
-        var cancelBtn = Components.button(Text.translatable("gui.button.cancel"), b -> closeModal());
-        size(cancelBtn, Sizing.fixed(70), Sizing.fixed(20));
-        cancelBtn.renderer(ButtonComponent.Renderer.flat(0xFF282830, 0xFF3A3A42, 0xFF1A1A1E));
+        var cancelBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLOSE, 22, "pattern.cancel",
+                Text.translatable("gui.button.cancel"), b -> closeModal());
         actions.child(w(cancelBtn));
 
-        var applyBtn = Components.button(Text.translatable("gui.pattern.btn.apply"), b -> applyPattern());
-        size(applyBtn, Sizing.fixed(160), Sizing.fixed(20));
-        applyBtn.renderer(ButtonComponent.Renderer.flat(0xFF1E3A20, 0xFF2D5A30, 0xFF122014));
+        var applyBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.CHECK, 22, "pattern.apply",
+                Text.translatable("gui.pattern.btn.apply"),
+                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> applyPattern());
         actions.child(w(applyBtn));
 
         card.child(actions);
@@ -242,8 +248,10 @@ public final class BuildPaliBlockPatternModal {
         row.gap(4);
         row.child(w(Components.label(Text.translatable("gui.pattern.catalog_click"))));
         for (boolean replace : new boolean[]{ false, true }) {
-            boolean on = catalogReplace == replace;
-            var chip = Components.button(Text.translatable(replace ? "gui.pattern.catalog.replace" : "gui.pattern.catalog.add"), b -> {
+            var chip = BPViewBuilder.squareToggleBtn(replace ? GuiIconResources.REPLACE : GuiIconResources.PLUS,
+                    18, replace ? "catalog.mode_replace" : "catalog.mode_add",
+                    Text.translatable(replace ? "gui.pattern.catalog.replace" : "gui.pattern.catalog.add"),
+                    () -> catalogReplace == replace, b -> {
                 catalogReplace = replace;
                 playClickSound();
                 var parent = (FlowLayout) catalogModeHolder.parent();
@@ -251,9 +259,6 @@ public final class BuildPaliBlockPatternModal {
                 parent.removeChild(catalogModeHolder);
                 parent.child(at, catalogModeRow());
             });
-            size(chip, Sizing.content(), Sizing.fixed(16));
-            chip.renderer(ButtonComponent.Renderer.flat(on ? 0xFF1D4ED8 : 0xFF282830, on ? 0xFF2563EB : 0xFF3A3A42, 0xFF1A1A1E));
-            ((Component) (Object) chip).id(replace ? "catalog.mode_replace" : "catalog.mode_add");
             row.child(w(chip));
         }
         catalogModeHolder = row;
@@ -274,7 +279,8 @@ public final class BuildPaliBlockPatternModal {
                 rebuildEntriesList();
             });
             size(chip, Sizing.content(), Sizing.fixed(16));
-            chip.renderer(ButtonComponent.Renderer.flat(0xFF282830, 0xFF3A3A42, 0xFF1A1A1E));
+            chip.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.chip(false));
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler.markCustomRenderer(chip);
             tooltip(chip, Text.literal(preset.formula()));
             row.child(w(chip));
         }
@@ -285,7 +291,8 @@ public final class BuildPaliBlockPatternModal {
     private FlowLayout barControls() {
         FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        var add = Components.button(Text.literal("\uFF0B"), b -> {
+        var add = BPViewBuilder.squareIconBtn(GuiIconResources.PLUS, 18, "pattern.add",
+                Text.translatable("gui.pattern.tip.add"), b -> {
             int sel = dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected;
             var entries = model.getEntries();
             model.addShare(sel >= 0 && sel < entries.size() ? entries.get(sel).getBlockId() : "stone");
@@ -293,11 +300,9 @@ public final class BuildPaliBlockPatternModal {
             playClickSound();
             rebuildEntriesList();
         });
-        size(add, Sizing.fixed(18), Sizing.fixed(16));
-        tooltip(add, Text.translatable("gui.pattern.tip.add"));
-        ((Component) (Object) add).id("pattern.add");
         row.child(w(add));
-        var remove = Components.button(Text.literal("\uFF0D"), b -> {
+        var remove = BPViewBuilder.squareIconBtn(GuiIconResources.MINUS, 18, "pattern.remove",
+                Text.translatable("gui.pattern.tip.remove"), b -> {
             int sel = dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected;
             if (sel >= 0 && sel < model.getEntries().size() && model.getEntries().size() > 1) {
                 model.removeEntry(sel);
@@ -306,14 +311,12 @@ public final class BuildPaliBlockPatternModal {
                 rebuildEntriesList();
             }
         });
-        size(remove, Sizing.fixed(18), Sizing.fixed(16));
-        tooltip(remove, Text.translatable("gui.pattern.tip.remove"));
-        ((Component) (Object) remove).id("pattern.remove");
         row.child(w(remove));
         row.child(Containers.horizontalFlow(Sizing.fixed(6), Sizing.fixed(1)));
         for (boolean ints : new boolean[]{ true, false }) {
             boolean on = BlockPatternModel.integerMode == ints;
-            var mode = Components.button(Text.translatable(ints ? "gui.pattern.mode.int" : "gui.pattern.mode.float"), b -> {
+            var modeText = Text.translatable(ints ? "gui.pattern.mode.int" : "gui.pattern.mode.float");
+            var mode = Components.button(modeText, b -> {
                 if (ints && !BlockPatternModel.integerMode) model.toIntegerMode();
                 else if (!ints && BlockPatternModel.integerMode) model.toPercentMode();
                 playClickSound();
@@ -321,8 +324,11 @@ public final class BuildPaliBlockPatternModal {
                 rebuildEntriesList();
                 rebuildModeRow();
             });
-            size(mode, Sizing.content(), Sizing.fixed(16));
-            mode.renderer(ButtonComponent.Renderer.flat(on ? 0xFF1D4ED8 : 0xFF282830, on ? 0xFF2563EB : 0xFF3A3A42, 0xFF1A1A1E));
+            var tr = MinecraftClient.getInstance().textRenderer;
+            int modeW = tr == null ? 56 : Math.max(44, tr.getWidth(modeText) + 12);
+            size(mode, Sizing.fixed(modeW), Sizing.fixed(16));
+            mode.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.chip(on));
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler.markCustomRenderer(mode);
             ((Component) (Object) mode).id(ints ? "pattern.mode_int" : "pattern.mode_float");
             row.child(w(mode));
         }

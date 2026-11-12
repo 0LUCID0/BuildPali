@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.schematic;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -22,7 +24,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 📁 전문 스키매틱 & 블루프린트 브라우저 모달 (BuildPaliSchematicBrowserModal)
+ *  전문 스키매틱 & 블루프린트 브라우저 모달 (BuildPaliSchematicBrowserModal)
  *
  * <p>바닐라 Screen 전환 없이 에디터 3D 뷰포트 위에서 직접 동작하며,
  * 폴더 계층 구조 탐색, 실시간 검색, 3D/아이소메트릭 썸네일 미리보기,
@@ -101,20 +103,22 @@ public final class BuildPaliSchematicBrowserModal {
         titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
-        var refreshBtn = Components.button(Text.literal("" + Text.translatable("gui.panel.io.refresh").getString()), b -> {
-            playClickSound();
-            GuiEditorPackets.schemList();
-            rebuildList();
-            rebuildDetail();
-        });
-        size(refreshBtn, Sizing.content(), Sizing.fixed(20));
-        refreshBtn.renderer(EditorStyle.button());
+        var refreshBtn = BPViewBuilder.squareIconBtn(
+                GuiIconResources.REFRESH, 20, "schem.refresh",
+                Text.translatable("gui.panel.io.refresh"),
+                b -> {
+                    playClickSound();
+                    GuiEditorPackets.schemList();
+                    rebuildList();
+                    rebuildDetail();
+                });
         header.child(w(refreshBtn));
 
-        var closeBtn = Components.button(Text.literal("×"), b -> closeModal());
+        var closeBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.styleCloseButton(
+            Components.button(Text.empty(), b -> closeModal())
+        );
+        w(closeBtn).id("schem.close");
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
-        closeBtn.renderer(EditorStyle.button());
-        UIButtonStyler.markCustomRenderer(closeBtn);
         header.child(w(closeBtn));
         card.child(header);
 
@@ -138,19 +142,20 @@ public final class BuildPaliSchematicBrowserModal {
         saveNameBox.setSuggestion("my_blueprint");
         saveBar.child(w(saveNameBox));
 
-        var saveBtn = Components.button(Text.literal("" + Text.translatable("gui.panel.io.save").getString()), b -> {
-            String name = saveNameBox.getText();
-            if (name == null || name.isBlank()) return;
-            playClickSound();
-            String fullPath = SchematicListStore.getFolder() + name.trim();
-            GuiEditorPackets.schemSaveSelection(fullPath);
-            EditorState.get().showToast(Text.translatable("gui.toast.clip_saved", fullPath).getString(), false);
-            saveNameBox.setText("");
-            GuiEditorPackets.schemList();
-            rebuildList();
-        });
-        size(saveBtn, Sizing.content(), Sizing.fixed(20));
-        saveBtn.renderer(EditorStyle.button());
+        var saveBtn = BPViewBuilder.squareIconBtn(
+                GuiIconResources.SAVE, 20, "schem.save",
+                Text.translatable("gui.panel.io.save"),
+                b -> {
+                    String name = saveNameBox.getText();
+                    if (name == null || name.isBlank()) return;
+                    playClickSound();
+                    String fullPath = SchematicListStore.getFolder() + name.trim();
+                    GuiEditorPackets.schemSaveSelection(fullPath);
+                    EditorState.get().showToast(Text.translatable("gui.toast.clip_saved", fullPath).getString(), false);
+                    saveNameBox.setText("");
+                    GuiEditorPackets.schemList();
+                    rebuildList();
+                });
         saveBar.child(w(saveBtn));
 
         card.child(saveBar);

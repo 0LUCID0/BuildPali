@@ -8,11 +8,12 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The editor's colours (Axiom's Style Editor): a preset — BuildPali dark, cyber, minimal,
- * light — with any token overridden, the accent among them, and the panel opacity.
- * Surfaces and buttons made through {@link #surface} and {@link #button} read the palette as
- * they draw, so a change shows at once; labels pick it up when their panel is rebuilt.
- * The theme tab's presets, accent and opacity used to be stored and never read.
+ * 빌드빨리 (BuildPali) 변경 가능 테마 색상 관리기 (Mutable Theme Colors — Axiom's Style Editor).
+ *
+ * <p>프리셋({@code dark}, {@code cyber}, {@code minimal}, {@code light}) 및 사용자 토큰 오버라이드,
+ * 액센트 색상, 창 투명도를 관리합니다. {@link #surface}와 {@link #button}을 통해 생성된 컴포넌트는
+ * 매 프레임 현재 팔레트를 읽어 즉시 반영되며, 테마와 무관하게 고정되어야 하는 시맨틱·3D 축·하늘 시뮬레이션 색상은
+ * {@link EditorFixedColors}가 전담합니다.</p>
  */
 public final class EditorStyle {
 
@@ -100,63 +101,206 @@ public final class EditorStyle {
             component.x() + component.width(), component.y() + component.height(), get(t));
     }
 
+    /** Current window GUI scale factor (>= 1), returning 1 in headless test runs. */
+    public static int guiScale() {
+        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        return mc == null || mc.getWindow() == null ? 1 : Math.max(1, (int) mc.getWindow().getScaleFactor());
+    }
+
+    /** Executes {@code physicalDraw} in physical-pixel coordinates (1 unit = 1 screen pixel) for crisp 1px hairlines. */
+    public static void withPhysicalPixels(net.minecraft.client.gui.DrawContext ctx,
+                                          java.util.function.IntConsumer physicalDraw) {
+        int s = guiScale();
+        if (s <= 1) {
+            physicalDraw.accept(1);
+            return;
+        }
+        var m = ctx.getMatrices();
+        m.push();
+        m.scale(1f / s, 1f / s, 1f);
+        try {
+            physicalDraw.accept(s);
+        } finally {
+            m.pop();
+        }
+    }
+
+    /** Crisp physical-1px rectangular bordered surface resolving {@code fill} and {@code border} per frame. */
+    public static Surface borderedSurface(Token fill, Token border) {
+        return (context, c) -> withPhysicalPixels(context, s -> {
+            int px = c.x() * s, py = c.y() * s, pw = c.width() * s, ph = c.height() * s;
+            context.fill(px, py, px + pw, py + ph, get(fill));
+            int b = get(border);
+            context.fill(px, py, px + pw, py + 1, b);
+            context.fill(px, py + ph - 1, px + pw, py + ph, b);
+            context.fill(px, py, px + 1, py + ph, b);
+            context.fill(px + pw - 1, py, px + pw, py + ph, b);
+        });
+    }
+
+    /** Crisp rectangular card with dynamic fill, physical-1px outline and slim left accent bar. */
+    public static Surface accentStripeSurface(java.util.function.IntSupplier fillFn,
+                                              java.util.function.IntSupplier borderFn,
+                                              java.util.function.IntSupplier stripeFn) {
+        return (context, c) -> withPhysicalPixels(context, s -> {
+            int px = c.x() * s, py = c.y() * s, pw = c.width() * s, ph = c.height() * s;
+            int stripeW = s <= 1 ? 2 : 3;
+            context.fill(px, py, px + pw, py + ph, fillFn.getAsInt());
+            int b = borderFn.getAsInt();
+            context.fill(px, py, px + pw, py + 1, b);
+            context.fill(px, py + ph - 1, px + pw, py + ph, b);
+            context.fill(px + pw - 1, py, px + pw, py + ph, b);
+            context.fill(px, py, px + stripeW, py + ph, stripeFn.getAsInt());
+        });
+    }
+
+    /** Whether the active theme background is bright (e.g. light paper preset). */
+    public static boolean isLightTheme() {
+        int bg = get(Token.WINDOW_BG);
+        double lum = (0.299 * ((bg >>> 16) & 0xFF) + 0.587 * ((bg >>> 8) & 0xFF) + 0.114 * (bg & 0xFF)) / 255.0;
+        return lum > 0.52;
+    }
+
+    /** Interpolates RGB channels between {@code baseArgb} and {@code overlayArgb}, keeping base alpha. */
+    public static int blend(int baseArgb, int overlayArgb, float ratio) {
+        float t = Math.max(0f, Math.min(1f, ratio));
+        float inv = 1f - t;
+        int r = Math.round(((baseArgb >>> 16) & 0xFF) * inv + ((overlayArgb >>> 16) & 0xFF) * t);
+        int g = Math.round(((baseArgb >>> 8) & 0xFF) * inv + ((overlayArgb >>> 8) & 0xFF) * t);
+        int b = Math.round((baseArgb & 0xFF) * inv + (overlayArgb & 0xFF) * t);
+        return (baseArgb & 0xFF000000) | (r << 16) | (g << 8) | b;
+    }
+
+    /** Blends two theme tokens dynamically for subtle tinting across dark, cyber, minimal and light presets. */
+    public static int tone(Token base, Token overlay, float ratio) {
+        return blend(get(base), get(overlay), ratio);
+    }
+
+    /** High-contrast foreground colour (near-black or white) readable on {@code bgArgb}. */
+    public static int contrastTextOn(int bgArgb) {
+        double lum = (0.299 * ((bgArgb >>> 16) & 0xFF) + 0.587 * ((bgArgb >>> 8) & 0xFF) + 0.114 * (bgArgb & 0xFF)) / 255.0;
+        return lum > 0.55 ? 0xFF1A1A1A : 0xFFFFFFFF;
+    }
+
     /**
      * Renders a panel header surface with an active accent top line if {@code isActive.getAsBoolean()} is true.
      */
     public static Surface panelHeaderSurface(java.util.function.BooleanSupplier isActive) {
-        return (context, component) -> {
-            int bg = get(Token.PANEL_HEADER_BG);
-            int x = component.x();
-            int y = component.y();
-            int w = component.width();
-            int h = component.height();
-            context.fill(x, y, x + w, y + h, bg);
+        return (context, c) -> withPhysicalPixels(context, s -> {
+            int px = c.x() * s, py = c.y() * s, pw = c.width() * s, ph = c.height() * s;
+            context.fill(px, py, px + pw, py + ph, get(Token.PANEL_HEADER_BG));
             if (isActive != null && isActive.getAsBoolean()) {
-                int accent = get(Token.ACCENT);
-                // Crisp 2px active indicator line at the top of the header
-                context.fill(x, y, x + w, y + 2, accent);
+                context.fill(px, py, px + pw, py + 2, get(Token.ACCENT));
             } else {
-                int border = get(Token.BORDER);
-                // Subtle 1px bottom separator line for inactive header
-                context.fill(x, y + h - 1, x + w, y + h, border);
+                context.fill(px, py + ph - 1, px + pw, py + ph, get(Token.BORDER));
             }
-        };
+        });
     }
 
-    /** Renders a crisp 1px focus outline using the current theme's accent colour. */
+    /** Renders a crisp physical-1px focus outline using the current theme's accent colour. */
     public static void drawFocusOutline(net.minecraft.client.gui.DrawContext context, int x, int y, int width, int height) {
-        int accent = get(Token.ACCENT);
-        context.fill(x - 1, y - 1, x + width + 1, y, accent);
-        context.fill(x - 1, y + height, x + width + 1, y + height + 1, accent);
-        context.fill(x - 1, y, x, y + height, accent);
-        context.fill(x + width, y, x + width + 1, y + height, accent);
+        withPhysicalPixels(context, s -> {
+            int px = x * s, py = y * s, pw = width * s, ph = height * s, accent = get(Token.ACCENT);
+            context.fill(px - 1, py - 1, px + pw + 1, py, accent);
+            context.fill(px - 1, py + ph, px + pw + 1, py + ph + 1, accent);
+            context.fill(px - 1, py, px, py + ph, accent);
+            context.fill(px + pw, py, px + pw + 1, py + ph, accent);
+        });
     }
 
-    /** A flat button in the palette's button colours, read each frame, with focus outline when focused. */
-    public static ButtonComponent.Renderer button() {
-        return (context, button, delta) -> {
-            ButtonComponent.Renderer
-                .flat(get(Token.BUTTON), get(Token.BUTTON_HOVERED), get(Token.BUTTON_DISABLED)).draw(context, button, delta);
-            io.wispforest.owo.ui.core.Component c = (io.wispforest.owo.ui.core.Component) (Object) button;
-            io.wispforest.owo.ui.util.FocusHandler handler = c.focusHandler();
-            if (handler != null && handler.focused() == c) {
-                drawFocusOutline(context, button.getX(), button.getY(), button.getWidth(), button.getHeight());
+    /** Draws a physical-1px corner-notched chamfered 2D frame with an optional physical-1px top bevel highlight. */
+    public static void drawChamferedFrame(net.minecraft.client.gui.DrawContext ctx,
+                                          int x, int y, int w, int h,
+                                          int bg, int border, int topHighlight) {
+        if (w <= 0 || h <= 0) return;
+        withPhysicalPixels(ctx, s -> {
+            int px = x * s, py = y * s, pw = w * s, ph = h * s;
+            if (pw < 6 || ph < 6) {
+                ctx.fill(px, py, px + pw, py + ph, bg);
+                if (pw >= 3 && ph >= 3) ctx.drawBorder(px, py, pw, ph, border);
+                return;
             }
+            ctx.fill(px + 1, py + 1, px + pw - 1, py + ph - 1, bg);
+            ctx.fill(px + 1, py, px + pw - 1, py + 1, border);
+            ctx.fill(px + 1, py + ph - 1, px + pw - 1, py + ph, border);
+            ctx.fill(px, py + 1, px + 1, py + ph - 1, border);
+            ctx.fill(px + pw - 1, py + 1, px + pw, py + ph - 1, border);
+            if (topHighlight != 0 && ph >= 8) {
+                ctx.fill(px + 1, py + 1, px + pw - 1, py + 2, topHighlight);
+            }
+        });
+    }
+
+    /** Subtle elevated card background for dock option cards (layered above WINDOW_BG across all 4 presets). */
+    public static Surface softCardSurface() {
+        return (context, component) -> {
+            int bg = tone(Token.WINDOW_BG, Token.PANEL_HEADER_BG, isLightTheme() ? 0.55f : 0.45f);
+            int border = tone(Token.BORDER, Token.SEPARATOR, 0.35f);
+            int hi = blend(bg, get(Token.TEXT), isLightTheme() ? 0.16f : 0.06f);
+            drawChamferedFrame(context, component.x(), component.y(), component.width(), component.height(), bg, border, hi);
         };
     }
 
-    /** A tool chip: armed in the chip colours, otherwise a plain button, with focus outline when focused. */
+    /** Background color used by {@link #softBadgeSurface()} so callers can match contrast text automatically. */
+    public static int softBadgeBgArgb() {
+        return tone(Token.CHIP_ARMED, Token.PANEL_HEADER_BG, 0.35f);
+    }
+
+    /** Tinted active-tool header badge with a crisp left accent indicator stripe. */
+    public static Surface softBadgeSurface() {
+        return (context, component) -> {
+            int x = component.x(), y = component.y(), w = component.width(), h = component.height();
+            int bg = softBadgeBgArgb();
+            int border = tone(Token.ACCENT, Token.BORDER, 0.45f);
+            int hi = blend(bg, get(Token.TEXT), isLightTheme() ? 0.18f : 0.08f);
+            drawChamferedFrame(context, x, y, w, h, bg, border, hi);
+            withPhysicalPixels(context, s -> {
+                int ph = h * s;
+                if (ph >= 8) {
+                    int px = x * s, py = y * s;
+                    int inset = s <= 1 ? 2 : 3;
+                    int stripeW = s <= 1 ? 2 : 3;
+                    context.fill(px + inset, py + inset, px + inset + stripeW, py + ph - inset, get(Token.ACCENT));
+                }
+            });
+        };
+    }
+
+    /** Renders chamfered modern button/tile chrome with hover state, physical-hairline active bar, and focus outline. */
+    public static void drawModernButtonChrome(net.minecraft.client.gui.DrawContext context, ButtonComponent button, boolean armed) {
+        int x = button.getX(), y = button.getY(), w = button.getWidth(), h = button.getHeight();
+        int bg;
+        if (!button.active()) {
+            bg = get(armed ? Token.CHIP_ARMED_DISABLED : Token.BUTTON_DISABLED);
+        } else if (armed) {
+            bg = button.isHovered() ? get(Token.CHIP_ARMED_HOVERED) : get(Token.CHIP_ARMED);
+        } else {
+            bg = button.isHovered() ? get(Token.BUTTON_HOVERED) : get(Token.BUTTON);
+        }
+        int border = armed ? get(Token.ACCENT)
+            : (button.isHovered() ? get(Token.BORDER) : get(Token.SEPARATOR));
+        int hi = button.active() ? blend(bg, get(Token.TEXT), isLightTheme() ? 0.22f : 0.08f) : 0;
+        drawChamferedFrame(context, x, y, w, h, bg, border, hi);
+        if (armed && w >= 8 && h >= 8) {
+            withPhysicalPixels(context, s -> context.fill(
+                x * s + 2, (y + h) * s - 2, (x + w) * s - 2, (y + h) * s - 1, get(Token.ACCENT)));
+        }
+        io.wispforest.owo.ui.core.Component c = (io.wispforest.owo.ui.core.Component) (Object) button;
+        io.wispforest.owo.ui.util.FocusHandler handler = c.focusHandler();
+        if (handler != null && handler.focused() == c) {
+            drawFocusOutline(context, x, y, w, h);
+        }
+    }
+
+    /** A modern chamfered button in the palette's button colours, read each frame, with focus outline when focused. */
+    public static ButtonComponent.Renderer button() {
+        return (context, button, delta) -> drawModernButtonChrome(context, button, false);
+    }
+
+    /** A tool chip: armed in the chip colours with an accent stripe, otherwise a chamfered button. */
     public static ButtonComponent.Renderer chip(boolean armed) {
         if (!armed) return button();
-        return (context, button, delta) -> {
-            ButtonComponent.Renderer
-                .flat(get(Token.CHIP_ARMED), get(Token.CHIP_ARMED_HOVERED), get(Token.CHIP_ARMED_DISABLED)).draw(context, button, delta);
-            io.wispforest.owo.ui.core.Component c = (io.wispforest.owo.ui.core.Component) (Object) button;
-            io.wispforest.owo.ui.util.FocusHandler handler = c.focusHandler();
-            if (handler != null && handler.focused() == c) {
-                drawFocusOutline(context, button.getX(), button.getY(), button.getWidth(), button.getHeight());
-            }
-        };
+        return (context, button, delta) -> drawModernButtonChrome(context, button, true);
     }
 
     // ── changing ───────────────────────────────────────────────────────────

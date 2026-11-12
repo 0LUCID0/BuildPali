@@ -2,8 +2,10 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import org.lwjgl.glfw.GLFW;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -23,7 +25,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🧍 아머스탠드 3축 관절 포징 스튜디오 모달 (BuildPaliEntityPoseModal)
+ *  아머스탠드 3축 관절 포징 스튜디오 모달 (BuildPaliEntityPoseModal)
  */
 public final class BuildPaliEntityPoseModal {
 
@@ -108,9 +110,9 @@ public final class BuildPaliEntityPoseModal {
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        ButtonComponent closeBtn = Components.button(Text.literal("×"), btn -> {
+        ButtonComponent closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), btn -> {
             if (onClose != null) onClose.run();
-        });
+        }));
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
 
         header.child(w(title));
@@ -129,24 +131,24 @@ public final class BuildPaliEntityPoseModal {
         pLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         presetBar.child(w(pLbl));
 
-        ButtonComponent pStand = Components.button(Text.literal("" + Text.translatable("gui.entity_pose_modal.preset.standing").getString()), b -> loadPoseStanding());
-        size(pStand, Sizing.content(), Sizing.fixed(18));
+        ButtonComponent pStand = BPViewBuilder.squareIconBtn(GuiIconResources.POSE_STAND, 22, "entity.pose.standing",
+                Text.translatable("gui.entity_pose_modal.preset.standing"), b -> loadPoseStanding());
         presetBar.child(w(pStand));
 
-        ButtonComponent pRun = Components.button(Text.literal("" + Text.translatable("gui.entity_pose_modal.preset.running").getString()), b -> loadPoseRunning());
-        size(pRun, Sizing.content(), Sizing.fixed(18));
+        ButtonComponent pRun = BPViewBuilder.squareIconBtn(GuiIconResources.POSE_RUN, 22, "entity.pose.running",
+                Text.translatable("gui.entity_pose_modal.preset.running"), b -> loadPoseRunning());
         presetBar.child(w(pRun));
 
-        ButtonComponent pSword = Components.button(Text.literal("⚔ " + Text.translatable("gui.entity_pose_modal.preset.combat").getString()), b -> loadPoseSword());
-        size(pSword, Sizing.content(), Sizing.fixed(18));
+        ButtonComponent pSword = BPViewBuilder.squareIconBtn(GuiIconResources.SWORD, 22, "entity.pose.combat",
+                Text.translatable("gui.entity_pose_modal.preset.combat"), b -> loadPoseSword());
         presetBar.child(w(pSword));
 
-        ButtonComponent pSalute = Components.button(Text.literal("" + Text.translatable("gui.entity_pose_modal.preset.salute").getString()), b -> loadPoseSalute());
-        size(pSalute, Sizing.content(), Sizing.fixed(18));
+        ButtonComponent pSalute = BPViewBuilder.squareIconBtn(GuiIconResources.POSE_SALUTE, 22, "entity.pose.salute",
+                Text.translatable("gui.entity_pose_modal.preset.salute"), b -> loadPoseSalute());
         presetBar.child(w(pSalute));
 
-        ButtonComponent pSit = Components.button(Text.literal("" + Text.translatable("gui.entity_pose_modal.preset.sitting").getString()), b -> loadPoseSitting());
-        size(pSit, Sizing.content(), Sizing.fixed(18));
+        ButtonComponent pSit = BPViewBuilder.squareIconBtn(GuiIconResources.POSE_SIT, 22, "entity.pose.sitting",
+                Text.translatable("gui.entity_pose_modal.preset.sitting"), b -> loadPoseSitting());
         presetBar.child(w(pSit));
 
         root.child(presetBar);
@@ -193,20 +195,21 @@ public final class BuildPaliEntityPoseModal {
         footer.margins(Insets.top(8));
         footer.gap(6);
 
-        ButtonComponent spawnBtn = Components.button(Text.literal("★ " + Text.translatable("gui.entity_pose_modal.spawn_btn").getString()), b -> {
+        ButtonComponent spawnBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.SPAWN, 22, "entity.spawn",
+                Text.translatable("gui.entity_pose_modal.spawn_btn"),
+                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> {
             spawnOrApplyArmorStand();
             playClickSound();
         });
-        size(spawnBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(spawnBtn));
 
         FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         footer.child(w(footerSpacer));
 
-        ButtonComponent closeBottomBtn = Components.button(Text.literal(Text.translatable("gui.modal.close").getString()), b -> {
+        ButtonComponent closeBottomBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLOSE, 22, "entity.close",
+                Text.translatable("gui.modal.close"), b -> {
             if (onClose != null) onClose.run();
         });
-        size(closeBottomBtn, Sizing.fixed(60), Sizing.fixed(22));
         footer.child(w(closeBottomBtn));
 
         root.child(footer);

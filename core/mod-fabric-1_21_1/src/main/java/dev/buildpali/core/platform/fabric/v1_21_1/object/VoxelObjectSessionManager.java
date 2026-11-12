@@ -52,6 +52,41 @@ public final class VoxelObjectSessionManager {
     }
 
     /**
+     * Registers loaded archive objects for a player session, preserving original IDs where unique.
+     */
+    public void registerArchiveObjects(String playerUuid, List<VoxelObject> objects) {
+        Map<String, VoxelObject> map = new LinkedHashMap<>();
+        int fallbackIndex = 1;
+        for (VoxelObject obj : objects) {
+            if (obj == null) continue;
+            String key = obj.id();
+            if (key == null || key.trim().isEmpty() || map.containsKey(key)) {
+                do {
+                    key = "obj-" + fallbackIndex++;
+                } while (map.containsKey(key));
+            }
+            map.put(key, obj);
+        }
+        playerObjects.put(playerUuid, map);
+
+        if (!map.isEmpty()) {
+            selectedObjects.put(playerUuid, map.keySet().iterator().next());
+        } else {
+            selectedObjects.remove(playerUuid);
+        }
+    }
+
+    /**
+     * Returns all registered objects in the player's session in insertion order.
+     */
+    public List<VoxelObject> getObjectList(String playerUuid) {
+        Map<String, VoxelObject> map = playerObjects.get(playerUuid);
+        return (map == null || map.isEmpty())
+            ? Collections.emptyList()
+            : new ArrayList<>(map.values());
+    }
+
+    /**
      * Gets all registered objects for the player.
      */
     public Map<String, VoxelObject> getObjects(String playerUuid) {

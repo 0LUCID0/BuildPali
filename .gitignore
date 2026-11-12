@@ -76,3 +76,10 @@ secrets.properties
 modrinth.properties
 publish.properties
 local.properties
+
+# Graphify 로컬 AST 지식 그래프 캐시
+graphify-out/
+
+# Python 캐시
+__pycache__/
+*.pyc

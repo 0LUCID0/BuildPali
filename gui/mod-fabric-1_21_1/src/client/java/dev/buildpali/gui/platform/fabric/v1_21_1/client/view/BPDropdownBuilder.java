@@ -35,19 +35,19 @@ public final class BPDropdownBuilder {
         FlowLayout list = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         list.gap(1);
 
-        ButtonComponent display = Components.button(Text.literal(opts[sel[0]] + "   \u25be"), b -> {});
+        ButtonComponent display = Components.button(Text.literal(opts[sel[0]] + " \u25be"), b -> {});
         size(display, Sizing.fill(100), Sizing.fixed(20));
         display.renderer(EditorStyle.button());
 
         final Runnable[] rebuild = new Runnable[1];
         rebuild[0] = () -> {
-            display.setMessage(Text.literal(opts[sel[0]] + (open[0] ? "   \u25b4" : "   \u25be")));
+            display.setMessage(Text.literal(opts[sel[0]] + (open[0] ? " \u25b4" : " \u25be")));
             list.clearChildren();
             if (open[0]) {
                 for (int i = 0; i < opts.length; i++) {
                     final int idx = i;
                     boolean cur = idx == sel[0];
-                    var opt = Components.button(Text.literal((cur ? "\u25cf " : "\u25cb ") + opts[idx]), bb -> {
+                    var opt = Components.button(Text.literal(opts[idx]), bb -> {
                         sel[0] = idx;
                         open[0] = false;
                         onSelect.accept(idx);

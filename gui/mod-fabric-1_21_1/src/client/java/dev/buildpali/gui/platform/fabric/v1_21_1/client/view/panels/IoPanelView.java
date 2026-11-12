@@ -5,8 +5,10 @@ import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.integration.SystemCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -17,6 +19,7 @@ import net.minecraft.text.Text;
 
 import java.util.List;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
 
@@ -39,17 +42,20 @@ public class IoPanelView {
         String name = code.substring("bpstruct1:".length(), colon);
         content.child(sectionHeader(Text.translatable("gui.panel.install.header").getString()));
         content.child(infoLabel(Text.translatable("gui.panel.install.found", name, Math.max(1, code.length() / 1024)).getString()));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.install.install").getString(), b -> {
+        FlowLayout installRow = iconRow(3);
+        installRow.child(w(squareIconBtn(GuiIconResources.CHECK, 22, "panel.io.install",
+            Text.translatable("gui.panel.install.install"), b -> {
                 GuiEditorPackets.installBlueprint(code);
                 clipboardCodeSeen = code;
                 GuiEditorPackets.schemList();
                 if (onRebuild != null) onRebuild.run();
-            },
-            Text.translatable("gui.panel.install.ignore").getString(), b -> {
+            })));
+        installRow.child(w(squareIconBtn(GuiIconResources.CLOSE, 22, "panel.io.ignore",
+            Text.translatable("gui.panel.install.ignore"), b -> {
                 clipboardCodeSeen = code;
                 if (onRebuild != null) onRebuild.run();
-            }));
+            })));
+        content.child(installRow);
     }
 
     public static void buildIoView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
@@ -61,25 +67,30 @@ public class IoPanelView {
         var entries = SchematicListStore.getEntries();
         String selected = SchematicListStore.getSelected();
 
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.io.refresh").getString(), b -> {
+        FlowLayout topRow = iconRow(3);
+        topRow.child(w(squareIconBtn(GuiIconResources.REFRESH, 22, "panel.io.refresh",
+            Text.translatable("gui.panel.io.refresh"), b -> {
                 GuiEditorPackets.schemList();
                 if (onRebuild != null) onRebuild.run();
-            },
-            Text.translatable("gui.schematic_browser.open_studio").getString(), b -> {
+            })));
+        topRow.child(w(squareIconBtn(GuiIconResources.FOLDER, 22, "panel.io.studio",
+            Text.translatable("gui.schematic_browser.open_studio"), b -> {
                 if (mainScreen != null) mainScreen.modals().openSchematicBrowserModal();
-            }
-        ));
-        content.child(fullWidthBtn(Text.translatable("gui.export_modal.open_btn").getString(), b -> {
-            if (mainScreen != null) mainScreen.modals().openExportModal();
-        }));
+            })));
+        topRow.child(w(squareIconBtn(GuiIconResources.EXPORT, 22, "panel.io.export",
+            Text.translatable("gui.export_modal.open_btn"), b -> {
+                if (mainScreen != null) mainScreen.modals().openExportModal();
+            })));
+        content.child(topRow);
 
         if (selected != null && !selected.isEmpty()) {
             BlueprintThumbnailTexture.ensureRegistered();
             content.child(new BlueprintLibraryCanvases.LiveBlueprintStageCanvas(selected, onRebuild));
-            content.child(halfBtnRow(
-                Text.translatable("gui.panel.io.place").getString(), b -> ClipboardCommandHelper.sendPasteCommand(),
-                Text.translatable("gui.panel.io.delete").getString(), b -> {
+            FlowLayout selActions = iconRow(3);
+            selActions.child(w(squareIconBtn(GuiIconResources.PASTE, 22, "panel.io.place",
+                Text.translatable("gui.panel.io.place"), b -> ClipboardCommandHelper.sendPasteCommand())));
+            selActions.child(w(squareIconBtn(GuiIconResources.CLOSE, 22, "panel.io.delete",
+                Text.translatable("gui.panel.io.delete"), b -> {
                     if (mainScreen != null) {
                         mainScreen.modals().openDecisionModal(
                                 Text.translatable("gui.schematic_browser.delete_title").getString(),
@@ -105,8 +116,8 @@ public class IoPanelView {
                         GuiEditorPackets.schemList();
                         if (onRebuild != null) onRebuild.run();
                     }
-                }
-            ));
+                })));
+            content.child(selActions);
             verifySection(content, selected, onRebuild);
         } else {
             content.child(new BlueprintLibraryCanvases.LiveBlueprintLibraryBanner());
@@ -138,15 +149,19 @@ public class IoPanelView {
         content.child(infoLabel(Text.translatable("gui.panel.io.save_header").getString()));
         var nameBox = Components.textBox(Sizing.fill(100), "my_structure");
         content.child(w(nameBox));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.io.save").getString(), b -> {
-            GuiEditorPackets.schemSaveSelection(SchematicListStore.getFolder() + nameBox.getText());
-            GuiEditorPackets.schemList();
-            if (onRebuild != null) onRebuild.run();
-        }));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(),
+        FlowLayout bottomActions = iconRow(3);
+        bottomActions.child(w(squareIconBtn(GuiIconResources.SAVE, 22, "panel.io.save",
+            Text.translatable("gui.panel.io.save"), b -> {
+                GuiEditorPackets.schemSaveSelection(SchematicListStore.getFolder() + nameBox.getText());
+                GuiEditorPackets.schemList();
+                if (onRebuild != null) onRebuild.run();
+            })));
+        bottomActions.child(w(squareIconBtn(GuiIconResources.SETTINGS, 22, "panel.io.settings",
+            Text.translatable("gui.panel.edit.settings_btn"),
             b -> BuildPaliOwoMainScreen.openSettings(
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD,
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_ENGINE)));
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_ENGINE))));
+        content.child(bottomActions);
     }
 
     private static void verifySection(FlowLayout content, String selected, Runnable onRebuild) {
@@ -155,18 +170,24 @@ public class IoPanelView {
         content.child(infoLabel(Text.translatable("gui.io.section.verify").getString()));
         if (!st.verifyActive) {
             content.child(infoLabel(Text.translatable("gui.panel.io.verify_hint").getString()));
-            content.child(fullWidthBtn(Text.translatable("gui.io.btn.verify_start").getString(), b -> {
-                SystemCommandHelper.sendVerifyStartCommand(selected);
-                if (onRebuild != null) onRebuild.run();
-            }));
+            FlowLayout startRow = iconRow(3);
+            startRow.child(w(squareIconBtn(GuiIconResources.PLAY, 22, "panel.io.verify_start",
+                Text.translatable("gui.io.btn.verify_start"), b -> {
+                    SystemCommandHelper.sendVerifyStartCommand(selected);
+                    if (onRebuild != null) onRebuild.run();
+                })));
+            content.child(startRow);
             return;
         }
         String stats = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VerificationRenderer.getStatsSummary();
         content.child(infoLabel(st.verifyFileName + (stats.isEmpty() ? "" : "  " + stats)));
-        content.child(fullWidthBtn(Text.translatable("gui.io.btn.verify_stop").getString(), b -> {
-            SystemCommandHelper.sendVerifyStopCommand();
-            if (onRebuild != null) onRebuild.run();
-        }));
+        FlowLayout stopRow = iconRow(3);
+        stopRow.child(w(squareIconBtn(GuiIconResources.STOP, 22, "panel.io.verify_stop",
+            Text.translatable("gui.io.btn.verify_stop"), b -> {
+                SystemCommandHelper.sendVerifyStopCommand();
+                if (onRebuild != null) onRebuild.run();
+            })));
+        content.child(stopRow);
         content.child(leverRow(Text.translatable("gui.io.hud").getString(),
             dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud::isVisible,
             dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud::setVisible));
@@ -179,11 +200,14 @@ public class IoPanelView {
         String query = SchematicListStore.getQuery();
         Runnable refill = () -> fillBlueprintList(list, entries, selected, onRebuild);
         if (query.isBlank() && !folder.isEmpty()) {
-            list.child(infoLabel("§6/" + folder));
-            list.child(fullWidthBtn(Text.translatable("gui.panel.io.up").getString(), b -> {
-                SchematicListStore.setFolder(SchematicListStore.parentOf(folder));
-                refill.run();
-            }));
+            FlowLayout navRow = iconRow(3);
+            navRow.child(w(squareIconBtn(GuiIconResources.ARROW_UP, 18, "panel.io.up",
+                Text.translatable("gui.panel.io.up"), b -> {
+                    SchematicListStore.setFolder(SchematicListStore.parentOf(folder));
+                    refill.run();
+                })));
+            navRow.child(infoLabel("/" + folder));
+            list.child(navRow);
         }
         var rows = SchematicListStore.rows(entries, folder, query);
         if (rows.isEmpty()) {
@@ -191,28 +215,44 @@ public class IoPanelView {
         }
         for (var row : rows) {
             if (row.folder()) {
-                var folderBtn = fullWidthBtn("§6▶ " + row.label(), b -> {
+                var folderBtn = Components.button(Text.literal(row.label() + "/"), b -> {
                     SchematicListStore.setFolder(row.path());
                     refill.run();
                 });
-                folderBtn.tooltip(Text.literal(row.path()));
-                list.child(folderBtn);
+                size(folderBtn, Sizing.fill(100), Sizing.fixed(18));
+                folderBtn.renderer(EditorStyle.chip(false));
+                folderBtn.textShadow(false);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(folderBtn, Text.literal(row.path()));
+                list.child(w(folderBtn));
                 continue;
             }
             final String name = row.path();
             boolean isSel = name.equals(selected);
-            String label = (isSel ? "§e▶ " : "§7• ") + row.label()
-                    + (row.size() == null || row.size().isEmpty() ? "" : " §8(" + row.size() + ")");
-            var fileBtn = fullWidthBtn(label, b -> {
+            var tr = net.minecraft.client.MinecraftClient.getInstance().textRenderer;
+            int maxBtnTextW = 110;
+            String label = row.label()
+                    + (row.size() == null || row.size().isEmpty() ? "" : " (" + row.size() + ")");
+            if (tr != null && tr.getWidth(label) > maxBtnTextW) {
+                label = row.label();
+                if (tr.getWidth(label) > maxBtnTextW) {
+                    int ellW = tr.getWidth("…");
+                    label = tr.trimToWidth(label, Math.max(12, maxBtnTextW - ellW)) + "…";
+                }
+            }
+            var fileBtn = Components.button(Text.literal(label), b -> {
                 SchematicListStore.setSelected(name);
                 BlueprintThumbnailTexture.clear();
                 GuiEditorPackets.schemLoad(name);
                 EditorState.get().armPastePlacement();
                 if (onRebuild != null) onRebuild.run();
             });
-            fileBtn.tooltip(Text.literal(name + (row.size() == null || row.size().isEmpty() ? "" : "  (" + row.size() + ")")));
-            list.child(fileBtn);
+            size(fileBtn, Sizing.fill(100), Sizing.fixed(18));
+            fileBtn.renderer(EditorStyle.chip(isSel));
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler.markCustomRenderer(fileBtn);
+            fileBtn.textShadow(false);
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(fileBtn,
+                Text.literal(name + (row.size() == null || row.size().isEmpty() ? "" : "  (" + row.size() + ")")));
+            list.child(w(fileBtn));
         }
-        UIButtonStyler.apply(list);
     }
 }

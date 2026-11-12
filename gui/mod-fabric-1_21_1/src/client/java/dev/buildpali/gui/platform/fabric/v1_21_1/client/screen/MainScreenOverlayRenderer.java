@@ -102,6 +102,7 @@ public class MainScreenOverlayRenderer {
         }
 
         WidgetTooltipManager.renderFloatingTooltip(context, screen.getTextRenderer(), screen.width, screen.height);
-        ToastNotificationManager.getInstance().render(context, screen.getTextRenderer(), screen.width, screen.height);
+        ToastNotificationManager.getInstance().render(
+                context, screen.getTextRenderer(), screen.width, screen.height, screen.getViewportBounds());
     }
 }

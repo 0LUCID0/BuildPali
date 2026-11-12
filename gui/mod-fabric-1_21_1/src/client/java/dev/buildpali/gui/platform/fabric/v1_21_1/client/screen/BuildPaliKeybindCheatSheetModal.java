@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.Containers;
@@ -21,7 +22,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * ⌨ 단축키 치트시트 모달 (BuildPaliKeybindCheatSheetModal)
+ *  단축키 치트시트 모달 (BuildPaliKeybindCheatSheetModal)
  *
  * <p>3D 카메라 네비게이션, 빌딩/선택 도구 조작, 클립보드 및 전역 단축키를
  * 직관적인 뱃지 UI와 실시간 검색 기능으로 한눈에 열람할 수 있는 인스크린 레퍼런스 모달입니다.</p>
@@ -119,7 +120,7 @@ public final class BuildPaliKeybindCheatSheetModal {
         card.gap(8);
         card.mouseDown().subscribe((x, y, btn) -> true);
 
-        // 1. 헤더 (아이콘 + 타이틀 + 검색창 + ✖ 닫기)
+        // 1. 헤더 (아이콘 + 타이틀 + 검색창 + ✗ 닫기)
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
         header.verticalAlignment(VerticalAlignment.CENTER);
         header.gap(8);
@@ -144,10 +145,8 @@ public final class BuildPaliKeybindCheatSheetModal {
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fixed(1));
         header.child(spacer);
 
-        var closeBtn = Components.button(Text.literal("×"), b -> closeModal());
+        var closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> closeModal()));
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
-        closeBtn.renderer(EditorStyle.button());
-        UIButtonStyler.markCustomRenderer(closeBtn);
         header.child(w(closeBtn));
         card.child(header);
 
@@ -170,15 +169,16 @@ public final class BuildPaliKeybindCheatSheetModal {
         hintLbl.sizing(Sizing.expand(), Sizing.content());
         footer.child(w(hintLbl));
 
-        var fullSettingsBtn = Components.button(Text.literal("" + Text.translatable("gui.cheat_sheet.open_settings").getString()), b -> {
-            playClickSound();
-            closeModal();
-            if (mainScreen != null) {
-                mainScreen.modals().openSettingsModal(BuildPaliSettingsModal.CAT_KEYS);
-            }
-        });
-        size(fullSettingsBtn, Sizing.content(), Sizing.fixed(22));
-        fullSettingsBtn.renderer(EditorStyle.button());
+        var fullSettingsBtn = BPViewBuilder.squareIconBtn(
+                GuiIconResources.KEYBOARD, 22, "cheat_sheet.open_settings",
+                Text.translatable("gui.cheat_sheet.open_settings"),
+                b -> {
+                    playClickSound();
+                    closeModal();
+                    if (mainScreen != null) {
+                        mainScreen.modals().openSettingsModal(BuildPaliSettingsModal.CAT_KEYS);
+                    }
+                });
         footer.child(w(fullSettingsBtn));
 
         card.child(footer);
@@ -195,7 +195,7 @@ public final class BuildPaliKeybindCheatSheetModal {
         // 3개 카테고리별 섹션 렌더링
         renderCategorySection("3D Camera & Viewport Navigation", "camera");
         renderCategorySection("Editor Tools & Selection", "edit");
-        renderCategorySection("⚡ Global & Interface Hotkeys", "system");
+        renderCategorySection("Global & Interface Hotkeys", "system");
 
         UIButtonStyler.apply(contentGrid);
     }
@@ -216,7 +216,7 @@ public final class BuildPaliKeybindCheatSheetModal {
 
         // 섹션 카드 컨테이너
         FlowLayout sectionCard = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        sectionCard.surface(Surface.flat(0xFF1B1B22));
+        sectionCard.surface(EditorStyle.surface(EditorStyle.Token.TOOLBAR_BG));
         sectionCard.padding(Insets.of(8));
         sectionCard.gap(4);
 
@@ -225,20 +225,24 @@ public final class BuildPaliKeybindCheatSheetModal {
         secLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
         sectionCard.child(w(secLbl));
 
-        // 2열 그리드 형태로 아이템 배치
+        var win = MinecraftClient.getInstance().getWindow();
+        int cols = (win != null && win.getScaledWidth() < 540) ? 1 : 2;
+        Sizing itemSizing = cols == 1 ? Sizing.fill(100) : Sizing.expand(50);
+
         FlowLayout itemsRow = null;
         for (int i = 0; i < matched.size(); i++) {
-            if (i % 2 == 0) {
+            if (cols == 1 || i % 2 == 0) {
                 itemsRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
                 itemsRow.gap(8);
                 sectionCard.child(itemsRow);
             }
 
             var item = matched.get(i);
-            FlowLayout itemBox = Containers.horizontalFlow(Sizing.expand(50), Sizing.content());   // as tall as a wrapped name
+            FlowLayout itemBox = Containers.horizontalFlow(itemSizing, Sizing.content());   // as tall as a wrapped name
             itemBox.verticalAlignment(VerticalAlignment.CENTER);
-            itemBox.surface(Surface.flat(0xFF22222B));
+            itemBox.surface(EditorStyle.surface(EditorStyle.Token.PANEL_HEADER_BG));
             itemBox.padding(Insets.of(3, 3, 6, 6));
+            itemBox.gap(6);
 
             var actLbl = Components.label(Text.literal(item.actionName));
             actLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
@@ -254,7 +258,7 @@ public final class BuildPaliKeybindCheatSheetModal {
         }
 
         // 홀수 개수일 경우 빈 공간 채우기
-        if (matched.size() % 2 != 0 && itemsRow != null) {
+        if (cols == 2 && matched.size() % 2 != 0 && itemsRow != null) {
             FlowLayout dummy = Containers.horizontalFlow(Sizing.expand(50), Sizing.fixed(24));
             itemsRow.child(dummy);
         }
@@ -271,18 +275,18 @@ public final class BuildPaliKeybindCheatSheetModal {
         for (int i = 0; i < parts.length; i++) {
             if (i > 0) {
                 var plus = Components.label(Text.literal("+"));
-                plus.color(Color.ofArgb(0xFF6B7280));
+                plus.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
                 badgeBox.child(w(plus));
             }
 
             String part = parts[i].trim();
             FlowLayout pill = Containers.horizontalFlow(Sizing.content(), Sizing.fixed(16));
             pill.verticalAlignment(VerticalAlignment.CENTER);
-            pill.surface(Surface.flat(0xFF333342));
+            pill.surface(EditorStyle.surface(EditorStyle.Token.PILL_BG));
             pill.padding(Insets.of(1, 1, 4, 4));
 
             var kLbl = Components.label(Text.literal(part));
-            kLbl.color(Color.ofArgb(0xFF38BDF8)); // Sky Blue badge text
+            kLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
             pill.child(w(kLbl));
 
             badgeBox.child(pill);

@@ -3,9 +3,12 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.deform;
 import dev.buildpali.gui.common.math.DeformFormulaValidator;
 import dev.buildpali.gui.common.math.DeformMathConverter;
 import dev.buildpali.gui.integration.EditCommandHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -90,9 +93,8 @@ public final class DeformStudioSection {
         FlowLayout sp1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
         canvasToolbar.child(sp1);
 
-        ButtonComponent resetBtn = Components.button(Text.translatable("gui.deform.reset_view"), b -> canvas.resetView());
-        size(resetBtn, Sizing.fixed(38), Sizing.fixed(16));
-        tooltip(resetBtn, Text.translatable("gui.deform.reset_view.tooltip"));
+        ButtonComponent resetBtn = BPViewBuilder.squareIconBtn(GuiIconResources.REFRESH, 18, "deform.reset_view",
+                Text.translatable("gui.deform.reset_view.tooltip"), b -> canvas.resetView());
         canvasToolbar.child(w(resetBtn));
 
         card.child(canvasToolbar);
@@ -196,7 +198,7 @@ public final class DeformStudioSection {
                         itemRow.verticalAlignment(VerticalAlignment.CENTER);
                         itemRow.gap(2);
 
-                        ButtonComponent loadBtn = Components.button(Text.literal("• " + p.name()), b -> {
+                        ButtonComponent loadBtn = Components.button(Text.literal(p.name()), b -> {
                             boxX.setText(p.xExpr());
                             boxY.setText(p.yExpr());
                             boxZ.setText(p.zExpr());
@@ -205,10 +207,10 @@ public final class DeformStudioSection {
                         size(loadBtn, Sizing.fill(100), Sizing.fixed(18));
                         tooltip(loadBtn, Text.literal("X': " + p.xExpr() + "\nY': " + p.yExpr() + "\nZ': " + p.zExpr()));
 
-                        ButtonComponent delBtn = Components.button(Text.literal("×"), b -> {
+                        ButtonComponent delBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> {
                             DeformPresetStore.deletePreset(p.id());
                             this.run();
-                        });
+                        }));
                         size(delBtn, Sizing.fixed(18), Sizing.fixed(18));
                         tooltip(delBtn, Text.translatable("gui.deform.presets.delete"));
 
@@ -220,7 +222,8 @@ public final class DeformStudioSection {
             }
         };
 
-        ButtonComponent savePresetBtn = Components.button(Text.translatable("gui.deform.presets.save"), b -> {
+        ButtonComponent savePresetBtn = BPViewBuilder.squareIconBtn(GuiIconResources.SAVE, 18, "deform.preset.save",
+                Text.translatable("gui.deform.presets.save.tooltip"), b -> {
             String name = presetNameBox.getText().trim();
             if (name.isEmpty()) name = Text.translatable("gui.deform.presets.default_name").getString() + " #" + (DeformPresetStore.count() + 1);
             DeformPresetStore.savePreset(name, boxX.getText(), boxY.getText(), boxZ.getText());
@@ -228,8 +231,6 @@ public final class DeformStudioSection {
             presetNameBox.setText("");
             rebuildPresetList.run();
         });
-        size(savePresetBtn, Sizing.fixed(42), Sizing.fixed(18));
-        tooltip(savePresetBtn, Text.translatable("gui.deform.presets.save.tooltip"));
 
         newPresetRow.child(w(presetNameBox));
         newPresetRow.child(w(savePresetBtn));
@@ -251,7 +252,8 @@ public final class DeformStudioSection {
         LabelComponent latexTitle = Components.label(Text.translatable("gui.deform.latex.title"));
         latexTitle.color(Color.ofArgb(0xFFCBD5E1));
 
-        ButtonComponent copyLatexBtn = Components.button(Text.translatable("gui.deform.latex.copy"), b -> {
+        ButtonComponent copyLatexBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLIPBOARD, 18, "deform.copy_latex",
+                Text.translatable("gui.deform.latex.copy.tooltip"), b -> {
             String fullLatex = DeformMathConverter.toSystemLatex(boxX.getText(), boxY.getText(), boxZ.getText());
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc != null && mc.keyboard != null) {
@@ -259,8 +261,6 @@ public final class DeformStudioSection {
             }
             EditorState.get().showToast(Text.translatable("gui.deform.latex.copied_toast").getString(), false);
         });
-        size(copyLatexBtn, Sizing.fixed(46), Sizing.fixed(16));
-        tooltip(copyLatexBtn, Text.translatable("gui.deform.latex.copy.tooltip"));
 
         latexHeader.child(w(latexTitle));
         FlowLayout sp2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
@@ -272,7 +272,11 @@ public final class DeformStudioSection {
         card.child(latexCard);
 
         // 6. 기하 변형 적용 버튼
-        ButtonComponent applyBtn = Components.button(Text.translatable("gui.deform.apply"), b -> {
+        FlowLayout applyRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        applyRow.horizontalAlignment(io.wispforest.owo.ui.core.HorizontalAlignment.RIGHT);
+        ButtonComponent applyBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.CHECK, 22, "deform.apply",
+                Text.translatable("gui.deform.apply"),
+                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> {
             String x = boxX.getText().trim();
             String y = boxY.getText().trim();
             String z = boxZ.getText().trim();
@@ -285,8 +289,8 @@ public final class DeformStudioSection {
             EditCommandHelper.sendDeformCommand(expr);
             EditorState.get().showToast(Text.translatable("gui.deform.apply.toast", expr).getString(), false);
         });
-        size(applyBtn, Sizing.fill(100), Sizing.fixed(22));
-        card.child(w(applyBtn));
+        applyRow.child(w(applyBtn));
+        card.child(applyRow);
 
         UIButtonStyler.apply(card);
         return card;

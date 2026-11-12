@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.schematic;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 
 import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
@@ -8,6 +10,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnai
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.BlueprintInteractivePreviewComponent;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -58,6 +61,7 @@ public final class SchematicBrowserDetailView {
         rightCol.gap(8);
 
         detailContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
+        detailContainer.gap(4);
         detailContainer.verticalAlignment(VerticalAlignment.CENTER);
         detailContainer.horizontalAlignment(HorizontalAlignment.CENTER);
         rightCol.child(detailContainer);
@@ -95,19 +99,16 @@ public final class SchematicBrowserDetailView {
         nameLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         detailContainer.child(w(nameLbl));
 
-        // 2. 썸네일 프리뷰 영역
+        // 2. 인터랙티브 3D / 고해상도 썸네일 프리뷰 영역
         BlueprintThumbnailTexture.ensureRegistered();
-        FlowLayout thumbCard = Containers.verticalFlow(Sizing.fill(100), Sizing.fixed(148));
-        thumbCard.surface(Surface.flat(0xFF141418));
+        FlowLayout thumbCard = Containers.verticalFlow(Sizing.fill(100), Sizing.expand());
+        thumbCard.surface(Surface.flat(0xFF141418).and(Surface.outline(0xFF283246)));
         thumbCard.horizontalAlignment(HorizontalAlignment.CENTER);
         thumbCard.verticalAlignment(VerticalAlignment.CENTER);
 
-        var thumbTexture = Components.texture(
-                BlueprintThumbnailTexture.ID,
-                0, 0, 32, 32, 32, 32
-        );
-        size(thumbTexture, Sizing.fixed(128), Sizing.fixed(128));
-        thumbCard.child(w(thumbTexture));
+        var previewWidget = new BlueprintInteractivePreviewComponent();
+        size(previewWidget, Sizing.fill(100), Sizing.fill(100));
+        thumbCard.child(previewWidget);
         detailContainer.child(thumbCard);
 
         // 3. 메타데이터 카드
@@ -123,72 +124,71 @@ public final class SchematicBrowserDetailView {
         FlowLayout metaBox = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         metaBox.gap(2);
 
-        var pathInfoLbl = Components.label(Text.literal("§7" + Text.translatable("gui.schematic_browser.location", "§f" + selected).getString()));
+        var pathInfoLbl = Components.label(
+            Text.translatable("gui.schematic_browser.location",
+                Text.literal(selected).styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.TEXT)))));
+        pathInfoLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         pathInfoLbl.horizontalSizing(Sizing.fill(100));   // wraps in the details column
         metaBox.child(w(pathInfoLbl));
 
         if (!sizeInfo.isEmpty()) {
-            var sizeLbl = Components.label(Text.literal("§7" + Text.translatable("gui.schematic_browser.size", "§f" + sizeInfo).getString()));
+            var sizeLbl = Components.label(
+                Text.translatable("gui.schematic_browser.size",
+                    Text.literal(sizeInfo).styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.TEXT)))));
+            sizeLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             sizeLbl.horizontalSizing(Sizing.fill(100));   // wraps in the details column
             metaBox.child(w(sizeLbl));
         }
 
-        var modeLbl = Components.label(Text.literal("§a" + Text.translatable("gui.schematic_browser.paste_tooltip").getString()));
+        var modeLbl = Components.label(Text.translatable("gui.schematic_browser.paste_tooltip"));
+        modeLbl.color(Color.ofArgb(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic.SUCCESS_TEXT_BRIGHT));
         modeLbl.horizontalSizing(Sizing.fill(100));   // wraps in the details column
         metaBox.child(w(modeLbl));
         detailContainer.child(metaBox);
 
         // 4. 액션 버튼 행 (조준점 위치 즉시 배치 / 삭제)
         FlowLayout actionRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
+        actionRow.horizontalAlignment(HorizontalAlignment.RIGHT);
         actionRow.gap(6);
         actionRow.verticalAlignment(VerticalAlignment.CENTER);
 
-        var pasteBtn = Components.button(Text.literal("" + Text.translatable("gui.panel.io.place").getString()), b -> {
-            if (onPlayClickSound != null) onPlayClickSound.run();
-            ClipboardCommandHelper.sendPasteCommand();
-            if (onCloseModal != null) onCloseModal.run();
-        });
-        int pasteFill = AdaptiveContainer.fillWeightedPercent(100, 0.60, 6);
-        int deleteFill = AdaptiveContainer.fillWeightedPercent(100, 0.40, 6);
-        size(pasteBtn, Sizing.fill(pasteFill), Sizing.fixed(22));
-        pasteBtn.renderer(ButtonComponent.Renderer.flat(
-                0xFF2563EB,
-                0xFF3B82F6,
-                0xFF1D4ED8
-        ));
-        UIButtonStyler.markCustomRenderer(pasteBtn);
-        tooltip(pasteBtn, Text.translatable("gui.schematic_browser.paste_tooltip"));
+        var pasteBtn = BPViewBuilder.squareSemanticBtn(
+                GuiIconResources.PASTE, 22, "schem.paste",
+                Text.translatable("gui.schematic_browser.paste_tooltip"),
+                0xFF2563EB, 0xFF3B82F6, 0xFF1D4ED8,
+                b -> {
+                    if (onPlayClickSound != null) onPlayClickSound.run();
+                    ClipboardCommandHelper.sendPasteCommand();
+                    if (onCloseModal != null) onCloseModal.run();
+                });
         actionRow.child(w(pasteBtn));
 
-        var deleteBtn = Components.button(Text.literal("").append(Text.translatable("gui.panel.io.delete")), b -> {
-            if (onPlayClickSound != null) onPlayClickSound.run();
-            if (mainScreen != null) {
-                mainScreen.modals().openDecisionModal(
-                        Text.translatable("gui.schematic_browser.delete_title").getString(),
-                        Text.translatable("gui.schematic_browser.delete_headline", selected).getString(),
-                        Text.translatable("gui.schematic_browser.delete_detail1").getString(),
-                        Text.translatable("gui.schematic_browser.delete_detail2").getString(),
-                        Text.translatable("gui.panel.io.delete").getString(),
-                        Text.translatable("gui.modal.cancel").getString(),
-                        0xFFE11D48,
-                        () -> {
-                            GuiEditorPackets.schemDelete(selected);
-                            SchematicListStore.setSelected("");
-                            EditorState.get().deactivateActiveTool();
-                            GuiEditorPackets.schemList();
-                            if (onListRefreshNeeded != null) onListRefreshNeeded.run();
-                        },
-                        null
-                );
-            }
-        });
-        size(deleteBtn, Sizing.fill(deleteFill), Sizing.fixed(22));
-        deleteBtn.renderer(ButtonComponent.Renderer.flat(
-                0xFF991B1B,
-                0xFFDC2626,
-                0xFF7F1D1D
-        ));
-        UIButtonStyler.markCustomRenderer(deleteBtn);
+        var deleteBtn = BPViewBuilder.squareSemanticBtn(
+                GuiIconResources.CLEAR, 22, "schem.delete",
+                Text.translatable("gui.panel.io.delete"),
+                0xFF991B1B, 0xFFDC2626, 0xFF7F1D1D,
+                b -> {
+                    if (onPlayClickSound != null) onPlayClickSound.run();
+                    if (mainScreen != null) {
+                        mainScreen.modals().openDecisionModal(
+                                Text.translatable("gui.schematic_browser.delete_title").getString(),
+                                Text.translatable("gui.schematic_browser.delete_headline", selected).getString(),
+                                Text.translatable("gui.schematic_browser.delete_detail1").getString(),
+                                Text.translatable("gui.schematic_browser.delete_detail2").getString(),
+                                Text.translatable("gui.panel.io.delete").getString(),
+                                Text.translatable("gui.modal.cancel").getString(),
+                                0xFFE11D48,
+                                () -> {
+                                    GuiEditorPackets.schemDelete(selected);
+                                    SchematicListStore.setSelected("");
+                                    EditorState.get().deactivateActiveTool();
+                                    GuiEditorPackets.schemList();
+                                    if (onListRefreshNeeded != null) onListRefreshNeeded.run();
+                                },
+                                null
+                        );
+                    }
+                });
         tooltip(deleteBtn, Text.translatable("gui.schematic_browser.delete_detail1"));
         actionRow.child(w(deleteBtn));
 

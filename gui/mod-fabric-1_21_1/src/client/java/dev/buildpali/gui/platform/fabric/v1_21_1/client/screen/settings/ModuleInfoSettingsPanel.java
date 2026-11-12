@@ -4,7 +4,11 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettings
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -25,7 +29,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
- * 🎛️ Category 8: BuildPali 5대 서브모듈 통합 매트릭스 & 마스터 대시보드
+ *  Category 8: BuildPali 5대 서브모듈 통합 매트릭스 & 마스터 대시보드
  */
 public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
 
@@ -57,7 +61,7 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         bodyDashboard.gap(6);
 
         var descLbl = Components.label(Text.translatable("gui.settings.module.dashboard_desc"));
-        descLbl.color(Color.ofArgb(0xFF9CA3AF));
+        descLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         descLbl.horizontalSizing(Sizing.fill(100));
         bodyDashboard.child(descLbl);
 
@@ -73,24 +77,24 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
                 state.tickTimeBudgetMs,
                 state.rayTraceDistance,
                 state.historyMaxUndoCount).getString();
-        bodyDashboard.child(buildModuleCard("Core Engine (:core)", realCoreVer, 0xFF3B82F6, coreSummary,
+        bodyDashboard.child(buildModuleCard("Core Engine (:core)", realCoreVer, Semantic.MODULE_CORE, coreSummary,
                 BuildPaliSettingsModal.CAT_BUILD, BuildingSettingsPanel.SEC_ENGINE));
 
         // the cards in the modules' order: core → gui → terrain → 3dio → ai
 
         // 2. GUI 모듈 카드 (Cat 1 점프)
         String guiSummary = GuiText.tr("gui.settings.module.gui_desc", state.panelGlassOpacity).getString();
-        bodyDashboard.child(buildModuleCard("GUI & Workspace (:gui)", realGuiVer, 0xFF06B6D4, guiSummary,
+        bodyDashboard.child(buildModuleCard("GUI & Workspace (:gui)", realGuiVer, Semantic.MODULE_GUI, guiSummary,
                 BuildPaliSettingsModal.CAT_THEME, null));
 
         // 3. Terrain 모듈 카드 (Cat 3 Engine 섹션 점프: 광선 추적 거리 & 유체 타겟팅)
         String terrainSummary = Text.translatable("gui.settings.module.terrain_desc").getString();
-        bodyDashboard.child(buildModuleCard("Terrain Sculptor (:terrain)", realTerrainVer, 0xFF10B981, terrainSummary,
+        bodyDashboard.child(buildModuleCard("Terrain Sculptor (:terrain)", realTerrainVer, Semantic.MODULE_TERRAIN, terrainSummary,
                 BuildPaliSettingsModal.CAT_BUILD, BuildingSettingsPanel.SEC_ENGINE));
 
         // 4. 3D I/O 모듈 카드 (Cat 3 Engine 섹션 점프: 미확인 블록 매핑 정책 & 클립보드 볼륨)
         String modelsSummary = Text.translatable("gui.settings.module.models_desc").getString();
-        bodyDashboard.child(buildModuleCard("3D Model & I/O (:3dio)", real3dioVer, 0xFFF59E0B, modelsSummary,
+        bodyDashboard.child(buildModuleCard("3D Model & I/O (:3dio)", real3dioVer, Semantic.MODULE_3DIO, modelsSummary,
                 BuildPaliSettingsModal.CAT_BUILD, BuildingSettingsPanel.SEC_ENGINE));
 
         // 5. AI 모듈 카드 (Cat 4 점프)
@@ -98,11 +102,13 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
                 state.useLocalLlm ? "Local" : "Cloud",
                 state.aiTemperature,
                 Text.translatable(state.aiEnableChainOfThought ? "gui.panel.sym.on" : "gui.panel.sym.off")).getString();
-        bodyDashboard.child(buildModuleCard("AI Copilot (:ai)", realAiVer, 0xFFA855F7, aiSummary,
+        bodyDashboard.child(buildModuleCard("AI Copilot (:ai)", realAiVer, Semantic.MODULE_AI, aiSummary,
                 BuildPaliSettingsModal.CAT_AI, null));
 
         // 전체 동기화 버튼
-        var syncAllBtn = Components.button(Text.translatable("gui.settings.module.sync_all"), b -> {
+        var syncAllBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.REFRESH, 22, "settings.module.sync_all",
+                Text.translatable("gui.settings.module.sync_all"),
+                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> {
             EditorConfigPersistenceManager.saveSettings();
             MinecraftClient client = MinecraftClient.getInstance();
             if (client != null && client.player != null) {
@@ -110,9 +116,6 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
                 client.player.sendMessage(Text.translatable("gui.settings.module.sync_done"), true);
             }
         });
-        size(syncAllBtn, Sizing.fill(100), Sizing.fixed(22));
-        syncAllBtn.renderer(ButtonComponent.Renderer.flat(0xFF065F46, 0xFF047857, 0xFF064E3B));
-        syncAllBtn.textShadow(false);
         bodyDashboard.child(w(syncAllBtn));
 
         panel.child(accDashboard.getContainer());
@@ -120,16 +123,16 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         // ── 아코디언 섹션 2: 마인크래프트 & Fabric 런타임 호환성 ──
         AccordionSection accEnv = new AccordionSection(Text.translatable("gui.settings.module.sec.runtime").getString(), false);
         FlowLayout bodyEnv = accEnv.getBody();
-        bodyEnv.child(Components.label(Text.translatable("gui.settings.module.target_mc")).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
-        bodyEnv.child(Components.label(Text.translatable("gui.settings.module.target_fabric")).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
-        bodyEnv.child(Components.label(Text.translatable("gui.settings.module.target_java")).color(Color.ofArgb(0xFFAAAAAA)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyEnv.child(Components.label(Text.translatable("gui.settings.module.target_mc")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))).sizing(Sizing.fill(100), Sizing.content()));
+        bodyEnv.child(Components.label(Text.translatable("gui.settings.module.target_fabric")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))).sizing(Sizing.fill(100), Sizing.content()));
+        bodyEnv.child(Components.label(Text.translatable("gui.settings.module.target_java")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))).sizing(Sizing.fill(100), Sizing.content()));
         panel.child(accEnv.getContainer());
 
         // ── 아코디언 섹션 3: 라이선스 & 리포지토리 ──
         AccordionSection accInfo = new AccordionSection(Text.translatable("gui.settings.module.sec.license").getString(), false);
         FlowLayout bodyInfo = accInfo.getBody();
-        bodyInfo.child(Components.label(Text.translatable("gui.settings.module.license_text")).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
-        bodyInfo.child(Components.label(Text.translatable("gui.settings.module.github_text")).color(Color.ofArgb(0xFFAAAAAA)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyInfo.child(Components.label(Text.translatable("gui.settings.module.license_text")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))).sizing(Sizing.fill(100), Sizing.content()));
+        bodyInfo.child(Components.label(Text.translatable("gui.settings.module.github_text")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))).sizing(Sizing.fill(100), Sizing.content()));
         panel.child(accInfo.getContainer());
 
         return panel;
@@ -137,7 +140,7 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
 
     private Component buildModuleCard(String title, String version, int accentColor, String summaryText, int targetCategory, String targetSection) {
         FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        card.surface(Surface.flat(0xFF18181B));
+        card.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
         card.padding(Insets.of(6));
         card.gap(4);
 
@@ -152,25 +155,25 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         boolean installed = version != null;
         if (!installed) targetCategory = -1;
         var verLbl = Components.label(Text.literal(installed ? "v" + version : ""));
-        verLbl.color(Color.ofArgb(0xFF9CA3AF));
+        verLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         header.child(w(verLbl));
 
         var statusBadge = Components.label(Text.translatable(installed ? "gui.settings.module.active" : "gui.settings.module.not_installed"));
-        statusBadge.color(Color.ofArgb(installed ? 0xFF10B981 : 0xFF9CA3AF));
+        statusBadge.color(Color.ofArgb(installed ? Semantic.SUCCESS_HOVER : EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         header.child(w(statusBadge));
 
         final int target = targetCategory;
         final String section = targetSection;
         if (target >= 0) {
-            var jumpBtn = Components.button(Text.translatable("gui.settings.module.jump_btn"), b -> {
+            var jumpBtn = BPViewBuilder.squareIconBtn(GuiIconResources.SETTINGS, 18, "settings.module.jump." + target,
+                    Text.translatable("gui.settings.module.jump_btn"), b -> {
                 if (sectionNavigator != null) {
                     MinecraftClient.getInstance().getSoundManager().play(
                             PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
                     sectionNavigator.accept(target, section);
                 }
             });
-            size(jumpBtn, Sizing.content(), Sizing.fixed(16));
-            jumpBtn.renderer(ButtonComponent.Renderer.flat(0xFF27272A, 0xFF3F3F46, 0xFF18181B));
+            header.child(w(jumpBtn));
             jumpBtn.textShadow(false);
             header.child(w(jumpBtn));
         }
@@ -178,7 +181,7 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         card.child(header);
 
         var summaryLbl = Components.label(Text.literal(summaryText));
-        summaryLbl.color(Color.ofArgb(0xFFD1D5DB));
+        summaryLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         summaryLbl.horizontalSizing(Sizing.fill(100));   // wraps (a one-line summary ran past the card)
         card.child(w(summaryLbl));
 

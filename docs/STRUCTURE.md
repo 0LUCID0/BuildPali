@@ -1,6 +1,7 @@
-# 📁 BuildPali 구조 안내
+#  빌드빨리 (BuildPali) 구조 안내
 
-> 최종 업데이트: 2026-10-06  
+> 최종 업데이트: 2026-11-11  
+> 명칭 안내: 한글 공식 명칭은 **"빌드빨리"**이며, 영문 명칭 **`BuildPali`**는 발음 편의를 위해 '빨리'를 `Pali`로 의역한 표기입니다.  
 > 원칙: **계약은 `api`**, **순수 로직은 `*/logic`**, **MC 런타임 통합은 `*/mod-*`**  
 > 설계 표준: **SOLID 원칙 준수**, **단일 책임 원칙(SRP)**, **고응집/저결합(High Cohesion / Low Coupling)**, **변경 이유 단위로 분리 (줄 수는 점검 신호, 상한 아님 — 아래 규칙 4)**
 
@@ -46,7 +47,7 @@ buildpali/
 ```
 
 - 모든 패브릭 모드는 core 모드 위에서 돌고 `:core:logic`을 씁니다. gui는 owo-lib 기반 클라이언트 편집기입니다.
-- `:terrain:logic`은 다른 logic 모듈이 모두 씁니다(지형 노이즈).
+- 모든 순수 로직 모듈(`:core:logic`, `:terrain:logic`, `:3dio:logic`, `:ai:logic`)은 **오직 `:api`에만 의존**합니다. 모듈 간 공유되는 계약·3D 지오메트리(`dev.buildpali.api.geometry`)·노이즈(`dev.buildpali.api.terrain.noise`)·절차적 지형(`dev.buildpali.api.terrain.gen`)·브러시 계약(`dev.buildpali.api.terrain.brush.TerrainBrush`)은 모두 `:api`에 위치합니다.
 
 ### 아키텍처 규칙
 
@@ -62,7 +63,7 @@ buildpali/
 
 ---
 
-## 🧭 3단계 계층적 정보 탐색 표준 (Progressive Information Architecture)
+##  3단계 계층적 정보 탐색 표준 (Progressive Information Architecture)
 
 BuildPali는 사용자, 신규 기여자, LLM이 시스템을 점진적으로 탐색할 수 있도록 3단계 계층형 정보 표준을 준수합니다:
 
@@ -98,6 +99,9 @@ Level 3: Class & Method Javadoc/주석 (미시적 구현 알고리즘, 계약)
   - 각 패널의 내용은 `client.view.panels`의 `*PanelView`/`*ToolView`가 owo 컴포넌트로 만듭니다(`SelectionPanelView`, `BrushPanelView`, `ShapePanelView`, `MonitoringPanelView`, `WorldPanelView` 등).
   - 패널의 도구 상태는 `client.panel`의 `*PanelState`(`SelectionPanelState`, `BrushPanelState` 등)가 가집니다.
   - `EnhancedFeaturePanelRenderer`: 위젯 렌더러 분리 (`FeatureWidgetRenderer`, `FilterPanelsRenderer`, `PalettePanelsRenderer`, `InteractivePanelsRenderer`).
+- **2계층 색상 관리 시스템 (`client.ui`)**:
+  - **`EditorStyle` (변경 가능 테마 색상 / Mutable Theme Colors)**: 사용자가 테마 탭이나 `BPStyle1` 프리셋(`dark`, `cyber`, `minimal`, `light`) 및 개별 토큰 오버라이드로 커스터마이징할 수 있는 UI 외관 색상 (`WINDOW_BG`, `PANEL_HEADER_BG`, `SECTION_BG`, `POPUP_BG`, `PILL_BG`, `BORDER`, `SEPARATOR`, `TEXT`, `TEXT_MUTED`, `ACCENT`, `BUTTON`, `CHIP_ARMED` 등). `UIThemeManager` 또한 이 토큰들을 실시간으로 브리지합니다.
+  - **`EditorFixedColors` (불변 시맨틱·도메인 색상 / Immutable Semantic & Domain Colors)**: 테마가 바뀌어도 의미가 변질되면 안 되는 고정 색상 상수 (`Semantic`: 성공/경고/위험/정보/아이콘 틴트, `Ai`: AI 및 옴니채팅 채널 배지·버블·코드박스, `Overlay3D`: X/Y/Z 기즈모 축 및 VLM 비평 심각도, `Sky`: `TimeDialRenderer`의 밤/낮/황혼 하늘 및 날씨 아이콘 시뮬레이션).
 
 ### 2. 코어 명령어 및 엔진 (`:core:mod-fabric-1_21_1`)
 - **히스토리 명령어 (`command.categories.history`)**:

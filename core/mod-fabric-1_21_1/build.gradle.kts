@@ -53,11 +53,17 @@ loom {
         if (System.getProperty("buildpali.testHarness") == "true" || project.hasProperty("testHarness")) {
             vmArg("-Dbuildpali.testHarness=true")
             programArg("--quickPlaySingleplayer")
+            if (project.hasProperty("editorTestOnly")) {
+                vmArg("-Dbuildpali.editorTest.only=" + project.property("editorTestOnly"))
+            }
             programArg("새로운 세계")
         }
         if (System.getProperty("buildpali.editorTest") == "true" || project.hasProperty("editorTest")) {
             vmArg("-Dbuildpali.editorTest=true")
             programArg("--quickPlaySingleplayer")
+            if (project.hasProperty("editorTestOnly")) {
+                vmArg("-Dbuildpali.editorTest.only=" + project.property("editorTestOnly"))
+            }
             programArg("새로운 세계")
         }
         val w = if (project.hasProperty("mcWidth")) project.property("mcWidth").toString() else (if (project.hasProperty("largeScreen")) "1920" else null)
@@ -218,6 +224,7 @@ tasks.withType<JavaExec>().configureEach {
             }
         )
         dependsOn(rootProject.tasks.named("cleanSharedMods"))
+        dependsOn("prepareModsFolder")   // Mod Menu in the mods folder for a solo runClient too
         dependsOn("generateDLIConfig")
         dependsOn("generateRemapClasspath")
     }
@@ -253,12 +260,11 @@ tasks.register("prepareModsFolder") {
     doLast {
         val modsDir = rootProject.file("../.gradle/mc-run/mods")
         modsDir.mkdirs()
-        val modMenuRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
-        val modMenuJar = if (modMenuRepoDir.exists()) {
-            modMenuRepoDir.walkTopDown().maxDepth(5).firstOrNull { f ->
-                f.isFile && f.name.startsWith("modmenu-") && f.name.endsWith(".jar") && !f.name.endsWith("-sources.jar")
-            }
-        } else null
+        // resolved through Gradle (downloaded when missing): the Gradle cache search found nothing for a version
+        // Gradle had never downloaded, and Mod Menu silently stayed out
+        val modMenuJar: File? = configurations.detachedConfiguration(
+            dependencies.create("com.terraformersmc:modmenu:${rootProject.property("modmenu_1_21_1_version")}")
+        ).apply { isTransitive = false }.singleFile
         if (modMenuJar != null) {
             modMenuJar.copyTo(modsDir.resolve(modMenuJar.name), overwrite = true)
             println("✅ Copied modmenu")

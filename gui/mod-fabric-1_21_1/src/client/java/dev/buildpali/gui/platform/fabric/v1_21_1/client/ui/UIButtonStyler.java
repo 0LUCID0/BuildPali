@@ -61,26 +61,18 @@ public final class UIButtonStyler {
         
         // 개발자가 지정한 고유 라벨(단어/기호)을 100% 훼손 없이 보존
         button.setMessage(Text.literal(original));
-        tooltip(button, Text.literal(original));
+        Component c = (Component) (Object) button;
+        if (c.tooltip() == null || c.tooltip().isEmpty()) {
+            tooltip(button, Text.literal(original));
+        }
 
-        int idle = UIThemeManager.getColor("surface_variant");
-        int hover = UIThemeManager.getLightenColor(idle, 0.12f);
-        int pressed = UIThemeManager.getDarkenColor(idle, 0.24f);
-        var flatRenderer = ButtonComponent.Renderer.flat(idle, hover, pressed);
-        button.renderer((context, btn, delta) -> {
-            flatRenderer.draw(context, btn, delta);
-            Component c = (Component) (Object) btn;
-            var handler = c.focusHandler();
-            if (handler != null && handler.focused() == c) {
-                EditorStyle.drawFocusOutline(context, btn.getX(), btn.getY(), btn.getWidth(), btn.getHeight());
-            }
-        });
+        button.renderer(EditorStyle.button());
         button.textShadow(false);
     }
 
 
     private static void styleTextBox(TextBoxComponent textBox) {
-        textBox.setEditableColor(UIThemeManager.getColor("text_primary"));
-        textBox.setUneditableColor(UIThemeManager.getColor("text_tertiary"));
+        textBox.setEditableColor(EditorStyle.get(EditorStyle.Token.TEXT));
+        textBox.setUneditableColor(EditorStyle.get(EditorStyle.Token.TEXT_MUTED));
     }
 }

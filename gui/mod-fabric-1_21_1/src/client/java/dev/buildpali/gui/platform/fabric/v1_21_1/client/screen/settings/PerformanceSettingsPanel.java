@@ -1,8 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
-import dev.buildpali.gui.integration.SystemCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -67,24 +68,21 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         btnRow.gap(6);
         btnRow.verticalAlignment(VerticalAlignment.CENTER);
 
-        var connectBtn = Components.button(Text.translatable("gui.settings.perf.bridge.connect"), b -> {
+        var connectBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.CONNECT, 20, "bridge.connect",
+                Text.translatable("gui.settings.perf.bridge.connect.tip"),
+                0xFF2563EB, 0xFF3B82F6, 0xFF60A5FA, b -> {
             dev.buildpali.gui.integration.SystemCommandHelper.sendBridgeConnectCommand(urlBox.getText());
             MinecraftClient.getInstance().getSoundManager().play(
                 PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
         });
-        size(connectBtn, Sizing.fixed(70), Sizing.fixed(18));
-        connectBtn.renderer(ButtonComponent.Renderer.flat(0xFF4A9EFF, 0xFF357ABD, 0xFF222224));
-        tooltip(connectBtn, Text.translatable("gui.settings.perf.bridge.connect.tip"));
         btnRow.child(w(connectBtn));
 
-        var disconnectBtn = Components.button(Text.translatable("gui.settings.perf.bridge.disconnect"), b -> {
+        var disconnectBtn = BPViewBuilder.squareIconBtn(GuiIconResources.DISCONNECT, 20, "bridge.disconnect",
+                Text.translatable("gui.settings.perf.bridge.disconnect.tip"), b -> {
             dev.buildpali.gui.integration.SystemCommandHelper.sendBridgeDisconnectCommand();
             MinecraftClient.getInstance().getSoundManager().play(
                 PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
         });
-        size(disconnectBtn, Sizing.fixed(80), Sizing.fixed(18));
-        disconnectBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
-        tooltip(disconnectBtn, Text.translatable("gui.settings.perf.bridge.disconnect.tip"));
         btnRow.child(w(disconnectBtn));
 
         bodyBridge.child(btnRow);

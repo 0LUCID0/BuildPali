@@ -6,9 +6,9 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.layout;
  */
 public final class GuiLayoutConstants {
 
-    // 레이아웃 크기 (물리 300px 기준 슬림 컴팩트 규격, 좌우 완전 대칭)
-    public static final int LEFT_PANEL_WIDTH = 150;   // 150 독 + 26 액티비티 레일 = 176 (대칭형)
-    public static final int RIGHT_PANEL_WIDTH = 150;  // 150 독 + 26 액티비티 레일 = 176 (대칭형)
+    // 미니멀 대칭 기본 도크 폭 (130px 양측 대칭 + 26px 액티비티 레일 = 156px; 스플리터로 130~360px 동적 조절)
+    public static final int LEFT_PANEL_WIDTH = 130;
+    public static final int RIGHT_PANEL_WIDTH = 130;
     public static final int TOOLBAR_HEIGHT = 33;  // 메뉴 끝(5 + 28)과 일치 - 간격 0
     public static final int TAB_BAR_HEIGHT = 20;  // 26 → 20 (얇게)
 

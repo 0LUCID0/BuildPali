@@ -1,9 +1,9 @@
 /**
  *
- * <h2>📦 Core Logic Module</h2>
+ * <h2> Core Logic Module</h2>
  * <p><strong>Pure business logic (no Minecraft deps)</strong> | Java 8+ | Platform-agnostic core
  *
- * <h3>📁 Sub-packages</h3>
+ * <h3> Sub-packages</h3>
  * <ul>
  * <li><strong>brush/</strong> - Brush algorithms (terrain, pattern sampling, performance optimization)
  * <li><strong>clipboard/</strong> - Schematic storage & rotation transformations
@@ -36,11 +36,11 @@
  * <li><strong>util/</strong> - General utilities (collections, string parsing, math)
  * </ul>
  *
- * <h3>🎯 Purpose</h3>
+ * <h3> Purpose</h3>
  * <p>Implements all business logic for BuildPali operations: editing, transformation, analysis.
  * Never imports Minecraft classes — enables testing without Minecraft runtime.</p>
  *
- * <h3>⚙️ Key Classes</h3>
+ * <h3> Key Classes</h3>
  * <ul>
  * <li><code>CommandParser</code> — Parse command strings into AST
  * <li><code>EditOperation</code> — Reversible world edit transaction

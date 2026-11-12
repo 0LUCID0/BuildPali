@@ -19,15 +19,15 @@ class ActionSequenceStoreTest {
     }
 
     @Test
-    void testDefaultPresetsLoaded() {
+    void testInitialSequenceLoaded() {
         List<ActionSequence> sequences = ActionSequenceStore.getSequences();
         assertNotNull(sequences);
-        assertEquals(3, sequences.size(), "Default presets should contain 3 sequences");
+        assertEquals(1, sequences.size(), "Initial sequence list should contain a clean user sequence");
 
         ActionSequence active = ActionSequenceStore.getActiveSequence();
         assertNotNull(active);
-        assertEquals("preset_rot4", active.getId());
-        assertEquals(7, active.getActions().size());
+        assertEquals("user_seq_1", active.getId());
+        assertEquals("gui.action_studio.my_seq", active.getName());
     }
 
     @Test
@@ -37,12 +37,13 @@ class ActionSequenceStoreTest {
         assertEquals("테스트 시퀀스", custom.getName());
         assertEquals(custom.getId(), ActionSequenceStore.getActiveSequence().getId());
 
-        ActionSequenceStore.setActiveSequenceId("preset_weather");
-        assertEquals("preset_weather", ActionSequenceStore.getActiveSequence().getId());
+        ActionSequenceStore.setActiveSequenceId(custom.getId());
+        assertEquals(custom.getId(), ActionSequenceStore.getActiveSequence().getId());
 
         ActionSequenceStore.deleteSequence(custom.getId());
         assertFalse(ActionSequenceStore.getSequences().contains(custom));
     }
+
 
     @Test
     void testActionCardAddRemoveAndReorder() {

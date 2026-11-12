@@ -1,36 +1,24 @@
-# 📜 API Module (`:api`)
+# 빌드빨리 (BuildPali) API Module (`:api`)
 
-BuildPali 전체 모듈이 공유하는 계약(인터페이스/DTO/SPI 추상화) 모듈입니다.
+`dev.buildpali.api` — 모듈 간 공유되는 순수 Java 인터페이스·이벤트·DTO·3D 지오메트리·절차적 지형/노이즈 계약 모듈. Minecraft/Fabric 의존성 없음. 모든 `*:logic` 모듈(`:core:logic`, `:terrain:logic`, `:3dio:logic`, `:ai:logic`)은 오직 `:api`에만 의존합니다.
 
----
+## 주요 패키지
 
-## 🧭 3단계 정보 탐색 (Progressive Navigation)
-- **1단계 (현재 마크다운)**: API 모듈 개요 및 도메인별 계약 패키지 맵
-- **2단계 (하위 `package-info.java`)**: 각 패키지의 책임, 인터페이스 목록, 핵심 상태 및 진입 메서드
-- **3단계 (인터페이스/클래스 Javadoc)**: 개별 API 계약의 `@param`, `@return`, 계약 불변식(Invariants)
+- `selection/` — 선택 영역(`Selection`), 영역 연산 인터페이스
+- `clipboard/` — 클립보드(`Clipboard`), 블록 볼륨 데이터 모델
+- `history/` — Undo/Redo 히스토리(`EditHistory`, `ChangeSet`) 인터페이스
+- `mask/` — 블록 마스크(`BlockMask`) 계약
+- `pattern/` — 블록 패턴(`BlockPattern`) 계약
+- `world/` — 플랫폼 독립 월드/블록 추상화(`WorldAdapter`, `BlockType`, `BlockPos3i`)
+- `event/` — 모듈 간 이벤트 버스 및 이벤트 타입
+- `module/` — 서브모듈 라이프사이클(`BuildPaliModule`, `ModuleRegistry`)
+- `service/` — 모듈 간 서비스 로케이터 계약
+- `geometry/` — 공유 3D 폴리곤 메시(`PolygonMesh`, `MeshVertex`, `MeshFace`, `Vec3d`) 및 복셀라이저 계약(`VoxelGrid`, `Voxelizer`)
+- `terrain/noise/` — 공유 절차적 노이즈 계약 및 구현(`NoiseGenerator`, `PerlinNoise`, `SimplexNoise`, `VoronoiNoise`)
+- `terrain/gen/` — 공유 하이트맵·지층·절차적 지형 생성 계약(`HeightfieldSpec`, `GenerativeHeightmap`, `StrataRule`, `SimpleStrataRule`, `SurfacePainter`, `ProceduralTerrainGenerator`)
+- `terrain/brush/` — 지형 브러시 계약(`TerrainBrush`)
 
----
+## 의존성 규칙
 
-## 🏛️ 역할 및 기술 표준
-
-- **역할**: 플랫폼 독립 API 제공, `core`, `gui`, `terrain`, `3dio`, `ai`의 공통 타입 기준점
-- **타겟**: Java 8 Toolchain (구버전 환경 호환)
-- **의존성**: 순수 Java SE만 사용 (Minecraft/Fabric/Forge/LWJGL 의존 절대 없음)
-
----
-
-## 🗺️ 2단계 핵심 패키지 네비게이션 맵
-
-| 도메인 영역 | 2단계 `package-info.java` | 주요 역할 및 제공 계약 |
-| :--- | :--- | :--- |
-| **최상위 API** | [`dev.buildpali.api`](src/main/java/dev/buildpali/api/package-info.java) | BuildPali API 진입점 및 코어 서비스 팩토리 계약 |
-| **월드 조작** | [`api.world`](src/main/java/dev/buildpali/api/world/package-info.java) | 월드 블록 읽기/쓰기, 좌표 변환, 청크 추상화 |
-| **영역/선택** | [`api.region`](src/main/java/dev/buildpali/api/region/package-info.java) | 직육면체, 다면체, 복셀 선택 영역 인터페이스 |
-| **편집/작업** | [`api.edit.operation`](src/main/java/dev/buildpali/api/edit/operation/package-info.java) | 블록 변환 작업, 비동기 배치 연산 계약 |
-| **브러시/도구**| [`api.edit.brush`](src/main/java/dev/buildpali/api/edit/brush/package-info.java) | 브러시 파라미터 및 구/원통/스무스 조작 인터페이스 |
-| **마스크/패턴**| [`api.edit.mask`](src/main/java/dev/buildpali/api/edit/mask/package-info.java)<br>[`api.edit.pattern`](src/main/java/dev/buildpali/api/edit/pattern/package-info.java) | 조건부 블록 필터링 및 블록 배치 패턴 계약 |
-| **클립보드** | [`api.clipboard`](src/main/java/dev/buildpali/api/clipboard/package-info.java) | 복사, 잘라내기, 붙여넣기, 회전/대칭 변환 |
-| **히스토리** | [`api.history`](src/main/java/dev/buildpali/api/history/package-info.java) | Undo / Redo 세션 및 변경사항 추적 인터페이스 |
-| **설계도 형식** | [`api.clipboard`](src/main/java/dev/buildpali/api/clipboard/package-info.java) | `ClipboardIO`(형식 하나), `ClipboardFormats`(확장자별 등록소: core의 `.nbt`, 3D I/O 모듈의 나머지) |
-| **동시성/스레드**| [`api.concurrency`](src/main/java/dev/buildpali/api/concurrency/package-info.java) | 비동기 티킹, 스케줄러, 작업 락 계약 |
-| **네트워크** | [`api.network`](src/main/java/dev/buildpali/api/network/package-info.java) | 클라이언트-서버 간 패킷 페이로드 계약 |
+- 외부 플랫폼(Minecraft, Fabric, Netty 등)에 절대 의존하지 않습니다.
+- 모든 서브모듈의 `:logic` 및 `:mod-fabric-1_21_1`에서 참조 가능합니다.

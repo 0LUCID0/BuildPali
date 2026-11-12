@@ -213,7 +213,7 @@ public final class AiPlanMultiStepHandler {
 
             player.sendMessage(Text.translatable("ai.plan.next.divider"), false);
             player.sendMessage(Text.translatable("ai.plan.next.advance", stepNum, totalSteps), false);
-            player.sendMessage(Text.translatable("ai.plan.next.desc", nextDesc), false);
+            player.sendMessage(Text.translatable("ai.plan.exec.step_desc", nextDesc), false);
             player.sendMessage(Text.translatable("ai.plan.next.exec_hint"), false);
             player.sendMessage(Text.translatable("ai.plan.next.divider"), false);
         } else {
@@ -300,7 +300,7 @@ public final class AiPlanMultiStepHandler {
         PlanState state = PlanState.get(world);
 
         if (!state.isMultiStepMode()) {
-            source.sendError(Text.translatable("ai.plan.feedback.not_multi"));
+            source.sendError(Text.translatable("ai.plan.exec.not_multi"));
             return 0;
         }
 
@@ -324,7 +324,7 @@ public final class AiPlanMultiStepHandler {
         PlanState state = PlanState.get(world);
 
         if (!state.isMultiStepMode()) {
-            source.sendError(Text.translatable("ai.plan.setauto.not_multi"));
+            source.sendError(Text.translatable("ai.plan.exec.not_multi"));
             return 0;
         }
 

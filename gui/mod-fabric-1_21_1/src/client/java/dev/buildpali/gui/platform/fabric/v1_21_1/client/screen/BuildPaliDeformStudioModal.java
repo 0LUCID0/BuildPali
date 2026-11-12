@@ -4,6 +4,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -27,7 +28,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformMeshCanvas;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformPresetStore;
 
 /**
- * 📐 기하 수식 변형 & 메쉬 디폼 스튜디오 모달 (BuildPaliDeformStudioModal)
+ *  기하 수식 변형 & 메쉬 디폼 스튜디오 모달 (BuildPaliDeformStudioModal)
  */
 public final class BuildPaliDeformStudioModal {
 
@@ -104,9 +105,9 @@ public final class BuildPaliDeformStudioModal {
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        ButtonComponent closeBtn = Components.button(Text.literal("×"), btn -> {
+        ButtonComponent closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), btn -> {
             if (onClose != null) onClose.run();
-        });
+        }));
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
 
         header.child(w(title));
@@ -200,9 +201,10 @@ public final class BuildPaliDeformStudioModal {
         size(lod9Btn, Sizing.fixed(24), Sizing.fixed(16));
         ButtonComponent lod13Btn = Components.button(Text.literal("13²"), b -> canvas.setGridSize(13));
         size(lod13Btn, Sizing.fixed(28), Sizing.fixed(16));
-        ButtonComponent resetAngleBtn = Components.button(Text.translatable("gui.deform.reset_view"), b -> canvas.resetView());
-        size(resetAngleBtn, Sizing.fixed(56), Sizing.fixed(16));
-        tooltip(resetAngleBtn, Text.translatable("gui.deform.reset_view.tooltip"));
+        ButtonComponent resetAngleBtn = BPViewBuilder.squareIconBtn(
+                GuiIconResources.REFRESH, 18, "deform.reset_view",
+                Text.translatable("gui.deform.reset_view.tooltip"),
+                b -> canvas.resetView());
         canvasBar.child(w(lodLbl));
         canvasBar.child(w(lod7Btn));
         canvasBar.child(w(lod9Btn));
@@ -224,16 +226,17 @@ public final class BuildPaliDeformStudioModal {
         ));
         latexPreview.color(Color.ofArgb(0xFF93C5FD));
 
-        ButtonComponent copyLatexBtn = Components.button(Text.translatable("gui.deform.latex.copy"), b -> {
-            String fullLatex = DeformMathConverter.toSystemLatex(xBox.getText(), yBox.getText(), zBox.getText());
-            MinecraftClient mc = MinecraftClient.getInstance();
-            if (mc != null && mc.keyboard != null) {
-                mc.keyboard.setClipboard(fullLatex);
-            }
-            showStatus(Text.translatable("gui.deform.latex.copied_toast").getString(), 0x55FF55);
-        });
-        size(copyLatexBtn, Sizing.fixed(78), Sizing.fixed(16));
-        tooltip(copyLatexBtn, Text.translatable("gui.deform.latex.copy.tooltip"));
+        ButtonComponent copyLatexBtn = BPViewBuilder.squareIconBtn(
+                GuiIconResources.CLIPBOARD, 18, "deform.copy_latex",
+                Text.translatable("gui.deform.latex.copy.tooltip"),
+                b -> {
+                    String fullLatex = DeformMathConverter.toSystemLatex(xBox.getText(), yBox.getText(), zBox.getText());
+                    MinecraftClient mc = MinecraftClient.getInstance();
+                    if (mc != null && mc.keyboard != null) {
+                        mc.keyboard.setClipboard(fullLatex);
+                    }
+                    showStatus(Text.translatable("gui.deform.latex.copied_toast").getString(), 0x55FF55);
+                });
 
         latexCard.child(w(latexPreview));
         FlowLayout lSp = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
@@ -281,10 +284,10 @@ public final class BuildPaliDeformStudioModal {
                             setPreset(p.xExpr(), p.yExpr(), p.zExpr());
                         });
                         size(loadB, Sizing.content(), Sizing.fixed(18));
-                        ButtonComponent delB = Components.button(Text.literal("×"), b -> {
+                        ButtonComponent delB = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> {
                             DeformPresetStore.deletePreset(p.id());
                             this.run();
-                        });
+                        }));
                         size(delB, Sizing.fixed(16), Sizing.fixed(18));
                         tooltip(delB, Text.translatable("gui.deform.presets.delete"));
                         chip.child(w(loadB));
@@ -295,16 +298,17 @@ public final class BuildPaliDeformStudioModal {
             }
         };
 
-        ButtonComponent savePresetBtn = Components.button(Text.translatable("gui.deform.presets.save"), b -> {
-            String name = presetNameInput.getText().trim();
-            if (name.isEmpty()) name = Text.translatable("gui.deform.presets.default_name").getString() + " #" + (DeformPresetStore.count() + 1);
-            DeformPresetStore.savePreset(name, xBox.getText(), yBox.getText(), zBox.getText());
-            showStatus(Text.translatable("gui.deform.presets.saved_toast", name).getString(), 0x55FF55);
-            presetNameInput.setText("");
-            refreshPresets.run();
-        });
-        size(savePresetBtn, Sizing.fixed(42), Sizing.fixed(18));
-        tooltip(savePresetBtn, Text.translatable("gui.deform.presets.save.tooltip"));
+        ButtonComponent savePresetBtn = BPViewBuilder.squareIconBtn(
+                GuiIconResources.SAVE, 18, "deform.save_preset",
+                Text.translatable("gui.deform.presets.save.tooltip"),
+                b -> {
+                    String name = presetNameInput.getText().trim();
+                    if (name.isEmpty()) name = Text.translatable("gui.deform.presets.default_name").getString() + " #" + (DeformPresetStore.count() + 1);
+                    DeformPresetStore.savePreset(name, xBox.getText(), yBox.getText(), zBox.getText());
+                    showStatus(Text.translatable("gui.deform.presets.saved_toast", name).getString(), 0x55FF55);
+                    presetNameInput.setText("");
+                    refreshPresets.run();
+                });
         presetBar.child(w(savePresetBtn));
 
         presetBar.child(w(userPresetChips));
@@ -318,20 +322,25 @@ public final class BuildPaliDeformStudioModal {
         footer.margins(Insets.top(8));
         footer.gap(6);
 
-        ButtonComponent applyBtn = Components.button(Text.translatable("gui.deform.apply"), b -> {
-            applyDeform();
-            playClickSound();
-        });
-        size(applyBtn, Sizing.fixed(200), Sizing.fixed(22));
+        ButtonComponent applyBtn = BPViewBuilder.squareSemanticBtn(
+                GuiIconResources.CHECK, 22, "deform.apply",
+                Text.translatable("gui.deform.apply"),
+                0xFF1E3A2F, 0xFF2B5443, 0xFF34D399,
+                b -> {
+                    applyDeform();
+                    playClickSound();
+                });
         footer.child(w(applyBtn));
 
         FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         footer.child(w(footerSpacer));
 
-        ButtonComponent closeBottomBtn = Components.button(Text.translatable("gui.deform.close"), b -> {
-            if (onClose != null) onClose.run();
-        });
-        size(closeBottomBtn, Sizing.fixed(60), Sizing.fixed(22));
+        ButtonComponent closeBottomBtn = BPViewBuilder.squareIconBtn(
+                GuiIconResources.CLOSE, 22, "deform.close",
+                Text.translatable("gui.deform.close"),
+                b -> {
+                    if (onClose != null) onClose.run();
+                });
         footer.child(w(closeBottomBtn));
 
         root.child(footer);

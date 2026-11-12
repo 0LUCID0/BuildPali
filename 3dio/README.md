@@ -1,4 +1,4 @@
-# 📦 3DIO Module (`:3dio`)
+#  빌드빨리 (BuildPali) 3DIO Module (`:3dio`)
 
 core가 읽고 쓰는 바닐라 구조물 `.nbt` 말고 다른 설계도 형식을 맡는 모듈입니다. 각 형식을 api의 `ClipboardFormats`에 등록하면, core의 설계도 목록, 브라우저, `/bp schem`이 그 형식을 씁니다. 이 모듈이 없으면 `.nbt`만 쓸 수 있습니다.
 
@@ -12,14 +12,14 @@ core가 읽고 쓰는 바닐라 구조물 `.nbt` 말고 다른 설계도 형식�
 
 ---
 
-## 🧭 3단계 정보 탐색 (Progressive Navigation)
+##  3단계 정보 탐색 (Progressive Navigation)
 - **1단계 (현재 마크다운)**: 3DIO 입출력 포맷 개요, 모듈 구성 및 패키지 맵
 - **2단계 (하위 `package-info.java`)**: 각 서브패키지 책임, 클래스 목록, 핵심 상태(`Key State`) 및 주요 메서드(`Key Methods`)
 - **3단계 (클래스/메서드 Javadoc)**: NBT 파싱 스트림, 바이너리 직렬화, 좌표계 변환 구현
 
 ---
 
-## 🗺️ 2단계 핵심 패키지 네비게이션 맵
+## ️ 2단계 핵심 패키지 네비게이션 맵
 
 | 도메인 영역 | 2단계 `package-info.java` | 주요 역할 및 컴포넌트 |
 | :--- | :--- | :--- |

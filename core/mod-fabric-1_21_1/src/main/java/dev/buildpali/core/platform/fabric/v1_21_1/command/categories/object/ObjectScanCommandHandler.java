@@ -39,7 +39,7 @@ public final class ObjectScanCommandHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            say(source, "msg.object.player_only");
+            say(source, "error.player_only");
             return 0;
         }
 

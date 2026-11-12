@@ -550,10 +550,12 @@ final class ToolCases {
                     // activateRightPanel opens the right dock itself (also one the layout hid)
                     worldSidebarOpened = false;
                     scr.activateLeftPanel(null);
-                    // the clentaminator's button in the tools dock's row puts it on and shows its options
-                    var clent = UiCases.toolButton("quick.tool.clent");
+                    // the biome/spray button in the 4x4 grid, then the clentaminator mode toggle in its options
+                    var clent = UiCases.toolButton("quick.tool.biome");
                     if (clent != null) clent.onPress();
-                    clentPrep = clent != null ? "prep opened the clent options" : "prep found no clentaminator button";
+                    var modeBtn = findButtonById("panel.world.mode.clent");
+                    if (modeBtn != null) modeBtn.onPress();
+                    clentPrep = (clent != null && modeBtn != null) ? "prep opened the clent options" : "prep found no clentaminator button";
                 } else {
                     clentPrep = "prep saw " + (MC.currentScreen == null ? "no screen" : MC.currentScreen.getClass().getSimpleName());
                 }
@@ -561,7 +563,7 @@ final class ToolCases {
             () -> {
                 var st = EditorState.get();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr0) clentPrep += "; act " + firstRightRow(scr0);
-                var chip = findButton("□ " + Text.translatable("gui.panel.clent.mode.terrain").getString());
+                var chip = findButtonById("panel.clent.mode.terrain");
                 if (chip != null) chip.onPress();
                 clentArmed = "clentaminator".equals(st.activeTool) && "terrain".equals(st.clentMode);
                 clentWhy = clentArmed ? "" : " (chip " + (chip == null ? "not found" : "found") + ", tool=" + st.activeTool

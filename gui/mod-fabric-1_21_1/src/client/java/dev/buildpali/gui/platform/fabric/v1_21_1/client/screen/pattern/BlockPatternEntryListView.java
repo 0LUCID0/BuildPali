@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.pattern;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -98,7 +99,8 @@ public final class BlockPatternEntryListView {
             row.child(slotIcon);
 
             var nameLabel = Components.label(Text.literal(displayName));
-            tooltip(nameLabel, Text.literal("§7ID: " + entry.getBlockId()));
+            tooltip(nameLabel, Text.literal("ID: " + entry.getBlockId())
+                    .styled(s -> s.withColor(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED))));
             size(nameLabel, Sizing.fixed(80), Sizing.content());
             row.child(w(nameLabel));
 
@@ -116,45 +118,44 @@ public final class BlockPatternEntryListView {
             ((io.wispforest.owo.ui.core.Component) (Object) shareBox).id("pattern.share");
             row.child(w(shareBox));
             row.child(w(Components.label(Text.literal(BlockPatternModel.integerMode ? "" : "%"))));
-            var lockBtn = Components.button(Text.literal(entry.isLocked() ? "\uD83D\uDD12" : "\uD83D\uDD13"), b -> {
+            var lockBtn = BPViewBuilder.squareToggleBtn(
+                    entry.isLocked() ? GuiIconResources.LOCK : GuiIconResources.UNLOCK, 18,
+                    "pattern.entry.lock." + index, Text.translatable("gui.pattern.tip.lock"),
+                    entry::isLocked, b -> {
                 entry.setLocked(!entry.isLocked());
                 model.notifyChanged();
                 if (onRebuildEntries != null) onRebuildEntries.run();
             });
-            size(lockBtn, Sizing.fixed(16), Sizing.fixed(16));
-            tooltip(lockBtn, Text.translatable("gui.pattern.tip.lock"));
             row.child(w(lockBtn));
 
             // the block's state: a button opening every property with its values as chips under the row
-            // (it used to put the first property's first value on and take it off again, nothing else)
             Block stateBlock = null;
             try {
                 Block block = Registries.BLOCK.get(Identifier.of("minecraft", cleanId));
                 if (block != null && block != Blocks.AIR && !block.getDefaultState().getProperties().isEmpty()) {
                     stateBlock = block;
-                    boolean open = OPEN.contains(entry);
-                    var propBtn = Components.button(Text.literal((open ? "▼ " : "▶ ")
-                            + Text.translatable("gui.pattern.btn.properties").getString()), b -> {
+                    var propBtn = BPViewBuilder.squareToggleBtn(
+                            GuiIconResources.EDIT, 18, "pattern.entry.props." + index,
+                            Text.translatable("gui.pattern.tip.properties"),
+                            () -> OPEN.contains(entry), b -> {
                         if (!OPEN.remove(entry)) OPEN.add(entry);
                         if (playClickSound != null) playClickSound.run();
                         if (onRebuildEntries != null) onRebuildEntries.run();
                     });
-                    size(propBtn, Sizing.content(), Sizing.fixed(16));
-                    propBtn.renderer(ButtonComponent.Renderer.flat(0xFF2C3E50, 0xFF34495E, 0xFF1A252F));
-                    tooltip(propBtn, Text.translatable("gui.pattern.tip.properties"));
                     row.child(w(propBtn));
                 }
             } catch (Exception ignored) {}
 
             // 삭제 버튼 (항목이 2개 이상일 때만 허용)
             if (entries.size() > 1) {
-                var delBtn = Components.button(Text.literal("×"), b -> {
-                    model.removeEntry(index);
-                    if (playClickSound != null) playClickSound.run();
-                    if (onRebuildEntries != null) onRebuildEntries.run();
-                });
+                var delBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.styleCloseButton(
+                    Components.button(Text.empty(), b -> {
+                        model.removeEntry(index);
+                        if (playClickSound != null) playClickSound.run();
+                        if (onRebuildEntries != null) onRebuildEntries.run();
+                    })
+                );
                 size(delBtn, Sizing.fixed(16), Sizing.fixed(16));
-                delBtn.renderer(ButtonComponent.Renderer.flat(0xFF402020, 0xFF602828, 0xFF281414));
                 tooltip(delBtn, Text.translatable("gui.pattern.tip.remove"));
                 row.child(w(delBtn));
             }

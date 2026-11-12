@@ -43,19 +43,44 @@ final class LayoutAudit {
 
     private LayoutAudit() {}
 
+    private static final boolean LAYOUT = Boolean.getBoolean("buildpali.editorTest.layout");
+    private static final boolean SHOTS = Boolean.getBoolean("buildpali.editorTest.layoutShots");
+
     /** Window size and the editor's GUI scale (0: auto); the scaled size (what the GUI lays out in) is reported. */
     private record Size(int w, int h, int scale) {}
 
     /** Auto on three windows (what users get), then forced scales down to the smallest the windows allow. */
-    private static final Size[] SIZES = {
-        new Size(854, 480, 0), new Size(1280, 720, 0), new Size(1920, 1080, 0),
-        new Size(854, 480, 2), new Size(1280, 720, 3), new Size(1920, 1080, 4), new Size(1920, 1080, 2),
-    };
+    private static final Size[] SIZES = (!LAYOUT && SHOTS)
+        ? new Size[] { new Size(1920, 1080, 2), new Size(854, 480, 2) }
+        : new Size[] {
+            new Size(854, 480, 0), new Size(1280, 720, 0), new Size(1920, 1080, 0),
+            new Size(854, 480, 2), new Size(1280, 720, 3), new Size(1920, 1080, 4), new Size(1920, 1080, 2),
+        };
 
     record Target(String name, Consumer<BuildPaliOwoMainScreen> open) {}
 
     static List<Target> targets() {
         List<Target> out = new ArrayList<>();
+        if (!LAYOUT && SHOTS) {
+            for (var act : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.RightActivity.values()) {
+                for (DockablePanel.PanelType type : act.getPanelTypes()) {
+                    out.add(new Target("right-" + type.name(), scr -> scr.activateRightPanel(type)));
+                }
+            }
+            out.add(new Target("left-TOOLS", scr -> {
+                var sb = scr.getActivitySidebarManager();
+                if (sb != null) sb.ensureLeftDockVisible();
+                scr.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE);
+                scr.refreshLayoutAndDocks();
+            }));
+            out.add(new Target("modal-pattern", scr -> scr.modals().openPatternModal()));
+            out.add(new Target("modal-settings-1", scr -> scr.modals().openSettingsModal(1)));
+            out.add(new Target("modal-job-monitor", scr -> scr.modals().openJobMonitorModal()));
+            out.add(new Target("modal-keybind-sheet", scr -> scr.modals().openKeybindCheatSheetModal()));
+            out.add(new Target("modal-decision", scr -> scr.modals().openDecisionModal("Title", "A headline that is a little long",
+                "Detail line one", "Detail line two", "Confirm", "Cancel", 0xFF4A9EFF, () -> { }, () -> { })));
+            return out;
+        }
         for (DockablePanel.PanelType type : DockablePanel.PanelType.values()) {
             out.add(new Target("panel " + type.name(), scr -> scr.activateRightPanel(type)));
         }
@@ -89,6 +114,8 @@ final class LayoutAudit {
 
     private static Step step = Step.SIZE;
     private static int sizeIndex = 0, targetIndex = 0, wait = 0;
+    private static volatile String pendingShotPath;
+    private static volatile int framesRemaining;
     private static List<Target> targets;
     private static int scaleWas = -1, widthWas, heightWas;
     private static boolean rightOpened;
@@ -110,6 +137,16 @@ final class LayoutAudit {
             scaleWas = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().editorGuiScale;
             widthWas = mc.getWindow().getWidth();
             heightWas = mc.getWindow().getHeight();
+            if (SHOTS) {
+                BuildPaliOwoMainScreen.setAfterRenderHook(ctx -> {
+                    String path = pendingShotPath;
+                    if (path != null && --framesRemaining <= 0) {
+                        ctx.draw();
+                        HarnessUi.screenshot(path);
+                        pendingShotPath = null;
+                    }
+                });
+            }
         }
         if (!(mc.currentScreen instanceof BuildPaliOwoMainScreen scr)) {
             mc.setScreen(new BuildPaliOwoMainScreen());
@@ -169,10 +206,20 @@ final class LayoutAudit {
                     ParentComponent root = HarnessUi.uiRoot();
                     if (root != null) checkParents(root);
                 }
-                wait = 6;
+                if (SHOTS) {
+                    var win = mc.getWindow();
+                    String sizeDir = win.getScaledWidth() + "x" + win.getScaledHeight();
+                    String shotName = targetIndex < 0 ? "00-editor" : String.format("%02d-%s", targetIndex + 1, targets.get(targetIndex).name());
+                    framesRemaining = 3;
+                    pendingShotPath = "layout-shots/" + sizeDir + "/" + shotName + ".png";
+                    wait = 1;
+                } else {
+                    wait = 6;
+                }
                 step = Step.MEASURE;
             }
             case MEASURE -> {
+                if (SHOTS && pendingShotPath != null) return false;
                 List<String> issues = measure(mc, scr);
                 if (targetIndex < 0) {
                     baseline = new LinkedHashSet<>(issues);
@@ -201,6 +248,7 @@ final class LayoutAudit {
                 wait = 2;
             }
             case FINISH -> {
+                BuildPaliOwoMainScreen.setAfterRenderHook(null);
                 mc.getWindow().setWindowedSize(widthWas, heightWas);
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().editorGuiScale = scaleWas;
                 mc.onResolutionChanged();

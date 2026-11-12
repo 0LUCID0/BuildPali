@@ -23,6 +23,14 @@ public final class AiHistoryHandler {
     }
 
     public static int undo(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player != null) {
+            AiCommandHistory.BuildSessionRecord buildRecord = rt().getHistory().popBuildSession(player.getUuidAsString());
+            if (buildRecord != null && !buildRecord.commands.isEmpty()) {
+                ctx.getSource().sendFeedback(() -> Text.literal(String.format("§6[BP] §eUndoing complete AI build session: §f'%s' §7(%d commands)", buildRecord.prompt, buildRecord.commands.size())), false);
+                return undoMultiple(ctx, Math.min(50, buildRecord.commands.size()));
+            }
+        }
         return undoMultiple(ctx, 1);
     }
 

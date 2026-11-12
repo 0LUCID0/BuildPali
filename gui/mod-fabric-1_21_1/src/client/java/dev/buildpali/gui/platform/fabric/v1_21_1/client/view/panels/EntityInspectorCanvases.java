@@ -70,9 +70,10 @@ final class EntityInspectorCanvases {
             int bx = this.x, by = this.y, bw = this.width;
             String curFilter = filterType.get();
 
-            ctx.fill(bx, by, bx + bw, by + H, 0xFF141720);
-            ctx.fill(bx, by, bx + bw, by + 1, 0xFF282E3E);
-            ctx.fill(bx, by + H - 1, bx + bw, by + H, 0xFF282E3E);
+            int borderCol = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.BORDER);
+            ctx.fill(bx, by, bx + bw, by + H, dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.SECTION_BG));
+            ctx.fill(bx, by, bx + bw, by + 1, borderCol);
+            ctx.fill(bx, by + H - 1, bx + bw, by + H, borderCol);
 
             BlockPos center = CommandContextHelper.getCrosshairTarget();
             if (center == null && mc.player != null) center = mc.player.getBlockPos();
@@ -116,7 +117,10 @@ final class EntityInspectorCanvases {
             String posLine = center != null
                 ? GuiText.tr("gui.panel.entity.target_pos", center.getX(), center.getY(), center.getZ()).getString()
                 : Text.translatable("gui.panel.common.no_target").getString();
-            ctx.drawText(font, font.trimToWidth("§6" + posLine, bw - 10), bx + 5, by + 4, 0xFFFBBF24, false);
+            if (center != null && font.getWidth(posLine) > bw - 10) {
+                posLine = "@ " + center.getX() + ", " + center.getY() + ", " + center.getZ();
+            }
+            ctx.drawText(font, font.trimToWidth(posLine, bw - 10), bx + 5, by + 4, dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas.GAUGE_AMBER, false);
 
             int lx = bx + 62;
             int lw = Math.max(24, bw - 66);

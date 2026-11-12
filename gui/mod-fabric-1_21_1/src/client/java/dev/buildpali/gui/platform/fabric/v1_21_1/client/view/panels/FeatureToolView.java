@@ -223,23 +223,24 @@ public final class FeatureToolView {
 
         if (isTree(choice)) {
             content.child(infoLabel(Text.translatable("gui.feature.tree_hint").getString()));
-            content.child(fullWidthBtn(Text.translatable("gui.panel.biome.reroll").getString(), b -> st.rerollTreeSalt()));
+            content.child(w(squareIconBtn(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.REFRESH, 22, "feature.reroll",
+                    Text.translatable("gui.panel.biome.reroll"), b -> st.rerollTreeSalt())));
             return;
         }
         content.child(infoLabel(Text.translatable("gui.feature.mode").getString()));
-        String place = Text.translatable("gui.feature.mode.place").getString(), paintL = Text.translatable("gui.feature.mode.paint").getString();
-        FlowLayout modes = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
-        modes.gap(3);
-        modes.child(w(armChip(place, !paint, b -> {
-            paint = false;
-            arm();
-            if (onRebuild != null) onRebuild.run();
-        })));
-        modes.child(w(armChip(paintL, paint, b -> {
-            paint = true;
-            arm();
-            if (onRebuild != null) onRebuild.run();
-        })));
+        FlowLayout modes = iconRow(3);
+        modes.child(w(squareToggleBtn(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.SPAWN, 22, "feature.mode.place",
+                Text.translatable("gui.feature.mode.place"), () -> !paint, b -> {
+                    paint = false;
+                    arm();
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        modes.child(w(squareToggleBtn(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.BRUSH, 22, "feature.mode.paint",
+                Text.translatable("gui.feature.mode.paint"), () -> paint, b -> {
+                    paint = true;
+                    arm();
+                    if (onRebuild != null) onRebuild.run();
+                })));
         content.child(modes);
         if (paint) {
             content.child(buildSliderRow(Text.translatable("gui.panel.brush.radius").getString(), 1, 20, Math.max(1, st.brushRadius), v -> {

@@ -68,6 +68,8 @@ public final class EditorSettingsDtoMapper {
         dest.shiftSpeedMultiplier = src.shiftSpeedMultiplier;
         dest.selectedGridSnap = src.selectedGridSnap;
         dest.editorGuiScale = src.editorGuiScale;
+        dest.editorModernFont = src.editorModernFont;
+        dest.editorCustomFont = src.editorCustomFont != null ? src.editorCustomFont : "";
         dest.ghostPreview = src.ghostPreview;
         dest.gizmoRenderStyle = src.gizmoRenderStyle;
         dest.overlapResolutionPolicy = src.overlapResolutionPolicy;

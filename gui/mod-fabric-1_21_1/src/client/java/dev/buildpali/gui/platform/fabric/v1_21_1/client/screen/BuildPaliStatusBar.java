@@ -15,6 +15,7 @@ import net.minecraft.text.Text;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
@@ -126,14 +127,16 @@ public class BuildPaliStatusBar {
             volumeText = dims + " (" + GuiText.tr("gui.server_parser.blocks_count", shaped).getString() + ")";
         }
         int cut = volumeText.indexOf(" (");
-        Item sel = new Item(java.util.List.of(Part.icon("selection", state.hasSelection ? 0xFFA5B4FC : 0xFF71717A),
-            Part.text(cut > 0 ? volumeText.substring(0, cut) : volumeText, state.hasSelection ? 0xFFA5B4FC : 0xFF71717A)),
+        int selColor = state.hasSelection ? EditorStyle.get(EditorStyle.Token.ACCENT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+        Item sel = new Item(java.util.List.of(Part.icon("selection", selColor),
+            Part.text(cut > 0 ? volumeText.substring(0, cut) : volumeText, selColor)),
             Text.translatable("gui.status.selection_tooltip", state.hasSelection ? volumeText : Text.translatable("gui.status.no_selection").getString()),
             () -> withMainScreen(scr -> scr.activateLeftPanel(null)),
             () -> withMainScreen(scr -> scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.REGION_INFO)));
         Item tool = toolItem(state, this::rebuild);
         int fps = client.getCurrentFps();
-        int fpsColor = fps >= 45 ? 0xFF86EFAC : 0xFFF87171;
+        int fpsColor = fps >= 45 ? EditorStyle.get(EditorStyle.Token.TEXT_MUTED)
+            : (fps >= 25 ? dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic.WARNING_TEXT : Canvas.GAUGE_RED);
         Item fpsItem = new Item(java.util.List.of(Part.icon("fps", fpsColor), Part.text(String.valueOf(fps), fpsColor)),
             Text.literal(fps + " FPS"),
             () -> withMainScreen(scr -> scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.MONITORING)),
@@ -141,14 +144,15 @@ public class BuildPaliStatusBar {
         Item coords = null;
         if (client.player != null) {
             int px = (int) Math.floor(client.player.getX()), py = (int) Math.floor(client.player.getY()), pz = (int) Math.floor(client.player.getZ());
-            coords = new Item(java.util.List.of(Part.icon("pin", 0xFFCBD5E1), Part.text(px + "," + py + "," + pz, 0xFFCBD5E1)),
+            int coordCol = EditorStyle.get(EditorStyle.Token.TEXT);
+            coords = new Item(java.util.List.of(Part.icon("pin", coordCol), Part.text(px + ", " + py + ", " + pz, coordCol)),
                 GuiText.tr("gui.statusbar.coords_tooltip", px, py, pz),
                 () -> withMainScreen(scr -> scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.WORLD)));
         }
         Item material = materialItem(state);
         Item snap = snapItem(state, this::rebuild);
         boolean aiBusy = state.hasActiveJob() && state.activeJob.toLowerCase().contains("ai");
-        Item ai = new Item(java.util.List.of(Part.icon("ai", aiBusy ? 0xFFF472B6 : 0xFFC084FC)),
+        Item ai = new Item(java.util.List.of(Part.icon("sparkles", aiBusy ? EditorStyle.get(EditorStyle.Token.ACCENT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED))),
             Text.translatable(aiBusy ? "gui.statusbar.ai_busy" : "gui.statusbar.ai_idle").append("\n").append(Text.translatable(
                 "gui.statusbar.ai_status_tooltip", Text.translatable(aiBusy ? "gui.statusbar.ai_busy_desc" : "gui.statusbar.ai_idle_desc").getString())),
             () -> withMainScreen(scr -> scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.AI)),
@@ -188,7 +192,7 @@ public class BuildPaliStatusBar {
     }
 
     private static Item buildGuideItem(EditorState state) {
-        int grey = 0xFFA1A1AA, white = 0xFFF4F4F5;
+        int grey = EditorStyle.get(EditorStyle.Token.TEXT_MUTED), white = EditorStyle.get(EditorStyle.Token.TEXT);
         String active = state.activeTool == null ? "" : state.activeTool;
         String lmbText;
         String rmbText;
@@ -280,7 +284,7 @@ public class BuildPaliStatusBar {
         String t = state.activeTool;
         String summary = activeToolSummary(state);
         if (summary == null) return null;
-        int yellow = 0xFFFACC15;
+        int yellow = Canvas.GAUGE_YELLOW;
         java.util.List<Part> parts = new java.util.ArrayList<>();
         if ((t == null || t.isBlank()) && state.builderTool != null && !state.builderTool.isEmpty()) {
             String b = state.builderTool;
@@ -308,21 +312,21 @@ public class BuildPaliStatusBar {
                 case "box_select" -> parts.add(Part.icon("selection", yellow));
                 case "magic_select" -> parts.add(Part.icon("magic", yellow));
                 case "wand" -> parts.add(Part.icon("selection", yellow));   // the in-game wand picks a box, as box select does
-                case "freehand_select" -> parts.add(Part.icon("t_freehand", yellow));
-                case "eyedropper" -> parts.add(Part.icon("t_eyedropper", yellow));
-                case "click_replace" -> parts.add(Part.icon("t_replace_one", yellow));
-                case "structure_place" -> parts.add(Part.icon("t_house", yellow));
-                case "feature_place" -> parts.add(Part.icon("t_feature", yellow));
+                case "freehand_select" -> parts.add(Part.icon("freehand", yellow));
+                case "eyedropper" -> parts.add(Part.icon("eyedropper", yellow));
+                case "click_replace" -> parts.add(Part.icon("replace_one", yellow));
+                case "structure_place" -> parts.add(Part.icon("house", yellow));
+                case "feature_place" -> parts.add(Part.icon("flower", yellow));
                 case "text_place" -> parts.add(Part.icon("text", yellow));
-                case "sculpt" -> parts.add(Part.icon("g_sculpt", yellow));   // in-game sculpt mode paints spheres
-                case "biome_paint" -> parts.add(Part.icon("t_biome", yellow));
+                case "sculpt" -> parts.add(Part.icon("sculpt", yellow));     // in-game sculpt mode paints spheres
+                case "biome_paint" -> parts.add(Part.icon("biome", yellow));
                 case "tree_plant" -> parts.add(Part.icon("tree", yellow));
                 case "lasso_select" -> parts.add(Part.icon("lasso", yellow));
                 case "path" -> parts.add(Part.icon("path", yellow));
                 case "line" -> parts.add(Part.icon("line", yellow));
-                case "catenary" -> parts.add(Part.icon("t_catenary", yellow));
-                case "gradient" -> parts.add(Part.icon("t_gradient", yellow));
-                case "maze" -> parts.add(Part.icon("t_maze", yellow));
+                case "catenary" -> parts.add(Part.icon("catenary", yellow));
+                case "gradient" -> parts.add(Part.icon("gradient", yellow));
+                case "maze" -> parts.add(Part.icon("maze", yellow));
                 case "ruler" -> parts.add(Part.icon("ruler", yellow));
                 case "clentaminator" -> {
                     parts.add(Part.icon("spray", yellow));
@@ -354,9 +358,10 @@ public class BuildPaliStatusBar {
         java.util.List<Part> parts = new java.util.ArrayList<>();
         var itemOf = id == null || !net.minecraft.registry.Registries.BLOCK.containsId(id) ? net.minecraft.item.Items.AIR
             : net.minecraft.registry.Registries.BLOCK.get(id).asItem();
-        if (itemOf == net.minecraft.item.Items.AIR) parts.add(Part.text(shortText(raw, 10), 0xFFE2E8F0));
+        int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+        if (itemOf == net.minecraft.item.Items.AIR) parts.add(Part.text(shortText(raw, 10), textCol));
         else parts.add(Part.item(new net.minecraft.item.ItemStack(itemOf)));
-        if (raw.contains(",") || raw.contains("%")) parts.add(Part.text("+", 0xFFE2E8F0));
+        if (raw.contains(",") || raw.contains("%")) parts.add(Part.text("+", textCol));
         return new Item(parts, Text.translatable("gui.status.material_tooltip", raw),
             () -> withMainScreen(scr -> scr.modals().openPatternModal()));
     }
@@ -366,12 +371,12 @@ public class BuildPaliStatusBar {
         if (state.selectedGridSnap <= 0 && !state.anyMirror()) return null;
         java.util.List<Part> parts = new java.util.ArrayList<>();
         if (state.selectedGridSnap > 0) {
-            parts.add(Part.icon("ruler", 0xFF86EFAC));
-            parts.add(Part.text(new String[]{"1", "0.5", "2", "4"}[Math.min(3, state.selectedGridSnap)], 0xFF86EFAC));
+            parts.add(Part.icon("ruler", Canvas.GAUGE_GREEN_LIGHT));
+            parts.add(Part.text(new String[]{"1", "0.5", "2", "4"}[Math.min(3, state.selectedGridSnap)], Canvas.GAUGE_GREEN_LIGHT));
         }
         if (state.anyMirror()) {
-            parts.add(Part.icon("flip", 0xFF86EFAC));
-            parts.add(Part.text(state.mirrorSummary(), 0xFF86EFAC));
+            parts.add(Part.icon("flip", Canvas.GAUGE_GREEN_LIGHT));
+            parts.add(Part.text(state.mirrorSummary(), Canvas.GAUGE_GREEN_LIGHT));
         }
         return new Item(parts, Text.translatable("gui.status.transform_tooltip"),
             () -> BuildPaliOwoMainScreen.openSettings(
@@ -424,18 +429,18 @@ public class BuildPaliStatusBar {
     private static String activeToolSummary(EditorState state) {
         String t = state.activeTool;
         if ((t == null || t.isBlank()) && state.builderTool != null && !state.builderTool.isEmpty()) {
-            return "Builder ▶ " + state.builderTool;
+            return "Builder: " + state.builderTool;
         }
         if (t == null || t.isBlank()) return null;
         return switch (t) {
-            case "shape" -> "Shape ▶ " + state.shapePreviewType + " r" + Math.max(1, state.shapePreviewRadius);
-            case "left_brush" -> "Brush ▶ " + state.brushType + " r" + Math.max(1, state.brushRadius);
-            case "box_select" -> "Box Select ▶ drag";
+            case "shape" -> "Shape: " + state.shapePreviewType + " r" + Math.max(1, state.shapePreviewRadius);
+            case "left_brush" -> "Brush: " + state.brushType + " r" + Math.max(1, state.brushRadius);
+            case "box_select" -> "Box Select: drag";
             case "wand" -> "Wand";
             case "sculpt" -> "Sculpt";
             case "biome_paint" -> "Biome";
             case "tree_plant" -> "Tree";
-            case "clentaminator" -> "Clentaminator ▶ " + state.clentMode + " r" + state.clentRadius;
+            case "clentaminator" -> "Clentaminator: " + state.clentMode + " r" + state.clentRadius;
             default -> t.startsWith("sel_pos") ? ("Pos" + t.substring(7)) : t;
         };
     }

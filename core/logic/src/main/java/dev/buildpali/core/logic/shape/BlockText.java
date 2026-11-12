@@ -2,6 +2,15 @@ package dev.buildpali.core.logic.shape;
 
 import dev.buildpali.api.world.BlockPos3i;
 
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontFormatException;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -162,6 +171,68 @@ public final class BlockText {
     }
 
     /**
+     * Rasterizes {@code text} using a TrueType/OpenType font stream at {@code pixelSize} height.
+     * Supports Hangul/Unicode and any custom {@code .ttf}/{@code .otf} font.
+     */
+    public static List<int[]> pixelsWithFont(String text, InputStream fontStream, float pixelSize)
+            throws IOException, FontFormatException {
+        Font base = Font.createFont(Font.TRUETYPE_FONT, fontStream);
+        return pixelsWithFont(text, base.deriveFont(Math.max(8f, pixelSize)));
+    }
+
+    /** Rasterizes {@code text} using an already-sized {@link Font}, returning {column, row-from-bottom}. */
+    public static List<int[]> pixelsWithFont(String text, Font font) {
+        String[] lines = lines(text);
+        BufferedImage scratch = new BufferedImage(1, 1, BufferedImage.TYPE_BYTE_GRAY);
+        Graphics2D sg = scratch.createGraphics();
+        sg.setFont(font);
+        FontMetrics fm = sg.getFontMetrics();
+        int ascent = fm.getAscent();
+        int lineH = Math.max(1, ascent + fm.getDescent());
+        int lineGap = Math.max(2, Math.round(font.getSize2D() * 0.25f));
+        sg.dispose();
+
+        List<int[]> out = new ArrayList<int[]>();
+        for (int li = 0; li < lines.length; li++) {
+            String line = lines[li];
+            if (line.isEmpty()) continue;
+            int w = Math.min(2048, Math.max(1, fm.stringWidth(line) + 2));
+            BufferedImage img = new BufferedImage(w, lineH, BufferedImage.TYPE_BYTE_GRAY);
+            Graphics2D g = img.createGraphics();
+            g.setColor(Color.BLACK);
+            g.fillRect(0, 0, w, lineH);
+            g.setColor(Color.WHITE);
+            g.setFont(font);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+            g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_OFF);
+            g.drawString(line, 0, ascent);
+            g.dispose();
+
+            int base = (lines.length - 1 - li) * (lineH + lineGap);
+            for (int y = 0; y < lineH; y++) {
+                int rowFromBottom = base + (lineH - 1 - y);
+                for (int x = 0; x < w; x++) {
+                    if ((img.getRGB(x, y) & 0xFF) >= 128) {
+                        out.add(new int[]{x, rowFromBottom});
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Pixel width of one line rendered with {@code font}. */
+    public static int widthWithFont(String line, Font font) {
+        if (line == null || line.isEmpty() || font == null) return 0;
+        BufferedImage scratch = new BufferedImage(1, 1, BufferedImage.TYPE_BYTE_GRAY);
+        Graphics2D g = scratch.createGraphics();
+        g.setFont(font);
+        int w = g.getFontMetrics().stringWidth(line);
+        g.dispose();
+        return w;
+    }
+
+    /**
      * Where the blocks go. {@code origin} is the bottom-left front block of the text; it runs
      * along (rightX, rightZ). Standing ({@code floor} false), it rises up and is {@code depth}
      * thick going (awayX, awayZ), away from the reader. Lying on the floor, its top points
@@ -169,9 +240,15 @@ public final class BlockText {
      */
     public static List<BlockPos3i> positions(String text, int scale, int depth, BlockPos3i origin,
                                              int rightX, int rightZ, int awayX, int awayZ, boolean floor) {
+        return positionsFromPixels(pixels(text), scale, depth, origin, rightX, rightZ, awayX, awayZ, floor);
+    }
+
+    /** Converts pre-rasterized {col, row} pixels into 3D block positions. */
+    public static List<BlockPos3i> positionsFromPixels(List<int[]> pixels, int scale, int depth, BlockPos3i origin,
+                                                       int rightX, int rightZ, int awayX, int awayZ, boolean floor) {
         int s = Math.max(1, scale), d = Math.max(1, depth);
         List<BlockPos3i> out = new ArrayList<BlockPos3i>();
-        for (int[] px : pixels(text)) {
+        for (int[] px : pixels) {
             for (int a = 0; a < s; a++) {
                 for (int b = 0; b < s; b++) {
                     int along = px[0] * s + a;   // to the right

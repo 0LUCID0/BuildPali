@@ -2,17 +2,17 @@
  * Package <code>dev.buildpali.ai.platform.fabric.v1_21_1.ai</code>.
  *
  *
- * <h2>🧭 Information Hierarchy</h2>
+ * <h2> Information Hierarchy</h2>
  * <ul>
  *   <li><strong>Level 1 (Markdown):</strong> Refer to {@code docs/STRUCTURE.md} and module {@code README.md} for macro architecture.</li>
  *   <li><strong>Level 2 (Package-Info):</strong> High-level role, key components, state, and methods listed below.</li>
  *   <li><strong>Level 3 (Comments/Javadoc):</strong> Navigate into individual {@link ...} components for micro implementation details.</li>
  * </ul>
  *
- * <h2>📦 Responsibilities</h2>
+ * <h2> Responsibilities</h2>
  * <p>Provides core components, state managers, and service contracts for dev.buildpali.ai.platform.fabric.v1_21_1.ai.</p>
  *
- * <h2>📋 Components, Key State & Methods</h2>
+ * <h2> Components, Key State & Methods</h2>
  * <ul>
  *   <li><strong>{@link AiCommandHistory}</strong> - AI-specific command history manager. Tracks commands executed by AI so users can undo/redo AI changes.
  *     <ul>
@@ -63,19 +63,9 @@
  *       <li><strong>Key Methods:</strong> <code>getOutputFile()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link ClarificationManager}</strong> - Manages pending clarification suggestions for each player
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>storeSuggestions()</code>, <code>getOriginalPrompt()</code>, <code>clearSuggestions()</code>, <code>hasPendingSuggestions()</code></li>
- *     </ul>
- *   </li>
  *   <li><strong>{@link PlanState}</strong>
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>get()</code>, <code>fromNbt()</code>, <code>writeNbt()</code>, <code>hasPlan()</code></li>
- *     </ul>
- *   </li>
- *   <li><strong>{@link PromptClarification}</strong> - Handles ambiguous prompt detection and suggestion generation
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>getId()</code>, <code>getTitle()</code>, <code>getDescription()</code>, <code>getRefinedPrompt()</code></li>
  *     </ul>
  *   </li>
  * </ul>

@@ -5,8 +5,10 @@ import dev.buildpali.gui.common.macro.ActionSequenceStore.ActionCard;
 import dev.buildpali.gui.common.macro.ActionSequenceStore.ActionCategory;
 import dev.buildpali.gui.common.macro.ActionSequenceStore.ActionSequence;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -27,7 +29,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
- * 🎬 GUI 액션 시퀀스 & 매크로 스튜디오 모달 (BuildPaliActionStudioModal)
+ *  GUI 액션 시퀀스 & 매크로 스튜디오 모달 (BuildPaliActionStudioModal)
  */
 public final class BuildPaliActionStudioModal {
 
@@ -103,9 +105,9 @@ public final class BuildPaliActionStudioModal {
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        ButtonComponent closeBtn = Components.button(Text.literal("×"), btn -> {
+        ButtonComponent closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), btn -> {
             if (onClose != null) onClose.run();
-        });
+        }));
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
 
         header.child(w(title));
@@ -138,15 +140,17 @@ public final class BuildPaliActionStudioModal {
         leftActions.margins(Insets.top(4));
         leftActions.gap(4);
 
-        ButtonComponent newSeqBtn = Components.button(Text.translatable("gui.action_studio.new_seq"), b -> {
+        ButtonComponent newSeqBtn = BPViewBuilder.squareIconBtn(GuiIconResources.PLUS, 20, "action.new_seq",
+                Text.translatable("gui.action_studio.new_seq"), b -> {
             ActionSequenceStore.createNewSequence("gui.action_studio.new_seq_name|" + (ActionSequenceStore.getSequences().size() + 1));
             refreshSequenceList();
             refreshActionTimeline();
             showStatus(Text.translatable("gui.action_studio.status_seq_created").getString(), 0x55FF55);
         });
-        size(newSeqBtn, Sizing.fill(48), Sizing.fixed(18));
 
-        ButtonComponent delSeqBtn = Components.button(Text.translatable("gui.action_studio.delete_seq"), b -> {
+        ButtonComponent delSeqBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.CLEAR, 20, "action.del_seq",
+                Text.translatable("gui.action_studio.delete_seq"),
+                Semantic.DANGER_BG, Semantic.DANGER_HOVER, Semantic.DANGER, b -> {
             ActionSequence active = ActionSequenceStore.getActiveSequence();
             if (active != null) {
                 ActionSequenceStore.deleteSequence(active.getId());
@@ -155,7 +159,6 @@ public final class BuildPaliActionStudioModal {
                 showStatus(Text.translatable("gui.action_studio.status_seq_deleted").getString(), 0xFF5555);
             }
         });
-        size(delSeqBtn, Sizing.fill(48), Sizing.fixed(18));
 
         leftActions.child(w(newSeqBtn));
         leftActions.child(w(delSeqBtn));
@@ -199,24 +202,29 @@ public final class BuildPaliActionStudioModal {
         addLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         addBar.child(w(addLabel));
 
-        ButtonComponent addCopy = Components.button(Text.translatable("gui.action_studio.add_copy"), b -> addActionCard(ActionCategory.CLIPBOARD, "gui.action_studio.card.copy", "gui.action_studio.card.copy_selection", "/bp clip copy"));
-        size(addCopy, Sizing.content(), Sizing.fixed(16));
+        ButtonComponent addCopy = BPViewBuilder.squareIconBtn(GuiIconResources.CLIPBOARD, 20, "action.add_copy",
+                Text.translatable("gui.action_studio.add_copy"),
+                b -> addActionCard(ActionCategory.CLIPBOARD, "gui.action_studio.card.copy", "gui.action_studio.card.copy_selection", "/bp clip copy"));
         addBar.child(w(addCopy));
 
-        ButtonComponent addRot = Components.button(Text.translatable("gui.action_studio.add_rot"), b -> addActionCard(ActionCategory.TRANSFORM, "gui.action_studio.card.rotate90", "gui.action_studio.card.rotate90_first", "/bp clip rotate 90"));
-        size(addRot, Sizing.content(), Sizing.fixed(16));
+        ButtonComponent addRot = BPViewBuilder.squareIconBtn(GuiIconResources.ROTATE, 20, "action.add_rot",
+                Text.translatable("gui.action_studio.add_rot"),
+                b -> addActionCard(ActionCategory.TRANSFORM, "gui.action_studio.card.rotate90", "gui.action_studio.card.rotate90_first", "/bp clip rotate 90"));
         addBar.child(w(addRot));
 
-        ButtonComponent addPaste = Components.button(Text.translatable("gui.action_studio.add_paste"), b -> addActionCard(ActionCategory.CLIPBOARD, "gui.action_studio.card.paste_no_air", "gui.action_studio.card.paste_at_aim", "/bp clip paste -a"));
-        size(addPaste, Sizing.content(), Sizing.fixed(16));
+        ButtonComponent addPaste = BPViewBuilder.squareIconBtn(GuiIconResources.PASTE, 20, "action.add_paste",
+                Text.translatable("gui.action_studio.add_paste"),
+                b -> addActionCard(ActionCategory.CLIPBOARD, "gui.action_studio.card.paste_no_air", "gui.action_studio.card.paste_at_aim", "/bp clip paste -a"));
         addBar.child(w(addPaste));
 
-        ButtonComponent addReplace = Components.button(Text.translatable("gui.action_studio.add_replace"), b -> addActionCard(ActionCategory.BLOCK_EDIT, "gui.action_studio.card.replace", "gui.action_studio.card.replace_detail", "/bp edit replace stone cobblestone"));
-        size(addReplace, Sizing.content(), Sizing.fixed(16));
+        ButtonComponent addReplace = BPViewBuilder.squareIconBtn(GuiIconResources.REPLACE, 20, "action.add_replace",
+                Text.translatable("gui.action_studio.add_replace"),
+                b -> addActionCard(ActionCategory.BLOCK_EDIT, "gui.action_studio.card.replace", "gui.action_studio.card.replace_detail", "/bp edit replace stone cobblestone"));
         addBar.child(w(addReplace));
 
-        ButtonComponent addCustom = Components.button(Text.translatable("gui.action_studio.add_custom"), b -> addActionCard(ActionCategory.CUSTOM, "gui.action_studio.card.custom", "gui.action_studio.card.custom_detail", "/bp help"));
-        size(addCustom, Sizing.content(), Sizing.fixed(16));
+        ButtonComponent addCustom = BPViewBuilder.squareIconBtn(GuiIconResources.COMMAND, 20, "action.add_custom",
+                Text.translatable("gui.action_studio.add_custom"),
+                b -> addActionCard(ActionCategory.CUSTOM, "gui.action_studio.card.custom", "gui.action_studio.card.custom_detail", "/bp help"));
         addBar.child(w(addCustom));
 
         rightContent.child(addBar);
@@ -229,7 +237,7 @@ public final class BuildPaliActionStudioModal {
         footer.margins(Insets.top(8));
         footer.gap(6);
 
-        recordBtn = Components.button(Text.translatable("gui.action_studio.rec_start"), b -> {
+        recordBtn = Components.button(Text.empty(), b -> {
             boolean rec = !ActionSequenceStore.isRecording();
             ActionSequenceStore.setRecording(rec);
             updateRecordButton();
@@ -240,11 +248,13 @@ public final class BuildPaliActionStudioModal {
                 refreshActionTimeline();
             }
         });
-        size(recordBtn, Sizing.content(), Sizing.fixed(22));
+        size(recordBtn, Sizing.fixed(22), Sizing.fixed(22));
+        w(recordBtn).id("action.record");
         updateRecordButton();
         footer.child(w(recordBtn));
 
-        ButtonComponent stepBtn = Components.button(Text.translatable("gui.action_studio.btn_step"), b -> {
+        ButtonComponent stepBtn = BPViewBuilder.squareIconBtn(GuiIconResources.STEP_FORWARD, 22, "action.step",
+                Text.translatable("gui.action_studio.btn_step"), b -> {
             ActionSequence active = ActionSequenceStore.getActiveSequence();
             if (active != null && !active.getActions().isEmpty()) {
                 int stepIdx = active.advanceStepCursor();
@@ -253,10 +263,11 @@ public final class BuildPaliActionStudioModal {
                 playClickSound();
             }
         });
-        size(stepBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(stepBtn));
 
-        ButtonComponent runAllBtn = Components.button(Text.translatable("gui.action_studio.btn_run_all"), b -> {
+        ButtonComponent runAllBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.PLAY, 22, "action.run_all",
+                Text.translatable("gui.action_studio.btn_run_all"),
+                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> {
             ActionSequence active = ActionSequenceStore.getActiveSequence();
             if (active != null) {
                 int count = ActionSequenceStore.executeAll(active, mainScreen::sendPaletteCommand);
@@ -264,16 +275,15 @@ public final class BuildPaliActionStudioModal {
                 playClickSound();
             }
         });
-        size(runAllBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(runAllBtn));
 
         FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
         footer.child(w(footerSpacer));
 
-        ButtonComponent closeBottomBtn = Components.button(Text.translatable("gui.action_studio.btn_close"), b -> {
+        ButtonComponent closeBottomBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLOSE, 22, "action.close",
+                Text.translatable("gui.action_studio.btn_close"), b -> {
             if (onClose != null) onClose.run();
         });
-        size(closeBottomBtn, Sizing.fixed(60), Sizing.fixed(22));
         footer.child(w(closeBottomBtn));
 
         root.child(footer);
@@ -300,10 +310,16 @@ public final class BuildPaliActionStudioModal {
 
     private void updateRecordButton() {
         if (recordBtn == null) return;
-        if (ActionSequenceStore.isRecording()) {
-            recordBtn.setMessage(Text.translatable("gui.action_studio.rec_stop"));
+        boolean rec = ActionSequenceStore.isRecording();
+        if (rec) {
+            GuiIconResources.styleSemanticSquareButton(recordBtn, GuiIconResources.STOP,
+                    Semantic.DANGER, Semantic.DANGER_HOVER, Semantic.DANGER_HOVER);
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(
+                    recordBtn, Text.translatable("gui.action_studio.rec_stop"));
         } else {
-            recordBtn.setMessage(Text.translatable("gui.action_studio.rec_start"));
+            GuiIconResources.styleSquareIconButton(recordBtn, GuiIconResources.RECORD);
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(
+                    recordBtn, Text.translatable("gui.action_studio.rec_start"));
         }
     }
 
@@ -321,7 +337,7 @@ public final class BuildPaliActionStudioModal {
             item.padding(Insets.of(3, 3, 6, 6));
             item.verticalAlignment(VerticalAlignment.CENTER);
 
-            LabelComponent nameLbl = Components.label(Text.literal((isSelected ? "▶ " : "  ") + GuiText.label(seq.getName())));
+            LabelComponent nameLbl = Components.label(Text.literal(GuiText.label(seq.getName())));
             nameLbl.color(Color.ofArgb(isSelected ? 0xFFFFFFFF : EditorStyle.get(EditorStyle.Token.TEXT)));
             size(nameLbl, Sizing.fill(100), Sizing.fixed(16));
 
@@ -398,24 +414,24 @@ public final class BuildPaliActionStudioModal {
             cardRow.child(textCol);
 
             // 4. 컨트롤 버튼: 위로, 아래로, 삭제
-            ButtonComponent upBtn = Components.button(Text.literal("▲"), b -> {
+            ButtonComponent upBtn = GuiIconResources.styleSquareIconButton(Components.button(Text.empty(), b -> {
                 active.moveUp(index);
                 refreshActionTimeline();
-            });
+            }), GuiIconResources.ARROW_UP);
             size(upBtn, Sizing.fixed(18), Sizing.fixed(18));
             if (index == 0) upBtn.active = false;
 
-            ButtonComponent downBtn = Components.button(Text.literal("▼"), b -> {
+            ButtonComponent downBtn = GuiIconResources.styleSquareIconButton(Components.button(Text.empty(), b -> {
                 active.moveDown(index);
                 refreshActionTimeline();
-            });
+            }), GuiIconResources.ARROW_DOWN);
             size(downBtn, Sizing.fixed(18), Sizing.fixed(18));
             if (index == actions.size() - 1) downBtn.active = false;
 
-            ButtonComponent delBtn = Components.button(Text.literal("×"), b -> {
+            ButtonComponent delBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> {
                 active.removeAction(index);
                 refreshActionTimeline();
-            });
+            }));
             size(delBtn, Sizing.fixed(18), Sizing.fixed(18));
 
             cardRow.child(w(upBtn));

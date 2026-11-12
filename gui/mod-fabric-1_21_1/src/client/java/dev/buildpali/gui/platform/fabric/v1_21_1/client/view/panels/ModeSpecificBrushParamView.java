@@ -1,10 +1,12 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
@@ -64,14 +66,20 @@ public final class ModeSpecificBrushParamView {
         } else if ("melt".equals(st.brushType)) {
             content.child(infoLabel(Text.translatable("gui.panel.brush.melt.hint").getString()));
         } else if ("roughen".equals(st.brushType)) {
-            content.child(optionChips(new String[]{
-                    (st.roughenAdd ? "□ " : "■ ") + Text.translatable("gui.panel.brush.roughen.remove").getString(),
-                    (st.roughenAdd ? "■ " : "□ ") + Text.translatable("gui.panel.brush.roughen.add").getString()
-            }, i -> {
-                st.roughenAdd = i == 1;
-                if ("left_brush".equals(st.activeTool)) BrushPanelView.reconfigureBrush(st);
-                if (onRebuild != null) onRebuild.run();
-            }));
+            FlowLayout roughRow = iconRow(3);
+            roughRow.child(w(squareToggleBtn(GuiIconResources.MINUS, 22, "panel.brush.roughen.remove",
+                Text.translatable("gui.panel.brush.roughen.remove"), () -> !st.roughenAdd, b -> {
+                    st.roughenAdd = false;
+                    if ("left_brush".equals(st.activeTool)) BrushPanelView.reconfigureBrush(st);
+                    if (onRebuild != null) onRebuild.run();
+                })));
+            roughRow.child(w(squareToggleBtn(GuiIconResources.PLUS, 22, "panel.brush.roughen.add",
+                Text.translatable("gui.panel.brush.roughen.add"), () -> st.roughenAdd, b -> {
+                    st.roughenAdd = true;
+                    if ("left_brush".equals(st.activeTool)) BrushPanelView.reconfigureBrush(st);
+                    if (onRebuild != null) onRebuild.run();
+                })));
+            content.child(roughRow);
             content.child(buildSliderRow(Text.translatable("gui.panel.brush.roughen.min_faces").getString(), 1, 6,
                     Math.clamp(st.roughenMinFaces, 1, 6), v -> {
                         st.roughenMinFaces = v;
@@ -84,16 +92,22 @@ public final class ModeSpecificBrushParamView {
                     }));
         } else if ("fluid".equals(st.brushType)) {
             String[] kinds = {"water", "lava", "drain"};
-            String[] kindLabels = new String[kinds.length];
+            net.minecraft.item.Item[] kindItems = {net.minecraft.item.Items.WATER_BUCKET, net.minecraft.item.Items.LAVA_BUCKET, net.minecraft.item.Items.BUCKET};
+            FlowLayout fluidRow = iconRow(3);
             for (int i = 0; i < kinds.length; i++) {
-                kindLabels[i] = (kinds[i].equals(st.fluidKind) ? "■ " : "□ ")
-                        + Text.translatable("gui.panel.brush.fluid." + kinds[i]).getString();
+                final String kind = kinds[i];
+                var fBtn = Components.button(Text.empty(), b -> {
+                    st.fluidKind = kind;
+                    if ("left_brush".equals(st.activeTool)) BrushPanelView.reconfigureBrush(st);
+                    if (onRebuild != null) onRebuild.run();
+                });
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size(fBtn, Sizing.fixed(22), Sizing.fixed(22));
+                GuiIconResources.styleItemSquareToggleButton(fBtn, new net.minecraft.item.ItemStack(kindItems[i]), () -> kind.equals(st.fluidKind));
+                w(fBtn).id("panel.brush.fluid." + kind);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(fBtn, Text.translatable("gui.panel.brush.fluid." + kind));
+                fluidRow.child(w(fBtn));
             }
-            content.child(optionChips(kindLabels, i -> {
-                st.fluidKind = kinds[Math.min(i, kinds.length - 1)];
-                if ("left_brush".equals(st.activeTool)) BrushPanelView.reconfigureBrush(st);
-                if (onRebuild != null) onRebuild.run();
-            }));
+            content.child(fluidRow);
         } else if ("image".equals(st.brushType)) {
             content.child(infoLabel(Text.translatable("gui.panel.brush.image.file").getString()));
             var pictureBox = Components.textBox(Sizing.fill(100), st.heightmapImage == null ? "" : st.heightmapImage);
@@ -128,15 +142,18 @@ public final class ModeSpecificBrushParamView {
             });
             content.child(w(imageBox));
             String[] hmModes = {"raise", "erase", "flatten"};
-            String[] hmLabels = new String[hmModes.length];
+            Identifier[] hmIcons = {GuiIconResources.ARROW_UP, GuiIconResources.MINUS, GuiIconResources.SMOOTH};
+            FlowLayout hmRow = iconRow(3);
             for (int i = 0; i < hmModes.length; i++) {
-                hmLabels[i] = (hmModes[i].equals(st.heightmapMode) ? "■ " : "□ ") + Text.translatable("gui.panel.brush.heightmap." + hmModes[i]).getString();
+                final String hm = hmModes[i];
+                hmRow.child(w(squareToggleBtn(hmIcons[i], 22, "panel.brush.heightmap." + hm,
+                    Text.translatable("gui.panel.brush.heightmap." + hm), () -> hm.equals(st.heightmapMode), b -> {
+                        st.heightmapMode = hm;
+                        if ("left_brush".equals(st.activeTool)) BrushPanelView.reconfigureBrush(st);
+                        if (onRebuild != null) onRebuild.run();
+                    })));
             }
-            content.child(optionChips(hmLabels, i -> {
-                st.heightmapMode = hmModes[i];
-                if ("left_brush".equals(st.activeTool)) BrushPanelView.reconfigureBrush(st);
-                if (onRebuild != null) onRebuild.run();
-            }));
+            content.child(hmRow);
             content.child(leverRow(Text.translatable("gui.panel.brush.heightmap.rotate").getString(),
                 () -> st.heightmapRotate, v -> {
                     st.heightmapRotate = v;

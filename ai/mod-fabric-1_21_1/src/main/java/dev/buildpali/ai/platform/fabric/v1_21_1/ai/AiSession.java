@@ -8,7 +8,11 @@ public final class AiSession {
     private final List<AiSessionMessage> history = new ArrayList<>();
 
     public void addUserMessage(String content) {
-        history.add(new AiSessionMessage("user", content));
+        addUserMessage(content, null);
+    }
+
+    public void addUserMessage(String content, String base64Image) {
+        history.add(new AiSessionMessage("user", content, base64Image));
     }
 
     public void addAssistantMessage(String content) {
@@ -21,5 +25,19 @@ public final class AiSession {
 
     public void clear() {
         history.clear();
+    }
+
+    public int size() {
+        return history.size();
+    }
+
+    public void trim(int keepLast) {
+        if (keepLast <= 0) {
+            history.clear();
+            return;
+        }
+        while (history.size() > keepLast) {
+            history.remove(0);
+        }
     }
 }

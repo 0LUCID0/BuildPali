@@ -3,11 +3,14 @@ package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.ai.logic.analysis.SymmetryAnalysis;
+import dev.buildpali.ai.logic.analysis.aesthetics.AestheticEvaluator;
+import dev.buildpali.ai.logic.analysis.aesthetics.AestheticReport;
 import dev.buildpali.ai.logic.analysis.evaluation.AntiBiasBuildEvaluator;
 import dev.buildpali.ai.logic.analysis.evaluation.BuildEvaluationRequest;
 import dev.buildpali.ai.logic.analysis.evaluation.BuildEvaluationResult;
 import dev.buildpali.ai.logic.analysis.evaluation.EvaluationDimension;
 import dev.buildpali.ai.logic.analysis.evaluation.ResourcePackColorVarianceDetector;
+import net.minecraft.registry.Registries;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -29,13 +32,10 @@ public final class BuildEvaluationHandler {
     private BuildEvaluationHandler() {}
 
     public static Map<EvaluationDimension, Integer> calculateDynamicScores(ServerPlayerEntity player) {
-        Map<EvaluationDimension, Integer> scores = new EnumMap<>(EvaluationDimension.class);
-        scores.put(EvaluationDimension.AESTHETICS, 75);
-        scores.put(EvaluationDimension.FUNCTIONALITY, 70);
-        scores.put(EvaluationDimension.STRUCTURAL_QUALITY, 75);
-        scores.put(EvaluationDimension.CONTEXT_FIT, 80);
-        scores.put(EvaluationDimension.SURVIVAL_SAFETY, 85);
-        scores.put(EvaluationDimension.PERFORMANCE, 80);
+        if (player == null) {
+            return null;
+        }
+        Map<EvaluationDimension, Integer> scores = null;
 
         try {
             Class<?> coreModClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
@@ -47,6 +47,8 @@ public final class BuildEvaluationHandler {
                     Object min = selService.getClass().getMethod("getMin").invoke(selService);
                     Object max = selService.getClass().getMethod("getMax").invoke(selService);
                     if (min != null && max != null) {
+                        scores = new EnumMap<>(EvaluationDimension.class);
+                        scores.put(EvaluationDimension.CONTEXT_FIT, 80);
                         int minX = (int) min.getClass().getMethod("getX").invoke(min);
                         int minY = (int) min.getClass().getMethod("getY").invoke(min);
                         int minZ = (int) min.getClass().getMethod("getZ").invoke(min);
@@ -61,6 +63,7 @@ public final class BuildEvaluationHandler {
 
                         int sampleRate = totalBlocks > 10000 ? 2 : 1;
                         Map<net.minecraft.block.Block, Integer> rawCounts = new HashMap<>();
+                        Map<String, String> sampledVoxels = sampleRate == 1 ? new HashMap<>() : null;
                         long filledBlocks = 0;
                         BlockPos.Mutable blockPos = new BlockPos.Mutable();
                         ServerWorld pWorld = player.getServerWorld();
@@ -73,6 +76,9 @@ public final class BuildEvaluationHandler {
                                     if (!blockState.isAir()) {
                                         net.minecraft.block.Block b = blockState.getBlock();
                                         rawCounts.put(b, rawCounts.getOrDefault(b, 0) + 1);
+                                        if (sampledVoxels != null) {
+                                            sampledVoxels.put(x + "," + y + "," + z, Registries.BLOCK.getId(b).toString());
+                                        }
                                         filledBlocks++;
                                     }
                                 }
@@ -85,11 +91,21 @@ public final class BuildEvaluationHandler {
                             blockCounts.put(blockName, entry.getValue());
                         }
 
-                        int uniqueBlocks = blockCounts.size();
-                        int aesthetics = 60 + Math.min(25, uniqueBlocks * 3);
-                        SymmetryAnalysis.Result symmetry = AiAnalysisHandler.analyzeSymmetry(player.getServerWorld(), minX, minY, minZ, maxX, maxY, maxZ);
-                        if (symmetry.getSymmetryScore() > 0.5) {
-                            aesthetics += 10;
+                        int aesthetics;
+                        if (sampledVoxels != null) {
+                            AestheticReport aestheticReport = new AestheticEvaluator().evaluate(sampledVoxels);
+                            if (aestheticReport.isEvaluated()) {
+                                aesthetics = aestheticReport.overallScore();
+                            } else {
+                                aesthetics = 60 + Math.min(25, blockCounts.size() * 3);
+                            }
+                        } else {
+                            int uniqueBlocks = blockCounts.size();
+                            aesthetics = 60 + Math.min(25, uniqueBlocks * 3);
+                            SymmetryAnalysis.Result symmetry = AiAnalysisHandler.analyzeSymmetry(player.getServerWorld(), minX, minY, minZ, maxX, maxY, maxZ);
+                            if (symmetry.getSymmetryScore() > 0.5) {
+                                aesthetics += 10;
+                            }
                         }
                         scores.put(EvaluationDimension.AESTHETICS, Math.min(100, aesthetics));
 
@@ -133,17 +149,10 @@ public final class BuildEvaluationHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
 
-        Map<EvaluationDimension, Integer> scores;
-        if (player != null) {
-            scores = calculateDynamicScores(player);
-        } else {
-            scores = new EnumMap<>(EvaluationDimension.class);
-            scores.put(EvaluationDimension.AESTHETICS, 75);
-            scores.put(EvaluationDimension.FUNCTIONALITY, 70);
-            scores.put(EvaluationDimension.STRUCTURAL_QUALITY, 75);
-            scores.put(EvaluationDimension.CONTEXT_FIT, 80);
-            scores.put(EvaluationDimension.SURVIVAL_SAFETY, 85);
-            scores.put(EvaluationDimension.PERFORMANCE, 80);
+        Map<EvaluationDimension, Integer> scores = player != null ? calculateDynamicScores(player) : null;
+        if (scores == null) {
+            source.sendError(Text.translatable("ai.analysis.eval.no_selection"));
+            return 0;
         }
 
         BuildEvaluationRequest request = BuildEvaluationRequest.builder()
@@ -223,28 +232,19 @@ public final class BuildEvaluationHandler {
 
     public static int executeColorVariance(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource source = ctx.getSource();
+        source.sendError(Text.translatable("ai.analysis.color.client_rgb_required"));
+        return 0;
+    }
+
+    public static int analyzeAndDisplayColorVariance(
+            ServerCommandSource source,
+            Map<String, Map<String, Integer>> packColors
+    ) {
+        if (packColors == null || packColors.size() < 2) {
+            source.sendError(Text.translatable("ai.analysis.color.need_two_packs"));
+            return 0;
+        }
         ResourcePackColorVarianceDetector detector = new ResourcePackColorVarianceDetector();
-
-        Map<String, Map<String, Integer>> packColors = new HashMap<>();
-
-        Map<String, Integer> vanilla = new HashMap<>();
-        vanilla.put("minecraft:oak_planks", 0xAF8F55);
-        vanilla.put("minecraft:stone", 0x7F7F7F);
-        vanilla.put("minecraft:grass_block", 0x55AF55);
-        packColors.put("vanilla", vanilla);
-
-        Map<String, Integer> dark = new HashMap<>();
-        dark.put("minecraft:oak_planks", 0x6C4C24);
-        dark.put("minecraft:stone", 0x828282);
-        dark.put("minecraft:grass_block", 0x337733);
-        packColors.put("dark", dark);
-
-        Map<String, Integer> cartoon = new HashMap<>();
-        cartoon.put("minecraft:oak_planks", 0xFFCC66);
-        cartoon.put("minecraft:stone", 0x7E7E7E);
-        cartoon.put("minecraft:grass_block", 0x44D944);
-        packColors.put("cartoon", cartoon);
-
         Map<String, ResourcePackColorVarianceDetector.ColorVariance> variance = detector.detectVariance(packColors);
 
         source.sendFeedback(() -> Text.translatable("ai.analysis.color.header"), false);

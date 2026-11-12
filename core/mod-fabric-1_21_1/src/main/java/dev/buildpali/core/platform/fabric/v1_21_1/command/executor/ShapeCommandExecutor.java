@@ -237,7 +237,13 @@ public final class ShapeCommandExecutor {
 
                 String cmdWithCoords = resolvedCommand;
                 if (coords != null && coords.length >= 3) {
-                    cmdWithCoords = resolvedCommand + " " + coords[0] + " " + coords[1] + " " + coords[2];
+                    if (resolvedCommand.endsWith(" hollow")) {
+                        cmdWithCoords = resolvedCommand.substring(0, resolvedCommand.length() - 7) + " " + coords[0] + " " + coords[1] + " " + coords[2] + " hollow";
+                    } else if (resolvedCommand.endsWith(" h")) {
+                        cmdWithCoords = resolvedCommand.substring(0, resolvedCommand.length() - 2) + " " + coords[0] + " " + coords[1] + " " + coords[2] + " h";
+                    } else {
+                        cmdWithCoords = resolvedCommand + " " + coords[0] + " " + coords[1] + " " + coords[2];
+                    }
                 }
 
                 if (resolvedCommand.startsWith("generatebiome ")) {

@@ -32,8 +32,8 @@ public final class GuiText {
     }
 
     /**
-     * Whether {@code s} has a character the game's 8-pixel Latin font doesn't draw (Hangul, CJK, symbols such as ⌛ or
-     * ⚙), so it comes from the unicode font: 16-pixel glyphs drawn at 8, which keep their strokes only at even pixel
+     * Whether {@code s} has a character the game's 8-pixel Latin font doesn't draw (Hangul, CJK, symbols such as  or
+     * ), so it comes from the unicode font: 16-pixel glyphs drawn at 8, which keep their strokes only at even pixel
      * sizes (GUI scale 2 or 4 at 1×; never at 0.75×: 시간 drew as 시긴 at scale 2, the bench.text_lab shots).
      */
     public static boolean needsUnicodeFont(String s) {

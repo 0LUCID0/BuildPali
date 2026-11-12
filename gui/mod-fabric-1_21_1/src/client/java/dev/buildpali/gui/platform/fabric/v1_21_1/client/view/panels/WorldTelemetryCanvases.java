@@ -9,6 +9,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import io.wispforest.owo.ui.base.BaseComponent;
 import io.wispforest.owo.ui.core.CursorStyle;
@@ -44,8 +45,8 @@ final class WorldTelemetryCanvases {
         public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
             var font = MinecraftClient.getInstance().textRenderer;
             int bx = this.x, by = this.y, bw = this.width, bh = this.height;
-            ctx.fill(bx, by, bx + bw, by + bh, 0xFF131722);
-            ctx.drawBorder(bx, by, bw, bh, 0xFF283246);
+            ctx.fill(bx, by, bx + bw, by + bh, EditorStyle.get(EditorStyle.Token.SECTION_BG));
+            ctx.drawBorder(bx, by, bw, bh, EditorStyle.get(EditorStyle.Token.BORDER));
 
             boolean running = AnimatedRebuild.running();
             int rem = AnimatedRebuild.remaining();
@@ -75,7 +76,10 @@ final class WorldTelemetryCanvases {
             } else {
                 boolean hasSel = st.selectionPos1 != null && st.selectionPos2 != null;
                 String hdr = hasSel ? ("Ready: " + SelectionPanelView.sizeText(st)) : "No Selection";
-                ctx.drawText(font, font.trimToWidth(hdr, rw), rx, by + 6, hasSel ? 0xFF4ADE80 : 0xFF94A3B8, false);
+                if (hasSel && font.getWidth(hdr) > rw) {
+                    hdr = SelectionPanelView.sizeText(st);
+                }
+                ctx.drawText(font, font.trimToWidth(hdr, rw), rx, by + 6, hasSel ? 0xFF4ADE80 : EditorStyle.get(EditorStyle.Token.TEXT_MUTED), false);
                 String sub = AnimatedRebuild.speed + " blk/tick";
                 ctx.drawText(font, font.trimToWidth(sub, rw), rx, by + 18, 0xFF38BDF8, false);
                 ctx.fill(rx, by + 30, rx + rw, by + 34, hasSel ? 0xFF1E3A5F : 0xFF1E2430);
@@ -97,8 +101,8 @@ final class WorldTelemetryCanvases {
             var mc = MinecraftClient.getInstance();
             var font = mc.textRenderer;
             int bx = this.x, by = this.y, bw = this.width, bh = this.height;
-            ctx.fill(bx, by, bx + bw, by + bh, 0xFF131722);
-            ctx.drawBorder(bx, by, bw, bh, 0xFF283246);
+            ctx.fill(bx, by, bx + bw, by + bh, EditorStyle.get(EditorStyle.Token.SECTION_BG));
+            ctx.drawBorder(bx, by, bw, bh, EditorStyle.get(EditorStyle.Token.BORDER));
             ctx.fill(bx, by, bx + 2, by + bh, 0xFFFACC15);
 
             boolean freeCam = EditorCameraManager.isActive();
@@ -120,14 +124,14 @@ final class WorldTelemetryCanvases {
             ctx.drawText(font, modeBadge, bx + 8, by + 6, freeCam ? 0xFF93C5FD : 0xFF86EFAC, false);
 
             String coords = String.format(Locale.ROOT, "%.0f, %.0f, %.0f", x, y, z);
-            ctx.drawText(font, font.trimToWidth(coords, Math.max(20, bw - mbW - 14)), bx + 8 + mbW, by + 6, 0xFFE2E8F0, false);
+            ctx.drawText(font, font.trimToWidth(coords, Math.max(20, bw - mbW - 14)), bx + 8 + mbW, by + 6, EditorStyle.get(EditorStyle.Token.TEXT), false);
 
             String dir = Direction.fromRotation(yaw).asString().toUpperCase(Locale.ROOT);
             int notesCount = AnnotationStore.list().size();
             int viewsCount = SavedViewStore.list().size();
-            String row2 = String.format(Locale.ROOT, "🧭 %s (%.0f°/%.0f°) · ✎ %d · ▶ %d",
+            String row2 = String.format(Locale.ROOT, "◎ %s (%.0f°/%.0f°) · ✎ %d · ▶ %d",
                     dir.substring(0, 1), MathHelper.wrapDegrees(yaw), pitch, notesCount, viewsCount);
-            ctx.drawText(font, font.trimToWidth(row2, Math.max(20, bw - 10)), bx + 6, by + 22, 0xFF94A3B8, false);
+            ctx.drawText(font, font.trimToWidth(row2, Math.max(20, bw - 10)), bx + 6, by + 22, EditorStyle.get(EditorStyle.Token.TEXT_MUTED), false);
         }
     }
 
@@ -145,8 +149,8 @@ final class WorldTelemetryCanvases {
             JobListStore.requestIfStale(1000);
             var font = MinecraftClient.getInstance().textRenderer;
             int bx = this.x, by = this.y, bw = this.width, bh = this.height;
-            ctx.fill(bx, by, bx + bw, by + bh, 0xFF131722);
-            ctx.drawBorder(bx, by, bw, bh, 0xFF283246);
+            ctx.fill(bx, by, bx + bw, by + bh, EditorStyle.get(EditorStyle.Token.SECTION_BG));
+            ctx.drawBorder(bx, by, bw, bh, EditorStyle.get(EditorStyle.Token.BORDER));
 
             double tps = JobListStore.tps();
             double dispTps = tps < 0 ? 20.0 : tps;
@@ -177,6 +181,9 @@ final class WorldTelemetryCanvases {
 
             int memPct = Math.round(memRatio * 100f);
             String memTxt = "MEM " + usedMb + "/" + maxMb + "MB (" + memPct + "%)";
+            if (font.getWidth(memTxt) > barW) {
+                memTxt = "MEM " + usedMb + "/" + maxMb + "M " + memPct + "%";
+            }
             ctx.drawText(font, font.trimToWidth(memTxt, barW), padX, by + 23, 0xFFCBD5E1, false);
             int mBarY = by + 33;
             ctx.fill(padX, mBarY, padX + barW, mBarY + 5, 0xFF0B0E14);
@@ -191,9 +198,13 @@ final class WorldTelemetryCanvases {
                 String jLine = "#" + j.number() + " " + j.name() + " " + j.percent() + "% (" + j.blocksPerSecond() + "/s)";
                 ctx.drawText(font, font.trimToWidth(jLine, barW - 8), padX + 4, by + 46, 0xFFE2E8F0, false);
             } else {
-                String idle = GuiText.tr("gui.panel.monitor.perf_line",
-                        tps < 0 ? "…" : String.format(Locale.ROOT, "%.1f", tps), usedMb, maxMb).getString();
-                ctx.drawText(font, font.trimToWidth("● " + idle, barW - 8), padX + 4, by + 46, 0xFF64748B, false);
+                String tpsDisp = tps < 0 ? "…" : String.format(Locale.ROOT, "%.1f", tps);
+                String idle = GuiText.tr("gui.panel.monitor.perf_line", tpsDisp, usedMb, maxMb).getString();
+                if (font.getWidth("● " + idle) > barW - 8) {
+                    long pct = maxMb > 0 ? Math.min(100, Math.round(usedMb * 100.0 / maxMb)) : 0;
+                    idle = tpsDisp + " TPS · " + pct + "% MEM";
+                }
+                ctx.drawText(font, font.trimToWidth("● " + idle, barW - 8), padX + 4, by + 46, EditorStyle.get(EditorStyle.Token.TEXT_MUTED), false);
             }
         }
     }
@@ -212,14 +223,14 @@ final class WorldTelemetryCanvases {
             var font = MinecraftClient.getInstance().textRenderer;
             int bx = this.x, by = this.y, bw = this.width, bh = this.height;
             boolean rec = ActionSequenceStore.isRecording();
-            ctx.fill(bx, by, bx + bw, by + bh, 0xFF131722);
-            ctx.drawBorder(bx, by, bw, bh, rec ? 0xFFFB7185 : 0xFF283246);
+            ctx.fill(bx, by, bx + bw, by + bh, EditorStyle.get(EditorStyle.Token.SECTION_BG));
+            ctx.drawBorder(bx, by, bw, bh, rec ? 0xFFFB7185 : EditorStyle.get(EditorStyle.Token.BORDER));
 
             var seq = ActionSequenceStore.getActiveSequence();
             int count = seq != null ? seq.getActions().size() : 0;
             int cursor = seq != null ? seq.getStepCursor() : 0;
             String title = seq != null ? GuiText.label(seq.getName()) : "No Sequence";
-            String hdr = (rec ? "● REC  " : "▸ ") + title + " (" + (count > 0 ? (cursor + 1) + "/" + count : "0") + ")";
+            String hdr = (rec ? "● REC  " : "▶ ") + title + " (" + (count > 0 ? (cursor + 1) + "/" + count : "0") + ")";
             int hdrCol = rec && ((System.currentTimeMillis() / 400) % 2 == 0) ? 0xFFFB7185 : 0xFFFACC15;
             ctx.drawText(font, font.trimToWidth(hdr, Math.max(20, bw - 10)), bx + 5, by + 4, hdrCol, false);
 
@@ -268,21 +279,21 @@ final class WorldTelemetryCanvases {
      * RuleTileGrid-style 2x5 icon tile launcher (58px) shown in the Left Tools dock when no tool is armed.
      */
     static final class WorkStudioLauncherCanvas extends BaseComponent {
-        private static final int H = 58, TILE = 20, GAP = 3;
+        private static final int H = 56, TILE = 20, GAP = 2;
 
         private record Tile(String icon, String labelKey, boolean studio, Consumer<BuildPaliOwoMainScreen> action) {}
 
         private static final Tile[] TILES = {
-            new Tile("g_select", "gui.work.selection", false, s -> s.modals().openSection(Text.translatable("gui.work.selection").getString())),
+            new Tile("marquee", "gui.work.selection", false, s -> s.modals().openSection(Text.translatable("gui.work.selection").getString())),
             new Tile("fill", "gui.work.fill", false, s -> s.modals().openSection(Text.translatable("gui.work.fill").getString())),
             new Tile("lock", "gui.work.mask", false, s -> s.modals().openSection(Text.translatable("gui.work.mask").getString())),
             new Tile("swap", "gui.work.palette_replace", false, s -> s.modals().openSection(Text.translatable("gui.work.palette_replace").getString())),
             new Tile("move", "gui.panel.object.header", false, s -> s.modals().openSection(Text.translatable("gui.panel.object.header").getString())),
             new Tile("palette", "gui.dropdown_header.pattern.title", true, s -> s.modals().openPatternModal()),
-            new Tile("t_gradient", "gui.panel.gradient.header", true, s -> s.modals().openMultiGradientModal()),
+            new Tile("gradient", "gui.panel.gradient.header", true, s -> s.modals().openMultiGradientModal()),
             new Tile("filter_color", "gui.panel.color.header", false, s -> s.modals().openSection(Text.translatable("gui.panel.color.header").getString())),
             new Tile("filter", "gui.panel.prop_filter.header", false, s -> s.modals().openSection(Text.translatable("gui.panel.prop_filter.header").getString())),
-            new Tile("t_deform", "gui.panel.edit.distort", true, s -> s.modals().openDeformStudioModal())
+            new Tile("deform", "gui.panel.edit.distort", true, s -> s.modals().openDeformStudioModal())
         };
 
         private final BuildPaliOwoMainScreen screen;
@@ -327,23 +338,31 @@ final class WorldTelemetryCanvases {
             int startX = bx + Math.max(2, (bw - rowW) / 2);
             int hovered = isInBoundingBox(mouseX, mouseY) ? tileIndexAt(mouseX - bx, mouseY - by) : -1;
 
+            int bgIdle = EditorStyle.get(EditorStyle.Token.BUTTON);
+            int bgHover = EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED);
+            int bgStudio = EditorStyle.get(EditorStyle.Token.CHIP_ARMED);
+            int borderIdle = EditorStyle.get(EditorStyle.Token.BORDER);
+            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+            int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+            int textMuted = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+
             for (int i = 0; i < TILES.length; i++) {
                 Tile t = TILES[i];
                 int col = i % 5, row = i / 5;
                 int tx = startX + col * (TILE + GAP);
                 int ty = by + 2 + row * (TILE + GAP);
                 boolean over = (i == hovered);
-                int bg = over ? 0xFF2C3448 : (t.studio() ? 0xFF1E2434 : 0xFF1A1D26);
+                int bg = over ? bgHover : (t.studio() ? bgStudio : bgIdle);
                 ctx.fill(tx, ty, tx + TILE, ty + TILE, bg);
-                ctx.fill(tx, ty + TILE - 1, tx + TILE, ty + TILE, over ? 0xFFFFD84A : (t.studio() ? 0xFF38BDF8 : 0xFF334155));
-                int iconTint = over ? 0xFFFFFFFF : (t.studio() ? 0xFF93C5FD : 0xFFCBD5E1);
+                ctx.fill(tx, ty + TILE - 1, tx + TILE, ty + TILE, over ? accent : (t.studio() ? accent : borderIdle));
+                int iconTint = over || t.studio() ? textCol : textMuted;
                 GuiIconResources.draw(ctx, GuiIconResources.icon16(t.icon()),
                     tx + (TILE - 16) / 2, ty + (TILE - 16) / 2, iconTint);
             }
 
             if (hovered >= 0) {
                 String label = font.trimToWidth(Text.translatable(TILES[hovered].labelKey()).getString(), Math.max(20, bw - 8));
-                ctx.drawText(font, label, bx + (bw - font.getWidth(label)) / 2, by + H - 10, 0xFFFFD84A, false);
+                ctx.drawText(font, label, bx + (bw - font.getWidth(label)) / 2, by + H - 10, accent, false);
             }
         }
     }

@@ -1,5 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 
+import dev.buildpali.core.logic.util.ThumbnailRaytracer;
+import dev.buildpali.core.logic.util.ThumbnailRaytracer.BlockGeometry;
+import dev.buildpali.core.logic.util.ThumbnailRaytracer.RenderOptions;
+import dev.buildpali.core.logic.util.ThumbnailRaytracer.Tri;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.accessor.SpriteContentsAccessor;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockRenderType;
@@ -9,37 +13,50 @@ import net.minecraft.client.render.model.BakedModel;
 import net.minecraft.client.render.model.BakedQuad;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.Sprite;
+import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
+import net.minecraft.world.EmptyBlockView;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * The blueprint browser's picture drawn with the blocks' own textures. Same isometric view
- * as the server's map-colour picture (from above the south-east corner, rays along
- * -(1,1,1)), but each pixel samples the texel where its ray meets the face, tinted as the
- * game tints it (grass, leaves) and shaded top / south / east. Transparent texels let the
- * ray go on, so glass and leaf gaps show what is behind them.
+ * The blueprint browser's picture drawn with the blocks' own textures and 3D models.
  *
- * <p>Built from the blueprint's blocks in the paste preview, so it needs all of them: the
- * caller falls back to the server's picture when the preview was capped. Render thread only
- * (models and sprites).</p>
+ * <p>Evaluates the four diagonal corners to pick the most informative facade, casts slightly
+ * tilted orthographic rays against each block's baked {@link BakedQuad} triangles (falling back
+ * to {@code VoxelShape} bounding boxes for entity-rendered blocks such as chests and skulls),
+ * applies smooth voxel ambient occlusion, and refines non-full/silhouette edges with adaptive
+ * 2x2 supersampling.</p>
+ *
+ * <p>Render thread only (models and sprites).</p>
  */
 public final class BlueprintTextureRenderer {
 
     /** Voxels at most; a larger box keeps the server's picture. */
     private static final long MAX_CELLS = 4_000_000L;
-    private static final double INV_SQRT2 = 1 / Math.sqrt(2);
-    private static final double INV_SQRT6 = 1 / Math.sqrt(6);
-    private static final int FACE_EAST = 0, FACE_TOP = 1, FACE_SOUTH = 2;
-    private static final Direction[] FACE_DIRS = {Direction.EAST, Direction.UP, Direction.SOUTH};
-    private static final float[] FACE_SHADE = {0.64f, 1.0f, 0.8f};
+    /** Indexed identically to ThumbnailRaytracer.FACE_* (EAST=0, TOP=1, SOUTH=2, WEST=3, BOTTOM=4, NORTH=5). */
+    private static final Direction[] FACE_DIRS = {
+        Direction.EAST, Direction.UP, Direction.SOUTH,
+        Direction.WEST, Direction.DOWN, Direction.NORTH
+    };
+    private static final Direction[] ALL_MODEL_DIRS = {
+        Direction.DOWN, Direction.NORTH, Direction.WEST,
+        Direction.UP, Direction.SOUTH, Direction.EAST, null
+    };
+    private static final float[] FACE_SHADE = {0.68f, 1.00f, 0.82f, 0.64f, 0.54f, 0.78f};
+    private static final int ALPHA_CUTOFF = 16;
 
-    /** A face's texture: the sprite's pixels and the tint the game multiplies them by. */
-    private record FaceTexture(NativeImage image, int width, int height, int tint) {}
+    /** A face's texture: the sprite's pixels, the RGB tint, and optional alpha multiplier (e.g. fluids). */
+    private record FaceTexture(NativeImage image, int width, int height, int tint, float alphaScale) {}
+
+    /** Per-palette-entry textures: 6 axis faces for fast full cubes or particle fallback for boxes. */
+    private record PaletteEntry(BlockGeometry geometry, int[] boxTexIds) {}
 
     private BlueprintTextureRenderer() {}
 
@@ -57,125 +74,353 @@ public final class BlueprintTextureRenderer {
             l = Math.max(l, p.getZ() + 1);
         }
         if ((long) w * h * l > MAX_CELLS) return null;
-        int[] grid = new int[w * h * l];   // state id + 1; 0 = empty
-        for (Map.Entry<BlockPos, Integer> e : blocks.entrySet()) {
-            BlockPos p = e.getKey();
-            BlockState st = Block.STATE_IDS.get(e.getValue());
-            if (st == null || st.isAir() || st.getRenderType() == BlockRenderType.INVISIBLE) continue;
-            grid[(p.getY() * l + p.getZ()) * w + p.getX()] = e.getValue() + 1;
+
+        int[] gpuCaptured = BlueprintPreview3DRenderer.captureThumbnail(blocks, size);
+        if (gpuCaptured != null) {
+            return gpuCaptured;
         }
 
-        Map<Long, FaceTexture> faces = new HashMap<>();
-        int[] out = new int[size * size];
-        double cx = w / 2.0, cy = h / 2.0, cz = l / 2.0;
-        double spanRight = (w + l) * INV_SQRT2, spanUp = (w + 2.0 * h + l) * INV_SQRT6;
-        double scale = Math.max(spanRight, spanUp) / (size * 0.94);
-        double reach = w + h + l;
-        boolean any = false;
-        for (int py = 0; py < size; py++) {
-            for (int px = 0; px < size; px++) {
-                double a = (px + 0.5 - size / 2.0) * scale;
-                double b = (size / 2.0 - (py + 0.5)) * scale;
-                double ox = cx + a * INV_SQRT2 - b * INV_SQRT6 + reach;
-                double oy = cy + 2 * b * INV_SQRT6 + reach;
-                double oz = cz - a * INV_SQRT2 - b * INV_SQRT6 + reach;
-                int c = march(grid, w, h, l, ox, oy, oz, faces);
-                if (c != 0) {
-                    out[py * size + px] = c;
-                    any = true;
+        int[] grid = new int[w * h * l]; // palette index; 0 = empty
+        Map<Integer, Integer> rawToPalette = new HashMap<>();
+        List<BlockState> states = new ArrayList<>();
+        states.add(null);
+
+        for (Map.Entry<BlockPos, Integer> e : blocks.entrySet()) {
+            int rawId = e.getValue();
+            Integer palIdx = rawToPalette.get(rawId);
+            if (palIdx == null) {
+                BlockState st = Block.STATE_IDS.get(rawId);
+                if (st == null || st.isAir()
+                    || (st.getRenderType() == BlockRenderType.INVISIBLE && st.getFluidState().isEmpty())) {
+                    rawToPalette.put(rawId, 0);
+                    continue;
+                }
+                palIdx = states.size();
+                states.add(st);
+                rawToPalette.put(rawId, palIdx);
+            }
+            if (palIdx == 0) continue;
+            BlockPos p = e.getKey();
+            grid[(p.getY() * l + p.getZ()) * w + p.getX()] = palIdx;
+        }
+
+        if (states.size() <= 1) {
+            return null;
+        }
+
+        boolean[] fullCubePalette = new boolean[states.size()];
+        for (int i = 1; i < states.size(); i++) {
+            fullCubePalette[i] = states.get(i).isOpaqueFullCube(EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
+        }
+
+        int bestCorner = ThumbnailRaytracer.pickBestCorner(grid, w, h, l, fullCubePalette);
+        double[] ray = ThumbnailRaytracer.tiltedRayForCorner(bestCorner);
+
+        List<BlockGeometry> geometries = new ArrayList<>(states.size());
+        List<int[]> boxTexTable = new ArrayList<>(states.size());
+        geometries.add(null);
+        boxTexTable.add(null);
+
+        List<FaceTexture> textures = new ArrayList<>();
+        Map<Long, Integer> texKeyToId = new HashMap<>();
+        MinecraftClient mc = MinecraftClient.getInstance();
+        boolean anyRenderable = false;
+
+        for (int i = 1; i < states.size(); i++) {
+            PaletteEntry entry = buildPaletteEntry(mc, states.get(i), ray[0], ray[1], ray[2], textures, texKeyToId);
+            if (entry == null) {
+                geometries.add(null);
+                boxTexTable.add(null);
+            } else {
+                geometries.add(entry.geometry());
+                boxTexTable.add(entry.boxTexIds());
+                anyRenderable = true;
+            }
+        }
+
+        if (!anyRenderable) {
+            return null;
+        }
+
+        int[] out = ThumbnailRaytracer.render(
+            grid, w, h, l, geometries,
+            new ThumbnailRaytracer.Shader() {
+                @Override
+                public int sampleBoxFace(int palIdx, int face, double u, double v) {
+                    int[] texIds = boxTexTable.get(palIdx);
+                    if (texIds == null || face < 0 || face >= texIds.length) return 0;
+                    int texId = texIds[face];
+                    if (texId < 0 || texId >= textures.size()) return 0;
+                    return sampleTexel(textures.get(texId), u, v, FACE_SHADE[face]);
+                }
+
+                @Override
+                public int sampleTri(int palIdx, Tri tri, double u, double v) {
+                    if (tri.texId < 0 || tri.texId >= textures.size()) return 0;
+                    return sampleTexel(textures.get(tri.texId), u, v, tri.shade);
+                }
+            },
+            size,
+            RenderOptions.enhanced(ray[0], ray[1], ray[2])
+        );
+
+        for (int c : out) {
+            if (c != 0) return out;
+        }
+        return null;
+    }
+
+    private static PaletteEntry buildPaletteEntry(
+        MinecraftClient mc,
+        BlockState state,
+        double rayDx, double rayDy, double rayDz,
+        List<FaceTexture> textures,
+        Map<Long, Integer> texKeyToId
+    ) {
+        try {
+            BakedModel model = mc.getBlockRenderManager().getModel(state);
+
+            if (state.getRenderType() == BlockRenderType.INVISIBLE && !state.getFluidState().isEmpty()) {
+                boolean isWater = state.getFluidState().isIn(FluidTags.WATER);
+                int texId = isWater
+                    ? registerWaterSprite(mc, state, 0.78f, textures, texKeyToId)
+                    : registerSpriteWithTint(model.getParticleSprite(), -1, 1.0f, textures, texKeyToId);
+                if (texId < 0) return null;
+                double fluidH = Math.max(0.125, Math.min(1.0, state.getFluidState().getHeight()));
+                int[] fluidTexIds = {texId, texId, texId, texId, texId, texId};
+                return new PaletteEntry(
+                    BlockGeometry.ofBoxes(new double[]{0.0, 0.0, 0.0, 1.0, fluidH, 1.0}, isWater),
+                    fluidTexIds
+                );
+            }
+
+            Random rand = Random.create(42L);
+
+            // Fast path for plain opaque full cubes with exactly 1 quad per face and no un-culled overlays
+            if (state.isOpaqueFullCube(EmptyBlockView.INSTANCE, BlockPos.ORIGIN)) {
+                rand.setSeed(42L);
+                List<BakedQuad> nullQuads = model.getQuads(state, null, rand);
+                if (nullQuads.isEmpty()) {
+                    BakedQuad[] faceQuads = new BakedQuad[FACE_DIRS.length];
+                    boolean simpleCube = true;
+                    for (int f = 0; f < FACE_DIRS.length; f++) {
+                        rand.setSeed(42L);
+                        List<BakedQuad> fq = model.getQuads(state, FACE_DIRS[f], rand);
+                        if (fq.size() != 1) {
+                            simpleCube = false;
+                            break;
+                        }
+                        faceQuads[f] = fq.get(0);
+                    }
+                    if (simpleCube) {
+                        int[] texIds = new int[FACE_DIRS.length];
+                        for (int f = 0; f < FACE_DIRS.length; f++) {
+                            texIds[f] = registerTexture(mc, state, faceQuads[f].getSprite(),
+                                faceQuads[f].hasColor() ? faceQuads[f].getTintIndex() : -1, textures, texKeyToId);
+                        }
+                        return new PaletteEntry(BlockGeometry.fullCube(), texIds);
+                    }
                 }
             }
+
+            // General triangle-soup extraction from all BakedQuads (handles stairs, slabs, fences, flowers, overlays, etc.)
+            List<Tri> tris = new ArrayList<>();
+            int quadOrder = 0;
+            for (Direction dir : ALL_MODEL_DIRS) {
+                rand.setSeed(42L);
+                List<BakedQuad> quads = model.getQuads(state, dir, rand);
+                for (BakedQuad q : quads) {
+                    Sprite sprite = q.getSprite();
+                    int texId = registerTexture(mc, state, sprite, q.hasColor() ? q.getTintIndex() : -1, textures, texKeyToId);
+                    if (texId < 0) {
+                        quadOrder++;
+                        continue;
+                    }
+                    appendQuadTris(q, sprite, texId, quadOrder++, rayDx, rayDy, rayDz, tris);
+                }
+            }
+
+            if (!tris.isEmpty()) {
+                if (!state.getFluidState().isEmpty() && state.getFluidState().isIn(FluidTags.WATER)) {
+                    int waterTexId = registerWaterSprite(mc, state, 0.72f, textures, texKeyToId);
+                    if (waterTexId >= 0) {
+                        float fluidH = Math.max(0.125f, Math.min(0.996f, state.getFluidState().getHeight()));
+                        appendWaterBoxTris(waterTexId, fluidH, rayDx, rayDy, rayDz, tris);
+                    }
+                }
+                return new PaletteEntry(BlockGeometry.ofTris(tris.toArray(Tri[]::new)), null);
+            }
+
+            // Fallback for builtin/entity blocks without baked quads (chests, skulls, banners, decorated pots, conduits)
+            Sprite particle = model.getParticleSprite();
+            int particleTexId = registerTexture(mc, state, particle, -1, textures, texKeyToId);
+            if (particleTexId < 0) {
+                return null;
+            }
+            int[] fallbackTexIds = {
+                particleTexId, particleTexId, particleTexId,
+                particleTexId, particleTexId, particleTexId
+            };
+            List<Box> boxes = state.getOutlineShape(EmptyBlockView.INSTANCE, BlockPos.ORIGIN).getBoundingBoxes();
+            if (!boxes.isEmpty()) {
+                List<double[]> raw = new ArrayList<>(boxes.size());
+                for (Box box : boxes) {
+                    raw.add(new double[]{box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ});
+                }
+                BlockGeometry geom = ThumbnailRaytracer.geometryFromBoxes(raw, false);
+                if (geom != null) {
+                    return new PaletteEntry(geom, fallbackTexIds);
+                }
+            }
+            return new PaletteEntry(BlockGeometry.fullCube(), fallbackTexIds);
+        } catch (Exception e) {
+            return null;
         }
-        return any ? out : null;
     }
 
-    /** First opaque texel along (-1,-1,-1) from (ox,oy,oz), as ABGR; 0 on a miss. */
-    private static int march(int[] grid, int w, int h, int l, double ox, double oy, double oz,
-                             Map<Long, FaceTexture> faces) {
-        double tx = ox - w, ty = oy - h, tz = oz - l;
-        double t = Math.max(tx, Math.max(ty, tz));
-        double tExit = Math.min(ox, Math.min(oy, oz));
-        if (t >= tExit) return 0;
-        int face = t == ty ? FACE_TOP : t == tx ? FACE_EAST : FACE_SOUTH;
-        int x = clamp((int) Math.floor(ox - t - 1e-9), w), y = clamp((int) Math.floor(oy - t - 1e-9), h),
-            z = clamp((int) Math.floor(oz - t - 1e-9), l);
-        double nextX = ox - x, nextY = oy - y, nextZ = oz - z;
-        while (true) {
-            int v = grid[(y * l + z) * w + x];
-            if (v != 0) {
-                // where the ray meets this face, in the face's own 0..1 coordinates
-                double fx = ox - t - x, fy = oy - t - y, fz = oz - t - z;
-                double u, vv;
-                if (face == FACE_TOP) { u = fx; vv = fz; }
-                else if (face == FACE_SOUTH) { u = fx; vv = 1 - fy; }
-                else { u = 1 - fz; vv = 1 - fy; }
-                int c = texel(v - 1, face, u, vv, faces);
-                if (c != 0) return c;
-                // a transparent texel: look through to what is behind
-            }
-            if (nextY <= nextX && nextY <= nextZ) {
-                if (--y < 0) return 0;
-                t = nextY; nextY += 1; face = FACE_TOP;
-            } else if (nextX <= nextZ) {
-                if (--x < 0) return 0;
-                t = nextX; nextX += 1; face = FACE_EAST;
-            } else {
-                if (--z < 0) return 0;
-                t = nextZ; nextZ += 1; face = FACE_SOUTH;
-            }
-        }
+    private static void appendQuadTris(
+        BakedQuad q,
+        Sprite sprite,
+        int texId,
+        int quadOrder,
+        double rayDx, double rayDy, double rayDz,
+        List<Tri> out
+    ) {
+        int[] v = q.getVertexData();
+        int stride = v.length / 4;
+        if (stride < 6) return;
+
+        float u0 = sprite.getMinU(), u1 = sprite.getMaxU();
+        float v0 = sprite.getMinV(), v1 = sprite.getMaxV();
+        float du = u1 - u0, dv = v1 - v0;
+
+        float x0 = Float.intBitsToFloat(v[0]), y0 = Float.intBitsToFloat(v[1]), z0 = Float.intBitsToFloat(v[2]);
+        float tu0 = normUv(Float.intBitsToFloat(v[4]), u0, du);
+        float tv0 = normUv(Float.intBitsToFloat(v[5]), v0, dv);
+
+        int o1 = stride;
+        float x1 = Float.intBitsToFloat(v[o1]), y1 = Float.intBitsToFloat(v[o1 + 1]), z1 = Float.intBitsToFloat(v[o1 + 2]);
+        float tu1 = normUv(Float.intBitsToFloat(v[o1 + 4]), u0, du);
+        float tv1 = normUv(Float.intBitsToFloat(v[o1 + 5]), v0, dv);
+
+        int o2 = stride * 2;
+        float x2 = Float.intBitsToFloat(v[o2]), y2 = Float.intBitsToFloat(v[o2 + 1]), z2 = Float.intBitsToFloat(v[o2 + 2]);
+        float tu2 = normUv(Float.intBitsToFloat(v[o2 + 4]), u0, du);
+        float tv2 = normUv(Float.intBitsToFloat(v[o2 + 5]), v0, dv);
+
+        int o3 = stride * 3;
+        float x3 = Float.intBitsToFloat(v[o3]), y3 = Float.intBitsToFloat(v[o3 + 1]), z3 = Float.intBitsToFloat(v[o3 + 2]);
+        float tu3 = normUv(Float.intBitsToFloat(v[o3 + 4]), u0, du);
+        float tv3 = normUv(Float.intBitsToFloat(v[o3 + 5]), v0, dv);
+
+        emitQuadTris(x0, y0, z0, tu0, tv0, x1, y1, z1, tu1, tv1, x2, y2, z2, tu2, tv2, x3, y3, z3, tu3, tv3,
+            rayDx, rayDy, rayDz, texId, quadOrder, out);
     }
 
-    /** The shaded, tinted texel of state {@code id}'s {@code face} at (u, v); 0 if transparent. */
-    private static int texel(int id, int face, double u, double v, Map<Long, FaceTexture> faces) {
-        FaceTexture tex = faces.computeIfAbsent(((long) id << 2) | face, k -> faceTexture(id, face));
-        if (tex == null) return 0;
-        int px = Math.min(tex.width() - 1, Math.max(0, (int) (u * tex.width())));
-        int py = Math.min(tex.height() - 1, Math.max(0, (int) (v * tex.height())));
+    private static void emitQuadTris(
+        float x0, float y0, float z0, float tu0, float tv0,
+        float x1, float y1, float z1, float tu1, float tv1,
+        float x2, float y2, float z2, float tu2, float tv2,
+        float x3, float y3, float z3, float tu3, float tv3,
+        double rayDx, double rayDy, double rayDz,
+        int texId, int quadOrder,
+        List<Tri> out
+    ) {
+        Tri t1 = Tri.createFrontFacing(x0, y0, z0, tu0, tv0, x1, y1, z1, tu1, tv1, x2, y2, z2, tu2, tv2, rayDx, rayDy, rayDz, texId, quadOrder);
+        if (t1 != null) out.add(t1);
+        Tri t2 = Tri.createFrontFacing(x0, y0, z0, tu0, tv0, x2, y2, z2, tu2, tv2, x3, y3, z3, tu3, tv3, rayDx, rayDy, rayDz, texId, quadOrder);
+        if (t2 != null) out.add(t2);
+    }
+
+    private static void appendWaterBoxTris(
+        int texId,
+        float fluidH,
+        double rayDx, double rayDy, double rayDz,
+        List<Tri> out
+    ) {
+        float x0 = 0.002f, y0 = 0.002f, z0 = 0.002f;
+        float x1 = 0.998f, y1 = fluidH, z1 = 0.998f;
+        // +Y top, +X east, +Z south, -X west, -Y bottom, -Z north (outward CCW winding)
+        emitQuadTris(x0, y1, z0, 0f, 0f, x0, y1, z1, 0f, 1f, x1, y1, z1, 1f, 1f, x1, y1, z0, 1f, 0f, rayDx, rayDy, rayDz, texId, -1, out);
+        emitQuadTris(x1, y0, z0, 0f, 1f, x1, y1, z0, 0f, 0f, x1, y1, z1, 1f, 0f, x1, y0, z1, 1f, 1f, rayDx, rayDy, rayDz, texId, -1, out);
+        emitQuadTris(x0, y0, z1, 0f, 1f, x1, y0, z1, 1f, 1f, x1, y1, z1, 1f, 0f, x0, y1, z1, 0f, 0f, rayDx, rayDy, rayDz, texId, -1, out);
+        emitQuadTris(x0, y0, z0, 0f, 1f, x0, y0, z1, 1f, 1f, x0, y1, z1, 1f, 0f, x0, y1, z0, 0f, 0f, rayDx, rayDy, rayDz, texId, -1, out);
+        emitQuadTris(x0, y0, z0, 0f, 0f, x1, y0, z0, 1f, 0f, x1, y0, z1, 1f, 1f, x0, y0, z1, 0f, 1f, rayDx, rayDy, rayDz, texId, -1, out);
+        emitQuadTris(x0, y0, z0, 0f, 1f, x0, y1, z0, 0f, 0f, x1, y1, z0, 1f, 0f, x1, y0, z0, 1f, 1f, rayDx, rayDy, rayDz, texId, -1, out);
+    }
+
+    private static int registerWaterSprite(
+        MinecraftClient mc,
+        BlockState state,
+        float alphaScale,
+        List<FaceTexture> textures,
+        Map<Long, Integer> texKeyToId
+    ) {
+        Sprite waterSprite = mc.getBlockRenderManager().getModel(state.getFluidState().getBlockState()).getParticleSprite();
+        int tint = BlockTintHelper.resolveWaterTint(mc, state);
+        return registerSpriteWithTint(waterSprite, tint, alphaScale, textures, texKeyToId);
+    }
+
+    private static float normUv(float raw, float min, float span) {
+        return Math.abs(span) > 1e-7f ? (raw - min) / span : 0.0f;
+    }
+
+    private static int registerTexture(
+        MinecraftClient mc,
+        BlockState state,
+        Sprite sprite,
+        int tintIndex,
+        List<FaceTexture> textures,
+        Map<Long, Integer> texKeyToId
+    ) {
+        int tint = tintIndex >= 0 ? BlockTintHelper.resolveTint(mc, state, tintIndex) : -1;
+        return registerSpriteWithTint(sprite, tint, 1.0f, textures, texKeyToId);
+    }
+
+    private static int registerSpriteWithTint(
+        Sprite sprite,
+        int tint,
+        float alphaScale,
+        List<FaceTexture> textures,
+        Map<Long, Integer> texKeyToId
+    ) {
+        if (sprite == null) return -1;
+        NativeImage image = ((SpriteContentsAccessor) sprite.getContents()).buildpali$getImage();
+        if (image == null) return -1;
+        long key = ((long) System.identityHashCode(sprite) << 32) ^ (tint & 0xFFFFFFFFL) ^ (Float.floatToRawIntBits(alphaScale) * 31L);
+        Integer existing = texKeyToId.get(key);
+        if (existing != null) {
+            FaceTexture ft = textures.get(existing);
+            if (ft.image() == image && ft.tint() == tint && Math.abs(ft.alphaScale() - alphaScale) < 1e-4f) {
+                return existing;
+            }
+        }
+        int id = textures.size();
+        textures.add(new FaceTexture(image, sprite.getContents().getWidth(), sprite.getContents().getHeight(), tint, alphaScale));
+        texKeyToId.putIfAbsent(key, id);
+        return id;
+    }
+
+    private static int sampleTexel(FaceTexture tex, double u, double v, float shade) {
+        double cu = u < 0.0 ? 0.0 : u > 1.0 ? 1.0 : u;
+        double cv = v < 0.0 ? 0.0 : v > 1.0 ? 1.0 : v;
+        int px = Math.min(tex.width() - 1, Math.max(0, (int) (cu * tex.width())));
+        int py = Math.min(tex.height() - 1, Math.max(0, (int) (cv * tex.height())));
         int abgr = tex.image().getColor(px, py);
-        if ((abgr >>> 24) < 128) return 0;
+        int alpha = (abgr >>> 24) & 0xFF;
+        if (tex.alphaScale() < 0.999f) {
+            alpha = (int) (alpha * tex.alphaScale());
+        }
+        if (alpha < ALPHA_CUTOFF) return 0;
         int r = abgr & 0xFF, g = (abgr >> 8) & 0xFF, bl = (abgr >> 16) & 0xFF;
         if (tex.tint() != -1) {
             r = r * ((tex.tint() >> 16) & 0xFF) / 255;
             g = g * ((tex.tint() >> 8) & 0xFF) / 255;
             bl = bl * (tex.tint() & 0xFF) / 255;
         }
-        float s = FACE_SHADE[face];
-        r = (int) (r * s); g = (int) (g * s); bl = (int) (bl * s);
-        return 0xFF000000 | (bl << 16) | (g << 8) | r;
-    }
-
-    private static FaceTexture faceTexture(int id, int face) {
-        try {
-            BlockState state = Block.STATE_IDS.get(id);
-            if (state == null) return null;
-            MinecraftClient mc = MinecraftClient.getInstance();
-            BakedModel model = mc.getBlockRenderManager().getModel(state);
-            Direction dir = FACE_DIRS[face];
-            BakedQuad quad = pick(model.getQuads(state, dir, Random.create(42L)), dir);
-            if (quad == null) quad = pick(model.getQuads(state, null, Random.create(42L)), dir);
-            Sprite sprite = quad != null ? quad.getSprite() : model.getParticleSprite();
-            NativeImage image = ((SpriteContentsAccessor) sprite.getContents()).buildpali$getImage();
-            if (image == null) return null;
-            int tint = -1;
-            if (quad != null && quad.hasColor()) {
-                tint = mc.getBlockColors().getColor(state, null, null, quad.getTintIndex());
-                if (tint == -1 && !state.getFluidState().isEmpty()) tint = 0x3F76E4;   // water without a biome
-            }
-            return new FaceTexture(image, sprite.getContents().getWidth(), sprite.getContents().getHeight(), tint);
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    /** The quad facing {@code dir}, else the first; null if none. */
-    private static BakedQuad pick(List<BakedQuad> quads, Direction dir) {
-        if (quads == null || quads.isEmpty()) return null;
-        for (BakedQuad q : quads) if (q.getFace() == dir) return q;
-        return quads.get(0);
-    }
-
-    private static int clamp(int v, int n) {
-        return v < 0 ? 0 : v >= n ? n - 1 : v;
+        r = (int) (r * shade);
+        g = (int) (g * shade);
+        bl = (int) (bl * shade);
+        return (alpha << 24) | (bl << 16) | (g << 8) | r;
     }
 }

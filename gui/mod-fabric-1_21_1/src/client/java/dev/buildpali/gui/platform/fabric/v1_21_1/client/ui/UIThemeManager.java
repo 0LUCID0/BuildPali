@@ -7,8 +7,10 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * UI 테마 및 색상 관리 모듈
- * Axiom 스타일의 일관된 디자인 시스템 구현
+ * 빌드빨리 (BuildPali) UI 테마 및 색상 브리지 모듈.
+ *
+ * <p>변경 가능한 UI 외관 토큰은 {@link EditorStyle}로, 고정 시맨틱 상태 토큰은 {@link EditorFixedColors.Semantic}으로
+ * 위임하여 레거시 키 조회와 실시간 테마 편집기({@code BPStyle1}) 간 일관성을 유지합니다.</p>
  */
 public class UIThemeManager {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-theme");
@@ -111,14 +113,33 @@ public class UIThemeManager {
     }
 
     /**
-     * 현재 테마에 맞는 색상 가져오기
+     * 현재 테마에 맞는 색상 가져오기.
+     * 변경 가능한 외관 토큰은 {@link EditorStyle}에서 실시간 조회하며,
+     * 고정 시맨틱 토큰은 {@link EditorFixedColors.Semantic}에서 반환합니다.
      */
     public static int getColor(String colorName) {
+        if (colorName != null) {
+            switch (colorName) {
+                case "background" -> { return EditorStyle.get(EditorStyle.Token.WINDOW_BG); }
+                case "surface" -> { return EditorStyle.get(EditorStyle.Token.SECTION_BG); }
+                case "surface_variant" -> { return EditorStyle.get(EditorStyle.Token.BUTTON); }
+                case "border" -> { return EditorStyle.get(EditorStyle.Token.BORDER); }
+                case "disabled" -> { return EditorStyle.get(EditorStyle.Token.BUTTON_DISABLED); }
+                case "text_primary" -> { return EditorStyle.get(EditorStyle.Token.TEXT); }
+                case "text_secondary", "text_tertiary", "text_disabled" -> { return EditorStyle.get(EditorStyle.Token.TEXT_MUTED); }
+                case "accent" -> { return EditorStyle.get(EditorStyle.Token.ACCENT); }
+                case "danger" -> { return EditorFixedColors.Semantic.DANGER; }
+                case "warning" -> { return EditorFixedColors.Semantic.WARNING; }
+                case "success" -> { return EditorFixedColors.Semantic.SUCCESS; }
+                case "info" -> { return EditorFixedColors.Semantic.INFO; }
+                default -> {}
+            }
+        }
         Map<String, Integer> colors = currentTheme == Theme.DARK ? DARK_COLORS : LIGHT_COLORS;
         Integer color = colors.get(colorName);
         if (color == null) {
             LOGGER.warn("Color '{}' not found, using white as fallback", colorName);
-            return 0xFFFFFFFF;
+            return EditorFixedColors.Semantic.ICON_WHITE;
         }
         return color;
     }
@@ -256,7 +277,7 @@ public class UIThemeManager {
      * 테마 토글 아이콘
      */
     public static String getThemeToggleIcon() {
-        return currentTheme == Theme.DARK ? "" : "☀";
+        return currentTheme == Theme.DARK ? "" : "*";
     }
 
     /**
