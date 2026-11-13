@@ -3,9 +3,11 @@ package dev.buildpali.gui;
 import dev.buildpali.gui.fabric.GuiEventHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FirstPersonToolMode;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -74,5 +76,24 @@ class FirstPersonBuilderModeTest {
         assertTrue(src.contains("GLFW.GLFW_KEY_GRAVE_ACCENT"), "Builder context menu must default to Grave Accent (~) to avoid Axiom Left Alt conflict");
         assertFalse(src.contains("addSelectionBinding = KeyBindingHelper.registerKeyBinding"),
                 "Ctrl+A must not register bare GLFW_KEY_A KeyBinding");
+    }
+
+    @Test
+    void allInGameAndEditorShortcutsAreRebindableWithoutConflicts() {
+        BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
+        assertFalse(km.hasAnyConflict(), "Default BuildPaliKeybindingManager entries must not conflict");
+        assertNotNull(km.getEntry("add_selection"));
+        assertNotNull(km.getEntry("camera_teleport"));
+        assertNotNull(km.getEntry("camera_return"));
+        assertNotNull(km.getEntry("gizmo_grab"));
+        assertNotNull(km.getEntry("gizmo_extrude"));
+        assertNotNull(km.getEntry("grid_snap"));
+        assertNotNull(km.getEntry("focus_next_zone"));
+
+        assertTrue(km.matches("gizmo_grab", GLFW.GLFW_KEY_G, 0));
+        km.rebind("gizmo_grab", true, false, false, GLFW.GLFW_KEY_H);
+        assertFalse(km.matches("gizmo_grab", GLFW.GLFW_KEY_G, 0));
+        assertTrue(km.matches("gizmo_grab", GLFW.GLFW_KEY_H, GLFW.GLFW_MOD_CONTROL));
+        km.rebind("gizmo_grab", false, false, false, GLFW.GLFW_KEY_G);
     }
 }

@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.focus;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.dock.DockZoneManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelZone;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -69,34 +70,30 @@ public class FocusManager {
      * @return 포커스 단축키로 소비되었으면 true, 아니면 false
      */
     public boolean handleFocusShortcut(int keyCode, int modifiers) {
-        // F6 / Shift+F6: 4대 영역 순환
-        if (keyCode == GLFW.GLFW_KEY_F6) {
-            boolean shift = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
-            cycleZone(!shift);
+        BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
+        if (km.matches("focus_next_zone", keyCode, modifiers)) {
+            cycleZone(true);
             return true;
         }
-
-        // Ctrl + 0..3: 특정 영역 직접 점프
-        if ((modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
-            switch (keyCode) {
-                case GLFW.GLFW_KEY_0 -> {
-                    setActiveZone(PanelZone.HEADER_BAR);
-                    return true;
-                }
-                case GLFW.GLFW_KEY_1 -> {
-                    setActiveZone(PanelZone.LEFT_DOCK);
-                    return true;
-                }
-                case GLFW.GLFW_KEY_2 -> {
-                    setActiveZone(PanelZone.VIEWPORT);
-                    return true;
-                }
-                case GLFW.GLFW_KEY_3 -> {
-                    setActiveZone(PanelZone.RIGHT_DOCK);
-                    return true;
-                }
-                default -> {}
-            }
+        if (km.matches("focus_prev_zone", keyCode, modifiers)) {
+            cycleZone(false);
+            return true;
+        }
+        if (km.matches("focus_zone_0", keyCode, modifiers)) {
+            setActiveZone(PanelZone.HEADER_BAR);
+            return true;
+        }
+        if (km.matches("focus_zone_1", keyCode, modifiers)) {
+            setActiveZone(PanelZone.LEFT_DOCK);
+            return true;
+        }
+        if (km.matches("focus_zone_2", keyCode, modifiers)) {
+            setActiveZone(PanelZone.VIEWPORT);
+            return true;
+        }
+        if (km.matches("focus_zone_3", keyCode, modifiers)) {
+            setActiveZone(PanelZone.RIGHT_DOCK);
+            return true;
         }
         return false;
     }

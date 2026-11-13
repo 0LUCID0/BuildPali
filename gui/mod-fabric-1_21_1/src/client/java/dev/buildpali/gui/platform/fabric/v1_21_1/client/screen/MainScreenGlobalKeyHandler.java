@@ -95,7 +95,8 @@ public class MainScreenGlobalKeyHandler {
             return true;
         }
 
-        if (keyCode == GLFW.GLFW_KEY_F1 || (keyCode == GLFW.GLFW_KEY_SLASH && (modifiers & GLFW.GLFW_MOD_SHIFT) != 0)) {
+        if (BuildPaliKeybindingManager.get().matches("cheat_sheet", keyCode, modifiers)
+                || (keyCode == GLFW.GLFW_KEY_SLASH && (modifiers & GLFW.GLFW_MOD_SHIFT) != 0)) {
             if (!coordinator.textInputFocused() && !AiChatView.isChatInputFocused()) {
                 if (modalCoordinator.dialogs().isKeybindCheatSheetModalOpen()) {
                     modalCoordinator.dialogs().closeKeybindCheatSheetModal();
@@ -169,13 +170,12 @@ public class MainScreenGlobalKeyHandler {
 
         MinecraftClient mc = MinecraftClient.getInstance();
         if (EditorCameraManager.isActive() && !inputFocused && !modalCoordinator.isAnyModalOpen()) {
-            if (keyCode == GLFW.GLFW_KEY_T
-                    && (modifiers & GLFW.GLFW_MOD_SHIFT) != 0
-                    && (modifiers & GLFW.GLFW_MOD_CONTROL) == 0) {
+            if (BuildPaliKeybindingManager.get().matches("camera_teleport", keyCode, modifiers)) {
                 EditorCameraManager.teleportPlayerToCamera(mc);
                 return true;
             }
-            if (keyCode == GLFW.GLFW_KEY_BACKSPACE || keyCode == GLFW.GLFW_KEY_HOME) {
+            if (BuildPaliKeybindingManager.get().matches("camera_return", keyCode, modifiers)
+                    || keyCode == GLFW.GLFW_KEY_HOME) {
                 EditorCameraManager.returnCameraToPlayer(mc);
                 return true;
             }

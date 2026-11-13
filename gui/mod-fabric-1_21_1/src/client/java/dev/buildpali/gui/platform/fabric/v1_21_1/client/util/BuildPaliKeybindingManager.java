@@ -5,9 +5,11 @@ import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * BuildPali 실시간 전역 단축키 매니저 (Ctrl / Shift / Alt 조합키 지원).
@@ -85,24 +87,46 @@ public final class BuildPaliKeybindingManager {
     }
 
     private final Map<String, KeyEntry> keybindings = new LinkedHashMap<>();
+    private final Set<String> pressedKeys = new HashSet<>();
 
     private BuildPaliKeybindingManager() {
-        // Global:
+        // Global (In-game & Main Screen):
         register("command_palette", "gui.key.command_palette", KeyScope.GLOBAL, true, false, false, GLFW.GLFW_KEY_P);
+        register("add_selection", "gui.key.add_selection", KeyScope.GLOBAL, true, false, false, GLFW.GLFW_KEY_A);
+        register("tool_preset_1", "gui.key.tool_preset_1", KeyScope.GLOBAL, false, false, true, GLFW.GLFW_KEY_1);
+        register("tool_preset_2", "gui.key.tool_preset_2", KeyScope.GLOBAL, false, false, true, GLFW.GLFW_KEY_2);
+        register("tool_preset_3", "gui.key.tool_preset_3", KeyScope.GLOBAL, false, false, true, GLFW.GLFW_KEY_3);
+        register("tool_preset_4", "gui.key.tool_preset_4", KeyScope.GLOBAL, false, false, true, GLFW.GLFW_KEY_4);
+        register("tool_preset_5", "gui.key.tool_preset_5", KeyScope.GLOBAL, false, false, true, GLFW.GLFW_KEY_5);
+        register("camera_teleport", "gui.key.camera_teleport", KeyScope.GLOBAL, false, true, false, GLFW.GLFW_KEY_T);
+        register("camera_return", "gui.key.camera_return", KeyScope.GLOBAL, false, false, false, GLFW.GLFW_KEY_BACKSPACE);
+        register("cheat_sheet", "gui.key.cheat_sheet", KeyScope.GLOBAL, false, false, false, GLFW.GLFW_KEY_F1);
 
-        // Editor:
+        // Editor (Main Screen):
         register("undo", "gui.key.undo", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_Z);
         register("redo", "gui.key.redo", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_Y);
         register("redo_alt", "gui.key.redo_alt", KeyScope.EDITOR, true, true, false, GLFW.GLFW_KEY_Z);
         register("rotate", "gui.key.rotate", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_R);
         register("rotate_rev", "gui.key.rotate_rev", KeyScope.EDITOR, false, true, false, GLFW.GLFW_KEY_R);
         register("flip", "gui.key.flip", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_F);
-        register("pivot_focus", "gui.key.pivot_focus", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_PERIOD);   // G grabs the gizmo
+        register("pivot_focus", "gui.key.pivot_focus", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_PERIOD);
         register("deselect", "gui.key.deselect", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_D);
         register("copy", "gui.key.copy", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_C);
         register("cut", "gui.key.cut", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_X);
         register("paste", "gui.key.paste", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_V);
         register("precision_zoom", "gui.key.precision_zoom", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_C);
+        register("gizmo_grab", "gui.key.gizmo_grab", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_G);
+        register("gizmo_extrude", "gui.key.gizmo_extrude", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_E);
+        register("gizmo_axis_x", "gui.key.gizmo_axis_x", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_X);
+        register("gizmo_axis_y", "gui.key.gizmo_axis_y", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_Y);
+        register("gizmo_axis_z", "gui.key.gizmo_axis_z", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_Z);
+        register("grid_snap", "gui.key.grid_snap", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_G);
+        register("focus_next_zone", "gui.key.focus_next_zone", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_F6);
+        register("focus_prev_zone", "gui.key.focus_prev_zone", KeyScope.EDITOR, false, true, false, GLFW.GLFW_KEY_F6);
+        register("focus_zone_0", "gui.key.focus_zone_0", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_0);
+        register("focus_zone_1", "gui.key.focus_zone_1", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_1);
+        register("focus_zone_2", "gui.key.focus_zone_2", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_2);
+        register("focus_zone_3", "gui.key.focus_zone_3", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_3);
     }
 
     private void register(String id, String translationKey, KeyScope scope, boolean ctrl, boolean shift, boolean alt, int keyCode) {
@@ -136,6 +160,34 @@ public final class BuildPaliKeybindingManager {
                 && entry.useCtrl == ctrl
                 && entry.useShift == shift
                 && entry.useAlt == alt;
+    }
+
+    public boolean isDown(String id, long windowHandle) {
+        KeyEntry entry = keybindings.get(id);
+        if (entry == null || entry.keyCode == GLFW.GLFW_KEY_UNKNOWN) return false;
+        boolean ctrl = InputUtil.isKeyPressed(windowHandle, GLFW.GLFW_KEY_LEFT_CONTROL)
+                || InputUtil.isKeyPressed(windowHandle, GLFW.GLFW_KEY_RIGHT_CONTROL);
+        boolean shift = InputUtil.isKeyPressed(windowHandle, GLFW.GLFW_KEY_LEFT_SHIFT)
+                || InputUtil.isKeyPressed(windowHandle, GLFW.GLFW_KEY_RIGHT_SHIFT);
+        boolean alt = InputUtil.isKeyPressed(windowHandle, GLFW.GLFW_KEY_LEFT_ALT)
+                || InputUtil.isKeyPressed(windowHandle, GLFW.GLFW_KEY_RIGHT_ALT);
+        return InputUtil.isKeyPressed(windowHandle, entry.keyCode)
+                && entry.useCtrl == ctrl
+                && entry.useShift == shift
+                && entry.useAlt == alt;
+    }
+
+    public boolean wasPressed(String id, long windowHandle) {
+        boolean down = isDown(id, windowHandle);
+        if (down) {
+            return pressedKeys.add(id);
+        }
+        pressedKeys.remove(id);
+        return false;
+    }
+
+    public void resetPressedStates() {
+        pressedKeys.clear();
     }
 
     /**

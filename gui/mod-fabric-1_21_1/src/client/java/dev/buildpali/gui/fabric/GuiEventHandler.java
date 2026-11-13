@@ -3,6 +3,7 @@ package dev.buildpali.gui.fabric;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuilderContextMenuScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorRadialScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FirstPersonToolMode;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
@@ -94,7 +95,6 @@ public class GuiEventHandler {
     private static KeyBinding builderContextBinding;
 
     private static boolean builderContextWasDown = false;
-    private static boolean addSelectionWasDown = false;
 
     /** Numpad 4 / 6 / 8 / 2 / + / -: the selection's west, east, north, south, up and down faces. */
     private static final int[] SEL_RESIZE_KEYS = {GLFW.GLFW_KEY_KP_4, GLFW.GLFW_KEY_KP_6, GLFW.GLFW_KEY_KP_8,
@@ -224,10 +224,10 @@ public class GuiEventHandler {
                             0.05f * FirstPersonToolMode.getFlightSpeedMultiplier());
                 }
 
-                if (InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_T)) {
+                if (BuildPaliKeybindingManager.get().wasPressed("camera_teleport", window)) {
                     EditorCameraManager.teleportPlayerToCamera(client);
                 }
-                if (InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_BACKSPACE)) {
+                if (BuildPaliKeybindingManager.get().wasPressed("camera_return", window)) {
                     EditorCameraManager.returnCameraToPlayer(client);
                 }
 
@@ -272,11 +272,9 @@ public class GuiEventHandler {
             }
             builderContextWasDown = contextHeld;
 
-            // Ctrl+A = 현재 선택을 Multi-Selection에 추가 (A 단독 바인딩으로 인한 이동 충돌 방지)
-            boolean aDown = InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_A);
-            boolean addSelectionTriggered = ctrl && aDown && !addSelectionWasDown;
-            addSelectionWasDown = ctrl && aDown;
-            if (addSelectionTriggered) {
+            // Multi-Selection 추가 (BuildPaliKeybindingManager SSOT)
+            long windowHandle = client.getWindow().getHandle();
+            if (BuildPaliKeybindingManager.get().wasPressed("add_selection", windowHandle)) {
                 EditorState f = EditorState.get();
                 if (f.hasSelection && f.selectionPos1 != null && f.selectionPos2 != null) {
                     f.addExtraSelection(f.selectionPos1, f.selectionPos2);
@@ -284,18 +282,11 @@ public class GuiEventHandler {
                 }
             }
 
-            // 숫자 1~5 = 도구 프리셋 빠른 실행
-            int[] presetKeys = {
-                GLFW.GLFW_KEY_1, GLFW.GLFW_KEY_2, GLFW.GLFW_KEY_3,
-                GLFW.GLFW_KEY_4, GLFW.GLFW_KEY_5
-            };
-            // Alt+숫자 = 프리셋 실행 (기본 숫자키는 핫바와 충돌)
-            if (alt) {
-                for (int i = 0; i < presetKeys.length; i++) {
-                    if (InputUtil.isKeyPressed(client.getWindow().getHandle(), presetKeys[i])) {
-                        ToolPresetManager.activatePreset(String.valueOf(i + 1));
-                        break;
-                    }
+            // 도구 프리셋 1~5 빠른 실행 (BuildPaliKeybindingManager SSOT)
+            for (int i = 1; i <= 5; i++) {
+                if (BuildPaliKeybindingManager.get().wasPressed("tool_preset_" + i, windowHandle)) {
+                    ToolPresetManager.activatePreset(String.valueOf(i));
+                    break;
                 }
             }
 
@@ -345,7 +336,7 @@ public class GuiEventHandler {
             }
         } else {
             builderContextWasDown = isBuilderContextKeyHeld(client.getWindow().getHandle());
-            addSelectionWasDown = false;
+            BuildPaliKeybindingManager.get().resetPressedStates();
         }
     }
 }

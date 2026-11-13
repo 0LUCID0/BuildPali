@@ -6,6 +6,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersi
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.AiChatView;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
@@ -32,8 +33,10 @@ public class MainScreenGizmoKeyHandler {
             return false;
         }
 
-        // Ctrl+G: Cycle grid snap
-        if (keyCode == GLFW.GLFW_KEY_G && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
+        BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
+
+        // Cycle grid snap (BuildPaliKeybindingManager SSOT)
+        if (km.matches("grid_snap", keyCode, modifiers)) {
             EditorState s = EditorState.get();
             // 0.5 -> 1 -> 2 -> 4 -> 0.5 (it went 1, 0.5, 2, 4); the stored index means 0 = 1, 1 = 0.5, 2 = 2, 3 = 4
             int[] order = {1, 0, 2, 3};
@@ -53,15 +56,18 @@ public class MainScreenGizmoKeyHandler {
                 SelectionGrabHandler.endGrab();
                 return true;
             }
-            if (keyCode == GLFW.GLFW_KEY_X && (modifiers == 0 || (modifiers & GLFW.GLFW_MOD_SHIFT) != 0)) {
+            if (km.matches("gizmo_axis_x", keyCode, modifiers)
+                    || (keyCode == GLFW.GLFW_KEY_X && (modifiers & GLFW.GLFW_MOD_SHIFT) != 0)) {
                 SelectionGrabHandler.setAxisConstraint(SelectionGrabHandler.Axis.X);
                 return true;
             }
-            if (keyCode == GLFW.GLFW_KEY_Y && (modifiers == 0 || (modifiers & GLFW.GLFW_MOD_SHIFT) != 0)) {
+            if (km.matches("gizmo_axis_y", keyCode, modifiers)
+                    || (keyCode == GLFW.GLFW_KEY_Y && (modifiers & GLFW.GLFW_MOD_SHIFT) != 0)) {
                 SelectionGrabHandler.setAxisConstraint(SelectionGrabHandler.Axis.Y);
                 return true;
             }
-            if (keyCode == GLFW.GLFW_KEY_Z && (modifiers == 0 || (modifiers & GLFW.GLFW_MOD_SHIFT) != 0)) {
+            if (km.matches("gizmo_axis_z", keyCode, modifiers)
+                    || (keyCode == GLFW.GLFW_KEY_Z && (modifiers & GLFW.GLFW_MOD_SHIFT) != 0)) {
                 SelectionGrabHandler.setAxisConstraint(SelectionGrabHandler.Axis.Z);
                 return true;
             }
@@ -71,7 +77,7 @@ public class MainScreenGizmoKeyHandler {
                 || ViewportRaycastManager.isCursorInViewport();
 
         if (inViewportZone) {
-            if (keyCode == GLFW.GLFW_KEY_G && (modifiers == 0 || (modifiers & GLFW.GLFW_MOD_SHIFT) != 0)) {
+            if (km.matches("gizmo_grab", keyCode, modifiers)) {
                 if (SelectionGrabHandler.isGrabbing()) {
                     SelectionGrabHandler.endGrab();
                 } else {
@@ -79,7 +85,7 @@ public class MainScreenGizmoKeyHandler {
                 }
                 return true;
             }
-            if (keyCode == GLFW.GLFW_KEY_E && modifiers == 0) {
+            if (km.matches("gizmo_extrude", keyCode, modifiers)) {
                 if (SelectionGrabHandler.isGrabbing()) {
                     SelectionGrabHandler.endGrab();
                 } else {
@@ -87,15 +93,15 @@ public class MainScreenGizmoKeyHandler {
                 }
                 return true;
             }
-            if (keyCode == GLFW.GLFW_KEY_X && modifiers == 0) {
+            if (km.matches("gizmo_axis_x", keyCode, modifiers)) {
                 SelectionGrabHandler.setAxisConstraint(SelectionGrabHandler.Axis.X);
                 return true;
             }
-            if (keyCode == GLFW.GLFW_KEY_Y && modifiers == 0) {
+            if (km.matches("gizmo_axis_y", keyCode, modifiers)) {
                 SelectionGrabHandler.setAxisConstraint(SelectionGrabHandler.Axis.Y);
                 return true;
             }
-            if (keyCode == GLFW.GLFW_KEY_Z && modifiers == 0) {
+            if (km.matches("gizmo_axis_z", keyCode, modifiers)) {
                 SelectionGrabHandler.setAxisConstraint(SelectionGrabHandler.Axis.Z);
                 return true;
             }
