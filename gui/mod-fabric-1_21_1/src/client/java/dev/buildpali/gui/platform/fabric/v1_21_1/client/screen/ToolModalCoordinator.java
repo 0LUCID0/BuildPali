@@ -1,7 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.color.BuildPaliColorPickerModal;
-
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.container.FlowLayout;
 
@@ -9,7 +7,7 @@ import java.util.function.Consumer;
 
 /**
  * Manages lifecycle and overlays for utility and tool studio modals:
- * Radial Menu, Clipboard History, Job Monitor, Color Picker, NBT Editor, Block Replace, and Export.
+ * Radial Menu, Clipboard History, Job Monitor, NBT Editor, Block Replace, and Export.
  */
 public class ToolModalCoordinator {
 
@@ -95,44 +93,6 @@ public class ToolModalCoordinator {
 
     public FlowLayout getJobMonitorOverlay() {
         return jobMonitorOverlay;
-    }
-
-    // ── ColorPickerModal ──
-    private BuildPaliColorPickerModal colorPickerModal;
-    private FlowLayout colorPickerOverlay;
-
-    public void openColorPickerModal(
-            BuildPaliOwoMainScreen mainScreen,
-            FlowLayout rootComponent,
-            int initialColor,
-            Consumer<Integer> onColorSelected
-    ) {
-        if (rootComponent == null) return;
-        closeColorPickerModal();
-
-        colorPickerModal = new BuildPaliColorPickerModal(
-                mainScreen,
-                initialColor,
-                onColorSelected,
-                this::closeColorPickerModal
-        );
-        colorPickerOverlay = colorPickerModal.buildModal();
-        rootComponent.child(colorPickerOverlay);
-        UIButtonStyler.apply(rootComponent);
-    }
-
-    public void closeColorPickerModal() {
-        colorPickerModal = null;
-        BuildPaliModalCoordinator.cleanupModalOverlay(colorPickerOverlay);
-        colorPickerOverlay = null;
-    }
-
-    public boolean isColorPickerModalOpen() {
-        return colorPickerModal != null;
-    }
-
-    public FlowLayout getColorPickerOverlay() {
-        return colorPickerOverlay;
     }
 
     // ── NbtEditorModal ──
@@ -230,7 +190,6 @@ public class ToolModalCoordinator {
         if (radialMenuOverlay != null) return radialMenuOverlay;
         if (clipboardHistoryOverlay != null) return clipboardHistoryOverlay;
         if (jobMonitorOverlay != null) return jobMonitorOverlay;
-        if (colorPickerOverlay != null) return colorPickerOverlay;
         if (nbtEditorOverlay != null) return nbtEditorOverlay;
         if (blockReplaceOverlay != null) return blockReplaceOverlay;
         if (exportOverlay != null) return exportOverlay;
@@ -239,7 +198,7 @@ public class ToolModalCoordinator {
 
     public void collectActiveOverlays(java.util.List<FlowLayout> out) {
         for (FlowLayout ov : new FlowLayout[]{radialMenuOverlay, clipboardHistoryOverlay, jobMonitorOverlay,
-                colorPickerOverlay, nbtEditorOverlay, blockReplaceOverlay, exportOverlay}) {
+                nbtEditorOverlay, blockReplaceOverlay, exportOverlay}) {
             if (ov != null && ov.parent() != null) out.add(ov);
         }
     }
@@ -248,7 +207,6 @@ public class ToolModalCoordinator {
         return isRadialMenuModalOpen()
                 || isClipboardHistoryModalOpen()
                 || isJobMonitorModalOpen()
-                || isColorPickerModalOpen()
                 || isNbtEditorModalOpen()
                 || isBlockReplaceModalOpen()
                 || isExportModalOpen();
@@ -265,10 +223,6 @@ public class ToolModalCoordinator {
         }
         if (jobMonitorOverlay != null && jobMonitorOverlay.parent() != null) {
             closeJobMonitorModal();
-            return true;
-        }
-        if (colorPickerOverlay != null && colorPickerOverlay.parent() != null) {
-            closeColorPickerModal();
             return true;
         }
         if (nbtEditorOverlay != null && nbtEditorOverlay.parent() != null) {

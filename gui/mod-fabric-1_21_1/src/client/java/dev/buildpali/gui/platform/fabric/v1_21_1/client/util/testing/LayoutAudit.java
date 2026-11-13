@@ -95,7 +95,6 @@ final class LayoutAudit {
         out.add(new Target("modal pattern", scr -> scr.modals().openPatternModal()));
         out.add(new Target("modal schematic browser", scr -> scr.modals().openSchematicBrowserModal()));
         out.add(new Target("modal keybind sheet", scr -> scr.modals().openKeybindCheatSheetModal()));
-        out.add(new Target("modal color picker", scr -> scr.modals().openColorPickerModal(0xFF3366CC, c -> { })));
         out.add(new Target("modal nbt editor", scr -> scr.modals().openNbtEditorModal("{display:{Name:'\"x\"'}}", s -> { })));
         out.add(new Target("modal block replace", scr -> scr.modals().openBlockReplaceModal()));
         out.add(new Target("modal export", scr -> scr.modals().openExportModal()));

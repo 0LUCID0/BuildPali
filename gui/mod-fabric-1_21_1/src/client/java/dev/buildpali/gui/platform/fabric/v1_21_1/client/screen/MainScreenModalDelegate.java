@@ -136,14 +136,6 @@ public class MainScreenModalDelegate {
         modalCoordinator.dialogs().closeKeybindCheatSheetModal();
     }
 
-    public void openColorPickerModal(int initialColor, Consumer<Integer> onColorSelected) {
-        openModal(root -> modalCoordinator.tools().openColorPickerModal(mainScreen, root, initialColor, onColorSelected));
-    }
-
-    public void closeColorPickerModal() {
-        modalCoordinator.tools().closeColorPickerModal();
-    }
-
     public void openNbtEditorModal(String initialNbt, Consumer<String> onApply) {
         openModal(root -> modalCoordinator.tools().openNbtEditorModal(mainScreen, root, initialNbt, onApply));
     }
