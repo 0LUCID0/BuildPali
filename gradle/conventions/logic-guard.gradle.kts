@@ -55,7 +55,7 @@ tasks.register("checkArchitecture") {
         )
 
         fun isAllowedDependencyException(group: String, name: String): Boolean {
-            // ✅ Brigadier만 허용
+            // Brigadier만 허용
             return group == "com.mojang" && name == "brigadier"
         }
 
@@ -79,7 +79,7 @@ tasks.register("checkArchitecture") {
 
                 if (forbiddenGroupPrefixes.any { g.startsWith(it) }) {
                     violationCount++
-                    errors.appendLine("🔴 VIOLATION in dependencies (config='${cfg.name}')")
+                    errors.appendLine("[VIOLATION] in dependencies (config='${cfg.name}')")
                     errors.appendLine("   Artifact: ${dep.group}:${dep.name}:${dep.version}")
                     errors.appendLine("   Rule: Logic modules cannot depend on Minecraft/Loader/Native artifacts (Brigadier only exception).")
                     errors.appendLine()
@@ -105,11 +105,11 @@ tasks.register("checkArchitecture") {
             "net.minecraftforge.",
             "net.neoforged.",
             "org.lwjgl.",
-            "com.mojang." // ✅ 기본 차단, brigadier만 예외
+            "com.mojang." // 기본 차단, brigadier만 예외
         )
 
         fun isAllowedSourceException(lineCodeOnly: String): Boolean {
-            // ✅ com.mojang.brigadier.* 는 허용
+            // com.mojang.brigadier.* 는 허용
             // (lineCodeOnly는 주석/문자열 제거된 코드만 포함)
             return lineCodeOnly.contains("com.mojang.brigadier.")
         }
@@ -127,10 +127,10 @@ tasks.register("checkArchitecture") {
             val relPath = file.relativeTo(project.projectDir)
 
             val text = try {
-                file.readText(Charsets.UTF_8) // ✅ 1회 I/O
+                file.readText(Charsets.UTF_8) // 1회 I/O
             } catch (e: Exception) {
                 violationCount++
-                errors.appendLine("🔴 VIOLATION: File encoding/read error in $relPath")
+                errors.appendLine("[VIOLATION] File encoding/read error in $relPath")
                 errors.appendLine("   Reason: ${e.message}")
                 errors.appendLine("   Rule: All source files must be readable as UTF-8.")
                 errors.appendLine()
@@ -284,7 +284,7 @@ tasks.register("checkArchitecture") {
                     // com.mojang. 전체 차단에 포함되지만, brigadier만 예외.
                     hit = true
                     violationCount++
-                    errors.appendLine("🔴 VIOLATION in $relPath:$lineNo")
+                    errors.appendLine("[VIOLATION] in $relPath:$lineNo")
                     errors.appendLine("   Code: ${rawLine.trim()}")
                     errors.appendLine("   Rule: Logic modules must be platform-agnostic (No $p).")
                     errors.appendLine()
@@ -302,7 +302,7 @@ tasks.register("checkArchitecture") {
                 """
                 |
                 |=============================================================
-                |🚨 BUILDPALI ARCHITECTURE VIOLATION DETECTED 🚨
+                |BUILDPALI ARCHITECTURE VIOLATION DETECTED
                 |=============================================================
                 |Found $violationCount violations in a Logic module.
                 |Logic modules must remain Pure Java (Java 8) and platform-agnostic.

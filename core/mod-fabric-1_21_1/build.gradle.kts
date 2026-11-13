@@ -250,7 +250,7 @@ tasks.named("generateRemapClasspath") {
 
         remapClasspathFile.writeText(entries.joinToString(";"))
         if (entries.size < before) {
-            logger.lifecycle("✅ core: patched remapClasspath.txt (removed fabric-loader/sponge-mixin, ${before - entries.size} entries filtered)")
+            logger.lifecycle("[core] patched remapClasspath.txt (removed fabric-loader/sponge-mixin, ${before - entries.size} entries filtered)")
         }
     }
 }
@@ -267,7 +267,7 @@ tasks.register("prepareModsFolder") {
         ).apply { isTransitive = false }.singleFile
         if (modMenuJar != null) {
             modMenuJar.copyTo(modsDir.resolve(modMenuJar.name), overwrite = true)
-            println("✅ Copied modmenu")
+            println("[core] Copied modmenu")
         }
     }
 }

@@ -1,4 +1,4 @@
-// terrain 전체 빌드 파일 - 3dio 기반으로 재작성 (Loom 1.6.12→1.8.+ 마이그레이션 완전 수행)
+// terrain 전체 빌드 파일 - 3dio 기반 (Loom 1.8+)
 plugins {
     id("fabric-loom") version "1.9.+"
     id("maven-publish")
@@ -27,7 +27,7 @@ loom {
         mod.sourceSet(sourceSets.getByName("client"))
     }
 
-    // ?�합 Minecraft 게임 ?�렉?�리 ?�정 (?��? 경로 ?�용)
+    // 공유 Minecraft 게임 디렉토리
     val relativeGameDir = "../../../.gradle/mc-run"
     runConfigs.configureEach {
         ideConfigGenerated(true)
@@ -43,7 +43,7 @@ repositories {
 }
 
 dependencies {
-    // API �?terrain 로직
+    // API 및 terrain 로직
     implementation(project(":api")) {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")
@@ -54,7 +54,7 @@ dependencies {
         exclude(group = "org.spongepowered")
     }
 
-    // Core logic ?�존 (API ?�근??
+    // Core logic 의존성
     implementation(project(":core:logic")) {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")
@@ -124,7 +124,7 @@ subprojects {
     }
 }
 
-// terrain 개별 ?�행: 공유 mods ?�더 ?�리 ??buildpali-core + modmenu 복사
+// terrain 개별 실행: 공유 mods 폴더 정리 및 buildpali-core + modmenu 복사
 tasks.register("prepareModsFolder") {
     dependsOn(":core:mod-fabric-1_21_1:build")
 
@@ -147,18 +147,15 @@ tasks.register("prepareModsFolder") {
             ?: latestJarIn(rootProject.file("core/mod-fabric-1_21_1/build/devlibs"))
         if (coreJar?.exists() == true) {
             coreJar.copyTo(modsDir.resolve("buildpali-core.jar"), overwrite = true)
-            println("??Copied ${coreJar.name} -> buildpali-core.jar (terrain individual run)")
+            println("[terrain] Copied ${coreJar.name} -> buildpali-core.jar (terrain individual run)")
         }
 
-        val modMenuRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
-        val modMenuJar = if (modMenuRepoDir.exists()) {
-            modMenuRepoDir.walkTopDown().maxDepth(5).firstOrNull { f ->
-                f.isFile && f.name.startsWith("modmenu-") && f.name.endsWith(".jar") && !f.name.endsWith("-sources.jar")
-            }
-        } else null
-        if (modMenuJar != null) {
+        val modMenuJar = configurations.detachedConfiguration(
+            dependencies.create("com.terraformersmc:modmenu:${rootProject.property("modmenu_1_21_1_version")}")
+        ).apply { isTransitive = false }.singleFile
+        if (modMenuJar.exists()) {
             modMenuJar.copyTo(modsDir.resolve(modMenuJar.name), overwrite = true)
-            println("??Copied modmenu")
+            println("[terrain] Copied modmenu")
         }
     }
 }

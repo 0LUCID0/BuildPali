@@ -126,7 +126,7 @@ run {
                                 patched = patched.replace(",\n    \"$mixin\"", "").replace("\"$mixin\",\n    ", "").replace("\"$mixin\"", "")
                             }
                             zipOut.write(patched.toByteArray(Charsets.UTF_8))
-                            logger.lifecycle("✅ gui: owo-lib patched")
+                            logger.lifecycle("[gui] owo-lib patched")
                         } else {
                             // endec JiJ는 인라인하지 않음 (FabricLoaderImpl classloader 오류 방지)
                             zipOut.write(bytes)
@@ -147,7 +147,7 @@ run {
                     }
                 } finally { zipIn.close(); zipOut.finish(); zipOut.close() }
             }
-        } catch (e: Exception) { logger.warn("⚠️ gui: patch failed: ${e.message}") }
+        } catch (e: Exception) { logger.warn("[gui] patch failed: ${e.message}") }
     }
 }
 
@@ -308,39 +308,36 @@ tasks.register("prepareModsFolder") {
 
         if (coreJar?.exists() == true) {
             coreJar.copyTo(modsDir.resolve("buildpali-core.jar"), overwrite = true)
-            println("✅ Copied ${coreJar.name} -> buildpali-core.jar (gui individual run)")
+            println("[gui] Copied ${coreJar.name} -> buildpali-core.jar")
         } else {
-            println("⚠️ buildpali-core.jar not found for gui individual run")
+            println("[gui] WARN: buildpali-core.jar not found for gui individual run")
         }
 
         if (!project.hasProperty("noIo3d")) {
             val ioJar = latestJarIn(rootProject.file("3dio/mod-fabric-1_21_1/build/devlibs"))
             if (ioJar?.exists() == true) {
                 ioJar.copyTo(modsDir.resolve("buildpali-3dio.jar"), overwrite = true)
-                println("✅ Copied ${ioJar.name} -> buildpali-3dio.jar")
+                println("[gui] Copied ${ioJar.name} -> buildpali-3dio.jar")
             } else {
-                println("⚠️ buildpali-3dio.jar not found (blueprint formats beyond .nbt missing)")
+                println("[gui] WARN: buildpali-3dio.jar not found (blueprint formats beyond .nbt missing)")
             }
         }
 
-        val modMenuRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
-        val modMenuJar = if (modMenuRepoDir.exists()) {
-            modMenuRepoDir.walkTopDown().maxDepth(5).firstOrNull { f ->
-                f.isFile && f.name == "modmenu-${rootProject.property("modmenu_1_21_1_version")}.jar"
-            }
-        } else null
-        if (modMenuJar != null) {
+        val modMenuJar = configurations.detachedConfiguration(
+            dependencies.create("com.terraformersmc:modmenu:${rootProject.property("modmenu_1_21_1_version")}")
+        ).apply { isTransitive = false }.singleFile
+        if (modMenuJar.exists()) {
             modMenuJar.copyTo(modsDir.resolve(modMenuJar.name), overwrite = true)
-            println("✅ Copied modmenu")
+            println("[gui] Copied modmenu")
         }
 
         // 패치된 owo-lib (DataResultMixin/NbtCompoundMixin 제거)를 mods 폴더에 복사
         // modImplementation(files(...))은 FabricLoaderImpl classloader 오류 유발하므로 mods 폴더 방식 사용
         if (patchedOwoLibOutputFile.exists()) {
             patchedOwoLibOutputFile.copyTo(modsDir.resolve("owo-lib-patched.jar"), overwrite = true)
-            println("✅ Copied patched owo-lib -> owo-lib-patched.jar")
+            println("[gui] Copied patched owo-lib -> owo-lib-patched.jar")
         } else {
-            println("⚠️ Patched owo-lib not found, run will fail with DataResultMixin")
+            println("[gui] WARN: Patched owo-lib not found, run will fail with DataResultMixin")
         }
 
         // endec를 mods 폴더에 직접 복사 (MapCarrier 클래스 제공)
@@ -354,34 +351,23 @@ tasks.register("prepareModsFolder") {
         } else null
         if (endecJar != null) {
             endecJar.copyTo(modsDir.resolve(endecJar.name), overwrite = true)
-            println("✅ Copied ${endecJar.name}")
+            println("[gui] Copied ${endecJar.name}")
         } else {
-            println("⚠️ endec jar not found in Gradle cache")
+            println("[gui] WARN: endec jar not found in Gradle cache")
         }
         */
 
-        // AXIOM 모드 복사
-        val axiomLib = projectDir.resolve("libs/axiom-fabric-1.21.1.jar")
-        if (axiomLib.exists()) {
-            axiomLib.copyTo(modsDir.resolve("axiom-fabric-1.21.1.jar"), overwrite = true)
-            println("✅ Copied axiom-fabric-1.21.1.jar -> mods folder")
+        fun copyIfPresent(source: File, destName: String = source.name) {
+            if (source.exists()) {
+                source.copyTo(modsDir.resolve(destName), overwrite = true)
+                println("[gui] Copied $destName")
+            }
         }
 
-        // WorldEdit 7.3.8 — the harness's WorldEdit interop cases (//schem save, //paste) need it. It used to be put in
-        // mods by hand, so it went with the run dir when that was deleted.
-        val weLib = rootProject.file("libs/worldedit-mod-7.3.8.jar")
-        if (weLib.exists()) {
-            weLib.copyTo(modsDir.resolve("worldedit-mod-7.3.8.jar"), overwrite = true)
-            println("✅ Copied worldedit-mod-7.3.8.jar -> mods folder")
-        }
-
-        // Sodium - the dev runs and the harness draw the way most players' games do (the frame rate at long view
-        // distances is Sodium's); it loads here since the getColorIndex rename above. Kept out of git in libs/.
-        val sodiumLib = rootProject.file("libs/sodium-fabric-0.8.13+mc1.21.1.jar")
-        if (sodiumLib.exists()) {
-            sodiumLib.copyTo(modsDir.resolve(sodiumLib.name), overwrite = true)
-            println("✅ Copied ${sodiumLib.name} -> mods folder")
-        }
+        // External dev-run dependencies from libs/
+        copyIfPresent(projectDir.resolve("libs/axiom-fabric-1.21.1.jar"))
+        copyIfPresent(rootProject.file("libs/worldedit-mod-7.3.8.jar"))
+        copyIfPresent(rootProject.file("libs/sodium-fabric-0.8.13+mc1.21.1.jar"))
 
         // ScalableLux - a light engine many players run (the game's copies all its light data per light batch: tens of
         // GB while chunks load at long view distances). Dev runs and the harness run with it, so BuildPali's light work
@@ -396,7 +382,7 @@ tasks.register("prepareModsFolder") {
             else if (project.hasProperty("noScalableLux")) null else libJar("ScalableLux-")
         if (engineLib != null) {
             engineLib.copyTo(modsDir.resolve(engineLib.name), overwrite = true)
-            println("✅ Copied ${engineLib.name} -> mods folder")
+            println("[gui] Copied ${engineLib.name}")
         }
 
         // -Plitematica: Litematica and its MaLiLib, so the harness can have Litematica itself write a .litematic and
@@ -407,9 +393,9 @@ tasks.register("prepareModsFolder") {
                 val lib = libJar(prefix)
                 if (lib != null) {
                     lib.copyTo(modsDir.resolve(lib.name), overwrite = true)
-                    println("✅ Copied ${lib.name} -> mods folder")
+                    println("[gui] Copied ${lib.name}")
                 } else {
-                    println("⚠️ ${prefix}*.jar not in libs/ (-Plitematica)")
+                    println("[gui] WARN: ${prefix}*.jar not in libs/ (-Plitematica)")
                 }
             }
         }

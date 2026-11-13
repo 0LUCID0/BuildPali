@@ -26,7 +26,7 @@ loom {
         mod.sourceSet(sourceSets.getByName("client"))
     }
 
-    // ���� Minecraft ���� ���͸� (��� ��� ����)
+    // 공유 Minecraft 게임 디렉토리
     val relativeGameDir = "../../../.gradle/mc-run"
     runConfigs.configureEach {
         ideConfigGenerated(true)
@@ -42,7 +42,7 @@ repositories {
 }
 
 dependencies {
-    // API �� 3dio ����
+    // API 및 3dio 로직
     implementation(project(":api")) {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")
@@ -53,13 +53,13 @@ dependencies {
         exclude(group = "org.spongepowered")
     }
 
-    // Core logic ���� (API ���ٿ�)
+    // Core logic 의존성
     implementation(project(":core:logic")) {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")
     }
 
-    // Fabric + Minecraft dependencies (using version-specific SSOT)
+    // 공유 Minecraft 게임 디렉토리
     minecraft("com.mojang:minecraft:$mcVersion")
     // yarn with BakedQuad.getColorIndex() named getTintIndex, as in every module: the dev runs share one mods folder
     // with Sodium in it, and under the plain yarn name Sodium's mixin refuses to load (see the gui module's build file)
@@ -147,9 +147,9 @@ tasks.register("prepareModsFolder") {
 
         if (coreJar?.exists() == true) {
             coreJar.copyTo(modsDir.resolve("buildpali-core.jar"), overwrite = true)
-            println("✅ Copied buildpali-core JAR to mods folder")
+            println("[3dio] Copied buildpali-core JAR to mods folder")
         } else {
-            println("⚠️ buildpali-core JAR not found - build may fail")
+            println("[3dio] WARN: buildpali-core JAR not found - build may fail")
         }
     }
 }
@@ -167,7 +167,7 @@ tasks.named("generateRemapClasspath") {
         entries = entries.filter { !it.contains("sponge-mixin") }
         remapClasspathFile.writeText(entries.joinToString(";"))
         if (entries.size < before) {
-            logger.lifecycle("✅ 3dio: patched remapClasspath.txt (removed fabric-loader/sponge-mixin, ${before - entries.size} entries filtered)")
+            logger.lifecycle("[3dio] patched remapClasspath.txt (removed fabric-loader/sponge-mixin, ${before - entries.size} entries filtered)")
         }
     }
 }

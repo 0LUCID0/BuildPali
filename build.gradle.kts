@@ -7,31 +7,16 @@ plugins {
 }
 
 // Fix for Windows ReadOnly directory issue during clean task
-// Windows sometimes marks build directories as ReadOnly, causing clean to fail with AccessDeniedException
 tasks.register("fixBuildReadOnly") {
     doFirst {
-        val buildDirs = rootProject.allprojects.mapNotNull { it.layout.buildDirectory.asFile.orNull }
-        buildDirs.forEach { buildDir ->
-            if (buildDir.exists()) {
-                try {
-                    buildDir.walkTopDown().forEach { file ->
-                        if (file.path.contains("\\")) { // Windows paths
-                            try {
-                                val path = java.nio.file.Paths.get(file.absolutePath)
-                                val attrs = java.nio.file.Files.readAttributes(path, java.nio.file.attribute.DosFileAttributes::class.java)
-                                if (attrs.isReadOnly) {
-                                    java.nio.file.Files.setAttribute(path, "dos:readonly", false)
-                                }
-                            } catch (e: Exception) {
-                                // Silently continue on error
-                            }
-                        }
-                    }
-                } catch (e: Exception) {
-                    logger.debug("Error clearing ReadOnly attributes from $buildDir: ${e.message}")
+        if (!System.getProperty("os.name").lowercase().contains("win")) return@doFirst
+        rootProject.allprojects.mapNotNull { it.layout.buildDirectory.asFile.orNull }
+            .filter { it.exists() }
+            .forEach { buildDir ->
+                buildDir.walkBottomUp().forEach { f ->
+                    if (!f.canWrite()) f.setWritable(true)
                 }
             }
-        }
     }
 }
 
@@ -494,12 +479,13 @@ tasks.register("checkUiSymbols") {
             .joinToString("") { String(Character.toChars(it)) }
         val hits = mutableListOf<String>()
         val literal = Regex("\"((?:[^\"\\\\]|\\\\.)*)\"")
-        javaRoots.forEach { root ->
-            root.walkTopDown().filter { it.isFile && it.name.endsWith(".java") && it.name !in exempt && !harness(it) }.forEach { f ->
-                f.readLines().forEachIndexed { i, line ->
+        for (root in javaRoots) {
+            val files = root.walkTopDown().filter { it.isFile && it.name.endsWith(".java") && it.name !in exempt && !harness(it) }
+            for (f in files) {
+                for ((i, line) in f.readLines().withIndex()) {
                     val code = line.trim()
-                    if (code.startsWith("*") || code.startsWith("//") || code.startsWith("/*")) return@forEachIndexed
-                    literal.findAll(line).forEach { m ->
+                    if (code.startsWith("*") || code.startsWith("//") || code.startsWith("/*")) continue
+                    for (m in literal.findAll(line)) {
                         val b = bad(m.groupValues[1])
                         if (b.isNotEmpty()) hits += "${f.relativeTo(rootDir)}:${i + 1}: $b"
                     }
@@ -507,9 +493,9 @@ tasks.register("checkUiSymbols") {
             }
         }
         val entry = Regex("^\\s*\"([^\"]+)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
-        langs.forEach { f ->
-            f.readLines().forEach { line ->
-                val m = entry.find(line) ?: return@forEach
+        for (f in langs) {
+            for (line in f.readLines()) {
+                val m = entry.find(line) ?: continue
                 val b = bad(m.groupValues[2])
                 if (b.isNotEmpty()) hits += "${f.name} ${m.groupValues[1]}: $b"
             }
