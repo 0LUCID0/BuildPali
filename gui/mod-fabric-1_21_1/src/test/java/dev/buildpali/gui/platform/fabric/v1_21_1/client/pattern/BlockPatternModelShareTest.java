@@ -74,6 +74,17 @@ class BlockPatternModelShareTest {
         m.addShare("gravel");
         assertEquals(100, m.getTotalWeight(), 0.05);
         assertEquals(33.3, w(m, 2), 0.1);
+        m.addShare("sand");
+        assertEquals(100, m.getTotalWeight(), 0.001);
+        assertEquals(25.0, w(m, 0), 0.001);
+        assertEquals(25.0, w(m, 1), 0.001);
+        assertEquals(25.0, w(m, 2), 0.001);
+        assertEquals(25.0, w(m, 3), 0.001);
+        m.addShare("glass");
+        assertEquals(100, m.getTotalWeight(), 0.001);
+        for (int i = 0; i < 5; i++) {
+            assertEquals(20.0, w(m, i), 0.001);
+        }
     }
 
     @Test

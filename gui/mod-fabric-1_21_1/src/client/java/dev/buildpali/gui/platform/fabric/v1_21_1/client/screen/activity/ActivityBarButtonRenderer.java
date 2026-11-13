@@ -4,12 +4,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainS
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.BrushPanelView;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -19,10 +16,6 @@ import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
-
-import java.util.List;
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
@@ -34,44 +27,6 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 public final class ActivityBarButtonRenderer {
 
     private ActivityBarButtonRenderer() {}
-
-    private record RailToolShortcut(String id, Identifier icon, String titleKey,
-                                    BooleanSupplier active, Consumer<EditorState> arm,
-                                    BuildPaliOwoMainScreen.LeftToolMenu menu) {}
-
-    private static final List<RailToolShortcut> RAIL_TOOL_SHORTCUTS = List.of(
-        new RailToolShortcut("rail.tool.select", GuiIconResources.icon16("selection"), "gui.tools.group.select",
-            () -> {
-                String t = EditorState.get().activeTool;
-                return "box_select".equals(t) || "magic_select".equals(t) || "freehand_select".equals(t)
-                    || "lasso_select".equals(t) || "ruler".equals(t);
-            },
-            EditorState::activateBoxSelectTool, BuildPaliOwoMainScreen.LeftToolMenu.SELECTION),
-        new RailToolShortcut("rail.tool.brush", GuiIconResources.BRUSH, "gui.dropdown_header.brush.title",
-            () -> "left_brush".equals(EditorState.get().activeTool),
-            st -> BrushPanelView.pickBrush(
-                st.brushType != null && !st.brushType.isBlank() ? st.brushType : "smooth", null),
-            BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT),
-        new RailToolShortcut("rail.tool.shape", GuiIconResources.CUBE, "gui.tools.group.shape",
-            () -> "shape".equals(EditorState.get().activeTool),
-            st -> {
-                if (st.shapePreviewType == null || st.shapePreviewType.isBlank()) st.shapePreviewType = "sphere";
-                ShapePanelView.armShapeTool();
-            },
-            BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP),
-        new RailToolShortcut("rail.tool.line", GuiIconResources.LINE, "gui.tools.group.line",
-            () -> {
-                String t = EditorState.get().activeTool;
-                return "line".equals(t) || "catenary".equals(t) || "path".equals(t) || "gradient".equals(t);
-            },
-            EditorState::activateLineTool, BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE),
-        new RailToolShortcut("rail.tool.world", GuiIconResources.BIOME, "gui.tools.group.world",
-            () -> {
-                String t = EditorState.get().activeTool;
-                return "biome_paint".equals(t) || "clentaminator".equals(t);
-            },
-            st -> st.activateBiomeTool(st.biomeToolId, false), BuildPaliOwoMainScreen.LeftToolMenu.BIOME)
-    );
 
     /** Builds a themed activity rail button with an edge indicator bar using {@link EditorStyle} tokens. */
     private static ButtonComponent railButton(int sizePx, Identifier icon, Text tooltipText,
@@ -133,45 +88,6 @@ public final class ActivityBarButtonRenderer {
                     else mainScreen.activateLeftPanel(activity.primaryPanel);
                 });
             leftActivityBar.child(w(ab));
-        }
-
-        // Guard against vertical overflow on tiny screens (e.g. 427x240)
-        MinecraftClient mc = MinecraftClient.getInstance();
-        int scaledH = (mc != null && mc.getWindow() != null) ? mc.getWindow().getScaledHeight() : 360;
-        int remainingH = scaledH - 86;
-        int maxShortcuts = Math.max(0, remainingH / 24);
-        int shown = Math.min(RAIL_TOOL_SHORTCUTS.size(), maxShortcuts);
-        if (shown > 0) {
-            FlowLayout sep = Containers.horizontalFlow(Sizing.fixed(18), Sizing.fixed(1));
-            sep.surface((ctx, c) -> ctx.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(),
-                    EditorStyle.get(EditorStyle.Token.SEPARATOR)));
-            sep.margins(Insets.vertical(2));
-            leftActivityBar.child(sep);
-
-            for (int i = 0; i < shown; i++) {
-                RailToolShortcut sc = RAIL_TOOL_SHORTCUTS.get(i);
-                boolean active = sc.active().getAsBoolean();
-                ButtonComponent qb = railButton(22, sc.icon(), Text.translatable(sc.titleKey()), active, true, () -> {
-                    EditorState st = EditorState.get();
-                    if (sc.active().getAsBoolean()) {
-                        st.deactivateActiveTool();
-                        GhostPreviewRenderer.invalidateCache();
-                    } else {
-                        st.deactivateActiveTool();
-                        sc.arm().accept(st);
-                        if (mainScreen != null) mainScreen.selectLeftToolMenu(sc.menu());
-                    }
-                    if (mainScreen != null) {
-                        if (!isDockCollapsed && mainScreen.getActiveLeftPanelType() != null) {
-                            mainScreen.activateLeftPanel(null);
-                        } else {
-                            mainScreen.rebuildAllDockTabs();
-                        }
-                    }
-                    rebuildLeftBar(leftActivityBar, false, isDockCollapsed, mainScreen, onToggleLeftDock);
-                });
-                leftActivityBar.child(w(qb).id(sc.id()));
-            }
         }
     }
 

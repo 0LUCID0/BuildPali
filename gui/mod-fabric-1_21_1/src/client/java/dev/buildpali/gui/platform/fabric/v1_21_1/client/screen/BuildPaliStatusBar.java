@@ -121,15 +121,17 @@ public class BuildPaliStatusBar {
 
         String volumeText = state.hasSelection && !state.selectionSize.isBlank() ? state.selectionSize : "-";
         int shaped = SelectionShapeStore.size();
+        String displayedText = volumeText;
         if (state.hasSelection && shaped > 0) {   // a magic / union / sphere selection: its blocks, not its box's
+            displayedText = GuiText.tr("gui.server_parser.blocks_count", shaped).getString();
+            volumeText = volumeText + " (" + displayedText + ")";
+        } else {
             int cut = volumeText.indexOf(" (");
-            String dims = cut > 0 ? volumeText.substring(0, cut) : volumeText;
-            volumeText = dims + " (" + GuiText.tr("gui.server_parser.blocks_count", shaped).getString() + ")";
+            if (cut > 0) displayedText = volumeText.substring(0, cut);
         }
-        int cut = volumeText.indexOf(" (");
         int selColor = state.hasSelection ? EditorStyle.get(EditorStyle.Token.ACCENT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
         Item sel = new Item(java.util.List.of(Part.icon("selection", selColor),
-            Part.text(cut > 0 ? volumeText.substring(0, cut) : volumeText, selColor)),
+            Part.text(displayedText, selColor)),
             Text.translatable("gui.status.selection_tooltip", state.hasSelection ? volumeText : Text.translatable("gui.status.no_selection").getString()),
             () -> withMainScreen(scr -> scr.activateLeftPanel(null)),
             () -> withMainScreen(scr -> scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.REGION_INFO)));

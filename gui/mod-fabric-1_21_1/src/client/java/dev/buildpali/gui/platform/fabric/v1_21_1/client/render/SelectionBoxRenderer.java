@@ -51,31 +51,34 @@ public final class SelectionBoxRenderer {
         matrices.push();
         matrices.translate(-camPos.x, -camPos.y, -camPos.z);
         try {
-            // 1. Selection box and grab face handles
+            // 1. Check for complex non-box selection shape faces (lasso, sphere, polygon, etc.)
+            var lassoPreview = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso.preview();
+            var shapeFaces = lassoPreview != null ? lassoPreview : SelectionShapeStore.faces();
+            boolean hasComplexShape = !shapeFaces.isEmpty();
+
+            // 2. Selection box and grab face handles (suppressed to faint bounds when complex shape is active)
             if (f.showGizmo && f.hasSelection && f.selectionPos1 != null && f.selectionPos2 != null) {
                 BlockPos renderPos1 = SelectionGrabHandler.getRenderPos1(f);
                 BlockPos renderPos2 = SelectionGrabHandler.getRenderPos2(f);
                 if (renderPos1 != null && renderPos2 != null) {
                     VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                     boolean grabbing = SelectionGrabHandler.isGrabbing();
-                    float boxA = grabbing ? 1.0f : SEL_A;
+                    float boxA = hasComplexShape ? 0.12f : (grabbing ? 1.0f : SEL_A);
                     SelectionHandleRenderer.renderBox(matrices, lines, renderPos1, renderPos2,
                             PreviewPalette.selectionR(), PreviewPalette.selectionG(), PreviewPalette.selectionB(), boxA);
-                    if (f.gizmoRenderStyle != EditorState.GizmoRenderStyle.ARROW) {   // the arrow style draws plates
+                    if (!hasComplexShape && f.gizmoRenderStyle != EditorState.GizmoRenderStyle.ARROW) {   // the arrow style draws plates
                         SelectionHandleRenderer.renderFaceHandles(matrices, lines, renderPos1, renderPos2);
                     }
                 }
             }
 
-            // 2. Complex non-box selection shape faces (while a lasso loop is drawn: the selection it would make)
-            var lassoPreview = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso.preview();
-            var shapeFaces = lassoPreview != null ? lassoPreview : SelectionShapeStore.faces();
-            if (f.showGizmo && (f.hasSelection || lassoPreview != null) && !shapeFaces.isEmpty()) {
+            // 3. Complex non-box selection shape faces (while a lasso loop is drawn: the selection it would make)
+            if (f.showGizmo && (f.hasSelection || lassoPreview != null) && hasComplexShape) {
                 VertexConsumer quads = consumers.getBuffer(RenderLayer.getDebugQuads());
                 org.joml.Matrix4f m = matrices.peek().getPositionMatrix();
                 for (var face : shapeFaces) {
                     SelectionHandleRenderer.shapeFace(quads, m, face,
-                            PreviewPalette.selectionR(), PreviewPalette.selectionG(), PreviewPalette.selectionB(), 0.28f);
+                            PreviewPalette.selectionR(), PreviewPalette.selectionG(), PreviewPalette.selectionB(), 0.38f);
                 }
             }
 

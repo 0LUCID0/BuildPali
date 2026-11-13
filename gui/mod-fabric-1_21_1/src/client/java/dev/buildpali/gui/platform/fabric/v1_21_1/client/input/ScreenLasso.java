@@ -117,15 +117,26 @@ public final class ScreenLasso {
             minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]);
         }
         double area = Math.max(1, (maxX - minX) * (maxY - minY));
-        double step = Math.max(0.5, Math.sqrt(area / maxSamples));
+        double step = Math.min(1.5, Math.max(0.5, Math.sqrt(area / maxSamples)));
         var camera = mc.gameRenderer.getCamera();
         Vec3d eye = camera.getPos();
         double fov = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.worldFov(mc.options.getFov().getValue());
         double tan = Math.tan(Math.toRadians(fov * 0.5)), aspect = (double) screenW / screenH;
         double reach = InteractionReach.reach();
+
+        int maxCols = (int) Math.ceil((maxX - minX) / step) + 2;
+        BlockHitResult[] prevColHits = new BlockHitResult[maxCols];
+        BlockHitResult[] currColHits = new BlockHitResult[maxCols];
+
         for (double y = minY + step / 2; y < maxY; y += step) {
-            for (double x = minX + step / 2; x < maxX; x += step) {
-                if (!inside(poly, x, y)) continue;
+            BlockHitResult prevRowHit = null;
+            int col = 0;
+            for (double x = minX + step / 2; x < maxX; x += step, col++) {
+                if (!inside(poly, x, y)) {
+                    prevRowHit = null;
+                    if (col < currColHits.length) currColHits[col] = null;
+                    continue;
+                }
                 double ndcX = 2.0 * x / screenW - 1.0, ndcY = 1.0 - 2.0 * y / screenH;
                 Vector3f d = new Vector3f((float) (ndcX * tan * aspect), (float) (ndcY * tan), -1f);
                 camera.getRotation().transform(d);
@@ -133,10 +144,70 @@ public final class ScreenLasso {
                 Vec3d end = eye.add(d.x * reach, d.y * reach, d.z * reach);
                 BlockHitResult hit = mc.world.raycast(new RaycastContext(eye, end, RaycastContext.ShapeType.OUTLINE,
                     RaycastContext.FluidHandling.NONE, mc.player));
-                if (hit != null && hit.getType() == HitResult.Type.BLOCK) out.add(hit.getBlockPos().toImmutable());
+                if (hit != null && hit.getType() == HitResult.Type.BLOCK) {
+                    BlockPos hp = hit.getBlockPos().toImmutable();
+                    out.add(hp);
+                    // Interpolate horizontal grazing-angle surface gaps
+                    if (prevRowHit != null) {
+                        interpolateSurfaceGap(mc, prevRowHit, hit, out);
+                    }
+                    // Interpolate vertical grazing-angle surface gaps
+                    if (col < prevColHits.length && prevColHits[col] != null) {
+                        interpolateSurfaceGap(mc, prevColHits[col], hit, out);
+                    }
+                    prevRowHit = hit;
+                    if (col < currColHits.length) currColHits[col] = hit;
+                } else {
+                    prevRowHit = null;
+                    if (col < currColHits.length) currColHits[col] = null;
+                }
             }
+            // Swap row buffers for next vertical scanline
+            System.arraycopy(currColHits, 0, prevColHits, 0, Math.min(currColHits.length, prevColHits.length));
+            java.util.Arrays.fill(currColHits, null);
         }
         return out;
+    }
+
+    /**
+     * Interpolates missing surface voxels between two adjacent screen ray hits
+     * if they lie on the same continuous surface (within distance threshold and matching normal).
+     */
+    private static void interpolateSurfaceGap(MinecraftClient mc, BlockHitResult a, BlockHitResult b, Set<BlockPos> out) {
+        if (a == null || b == null) return;
+        if (a.getSide() != b.getSide()) return; // Different normal -> corner/edge, do not bridge
+        BlockPos p1 = a.getBlockPos();
+        BlockPos p2 = b.getBlockPos();
+        if (p1.equals(p2)) return;
+
+        int dx = p2.getX() - p1.getX();
+        int dy = p2.getY() - p1.getY();
+        int dz = p2.getZ() - p1.getZ();
+        int distSq = dx * dx + dy * dy + dz * dz;
+        // Only bridge small grazing-angle gaps (up to ~4 blocks apart); avoid crossing cliffs or depth jumps
+        if (distSq <= 1 || distSq > 25) return;
+
+        int steps = Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz)));
+        if (steps <= 1) return;
+
+        net.minecraft.util.math.Direction side = a.getSide();
+        for (int i = 1; i < steps; i++) {
+            float t = (float) i / steps;
+            int x = Math.round(p1.getX() + dx * t);
+            int y = Math.round(p1.getY() + dy * t);
+            int z = Math.round(p1.getZ() + dz * t);
+            BlockPos interp = new BlockPos(x, y, z);
+            if (!mc.world.getBlockState(interp).isAir()) {
+                if (mc.world.getBlockState(interp.offset(side)).isAir()) {
+                    out.add(interp);
+                }
+            } else {
+                BlockPos below = interp.offset(side.getOpposite());
+                if (!mc.world.getBlockState(below).isAir() && mc.world.getBlockState(below.offset(side)).isAir()) {
+                    out.add(below);
+                }
+            }
+        }
     }
 
     /** Point in polygon (even-odd). */

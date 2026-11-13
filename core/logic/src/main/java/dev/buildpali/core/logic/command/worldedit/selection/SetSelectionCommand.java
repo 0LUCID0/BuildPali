@@ -69,10 +69,13 @@ public class SetSelectionCommand implements SelectionCommand {
             context.getWorldAccess().prefetch(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ());
         }
 
+        java.util.function.Predicate<BlockPos3i> region = context.getRegion();
         // Fill selection with pattern, a section at a time: a section the fill covers is replaced whole
         PackedPos.forEachBySection(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ(),
             (x, y, z) -> {
-                context.getSession().setBlockWithPattern(BlockPos3i.of(x, y, z), pattern);
+                BlockPos3i pos = BlockPos3i.of(x, y, z);
+                if (region != null && !region.test(pos)) return;
+                context.getSession().setBlockWithPattern(pos, pattern);
                 blockCount[0]++;
             });
 

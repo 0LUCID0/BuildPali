@@ -76,50 +76,75 @@ public final class GhostBlockRenderer {
         RenderSystem.defaultBlendFunc();
         try {
             // 1. the shape / sphere brush ghost
-            if (GhostPreviewRenderer.active(f)) renderShape(matrices, cam, f);
+            try {
+                if (GhostPreviewRenderer.active(f)) renderShape(matrices, cam, f);
+            } catch (Throwable t) {
+                // Ignore transient matrix or state errors in subpass
+            }
 
             // 2. the clipboard's paste ghost: its blocks, or its box until they arrive
-            if (f.clipboardPreviewActive && f.clipboardW > 0 && f.clipboardH > 0 && f.clipboardD > 0) {
-                Map<BlockPos, Integer> blocks = ClipboardGhostStore.getBlocks();
-                BlockPos anchor = pasteAnchor();
-                if (!blocks.isEmpty() && anchor != null) {
-                    if (!PASTE.builtFor(blocks)) PASTE.buildBlocks(blocks, resolve(blocks), PreviewPalette.A_BLOCK);
-                    PASTE.draw(matrices, cam, anchor);
-                } else {
-                    ClipboardPasteGhostRenderer.renderPastePreview(context, f, anchor);
+            try {
+                if (f.clipboardPreviewActive && f.clipboardW > 0 && f.clipboardH > 0 && f.clipboardD > 0) {
+                    Map<BlockPos, Integer> blocks = ClipboardGhostStore.getBlocks();
+                    BlockPos anchor = pasteAnchor();
+                    if (!blocks.isEmpty() && anchor != null) {
+                        if (!PASTE.builtFor(blocks)) PASTE.buildBlocks(blocks, resolve(blocks), PreviewPalette.A_BLOCK);
+                        PASTE.draw(matrices, cam, anchor);
+                    } else {
+                        ClipboardPasteGhostRenderer.renderPastePreview(context, f, anchor);
+                    }
                 }
+            } catch (Throwable t) {
             }
 
             // 3. the selection point's cube (AXIOM style)
 
             // 4. the tree's silhouette (as the server will grow it)
-            if (f.treePlantToolActive) TreePreviewRenderer.renderTreePreview(context, f);
+            try {
+                if (f.treePlantToolActive) TreePreviewRenderer.renderTreePreview(context, f);
+            } catch (Throwable t) {
+            }
 
             // 5. the other builder tools: the selection's blocks extruded, stacked, rotated or flipped
-            BuilderGhosts.render(matrices, cam, f);
+            try {
+                BuilderGhosts.render(matrices, cam, f);
+            } catch (Throwable t) {
+            }
 
             // 6. a move/clone being dragged: the selection's blocks where they'd land
-            int[] offset = SelectionGrabHandler.builderGhostOffset();
-            if (offset != null && f.selectionPos1 != null && f.selectionPos2 != null) {
-                Map<BlockPos, Integer> drag = ClipboardGhostStore.getDragBlocks();
-                if (!drag.isEmpty()) {
-                    if (!DRAG.builtFor(drag)) DRAG.buildBlocks(drag, resolve(drag), PreviewPalette.A_BLOCK_DRAG);
-                    BlockPos min = new BlockPos(
-                        Math.min(f.selectionPos1.getX(), f.selectionPos2.getX()),
-                        Math.min(f.selectionPos1.getY(), f.selectionPos2.getY()),
-                        Math.min(f.selectionPos1.getZ(), f.selectionPos2.getZ()));
-                    DRAG.draw(matrices, cam, min.add(offset[0], offset[1], offset[2]));
+            try {
+                int[] offset = SelectionGrabHandler.builderGhostOffset();
+                if (offset != null && f.selectionPos1 != null && f.selectionPos2 != null) {
+                    Map<BlockPos, Integer> drag = ClipboardGhostStore.getDragBlocks();
+                    if (!drag.isEmpty()) {
+                        if (!DRAG.builtFor(drag)) DRAG.buildBlocks(drag, resolve(drag), PreviewPalette.A_BLOCK_DRAG);
+                        BlockPos min = new BlockPos(
+                            Math.min(f.selectionPos1.getX(), f.selectionPos2.getX()),
+                            Math.min(f.selectionPos1.getY(), f.selectionPos2.getY()),
+                            Math.min(f.selectionPos1.getZ(), f.selectionPos2.getZ()));
+                        DRAG.draw(matrices, cam, min.add(offset[0], offset[1], offset[2]));
+                    }
                 }
+            } catch (Throwable t) {
             }
 
             // 7. the gradient tool picking its end: the selection as it would be painted
-            GradientGhost.render(matrices, cam, f);
+            try {
+                GradientGhost.render(matrices, cam, f);
+            } catch (Throwable t) {
+            }
 
             // 8. the maze panel's preview: the maze its Generate button would make
-            MazePreview.render(matrices, cam, f);
+            try {
+                MazePreview.render(matrices, cam, f);
+            } catch (Throwable t) {
+            }
 
             // 9. AI Structure Holographic Ghost Preview before physical placement
-            AiStructureGhostPreview.render(matrices, cam, f);
+            try {
+                AiStructureGhostPreview.render(matrices, cam, f);
+            } catch (Throwable t) {
+            }
         } finally {
             RenderSystem.disableBlend();
         }
@@ -144,15 +169,18 @@ public final class GhostBlockRenderer {
                 for (BlockPos p : cells) at.put(p, state);
                 SHAPE_BLOCKS.buildBlocks(shapeKey, at, PreviewPalette.A_BLOCK);
             }
-            SHAPE_BLOCKS.draw(matrices, cam, center);
-        } else {
-            if (!SHAPE_OUTLINES.builtFor(cells)) {
-                BlockPos[] drawCells = lodOutlineOnly ? sampleLodCells(cells) : cells;
-                SHAPE_OUTLINES.buildOutlines(cells, drawCells,
-                    PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_GHOST);
+            if (!SHAPE_BLOCKS.isEmpty()) {
+                SHAPE_BLOCKS.draw(matrices, cam, center);
+                return;
             }
-            SHAPE_OUTLINES.draw(matrices, cam, center);
         }
+        // Fallback to outline if no block state or if block state has no model
+        if (!SHAPE_OUTLINES.builtFor(cells)) {
+            BlockPos[] drawCells = lodOutlineOnly ? sampleLodCells(cells) : cells;
+            SHAPE_OUTLINES.buildOutlines(cells, drawCells,
+                PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_GHOST);
+        }
+        SHAPE_OUTLINES.draw(matrices, cam, center);
     }
 
     /** Stride-samples an oversized surface cell array into at most {@link #MAX_SHAPE_CELLS} points for smooth 60fps LOD preview. */

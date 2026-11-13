@@ -61,6 +61,10 @@ final class GhostMesh {
         return this.key == key && (buffer != null || empty);
     }
 
+    boolean isEmpty() {
+        return empty || buffer == null;
+    }
+
     /** Builds it from {@code cells} (relative position to block, null blocks skipped), in alpha {@code alpha}. */
     void buildBlocks(Object key, Map<BlockPos, BlockState> cells, float alpha) {
         upload(key, prepareBlocks(cells, alpha));
@@ -159,13 +163,14 @@ final class GhostMesh {
 
     /** Draws it with its anchor at {@code anchor} (a world block position), seen from {@code cam}. */
     void draw(MatrixStack matrices, Vec3d cam, BlockPos anchor) {
-        if (buffer == null) return;
+        if (buffer == null || empty) return;
         RenderLayer layer = lines ? RenderLayer.getLines() : RenderLayer.getEntityTranslucent(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE);
         matrices.push();
         matrices.translate(anchor.getX() - cam.x, anchor.getY() - cam.y, anchor.getZ() - cam.z);
-        // the shader's model-view is the world's (the camera's turn) times this one (the ghost's place)
-        Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(matrices.peek().getPositionMatrix());
+        Matrix4f view = new Matrix4f(matrices.peek().getPositionMatrix());
         matrices.pop();
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
         layer.startDrawing();
         buffer.bind();
         buffer.draw(view, RenderSystem.getProjectionMatrix(), RenderSystem.getShader());

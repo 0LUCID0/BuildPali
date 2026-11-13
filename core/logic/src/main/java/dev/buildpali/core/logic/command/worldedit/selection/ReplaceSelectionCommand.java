@@ -94,10 +94,12 @@ public class ReplaceSelectionCommand implements SelectionCommand {
         // the walk reads every block: the world copies its chunks ahead of it (a wait per chunk was most of a replace)
         context.getWorldAccess().prefetch(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ());
 
+        java.util.function.Predicate<BlockPos3i> region = context.getRegion();
         // a section at a time (see PackedPos.forEachBySection): a section whose every block matches is replaced whole
         PackedPos.forEachBySection(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ(),
             (x, y, z) -> {
                 BlockPos3i pos = BlockPos3i.of(x, y, z);
+                if (region != null && !region.test(pos)) return;
                 Block currentBlock = context.getWorldAccess().getBlock(pos);
                 String currentId = currentBlock == null ? "minecraft:air" : currentBlock.getId();
                 if (!from.test(pos, currentId)) return;

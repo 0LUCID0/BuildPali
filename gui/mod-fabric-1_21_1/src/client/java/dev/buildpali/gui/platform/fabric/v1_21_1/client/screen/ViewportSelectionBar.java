@@ -93,14 +93,17 @@ public final class ViewportSelectionBar {
     }
 
     private static String formatSelectionBadge(EditorState st) {
+        int count = SelectionShapeStore.size();
+        if (count > 0) {
+            return count + " BLK";
+        }
         if (st.selectionPos1 != null && st.selectionPos2 != null) {
             int dx = Math.abs(st.selectionPos2.getX() - st.selectionPos1.getX()) + 1;
             int dy = Math.abs(st.selectionPos2.getY() - st.selectionPos1.getY()) + 1;
             int dz = Math.abs(st.selectionPos2.getZ() - st.selectionPos1.getZ()) + 1;
             return dx + "×" + dy + "×" + dz;
         }
-        int count = SelectionShapeStore.size();
-        return count > 0 ? String.valueOf(count) : "SEL";
+        return "SEL";
     }
 
     private static io.wispforest.owo.ui.core.Component barBtn(String actionKey, Consumer<ButtonComponent> press) {

@@ -115,7 +115,14 @@ public class BlockPatternModel {
     public void removeEntry(int index) {
         if (index >= 0 && index < entries.size() && entries.size() > 1) {
             entries.remove(index);
-            if (!integerMode) normalize();   // its share goes to the others, by their shares
+            if (!integerMode) {
+                int totalTenths = (int) Math.round((100.0 - lockedSum(-1)) * 10.0);
+                if (areUnlockedEssentiallyEqual()) {
+                    distributeEvenly(totalTenths);
+                } else {
+                    distributeLargestRemainder(totalTenths);
+                }
+            }
             notifyChanged();
         }
     }
@@ -124,6 +131,83 @@ public class BlockPatternModel {
         double sum = 0;
         for (int i = 0; i < entries.size(); i++) if (i != except && entries.get(i).isLocked()) sum += entries.get(i).getWeight();
         return sum;
+    }
+
+    private boolean areUnlockedEssentiallyEqual() {
+        double min = Double.MAX_VALUE;
+        double max = -Double.MAX_VALUE;
+        int count = 0;
+        for (PatternEntry e : entries) {
+            if (!e.isLocked()) {
+                min = Math.min(min, e.getWeight());
+                max = Math.max(max, e.getWeight());
+                count++;
+            }
+        }
+        return count <= 1 || (max - min) <= 0.15;
+    }
+
+    private void distributeEvenly(int totalTenths) {
+        int n = countUnlocked();
+        if (n <= 0) return;
+        int base = totalTenths / n;
+        int rem = totalTenths % n;
+        int idx = 0;
+        for (PatternEntry e : entries) {
+            if (e.isLocked()) continue;
+            int tenths = base + (idx < rem ? 1 : 0);
+            e.setWeight(tenths / 10.0);
+            idx++;
+        }
+    }
+
+    private void distributeLargestRemainder(int targetTenths) {
+        List<PatternEntry> unlocked = new ArrayList<>();
+        double currentSum = 0;
+        for (PatternEntry e : entries) {
+            if (!e.isLocked()) {
+                unlocked.add(e);
+                currentSum += e.getWeight();
+            }
+        }
+        if (unlocked.isEmpty()) return;
+        if (currentSum <= 1e-6) {
+            distributeEvenly(targetTenths);
+            return;
+        }
+
+        int n = unlocked.size();
+        int[] allocated = new int[n];
+        double[] remainders = new double[n];
+        Integer[] order = new Integer[n];
+        int sumAllocated = 0;
+
+        for (int i = 0; i < n; i++) {
+            order[i] = i;
+            double exact = (unlocked.get(i).getWeight() / currentSum) * targetTenths;
+            allocated[i] = Math.max(1, (int) exact);
+            remainders[i] = exact - allocated[i];
+            sumAllocated += allocated[i];
+        }
+
+        int deficit = targetTenths - sumAllocated;
+        if (deficit > 0) {
+            java.util.Arrays.sort(order, (a, b) -> Double.compare(remainders[b], remainders[a]));
+            for (int i = 0; i < deficit && i < n; i++) {
+                allocated[order[i]]++;
+            }
+        } else if (deficit < 0) {
+            java.util.Arrays.sort(order, (a, b) -> Double.compare(remainders[a], remainders[b]));
+            for (int i = 0; i < -deficit && i < n; i++) {
+                if (allocated[order[i]] > 1) {
+                    allocated[order[i]]--;
+                }
+            }
+        }
+
+        for (int i = 0; i < n; i++) {
+            unlocked.get(i).setWeight(allocated[i] / 10.0);
+        }
     }
 
     /**
@@ -136,15 +220,54 @@ public class BlockPatternModel {
             notifyChanged();
             return;
         }
-        double share = Math.round(100.0 / (entries.size() + 1) * 10.0) / 10.0;
-        double free = 100.0 - lockedSum(-1);
-        double unlocked = 0;
-        for (PatternEntry e : entries) if (!e.isLocked()) unlocked += e.getWeight();
-        share = Math.min(share, Math.max(0.1, free - 0.1 * Math.max(0, countUnlocked())));
-        double scale = unlocked > 0 ? (free - share) / unlocked : 0;
-        for (PatternEntry e : entries) if (!e.isLocked()) e.setWeight(Math.round(e.getWeight() * scale * 10.0) / 10.0);
-        entries.add(new PatternEntry(blockId, share));
-        fixTotal(entries.size() - 1);
+        int totalTenths = (int) Math.round((100.0 - lockedSum(-1)) * 10.0);
+        boolean wasEqual = areUnlockedEssentiallyEqual();
+        PatternEntry newEntry = new PatternEntry(blockId, 0.1);
+        entries.add(newEntry);
+        int n = countUnlocked();
+        if (wasEqual) {
+            distributeEvenly(totalTenths);
+        } else {
+            int shareTenths = Math.max(1, Math.min(totalTenths - (n - 1), totalTenths / n));
+            newEntry.setWeight(shareTenths / 10.0);
+            int remainingTenths = totalTenths - shareTenths;
+            List<PatternEntry> prevUnlocked = new ArrayList<>();
+            double prevSum = 0;
+            for (int i = 0; i < entries.size() - 1; i++) {
+                PatternEntry e = entries.get(i);
+                if (!e.isLocked()) {
+                    prevUnlocked.add(e);
+                    prevSum += e.getWeight();
+                }
+            }
+            if (!prevUnlocked.isEmpty() && prevSum > 1e-6) {
+                int pN = prevUnlocked.size();
+                int[] allocated = new int[pN];
+                double[] remainders = new double[pN];
+                Integer[] order = new Integer[pN];
+                int sumAlloc = 0;
+                for (int i = 0; i < pN; i++) {
+                    order[i] = i;
+                    double exact = (prevUnlocked.get(i).getWeight() / prevSum) * remainingTenths;
+                    allocated[i] = Math.max(1, (int) exact);
+                    remainders[i] = exact - allocated[i];
+                    sumAlloc += allocated[i];
+                }
+                int deficit = remainingTenths - sumAlloc;
+                if (deficit > 0) {
+                    java.util.Arrays.sort(order, (a, b) -> Double.compare(remainders[b], remainders[a]));
+                    for (int i = 0; i < deficit && i < pN; i++) allocated[order[i]]++;
+                } else if (deficit < 0) {
+                    java.util.Arrays.sort(order, (a, b) -> Double.compare(remainders[a], remainders[b]));
+                    for (int i = 0; i < -deficit && i < pN; i++) {
+                        if (allocated[order[i]] > 1) allocated[order[i]]--;
+                    }
+                }
+                for (int i = 0; i < pN; i++) {
+                    prevUnlocked.get(i).setWeight(allocated[i] / 10.0);
+                }
+            }
+        }
         notifyChanged();
     }
 
@@ -272,22 +395,12 @@ public class BlockPatternModel {
             notifyChanged();
             return;
         }
-        double sum = getTotalWeight();
-        if (sum <= 0.0001) {
-            equalize();
-            return;
+        int totalTenths = (int) Math.round((100.0 - lockedSum(-1)) * 10.0);
+        if (areUnlockedEssentiallyEqual()) {
+            distributeEvenly(totalTenths);
+        } else {
+            distributeLargestRemainder(totalTenths);
         }
-
-        double ratio = 100.0 / sum;
-        double newSum = 0;
-        for (int i = 0; i < entries.size() - 1; i++) {
-            PatternEntry e = entries.get(i);
-            double rounded = Math.round(e.getWeight() * ratio * 10.0) / 10.0;
-            e.setWeight(rounded);
-            newSum += rounded;
-        }
-        // 마지막 항목은 100% 보정
-        entries.get(entries.size() - 1).setWeight(Math.max(0.0, Math.round((100.0 - newSum) * 10.0) / 10.0));
         notifyChanged();
     }
 
@@ -305,13 +418,8 @@ public class BlockPatternModel {
             notifyChanged();
             return;
         }
-        double share = Math.round((100.0 / entries.size()) * 10.0) / 10.0;
-        double newSum = 0;
-        for (int i = 0; i < entries.size() - 1; i++) {
-            entries.get(i).setWeight(share);
-            newSum += share;
-        }
-        entries.get(entries.size() - 1).setWeight(Math.max(0.0, Math.round((100.0 - newSum) * 10.0) / 10.0));
+        int totalTenths = (int) Math.round((100.0 - lockedSum(-1)) * 10.0);
+        distributeEvenly(totalTenths);
         notifyChanged();
     }
 
