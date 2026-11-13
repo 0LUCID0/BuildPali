@@ -12,6 +12,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.BrushPanelView;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.FeatureToolView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolPanelView;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.StructureToolView;
@@ -80,8 +81,33 @@ public final class PaletteCatalog {
             out.add(new PaletteEntry(selection ? PaletteEntry.Kind.SELECTION : PaletteEntry.Kind.OPERATION, "section:" + title, title,
                 "", Text.translatable("gui.palette.opens_window").getString(),
                 sectionIcon(title, selection), null,
-                () -> screen.modals().openSection(title)));
+                () -> openSectionOrDock(screen, title)));
         }
+    }
+
+    private static void openSectionOrDock(BuildPaliOwoMainScreen screen, String title) {
+        if (screen == null) return;
+        if (!LeftToolPanelView.isCompactScreen(screen)) {
+            if (Text.translatable("gui.work.selection").getString().equals(title)) {
+                LeftToolGlobalActionsView.activateSelectionTool(screen);
+                return;
+            }
+            DockablePanel.PanelType dockPanel = dockPanelForSectionTitle(title);
+            if (dockPanel != null) {
+                screen.activateRightPanel(dockPanel);
+                return;
+            }
+        }
+        screen.modals().openSection(title);
+    }
+
+    private static DockablePanel.PanelType dockPanelForSectionTitle(String title) {
+        if (Text.translatable("gui.work.fill").getString().equals(title)) return DockablePanel.PanelType.OPERATIONS;
+        if (Text.translatable("gui.work.mask").getString().equals(title)) return DockablePanel.PanelType.MASK;
+        if (Text.translatable("gui.panel.object.header").getString().equals(title)) return DockablePanel.PanelType.OBJECT;
+        if (Text.translatable("gui.panel.color.header").getString().equals(title)) return DockablePanel.PanelType.COLOR_FILTER;
+        if (Text.translatable("gui.panel.prop_filter.header").getString().equals(title)) return DockablePanel.PanelType.PROPERTY_FILTER;
+        return null;
     }
 
     /** A section's own icon (PanelIcons), or its kind's when the map doesn't know it. */

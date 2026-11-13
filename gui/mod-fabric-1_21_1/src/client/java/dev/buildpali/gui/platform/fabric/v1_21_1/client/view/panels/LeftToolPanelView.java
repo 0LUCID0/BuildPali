@@ -76,6 +76,15 @@ public class LeftToolPanelView {
         return scaledH < COMPACT_HEIGHT_THRESHOLD;
     }
 
+    /** Returns true when viewport width or height is compact and modals are needed as space fallbacks. */
+    public static boolean isCompactScreen(BuildPaliOwoMainScreen mainScreen) {
+        var mc = MinecraftClient.getInstance();
+        int scaledW = mainScreen != null && mainScreen.width > 0
+            ? mainScreen.width
+            : (mc != null && mc.getWindow() != null ? mc.getWindow().getScaledWidth() : 854);
+        return isCompactHeight(mainScreen) || ActivitySidebarLayoutCalculator.isCompactViewport(scaledW);
+    }
+
     /** Returns true when a tool or builder gizmo mode is currently armed in {@link EditorState}. */
     public static boolean hasActiveTool(EditorState st) {
         if (st == null) return false;

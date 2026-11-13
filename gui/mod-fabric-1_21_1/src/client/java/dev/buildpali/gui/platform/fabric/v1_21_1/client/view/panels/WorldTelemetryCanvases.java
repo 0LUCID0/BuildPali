@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
 import dev.buildpali.gui.common.macro.ActionSequenceStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild;
@@ -283,22 +284,26 @@ final class WorldTelemetryCanvases {
 
         private record Tile(String icon, String labelKey, boolean studio, Consumer<BuildPaliOwoMainScreen> action) {}
 
-        private static final Tile[] TILES = {
-            new Tile("marquee", "gui.work.selection", false, s -> {
-                if (LeftToolPanelView.isCompactHeight(s)) {
-                    s.modals().openSection(Text.translatable("gui.work.selection").getString());
+        private static Tile dockOrModal(String icon, String labelKey, Consumer<BuildPaliOwoMainScreen> dockAction) {
+            return new Tile(icon, labelKey, false, s -> {
+                if (LeftToolPanelView.isCompactScreen(s)) {
+                    s.modals().openSection(Text.translatable(labelKey).getString());
                 } else {
-                    LeftToolGlobalActionsView.activateSelectionTool(s);
+                    dockAction.accept(s);
                 }
-            }),
-            new Tile("fill", "gui.work.fill", false, s -> s.modals().openSection(Text.translatable("gui.work.fill").getString())),
-            new Tile("lock", "gui.work.mask", false, s -> s.modals().openSection(Text.translatable("gui.work.mask").getString())),
+            });
+        }
+
+        private static final Tile[] TILES = {
+            dockOrModal("marquee", "gui.work.selection", LeftToolGlobalActionsView::activateSelectionTool),
+            dockOrModal("fill", "gui.work.fill", s -> s.activateRightPanel(DockablePanel.PanelType.OPERATIONS)),
+            dockOrModal("lock", "gui.work.mask", s -> s.activateRightPanel(DockablePanel.PanelType.MASK)),
             new Tile("swap", "gui.work.palette_replace", false, s -> s.modals().openSection(Text.translatable("gui.work.palette_replace").getString())),
-            new Tile("move", "gui.panel.object.header", false, s -> s.modals().openSection(Text.translatable("gui.panel.object.header").getString())),
+            dockOrModal("move", "gui.panel.object.header", s -> s.activateRightPanel(DockablePanel.PanelType.OBJECT)),
             new Tile("palette", "gui.dropdown_header.pattern.title", true, s -> s.modals().openPatternModal()),
             new Tile("gradient", "gui.panel.gradient.header", true, s -> s.modals().openMultiGradientModal()),
-            new Tile("filter_color", "gui.panel.color.header", false, s -> s.modals().openSection(Text.translatable("gui.panel.color.header").getString())),
-            new Tile("filter", "gui.panel.prop_filter.header", false, s -> s.modals().openSection(Text.translatable("gui.panel.prop_filter.header").getString())),
+            dockOrModal("filter_color", "gui.panel.color.header", s -> s.activateRightPanel(DockablePanel.PanelType.COLOR_FILTER)),
+            dockOrModal("filter", "gui.panel.prop_filter.header", s -> s.activateRightPanel(DockablePanel.PanelType.PROPERTY_FILTER)),
             new Tile("deform", "gui.panel.edit.distort", true, s -> s.modals().openDeformStudioModal())
         };
 
