@@ -15,6 +15,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.Optional;
 import net.minecraft.server.MinecraftServer;
+import java.util.Locale;
+import java.util.Set;
 
 /**
  * Common utility methods for command execution.
@@ -47,7 +49,7 @@ public final class CommandUtils {
         return true;
     }
 
-    public static final java.util.Set<String> RESERVED_COMMAND_NAMES = java.util.Set.of(
+    public static final Set<String> RESERVED_COMMAND_NAMES = Set.of(
         "bp", "sel", "edit", "shape", "clip", "history", "gen", "schem",
         "tool", "brush", "sys", "nav", "util", "help", "alias", "args",
         "macro", "jobs", "set", "replace", "undo", "redo", "copy", "paste"
@@ -58,7 +60,7 @@ public final class CommandUtils {
      */
     public static boolean isReservedCommandName(String name) {
         if (name == null || name.isBlank()) return true;
-        return RESERVED_COMMAND_NAMES.contains(name.toLowerCase(java.util.Locale.ROOT));
+        return RESERVED_COMMAND_NAMES.contains(name.toLowerCase(Locale.ROOT));
     }
 
     /**

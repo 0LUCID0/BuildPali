@@ -8,6 +8,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import dev.buildpali.core.logic.edit.PlayerEditState;
+import java.util.Arrays;
 
 /** FastAsyncWorldEdit's extra masks, on small made-up worlds. */
 class FaweMaskSyntaxTest {
@@ -118,7 +119,7 @@ class FaweMaskSyntaxTest {
 
     @Test
     void hotbarMaskIsTheBlocksInThatPlayersHotbar() {
-        PlayerEditState.bindHotbar("hotbar-player", java.util.Arrays.asList("minecraft:stone"));
+        PlayerEditState.bindHotbar("hotbar-player", Arrays.asList("minecraft:stone"));
         WorldAwareMask.WorldAccessor theirs = new WorldAwareMask.WorldAccessor() {
             @Override public String getBlockAt(BlockPos3i pos) { return "minecraft:air"; }
             @Override public String playerId() { return "hotbar-player"; }

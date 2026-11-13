@@ -7,6 +7,9 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.HashMap;
+import net.minecraft.util.math.ChunkSectionPos;
+import net.minecraft.world.chunk.WorldChunk;
 
 /**
  * Lighting side effect {@code delayed}: a write skips its light check and leaves its cell here; the
@@ -19,8 +22,8 @@ public final class DeferredLighting {
         final Set<BlockPos> cells = new HashSet<>();
         /** Sections a write emptied: marked empty for the light engine just before the checks, never earlier
          *  (see FabricBulkPlacementHelper.sectionStatus). */
-        final Map<Long, net.minecraft.world.chunk.WorldChunk> emptied = new java.util.HashMap<>();
-        final Map<Long, Integer> emptiedIndex = new java.util.HashMap<>();
+        final Map<Long, WorldChunk> emptied = new HashMap<>();
+        final Map<Long, Integer> emptiedIndex = new HashMap<>();
         int lastTick;
     }
 
@@ -34,7 +37,7 @@ public final class DeferredLighting {
         p.lastTick = world.getServer().getTicks();
     }
 
-    public static synchronized void addEmptied(ServerWorld world, net.minecraft.world.chunk.WorldChunk chunk, int sectionIndex, long sectionKey) {
+    public static synchronized void addEmptied(ServerWorld world, WorldChunk chunk, int sectionIndex, long sectionKey) {
         Pending p = PENDING.computeIfAbsent(world, w -> new Pending());
         p.emptied.put(sectionKey, chunk);
         p.emptiedIndex.put(sectionKey, sectionIndex);
@@ -57,7 +60,7 @@ public final class DeferredLighting {
         // section status first, then the checks: both PRE_UPDATE tasks, so one light cycle takes them in this order
         p.emptied.forEach((key, chunk) -> {
             if (chunk.getSection(p.emptiedIndex.get(key)).isEmpty()) {
-                light.setSectionStatus(net.minecraft.util.math.ChunkSectionPos.from(key), true);
+                light.setSectionStatus(ChunkSectionPos.from(key), true);
             }
         });
         for (BlockPos pos : p.cells) light.checkBlock(pos);

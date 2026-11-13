@@ -7,6 +7,7 @@ import net.minecraft.text.Text;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * The bed's detail screen, in the game's textures: a night sky (tonight's moon) over the ground, the bed with its spawn ring (as wide as the spawn radius),
@@ -100,7 +101,7 @@ public final class BedDetail extends DetailScreen {
             GameArt.texture(ctx, "block/oak_planks", x, y + 2, 14, 2, 0, 0, 14, 2, 16, 16, c);
             if (asleep) ctx.drawText(font, "z", x + 7, y - 9, 0xFFC8C8FF, false);
         }
-        ctx.drawText(font, font.trimToWidth(dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.tr("gui.panel.world.bed.sleepers", need).getString(), W - 12),
+        ctx.drawText(font, font.trimToWidth(GuiText.tr("gui.panel.world.bed.sleepers", need).getString(), W - 12),
             bx + 9, by + 184, 0xFF8A8A9A, false);
     }
 

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.List;
 
 class FuzzyMatcherTest {
 
@@ -70,7 +71,7 @@ class FuzzyMatcherTest {
     @Test
     @DisplayName("rankMatches: 퍼지 점수순 랭킹 및 상위 개수 제한 검증")
     void testRankMatches() {
-        var list = java.util.List.of("minecraft:stone", "minecraft:stone_bricks", "minecraft:cobblestone", "minecraft:smooth_stone");
+        var list = List.of("minecraft:stone", "minecraft:stone_bricks", "minecraft:cobblestone", "minecraft:smooth_stone");
         var ranked = FuzzyMatcher.rankMatches(list, "stbr", 2);
         assertFalse(ranked.isEmpty());
         assertEquals("minecraft:stone_bricks", ranked.get(0));

@@ -24,6 +24,7 @@ import java.util.List;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import java.util.ArrayList;
 
 /**
  * Left column view for Schematic Browser: search, breadcrumb navigation, folder tree,
@@ -130,8 +131,8 @@ public final class SchematicBrowserListView {
         }
 
         // ── Separate folders from files ──────────────────────────────────────
-        List<SchematicListStore.Row> folderRows = new java.util.ArrayList<>();
-        List<SchematicListStore.Row> fileRows = new java.util.ArrayList<>();
+        List<SchematicListStore.Row> folderRows = new ArrayList<>();
+        List<SchematicListStore.Row> fileRows = new ArrayList<>();
         for (var row : rows) {
             if (row.folder()) folderRows.add(row); else fileRows.add(row);
         }
@@ -176,7 +177,7 @@ public final class SchematicBrowserListView {
             });
             size(fileBtn, Sizing.fill(100), Sizing.fixed(20));
             fileBtn.renderer(EditorStyle.chip(isSel));
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler.markCustomRenderer(fileBtn);
+            UIButtonStyler.markCustomRenderer(fileBtn);
             tooltip(fileBtn, Text.literal(name + (row.size() == null || row.size().isEmpty() ? "" : " (" + row.size() + ")")));
             listContainer.child(w(fileBtn));
         }

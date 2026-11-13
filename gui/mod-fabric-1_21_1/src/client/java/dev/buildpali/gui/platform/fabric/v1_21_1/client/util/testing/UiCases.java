@@ -38,6 +38,64 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import com.google.gson.JsonParser;
+import dev.buildpali.gui.integration.SelectionCommandHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockHistoryManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPickerModal;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliStatusBar;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.ViewportSelectionBar;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.BuildPaliActivitySidebar;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.LeftActivity;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.RightActivity;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteCatalog;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AiAgentSettingsPanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.CameraSettingsPanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.KeybindingsSettingsPanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.ModuleInfoSettingsPanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.PerformanceSettingsPanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.SettingsCategoryPanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.UiThemeSettingsPanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDial;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.BrushPanelView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.FeatureToolView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.StructureToolView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.TextToolPanelView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView;
+import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.LabelComponent;
+import io.wispforest.owo.ui.component.TextBoxComponent;
+import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.container.ScrollContainer;
+import io.wispforest.owo.ui.core.Component;
+import io.wispforest.owo.ui.core.ParentComponent;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.minecraft.entity.decoration.DisplayEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.math.Box;
 
 /**
  * Editor harness cases: Editor UI: panels, modals, settings, keys, window resize, palette, hotbar history, annotations.
@@ -60,8 +118,8 @@ final class UiCases {
 
     /** Every component under {@code root}. */
     /** The icons16 names the GUI asks for (GuiIconResources' constants and the tool buttons): a new icon is a new entry here. */
-    static java.util.Set<String> iconsInCode() {
-        java.util.Set<String> names = new java.util.TreeSet<>();
+    static Set<String> iconsInCode() {
+        Set<String> names = new TreeSet<>();
         for (String n : new String[]{"tools", "brush", "blocks", "palette", "mountain", "settings", "sparkles", "copy", "history",
             "help", "undo", "redo", "close", "trash", "search", "monitoring", "cube", "cut", "paste", "fill",
             "air", "deselect", "selection", "magic", "lasso", "ruler", "extrude", "rotate", "move", "flip", "sphere",
@@ -72,15 +130,15 @@ final class UiCases {
             names.add(n);
         }
         // the panels' and the work sections' own (PanelIcons)
-        for (var type : dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.values()) {
-            String p = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons.of(type).getPath();
+        for (var type : DockablePanel.PanelType.values()) {
+            String p = PanelIcons.of(type).getPath();
             names.add(p.substring(p.lastIndexOf('/') + 1).replace(".png", ""));
         }
-        names.addAll(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons.sections().values());
+        names.addAll(PanelIcons.sections().values());
         // and every tool's, read from the tool row and the command palette themselves (a name typed into a new tool
         // that has no 16px file showed as the missing texture)
-        names.addAll(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.iconNames());
-        names.addAll(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteCatalog.toolIconNames());
+        names.addAll(LeftToolGlobalActionsView.iconNames());
+        names.addAll(PaletteCatalog.toolIconNames());
         return names;
     }
 
@@ -89,7 +147,7 @@ final class UiCases {
     static int sideScaleWas;
 
     /** "left shown/hidden, right shown/hidden; buttons match/wrong (« »)". */
-    static String sideState(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.BuildPaliActivitySidebar side) {
+    static String sideState(BuildPaliActivitySidebar side) {
         boolean left = !side.isLeftDockCollapsed(), right = !side.isRightDockCollapsed();
         var lb = sideButton(false);
         var rb = sideButton(true);
@@ -100,16 +158,16 @@ final class UiCases {
     }
 
     /** The header's left or right side button (a « or » near that edge of the top bar). */
-    static io.wispforest.owo.ui.component.ButtonComponent sideButton(boolean right) {
+    static ButtonComponent sideButton(boolean right) {
         var root = uiRoot();
         if (root == null) return null;
-        io.wispforest.owo.ui.component.ButtonComponent best = null;
+        ButtonComponent best = null;
         for (var c : descendants(root)) {
-            if (!(c instanceof io.wispforest.owo.ui.component.ButtonComponent b)) continue;
+            if (!(c instanceof ButtonComponent b)) continue;
             String m = b.getMessage().getString();
             if (!m.equals("«") && !m.equals("»") || c.y() > 30) continue;
-            if (best == null || (right ? c.x() > ((io.wispforest.owo.ui.core.Component) (Object) best).x()
-                                       : c.x() < ((io.wispforest.owo.ui.core.Component) (Object) best).x())) best = b;
+            if (best == null || (right ? c.x() > ((Component) (Object) best).x()
+                                       : c.x() < ((Component) (Object) best).x())) best = b;
         }
         return best;
     }
@@ -120,38 +178,38 @@ final class UiCases {
     /** ui.palette_fits_small_screen: the GUI scale to put back. */
     static int paletteScaleWas;
 
-    static java.util.List<io.wispforest.owo.ui.core.Component> descendants(io.wispforest.owo.ui.core.Component root) {
-        java.util.List<io.wispforest.owo.ui.core.Component> out = new java.util.ArrayList<>();
-        java.util.ArrayDeque<io.wispforest.owo.ui.core.Component> todo = new java.util.ArrayDeque<>();
+    static List<Component> descendants(Component root) {
+        List<Component> out = new ArrayList<>();
+        ArrayDeque<Component> todo = new ArrayDeque<>();
         todo.add(root);
         while (!todo.isEmpty()) {
             var c = todo.poll();
             out.add(c);
-            if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) todo.addAll(pc.children());
+            if (c instanceof ParentComponent pc) todo.addAll(pc.children());
         }
         return out;
     }
 
-    static io.wispforest.owo.ui.component.ButtonComponent buttonUnder(io.wispforest.owo.ui.core.Component root, String part) {
+    static ButtonComponent buttonUnder(Component root, String part) {
         for (var c : descendants(root)) {
-            if (c instanceof io.wispforest.owo.ui.component.ButtonComponent b && b.getMessage().getString().contains(part)) return b;
+            if (c instanceof ButtonComponent b && b.getMessage().getString().contains(part)) return b;
         }
         return null;
     }
 
-    static byte[] readOrNull(java.nio.file.Path f) {
+    static byte[] readOrNull(Path f) {
         try {
-            return java.nio.file.Files.exists(f) ? java.nio.file.Files.readAllBytes(f) : null;
-        } catch (java.io.IOException e) {
+            return Files.exists(f) ? Files.readAllBytes(f) : null;
+        } catch (IOException e) {
             return null;
         }
     }
 
-    static void putBack(java.nio.file.Path f, byte[] was) {
+    static void putBack(Path f, byte[] was) {
         try {
-            if (was == null) java.nio.file.Files.deleteIfExists(f);
-            else java.nio.file.Files.write(f, was);
-        } catch (java.io.IOException e) {
+            if (was == null) Files.deleteIfExists(f);
+            else Files.write(f, was);
+        } catch (IOException e) {
             LOGGER.warn("[EditorTest] could not restore {}: {}", f, e.toString());
         }
     }
@@ -161,8 +219,8 @@ final class UiCases {
      * provider list and key box; the files it writes are put back afterwards.
      */
     static String aiProviderKeyCheck() {
-        var aiFile = java.nio.file.Paths.get("config", "buildpali", "ai", "config.json");
-        var editorFile = java.nio.file.Paths.get("config", "buildpali-editor-settings.json");
+        var aiFile = Paths.get("config", "buildpali", "ai", "config.json");
+        var editorFile = Paths.get("config", "buildpali-editor-settings.json");
         byte[] aiWas = readOrNull(aiFile), editorWas = readOrNull(editorFile);
         var st = EditorState.get();
         int providerWas = st.selectedAiModel;
@@ -170,40 +228,40 @@ final class UiCases {
         String urlWas = st.aiBaseUrl, modelWas = st.aiModel, keyWas = st.aiApiKey, localUrlWas = st.localLlmUrl;
         StringBuilder bad = new StringBuilder();
         try {
-            var panel = new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AiAgentSettingsPanel().buildPanel(null);
+            var panel = new AiAgentSettingsPanel().buildPanel(null);
             // the provider list: open it, pick Claude
             var list = buttonUnder(panel, "\u25be");
             if (list == null) return "FAIL no provider list";
             list.onPress();
-            var claude = buttonUnder(panel, net.minecraft.text.Text.translatable("gui.settings.ai.model.opt2").getString());
+            var claude = buttonUnder(panel, Text.translatable("gui.settings.ai.model.opt2").getString());
             if (claude == null) return "FAIL no Claude entry in the provider list";
             claude.onPress();
             // the key box: the empty text box the cloud rows show
-            io.wispforest.owo.ui.component.TextBoxComponent keyBox = null;
+            TextBoxComponent keyBox = null;
             for (var c : descendants(panel)) {
-                if (c instanceof io.wispforest.owo.ui.component.TextBoxComponent tb && tb.getText().isEmpty()) { keyBox = tb; break; }
+                if (c instanceof TextBoxComponent tb && tb.getText().isEmpty()) { keyBox = tb; break; }
             }
             if (keyBox == null) return "FAIL no key box after picking Claude";
             String key = "sk-ant-api03-" + "x".repeat(91) + "TAIL";   // 108 characters
             keyBox.setText(key);
             String typed = keyBox.getText();
             if (!typed.equals(key)) bad.append(" key box kept ").append(typed.length()).append(" of ").append(key.length()).append(" characters;");
-            var ai = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(aiFile)).getAsJsonObject();
+            var ai = JsonParser.parseString(Files.readString(aiFile)).getAsJsonObject();
             if (!key.equals(ai.get("openAiApiKey").getAsString())) bad.append(" AI config key differs;");
             if (!ai.get("baseUrl").getAsString().equals("https://api.anthropic.com/v1/chat/completions")) bad.append(" baseUrl ").append(ai.get("baseUrl")).append(';');
             if (!ai.has("model") || !ai.get("model").getAsString().startsWith("claude-")) bad.append(" model ").append(ai.get("model")).append(';');
             if (ai.get("useLocalLlm").getAsBoolean()) bad.append(" still local;");
             // an emptied box keeps the saved key
             keyBox.setText("");
-            var ai2 = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(aiFile)).getAsJsonObject();
+            var ai2 = JsonParser.parseString(Files.readString(aiFile)).getAsJsonObject();
             if (!key.equals(ai2.get("openAiApiKey").getAsString())) bad.append(" emptying the box wiped the key;");
             // the editor's own settings file never holds it
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.saveSettings();
-            if (java.nio.file.Files.readString(editorFile).contains("TAIL")) bad.append(" the editor settings file holds the key;");
+            EditorConfigPersistenceManager.saveSettings();
+            if (Files.readString(editorFile).contains("TAIL")) bad.append(" the editor settings file holds the key;");
             // a bare local host gets its chat path
-            String ollama = dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.localEndpoint("http://localhost:11434");
-            String lmStudio = dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.localEndpoint("http://localhost:1234/");
-            String given = dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.localEndpoint("http://box:8080/api/chat");
+            String ollama = EditorConfigPersistenceManager.localEndpoint("http://localhost:11434");
+            String lmStudio = EditorConfigPersistenceManager.localEndpoint("http://localhost:1234/");
+            String given = EditorConfigPersistenceManager.localEndpoint("http://box:8080/api/chat");
             if (!ollama.equals("http://localhost:11434/api/chat") || !lmStudio.equals("http://localhost:1234/v1/chat/completions")
                     || !given.equals("http://box:8080/api/chat")) {
                 bad.append(" local endpoints ").append(ollama).append(", ").append(lmStudio).append(", ").append(given).append(';');
@@ -238,32 +296,32 @@ final class UiCases {
     static String settingsPagesCheck() {
         StringBuilder bad = new StringBuilder();
         Object[] pages = {
-            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.KeybindingsSettingsPanel(),
-            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.UiThemeSettingsPanel(),
-            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.CameraSettingsPanel(),
-            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel(),
-            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AiAgentSettingsPanel(),
-            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.PerformanceSettingsPanel(),
-            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.ModuleInfoSettingsPanel(i -> { })};
+            new KeybindingsSettingsPanel(),
+            new UiThemeSettingsPanel(),
+            new CameraSettingsPanel(),
+            new BuildingSettingsPanel(),
+            new AiAgentSettingsPanel(),
+            new PerformanceSettingsPanel(),
+            new ModuleInfoSettingsPanel(i -> { })};
         int built = 0;
         for (Object page : pages) {
             try {
-                var root = ((dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.SettingsCategoryPanel) page).buildPanel(null);
+                var root = ((SettingsCategoryPanel) page).buildPanel(null);
                 if (descendants(root).size() > 1) built++;
                 else bad.append(' ').append(page.getClass().getSimpleName()).append(" is empty;");
             } catch (Throwable t) {
                 bad.append(' ').append(page.getClass().getSimpleName()).append(" threw ").append(t).append(';');
             }
         }
-        var core = java.nio.file.Paths.get("config", "buildpali-core.json");
+        var core = Paths.get("config", "buildpali-core.json");
         coreConfigWas = readOrNull(core);
         var st = EditorState.get();
         historyMaxWas = st.historyMaxSize;
         st.historyMaxSize = 37;
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(st);
+        EditorConfigPersistenceManager.syncWithCoreBackend(st);
         try {
-            if (!java.nio.file.Files.readString(core).contains("\"historyMaxSize\": 37")) bad.append(" the core config file doesn't say 37;");
-        } catch (java.io.IOException e) {
+            if (!Files.readString(core).contains("\"historyMaxSize\": 37")) bad.append(" the core config file doesn't say 37;");
+        } catch (IOException e) {
             bad.append(" no core config file;");
         }
         return bad.length() == 0 ? "PASS built " + built + " of " + pages.length + " pages" : "FAIL" + bad;
@@ -280,7 +338,7 @@ final class UiCases {
             }
         }, -1);
         EditorState.get().historyMaxSize = historyMaxWas;
-        putBack(java.nio.file.Paths.get("config", "buildpali-core.json"), coreConfigWas);
+        putBack(Paths.get("config", "buildpali-core.json"), coreConfigWas);
         runCommand("sys reload");   // the server back on the restored file
         boolean pagesOk = settingsApplyResult.startsWith("PASS");
         return pagesOk && onServer == 37
@@ -294,30 +352,30 @@ final class UiCases {
     /** creative.hotbar_history: BlockHistoryManager's hotbar snapshots, with the game loaded. */
     static String hotbarHistoryCheck() {
         try {
-            var m = new dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockHistoryManager();
-            net.minecraft.item.ItemStack E = net.minecraft.item.ItemStack.EMPTY;
+            var m = new BlockHistoryManager();
+            ItemStack E = ItemStack.EMPTY;
             StringBuilder bad = new StringBuilder();
             if (m.canUndo() || m.canRedo()) bad.append(" undo/redo before any snapshot;");
-            m.saveHotbarSnapshot(new net.minecraft.item.ItemStack[]{E, null}, "Initial");
+            m.saveHotbarSnapshot(new ItemStack[]{E, null}, "Initial");
             if (m.getHotbarSnapshotCount() != 1 || m.canUndo()) bad.append(" first snapshot;");
-            m.saveHotbarSnapshot(new net.minecraft.item.ItemStack[]{null, E}, "Modified 1");
+            m.saveHotbarSnapshot(new ItemStack[]{null, E}, "Modified 1");
             if (!m.canUndo() || m.canRedo()) bad.append(" second snapshot;");
             var back = m.undoHotbar();
             if (back == null || !"Initial".equals(back.description) || !m.canRedo()) bad.append(" undo;");
             var fwd = m.redoHotbar();
             if (fwd == null || !"Modified 1".equals(fwd.description)) bad.append(" redo;");
             m.undoHotbar();
-            m.saveHotbarSnapshot(new net.minecraft.item.ItemStack[]{E, E}, "Branch 2");
+            m.saveHotbarSnapshot(new ItemStack[]{E, E}, "Branch 2");
             if (m.getHotbarSnapshotCount() != 2 || m.canRedo() || !"Branch 2".equals(m.getCurrentSnapshot().description)) {
                 bad.append(" a snapshot after undo didn't cut the redo branch;");
             }
-            var snap = new dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockHistoryManager.HotbarSnapshot(
-                new net.minecraft.item.ItemStack[]{E, null}, "Test");
-            net.minecraft.item.ItemStack[] target = new net.minecraft.item.ItemStack[2];
+            var snap = new BlockHistoryManager.HotbarSnapshot(
+                new ItemStack[]{E, null}, "Test");
+            ItemStack[] target = new ItemStack[2];
             snap.restore(target);
-            if (target[0] != E || target[1] != E) bad.append(" restore left ").append(java.util.Arrays.toString(target)).append(';');
+            if (target[0] != E || target[1] != E) bad.append(" restore left ").append(Arrays.toString(target)).append(';');
             snap.restore(null);
-            m.recordUsage(net.minecraft.block.Blocks.STONE, "placed");
+            m.recordUsage(Blocks.STONE, "placed");
             m.clearHistory();
             m.clearHotbarHistory();
             if (!m.getAllHistory().isEmpty() || m.getHotbarSnapshotCount() != 0 || m.getCurrentSnapshot() != null) bad.append(" clear;");
@@ -337,12 +395,12 @@ final class UiCases {
     static Object resizeModalBefore;
 
     /** The settings modal open on the editor screen, or null. */
-    static dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal openSettings() {
+    static BuildPaliSettingsModal openSettings() {
         if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return null;
         return scr.getModalCoordinator().getSettingsModal();
     }
 
-    static int settingsPage(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal modal) {
+    static int settingsPage(BuildPaliSettingsModal modal) {
         return modal == null ? -1 : modal.selectedCategory();
     }
 
@@ -352,7 +410,7 @@ final class UiCases {
     static String rvSeen = "";
 
     /** The export modal's backdrop on the editor screen, or null. */
-    static io.wispforest.owo.ui.container.FlowLayout exportOverlay() {
+    static FlowLayout exportOverlay() {
         if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return null;
         // through the getters, not reflection: a private-field lookup found nothing once the coordinator was split
         // (the overlay had moved to another coordinator) and the case reported the modal "closed"
@@ -428,16 +486,16 @@ final class UiCases {
     static int quickBrushTicks;
 
     /** Every label's and button's text under {@code root}, joined with " | ". */
-    static String allText(io.wispforest.owo.ui.core.Component root) {
+    static String allText(Component root) {
         StringBuilder sb = new StringBuilder();
-        java.util.ArrayDeque<io.wispforest.owo.ui.core.Component> todo = new java.util.ArrayDeque<>();
+        ArrayDeque<Component> todo = new ArrayDeque<>();
         if (root != null) todo.add(root);
         while (!todo.isEmpty()) {
             var c = todo.poll();
-            String t = c instanceof io.wispforest.owo.ui.component.LabelComponent l ? l.text().getString()
-                : c instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b.getMessage().getString() : "";
+            String t = c instanceof LabelComponent l ? l.text().getString()
+                : c instanceof ButtonComponent b ? b.getMessage().getString() : "";
             if (!t.isBlank()) sb.append(t).append(" | ");
-            if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) todo.addAll(pc.children());
+            if (c instanceof ParentComponent pc) todo.addAll(pc.children());
         }
         return sb.toString();
     }
@@ -456,10 +514,10 @@ final class UiCases {
     }
 
     /** The tools dock's button {@code id} ("quick.tool.brush"). */
-    static io.wispforest.owo.ui.component.ButtonComponent toolButton(String id) {
+    static ButtonComponent toolButton(String id) {
         // scrolled into view first: a press on a button the row does not show is not taken
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.reveal(id);
-        return findById(io.wispforest.owo.ui.core.Component.class, id) instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+        LeftToolGlobalActionsView.reveal(id);
+        return findById(Component.class, id) instanceof ButtonComponent b ? b : null;
     }
 
     static String leftDockText() {
@@ -473,19 +531,19 @@ final class UiCases {
     /** The first component of {@code type} under the open screen's root. */
     static <T> T firstOf(Class<T> type) {
         var root = uiRoot();
-        java.util.ArrayDeque<io.wispforest.owo.ui.core.Component> todo = new java.util.ArrayDeque<>();
+        ArrayDeque<Component> todo = new ArrayDeque<>();
         if (root != null) todo.add(root);
         while (!todo.isEmpty()) {
             var c = todo.poll();
             if (type.isInstance(c)) return type.cast(c);
-            if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) todo.addAll(pc.children());
+            if (c instanceof ParentComponent pc) todo.addAll(pc.children());
         }
         return null;
     }
 
     static boolean pickerOpen() {
-        return MC.currentScreen instanceof BuildPaliOwoMainScreen && findById(io.wispforest.owo.ui.core.Component.class, "picker.sphere") != null
-            || findById(io.wispforest.owo.ui.core.Component.class, "picker.erosion") != null;
+        return MC.currentScreen instanceof BuildPaliOwoMainScreen && findById(Component.class, "picker.sphere") != null
+            || findById(Component.class, "picker.erosion") != null;
     }
 
     /** ui.feature_tool: its step, ticks in the step, what it saw. */
@@ -499,7 +557,7 @@ final class UiCases {
             var w = sv.getOverworld();
             int n = 0;
             for (BlockPos q : BlockPos.iterate(min, min.add(REGION - 1, 14, REGION - 1)))
-                if (net.minecraft.registry.Registries.BLOCK.getId(w.getBlockState(q).getBlock()).toString().equals(blockId)) n++;
+                if (Registries.BLOCK.getId(w.getBlockState(q).getBlock()).toString().equals(blockId)) n++;
             return n;
         }, -1);
     }
@@ -514,10 +572,10 @@ final class UiCases {
 
     /** Whether the tools dock's button {@code id} lies inside the shown part of its sideways row. */
     static boolean inToolRow(String id) {
-        var b = findById(io.wispforest.owo.ui.core.Component.class, id);
+        var b = findById(Component.class, id);
         if (b == null || b.width() <= 0 || b.height() <= 0) return false;
         for (var p = b.parent(); p != null; p = p.parent()) {
-            if (p instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) {
+            if (p instanceof ScrollContainer<?> sc) {
                 return sc.width() > 0 && sc.height() > 0 && b.x() >= sc.x() && b.x() + b.width() <= sc.x() + sc.width() && b.y() >= sc.y() && b.y() + b.height() <= sc.y() + sc.height();
             }
         }
@@ -537,7 +595,7 @@ final class UiCases {
 
     /** Types {@code text} into the open command palette. */
     static void paletteType(String text) {
-        if (findById(io.wispforest.owo.ui.core.Component.class, "palette.input") instanceof io.wispforest.owo.ui.component.TextBoxComponent box) {
+        if (findById(Component.class, "palette.input") instanceof TextBoxComponent box) {
             box.setText(text);
             box.setCursorToEnd(false);
         }
@@ -545,7 +603,7 @@ final class UiCases {
 
     /** The palette's hint or error line ("palette.hint", "palette.error"). */
     static String paletteLabel(String id) {
-        return findById(io.wispforest.owo.ui.core.Component.class, id) instanceof io.wispforest.owo.ui.component.LabelComponent l ? l.text().getString() : "";
+        return findById(Component.class, id) instanceof LabelComponent l ? l.text().getString() : "";
     }
 
     /** ui.pattern_bar: step, ticks, what it saw. */
@@ -707,19 +765,19 @@ final class UiCases {
         CASES.add(new Case("palette.pick_block", 97,
             () -> palStep = 0,
             () -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set("stone");
+                CurrentMaterial.set("stone");
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.INVENTORY);
             },
             () -> { },
             () -> {
                 palStep++;
                 if (palStep == 8) {
-                    var box = findById(io.wispforest.owo.ui.core.Component.class, "catalog.search");
-                    if (box instanceof io.wispforest.owo.ui.component.TextBoxComponent t) t.setText("gold_block");
+                    var box = findById(Component.class, "catalog.search");
+                    if (box instanceof TextBoxComponent t) t.setText("gold_block");
                 }
                 if (palStep == 14) {
                     screenshot("editor-test-palette.png");
-                    var gold = findById(io.wispforest.owo.ui.core.Component.class, "catalog.gold_block") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                    var gold = findById(Component.class, "catalog.gold_block") instanceof ButtonComponent b ? b : null;
                     if (gold != null) gold.onPress();
                 }
                 if (palStep == 18) {
@@ -730,9 +788,9 @@ final class UiCases {
             },
             () -> {
                 var st = EditorState.get();
-                String mat = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get();
+                String mat = CurrentMaterial.get();
                 boolean picked = "gold_block".equals(mat) && "gold_block".equals(st.brushBlock) && "gold_block".equals(st.shapePreviewMaterial);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set("stone");
+                CurrentMaterial.set("stone");
                 return picked
                     ? "PASS the palette opened the pattern editor; gold_block picked there became the brush, shape and fill material"
                     : "FAIL material=" + mat + " brush=" + st.brushBlock + " shape=" + st.shapePreviewMaterial;
@@ -750,7 +808,7 @@ final class UiCases {
                     // activateRightPanel opens the dock (also one the layout hid); flipping the user's
                     // collapse here left it shut for the cases after
                     worldSidebarOpened = false;
-                    { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
+                    { WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 }
             },
             () -> {
@@ -804,12 +862,12 @@ final class UiCases {
                 styleBefore = EditorStyle.export();
                 styleStep = 0;
                 // the dial unfolded: the window background shows round it (the picture under it is opaque)
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDialOpen(true);
+                WorldPanelView.setDialOpen(true);
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     // activateRightPanel opens the dock (also one the layout hid); flipping the user's
                     // collapse here left it shut for the cases after
                     worldSidebarOpened = false;
-                    { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
+                    { WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 }
             },
             () -> styleStep = 0,
@@ -819,8 +877,8 @@ final class UiCases {
                 switch (styleStep++) {
                     case 0 -> {
                         // the panel's top (the dial) on screen: an earlier case may have left it scrolled down
-                        UtilCases.scrollToTop(findById(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDial.class,
-                            dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.TIME_DIAL_ID));
+                        UtilCases.scrollToTop(findById(TimeDial.class,
+                            WorldPanelView.TIME_DIAL_ID));
                     }
                     case 1 -> {
                         styleMagentaBefore = dockShare(false);
@@ -839,7 +897,7 @@ final class UiCases {
                     case 7 -> {
                         styleMagentaImported = dockShare(false);
                         EditorStyle.resetOverrides();
-                        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openSettingsModal(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_THEME);
+                        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openSettingsModal(BuildPaliSettingsModal.CAT_THEME);
                     }
                     case 11 -> {   // the settings window's light preset button, pressed as a click does
                         var light = findButton(Text.translatable("gui.settings.theme.preset.light").getString());
@@ -859,7 +917,7 @@ final class UiCases {
                 return false;
             },
             () -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDialOpen(false);
+                WorldPanelView.setDialOpen(false);
                 EditorStyle.importStyle(styleBefore);   // the style as it was
                 if (worldSidebarOpened && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.toggleRightSidebarCollapse();
                 boolean ok = styleMagentaBefore >= 0 && styleMagentaBefore < 2 && styleMagentaSet >= 15 && styleMagentaReset < 2
@@ -951,7 +1009,7 @@ final class UiCases {
         //     바꾸면 파일이 바뀌고 /bp sys reload 로 서버가 새 값을 쓴다(싱글플레이). 설정 파일은 끝나고 되돌린다.
         CASES.add(new Case("settings.pages_apply", 201,
             () -> settingsApplyResult = settingsPagesCheck(),
-            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.applyPendingReloads(),
+            () -> EditorConfigPersistenceManager.applyPendingReloads(),
             () -> settingsApplyVerify(),
             0));
 
@@ -971,19 +1029,19 @@ final class UiCases {
                 resizeResult = "FAIL not run";
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     resizeWas = new int[]{scr.width, scr.height};
-                    scr.modals().openSettingsModal(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD);
+                    scr.modals().openSettingsModal(BuildPaliSettingsModal.CAT_BUILD);
                 }
             },
             () -> {
                 var modal = openSettings();
                 if (modal == null) { resizeResult = "FAIL no settings modal open"; return; }
                 modal.restoreDetailScroll(80);
-                var open = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection.expandedByTitle();
-                resizeCollapsed = open.entrySet().stream().filter(java.util.Map.Entry::getValue).map(java.util.Map.Entry::getKey)
+                var open = AccordionSection.expandedByTitle();
+                resizeCollapsed = open.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey)
                     .findFirst().orElse(null);
                 if (resizeCollapsed != null) {
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection.restoreExpanded(
-                        java.util.Map.of(resizeCollapsed, false));
+                    AccordionSection.restoreExpanded(
+                        Map.of(resizeCollapsed, false));
                 }
                 resizeModalBefore = modal;
             },
@@ -999,12 +1057,12 @@ final class UiCases {
                     int page = settingsPage(modal);
                     double scrolled = modal.detailScrollOffset();
                     Boolean sectionOpen = resizeCollapsed == null ? null
-                        : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection.expandedByTitle().get(resizeCollapsed);
+                        : AccordionSection.expandedByTitle().get(resizeCollapsed);
                     boolean ok = modal == resizeModalBefore
-                        && page == dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD
+                        && page == BuildPaliSettingsModal.CAT_BUILD
                         && scrolled > 0 && (resizeCollapsed == null || Boolean.FALSE.equals(sectionOpen));
                     out = (ok ? "PASS " : "FAIL ") + "after a resize the settings stayed on page " + page + " (building "
-                        + dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD + "), same modal "
+                        + BuildPaliSettingsModal.CAT_BUILD + "), same modal "
                         + (modal == resizeModalBefore) + ", scrolled " + Math.round(scrolled) + ", section '" + resizeCollapsed
                         + "' open=" + sectionOpen;
                 }
@@ -1061,7 +1119,7 @@ final class UiCases {
                 int checked = 0;
                 for (String name : iconsInCode()) {
                     checked++;
-                    var id = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16(name);
+                    var id = GuiIconResources.icon16(name);
                     if (MC.getResourceManager().getResource(id).isEmpty()) missing.add(name);
                 }
                 return (missing.isEmpty() ? "PASS all " + checked + " icons the code asks for load"
@@ -1076,7 +1134,7 @@ final class UiCases {
         CASES.add(new Case("ui.dock_follows_active_tab", 210,
             () -> dockTabSeen = "",
             () -> {
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.MONITORING); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.MONITORING); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
             },
             () -> {
                 if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr) || scr.getTabStateManager() == null) {
@@ -1102,7 +1160,7 @@ final class UiCases {
                 String jobsHeader = Text.translatable("gui.panel.jobs.header").getString();
                 boolean ok = dockTabSeen.contains(Text.translatable("gui.panel.world.header").getString())
                     && now.contains(jobsHeader);
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 return (ok ? "PASS the tab switched without a rebuild, and the dock followed it: " : "FAIL ")
                     + dockTabSeen + "; after the switch " + now + " (wanted '" + jobsHeader + "')";
             }, 0));
@@ -1149,7 +1207,7 @@ final class UiCases {
                 MC.onResolutionChanged();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openCommandPalette();
                 // a search, so the list has rows with their descriptions
-                if (findById(io.wispforest.owo.ui.core.Component.class, "palette.input") instanceof io.wispforest.owo.ui.component.TextBoxComponent box)
+                if (findById(Component.class, "palette.input") instanceof TextBoxComponent box)
                     box.setText(Text.translatable("gui.panel.edit.replace").getString());
             },
             () -> {
@@ -1164,11 +1222,11 @@ final class UiCases {
                     List<String> clipped = new ArrayList<>();
                     for (var c : descendants(card)) {
                         if (c.id() != null && c.id().startsWith("palette.row.")) rows++;
-                        if (c instanceof io.wispforest.owo.ui.component.ButtonComponent b) {
+                        if (c instanceof ButtonComponent b) {
                             buttons++;
                             int textW = font.getWidth(b.getMessage());
                             if (textW > b.getWidth() - 4) clipped.add("button '" + b.getMessage().getString() + "' " + textW + ">" + (b.getWidth() - 4));
-                        } else if (c instanceof io.wispforest.owo.ui.component.LabelComponent l) {
+                        } else if (c instanceof LabelComponent l) {
                             labels++;
                             if (l.x() < card.x() || l.x() + l.width() > card.x() + card.width()) {
                                 clipped.add("label '" + l.text().getString() + "' at " + l.x() + "+" + l.width() + " outside card " + card.x() + "+" + card.width());
@@ -1213,17 +1271,17 @@ final class UiCases {
                     List<String> bad = new ArrayList<>();
                     for (int i = 0; i < labels.size(); i++) {
                         var a = labels.get(i);
-                        if (a.x() < b.x() || a.x() + a.width() > b.x() + b.width()) bad.add("'" + dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliStatusBar.partName(a) + "' outside the bar");
+                        if (a.x() < b.x() || a.x() + a.width() > b.x() + b.width()) bad.add("'" + BuildPaliStatusBar.partName(a) + "' outside the bar");
                         for (int j = i + 1; j < labels.size(); j++) {
                             var c = labels.get(j);
                             if (a.x() < c.x() + c.width() && c.x() < a.x() + a.width()) {
-                                bad.add("'" + dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliStatusBar.partName(a) + "' over '" + dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliStatusBar.partName(c) + "'");
+                                bad.add("'" + BuildPaliStatusBar.partName(a) + "' over '" + BuildPaliStatusBar.partName(c) + "'");
                             }
                         }
                     }
                     screenshot("editor-test-statusbar.png");
                     List<String> shown = new ArrayList<>();
-                    for (var l : labels) shown.add(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliStatusBar.partName(l));
+                    for (var l : labels) shown.add(BuildPaliStatusBar.partName(l));
                     out = (bad.isEmpty() && labels.size() >= 3 ? "PASS " : "FAIL ") + "at " + MC.currentScreen.width + " wide the bar shows "
                         + shown + (bad.isEmpty() ? ", nothing overlapping" : "; " + bad.subList(0, Math.min(3, bad.size())));
                 }
@@ -1254,8 +1312,8 @@ final class UiCases {
                 boolean gone = !serverHas(r.add(4, 2, 4), "minecraft:gold_block") && !serverHas(r.add(6, 2, 4), "minecraft:gold_block");
                 String found = onServer(sv -> {
                     var w = sv.getOverworld();
-                    var list = w.getEntitiesByClass(net.minecraft.entity.decoration.DisplayEntity.BlockDisplayEntity.class,
-                        new net.minecraft.util.math.Box(r).expand(12), e -> true);
+                    var list = w.getEntitiesByClass(DisplayEntity.BlockDisplayEntity.class,
+                        new Box(r).expand(12), e -> true);
                     // the centre (5.5, 2.5, 4.5) relative; the block at +4,+2,+4's corner turned 30 degrees about Y
                     double cx = r.getX() + 5.5, cy = r.getY() + 2.5, cz = r.getZ() + 4.5;
                     double rad = Math.toRadians(30);
@@ -1264,16 +1322,16 @@ final class UiCases {
                     int near = 0;
                     StringBuilder sb = new StringBuilder();
                     for (var d : list) {
-                        var nbt = new net.minecraft.nbt.NbtCompound();
+                        var nbt = new NbtCompound();
                         d.writeNbt(nbt);
                         var t = nbt.getCompound("transformation");
-                        var tr = t.getList("translation", net.minecraft.nbt.NbtElement.FLOAT_TYPE);
+                        var tr = t.getList("translation", NbtElement.FLOAT_TYPE);
                         double wx = d.getX() + tr.getFloat(0), wz = d.getZ() + tr.getFloat(2);
                         if (Math.abs(wx - (cx + ex)) < 0.01 && Math.abs(wz - (cz + ez)) < 0.01) near++;
-                        if (sb.length() < 120) sb.append(String.format(java.util.Locale.ROOT, " (%.2f,%.2f)", wx - cx, wz - cz));
+                        if (sb.length() < 120) sb.append(String.format(Locale.ROOT, " (%.2f,%.2f)", wx - cx, wz - cz));
                     }
                     for (var d : list) d.discard();   // the harness's undo puts the blocks back; the displays it can't see
-                    return list.size() + " displays, " + near + " at the turned corner" + sb + String.format(java.util.Locale.ROOT, " want (%.2f,%.2f)", ex, ez);
+                    return list.size() + " displays, " + near + " at the turned corner" + sb + String.format(Locale.ROOT, " want (%.2f,%.2f)", ex, ez);
                 }, "?");
                 boolean ok = gone && found.startsWith("3 displays, 1 at");
                 return (ok ? "PASS the 3 gold blocks became 3 block displays, the first one's corner turned exactly 30 degrees about the centre; "
@@ -1288,17 +1346,17 @@ final class UiCases {
             () -> {},
             () -> {
                 List<String> missing = new ArrayList<>(), twice = new ArrayList<>();
-                for (var type : dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.values()) {
-                    if (type == dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.SETTINGS) continue;
+                for (var type : DockablePanel.PanelType.values()) {
+                    if (type == DockablePanel.PanelType.SETTINGS) continue;
                     int n = 0;
-                    for (var a : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.LeftActivity.values()) if (a.matches(type)) n++;
-                    for (var a : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.RightActivity.values()) if (a.matches(type)) n++;
-                    if (n == 0 && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.LeftActivity.quickToolMenu(type) == null) missing.add(type.name());
-                    if (n > 0 && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.LeftActivity.quickToolMenu(type) != null) twice.add(type.name());
+                    for (var a : LeftActivity.values()) if (a.matches(type)) n++;
+                    for (var a : RightActivity.values()) if (a.matches(type)) n++;
+                    if (n == 0 && LeftActivity.quickToolMenu(type) == null) missing.add(type.name());
+                    if (n > 0 && LeftActivity.quickToolMenu(type) != null) twice.add(type.name());
                     if (n > 1) twice.add(type.name());
                 }
-                int left = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.LeftActivity.values().length + 1;   // and the quick tools
-                int right = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.RightActivity.values().length;
+                int left = LeftActivity.values().length + 1;   // and the quick tools
+                int right = RightActivity.values().length;
                 return (missing.isEmpty() && twice.isEmpty() ? "PASS every panel is in exactly one group (" + left + " on the left with the quick tools, "
                     + right + " on the right)" : "FAIL in no group " + missing + ", in two " + twice);
             }, 0));
@@ -1308,7 +1366,7 @@ final class UiCases {
         //     브러시 종류 고르기(종류 라벨, 퀵 칩, 37종 목록)와 대칭·설정은 스튜디오의 브러시 패널 몫이다.
         CASES.add(new Case("ui.quick_brush_options_only", 210,
             () -> {
-                quickBrushSeen = ""; dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.rememberBrushSelection("pattern");
+                quickBrushSeen = ""; LeftToolGlobalActionsView.rememberBrushSelection("pattern");
                 quickBrushTicks = 0;
             },
             () -> {
@@ -1324,7 +1382,7 @@ final class UiCases {
                 // the options sit under the tool grid: scroll the dock to its end, let it settle, then the picture
                 if (++quickBrushTicks == 5 && MC.currentScreen instanceof BuildPaliOwoMainScreen scr && scr.getLeftDockContainer() != null) {
                     for (var c : scr.getLeftDockContainer().children())
-                        if (c instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) sc.scrollTo(1.0);
+                        if (c instanceof ScrollContainer<?> sc) sc.scrollTo(1.0);
                 }
                 return quickBrushTicks > 30;
             },
@@ -1337,7 +1395,7 @@ final class UiCases {
                 String[] notWanted = { Text.translatable("gui.panel.brush.type").getString(),
                     Text.translatable("gui.panel.brush.mode.erosion").getString(),
                     Text.translatable("gui.panel.shape.paint_on").getString() };
-                java.util.List<String> extra = new java.util.ArrayList<>();
+                List<String> extra = new ArrayList<>();
                 for (String n : notWanted) if (text.contains(n)) extra.add(n);
                 boolean ok = quickBrushSeen.isEmpty() && armed && text.contains(radius) && text.contains(badge) && extra.isEmpty();
                 st.deactivateActiveTool();
@@ -1355,7 +1413,7 @@ final class UiCases {
                 qtStep = 0;
                 qtTicks = 0;
                 qtMissing = "";
-                java.util.Arrays.fill(qtTexts, "");
+                Arrays.fill(qtTexts, "");
             },
             () -> {
                 EditorState.get().deactivateActiveTool();
@@ -1377,7 +1435,7 @@ final class UiCases {
                 }
                 if (qtTicks == 1 && MC.currentScreen instanceof BuildPaliOwoMainScreen scr && scr.getLeftDockContainer() != null) {
                     for (var c : scr.getLeftDockContainer().children())
-                        if (c instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) sc.scrollTo(1.0);
+                        if (c instanceof ScrollContainer<?> sc) sc.scrollTo(1.0);
                 }
                 return qtTicks > 25;
             },
@@ -1419,7 +1477,7 @@ final class UiCases {
             () -> {
                 bpStep = 0;
                 bpTicks = 0;
-                bpSeen = ""; dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.rememberBrushSelection("pattern");
+                bpSeen = ""; LeftToolGlobalActionsView.rememberBrushSelection("pattern");
             },
             () -> {
                 EditorState.get().deactivateActiveTool();
@@ -1436,7 +1494,7 @@ final class UiCases {
                 switch (bpStep) {
                     case 0 -> {   // the picker (the dock has a button per brush; the picker is for the panels and search)
                         if (bpTicks < 8) return false;
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.BrushPanelView.openBrushPicker(null);
+                        BrushPanelView.openBrushPicker(null);
                     }
                     case 1 -> {
                         if (bpTicks < 10) return false;
@@ -1445,19 +1503,19 @@ final class UiCases {
                     }
                     case 2 -> {   // type: the grid narrows
                         if (bpTicks < 3) return false;
-                        var box = firstOf(io.wispforest.owo.ui.component.TextBoxComponent.class);
+                        var box = firstOf(TextBoxComponent.class);
                         if (box != null) box.setText(Text.translatable("gui.panel.brush.mode.erosion").getString().substring(0, 1));
                     }
                     case 3 -> {
                         if (bpTicks < 8) return false;
-                        boolean ero = findById(io.wispforest.owo.ui.core.Component.class, "picker.erosion") != null;
-                        boolean sph = findById(io.wispforest.owo.ui.core.Component.class, "picker.sphere") != null;
+                        boolean ero = findById(Component.class, "picker.erosion") != null;
+                        boolean sph = findById(Component.class, "picker.sphere") != null;
                         bpSeen += " search: erosion " + (ero ? "shown" : "gone") + ", sphere " + (sph ? "shown" : "gone");
                         screenshot("editor-test-brush-picker-search.png");
                     }
                     case 4 -> {   // pick it
                         if (bpTicks < 2) return false;
-                        var cell = findById(io.wispforest.owo.ui.core.Component.class, "picker.erosion");
+                        var cell = findById(Component.class, "picker.erosion");
                         if (cell != null) cell.onMouseDown(5, 5, 0);
                     }
                     case 5 -> {
@@ -1475,7 +1533,7 @@ final class UiCases {
                 boolean closed = !pickerOpen();
                 boolean armed = "left_brush".equals(st.activeTool) && "erosion".equals(st.brushType);
                 boolean button = inToolRow("quick.brush.sculpt");
-                boolean recent = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPickerModal.recent("brush").contains("erosion");
+                boolean recent = BuildPaliPickerModal.recent("brush").contains("erosion");
                 st.deactivateActiveTool();
                 st.brushType = "sphere";
                 boolean ok = bpSeen.startsWith(" opened search: erosion shown, sphere gone") && closed && armed && button && recent;
@@ -1510,7 +1568,7 @@ final class UiCases {
                     case 0 -> {   // armed as BuildPali's oak: open the picker
                         if (ftTicks < 8) return false;
                         ftSeen += "tool " + st.activeTool + ";";
-                        var open = findById(io.wispforest.owo.ui.core.Component.class, "feature.picker_open") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                        var open = findById(Component.class, "feature.picker_open") instanceof ButtonComponent b ? b : null;
                         if (open == null) {
                             ftSeen += " no picker button";
                             return true;
@@ -1518,18 +1576,18 @@ final class UiCases {
                         open.onPress();
                     }
                     case 1 -> {   // the server's list arrives and fills the picker
-                        if (findById(io.wispforest.owo.ui.core.Component.class, "picker.minecraft:oak") == null && ftTicks < 100) return false;
-                        ftSeen += " " + dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore.get("feature").size() + " server features;";
+                        if (findById(Component.class, "picker.minecraft:oak") == null && ftTicks < 100) return false;
+                        ftSeen += " " + RegistryIdStore.get("feature").size() + " server features;";
                         screenshot("editor-test-feature-picker.png");
                     }
                     case 2 -> {
                         if (ftTicks < 3) return false;
-                        var box = firstOf(io.wispforest.owo.ui.component.TextBoxComponent.class);
+                        var box = firstOf(TextBoxComponent.class);
                         if (box != null) box.setText("oak");
                     }
                     case 3 -> {
                         if (ftTicks < 6) return false;
-                        var cell = findById(io.wispforest.owo.ui.core.Component.class, "picker.minecraft:oak");
+                        var cell = findById(Component.class, "picker.minecraft:oak");
                         if (cell == null) {
                             ftSeen += " no oak cell";
                             return true;
@@ -1539,7 +1597,7 @@ final class UiCases {
                     case 4 -> {   // place one on the grass, as a click on its top face does
                         if (ftTicks < 4) return false;
                         ftSeen += " picked: tool " + st.activeTool + " " + st.featureId + ";";
-                        GuiEditorPackets.bpCommand(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.FeatureToolView
+                        GuiEditorPackets.bpCommand(FeatureToolView
                             .placeCommand(st.featureId, regionMin(215).add(6, 1, 6)));
                     }
                     case 5 -> {
@@ -1554,7 +1612,7 @@ final class UiCases {
                         ftSeen += " paint: " + st.activeTool + " " + st.brushType + " " + st.featureId;
                         if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr && scr.getLeftDockContainer() != null)
                             for (var c : scr.getLeftDockContainer().children())
-                                if (c instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) sc.scrollTo(1.0);
+                                if (c instanceof ScrollContainer<?> sc) sc.scrollTo(1.0);
                     }
                     case 7 -> {
                         if (ftTicks < 20) return false;
@@ -1603,7 +1661,7 @@ final class UiCases {
                     case 0 -> {
                         if (stTicks < 8) return false;
                         stSeen += "tool " + st.activeTool + ";";
-                        var open = findById(io.wispforest.owo.ui.core.Component.class, "structure.picker_open") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                        var open = findById(Component.class, "structure.picker_open") instanceof ButtonComponent b ? b : null;
                         if (open == null) {
                             stSeen += " no picker button";
                             return true;
@@ -1611,13 +1669,13 @@ final class UiCases {
                         open.onPress();
                     }
                     case 1 -> {
-                        if (findById(io.wispforest.owo.ui.core.Component.class, "picker.minecraft:igloo") == null && stTicks < 100) return false;
-                        stSeen += " " + dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore.get("structure").size() + " server structures;";
+                        if (findById(Component.class, "picker.minecraft:igloo") == null && stTicks < 100) return false;
+                        stSeen += " " + RegistryIdStore.get("structure").size() + " server structures;";
                         screenshot("editor-test-structure-picker.png");
                     }
                     case 2 -> {
                         if (stTicks < 3) return false;
-                        var cell = findById(io.wispforest.owo.ui.core.Component.class, "picker.minecraft:igloo");
+                        var cell = findById(Component.class, "picker.minecraft:igloo");
                         if (cell == null) {
                             stSeen += " no igloo cell";
                             return true;
@@ -1628,7 +1686,7 @@ final class UiCases {
                         if (stTicks < 4) return false;
                         stSeen += " picked: tool " + st.activeTool + " " + st.structureId + ";";
                         stMark = CHAT.size();
-                        GuiEditorPackets.bpCommand(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.StructureToolView
+                        GuiEditorPackets.bpCommand(StructureToolView
                             .placeCommand(st.structureId, regionMin(216).add(6, 1, 6)));
                     }
                     case 4 -> {
@@ -1637,7 +1695,7 @@ final class UiCases {
                         if (!chatSince(stMark, "minecraft:igloo") && stTicks < 80) return false;
                         String line = "";
                         for (int k = stMark; k < CHAT.size(); k++) if (CHAT.get(k).contains("minecraft:igloo")) line = CHAT.get(k);
-                        java.util.regex.Matcher m = java.util.regex.Pattern.compile(": (\\d+)").matcher(line.replaceAll("§.", ""));
+                        Matcher m = Pattern.compile(": (\\d+)").matcher(line.replaceAll("§.", ""));
                         int blocks = m.find() ? Integer.parseInt(m.group(1)) : 0;
                         stSeen += " placed " + blocks + ";";
                         return true;
@@ -1673,7 +1731,7 @@ final class UiCases {
                 st.textToolText = "BP";
                 st.textToolFloor = false;
                 st.shapePreviewMaterial = "gold_block";
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.TextToolPanelView.place(regionMin(217).add(2, 1, 6));
+                TextToolPanelView.place(regionMin(217).add(2, 1, 6));
             },
             () -> {
                 int gold = serverCount(217, "minecraft:gold_block");
@@ -1717,14 +1775,14 @@ final class UiCases {
                     case 6 -> paletteType(repl);
                     case 9 -> screenshot("editor-test-palette-search.png");
                     case 10 -> {
-                        wkSeen += "row " + (findById(io.wispforest.owo.ui.core.Component.class, "palette.row.section:" + repl) != null) + "; ";
+                        wkSeen += "row " + (findById(Component.class, "palette.row.section:" + repl) != null) + "; ";
                         mc.commandPaletteKey(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
                     }
                     case 16 -> {
                         var sec = mc.dialogs().getSectionOverlay();
                         boolean swap = false;
                         if (sec != null) for (var c : descendants(sec))
-                            if (c instanceof io.wispforest.owo.ui.component.ButtonComponent btn
+                            if (c instanceof ButtonComponent btn
                                 && "panel.edit.swap".equals(c.id())) swap = true;
                         wkSeen += "window " + mc.dialogs().isSectionModalOpen() + " swap " + swap + "; ";
                         mc.dialogs().closeSectionModal();
@@ -1744,7 +1802,7 @@ final class UiCases {
                         mc.commandPaletteKey(org.lwjgl.glfw.GLFW.GLFW_KEY_TAB);
                     }
                     case 40 -> {
-                        String typed = findById(io.wispforest.owo.ui.core.Component.class, "palette.input") instanceof io.wispforest.owo.ui.component.TextBoxComponent box ? box.getText() : "";
+                        String typed = findById(Component.class, "palette.input") instanceof TextBoxComponent box ? box.getText() : "";
                         String hint = paletteLabel("palette.hint");
                         wkSeen += "tab " + (typed.startsWith("/bp ed") && typed.endsWith(" ") && typed.length() > 7) + " hint moved " + (!hint.isEmpty() && !hint.equals(wkHint)) + ";";
                         wkHint = typed + " | " + hint;
@@ -1766,7 +1824,7 @@ final class UiCases {
         //     켜진 것을 다시 누르면 꺼진다.
         CASES.add(new Case("ui.tool_groups", 210,
             () -> {
-                tgSeen = ""; dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.rememberBrushSelection("pattern");
+                tgSeen = ""; LeftToolGlobalActionsView.rememberBrushSelection("pattern");
                 tgTicks = 0;
             },
             () -> {
@@ -1793,7 +1851,7 @@ final class UiCases {
                         }
                         tgSeen += "groups " + groups + " tools " + tools + " actions " + actions + " hint "
                             + leftDockText().contains(Text.translatable("gui.tools.no_tool_hint").getString()) + "; ";
-                        if (findById(io.wispforest.owo.ui.core.Component.class, "header.undo") != null && findById(io.wispforest.owo.ui.core.Component.class, "header.redo") != null) tgSeen += "headerHistory true ";
+                        if (findById(Component.class, "header.undo") != null && findById(Component.class, "header.redo") != null) tgSeen += "headerHistory true ";
                     }
                     case 12 -> {
                         tgSeen += "line in view " + inToolRow("quick.tool.line") + "; ";
@@ -1831,9 +1889,9 @@ final class UiCases {
             () -> {
                 pbStep = 0;
                 pbTicks = 0;
-                pbSeen = ""; dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.rememberBrushSelection("pattern");
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel.integerMode = false;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set("50%stone,50%dirt");
+                pbSeen = ""; LeftToolGlobalActionsView.rememberBrushSelection("pattern");
+                BlockPatternModel.integerMode = false;
+                CurrentMaterial.set("50%stone,50%dirt");
             },
             () -> {
                 EditorState.get().deactivateActiveTool();
@@ -1845,7 +1903,7 @@ final class UiCases {
                 switch (pbStep) {
                     case 0 -> {   // drag the line between the two by a tenth of the bar
                         if (pbTicks < 8) return false;
-                        var bar = findById(io.wispforest.owo.ui.core.Component.class, "pattern.bar") instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar b ? b : null;
+                        var bar = findById(Component.class, "pattern.bar") instanceof PatternBar b ? b : null;
                         if (bar == null) {
                             pbSeen += " no bar";
                             return true;
@@ -1854,12 +1912,12 @@ final class UiCases {
                         bar.onMouseDown(line[0], line[1], 0);
                         bar.onMouseDrag(line[0] + (bar.width() - 2) * 0.1, line[1], (bar.width() - 2) * 0.1, 0, 0);
                         bar.onMouseUp(line[0], line[1], 0);
-                        var box = findById(io.wispforest.owo.ui.core.Component.class, "pattern.share");
-                        pbSeen += "after drag " + (box instanceof io.wispforest.owo.ui.component.TextBoxComponent t ? t.getText() : "?") + ";";
+                        var box = findById(Component.class, "pattern.share");
+                        pbSeen += "after drag " + (box instanceof TextBoxComponent t ? t.getText() : "?") + ";";
                     }
                     case 1 -> {
                         if (pbTicks < 4) return false;
-                        var ints = findById(io.wispforest.owo.ui.core.Component.class, "pattern.mode_int") instanceof io.wispforest.owo.ui.component.ButtonComponent b ? b : null;
+                        var ints = findById(Component.class, "pattern.mode_int") instanceof ButtonComponent b ? b : null;
                         if (ints != null) ints.onPress();
                     }
                     case 2 -> {
@@ -1872,7 +1930,7 @@ final class UiCases {
                     case 3 -> {   // the brush shows the same material bar
                         if (pbTicks < 4) return false;
                         EditorState st = EditorState.get();
-                        pbSeen += " material " + dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get()
+                        pbSeen += " material " + CurrentMaterial.get()
                             + " brush " + st.brushBlock + " shape " + st.shapePreviewMaterial + ";";
                         if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
                         pressQuickTool("select");
@@ -1881,7 +1939,7 @@ final class UiCases {
                     }
                     case 4 -> {
                         if (pbTicks < 8) return false;
-                        pbSeen += " brush bar " + (findById(io.wispforest.owo.ui.core.Component.class, "material.bar") != null);
+                        pbSeen += " brush bar " + (findById(Component.class, "material.bar") != null);
                         return true;
                     }
                     default -> { return true; }
@@ -1893,8 +1951,8 @@ final class UiCases {
             () -> {
                 EditorState st = EditorState.get();
                 st.deactivateActiveTool();
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel.integerMode = false;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set("stone");
+                BlockPatternModel.integerMode = false;
+                CurrentMaterial.set("stone");
                 boolean ok = pbSeen.startsWith("after drag 60.0;") && pbSeen.contains(" material 3%stone,2%dirt brush 3%stone,2%dirt shape 3%stone,2%dirt;")
                     && pbSeen.endsWith(" brush bar true");
                 return (ok ? "PASS a tenth of the bar dragged made 60/40, whole numbers 3:2, applied to every tool; the brush shows the bar: "
@@ -1909,8 +1967,8 @@ final class UiCases {
             () -> {
                 mtStep = 0;
                 mtTicks = 0;
-                mtSeen = ""; dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.rememberBrushSelection("pattern");
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set("stone");
+                mtSeen = ""; LeftToolGlobalActionsView.rememberBrushSelection("pattern");
+                CurrentMaterial.set("stone");
             },
             () -> {
                 EditorState.get().deactivateActiveTool();
@@ -1922,11 +1980,11 @@ final class UiCases {
             () -> { },
             () -> {
                 mtTicks++;
-                var mat = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.class;
+                var mat = CurrentMaterial.class;
                 switch (mtStep) {
                     case 0 -> {   // the bar, clicked
                         if (mtTicks < 8) return false;
-                        var bar = findById(io.wispforest.owo.ui.core.Component.class, "material.bar");
+                        var bar = findById(Component.class, "material.bar");
                         if (bar == null) {
                             mtSeen += " no bar";
                             return true;
@@ -1935,8 +1993,8 @@ final class UiCases {
                     }
                     case 1 -> {   // a block that isn't one
                         if (mtTicks < 4) return false;
-                        var in = findById(io.wispforest.owo.ui.core.Component.class, "material.input");
-                        if (!(in instanceof io.wispforest.owo.ui.component.TextBoxComponent t)) {
+                        var in = findById(Component.class, "material.input");
+                        if (!(in instanceof TextBoxComponent t)) {
                             mtSeen += " no input";
                             return true;
                         }
@@ -1946,9 +2004,9 @@ final class UiCases {
                     }
                     case 2 -> {
                         if (mtTicks < 4) return false;
-                        var in = findById(io.wispforest.owo.ui.core.Component.class, "material.input");
-                        mtSeen += " typo kept " + (in != null) + " material " + dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get() + ";";
-                        if (in instanceof io.wispforest.owo.ui.component.TextBoxComponent t) {
+                        var in = findById(Component.class, "material.input");
+                        mtSeen += " typo kept " + (in != null) + " material " + CurrentMaterial.get() + ";";
+                        if (in instanceof TextBoxComponent t) {
                             t.setText("70%gold_block,30%stone");
                             in.onKeyPress(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0);
                         }
@@ -1956,8 +2014,8 @@ final class UiCases {
                     case 3 -> {
                         if (mtTicks < 6) return false;
                         EditorState st = EditorState.get();
-                        mtSeen += " typed: material " + dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get()
-                            + " brush " + st.brushBlock + " bar back " + (findById(io.wispforest.owo.ui.core.Component.class, "material.bar") != null);
+                        mtSeen += " typed: material " + CurrentMaterial.get()
+                            + " brush " + st.brushBlock + " bar back " + (findById(Component.class, "material.bar") != null);
                         return true;
                     }
                     default -> { return true; }
@@ -1968,7 +2026,7 @@ final class UiCases {
             },
             () -> {
                 EditorState.get().deactivateActiveTool();
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set("stone");
+                CurrentMaterial.set("stone");
                 boolean ok = mtSeen.equals("input; typo kept true material stone; typed: material 70%gold_block,30%stone brush 70%gold_block,30%stone bar back true");
                 return (ok ? "PASS the bar became a text box; a typo stayed there and changed nothing; the typed pattern went to every tool: "
                     : "FAIL ") + mtSeen;
@@ -2023,7 +2081,7 @@ final class UiCases {
                 return false;
             },
             () -> {
-                java.util.regex.Matcher m = java.util.regex.Pattern.compile("screen (\\d+), left dock (\\d+) -> (\\d+), right bar's right edge (\\d+) -> (\\d+)").matcher(spSeen);
+                Matcher m = Pattern.compile("screen (\\d+), left dock (\\d+) -> (\\d+), right bar's right edge (\\d+) -> (\\d+)").matcher(spSeen);
                 boolean ok = m.find() && Integer.parseInt(m.group(3)) - Integer.parseInt(m.group(2)) >= 30
                     && Math.abs(Integer.parseInt(m.group(5)) - Integer.parseInt(m.group(1))) <= 1;
                 return (ok ? "PASS the left dock widened and the right activity bar stayed at the screen's right edge: " : "FAIL ") + spSeen;
@@ -2040,7 +2098,7 @@ final class UiCases {
                 EditorState st = EditorState.get();
                 rvScaleWas = st.editorGuiScale;
                 st.deactivateActiveTool();
-                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                SelectionCommandHelper.sendClearSelectionCommand();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr && scr.getActivitySidebarManager() != null) {
                     scr.getActivitySidebarManager().ensureLeftDockVisible();
                     scr.activateLeftPanel(null);
@@ -2059,8 +2117,8 @@ final class UiCases {
                 switch (rvPhase) {
                     case 0 -> {
                         if (rvTicks < 10) return false;
-                        boolean hiddenInit = findById(io.wispforest.owo.ui.core.Component.class,
-                            dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.ViewportSelectionBar.BAR_ID) == null;
+                        boolean hiddenInit = findById(Component.class,
+                            ViewportSelectionBar.BAR_ID) == null;
                         rvSeen += "initHidden " + hiddenInit;
                         FormatCases.selBox(regionMin(208).add(1, 1, 1), regionMin(208).add(3, 1, 3));
                         rvPhase = 1;
@@ -2068,23 +2126,23 @@ final class UiCases {
                         return false;
                     }
                     case 1 -> {
-                        var bar = findById(io.wispforest.owo.ui.core.Component.class,
-                            dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.ViewportSelectionBar.BAR_ID);
+                        var bar = findById(Component.class,
+                            ViewportSelectionBar.BAR_ID);
                         if (bar == null && rvTicks < 40) return false;
                         boolean allBtns = bar != null;
                         for (String bId : new String[]{"vp.sel.cut", "vp.sel.copy", "vp.sel.paste", "vp.sel.fill", "vp.sel.air", "vp.sel.clear"}) {
-                            allBtns &= findById(io.wispforest.owo.ui.core.Component.class, bId) != null;
+                            allBtns &= findById(Component.class, bId) != null;
                         }
                         rvSeen += "; selBar " + (bar != null) + " btns " + allBtns;
-                        var clr = findById(io.wispforest.owo.ui.core.Component.class, "vp.sel.clear");
-                        if (clr instanceof io.wispforest.owo.ui.component.ButtonComponent b) b.onPress();
+                        var clr = findById(Component.class, "vp.sel.clear");
+                        if (clr instanceof ButtonComponent b) b.onPress();
                         rvPhase = 2;
                         rvTicks = 0;
                         return false;
                     }
                     case 2 -> {
-                        var bar = findById(io.wispforest.owo.ui.core.Component.class,
-                            dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.ViewportSelectionBar.BAR_ID);
+                        var bar = findById(Component.class,
+                            ViewportSelectionBar.BAR_ID);
                         if (bar != null && rvTicks < 40) return false;
                         rvSeen += "; clearedHide " + (bar == null);
                         var shapeBtn = toolButton("quick.tool.shape");
@@ -2095,7 +2153,7 @@ final class UiCases {
                     }
                     case 3 -> {
                         if (rvTicks < 8) return false;
-                        boolean inlineNormal = findById(io.wispforest.owo.ui.core.Component.class, "panel.shape.type.torus") != null;
+                        boolean inlineNormal = findById(Component.class, "panel.shape.type.torus") != null;
                         rvSeen += "; inlineNormal " + inlineNormal;
                         scr.resize(MC, scr.width, 210);   // < COMPACT_HEIGHT_THRESHOLD (230)
                         rvPhase = 4;
@@ -2104,25 +2162,25 @@ final class UiCases {
                     }
                     case 4 -> {
                         if (rvTicks < 8) return false;
-                        var openBtn = findById(io.wispforest.owo.ui.core.Component.class, "tools.open_options");
+                        var openBtn = findById(Component.class, "tools.open_options");
                         boolean inlineHidden = descendants(scr.getLeftDockContainer()).stream()
                             .noneMatch(c -> "panel.shape.type.torus".equals(c.id()));
                         boolean keptTool = "shape".equals(st.activeTool);
                         rvSeen += "; compactBtn " + (openBtn != null) + " inlineHidden " + inlineHidden + " keptTool " + keptTool;
-                        if (openBtn instanceof io.wispforest.owo.ui.component.ButtonComponent ob) ob.onPress();
+                        if (openBtn instanceof ButtonComponent ob) ob.onPress();
                         rvPhase = 5;
                         rvTicks = 0;
                         return false;
                     }
                     case 5 -> {
                         if (rvTicks < 8) return false;
-                        boolean modalOpt = findById(io.wispforest.owo.ui.core.Component.class, "panel.shape.type.torus") != null;
+                        boolean modalOpt = findById(Component.class, "panel.shape.type.torus") != null;
                         rvSeen += "; modalOpt " + modalOpt;
                         scr.getModalCoordinator().closeTransientModals();
                         st.editorGuiScale = rvScaleWas;
                         MC.onResolutionChanged();
                         st.showToast("e2e-toast-verify", false);
-                        rvSeen += "; toastActive " + (dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager.getInstance().getActiveToastCount() > 0);
+                        rvSeen += "; toastActive " + (ToastNotificationManager.getInstance().getActiveToastCount() > 0);
                         rvPhase = 6;
                         rvTicks = 0;
                         return false;
@@ -2149,7 +2207,7 @@ final class UiCases {
                     }
                     default -> {
                         if (rvTicks < 8) return false;
-                        boolean restoredInline = findById(io.wispforest.owo.ui.core.Component.class, "panel.shape.type.torus") != null;
+                        boolean restoredInline = findById(Component.class, "panel.shape.type.torus") != null;
                         boolean stillShape = "shape".equals(st.activeTool);
                         rvSeen += "; restoredInline " + restoredInline + " stillShape " + stillShape;
                         return true;
@@ -2161,7 +2219,7 @@ final class UiCases {
                 st.editorGuiScale = rvScaleWas;
                 MC.onResolutionChanged();
                 st.deactivateActiveTool();
-                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                SelectionCommandHelper.sendClearSelectionCommand();
                 boolean ok = rvSeen.contains("initHidden true")
                     && rvSeen.contains("selBar true btns true")
                     && rvSeen.contains("clearedHide true")

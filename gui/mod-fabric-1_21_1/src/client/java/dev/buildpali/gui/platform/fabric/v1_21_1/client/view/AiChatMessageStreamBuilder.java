@@ -22,6 +22,8 @@ import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.SelectionPanelView;
 
 /**
  * AI 세션 및 옴니채팅 메시지 스트림 빌더 (빈 대화 온보딩 + 비대칭 대화 스트림).
@@ -80,9 +82,9 @@ public final class AiChatMessageStreamBuilder {
         hero.child(w(descLbl));
 
         // 프로젝트 컨텍스트 상태 배지 (스타일 / 선택 영역)
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState est = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+        EditorState est = EditorState.get();
         boolean hasSel = est.hasSelection && est.selectionPos1 != null && est.selectionPos2 != null;
-        String selInfo = hasSel ? dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.SelectionPanelView.sizeText(est) : Text.translatable("gui.grab.no_selection").getString();
+        String selInfo = hasSel ? SelectionPanelView.sizeText(est) : Text.translatable("gui.grab.no_selection").getString();
         var contextBadge = Components.label(Text.translatable("gui.ai.project.context_badge", selInfo));
         contextBadge.color(Color.ofArgb(EditorStyle.get(hasSel ? EditorStyle.Token.ACCENT : EditorStyle.Token.TEXT_MUTED)));
         contextBadge.horizontalTextAlignment(HorizontalAlignment.CENTER);

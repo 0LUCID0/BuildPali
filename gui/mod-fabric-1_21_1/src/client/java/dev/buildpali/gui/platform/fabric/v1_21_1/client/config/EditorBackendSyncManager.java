@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.io.IOException;
 
 /**
  * Handles two-way synchronization of editor settings with AI and Core backend configuration files
@@ -166,7 +167,7 @@ public final class EditorBackendSyncManager {
         });
     }
 
-    public static boolean writeIfChanged(Path path, JsonObject obj) throws java.io.IOException {
+    public static boolean writeIfChanged(Path path, JsonObject obj) throws IOException {
         String json = GSON.toJson(obj);
         if (Files.exists(path) && json.equals(Files.readString(path, StandardCharsets.UTF_8))) return false;
         if (path.getParent() != null) Files.createDirectories(path.getParent());

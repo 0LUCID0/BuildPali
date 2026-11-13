@@ -24,6 +24,8 @@ import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 
 /**
  * Single-responsibility 60fps visual canvas components for {@link EntityManagerPanelView}:
@@ -70,8 +72,8 @@ final class EntityInspectorCanvases {
             int bx = this.x, by = this.y, bw = this.width;
             String curFilter = filterType.get();
 
-            int borderCol = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.BORDER);
-            ctx.fill(bx, by, bx + bw, by + H, dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.SECTION_BG));
+            int borderCol = EditorStyle.get(EditorStyle.Token.BORDER);
+            ctx.fill(bx, by, bx + bw, by + H, EditorStyle.get(EditorStyle.Token.SECTION_BG));
             ctx.fill(bx, by, bx + bw, by + 1, borderCol);
             ctx.fill(bx, by + H - 1, bx + bw, by + H, borderCol);
 
@@ -120,7 +122,7 @@ final class EntityInspectorCanvases {
             if (center != null && font.getWidth(posLine) > bw - 10) {
                 posLine = "@ " + center.getX() + ", " + center.getY() + ", " + center.getZ();
             }
-            ctx.drawText(font, font.trimToWidth(posLine, bw - 10), bx + 5, by + 4, dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas.GAUGE_AMBER, false);
+            ctx.drawText(font, font.trimToWidth(posLine, bw - 10), bx + 5, by + 4, EditorFixedColors.Canvas.GAUGE_AMBER, false);
 
             int lx = bx + 62;
             int lw = Math.max(24, bw - 66);

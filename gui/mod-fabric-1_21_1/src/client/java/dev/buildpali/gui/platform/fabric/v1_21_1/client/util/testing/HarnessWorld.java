@@ -13,6 +13,10 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessLight.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
+import java.util.Queue;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 
 /** Editor harness helpers. Reading and writing the integrated server's world for cases: block checks, counts, block entities, jobs. */
 final class HarnessWorld {
@@ -34,8 +38,8 @@ final class HarnessWorld {
     static int bpJobs() {
         try {
             Class<?> q = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue");
-            int active = ((java.util.concurrent.atomic.AtomicInteger) q.getMethod("getServerActiveJobs").invoke(null)).get();
-            int waiting = ((java.util.Queue<?>) q.getMethod("getServerWaitingQueue").invoke(null)).size();
+            int active = ((AtomicInteger) q.getMethod("getServerActiveJobs").invoke(null)).get();
+            int waiting = ((Queue<?>) q.getMethod("getServerWaitingQueue").invoke(null)).size();
             return active + waiting;
         } catch (ReflectiveOperationException e) {
             return 0;
@@ -84,11 +88,11 @@ final class HarnessWorld {
     }
 
     /** Evaluates {@code query} on the integrated server's thread and waits (up to 2 s) for it. */
-    static <T> T onServer(java.util.function.Function<MinecraftServer, T> query, T fallback) {
+    static <T> T onServer(Function<MinecraftServer, T> query, T fallback) {
         MinecraftServer server = MC.getServer();
         if (server == null) return fallback;
         try {
-            return server.submit(() -> query.apply(server)).get(2, java.util.concurrent.TimeUnit.SECONDS);
+            return server.submit(() -> query.apply(server)).get(2, TimeUnit.SECONDS);
         } catch (Exception e) {
             LOGGER.warn("[EditorTest] server query failed: {}", e.toString());
             return fallback;

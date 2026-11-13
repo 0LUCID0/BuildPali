@@ -31,6 +31,9 @@ import java.util.Map;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
+import io.wispforest.owo.ui.container.ScrollContainer;
+import java.util.ArrayList;
 
 /**
  *  BuildPali 2열 IDE 표준 모달 설정창 (Settings Modal Coordinator)
@@ -46,7 +49,7 @@ public final class BuildPaliSettingsModal {
     private int selectedCategory = 0;
     private String searchFilter = "";
     private Map<String, BuildPaliKeybindingManager.KeySnapshot> originalKeySnapshot;
-    private final java.util.List<ButtonComponent> catButtons = new java.util.ArrayList<>();
+    private final List<ButtonComponent> catButtons = new ArrayList<>();
 
     /** The pages, in the order of the list on the left. */
     public static final int CAT_KEYS = 0, CAT_THEME = 1, CAT_CAMERA = 2, CAT_BUILD = 3, CAT_AI = 4, CAT_BRIDGE = 5,
@@ -184,7 +187,7 @@ public final class BuildPaliSettingsModal {
         FlowLayout footer = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         footer.verticalAlignment(VerticalAlignment.CENTER);
 
-        var resetBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn(
+        var resetBtn = BPViewBuilder.squareIconBtn(
                 GuiIconResources.REFRESH, 22, "settings.reset", Text.translatable("gui.settings.reset_btn"), b -> {
             FlowLayout confirmContent = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
             confirmContent.gap(8);
@@ -195,12 +198,12 @@ public final class BuildPaliSettingsModal {
             btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
             btnRow.gap(6);
 
-            var cancelBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn(
+            var cancelBtn = BPViewBuilder.squareIconBtn(
                     GuiIconResources.CLOSE, 22, "settings.reset.cancel", Text.translatable("gui.button.cancel"),
                     subB -> subModalHelper.closeSubModal());
             btnRow.child(w(cancelBtn));
 
-            var doResetBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareSemanticBtn(
+            var doResetBtn = BPViewBuilder.squareSemanticBtn(
                     GuiIconResources.CHECK, 22, "settings.reset.confirm", Text.translatable("gui.settings.btn_do_reset"),
                     Semantic.DANGER, Semantic.DANGER_HOVER, Semantic.DANGER_HOVER, subB -> {
                 EditorConfigPersistenceManager.resetSettings();
@@ -220,11 +223,11 @@ public final class BuildPaliSettingsModal {
 
         footer.child(Components.label(Text.literal(" ")).sizing(Sizing.expand(), Sizing.content()));
 
-        var closeBtnFooter = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn(
+        var closeBtnFooter = BPViewBuilder.squareIconBtn(
                 GuiIconResources.CLOSE, 22, "settings.close", Text.translatable("gui.settings.btn_close"), b -> requestCloseModal());
         footer.child(w(closeBtnFooter));
 
-        var okBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareSemanticBtn(
+        var okBtn = BPViewBuilder.squareSemanticBtn(
                 GuiIconResources.CHECK, 22, "settings.save", Text.translatable("gui.settings.btn_save"),
                 Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> saveAndComplete());
         footer.gap(6);
@@ -245,7 +248,7 @@ public final class BuildPaliSettingsModal {
     private final BuildPaliSubModal subModalHelper = new BuildPaliSubModal();
 
     /** The page's scroll container (its position is kept when the modal is laid out again). */
-    private io.wispforest.owo.ui.container.ScrollContainer<?> detailScroll;
+    private ScrollContainer<?> detailScroll;
 
     /** How far the page is scrolled, or 0. */
     /** The page shown, one of the {@code CAT_*} constants. */
@@ -255,7 +258,7 @@ public final class BuildPaliSettingsModal {
 
     public double detailScrollOffset() {
         try {
-            var f = io.wispforest.owo.ui.container.ScrollContainer.class.getDeclaredField("scrollOffset");
+            var f = ScrollContainer.class.getDeclaredField("scrollOffset");
             f.setAccessible(true);
             return detailScroll == null ? 0 : f.getDouble(detailScroll);
         } catch (ReflectiveOperationException e) {
@@ -268,7 +271,7 @@ public final class BuildPaliSettingsModal {
         if (detailScroll == null || offset <= 0) return;
         try {
             for (String name : new String[]{"scrollOffset", "currentScrollPosition"}) {
-                var f = io.wispforest.owo.ui.container.ScrollContainer.class.getDeclaredField(name);
+                var f = ScrollContainer.class.getDeclaredField(name);
                 f.setAccessible(true);
                 f.setDouble(detailScroll, offset);
             }

@@ -1,4 +1,5 @@
 package dev.buildpali.core.logic.shape.maze;
+import java.util.Locale;
 
 /**
  * Factory for selecting maze generation strategies.
@@ -80,7 +81,7 @@ public class MazeStrategyFactory {
         if (id == null || id.isEmpty()) {
             return null;
         }
-        return id.trim().toLowerCase(java.util.Locale.ROOT);
+        return id.trim().toLowerCase(Locale.ROOT);
     }
 
     private static MazeStrategy defaultStrategy() {

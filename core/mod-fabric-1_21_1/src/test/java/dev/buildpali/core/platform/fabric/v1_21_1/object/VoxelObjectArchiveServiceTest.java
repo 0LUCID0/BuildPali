@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.UUID;
 
 class VoxelObjectArchiveServiceTest {
 
@@ -113,7 +114,7 @@ class VoxelObjectArchiveServiceTest {
         assertEquals(2, summary.objects().get(0).blockCount());
         assertFalse(summary.objects().get(1).metadata().isVisible());
 
-        String playerUuid = "test-archive-" + java.util.UUID.randomUUID();
+        String playerUuid = "test-archive-" + UUID.randomUUID();
         VoxelObjectSessionManager sessionManager = VoxelObjectSessionManager.getInstance();
         VoxelObjectArchive loaded = service.loadIntoSession("tower_v1", sessionManager, playerUuid);
         assertEquals(2, loaded.objects().size());

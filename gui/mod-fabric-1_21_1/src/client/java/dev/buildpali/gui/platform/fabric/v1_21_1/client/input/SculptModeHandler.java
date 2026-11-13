@@ -11,6 +11,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import java.util.Locale;
 
 /**
  * Client-side Sculpt Mode handler.
@@ -164,7 +165,7 @@ public final class SculptModeHandler {
 
     public static String getBrushShape() { return brushShape; }
     public static void setBrushShape(String shape) {
-        brushShape = (shape != null && !shape.isBlank()) ? shape.toLowerCase(java.util.Locale.ROOT) : "sphere";
+        brushShape = (shape != null && !shape.isBlank()) ? shape.toLowerCase(Locale.ROOT) : "sphere";
     }
 
     public static String getBrushMask() { return brushMask; }
@@ -174,7 +175,7 @@ public final class SculptModeHandler {
 
     public static String getBrushFalloff() { return brushFalloff; }
     public static void setBrushFalloff(String falloff) {
-        brushFalloff = (falloff != null && !falloff.isBlank()) ? falloff.toLowerCase(java.util.Locale.ROOT) : "cosine";
+        brushFalloff = (falloff != null && !falloff.isBlank()) ? falloff.toLowerCase(Locale.ROOT) : "cosine";
     }
 
     public static float getStrength() {
@@ -204,7 +205,7 @@ public final class SculptModeHandler {
             int newRadius = Math.clamp(state.brushRadius + delta, 1, 64);
             state.brushRadius = newRadius;
             if (mc.player != null) {
-                String str = String.format(java.util.Locale.ROOT, "%.1f", sculptStrength);
+                String str = String.format(Locale.ROOT, "%.1f", sculptStrength);
                 mc.player.sendMessage(
                     GuiText.tr("gui.sculpt.hud_status", newRadius, str),
                     true
@@ -214,7 +215,7 @@ public final class SculptModeHandler {
         } else if (shift) {
             float delta = (vertical > 0) ? 0.5f : -0.5f;
             sculptStrength = Math.clamp(sculptStrength + delta, 0.5f, 20.0f);
-            String str = String.format(java.util.Locale.ROOT, "%.1f", sculptStrength);
+            String str = String.format(Locale.ROOT, "%.1f", sculptStrength);
             if (mc.player != null) {
                 EditorState state = EditorState.get();
                 mc.player.sendMessage(
@@ -233,7 +234,7 @@ public final class SculptModeHandler {
 
     public static void setBrushMode(String mode) {
         if (mode == null) return;
-        String m = mode.toLowerCase(java.util.Locale.ROOT);
+        String m = mode.toLowerCase(Locale.ROOT);
         for (int i = 0; i < BRUSH_MODES.length; i++) {
             if (BRUSH_MODES[i].equals(m)) {
                 currentBrushModeIndex = i;
@@ -316,7 +317,7 @@ public final class SculptModeHandler {
                                              BlockPos target) {
         String cmd;
         if (op != null) {
-            cmd = String.format(java.util.Locale.ROOT, "/bp gen deform %s %d 3.0 cosine %s %d %d %d",
+            cmd = String.format(Locale.ROOT, "/bp gen deform %s %d 3.0 cosine %s %d %d %d",
                 op, radius, material, target.getX(), target.getY(), target.getZ());
         } else {
             cmd = String.format("/bp shape sphere %s %d %d %d %d",

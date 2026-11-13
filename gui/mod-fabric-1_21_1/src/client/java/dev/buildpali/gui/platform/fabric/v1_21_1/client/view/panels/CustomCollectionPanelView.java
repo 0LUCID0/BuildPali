@@ -25,6 +25,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.sectionHeader;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.separator;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn;
+import io.wispforest.owo.ui.core.Sizing;
 
 /**
  * 즐겨찾기 커스텀 블록 컬렉션 패널 뷰.
@@ -70,7 +71,7 @@ public final class CustomCollectionPanelView {
             Block blk = Registries.BLOCK.get(Identifier.tryParse(blockId));
             ItemStack stack = new ItemStack(blk.asItem());
             var btn = Components.button(Text.empty(), b -> PalettePanelView.pickBlock(blockId));
-            size(btn, io.wispforest.owo.ui.core.Sizing.fixed(22), io.wispforest.owo.ui.core.Sizing.fixed(22));
+            size(btn, Sizing.fixed(22), Sizing.fixed(22));
             GuiIconResources.styleItemSquareButton(btn, stack);
             w(btn).id("fav.block." + blockId.replace("minecraft:", ""));
             tooltip(btn, blk.getName());

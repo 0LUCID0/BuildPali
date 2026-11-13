@@ -1,6 +1,7 @@
 package dev.buildpali.core.logic.edit.mask;
 
 import dev.buildpali.api.world.BlockPos3i;
+import java.util.Map;
 
 /**
  * Extension of {@link Mask} that requires access to the surrounding world blocks
@@ -57,7 +58,7 @@ public interface WorldAwareMask extends Mask {
         String getBlockAt(BlockPos3i pos);
 
         /** The block's state properties at {@code pos}, or null when this accessor can't tell. */
-        default java.util.Map<String, String> getStateAt(BlockPos3i pos) {
+        default Map<String, String> getStateAt(BlockPos3i pos) {
             return null;
         }
 

@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.text.Text;
 
 /**
  * {@code /bp util pregen}: the chunks of a box (the selection, or a radius around the player) generated ahead of the
@@ -207,7 +208,7 @@ public final class UtilPregenHandler {
                 player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.pregen.done",
                     "count", String.format("%,d", job.done),
                     "seconds", String.format("%.1f", (System.nanoTime() - job.startedNanos) / 1e9)), false);
-                player.sendMessage(net.minecraft.text.Text.empty(), true);   // the action bar's last progress goes
+                player.sendMessage(Text.empty(), true);   // the action bar's last progress goes
             }
         }
     }

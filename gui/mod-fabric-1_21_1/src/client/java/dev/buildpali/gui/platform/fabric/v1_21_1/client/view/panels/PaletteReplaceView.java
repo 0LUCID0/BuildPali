@@ -35,6 +35,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore;
 
 /**
  * Palette replace: the selection's blocks counted (by the server, in the selection's shape), a row per kind with what it should
@@ -76,7 +78,7 @@ public final class PaletteReplaceView {
     public static void build(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         rebuild = onRebuild;
         content.child(infoLabel(Text.translatable("gui.palette_replace.hint").getString()));
-        content.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.chips(onRebuild));
+        content.child(CandidateFilter.chips(onRebuild));
         content.child(w(squareIconBtn(GuiIconResources.SEARCH, 22, "palette_replace.analyze",
                 Text.translatable("gui.palette_replace.analyze"), b -> {
                     analyze();
@@ -150,8 +152,8 @@ public final class PaletteReplaceView {
         }
         if (!listening) {
             listening = true;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore.listen(kind -> {
-                if ("palette_count".equals(kind)) received(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore.get(kind));
+            RegistryIdStore.listen(kind -> {
+                if ("palette_count".equals(kind)) received(RegistryIdStore.get(kind));
             });
         }
         status = Text.translatable("gui.palette_replace.counting").getString();
@@ -228,8 +230,8 @@ public final class PaletteReplaceView {
         if (family == null) return null;
         Block analog = analog(src, from, to);
         if (analog != null && family.equals(family(analog))
-            && !dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.excluded(analog,
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.EXCLUDED)) {
+            && !CandidateFilter.excluded(analog,
+                CandidateFilter.EXCLUDED)) {
             if (top(analog) != null && NameAnalogy.trusted(familyDesign(src, from, to, fs), fs.aOpen)) return new Suggestion(analog, true);
         }
         List<Block> pool = pools.computeIfAbsent(family, PaletteReplaceView::pool);
@@ -284,11 +286,11 @@ public final class PaletteReplaceView {
     /** The candidates of a shape family, less what the candidate flags leave out. */
     private static List<Block> pool(String family) {
         List<Block> out = new ArrayList<>();
-        var flags = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.EXCLUDED;
+        var flags = CandidateFilter.EXCLUDED;
         Iterable<Block> all = family.equals("cube") ? BlockTextureColors.buildingBlocks() : Registries.BLOCK;
         for (Block b : all) {
             if (!family.equals("cube") && !family.equals(family(b))) continue;
-            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.excluded(b, flags)) continue;
+            if (CandidateFilter.excluded(b, flags)) continue;
             out.add(b);
         }
         return out;

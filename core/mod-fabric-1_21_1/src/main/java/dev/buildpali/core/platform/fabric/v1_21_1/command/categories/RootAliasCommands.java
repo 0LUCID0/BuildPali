@@ -11,6 +11,8 @@ import org.slf4j.LoggerFactory;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Collections;
+import java.util.TreeMap;
 
 /**
  * Root-level aliases dynamically mounted on the Brigadier dispatcher.
@@ -33,7 +35,7 @@ public final class RootAliasCommands {
         if (registry != null) {
             Map<String, CommandAliasRegistry.AliasWithOwner> byName = byName(registry.getAllAliasesWithOwners().values(), registry);
             int mounted = 0, taken = 0, reserved = 0;
-            Map<String, DynamicRootCommandManager.Mount> missed = new java.util.TreeMap<>();
+            Map<String, DynamicRootCommandManager.Mount> missed = new TreeMap<>();
             for (var entry : byName.values()) {
                 if (DynamicRootCommandManager.isMountedIn(dispatcher, entry.aliasName)) continue;
                 var m = DynamicRootCommandManager.mount(dispatcher, null, entry.aliasName, entry.command, entry.ownerId, false);
@@ -58,7 +60,7 @@ public final class RootAliasCommands {
     }
 
     /** The alias names the last mount could not take as root commands, and why (another mod's, reserved). */
-    public static volatile Map<String, DynamicRootCommandManager.Mount> notMounted = java.util.Collections.emptyMap();
+    public static volatile Map<String, DynamicRootCommandManager.Mount> notMounted = Collections.emptyMap();
 
     /** The last mount's counts: distinct names, mounted, taken, reserved, earlier roots mounted again (the harness reads it). */
     public static volatile int[] lastMount = new int[0];

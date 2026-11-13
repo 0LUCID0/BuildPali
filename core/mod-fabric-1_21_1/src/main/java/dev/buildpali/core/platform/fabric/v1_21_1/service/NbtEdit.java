@@ -18,6 +18,8 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The GUI's NBT editor on the server: sends a block entity's or entity's NBT, and merges an edit
@@ -27,7 +29,7 @@ import java.util.UUID;
  */
 public final class NbtEdit {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-editor-actions");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-editor-actions");
 
     private NbtEdit() {}
 

@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
+import java.util.Locale;
 
 /**
  * Masks that look at block states, WorldEdit's way:
@@ -40,8 +41,8 @@ public final class BlockStateMask implements WorldAwareMask {
             if (eq <= 0 || eq == kv.length() - 1) {
                 throw new InputException("msg.parse.mask.bad_block_property_want_name_value", "Bad block property '" + kv.trim() + "' (want name=value)", "pair", kv.trim());
             }
-            out.put(kv.substring(0, eq).trim().toLowerCase(java.util.Locale.ROOT),
-                    kv.substring(eq + 1).trim().toLowerCase(java.util.Locale.ROOT));
+            out.put(kv.substring(0, eq).trim().toLowerCase(Locale.ROOT),
+                    kv.substring(eq + 1).trim().toLowerCase(Locale.ROOT));
         }
         return out;
     }

@@ -2,6 +2,7 @@ package dev.buildpali.core.logic.clipboard.transform;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Locale;
 
 /**
  * Transforms clipboard data through rotation and flipping operations.
@@ -44,7 +45,7 @@ public final class ClipboardTransform {
         /** "x", "y" or "z" (any case); anything else is Y. */
         public static RotationAxis parse(String s) {
             if (s == null) return Y;
-            String t = s.trim().toLowerCase(java.util.Locale.ROOT);
+            String t = s.trim().toLowerCase(Locale.ROOT);
             return "x".equals(t) ? X : "z".equals(t) ? Z : Y;
         }
     }

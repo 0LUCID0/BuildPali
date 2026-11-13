@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.Arrays;
+import java.util.Locale;
 
 /**
  * A box-style maze cut to the selection's own shape (cylinder, ellipsoid, polygon, ...): the usual grid of cells
@@ -148,7 +150,7 @@ public final class RegionMaze {
 
     /** "div" or "eller" for the row algorithms (by any of their names), else null. */
     static String gridAlgorithm(String algorithm) {
-        String a = algorithm == null ? "" : algorithm.trim().toLowerCase(java.util.Locale.ROOT);
+        String a = algorithm == null ? "" : algorithm.trim().toLowerCase(Locale.ROOT);
         if (a.equals("div") || a.equals("division")) return "div";
         if (a.equals("eller")) return "eller";
         return null;
@@ -233,7 +235,7 @@ public final class RegionMaze {
         }
         // the largest group of them joined side to side
         int[] group = new int[gw * gh];
-        java.util.Arrays.fill(group, -1);
+        Arrays.fill(group, -1);
         int best = -1, bestSize = 0, total = 0, groups = 0;
         for (int i = 0; i < gw * gh; i++) {
             if (!fits[i] || group[i] >= 0) continue;
@@ -258,7 +260,7 @@ public final class RegionMaze {
         }
         if (bestSize < 2) return null;
         int[] idAt = new int[gw * gh];
-        java.util.Arrays.fill(idAt, -1);
+        Arrays.fill(idAt, -1);
         int[] gxs = new int[bestSize], gzs = new int[bestSize];
         int n = 0;
         for (int i = 0; i < gw * gh; i++) {

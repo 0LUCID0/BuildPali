@@ -22,6 +22,34 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.PrecisionZoom;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.GizmoLayout;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore;
+import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.core.Component;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.Mouse;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.Heightmap;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 /**
  * Editor harness cases: Selections, the selection gizmo, the editor camera and the viewport cursor ray.
@@ -39,12 +67,12 @@ final class SelectionCases {
     static BlockPos wandPos2Off = null;
     static int reportsBefore = 0;
 
-    static java.nio.file.Path reportDir() {
+    static Path reportDir() {
         return net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("buildpali").resolve("reports");
     }
 
     static int reportCount() {
-        try (var files = java.nio.file.Files.list(reportDir())) {
+        try (var files = Files.list(reportDir())) {
             return (int) files.count();
         } catch (Exception e) {
             return 0;
@@ -52,9 +80,9 @@ final class SelectionCases {
     }
 
     static String newestReport() {
-        try (var files = java.nio.file.Files.list(reportDir())) {
-            var newest = files.max(java.util.Comparator.comparing(p -> p.getFileName().toString()));
-            return newest.isPresent() ? java.nio.file.Files.readString(newest.get()) : "";
+        try (var files = Files.list(reportDir())) {
+            var newest = files.max(Comparator.comparing(p -> p.getFileName().toString()));
+            return newest.isPresent() ? Files.readString(newest.get()) : "";
         } catch (Exception e) {
             return "";
         }
@@ -103,7 +131,7 @@ final class SelectionCases {
 
     /** Where a camera-relative direction lands on screen in the last world frame, in GUI units ({x, y}). */
     static double[] onScreen(Vec3d dir) {
-        org.joml.Vector4f v = new org.joml.Vector4f((float) dir.x, (float) dir.y, (float) dir.z, 1f);
+        Vector4f v = new Vector4f((float) dir.x, (float) dir.y, (float) dir.z, 1f);
         worldView.transform(v);
         worldProj.transform(v);
         double ndcX = v.x / v.w, ndcY = v.y / v.w;
@@ -116,7 +144,7 @@ final class SelectionCases {
         int sw = MC.getWindow().getScaledWidth(), sh = MC.getWindow().getScaledHeight();
         double ndcX = 2.0 * Math.floor(guiX) / sw - 1.0, ndcY = 1.0 - 2.0 * Math.floor(guiY) / sh;
         double tan = Math.tan(Math.toRadians(MC.options.getFov().getValue() * 0.5));
-        org.joml.Vector3f d = new org.joml.Vector3f((float) (ndcX * tan * sw / sh), (float) (ndcY * tan), -1f);
+        Vector3f d = new Vector3f((float) (ndcX * tan * sw / sh), (float) (ndcY * tan), -1f);
         MC.gameRenderer.getCamera().getRotation().transform(d);
         d.normalize();
         return new Vec3d(d.x, d.y, d.z);
@@ -163,18 +191,18 @@ final class SelectionCases {
     static boolean builderShotCam;
     static String builderSeen = "";
     /** Each structure's predicted cells (world position to state) and box {min, max} after its op. */
-    static final java.util.List<java.util.Map<BlockPos, net.minecraft.block.BlockState>> builderPredicted = new java.util.ArrayList<>();
-    static final java.util.List<BlockPos[]> builderBox = new java.util.ArrayList<>();
+    static final List<Map<BlockPos, BlockState>> builderPredicted = new ArrayList<>();
+    static final List<BlockPos[]> builderBox = new ArrayList<>();
 
     /** gizmo.ring_rotate: its step, ticks in it, what it saw, the turn the ring took, the cells predicted. */
     static int ringStep, ringAt;
     static String ringSeen = "";
     static double ringDegrees = Double.NaN;
-    static java.util.Map<BlockPos, net.minecraft.block.BlockState> ringPredicted = new java.util.HashMap<>();
+    static Map<BlockPos, BlockState> ringPredicted = new HashMap<>();
 
     /** camera.chunks_follow_camera: step, ticks, the camera's chunk, the player's, what it saw. */
     static int ccStep, ccTicks;
-    static net.minecraft.util.math.ChunkPos ccCam, ccPlayer;
+    static ChunkPos ccCam, ccPlayer;
     static String ccSeen = "";
 
     /** viewport.reach_and_zoom: step, ticks, what it saw, the block under the cursor before the zoom. */
@@ -520,10 +548,10 @@ final class SelectionCases {
                 } finally {
                     ViewportRaycastManager.setTestRay(null, null);
                 }
-                boolean open = findById(io.wispforest.owo.ui.core.Component.class, "gizmo.menu") != null;
+                boolean open = findById(Component.class, "gizmo.menu") != null;
                 gizmoMenuSeen += "menu " + open + "; ";
-                if (findById(io.wispforest.owo.ui.core.Component.class, "gizmo.menu.flip") instanceof io.wispforest.owo.ui.component.ButtonComponent btn) btn.onPress();
-                gizmoMenuSeen += "closed " + (findById(io.wispforest.owo.ui.core.Component.class, "gizmo.menu") == null);
+                if (findById(Component.class, "gizmo.menu.flip") instanceof ButtonComponent btn) btn.onPress();
+                gizmoMenuSeen += "closed " + (findById(Component.class, "gizmo.menu") == null);
             },
             () -> {
                 boolean goldEast = isBlock(regionMin(221).add(3, 2, 2), "minecraft:gold_block");
@@ -548,15 +576,15 @@ final class SelectionCases {
                 rzSeen = "";
             },
             () -> {
-                var in = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.class;
-                double reach = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.reach();
-                double render = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.renderBlocks();
-                double px = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.pixelReach();
-                rzSeen += String.format(java.util.Locale.ROOT, "reach %.0f = min(render %.0f, 1.5px %.0f (at least 160));", reach, render, px);
+                var in = InteractionReach.class;
+                double reach = InteractionReach.reach();
+                double render = InteractionReach.renderBlocks();
+                double px = InteractionReach.pixelReach();
+                rzSeen += String.format(Locale.ROOT, "reach %.0f = min(render %.0f, 1.5px %.0f (at least 160));", reach, render, px);
                 BlockPos p1 = new BlockPos(0, 100, 0), p2 = new BlockPos(2, 102, 2);
-                double nearTip = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.GizmoLayout.of(p1, p2, new Vec3d(1.5, 101.5, -10)).arrowTip();
-                double farTip = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.GizmoLayout.of(p1, p2, new Vec3d(1.5, 101.5, -100)).arrowTip();
-                rzSeen += String.format(java.util.Locale.ROOT, " arrow %.2f at 10, %.2f at 100;", nearTip, farTip);
+                double nearTip = GizmoLayout.of(p1, p2, new Vec3d(1.5, 101.5, -10)).arrowTip();
+                double farTip = GizmoLayout.of(p1, p2, new Vec3d(1.5, 101.5, -100)).arrowTip();
+                rzSeen += String.format(Locale.ROOT, " arrow %.2f at 10, %.2f at 100;", nearTip, farTip);
                 EditorCameraManager.enable(MC);
                 EditorCameraManager.setView(MC.player.getEyePos().add(0, 6, 0), -90f, 60f);
             },
@@ -575,11 +603,11 @@ final class SelectionCases {
                         Vec3d rd = ViewportRaycastManager.getCurrentRayDirection();
                         rzBeforeDir = rd;
                         rzSeen += " before " + (hit == null ? "none" : hit.getType()) + ";";
-                        rzSeen += " before " + rzBefore + String.format(java.util.Locale.ROOT, " ray %.1f/%.1f cam %.1f/%.1f;",
+                        rzSeen += " before " + rzBefore + String.format(Locale.ROOT, " ray %.1f/%.1f cam %.1f/%.1f;",
                             Math.toDegrees(Math.atan2(-rd.x, rd.z)), Math.toDegrees(-Math.asin(rd.y)), EditorCameraManager.getYaw(1f), EditorCameraManager.getPitch(1f));
                         rzMouse = new double[]{ mx, my, w, h };
                         // the real cursor overwrites a synthetic one every frame: the zoom is told where it is
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.PrecisionZoom.setHeldForTest(true, 2.0 * mx / w - 1.0, 1.0 - 2.0 * my / h);
+                        PrecisionZoom.setHeldForTest(true, 2.0 * mx / w - 1.0, 1.0 - 2.0 * my / h);
                     }
                     case 1 -> {   // zoomed: the reach grew, the same block under the cursor
                         if (rzTicks < 20) return false;
@@ -587,19 +615,19 @@ final class SelectionCases {
                         ViewportRaycastManager.update(MC, rzMouse[0], rzMouse[1], (int) rzMouse[2], (int) rzMouse[3], bounds);
                         var hit = ViewportRaycastManager.getCurrentHit();
                         BlockPos now = hit == null ? null : hit.getBlockPos();
-                        double px = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.pixelReach();
+                        double px = InteractionReach.pixelReach();
                         // the same direction under the cursor (the block may differ: zoomed, the ray reaches further)
                         Vec3d after = ViewportRaycastManager.getCurrentRayDirection();
                         double turned = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, after.normalize().dotProduct(rzBeforeDir.normalize())))));
-                        rzSeen += String.format(java.util.Locale.ROOT, " zoomed: fov %.1f, 1.5px reach %.0f, under the cursor %s, %s (%.2f degrees off);",
-                            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.fov(), px, now,
+                        rzSeen += String.format(Locale.ROOT, " zoomed: fov %.1f, 1.5px reach %.0f, under the cursor %s, %s (%.2f degrees off);",
+                            InteractionReach.fov(), px, now,
                             turned < 0.5 ? "same direction" : "moved", turned);
                         screenshot("editor-test-precision-zoom.png");
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.PrecisionZoom.setHeldForTest(false);
+                        PrecisionZoom.setHeldForTest(false);
                     }
                     case 2 -> {
                         if (rzTicks < 15) return false;
-                        rzSeen += " released: zoom " + dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.getFovMultiplier()
+                        rzSeen += " released: zoom " + CameraOffsetHelper.getFovMultiplier()
                             + ", pitch " + Math.round(EditorCameraManager.getPitch(1f));
                         return true;
                     }
@@ -610,11 +638,11 @@ final class SelectionCases {
                 return false;
             },
             () -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.PrecisionZoom.setHeldForTest(false);
+                PrecisionZoom.setHeldForTest(false);
                 if (EditorCameraManager.isActive()) EditorCameraManager.disable(MC);
-                java.util.regex.Matcher m = java.util.regex.Pattern.compile("reach (\\d+) = min\\(render (\\d+), 1.5px (\\d+) \\(at least 160\\)\\);").matcher(rzSeen);
+                Matcher m = Pattern.compile("reach (\\d+) = min\\(render (\\d+), 1.5px (\\d+) \\(at least 160\\)\\);").matcher(rzSeen);
                 boolean reachOk = m.find() && Integer.parseInt(m.group(1)) == Math.min(Integer.parseInt(m.group(2)), Math.max(160, Integer.parseInt(m.group(3))));
-                java.util.regex.Matcher a = java.util.regex.Pattern.compile("arrow ([0-9.]+) at 10, ([0-9.]+) at 100").matcher(rzSeen);
+                Matcher a = Pattern.compile("arrow ([0-9.]+) at 10, ([0-9.]+) at 100").matcher(rzSeen);
                 boolean arrowOk = a.find() && Double.parseDouble(a.group(2)) > Double.parseDouble(a.group(1)) * 5;
                 boolean zoomOk = rzSeen.contains("same direction") && rzSeen.contains("released: zoom 1.0, pitch 60");
                 return (reachOk && arrowOk && zoomOk ? "PASS reach is the shorter of render and 1.5 px, the gizmo grows with distance, the zoom kept the cursor on the same spot: "
@@ -642,7 +670,7 @@ final class SelectionCases {
                         screenshot("editor-test-camera-near.png");
                         Vec3d eye = MC.player.getEyePos().add(700, 0, 0);
                         EditorCameraManager.setView(eye, -90f, 50f);
-                        ccCam = new net.minecraft.util.math.ChunkPos(BlockPos.ofFloored(eye));
+                        ccCam = new ChunkPos(BlockPos.ofFloored(eye));
                         ccPlayer = MC.player.getChunkPos();
                     }
                     case 1 -> {   // the camera's chunk arrives; the camera comes down over the ground there
@@ -651,7 +679,7 @@ final class SelectionCases {
                         ccSeen += " camera chunk " + cm.isChunkLoaded(ccCam.x, ccCam.z) + " after " + ccTicks + " ticks, player chunk kept on the server " + kept + ";";
                         Vec3d eye = EditorCameraManager.getPos();
                         int gx = (int) Math.floor(eye.x), gz = (int) Math.floor(eye.z);
-                        int ground = onServer(sv -> sv.getOverworld().getTopY(net.minecraft.world.Heightmap.Type.WORLD_SURFACE, gx, gz), 80);
+                        int ground = onServer(sv -> sv.getOverworld().getTopY(Heightmap.Type.WORLD_SURFACE, gx, gz), 80);
                         EditorCameraManager.setView(new Vec3d(eye.x, ground + 25, eye.z), -90f, 50f);
                     }
                     case 2 -> {
@@ -675,7 +703,7 @@ final class SelectionCases {
             () -> {
                 if (EditorCameraManager.isActive()) EditorCameraManager.disable(MC);
                 // drawn: "C: 4899/101400" - the sections drawn of all, near and far
-                java.util.regex.Matcher far = java.util.regex.Pattern.compile("far: C: (\\d+)/").matcher(ccSeen);
+                Matcher far = Pattern.compile("far: C: (\\d+)/").matcher(ccSeen);
                 int farDrawn = far.find() ? Integer.parseInt(far.group(1)) : 0;
                 boolean ok = ccSeen.contains(" camera chunk true") && ccSeen.contains("player chunk kept on the server true;")
                     && farDrawn > 0 && ccSeen.endsWith(" off: player chunk true, camera chunk dropped true");
@@ -799,8 +827,8 @@ final class SelectionCases {
                 double rose = camTpTarget.y - camPlayerStart.y;
                 teleportLooking(BlockPos.ofFloored(camPlayerStart), 0f, 0f);   // back where it stood
                 return (off < 0.6 && rose > 3)
-                    ? "PASS T moved the player " + String.format(java.util.Locale.ROOT, "%.1f", rose) + " blocks up to the free camera"
-                    : "FAIL player at " + got + " camera spot " + camTpTarget + " (off " + String.format(java.util.Locale.ROOT, "%.2f", off)
+                    ? "PASS T moved the player " + String.format(Locale.ROOT, "%.1f", rose) + " blocks up to the free camera"
+                    : "FAIL player at " + got + " camera spot " + camTpTarget + " (off " + String.format(Locale.ROOT, "%.2f", off)
                         + "; unmoved = the teleport never ran)";
             }, 0));
 
@@ -811,7 +839,7 @@ final class SelectionCases {
             () -> {},
             () -> {
                 BlockPos r = regionMin(93);
-                GuiEditorPackets.lasso(java.util.List.of(r.add(1, 1, 1), r.add(9, 1, 1), r.add(1, 1, 9)), r.getY() + 1, r.getY() + 1);
+                GuiEditorPackets.lasso(List.of(r.add(1, 1, 1), r.add(9, 1, 1), r.add(1, 1, 9)), r.getY() + 1, r.getY() + 1);
                 GuiEditorPackets.op("set", "gold_block");
             },
             () -> {
@@ -923,12 +951,12 @@ final class SelectionCases {
                 double[] second = selBounds();
                 double[] wantFirst = {r.getX() + 2, r.getY() + 3, r.getZ() + 4, r.getX() + 8, r.getY() + 6, r.getZ() + 10};
                 double[] wantSecond = {r.getX() + 5, r.getY() + 4, r.getZ() + 6, r.getX() + 6, r.getY() + 5, r.getZ() + 7};
-                boolean first = java.util.Arrays.equals(trimFirst, wantFirst);
-                boolean gold = java.util.Arrays.equals(second, wantSecond);
+                boolean first = Arrays.equals(trimFirst, wantFirst);
+                boolean gold = Arrays.equals(second, wantSecond);
                 return (first && gold)
                     ? "PASS sel trim shrank 12³ to the 6×3×6 box around the three blocks; trim gold_block to the one gold block"
-                    : "FAIL trim " + java.util.Arrays.toString(trimFirst) + " want " + java.util.Arrays.toString(wantFirst)
-                        + " / gold " + java.util.Arrays.toString(second) + " want " + java.util.Arrays.toString(wantSecond);
+                    : "FAIL trim " + Arrays.toString(trimFirst) + " want " + Arrays.toString(wantFirst)
+                        + " / gold " + Arrays.toString(second) + " want " + Arrays.toString(wantSecond);
             }, 3));
 
         // WorldEdit 의 //toggleeditwand 와 /we report — 지팡이를 끄면 나무 도끼 우클릭이 pos2 를 안 바꾸고, 다시
@@ -1014,9 +1042,9 @@ final class SelectionCases {
         CASES.add(new Case("viewport.cursor_ray_on_cursor", 209,
             () -> {
                 ViewportRaycastManager.setTestRay(null, null);
-                rayZoomWas = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.getFovMultiplier();
+                rayZoomWas = CameraOffsetHelper.getFovMultiplier();
                 // -PeditorTestFlag=rayNoZoom: at zoom 1, what the report was about (the flying FOV and the truncation only)
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.setFovMultiplier(
+                CameraOffsetHelper.setFovMultiplier(
                     Boolean.getBoolean("buildpali.editorTest.rayNoZoom") ? 1f : 1.4f);
             },
             () -> {
@@ -1049,7 +1077,7 @@ final class SelectionCases {
                 if (worldFrames < rayFramesAt + 3) return false;
                 if (Math.abs(MC.mouse.getX() - rayPx) > 0.01 || Math.abs(MC.mouse.getY() - rayPy) > 0.01) {
                     if (++rayRetries > 20) {
-                        rayResult = String.format(java.util.Locale.ROOT,
+                        rayResult = String.format(Locale.ROOT,
                             "FAIL real cursor events kept moving the cursor off the target (now %.1f,%.1f, target %.1f,%.1f window px)",
                             MC.mouse.getX(), MC.mouse.getY(), rayPx, rayPy);
                         return true;
@@ -1061,7 +1089,7 @@ final class SelectionCases {
                 return true;
             },
             () -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.setFovMultiplier(rayZoomWas);
+                CameraOffsetHelper.setFovMultiplier(rayZoomWas);
                 if (!rayMoved) return "FAIL the editor screen wasn't open to move the cursor in";
                 return rayResult != null ? rayResult : "FAIL the cursor ray was never measured";
             }, 0));
@@ -1100,26 +1128,26 @@ final class SelectionCases {
                 } else if (ringStep == 1) {
                     if (!min.equals(st.selectionPos1) || !max.equals(st.selectionPos2)) return t > 200;   // the selection back
                     // the prediction: what the ghost shows for 30 degrees about Y, from the blocks as placed
-                    java.util.Map<BlockPos, Integer> cells = new java.util.HashMap<>();
+                    Map<BlockPos, Integer> cells = new HashMap<>();
                     for (BlockPos q : BlockPos.iterate(min, max)) {
                         BlockPos qq = q.toImmutable();
                         var bs = onServer(sv -> sv.getOverworld().getBlockState(qq), null);
-                        if (bs != null && !bs.isAir()) cells.put(qq.subtract(min), net.minecraft.block.Block.getRawIdFromState(bs));
+                        if (bs != null && !bs.isAir()) cells.put(qq.subtract(min), Block.getRawIdFromState(bs));
                     }
                     int[] size = {3, 1, 2};
-                    var axis = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.RotationAxis.Y;
-                    BlockPos anchor = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.rotatedMin(min, size, axis, 30.0);
-                    for (var e : dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.rotatedFree(cells, size, axis, 30.0).entrySet()) {
+                    var axis = ClipboardTransform.RotationAxis.Y;
+                    BlockPos anchor = BuilderGhosts.rotatedMin(min, size, axis, 30.0);
+                    for (var e : BuilderGhosts.rotatedFree(cells, size, axis, 30.0).entrySet()) {
                         ringPredicted.put(anchor.add(e.getKey()), e.getValue());
                     }
                     // the ring: grabbed where the ray meets it from above, dragged 30 degrees round, let go
                     String toolWas = st.builderTool;
                     st.builderTool = "rotate";
-                    var plain = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.GizmoLayout.of(min, max);
+                    var plain = GizmoLayout.of(min, max);
                     Vec3d c = new Vec3d(plain.center[0], plain.center[1], plain.center[2]);
                     Vec3d camera = c.add(0, 12, -6);
                     // the ring as drawn from there (the handles keep their size on screen: scaled by the distance)
-                    var lay = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.GizmoLayout.of(min, max, camera);
+                    var lay = GizmoLayout.of(min, max, camera);
                     double r = lay.ringRadius(1);
                     try {
                         Vec3d p0 = c.add(r, 0, 0);
@@ -1155,7 +1183,7 @@ final class SelectionCases {
                 BlockPos lo = regionMin(213).add(2, 2, 2), hi = regionMin(213).add(8, 2, 8);
                 for (BlockPos q : BlockPos.iterate(lo, hi)) {
                     BlockPos qq = q.toImmutable();
-                    var expect = ringPredicted.getOrDefault(qq, net.minecraft.block.Blocks.AIR.getDefaultState());
+                    var expect = ringPredicted.getOrDefault(qq, Blocks.AIR.getDefaultState());
                     var got = onServer(sv -> sv.getOverworld().getBlockState(qq), null);
                     if (got == null || !got.equals(expect)) {
                         if (bad++ == 0) first = qq.subtract(regionMin(213)).toShortString() + " ghost " + expect + " placed " + got;
@@ -1196,16 +1224,16 @@ final class SelectionCases {
                 int t = ++builderAt;
                 // -PeditorTestFlag=gizmoShot: first, a selection's gizmo seen at an angle, as editor-test-gizmo.png
                 if (Boolean.getBoolean("buildpali.editorTest.gizmoShot") && builderShot > -100) {
-                    var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                    var st = EditorState.get();
                     BlockPos r0 = regionMin(212);
                     if (builderShot != -50) {
                         if (!serverHas(r0.add(1, 1, 1), "minecraft:oak_stairs")) return t > 200;
                         GuiEditorPackets.selectPos(1, r0.add(1, 1, 1));
                         GuiEditorPackets.selectPos(2, r0.add(8, 3, 7));
-                        builderShotCam = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive();
-                        if (builderShotCam) dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.disable(MC);
+                        builderShotCam = EditorCameraManager.isActive();
+                        if (builderShotCam) EditorCameraManager.disable(MC);
                         st.showGizmo = true;
-                        st.gizmoRenderStyle = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.GizmoRenderStyle.ARROW;
+                        st.gizmoRenderStyle = EditorState.GizmoRenderStyle.ARROW;
                         teleportLooking(r0.add(-2, 7, -5), -60f, 30f);
                         builderShot = -50;
                         builderAt = 0;
@@ -1219,7 +1247,7 @@ final class SelectionCases {
                     if (t < 70) return false;
                     screenshot("editor-test-gizmo-rings.png");
                     st.builderTool = "";
-                    if (builderShotCam) dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.enable(MC);
+                    if (builderShotCam) EditorCameraManager.enable(MC);
                     builderShot = -100;
                     builderAt = 0;
                     return false;
@@ -1232,77 +1260,77 @@ final class SelectionCases {
                 int[] size = {3, 2, 2};
                 if (phase == 0) {
                     if (!serverHas(min, "minecraft:oak_stairs")) return t > 200;   // the structures placed
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.setBlocks(java.util.Map.of(), false);
+                    ClipboardGhostStore.setBlocks(Map.of(), false);
                     GuiEditorPackets.selectPos(1, min);
                     GuiEditorPackets.selectPos(2, min.add(2, 1, 1));
                     GuiEditorPackets.builderSnapshot();
                     builderStep++;
                     builderAt = 0;
                 } else if (phase == 1) {
-                    var drag = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getDragBlocks();
+                    var drag = ClipboardGhostStore.getDragBlocks();
                     if (drag.size() < BUILDER_BLOCKS.length) return t > 200;   // this structure's snapshot back
                     // -PeditorTestFlag=builderShots: the rotate/flip ghost on screen, through a real grab, before the op
                     if (Boolean.getBoolean("buildpali.editorTest.builderShots") && !"extrude_sel".equals(g[1]) && builderShot != -2 - k) {
-                        var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                        var st = EditorState.get();
                         if (builderShot != k) {
                             if (k == 0) {
-                                builderShotCam = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive();
-                                if (builderShotCam) dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.disable(MC);
+                                builderShotCam = EditorCameraManager.isActive();
+                                if (builderShotCam) EditorCameraManager.disable(MC);
                             }
                             teleportLooking(min.add(1, 4, -6), 0f, 30f);
                             st.showGizmo = false;   // the handles in front of the ghost
                             st.builderTool = "rotate_sel".equals(g[1]) ? "rotate" : "flip";
                             String a = (String) g[3];
-                            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.setAxisConstraint(
-                                "x".equals(a) ? dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.Axis.X
-                                    : "z".equals(a) ? dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.Axis.Z
-                                    : dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.Axis.Y);
-                            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.onMouseMove(45, 0);   // a quarter turn / armed
+                            SelectionGrabHandler.setAxisConstraint(
+                                "x".equals(a) ? SelectionGrabHandler.Axis.X
+                                    : "z".equals(a) ? SelectionGrabHandler.Axis.Z
+                                    : SelectionGrabHandler.Axis.Y);
+                            SelectionGrabHandler.onMouseMove(45, 0);   // a quarter turn / armed
                             builderShot = k;
                             builderAt = 0;
                             return false;
                         }
                         if (t < 25) return false;
                         screenshot("editor-test-builder-" + g[1].toString().replace("_sel", "") + "-" + g[3] + ".png");
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.cancelGrab();
+                        SelectionGrabHandler.cancelGrab();
                         st.builderTool = "";
                         st.showGizmo = true;
                         builderShot = -2 - k;   // this one's taken
-                        if (k == 3 && builderShotCam) dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.enable(MC);
+                        if (k == 3 && builderShotCam) EditorCameraManager.enable(MC);
                     }
-                    java.util.Map<BlockPos, net.minecraft.block.BlockState> cells = new java.util.HashMap<>();
+                    Map<BlockPos, BlockState> cells = new HashMap<>();
                     BlockPos anchor = min;
                     BlockPos boxMin = min, boxMax = min.add(2, 1, 1);
                     String op = (String) g[1];
                     if ("rotate_sel".equals(op)) {
-                        var axis = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.RotationAxis.parse((String) g[3]);
+                        var axis = ClipboardTransform.RotationAxis.parse((String) g[3]);
                         if (Boolean.getBoolean("buildpali.editorTest.builderControl") && "x".equals(g[3])) {
-                            axis = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.RotationAxis.Y;   // the old turn
+                            axis = ClipboardTransform.RotationAxis.Y;   // the old turn
                         }
                         double deg = ((Number) g[2]).doubleValue();
-                        cells = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.rotatedFree(drag, size, axis, deg);
-                        anchor = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.rotatedMin(min, size, axis, deg);
-                        int[] n = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.freeRotatedSize(3, 2, 2, axis, deg);
+                        cells = BuilderGhosts.rotatedFree(drag, size, axis, deg);
+                        anchor = BuilderGhosts.rotatedMin(min, size, axis, deg);
+                        int[] n = ClipboardTransform.freeRotatedSize(3, 2, 2, axis, deg);
                         boxMin = anchor;
                         boxMax = anchor.add(n[0] - 1, n[1] - 1, n[2] - 1);
                     } else if ("flip_sel".equals(op)) {
-                        cells = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.flipped(drag, size,
-                            dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.FlipAxis.valueOf(((String) g[3]).toUpperCase(java.util.Locale.ROOT)));
+                        cells = BuilderGhosts.flipped(drag, size,
+                            ClipboardTransform.FlipAxis.valueOf(((String) g[3]).toUpperCase(Locale.ROOT)));
                     } else {   // extrude east: the original plus the east layer repeated
                         for (var e : drag.entrySet()) {
-                            var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.resolveState(e.getValue());
+                            var st = ClipboardGhostStore.resolveState(e.getValue());
                             if (st != null) cells.put(e.getKey(), st);
                         }
-                        cells.putAll(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.extruded(drag, size,
-                            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.Face.X_MAX, (int) g[2]));
+                        cells.putAll(BuilderGhosts.extruded(drag, size,
+                            SelectionGrabHandler.Face.X_MAX, (int) g[2]));
                         boxMax = min.add(2 + (int) g[2], 1, 1);
                     }
-                    java.util.Map<BlockPos, net.minecraft.block.BlockState> world = new java.util.HashMap<>();
+                    Map<BlockPos, BlockState> world = new HashMap<>();
                     for (var e : cells.entrySet()) world.put(anchor.add(e.getKey()), e.getValue());
                     builderPredicted.add(world);
                     builderBox.add(new BlockPos[]{boxMin, boxMax});
                     if (g[2] instanceof Double d) {   // a fraction travels as text, its whole degrees beside it
-                        GuiEditorPackets.op((String) g[1], dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController.formatDegrees(d),
+                        GuiEditorPackets.op((String) g[1], SelectionGrabDragController.formatDegrees(d),
                             (int) Math.round(d), (String) g[3], "");
                     } else {
                         GuiEditorPackets.op((String) g[1], (int) g[2], (String) g[3]);
@@ -1311,7 +1339,7 @@ final class SelectionCases {
                     builderAt = 0;
                 } else {
                     if (t < 15) return false;   // the op done before the next structure's selection
-                    var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                    var st = EditorState.get();
                     BlockPos[] want = builderBox.get(k);
                     if (st.selectionPos1 != null && st.selectionPos2 != null) {
                         BlockPos lo = new BlockPos(Math.min(st.selectionPos1.getX(), st.selectionPos2.getX()), Math.min(st.selectionPos1.getY(), st.selectionPos2.getY()), Math.min(st.selectionPos1.getZ(), st.selectionPos2.getZ()));
@@ -1342,8 +1370,8 @@ final class SelectionCases {
                     String first = "";
                     for (BlockPos p : BlockPos.iterate(lo, hi)) {
                         BlockPos q = p.toImmutable();
-                        net.minecraft.block.BlockState expect = want.getOrDefault(q, net.minecraft.block.Blocks.AIR.getDefaultState());
-                        net.minecraft.block.BlockState got = onServer(sv -> sv.getOverworld().getBlockState(q), null);
+                        BlockState expect = want.getOrDefault(q, Blocks.AIR.getDefaultState());
+                        BlockState got = onServer(sv -> sv.getOverworld().getBlockState(q), null);
                         if (got == null || !got.equals(expect)) {
                             if (bad++ == 0) first = q.subtract(min).toShortString() + " ghost " + expect + " placed " + got;
                         }
@@ -1370,15 +1398,15 @@ final class SelectionCases {
     static String lastMiss = "";
 
     static String gateDiag() {
-        return " [gate blocked " + dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate.blocked + " passed "
-            + dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate.passed + " cursor misses " + cursorMisses + " " + lastMiss
+        return " [gate blocked " + InputGate.blocked + " passed "
+            + InputGate.passed + " cursor misses " + cursorMisses + " " + lastMiss
             + " focused " + MC.isWindowFocused() + "]";
     }
 
     /** The harness's own input event: let through while the real mouse and keyboard are left out (InputGate). */
     static void injectInput(Send send) throws ReflectiveOperationException {
         ReflectiveOperationException[] err = new ReflectiveOperationException[1];
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate.inject(() -> {
+        InputGate.inject(() -> {
             try {
                 send.run();
             } catch (ReflectiveOperationException e) {
@@ -1391,12 +1419,12 @@ final class SelectionCases {
     /** Moves the cursor the way a real mouse event does (Minecraft's own handler), and starts the frame count. */
     static void moveCursor(double px, double py) {
         try {
-            var m = net.minecraft.client.Mouse.class.getDeclaredMethod("onCursorPos", long.class, double.class, double.class);
+            var m = Mouse.class.getDeclaredMethod("onCursorPos", long.class, double.class, double.class);
             m.setAccessible(true);
             injectInput(() -> m.invoke(MC.mouse, MC.getWindow().getHandle(), px, py));
             if (Math.abs(MC.mouse.getX() - px) > 0.5 || Math.abs(MC.mouse.getY() - py) > 0.5) {
                 cursorMisses++;
-                lastMiss = String.format(java.util.Locale.ROOT, "%.0f,%.0f->%.0f,%.0f", px, py, MC.mouse.getX(), MC.mouse.getY());
+                lastMiss = String.format(Locale.ROOT, "%.0f,%.0f->%.0f,%.0f", px, py, MC.mouse.getX(), MC.mouse.getY());
             }
         } catch (ReflectiveOperationException e) {
             throw new RuntimeException(e);
@@ -1414,12 +1442,12 @@ final class SelectionCases {
             String where = "?";
             if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                 var vb = scr.getViewportBounds();
-                where = String.format(java.util.Locale.ROOT, "viewport %d,%d %dx%d, dim=%s anyModal=%s",
+                where = String.format(Locale.ROOT, "viewport %d,%d %dx%d, dim=%s anyModal=%s",
                     vb.x, vb.y, vb.width, vb.height, scr.getModalCoordinator().isModalDimActive(),
                     scr.getModalCoordinator().isAnyModalOpen());
             }
             out = "FAIL no cursor ray (inViewport=" + ViewportRaycastManager.isCursorInViewport() + ") cursor "
-                + String.format(java.util.Locale.ROOT, "%.2f,%.2f", gx, gy) + " screen "
+                + String.format(Locale.ROOT, "%.2f,%.2f", gx, gy) + " screen "
                 + (MC.currentScreen == null ? "none" : MC.currentScreen.getClass().getSimpleName()) + " "
                 + MC.getWindow().getScaledWidth() + "x" + MC.getWindow().getScaledHeight() + " scale "
                 + MC.getWindow().getScaleFactor() + ", " + where + ", frames since move " + (worldFrames - rayFramesAt)
@@ -1428,9 +1456,9 @@ final class SelectionCases {
             double[] now = onScreen(ray), old = onScreen(oldCursorRay(gx, gy));
             double err = Math.hypot(now[0] - gx, now[1] - gy), oldErr = Math.hypot(old[0] - gx, old[1] - gy);
             boolean ok = err < 0.3 && (oldErr > 1.0 || Boolean.getBoolean("buildpali.editorTest.rayNoZoom"));
-            out = (ok ? "PASS " : "FAIL ") + String.format(java.util.Locale.ROOT,
+            out = (ok ? "PASS " : "FAIL ") + String.format(Locale.ROOT,
                 "cursor at (%.2f, %.2f) GUI, zoom %.1f: the ray lands %.2f units off (old way %.2f off, at %.1f, %.1f)",
-                gx, gy, dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.getFovMultiplier(), err, oldErr, old[0], old[1]);
+                gx, gy, CameraOffsetHelper.getFovMultiplier(), err, oldErr, old[0], old[1]);
         }
         return out;
 

@@ -21,6 +21,16 @@ import org.slf4j.LoggerFactory;
 import dev.buildpali.core.logic.command.alias.AliasParameterParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushRecipes;
+import dev.buildpali.core.logic.command.alias.AliasArgs;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasContext;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasSuggestions;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.alias.AliasTransfer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import net.minecraft.command.CommandSource;
 
 /**
  * Alias command registration - /bp alias add/list/remove/share/unshare
@@ -28,7 +38,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushRecipes;
 public final class AliasCommands {
     private AliasCommands() {}
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
-    private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
+    private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         var aliasRegistry = BuildPaliCoreFabricMod.getAliasRegistry();
@@ -134,7 +144,7 @@ public final class AliasCommands {
         alias.then(literalWithUsage("unroot", "usage.alias.unroot")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests((ctx, b) -> {
-                    return net.minecraft.command.CommandSource.suggestMatching(DynamicRootCommandManager.getRegisteredRoots().keySet(), b);
+                    return CommandSource.suggestMatching(DynamicRootCommandManager.getRegisteredRoots().keySet(), b);
                 })
                 .executes(AliasCommands::executeRootUnmount)));
 
@@ -142,10 +152,10 @@ public final class AliasCommands {
         alias.then(CommandManager.literal("export")
             .then(CommandManager.argument("names", StringArgumentType.greedyString())
                 .suggests(suggestOwnedAndGlobal(aliasRegistry))
-                .executes(dev.buildpali.core.platform.fabric.v1_21_1.command.executor.alias.AliasTransfer::executeExport)));
+                .executes(AliasTransfer::executeExport)));
         alias.then(CommandManager.literal("import")
             .then(CommandManager.argument("data", StringArgumentType.greedyString())
-                .executes(dev.buildpali.core.platform.fabric.v1_21_1.command.executor.alias.AliasTransfer::executeImport)));
+                .executes(AliasTransfer::executeImport)));
 
         // /bp alias listroot - lists all registered root commands
         alias.then(CommandManager.literal("listroot")
@@ -191,7 +201,7 @@ public final class AliasCommands {
                 String playerId = ctx.getSource().getPlayerOrThrow().getUuidAsString();
                 if (registry != null) {
                     // only the names that start with what is typed: "/bp ed" listed every alias ahead of "edit"
-                    net.minecraft.command.CommandSource.suggestMatching(java.util.stream.Stream.concat(
+                    CommandSource.suggestMatching(Stream.concat(
                         registry.getAliasesForOwner(playerId).keySet().stream(), registry.getGlobalAliases().keySet().stream())
                         .filter(name -> !CommandUtils.isReservedCommandName(name)), builder);
                 }
@@ -206,7 +216,7 @@ public final class AliasCommands {
                 var found = lookup(ctx.getSource(), registry, StringArgumentType.getString(ctx, "alias_name"));
                 if (found == null) return builder.buildFuture();
                 var server = ctx.getSource().getServer();
-                return dev.buildpali.core.platform.fabric.v1_21_1.command.AliasSuggestions.suggest(ctx.getSource(), found.template,
+                return AliasSuggestions.suggest(ctx.getSource(), found.template,
                     builder.getRemaining(), builder, server == null ? null : server.getCommandManager().getDispatcher());
             } catch (Throwable failure) {
                 LOGGER.debug("Alias argument suggestions failed", failure);
@@ -216,7 +226,7 @@ public final class AliasCommands {
     }
 
     /** The alias a name means for this caller (CommandAliasRegistry#lookup: own, shared, published, an admin's anyone's). */
-    public static dev.buildpali.core.logic.command.alias.CommandAliasRegistry.Found lookup(ServerCommandSource source,
+    public static CommandAliasRegistry.Found lookup(ServerCommandSource source,
             CommandAliasRegistry registry, String aliasName) {
         if (registry == null) return null;
         var player = source.getPlayer();
@@ -268,8 +278,8 @@ public final class AliasCommands {
                 ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", aliasName));
                 return 0;
             }
-            var filled = dev.buildpali.core.logic.command.alias.AliasArgs.apply("/bp " + found.aliasName, found.template,
-                args == null ? "" : args, new dev.buildpali.core.platform.fabric.v1_21_1.command.AliasContext(ctx.getSource()));
+            var filled = AliasArgs.apply("/bp " + found.aliasName, found.template,
+                args == null ? "" : args, new AliasContext(ctx.getSource()));
             if (!filled.ok()) {
                 ctx.getSource().sendError(BuildPaliCoreFabricMod.msg(filled.errorKey, filled.errorArgArray()));
                 return 0;
@@ -307,11 +317,11 @@ public final class AliasCommands {
         String playerId = null;
         try {
             playerId = ctx.getSource().getPlayerOrThrow().getUuidAsString();
-            target = registry.getAliasesForOwner(playerId).get(name.toLowerCase(java.util.Locale.ROOT));
+            target = registry.getAliasesForOwner(playerId).get(name.toLowerCase(Locale.ROOT));
         } catch (Exception ignored) {}
 
         if (target == null) {
-            target = registry.getGlobalAliases().get(name.toLowerCase(java.util.Locale.ROOT));
+            target = registry.getGlobalAliases().get(name.toLowerCase(Locale.ROOT));
         }
 
         if (target == null) {
@@ -358,7 +368,7 @@ public final class AliasCommands {
         });
         // the aliases that are not root commands (another mod has the name, or it is reserved): /bp <name> only
         var missed = RootAliasCommands.notMounted;
-        java.util.List<String> taken = new java.util.ArrayList<>(), reserved = new java.util.ArrayList<>();
+        List<String> taken = new ArrayList<>(), reserved = new ArrayList<>();
         missed.forEach((n, why) -> (why == DynamicRootCommandManager.Mount.TAKEN ? taken : reserved).add(n));
         if (!taken.isEmpty()) {
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.root.list.taken", "count", String.valueOf(taken.size()),

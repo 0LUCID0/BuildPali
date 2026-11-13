@@ -9,6 +9,7 @@ import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent;
 
 /**
  * 재사용 가능한 2-버튼 결정 모달.
@@ -61,7 +62,7 @@ public final class DecisionModalScreen extends Screen {
         int top = (this.height - boxH) / 2;
 
         if (hasRememberToggle()) {
-            var remember = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.literal(rememberLabel),
+            var remember = new LeverComponent(Text.literal(rememberLabel),
                     () -> rememberChoice, v -> rememberChoice = v);
             remember.setDimensionsAndPosition(boxW - 40, 20, left + 20, top + 86);
             this.addDrawableChild(remember);

@@ -7,6 +7,22 @@ import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.MouseCases.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.ToLongFunction;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.util.ScreenshotRecorder;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.Heightmap;
+import net.minecraft.world.chunk.ChunkStatus;
 
 /**
  * Chunks while an edit runs: the player teleported to ground never visited gets its chunk about as soon with a big
@@ -18,17 +34,17 @@ final class ChunkLoadCases {
     private ChunkLoadCases() {}
 
     static long t0;
-    static final java.util.List<Long> QUIET = new java.util.ArrayList<>(), BUSY = new java.util.ArrayList<>();
+    static final List<Long> QUIET = new ArrayList<>(), BUSY = new ArrayList<>();
 
-    static long median(java.util.List<Long> xs) {
+    static long median(List<Long> xs) {
         if (xs.isEmpty()) return 60_000;
-        var s = new java.util.ArrayList<>(xs);
-        java.util.Collections.sort(s);
+        var s = new ArrayList<>(xs);
+        Collections.sort(s);
         return s.get(s.size() / 2);
     }
 
     /** Server-thread samples while the edit runs: the deepest BuildPali frame (else the top frame) of each, counted. */
-    static final java.util.Map<String, Integer> SAMPLES = new java.util.concurrent.ConcurrentHashMap<>();
+    static final Map<String, Integer> SAMPLES = new ConcurrentHashMap<>();
     static volatile boolean sampling;
 
     static void startSampling() {
@@ -81,7 +97,7 @@ final class ChunkLoadCases {
         stepUntil(2, 100000, () -> {
             if (busy && MC.getServer() != null) maxMspt = Math.max(maxMspt, MC.getServer().getAverageTickTime());
             boolean has = MC.world != null && !(MC.world.getChunkManager().getChunk(at.getX() >> 4, at.getZ() >> 4,
-                net.minecraft.world.chunk.ChunkStatus.FULL, false) == null)
+                ChunkStatus.FULL, false) == null)
                 && MC.player != null && MC.player.getBlockPos().isWithinDistance(at, 32);
             long took = System.currentTimeMillis() - t0;
             if (has || took > 60_000) {
@@ -106,7 +122,7 @@ final class ChunkLoadCases {
 
     static boolean clientHas(BlockPos at) {
         return MC.world != null && MC.world.getChunkManager().getChunk(at.getX() >> 4, at.getZ() >> 4,
-            net.minecraft.world.chunk.ChunkStatus.FULL, false) != null;
+            ChunkStatus.FULL, false) != null;
     }
 
     /**
@@ -128,7 +144,7 @@ final class ChunkLoadCases {
      * Whether section (x, y, z) is drawn: Sodium's own answer (the game's isRenderingReady is not what Sodium draws -
      * a section in the air read as ready at once, though nothing came), else the game's.
      */
-    static java.lang.reflect.Method sodiumInstance, sodiumReady;
+    static Method sodiumInstance, sodiumReady;
 
     static boolean sectionDrawn(int sx, int sy, int sz) {
         try {
@@ -160,16 +176,16 @@ final class ChunkLoadCases {
         for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
             if (x * x + z * z > r * r) continue;
             total++;
-            var c = MC.world.getChunkManager().getChunk(cx + x, cz + z, net.minecraft.world.chunk.ChunkStatus.FULL, false);
+            var c = MC.world.getChunkManager().getChunk(cx + x, cz + z, ChunkStatus.FULL, false);
             if (c == null) continue;
             data++;
-            int top = c.sampleHeightmap(net.minecraft.world.Heightmap.Type.WORLD_SURFACE, 8, 8);
+            int top = c.sampleHeightmap(Heightmap.Type.WORLD_SURFACE, 8, 8);
             if (sectionDrawn(cx + x, Math.max(top - 1, MC.world.getBottomY()) >> 4, cz + z)) drawn++;
         }
         return new int[]{total, data, drawn};
     }
-    static final java.util.List<Load> OPEN = new java.util.ArrayList<>(), SHUT = new java.util.ArrayList<>(),
-        OPEN_NOCAM = new java.util.ArrayList<>();
+    static final List<Load> OPEN = new ArrayList<>(), SHUT = new ArrayList<>(),
+        OPEN_NOCAM = new ArrayList<>();
     /** The editor open with its camera turned off (opening it turns the editor camera on). */
     static boolean noCam;
     static long dataAt, drawnAt;
@@ -177,9 +193,9 @@ final class ChunkLoadCases {
 
     /** The editor open or shut, then to fresh ground at {@code at}: how long until its chunk is there and drawn. */
     /** Samples of one thread's deepest BuildPali frame (else its first game frame), per editor state. */
-    static final java.util.Map<String, Integer> RENDER_OPEN = new java.util.concurrent.ConcurrentHashMap<>(),
-        RENDER_SHUT = new java.util.concurrent.ConcurrentHashMap<>(), SERVER_OPEN = new java.util.concurrent.ConcurrentHashMap<>(),
-        SERVER_SHUT = new java.util.concurrent.ConcurrentHashMap<>();
+    static final Map<String, Integer> RENDER_OPEN = new ConcurrentHashMap<>(),
+        RENDER_SHUT = new ConcurrentHashMap<>(), SERVER_OPEN = new ConcurrentHashMap<>(),
+        SERVER_SHUT = new ConcurrentHashMap<>();
     static volatile int samplingState;   // 0 none, 1 open, 2 shut
 
     static void startStateSampler() {
@@ -229,7 +245,7 @@ final class ChunkLoadCases {
         return tr.length > 0 ? tr[0].getClassName().replaceAll(".*\\.", "") + "." + tr[0].getMethodName() : "?";
     }
 
-    static String top(java.util.Map<String, Integer> m, int n) {
+    static String top(Map<String, Integer> m, int n) {
         int total = m.values().stream().mapToInt(Integer::intValue).sum();
         StringBuilder sb = new StringBuilder("(" + total + ")");
         m.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(n)
@@ -240,8 +256,8 @@ final class ChunkLoadCases {
     /** Frames drawn (the world's, drawn with the editor open and shut alike), counted from the first case that asks. */
     static volatile long frames;
     static boolean framesHooked;
-    static final java.util.List<Double> FPS_OPEN = new java.util.ArrayList<>(), FPS_SHUT = new java.util.ArrayList<>(),
-        GAME_OPEN = new java.util.ArrayList<>(), GAME_SHUT = new java.util.ArrayList<>();
+    static final List<Double> FPS_OPEN = new ArrayList<>(), FPS_SHUT = new ArrayList<>(),
+        GAME_OPEN = new ArrayList<>(), GAME_SHUT = new ArrayList<>();
     static long gameFpsSum, nextSample;
     static int gameFpsN;
     static int settledDrawn;
@@ -257,8 +273,8 @@ final class ChunkLoadCases {
     /** The editor open or shut, settled 3 s, then the frames drawn over 5 s by the clock. */
     static void measureFps(boolean open) {
         step(2, () -> {
-            if (open && !(MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen))
-                MC.setScreen(new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen());
+            if (open && !(MC.currentScreen instanceof BuildPaliOwoMainScreen))
+                MC.setScreen(new BuildPaliOwoMainScreen());
             if (!open && MC.currentScreen != null) MC.setScreen(null);
             t0 = System.currentTimeMillis();
         });
@@ -278,14 +294,14 @@ final class ChunkLoadCases {
         });
     }
 
-    static double medianD(java.util.List<Double> xs) {
+    static double medianD(List<Double> xs) {
         if (xs.isEmpty()) return 0;
-        var s = new java.util.ArrayList<>(xs);
-        java.util.Collections.sort(s);
+        var s = new ArrayList<>(xs);
+        Collections.sort(s);
         return s.get(s.size() / 2);
     }
 
-    static String roundAll(java.util.List<Double> xs) {
+    static String roundAll(List<Double> xs) {
         StringBuilder sb = new StringBuilder("[");
         for (double x : xs) sb.append(sb.length() > 1 ? " " : "").append(Math.round(x));
         return sb.append("]").toString();
@@ -293,12 +309,12 @@ final class ChunkLoadCases {
 
     static void timeLoad(BlockPos at, boolean open) {
         step(2, () -> {
-            if (open && !(MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen))
-                MC.setScreen(new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen());
+            if (open && !(MC.currentScreen instanceof BuildPaliOwoMainScreen))
+                MC.setScreen(new BuildPaliOwoMainScreen());
             if (!open && MC.currentScreen != null) MC.setScreen(null);
         });
         step(2, () -> {
-            if (open && noCam) dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.disable(MC, true);
+            if (open && noCam) EditorCameraManager.disable(MC, true);
         });
         step(30, () -> { });   // the screen settled, its first layout done
         step(1, () -> {
@@ -314,8 +330,8 @@ final class ChunkLoadCases {
             long took = System.currentTimeMillis() - t0;
             boolean there = MC.player.getBlockPos().isWithinDistance(at, 32);
             if (took > 500) fpsMin = Math.min(fpsMin, MC.getCurrentFps());
-            if (open) iconsOpen = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.lastDrawn + " icons, "
-                + dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.lastItems + " item icons";
+            if (open) iconsOpen = GuiIconResources.lastDrawn + " icons, "
+                + GuiIconResources.lastItems + " item icons";
             if (!there) return took > WINDOW_MS && finishLoad(open, took);
             if (took < WINDOW_MS && took % 1000 > 100) return false;   // counted once a second (the count is not free)
             int[] c = coverage(at);
@@ -341,22 +357,22 @@ final class ChunkLoadCases {
         return v == 0 ? fallback : v;
     }
 
-    static long med(java.util.List<Load> xs, java.util.function.ToLongFunction<Load> f) {
-        var s = new java.util.ArrayList<Long>();
+    static long med(List<Load> xs, ToLongFunction<Load> f) {
+        var s = new ArrayList<Long>();
         for (Load l : xs) s.add(f.applyAsLong(l));
         return median(s);
     }
 
-    static net.minecraft.client.texture.NativeImage shotDirect, shotCached;
+    static NativeImage shotDirect, shotCached;
 
-    static net.minecraft.client.texture.NativeImage shot() {
-        return net.minecraft.client.util.ScreenshotRecorder.takeScreenshot(MC.getFramebuffer());
+    static NativeImage shot() {
+        return ScreenshotRecorder.takeScreenshot(MC.getFramebuffer());
     }
 
     /** Pixels outside the viewport that differ (any channel by more than 24 of 255), and how many were compared. */
-    static int[] diffOutsideViewport(net.minecraft.client.texture.NativeImage a, net.minecraft.client.texture.NativeImage b) {
+    static int[] diffOutsideViewport(NativeImage a, NativeImage b) {
         if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) return new int[]{-1, 0};
-        var vb = MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen s
+        var vb = MC.currentScreen instanceof BuildPaliOwoMainScreen s
             ? s.getViewportBounds() : null;
         double scale = (double) a.getWidth() / MC.getWindow().getScaledWidth();
         int diff = 0, total = 0;
@@ -383,11 +399,11 @@ final class ChunkLoadCases {
                 step(30, () -> {
                     ToolSweepCases.cursorAtGui(4, MC.getWindow().getScaledHeight() / 2.0);   // a still cursor, no hover
                 });
-                step(30, () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache.bypass = true);
+                step(30, () -> UiFrameCache.bypass = true);
                 step(30, () -> shotDirect = shot());
                 step(2, () -> {
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache.bypass = false;
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache.markDirty();
+                    UiFrameCache.bypass = false;
+                    UiFrameCache.markDirty();
                 });
                 step(30, () -> shotCached = shot());
             },
@@ -421,7 +437,7 @@ final class ChunkLoadCases {
                     // 20 above the ground, looking 25 down: terrain fills the view (from high up, looking level, the
                     // view was mostly sky - 430 fps where the editor in use shows about 100)
                     BlockPos at = regionMin(243).add(6, 0, -8);
-                    int top = MC.world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, at.getX(), at.getZ());
+                    int top = MC.world.getTopY(Heightmap.Type.MOTION_BLOCKING, at.getX(), at.getZ());
                     HarnessPlayer.teleportLooking(new BlockPos(at.getX(), top + 20, at.getZ()), 0, 25);
                     t0 = System.currentTimeMillis();
                     settledDrawn = -1; settledSince = t0;
@@ -442,7 +458,7 @@ final class ChunkLoadCases {
                     measureFps(true);
                     measureFps(false);
                 }
-                step(2, () -> MC.setScreen(new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen()));
+                step(2, () -> MC.setScreen(new BuildPaliOwoMainScreen()));
                 step(20, () -> { });
                 backHome(243);
             },
@@ -451,7 +467,7 @@ final class ChunkLoadCases {
             () -> {
                 double open = medianD(FPS_OPEN), shut = medianD(FPS_SHUT);
                 var w = MC.getWindow();
-                String s = String.format(java.util.Locale.ROOT,
+                String s = String.format(Locale.ROOT,
                     "fps open %.0f shut %.0f (each open %s shut %s) | the game's own count (the status bar's) open %s shut %s | window %dx%d, fps cap %s, vsync %s, view %d | terrain %s",
                     open, shut, roundAll(FPS_OPEN), roundAll(FPS_SHUT), roundAll(GAME_OPEN), roundAll(GAME_SHUT), w.getFramebufferWidth(), w.getFramebufferHeight(),
                     MC.options.getMaxFps().getValue() >= 260 ? "none" : MC.options.getMaxFps().getValue(),
@@ -485,7 +501,7 @@ final class ChunkLoadCases {
                 }
                 step(2, () -> {
                     samplingState = -1;
-                    MC.setScreen(new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen());
+                    MC.setScreen(new BuildPaliOwoMainScreen());
                 });
                 step(20, () -> { });
                 backHome(241);
@@ -494,13 +510,13 @@ final class ChunkLoadCases {
             MouseCases::run,
             () -> {
                 // counts of chunk columns (of the view's d100): at the client and drawn, at 10 s and at 25 s
-                String s = String.format(java.util.Locale.ROOT,
+                String s = String.format(Locale.ROOT,
                     "view %d (%d columns) | open: at 10 s %d came %d drawn, at 25 s %d came %d drawn | shut: at 10 s %d came %d drawn, at 25 s %d came %d drawn | each open %s shut %s",
                     MC.options.getClampedViewDistance(), med(OPEN, Load::data100),
                     med(OPEN, Load::data50), med(OPEN, Load::drawn50), med(OPEN, Load::data90), med(OPEN, Load::drawn90),
                     med(SHUT, Load::data50), med(SHUT, Load::drawn50), med(SHUT, Load::data90), med(SHUT, Load::drawn90),
                     OPEN, SHUT);
-                s += String.format(java.util.Locale.ROOT, " | open, editor camera off: at 25 s %d came %d drawn %s",
+                s += String.format(Locale.ROOT, " | open, editor camera off: at 25 s %d came %d drawn %s",
                     med(OPEN_NOCAM, Load::data90), med(OPEN_NOCAM, Load::drawn90), OPEN_NOCAM);
                 // as much drawn with the editor open as shut, within a fifth
                 boolean ok = med(OPEN, Load::drawn90) * 5 >= med(SHUT, Load::drawn90) * 4;
@@ -517,11 +533,11 @@ final class ChunkLoadCases {
                 begin();
                 step(10, () -> { });
                 step(2, () -> {
-                    var cam = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.class;
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.enable(MC, true);
+                    var cam = EditorCameraManager.class;
+                    EditorCameraManager.enable(MC, true);
                     camAt = MC.player.getBlockPos().add(400, 30, 0);
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.setView(
-                        net.minecraft.util.math.Vec3d.ofCenter(camAt), 90, 30);
+                    EditorCameraManager.setView(
+                        Vec3d.ofCenter(camAt), 90, 30);
                     t0 = System.currentTimeMillis();
                 });
                 stepUntil(2, 100000, () -> {
@@ -537,12 +553,12 @@ final class ChunkLoadCases {
                 stepUntil(2, 100000, () -> {
                     long took = System.currentTimeMillis() - t0;
                     boolean there = MC.player.getBlockPos().isWithinDistance(playerAt, 32);
-                    BlockPos cam = BlockPos.ofFloored(dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.getPos());
+                    BlockPos cam = BlockPos.ofFloored(EditorCameraManager.getPos());
                     camFollowed = cam.isWithinDistance(playerAt.add(400, 30, 0), 48);
                     if ((there && camFollowed && clientHas(cam)) || took > 30_000) { playerMs = took; return true; }
                     return false;
                 });
-                step(2, () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.disable(MC, true));
+                step(2, () -> EditorCameraManager.disable(MC, true));
                 backHome(240);
             },
             () -> { },
@@ -585,7 +601,7 @@ final class ChunkLoadCases {
                 long q = median(QUIET), b = median(BUSY);
                 boolean ok = b <= Math.max(q * 2, q + 2_000) && b < 60_000;
                 return (ok ? "PASS " : "FAIL ") + "the chunk at new ground came in " + b + " ms (median of " + BUSY + ") with a 3.1M set running, "
-                    + q + " ms (" + QUIET + ") with none; server tick up to " + String.format(java.util.Locale.ROOT, "%.0f", maxMspt)
+                    + q + " ms (" + QUIET + ") with none; server tick up to " + String.format(Locale.ROOT, "%.0f", maxMspt)
                     + " ms; server thread:" + topSamples();
             }, 3));
     }

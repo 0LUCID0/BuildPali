@@ -29,6 +29,10 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Axiom's building capabilities that need the server: Infinite Reach (a reach attribute),
@@ -47,9 +51,9 @@ public final class Capabilities {
     public static final double ANGEL_RANGE = 8;
 
     /** Players with No Clip, Phantom or No Updates on (the World panel's toggles). */
-    private static final java.util.Set<java.util.UUID> NO_CLIP = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    private static final java.util.Set<java.util.UUID> PHANTOM = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    private static final java.util.Set<java.util.UUID> NO_UPDATES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> NO_CLIP = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> PHANTOM = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> NO_UPDATES = ConcurrentHashMap.newKeySet();
     /** Depth of the player placements/breaks running under No Updates, on this thread. */
     private static final ThreadLocal<int[]> QUIET = ThreadLocal.withInitial(() -> new int[1]);
 
@@ -57,7 +61,7 @@ public final class Capabilities {
 
     public static void register() {
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            java.util.UUID id = handler.getPlayer().getUuid();
+            UUID id = handler.getPlayer().getUuid();
             NO_CLIP.remove(id);
             PHANTOM.remove(id);
             NO_UPDATES.remove(id);
@@ -82,7 +86,7 @@ public final class Capabilities {
 
     /** No Clip (fly through blocks), Phantom (no pressure plates, tripwires, trampling) or No Updates. */
     public static void setFlag(ServerPlayerEntity player, String flag, boolean on) {
-        java.util.Set<java.util.UUID> set = switch (flag == null ? "" : flag) {
+        Set<UUID> set = switch (flag == null ? "" : flag) {
             case "no_clip" -> NO_CLIP;
             case "phantom" -> PHANTOM;
             case "no_updates" -> NO_UPDATES;
@@ -124,7 +128,7 @@ public final class Capabilities {
     }
 
     public static void setInfiniteReach(ServerPlayerEntity player, boolean on) {
-        for (var attr : java.util.List.of(EntityAttributes.PLAYER_BLOCK_INTERACTION_RANGE, EntityAttributes.PLAYER_ENTITY_INTERACTION_RANGE)) {
+        for (var attr : List.of(EntityAttributes.PLAYER_BLOCK_INTERACTION_RANGE, EntityAttributes.PLAYER_ENTITY_INTERACTION_RANGE)) {
             EntityAttributeInstance inst = player.getAttributeInstance(attr);
             if (inst == null) continue;
             inst.removeModifier(REACH_ID);

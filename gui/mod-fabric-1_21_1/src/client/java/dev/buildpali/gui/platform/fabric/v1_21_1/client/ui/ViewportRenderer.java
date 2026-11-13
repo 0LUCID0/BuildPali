@@ -4,6 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 
 /**
  * 브라우저 탭 스타일 Viewport 렌더링 헬퍼
@@ -66,8 +67,8 @@ public class ViewportRenderer {
             context.fill(closeX, closeY, closeX + 20, closeY + 20, EditorFixedColors.Semantic.DANGER);
 
             // X 아이콘
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.drawCentered(
-                    context, dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.CLOSE,
+            GuiIconResources.drawCentered(
+                    context, GuiIconResources.CLOSE,
                     closeX, closeY, 20, 20, EditorFixedColors.Semantic.ICON_WHITE);
         }
     }

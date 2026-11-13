@@ -8,13 +8,15 @@ import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Hybrid persistence store that keeps most recent ChangeSets in memory and spills older ones to disk.
  */
 final class HistoryStore {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-history");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-history");
 
     private final int maxInMemory;
     private final Path diskPath;

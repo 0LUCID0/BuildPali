@@ -25,6 +25,8 @@ import java.util.List;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import dev.buildpali.gui.integration.EditCommandHelper;
+import java.util.UUID;
 
 /**
  *  식생 & 절차적 오브젝트 스캐터 스튜디오 모달 (BuildPaliScatterStudioModal)
@@ -186,7 +188,7 @@ public final class BuildPaliScatterStudioModal {
             List<ScatterItem> cloned = new ArrayList<>();
             for (ScatterItem it : items) cloned.add(new ScatterItem(it.blockId, it.weight));
             String mask = surfaceMaskBox == null ? "" : surfaceMaskBox.getText();
-            USER_SCATTER_PRESETS.add(new ScatterPreset(java.util.UUID.randomUUID().toString(), pName, cloned, mask));
+            USER_SCATTER_PRESETS.add(new ScatterPreset(UUID.randomUUID().toString(), pName, cloned, mask));
             showStatus(GuiText.tr("gui.scatter_modal.saved_toast", pName).getString(), 0x55FF55);
             pNameBox.setText("");
             rebuildChips.run();
@@ -370,13 +372,13 @@ public final class BuildPaliScatterStudioModal {
     private void applyScatter() {
         if (items.isEmpty()) return;
 
-        java.util.List<String> blocks = new java.util.ArrayList<>();
-        java.util.List<Integer> weights = new java.util.ArrayList<>();
+        List<String> blocks = new ArrayList<>();
+        List<Integer> weights = new ArrayList<>();
         for (var item : items) {
             blocks.add(item.blockId);
             weights.add(item.weight);
         }
-        dev.buildpali.gui.integration.EditCommandHelper.sendScatterCommand(blocks, weights,
+        EditCommandHelper.sendScatterCommand(blocks, weights,
             surfaceMaskBox == null ? "" : surfaceMaskBox.getText());
         showStatus(GuiText.tr("gui.scatter_modal.status.applied", items.size()).getString(), 0x55FF55);
     }

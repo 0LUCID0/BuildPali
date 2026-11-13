@@ -14,6 +14,13 @@ import net.minecraft.text.Text;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import dev.buildpali.gui.integration.CommandContextHelper;
+import io.wispforest.owo.ui.base.BaseComponent;
+import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.OwoUIDrawContext;
+import java.util.Locale;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.math.BlockPos;
 
 public class LinePanelView {
 
@@ -122,26 +129,26 @@ public class LinePanelView {
      * Plots the start anchor and live crosshair endpoint, Euclidean span distance, and (for Catenary)
      * a real-time sagging curve responding to catenarySlack and catenaryThickness.
      */
-    private static final class LiveLineVectorCanvas extends io.wispforest.owo.ui.base.BaseComponent {
+    private static final class LiveLineVectorCanvas extends BaseComponent {
         private final boolean catenary;
 
         LiveLineVectorCanvas(boolean catenary) {
             this.catenary = catenary;
             this.sizing(Sizing.fill(100), Sizing.fixed(42));
-            this.margins(io.wispforest.owo.ui.core.Insets.of(1, 0, 2, 0));
+            this.margins(Insets.of(1, 0, 2, 0));
         }
 
         @Override
-        public void draw(io.wispforest.owo.ui.core.OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
-            var font = net.minecraft.client.MinecraftClient.getInstance().textRenderer;
+        public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
+            var font = MinecraftClient.getInstance().textRenderer;
             int bx = this.x, by = this.y, bw = this.width, bh = this.height;
             int mutedCol = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
             ctx.fill(bx, by, bx + bw, by + bh, EditorStyle.get(EditorStyle.Token.SECTION_BG));
             ctx.drawBorder(bx, by, bw, bh, EditorStyle.get(EditorStyle.Token.BORDER));
 
             EditorState st = EditorState.get();
-            net.minecraft.util.math.BlockPos a = catenary ? st.catenaryStart : st.lineStart;
-            net.minecraft.util.math.BlockPos b = dev.buildpali.gui.integration.CommandContextHelper.getCrosshairTarget();
+            BlockPos a = catenary ? st.catenaryStart : st.lineStart;
+            BlockPos b = CommandContextHelper.getCrosshairTarget();
 
             // Left 44x34 mini diagram box
             int dx = bx + 4, dy = by + 4, dw = 44, dh = 34;
@@ -175,7 +182,7 @@ public class LinePanelView {
             int rw = Math.max(20, bw - (rx - bx) - 4);
             if (a != null && b != null) {
                 double dist = Math.sqrt(a.getSquaredDistance(b));
-                String span = String.format(java.util.Locale.ROOT, "Span: %.1fb", dist);
+                String span = String.format(Locale.ROOT, "Span: %.1fb", dist);
                 ctx.drawText(font, font.trimToWidth(span, rw), rx, by + 6, Canvas.GAUGE_GREEN, false);
                 String deltaStr = "↔ " + Math.abs(b.getX() - a.getX()) + "," + Math.abs(b.getY() - a.getY()) + "," + Math.abs(b.getZ() - a.getZ());
                 ctx.drawText(font, font.trimToWidth(deltaStr, rw), rx, by + 18, Semantic.FOCUS_INDICATOR_BAR, false);
@@ -185,7 +192,7 @@ public class LinePanelView {
                 ctx.drawText(font, font.trimToWidth(aim, rw), rx, by + 18, mutedCol, false);
             }
             String sub = catenary
-                    ? String.format(java.util.Locale.ROOT, "Slack %.1f · T:%d", st.catenarySlack, st.catenaryThickness)
+                    ? String.format(Locale.ROOT, "Slack %.1f · T:%d", st.catenarySlack, st.catenaryThickness)
                     : ("Pat: " + (st.linePattern == null || st.linePattern.isEmpty() ? "stone" : st.linePattern));
             ctx.drawText(font, font.trimToWidth(sub, rw), rx, by + 29, mutedCol, false);
         }

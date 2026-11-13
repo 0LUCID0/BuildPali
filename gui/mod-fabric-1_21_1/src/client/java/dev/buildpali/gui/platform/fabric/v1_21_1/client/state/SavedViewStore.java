@@ -18,6 +18,8 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Saved views (Axiom's Views): named camera spots — where the eye was and where it looked —
@@ -27,7 +29,7 @@ import java.util.Map;
  */
 public final class SavedViewStore {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-gui");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-gui");
 
     /** A camera spot: the eye's position, where it looked, in which dimension. */
     public record View(String name, double x, double y, double z, float yaw, float pitch, String dimension) {}

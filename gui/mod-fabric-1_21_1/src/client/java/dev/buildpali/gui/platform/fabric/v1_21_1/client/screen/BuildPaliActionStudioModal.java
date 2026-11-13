@@ -27,6 +27,8 @@ import java.util.UUID;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent;
 
 /**
  *  GUI 액션 시퀀스 & 매크로 스튜디오 모달 (BuildPaliActionStudioModal)
@@ -314,11 +316,11 @@ public final class BuildPaliActionStudioModal {
         if (rec) {
             GuiIconResources.styleSemanticSquareButton(recordBtn, GuiIconResources.STOP,
                     Semantic.DANGER, Semantic.DANGER_HOVER, Semantic.DANGER_HOVER);
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(
+            OwoCompat.tooltip(
                     recordBtn, Text.translatable("gui.action_studio.rec_stop"));
         } else {
             GuiIconResources.styleSquareIconButton(recordBtn, GuiIconResources.RECORD);
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(
+            OwoCompat.tooltip(
                     recordBtn, Text.translatable("gui.action_studio.rec_start"));
         }
     }
@@ -384,11 +386,11 @@ public final class BuildPaliActionStudioModal {
             cardRow.gap(4);
 
             // 1. 순번 및 활성화 체크박스
-            var toggleBtn = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.translatable("gui.action_studio.card_enabled"),
+            var toggleBtn = new LeverComponent(Text.translatable("gui.action_studio.card_enabled"),
                 card::isEnabled, v -> {
                     card.setEnabled(v);
                     // the row's colour follows it; not while this click is being handled by the row
-                    net.minecraft.client.MinecraftClient.getInstance().send(this::refreshActionTimeline);
+                    MinecraftClient.getInstance().send(this::refreshActionTimeline);
                 }).compact();
             size(toggleBtn, Sizing.fixed(26), Sizing.fixed(16));
             cardRow.child(w(toggleBtn));

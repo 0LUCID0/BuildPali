@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors;
 
 /**
  * 색상 및 재질 동적 필터링 시스템
@@ -70,7 +71,7 @@ public class ColorFilterSystem {
         MaterialType material = determineMaterial(id);
 
         // the texture's own colour when the resource pack has one; the name only as a fallback
-        int tex = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors.color(block);
+        int tex = BlockTextureColors.color(block);
         int[] rgb = tex >= 0 ? new int[]{(tex >> 16) & 0xFF, (tex >> 8) & 0xFF, tex & 0xFF} : determineColorFromName(id);
 
         return new BlockColorData(rgb[0], rgb[1], rgb[2], material);

@@ -6,14 +6,15 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionSer
 
 import java.util.Locale;
 import dev.buildpali.api.world.BlockPos3i;
+import java.util.regex.Pattern;
 
 /**
  * Estimates block count based on command type and parameters.
  * Extracted from BuildPaliCommandRegistry for modularity.
  */
 public final class BlockCountEstimator {
-    private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
-    private static final java.util.regex.Pattern COMMA_OR_X_PATTERN = java.util.regex.Pattern.compile("[,x]");
+    private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
+    private static final Pattern COMMA_OR_X_PATTERN = Pattern.compile("[,x]");
 
     private BlockCountEstimator() {}
 

@@ -7,6 +7,7 @@ import java.util.List;
 import dev.buildpali.api.object.VoxelObject;
 import net.minecraft.text.Text;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import java.util.regex.Pattern;
 
 /**
  * 에디터 선택 영역 및 다중 선택 상태.
@@ -80,7 +81,7 @@ public class EditorSelectionState extends EditorSettingsState {
         hasSelection = false;
     }
 
-    private static final java.util.regex.Pattern COORD_SPLIT_PATTERN = java.util.regex.Pattern.compile("[,\\s]+");
+    private static final Pattern COORD_SPLIT_PATTERN = Pattern.compile("[,\\s]+");
     private static final int[] SELECTION_COLORS = {
         0xFF9C27B0, // 보라
         0xFFFF9800, // 주황

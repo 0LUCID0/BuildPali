@@ -21,6 +21,8 @@ import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
+import java.util.HashMap;
 
 /**
  * Whole-selection edits from Axiom's windows that read the world as they go: Palette
@@ -98,7 +100,7 @@ public final class SelectionWarps {
                 return null;
             }
             FabricWorldAccess world = new FabricWorldAccess(player.getServerWorld());
-            java.util.Map<String, Integer> counts = new java.util.HashMap<>();
+            Map<String, Integer> counts = new HashMap<>();
             for (int x = min.getX(); x <= max.getX(); x++) {
                 for (int y = min.getY(); y <= max.getY(); y++) {
                     for (int z = min.getZ(); z <= max.getZ(); z++) {
@@ -111,12 +113,12 @@ public final class SelectionWarps {
                     }
                 }
             }
-            java.util.List<java.util.Map.Entry<String, Integer>> sorted = new java.util.ArrayList<>(counts.entrySet());
+            List<Map.Entry<String, Integer>> sorted = new ArrayList<>(counts.entrySet());
             sorted.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
-            java.util.List<String> lines = new java.util.ArrayList<>();
+            List<String> lines = new ArrayList<>();
             for (var e : sorted) lines.add(e.getKey() + " " + e.getValue());
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
-                new dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads.RegistryIdsPayload("palette_count", lines));
+                new SelectionCustomPayloads.RegistryIdsPayload("palette_count", lines));
             return null;
         });
     }

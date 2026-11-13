@@ -10,6 +10,8 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.Map;
+import java.util.Queue;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Handles sampling and block verification in the world during edit speed benchmarks.
@@ -73,8 +75,8 @@ public final class BenchmarkWorldSampler {
     public static int bpJobs() {
         try {
             Class<?> q = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue");
-            int active = ((java.util.concurrent.atomic.AtomicInteger) q.getMethod("getServerActiveJobs").invoke(null)).get();
-            int waiting = ((java.util.Queue<?>) q.getMethod("getServerWaitingQueue").invoke(null)).size();
+            int active = ((AtomicInteger) q.getMethod("getServerActiveJobs").invoke(null)).get();
+            int waiting = ((Queue<?>) q.getMethod("getServerWaitingQueue").invoke(null)).size();
             return active + waiting;
         } catch (ReflectiveOperationException e) {
             return 0;

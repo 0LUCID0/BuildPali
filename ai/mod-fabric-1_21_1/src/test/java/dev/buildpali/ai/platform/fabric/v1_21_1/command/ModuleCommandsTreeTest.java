@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.List;
 
 /**
  * The /bp ai module, pipeline and prompts paths as the dispatcher reads them. They had handlers but were never
@@ -53,10 +54,10 @@ class ModuleCommandsTreeTest {
     @Test
     void runUntilSitsBesideRunNotUnderIt() {
         var d = dispatcher();
-        assertNotNull(d.findNode(java.util.List.of("ai", "module", "run-until")));
-        assertNotNull(d.findNode(java.util.List.of("ai", "pipeline", "run-until")));
-        assertNull(d.findNode(java.util.List.of("ai", "module", "run", "run-until")));
-        assertNull(d.findNode(java.util.List.of("ai", "pipeline", "run", "run-until")));
+        assertNotNull(d.findNode(List.of("ai", "module", "run-until")));
+        assertNotNull(d.findNode(List.of("ai", "pipeline", "run-until")));
+        assertNull(d.findNode(List.of("ai", "module", "run", "run-until")));
+        assertNull(d.findNode(List.of("ai", "pipeline", "run", "run-until")));
     }
 
     @Test

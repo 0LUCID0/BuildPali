@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Handles pause, resume, cancel, and stop controls for a player's active and waiting jobs.
@@ -211,6 +212,6 @@ public final class PlayerJobControlManager {
                     slot.release();
                 }
             }
-        }, FORCE_RELEASE_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+        }, FORCE_RELEASE_MS, TimeUnit.MILLISECONDS);
     }
 }

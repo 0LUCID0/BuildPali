@@ -5,6 +5,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.inventory.InventorySyncM
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.WidgetTooltipManager;
 import net.minecraft.client.gui.DrawContext;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso;
 
 /**
  * Orchestrates viewport raycasting, camera flight, render dispatching, and overlay HUDs.
@@ -74,7 +75,7 @@ public class MainScreenOverlayRenderer {
                 } catch (Exception ignored) {}
                 screen.renderRootComponentDirect(context, mouseX, mouseY, delta);
                 if (screen.getRootComponent() instanceof EditorRootLayout root) root.drawHeldTooltip(context);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso.render(context);
+                ScreenLasso.render(context);
             } else if (UiFrameCache.shouldRedraw(cmx, cmy, ViewportRaycastManager.isCursorInViewport())) {
                 UiFrameCache.redraw(context, () -> {
                     if (renderDispatcher != null && sidebar != null) {
@@ -97,7 +98,7 @@ public class MainScreenOverlayRenderer {
             }
             if (!UiFrameCache.bypass) {
                 UiFrameCache.blit(context, screen.width, screen.height);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso.render(context);   // the loop being drawn
+                ScreenLasso.render(context);   // the loop being drawn
             }
         }
 

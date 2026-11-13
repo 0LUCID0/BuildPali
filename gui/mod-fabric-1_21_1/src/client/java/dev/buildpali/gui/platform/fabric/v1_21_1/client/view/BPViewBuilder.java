@@ -23,6 +23,21 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.*;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import org.lwjgl.glfw.GLFW;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent;
+import io.wispforest.owo.ui.component.LabelComponent;
+import io.wispforest.owo.ui.component.NonScrollableDiscreteSlider;
+import io.wispforest.owo.ui.container.ScrollContainer;
+import io.wispforest.owo.ui.core.Component;
+import io.wispforest.owo.ui.core.OwoUIDrawContext;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
+import net.minecraft.client.font.TextRenderer;
 
 /**
  * AXIOM 스타일 순수 UI 컴포넌트 빌더 유틸리티 (BPViewBuilder)
@@ -70,18 +85,18 @@ public class BPViewBuilder {
      * as brings the section's last row {@code last[0]} into view - never past its header, so what stands above it (a
      * Generate button) stays in view as far as it can.
      */
-    private static FlowLayout scrollMarker(FlowLayout header, io.wispforest.owo.ui.core.Component[] last) {
+    private static FlowLayout scrollMarker(FlowLayout header, Component[] last) {
         return new FlowLayout(Sizing.fill(100), Sizing.fixed(0), FlowLayout.Algorithm.HORIZONTAL) {
             private boolean done;
 
             @Override
-            public void draw(io.wispforest.owo.ui.core.OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+            public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
                 super.draw(context, mouseX, mouseY, partialTicks, delta);
                 if (done) return;
                 done = true;
                 scrollToFold = null;
                 for (var p = parent(); p != null; p = p.parent()) {
-                    if (p instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) {
+                    if (p instanceof ScrollContainer<?> sc) {
                         var content = sc.child();
                         int view = sc.height(), max = content.height() - view;
                         if (max <= 0) break;
@@ -105,7 +120,7 @@ public class BPViewBuilder {
      * Vertical scroll container supporting instant programmatic jump (zero lerp lag when jumping to a tool group
      * or revealing a tool button).
      */
-    public static final class DockScrollContainer extends io.wispforest.owo.ui.container.ScrollContainer<FlowLayout> {
+    public static final class DockScrollContainer extends ScrollContainer<FlowLayout> {
         public DockScrollContainer(Sizing horizontalSizing, Sizing verticalSizing, FlowLayout child) {
             super(ScrollDirection.VERTICAL, horizontalSizing, verticalSizing, child);
         }
@@ -129,27 +144,27 @@ public class BPViewBuilder {
             this.scrollOffset = target;
             this.currentScrollPosition = target;
             this.child.updateY(this.y - (int) Math.round(target) + this.padding.get().top() + this.child.margins().get().top());
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache.markDirty();
+            UiFrameCache.markDirty();
         }
     }
 
     /** Which folded sections are open, by "key/title"; a section never toggled is open if its title was asked for. */
-    private static final java.util.Map<String, Boolean> FOLD_OPEN = new java.util.HashMap<>();
+    private static final Map<String, Boolean> FOLD_OPEN = new HashMap<>();
 
     /**
      * Moves what {@code built} holds into {@code target} with each section (a {@link #sectionHeader} and what follows it
      * up to the next) folding: its header shows ▾ or ▸ and a click opens or shuts it. For a long list of sections in a
      * small dock. Sections whose title is in {@code openTitles} start open; the rest start shut.
      */
-    public static void foldSections(FlowLayout built, FlowLayout target, String key, java.util.Set<String> openTitles, Runnable onRebuild) {
-        java.util.List<io.wispforest.owo.ui.core.Component> kids = new java.util.ArrayList<>(built.children());
+    public static void foldSections(FlowLayout built, FlowLayout target, String key, Set<String> openTitles, Runnable onRebuild) {
+        List<Component> kids = new ArrayList<>(built.children());
         built.clearChildren();
         boolean open = true;
         // the section just opened: a marker after its header (drawn: the header is in view), told its last row
-        io.wispforest.owo.ui.core.Component[] lastOfOpened = null;
+        Component[] lastOfOpened = null;
         for (var c : kids) {
             if (c instanceof FlowLayout header && SECTION_ID.equals(header.id()) && !header.children().isEmpty()
-                    && header.children().get(0) instanceof io.wispforest.owo.ui.component.LabelComponent label) {
+                    && header.children().get(0) instanceof LabelComponent label) {
                 String title = label.text().getString();
                 String k = key + "/" + title;
                 open = FOLD_OPEN.getOrDefault(k, openTitles.contains(title));
@@ -166,7 +181,7 @@ public class BPViewBuilder {
                 target.child(header);
                 lastOfOpened = null;
                 if (open && k.equals(scrollToFold)) {
-                    lastOfOpened = new io.wispforest.owo.ui.core.Component[]{header};
+                    lastOfOpened = new Component[]{header};
                     target.child(scrollMarker(header, lastOfOpened));
                 }
                 continue;
@@ -199,15 +214,15 @@ public class BPViewBuilder {
      * (the selection's size while a box is dragged, the ruler's length) shows as it is, not as it was when the panel
      * was built (it changed only when the panel happened to rebuild - a window resize, another tool).
      */
-    public static FlowLayout liveInfoLabel(java.util.function.Supplier<String> source) {
+    public static FlowLayout liveInfoLabel(Supplier<String> source) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.padding(Insets.of(1, 0, 3, 2));
         String first = source.get();
-        var label = new io.wispforest.owo.ui.component.LabelComponent(Text.literal(first == null ? "" : first)) {
+        var label = new LabelComponent(Text.literal(first == null ? "" : first)) {
             private String shown = first;
 
             @Override
-            public void draw(io.wispforest.owo.ui.core.OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+            public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
                 String now = source.get();   // ("text" is the label's own field here)
                 if (now == null) now = "";
                 if (!now.equals(shown)) {
@@ -222,7 +237,7 @@ public class BPViewBuilder {
         row.child(label);
         // the editor's UI is redrawn from its buffer only when it can have changed: this value redraws it the frame it
         // changes (a box being dragged, the ruler's length), and updates the label even when scrolled past the viewport
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache.watch(label, () -> {
+        UiFrameCache.watch(label, () -> {
             String now = source.get();
             if (now == null) now = "";
             if (!now.equals(label.text().getString())) label.text(Text.literal(now));
@@ -390,8 +405,8 @@ public class BPViewBuilder {
     }
 
     /** Wraps canvas hint text vertically centered within {@code boxH} instead of mid-sentence clipping. */
-    public static void drawWrappedCanvasText(io.wispforest.owo.ui.core.OwoUIDrawContext ctx,
-                                             net.minecraft.client.font.TextRenderer font,
+    public static void drawWrappedCanvasText(OwoUIDrawContext ctx,
+                                             TextRenderer font,
                                              String text, int x, int y, int maxW, int boxH, int color) {
         if (text == null || text.isEmpty() || maxW <= 8) return;
         var lines = font.wrapLines(Text.literal(text), maxW);
@@ -405,20 +420,20 @@ public class BPViewBuilder {
     }
 
     /** One on/off lever across the row, for what used to be an "X off" | "X on" button pair. */
-    public static FlowLayout leverRow(String label, java.util.function.Supplier<Boolean> state, Consumer<Boolean> onSet) {
+    public static FlowLayout leverRow(String label, Supplier<Boolean> state, Consumer<Boolean> onSet) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         row.padding(Insets.of(0, 0, 2, 0));
-        var lever = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.literal(label), state, onSet);
+        var lever = new LeverComponent(Text.literal(label), state, onSet);
         size(lever, Sizing.fill(100), Sizing.fixed(18));
         row.child(w(lever));
         return row;
     }
 
     /** A lever as wide as its label, word and switch: for a row with other levers or buttons. */
-    public static io.wispforest.owo.ui.core.Component fitLever(String label, java.util.function.Supplier<Boolean> state,
+    public static Component fitLever(String label, Supplier<Boolean> state,
                                                                Consumer<Boolean> onSet) {
-        var lever = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.literal(label), state, onSet);
-        size(lever, Sizing.fixed(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent.fitWidth(Text.literal(label))),
+        var lever = new LeverComponent(Text.literal(label), state, onSet);
+        size(lever, Sizing.fixed(LeverComponent.fitWidth(Text.literal(label))),
             Sizing.fixed(18));
         return w(lever);
     }
@@ -458,7 +473,7 @@ public class BPViewBuilder {
         final IntFunction<String> disp = v ->
                 dispDecimals > 0 ? String.format("%." + dispDecimals + "f", v * dispScale) : String.valueOf(v);
 
-        DiscreteSliderComponent slider = new io.wispforest.owo.ui.component.NonScrollableDiscreteSlider(Sizing.expand(), min, max)
+        DiscreteSliderComponent slider = new NonScrollableDiscreteSlider(Sizing.expand(), min, max)
                 .setFromDiscreteValue(val[0]).decimalPlaces(0);
         slider.message(v -> Text.empty());
 
@@ -597,7 +612,7 @@ public class BPViewBuilder {
         final int[] idx = { nearestStopIndex(table, current) };
         final boolean[] updating = { false };
 
-        DiscreteSliderComponent slider = new io.wispforest.owo.ui.component.NonScrollableDiscreteSlider(Sizing.expand(), 0, n - 1)
+        DiscreteSliderComponent slider = new NonScrollableDiscreteSlider(Sizing.expand(), 0, n - 1)
                 .setFromDiscreteValue(idx[0]).decimalPlaces(0);
         slider.message(v -> Text.empty());
 
@@ -670,7 +685,7 @@ public class BPViewBuilder {
     public static FlowLayout buildFloatSliderRow(String label, int min, int max, int currentDiscrete, Consumer<Integer> onChanged) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         row.gap(4).padding(Insets.of(0, 0, 4, 0));
-        DiscreteSliderComponent slider = new io.wispforest.owo.ui.component.NonScrollableDiscreteSlider(Sizing.fill(), min, max)
+        DiscreteSliderComponent slider = new NonScrollableDiscreteSlider(Sizing.fill(), min, max)
                 .setFromDiscreteValue(currentDiscrete).decimalPlaces(0);
         slider.message(v -> Text.literal(label + " " + String.format("%.1f", Double.parseDouble(v) / 10.0)));
         slider.onChanged().subscribe(v -> onChanged.accept((int) Math.round(v)));
@@ -691,7 +706,7 @@ public class BPViewBuilder {
      * round them): {@code selected} says which is chosen, {@code onPick} chooses; the row lights the new one itself,
      * so screens that aren't rebuilt on a click can use it.
      */
-    public static FlowLayout liveChips(String[] labels, java.util.function.IntSupplier selected, IntConsumer onPick) {
+    public static FlowLayout liveChips(String[] labels, IntSupplier selected, IntConsumer onPick) {
         return liveChips(labels, selected, onPick, true);
     }
 
@@ -700,7 +715,7 @@ public class BPViewBuilder {
      * as its chips, for a row of other things (a wrapping flow must be given its width: content width throws, and a
      * modal that did that crashed the game when it opened).
      */
-    public static FlowLayout liveChips(String[] labels, java.util.function.IntSupplier selected, IntConsumer onPick,
+    public static FlowLayout liveChips(String[] labels, IntSupplier selected, IntConsumer onPick,
                                        boolean wrap) {
         FlowLayout row = wrap ? Containers.ltrTextFlow(Sizing.fill(100), Sizing.content())
             : Containers.horizontalFlow(Sizing.content(), Sizing.content());
@@ -714,7 +729,7 @@ public class BPViewBuilder {
                 row.child(w(armChip(labels[i], i == sel, b -> {
                     onPick.accept(idx);
                     // not while the click is being handled by these very children: next on the client's queue
-                    net.minecraft.client.MinecraftClient.getInstance().send(fill[0]);
+                    MinecraftClient.getInstance().send(fill[0]);
                 })));
             }
         };

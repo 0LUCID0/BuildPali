@@ -1,6 +1,7 @@
 package dev.buildpali.core.logic.texture;
 
 import dev.buildpali.core.logic.edit.Oklab;
+import java.util.Arrays;
 
 /**
  * Measures one block face from its picture. The picture comes already in the face's orientation (as seen
@@ -263,8 +264,8 @@ public final class TextureFeatures {
             k++;
         }
         if (k == 0) return new double[]{0, 0};
-        double[] sorted = java.util.Arrays.copyOf(d, k);
-        java.util.Arrays.sort(sorted);
+        double[] sorted = Arrays.copyOf(d, k);
+        Arrays.sort(sorted);
         // the mean of the farthest 5%: a percentile alone misses spots on fewer than 5% of the cells
         int top = Math.max(1, (int) Math.ceil(0.05 * k));
         double peak = 0;
@@ -356,7 +357,7 @@ public final class TextureFeatures {
             int cap = Integer.highestOneBit(Math.max(16, expected * 2 - 1)) << 1;
             keys = new int[cap];
             index = new int[cap];
-            java.util.Arrays.fill(keys, -1);
+            Arrays.fill(keys, -1);
             mask = cap - 1;
             lab = new double[64 * 3];
         }
@@ -369,7 +370,7 @@ public final class TextureFeatures {
             }
             keys[h] = rgb;
             index[h] = count;
-            if (count * 3 + 3 > lab.length) lab = java.util.Arrays.copyOf(lab, lab.length * 2);
+            if (count * 3 + 3 > lab.length) lab = Arrays.copyOf(lab, lab.length * 2);
             double[] c = Oklab.fromRgb(rgb);
             lab[count * 3] = c[0];
             lab[count * 3 + 1] = c[1];

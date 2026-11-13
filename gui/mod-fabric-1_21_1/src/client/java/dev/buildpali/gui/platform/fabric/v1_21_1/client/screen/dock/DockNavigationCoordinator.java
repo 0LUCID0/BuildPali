@@ -17,6 +17,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 
 import java.util.List;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView;
 
 /**
  * 도크 탭 패널 활성화, 툴 메뉴 선택, 탭 상태 동기화 및 툴바 컨텍스트 텍스트 생성 전담 코디네이터.
@@ -94,7 +95,7 @@ public class DockNavigationCoordinator {
             panelType = null;
             // a tool's panel (biome, brush, shape...) puts that tool on, so the dock shows its options
             if (!editor && section == null)
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.armForMenu(absorbed, screen);
+                LeftToolGlobalActionsView.armForMenu(absorbed, screen);
         }
         this.activeDockContext = DockContext.LEFT_TOOL;
         this.activeLeftPanelType = panelType;
@@ -102,7 +103,7 @@ public class DockNavigationCoordinator {
         if (sidebar != null) sidebar.ensureLeftDockVisible();
         screen.refreshLayoutAndDocks();
         if (editor) screen.modals().openPatternModal();
-        if (section != null) screen.modals().openSection(net.minecraft.text.Text.translatable(section).getString());
+        if (section != null) screen.modals().openSection(Text.translatable(section).getString());
     }
 
     /** Shows {@code panelType} in the right dock; a left panel (brush, palette...) opens on the left instead. */

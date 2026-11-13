@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.Arrays;
 
 /**
  * Mazes cut to the selection's shape: every block inside the shape, the kept cells joined by exactly one way, the
@@ -58,7 +59,7 @@ class RegionMazeTest {
 
     @Test
     void aClosedShapeLetsNothingInAlongItsEdge() {
-        for (Predicate<BlockPos3i> shape : java.util.Arrays.asList(DISC, TRIANGLE)) {
+        for (Predicate<BlockPos3i> shape : Arrays.asList(DISC, TRIANGLE)) {
             RegionMaze.Result m = gen(shape, 3, 1, "dfs", MazeEntrances.count(0), 3);
             assertTrue(m.doors().isEmpty());
             assertEquals(0, new Walk(m).roomsFromOutside(), "no room reached from outside the maze");

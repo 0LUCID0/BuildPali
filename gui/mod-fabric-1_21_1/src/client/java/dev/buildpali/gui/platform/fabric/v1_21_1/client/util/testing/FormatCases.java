@@ -23,6 +23,12 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Edit
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.SchemCases.*;
+import java.io.File;
+import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import net.minecraft.world.World;
 
 /**
  * Blueprint formats (regions 249-252): core's vanilla structure .nbt keeps a copy's shape and is the game's own
@@ -190,7 +196,7 @@ final class FormatCases {
                         try {
                             return writeWithLitematica(server.getOverworld());
                         } catch (Exception e) {
-                            Throwable t = e instanceof java.lang.reflect.InvocationTargetException ite ? ite.getCause() : e;
+                            Throwable t = e instanceof InvocationTargetException ite ? ite.getCause() : e;
                             realLitError = String.valueOf(t);
                             LOGGER.warn("[EditorTest] Litematica write failed", t);
                             return false;
@@ -264,7 +270,7 @@ final class FormatCases {
     static final StringBuilder realLitFeedback = new StringBuilder();
 
     /** Litematica's own writer, by reflection (no compile-time dependency): the probe box to fmt_real_lit.litematic. */
-    static boolean writeWithLitematica(net.minecraft.world.World world) throws Exception {
+    static boolean writeWithLitematica(World world) throws Exception {
         BlockPos a = realLitMin();
         Class<?> areaCls = Class.forName("fi.dy.masa.litematica.selection.AreaSelection");
         Object area = areaCls.getConstructor().newInstance();
@@ -277,20 +283,20 @@ final class FormatCases {
         // visibleOnly, includeSupportBlocks, ignoreEntities, fromSchematicWorld
         Object info = infoCls.getConstructor(boolean.class, boolean.class, boolean.class, boolean.class).newInstance(false, false, true, false);
         Class<?> consumerCls = Class.forName("fi.dy.masa.malilib.interfaces.IStringConsumer");
-        Object feedback = java.lang.reflect.Proxy.newProxyInstance(consumerCls.getClassLoader(), new Class<?>[]{consumerCls},
+        Object feedback = Proxy.newProxyInstance(consumerCls.getClassLoader(), new Class<?>[]{consumerCls},
             (proxy, m, args) -> {
                 if (args != null && args.length > 0) realLitFeedback.append(' ').append(args[0]);
                 return null;
             });
         Class<?> schCls = Class.forName("fi.dy.masa.litematica.schematic.LitematicaSchematic");
-        java.lang.reflect.Method create = null;
-        for (java.lang.reflect.Method m : schCls.getMethods()) {
+        Method create = null;
+        for (Method m : schCls.getMethods()) {
             if (m.getName().equals("createFromWorld") && m.getParameterCount() == 5) create = m;
         }
         if (create == null) throw new IllegalStateException("no createFromWorld(5) in this Litematica");
         Object schematic = create.invoke(null, world, area, info, "BuildPali harness", feedback);
         if (schematic == null) throw new IllegalStateException("Litematica made no schematic:" + realLitFeedback);
-        Object ok = schCls.getMethod("writeToFile", java.io.File.class, String.class, boolean.class)
+        Object ok = schCls.getMethod("writeToFile", File.class, String.class, boolean.class)
             .invoke(schematic, schemDir().toFile(), "fmt_real_lit", true);
         return Boolean.TRUE.equals(ok);
     }
@@ -309,7 +315,7 @@ final class FormatCases {
     }
 
     /** A one-region .litematic, 5 x 1 x 5, packed as Litematica packs it (values may cross a long). */
-    static void writeLitematic(Path file) throws java.io.IOException {
+    static void writeLitematic(Path file) throws IOException {
         int bits = 3;
         long[] packed = new long[(25 * bits + 63) / 64];
         for (int i = 0; i < 25; i++) {

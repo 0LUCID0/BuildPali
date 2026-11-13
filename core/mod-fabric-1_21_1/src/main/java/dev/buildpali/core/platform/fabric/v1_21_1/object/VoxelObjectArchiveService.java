@@ -37,6 +37,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import dev.buildpali.api.world.BlockPos3i;
 
 /**
  * Manages persistence, summary inspection, and Track B streaming placement of BuildPali
@@ -229,7 +230,7 @@ public final class VoxelObjectArchiveService {
                 if (baked.size() > ObjectThumbRequestPayload.MAX_REQUEST_BLOCKS) {
                     return null;
                 }
-                dev.buildpali.api.world.BlockPos3i p = entry.position();
+                BlockPos3i p = entry.position();
                 if (p.getX() < minX) minX = p.getX();
                 if (p.getY() < minY) minY = p.getY();
                 if (p.getZ() < minZ) minZ = p.getZ();
@@ -258,7 +259,7 @@ public final class VoxelObjectArchiveService {
                 resolvedIds.put(key, stateId);
             }
             if (stateId < 0) continue;
-            dev.buildpali.api.world.BlockPos3i p = entry.position();
+            BlockPos3i p = entry.position();
             relative.put(new BlockPos(p.getX() - minX, p.getY() - minY, p.getZ() - minZ), stateId);
         }
         return ObjectThumbRequestPayload.packBlocks(relative);

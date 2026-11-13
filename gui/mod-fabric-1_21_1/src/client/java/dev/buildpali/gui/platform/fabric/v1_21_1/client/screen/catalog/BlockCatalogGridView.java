@@ -20,6 +20,8 @@ import java.util.List;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FavoriteBlocks;
 
 /**
  * 블록 패턴 모달 내 카탈로그 그리드 렌더링 헬퍼.
@@ -54,7 +56,7 @@ public final class BlockCatalogGridView {
                     GuiIconResources.EYEDROPPER, 20, "catalog.add_looked",
                     Text.translatable("gui.panel.fav.add_target"),
                     b -> {
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FavoriteBlocks.addLookedAt();
+                        FavoriteBlocks.addLookedAt();
                         populateCatalogGrid(catalogGridContainer, category, searchQuery, model, onEntryAdded);
                     });
             catalogGridContainer.child(w(addLooked));
@@ -65,13 +67,13 @@ public final class BlockCatalogGridView {
             final ItemStack itemStack = entry.displayStack();
 
             var itemBtn = Components.button(Text.empty(), b -> {
-                int sel = dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected;
+                int sel = PatternBar.selected;
                 if (BuildPaliBlockPatternModal.catalogReplace && sel >= 0 && sel < model.getEntries().size()) {
                     model.getEntries().get(sel).setBlockId(entry.id());
                     model.notifyChanged();
                 } else {
                     model.addShare(entry.id());
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected = model.getEntries().size() - 1;
+                    PatternBar.selected = model.getEntries().size() - 1;
                 }
                 if (onEntryAdded != null) onEntryAdded.run();
                 EditorState.get().showToast(Text.translatable("gui.pattern.toast.added", entry.displayName()).getString(), false);

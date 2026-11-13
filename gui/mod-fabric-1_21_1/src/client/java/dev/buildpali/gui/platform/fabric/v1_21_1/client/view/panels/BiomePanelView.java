@@ -25,6 +25,10 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import io.wispforest.owo.ui.base.BaseComponent;
+import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.OwoUIDrawContext;
+import net.minecraft.item.Item;
 
 /**
  * The biome and clentaminator tools' options in the quick tools. The biome tool paints a biome (picked in the picker,
@@ -183,9 +187,9 @@ public final class BiomePanelView {
             case "terrain" -> {
                 FlowLayout grounds = iconRow(3);
                 String[] gIds = {"grass_block", "dirt", "stone", "sand", "gravel", "ocean_floor"};
-                net.minecraft.item.Item[] gItems = {
-                    net.minecraft.item.Items.GRASS_BLOCK, net.minecraft.item.Items.DIRT, net.minecraft.item.Items.STONE,
-                    net.minecraft.item.Items.SAND, net.minecraft.item.Items.GRAVEL, net.minecraft.item.Items.PRISMARINE
+                Item[] gItems = {
+                    Items.GRASS_BLOCK, Items.DIRT, Items.STONE,
+                    Items.SAND, Items.GRAVEL, Items.PRISMARINE
                 };
                 for (int i = 0; i < gIds.length; i++) {
                     final String g = gIds[i];
@@ -194,7 +198,7 @@ public final class BiomePanelView {
                         if (onRebuild != null) onRebuild.run();
                     });
                     size(gBtn, Sizing.fixed(22), Sizing.fixed(22));
-                    GuiIconResources.styleItemSquareToggleButton(gBtn, new net.minecraft.item.ItemStack(gItems[i]),
+                    GuiIconResources.styleItemSquareToggleButton(gBtn, new ItemStack(gItems[i]),
                         () -> g.equals(st.clentGround));
                     w(gBtn).id("panel.clent.ground." + g);
                     tooltip(gBtn, Text.translatable("gui.panel.clent.ground." + g));
@@ -207,9 +211,9 @@ public final class BiomePanelView {
             case "crops" -> {
                 FlowLayout crops = iconRow(3);
                 String[] cIds = {"wheat", "carrots", "potatoes", "beetroots"};
-                net.minecraft.item.Item[] cItems = {
-                    net.minecraft.item.Items.WHEAT, net.minecraft.item.Items.CARROT,
-                    net.minecraft.item.Items.POTATO, net.minecraft.item.Items.BEETROOT
+                Item[] cItems = {
+                    Items.WHEAT, Items.CARROT,
+                    Items.POTATO, Items.BEETROOT
                 };
                 for (int i = 0; i < cIds.length; i++) {
                     final String c = cIds[i];
@@ -218,7 +222,7 @@ public final class BiomePanelView {
                         if (onRebuild != null) onRebuild.run();
                     });
                     size(cBtn, Sizing.fixed(22), Sizing.fixed(22));
-                    GuiIconResources.styleItemSquareToggleButton(cBtn, new net.minecraft.item.ItemStack(cItems[i]),
+                    GuiIconResources.styleItemSquareToggleButton(cBtn, new ItemStack(cItems[i]),
                         () -> c.equals(st.clentCrop));
                     w(cBtn).id("panel.clent.crop." + c);
                     tooltip(cBtn, Text.translatable("gui.panel.clent.crop." + c));
@@ -248,17 +252,17 @@ public final class BiomePanelView {
      * 60fps Live Biome & Clentaminator Telemetry Canvas:
      * Renders the biome/spray representative item icon, climate/mode badge, and live radius/density gauge.
      */
-    private static final class LiveBiomeClentCanvas extends io.wispforest.owo.ui.base.BaseComponent {
+    private static final class LiveBiomeClentCanvas extends BaseComponent {
         private final boolean clent;
 
         LiveBiomeClentCanvas(boolean clent) {
             this.clent = clent;
             this.sizing(Sizing.fill(100), Sizing.fixed(38));
-            this.margins(io.wispforest.owo.ui.core.Insets.of(1, 0, 2, 0));
+            this.margins(Insets.of(1, 0, 2, 0));
         }
 
         @Override
-        public void draw(io.wispforest.owo.ui.core.OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
+        public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
             var font = MinecraftClient.getInstance().textRenderer;
             int bx = this.x, by = this.y, bw = this.width, bh = this.height;
             ctx.fill(bx, by, bx + bw, by + bh, 0xFF131722);

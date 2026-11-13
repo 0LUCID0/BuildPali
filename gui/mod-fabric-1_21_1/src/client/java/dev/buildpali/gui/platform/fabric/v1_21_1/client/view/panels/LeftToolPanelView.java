@@ -14,6 +14,11 @@ import net.minecraft.util.Identifier;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.sectionHeader;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.ActivitySidebarLayoutCalculator;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
+import java.util.Set;
+import net.minecraft.client.MinecraftClient;
 
 public class LeftToolPanelView {
 
@@ -44,11 +49,11 @@ public class LeftToolPanelView {
             FlowLayout launcherWrap = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
             launcherWrap.child(sectionHeader(Text.translatable("gui.tools.launcher_fold").getString()));
             launcherWrap.child(new WorldTelemetryCanvases.WorkStudioLauncherCanvas(mainScreen));
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.foldSections(
-                    launcherWrap, col, "tools.launcher", java.util.Set.of(), onRebuild);
+            BPViewBuilder.foldSections(
+                    launcherWrap, col, "tools.launcher", Set.of(), onRebuild);
             return;
         }
-        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        var mc = MinecraftClient.getInstance();
         int scaledH = mainScreen != null && mainScreen.height > 0
             ? mainScreen.height
             : (mc != null && mc.getWindow() != null ? mc.getWindow().getScaledHeight() : 480);
@@ -57,8 +62,8 @@ public class LeftToolPanelView {
             var openBtn = Components.button(
                     Text.translatable("gui.tools.open_options"),
                     b -> mainScreen.modals().openSection(Text.translatable("gui.panel.tool_options_header").getString()));
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size(openBtn, Sizing.fill(100), Sizing.fixed(20));
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(openBtn, Text.translatable("gui.tools.open_options.tip"));
+            OwoCompat.size(openBtn, Sizing.fill(100), Sizing.fixed(20));
+            OwoCompat.tooltip(openBtn, Text.translatable("gui.tools.open_options.tip"));
             w(openBtn).id("tools.open_options");
             col.child(w(openBtn));
             return;
@@ -84,9 +89,9 @@ public class LeftToolPanelView {
                 ? mainScreen.getLeftToolMenu()
                 : BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE;
         FlowLayout outer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        var mc = MinecraftClient.getInstance();
         int pad = (mc != null && mc.getWindow() != null
-            && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.ActivitySidebarLayoutCalculator
+            && ActivitySidebarLayoutCalculator
                 .isCompactViewport(mc.getWindow().getScaledWidth())) ? 2 : 4;
         outer.padding(Insets.of(pad));
         FlowLayout card = ModernUiKit.card(Sizing.fill(100), Sizing.content());

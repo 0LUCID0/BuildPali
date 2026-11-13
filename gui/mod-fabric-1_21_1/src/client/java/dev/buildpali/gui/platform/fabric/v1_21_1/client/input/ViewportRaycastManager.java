@@ -11,6 +11,8 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 
 /**
  * 2D 마우스 화면 좌표를 3D 마인크래프트 월드 좌표로 투사하는 스크린-투-월드 레이캐스터.
@@ -81,7 +83,7 @@ public final class ViewportRaycastManager {
 
         // a gizmo handle held keeps following the cursor past the viewport's edge: the player's look in its place made a
         // ring's angle jump back to where the drag began (a big ring runs off a narrow viewport)
-        boolean grabbing = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.isGrabbing();
+        boolean grabbing = SelectionGrabHandler.isGrabbing();
         if ((!cursorInViewport && !grabbing) || screenWidth <= 0 || screenHeight <= 0) {
             // 뷰포트 외부이거나 유효하지 않은 경우, 플레이어 기본 크로스헤어 타겟으로 폴백
             if (client.crosshairTarget instanceof BlockHitResult bhr) {
@@ -98,7 +100,7 @@ public final class ViewportRaycastManager {
 
         // 2. Camera Field of View (FOV) & Aspect Ratio
         // the FOV the frame was drawn with, not the setting: zoom and dynamic FOV change it
-        double fovDegrees = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.worldFov(
+        double fovDegrees = CameraOffsetHelper.worldFov(
                 client.options.getFov().getValue());
         double tanHalfFov = Math.tan(Math.toRadians(fovDegrees * 0.5));
         double aspect = (double) screenWidth / (double) screenHeight;

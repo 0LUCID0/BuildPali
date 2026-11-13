@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Locale;
 
 /**
  * 복셀 데이터만으로 건축물의 미적 품질을 정량 측정하는 평가기.
@@ -50,7 +51,7 @@ public final class AestheticEvaluator {
 
         FaceStats(Face face) { this.face = face; }
 
-        String label() { return face.name().toLowerCase(java.util.Locale.ROOT) + " facade"; }
+        String label() { return face.name().toLowerCase(Locale.ROOT) + " facade"; }
     }
 
     public AestheticReport evaluate(Map<String, String> voxels) {

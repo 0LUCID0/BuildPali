@@ -13,6 +13,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import dev.buildpali.api.region.Region;
 import dev.buildpali.api.world.BlockPos3i;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Server-side network helper for Visualizer protocol using CustomPayload API.
@@ -61,7 +63,7 @@ public final class VisualizerNetworkHandler {
             if (player == null || !modUsers.contains(uuid)) return;
             long[] packed = new long[0];
             if (region != null) {
-                java.util.List<Long> out = new java.util.ArrayList<>();
+                List<Long> out = new ArrayList<>();
                 for (BlockPos3i p : region.positions()) {
                     if (out.size() >= SelectionCustomPayloads.MAX_SHAPE_BLOCKS) { out.clear(); break; }
                     out.add(BlockPos.asLong(p.getX(), p.getY(), p.getZ()));

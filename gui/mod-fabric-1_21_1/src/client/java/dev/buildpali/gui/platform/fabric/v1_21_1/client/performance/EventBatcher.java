@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.*;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.Locale;
 
 /**
  * 이벤트 배칭 시스템
@@ -192,7 +193,7 @@ public class EventBatcher {
         LOGGER.info("Total events: {}", totalEvents);
         LOGGER.info("Batched events: {}", batchedEvents);
         LOGGER.info("Deduplicated: {}", deduplicatedEvents);
-        LOGGER.info(String.format(java.util.Locale.ROOT, "Efficiency: %.1f%%", getBatchingEfficiency()));
+        LOGGER.info(String.format(Locale.ROOT, "Efficiency: %.1f%%", getBatchingEfficiency()));
         LOGGER.info("Queue size: {}", getQueueSize());
     }
 

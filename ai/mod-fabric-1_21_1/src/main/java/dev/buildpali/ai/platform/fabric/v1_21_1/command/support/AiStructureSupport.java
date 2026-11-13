@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Locale;
 
 /**
  * AI 컨텍스트용 구조물/Selection 분석 헬퍼.
@@ -206,7 +207,7 @@ public final class AiStructureSupport {
     }
 
     public static boolean isNaturalBlock(String blockName) {
-        String lower = blockName.toLowerCase(java.util.Locale.ROOT);
+        String lower = blockName.toLowerCase(Locale.ROOT);
 
         if (lower.contains("dirt") || lower.contains("grass") || lower.contains("podzol") || lower.contains("mycelium")) {
             return true;
@@ -280,7 +281,7 @@ public final class AiStructureSupport {
     public static String determineBuildingType(StructureInfo info) {
         Iterator<String> it = info.materials.keySet().iterator();
         String primaryMaterial = it.hasNext()
-                ? it.next().toLowerCase(java.util.Locale.ROOT)
+                ? it.next().toLowerCase(Locale.ROOT)
                 : STRING_EMPTY;
 
         int volume = info.width * info.height * info.depth;

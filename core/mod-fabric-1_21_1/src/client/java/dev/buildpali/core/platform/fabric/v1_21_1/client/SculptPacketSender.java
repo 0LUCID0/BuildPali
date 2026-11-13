@@ -4,6 +4,8 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 
 import net.minecraft.util.math.BlockPos;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Client-side packet sender for sculpt/mesh-deform actions.
@@ -36,7 +38,7 @@ import net.minecraft.util.math.BlockPos;
  */
 public final class SculptPacketSender {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-client");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-client");
 
     private SculptPacketSender() {}
 

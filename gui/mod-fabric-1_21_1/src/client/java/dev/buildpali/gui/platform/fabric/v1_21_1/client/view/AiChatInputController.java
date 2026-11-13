@@ -21,6 +21,12 @@ import java.util.Map;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.vlm.VlmImageAttachmentManager;
+import java.util.Locale;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 
 /**
  * AI 및 옴니채팅 입력창 이벤트, 자동완성 제안, 첨부 컨텍스트 Pill, 키 바인딩 컨트롤러.
@@ -90,7 +96,7 @@ public final class AiChatInputController {
     public static void executeSendMessage(Runnable onRebuild) {
         if (currentPromptField == null) return;
         String text = currentPromptField.getText();
-        var vlmMgr = dev.buildpali.gui.platform.fabric.v1_21_1.client.vlm.VlmImageAttachmentManager.getInstance();
+        var vlmMgr = VlmImageAttachmentManager.getInstance();
         boolean isAiChannel = OmniChatManager.getInstance().getActiveChannel() == OmniChatManager.Channel.AI;
         boolean hasAttachment = vlmMgr.hasAttachment() && isAiChannel;
         boolean hasTags = isAiChannel && !attachedContextTags.isEmpty();
@@ -125,10 +131,10 @@ public final class AiChatInputController {
             // Deictic context injection ("여기", "저기", "이 벽" etc. crosshair raycast)
             if (isAiChannel && containsDeicticWord(fullText)) {
                 MinecraftClient mc = MinecraftClient.getInstance();
-                if (mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult blockHit && mc.world != null) {
-                    net.minecraft.util.math.BlockPos hitPos = blockHit.getBlockPos();
-                    net.minecraft.util.math.Direction side = blockHit.getSide();
-                    String blockId = net.minecraft.registry.Registries.BLOCK.getId(mc.world.getBlockState(hitPos).getBlock()).toString();
+                if (mc.crosshairTarget instanceof BlockHitResult blockHit && mc.world != null) {
+                    BlockPos hitPos = blockHit.getBlockPos();
+                    Direction side = blockHit.getSide();
+                    String blockId = Registries.BLOCK.getId(mc.world.getBlockState(hitPos).getBlock()).toString();
                     fullText += " " + GuiText.tr("gui.ai.context.crosshair",
                         blockId, hitPos.getX(), hitPos.getY(), hitPos.getZ(), side.getName()).getString();
                 }
@@ -228,7 +234,7 @@ public final class AiChatInputController {
 
     private static boolean containsDeicticWord(String msg) {
         if (msg == null) return false;
-        String lower = msg.toLowerCase(java.util.Locale.ROOT);
+        String lower = msg.toLowerCase(Locale.ROOT);
         return lower.contains("여기") || lower.contains("저기") || lower.contains("이곳")
                 || lower.contains("이 벽") || lower.contains("이 바닥") || lower.contains("이 블록")
                 || lower.contains("이 문") || lower.contains("이 기둥")

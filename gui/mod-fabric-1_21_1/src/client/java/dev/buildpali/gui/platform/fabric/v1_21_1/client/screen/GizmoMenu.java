@@ -15,6 +15,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import java.util.Locale;
 
 /**
  * The selection's own menu, opened by a right click on one of its gizmo's handles: turn, flip, stack, extrude and move
@@ -57,7 +58,7 @@ public final class GizmoMenu {
         card.padding(Insets.of(4));
         card.gap(3);
         card.mouseDown().subscribe((mx, my, btn) -> true);
-        String ax = target.axis().toUpperCase(java.util.Locale.ROOT);
+        String ax = target.axis().toUpperCase(Locale.ROOT);
         item(card, GuiIconResources.ROTATE, "gizmo.menu.rotate_cw", Text.translatable("gui.gizmo.menu.rotate", "90", ax),
             () -> GuiEditorPackets.op("rotate_sel", "90", 90, target.axis(), ""));
         item(card, GuiIconResources.UNDO, "gizmo.menu.rotate_ccw", Text.translatable("gui.gizmo.menu.rotate", "-90", ax),

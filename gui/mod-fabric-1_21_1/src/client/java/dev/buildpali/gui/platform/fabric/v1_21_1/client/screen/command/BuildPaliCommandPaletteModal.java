@@ -35,6 +35,10 @@ import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import io.wispforest.owo.ui.core.Positioning;
+import java.util.Locale;
+import net.minecraft.text.MutableText;
+import net.minecraft.util.Identifier;
 
 /**
  * The command palette (Ctrl+P, the search box at the top): the way to everything that isn't a tool in hand. Typing
@@ -79,7 +83,7 @@ public final class BuildPaliCommandPaletteModal {
         // the whole window, placed at its corner: a fill(100) child of the root flow went below the editor's
         // header and ran off the bottom of the screen
         overlay = AdaptiveContainer.screenOverlay();
-        overlay.positioning(io.wispforest.owo.ui.core.Positioning.absolute(0, 0));
+        overlay.positioning(Positioning.absolute(0, 0));
         overlay.surface(Surface.BLANK);   // the editor behind is dimmed already (ScreenDimRenderer)
         overlay.horizontalAlignment(HorizontalAlignment.CENTER);
         overlay.verticalAlignment(VerticalAlignment.TOP);
@@ -121,7 +125,7 @@ public final class BuildPaliCommandPaletteModal {
         });
         ((Component) (Object) queryBox).id("palette.input");
         inputRow.child(w(queryBox));
-        var closeBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.styleCloseButton(
+        var closeBtn = GuiIconResources.styleCloseButton(
             Components.button(Text.empty(), b -> closeModal())
         );
         size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
@@ -212,7 +216,7 @@ public final class BuildPaliCommandPaletteModal {
                 list.child(groupLabel(Text.translatable("gui.palette.no_match").getString()));
                 // a bare line still runs as a /bp command, as the palette did before
                 String asCommand = "/bp " + q;
-                if (!q.isEmpty()) addRow(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16("command"),
+                if (!q.isEmpty()) addRow(GuiIconResources.icon16("command"),
                     asCommand, Text.translatable("gui.palette.run_as_command").getString(), () -> runCommand(asCommand));
             }
         }
@@ -232,7 +236,7 @@ public final class BuildPaliCommandPaletteModal {
                 addEntryRow(e, true);
             } else {
                 String c = r.startsWith("/") ? r : "/" + r;
-                addRow(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16("command"), c,
+                addRow(GuiIconResources.icon16("command"), c,
                     Text.translatable("gui.palette.kind.command").getString(), () -> setQuery(c.endsWith(" ") ? c : c + " "));
             }
             shown++;
@@ -248,7 +252,7 @@ public final class BuildPaliCommandPaletteModal {
         } catch (Throwable ignored) { }
         final CommandAssist.Hint hint = found;
         if (hint != null) {
-            net.minecraft.text.MutableText ht = Text.literal(hint.typed().trim());
+            MutableText ht = Text.literal(hint.typed().trim());
             if (!hint.next().isEmpty()) {
                 ht.append(Text.literal(" " + hint.next()).styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.ACCENT))));
             }
@@ -285,9 +289,9 @@ public final class BuildPaliCommandPaletteModal {
     /** Whether a completion fits the word it replaces: it starts with it, or a part after ':' or '_' does (as chat matches). */
     private static boolean matchesTyped(String cmd, CommandAutoCompleteHelper.SuggestionItem item) {
         int start = Math.max(0, Math.min(item.start, cmd.length())), end = Math.max(start, Math.min(item.end, cmd.length()));
-        String word = cmd.substring(start, end).toLowerCase(java.util.Locale.ROOT);
+        String word = cmd.substring(start, end).toLowerCase(Locale.ROOT);
         if (word.isEmpty()) return true;
-        String text = item.insertText.toLowerCase(java.util.Locale.ROOT);
+        String text = item.insertText.toLowerCase(Locale.ROOT);
         return text.startsWith(word) || text.contains(":" + word) || text.contains("_" + word);
     }
 
@@ -306,7 +310,7 @@ public final class BuildPaliCommandPaletteModal {
         rows.get(rows.size() - 1).id("palette.row." + e.id());
     }
 
-    private void addRow(net.minecraft.util.Identifier icon, String label, String right, Runnable action) {
+    private void addRow(Identifier icon, String label, String right, Runnable action) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
         row.verticalAlignment(VerticalAlignment.CENTER);
         row.gap(5);
@@ -317,7 +321,7 @@ public final class BuildPaliCommandPaletteModal {
                 ctx.getMatrices().push();
                 ctx.getMatrices().translate(c.x(), c.y(), 0);
                 ctx.getMatrices().scale(0.75f, 0.75f, 1f);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.draw(ctx, icon, 0, 0, 0xFFCDD4E6);
+                GuiIconResources.draw(ctx, icon, 0, 0, 0xFFCDD4E6);
                 ctx.getMatrices().pop();
             });
             row.child(ic);

@@ -32,6 +32,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.sectionHeader;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.separator;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 
 /**
  * Single-responsibility panel builder for {@code BLOCK_VIEWPORT_3D} (Right Inspector Sidebar):
@@ -132,7 +133,7 @@ public final class BlockViewportPanelView {
             BlockPos target = CommandContextHelper.getCrosshairTarget();
             if (mc.world == null || target == null) {
                 GuiIconResources.drawCentered(ctx, GuiIconResources.CUBE, bx + 10, by + 24, 32, 32, mutedCol);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.drawWrappedCanvasText(
+                BPViewBuilder.drawWrappedCanvasText(
                     ctx, font, Text.translatable("gui.panel.common.no_target").getString(),
                     bx + 44, by + 4, Math.max(20, bw - 50), H - 8, mutedCol);
                 return;

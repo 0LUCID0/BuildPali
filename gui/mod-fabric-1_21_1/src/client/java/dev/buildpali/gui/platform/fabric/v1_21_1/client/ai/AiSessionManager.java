@@ -11,6 +11,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview;
+import java.util.Locale;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * AI 코파일럿 멀티턴 대화 세션 매니저 (AiSessionManager).
@@ -18,7 +22,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public final class AiSessionManager {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-ai");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-ai");
 
     private static final AiSessionManager INSTANCE = new AiSessionManager();
     private static final int MAX_HISTORY_TURNS = 20;
@@ -147,7 +151,7 @@ public final class AiSessionManager {
         session.setMessages(msgs);
 
         if (commands != null && !commands.isEmpty()) {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.previewCommands(commands, null);
+            AiStructureGhostPreview.previewCommands(commands, null);
         }
         isProcessing = false;
         AiProjectManager.getInstance().saveToDisk();
@@ -170,7 +174,7 @@ public final class AiSessionManager {
                 merged.add(extractedCmd);
                 msgs.set(lastIdx, AiChatMessage.assistant(prev.content, merged));
                 session.setMessages(msgs);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.previewCommands(merged, null);
+                AiStructureGhostPreview.previewCommands(merged, null);
                 AiProjectManager.getInstance().saveToDisk();
                 notifyChanged();
                 return;
@@ -179,7 +183,7 @@ public final class AiSessionManager {
         List<String> cmds = extractedCmd != null ? Collections.singletonList(extractedCmd) : Collections.emptyList();
         session.addMessage(AiChatMessage.assistant(serverMessage, cmds));
         if (!cmds.isEmpty()) {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.previewCommands(cmds, null);
+            AiStructureGhostPreview.previewCommands(cmds, null);
         }
         AiProjectManager.getInstance().saveToDisk();
         notifyChanged();
@@ -192,7 +196,7 @@ public final class AiSessionManager {
             int colon = t.indexOf(':');
             if (colon >= 0) t = t.substring(colon + 1).trim();
         }
-        String lower = t.toLowerCase(java.util.Locale.ROOT);
+        String lower = t.toLowerCase(Locale.ROOT);
         if (lower.startsWith("@offset ") || lower.startsWith("/bp ") || lower.startsWith("bp shape ")
                 || lower.startsWith("bp edit ") || lower.startsWith("bp gen ") || lower.startsWith("/setblock ")
                 || lower.startsWith("/fill ") || lower.startsWith("setblock ") || lower.startsWith("fill ")) {

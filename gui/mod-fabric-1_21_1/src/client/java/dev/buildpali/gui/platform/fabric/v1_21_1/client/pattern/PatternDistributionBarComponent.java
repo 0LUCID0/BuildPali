@@ -11,6 +11,8 @@ import net.minecraft.text.Text;
 import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import net.minecraft.text.MutableText;
 
 /**
  *  BE(베드락 에디터) 스타일 시각적 블록 가중치 비율 분포 바 (Segmented Distribution Bar)
@@ -77,11 +79,11 @@ public class PatternDistributionBarComponent {
         });
 
         Runnable updateTooltip = () -> {
-            net.minecraft.text.MutableText tip = Text.translatable("gui.pattern.distribution_title").copy();
+            MutableText tip = Text.translatable("gui.pattern.distribution_title").copy();
             double total = model.getTotalWeight();
-            int textCol = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT);
-            int mutedCol = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED);
-            int accentCol = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.ACCENT);
+            int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+            int mutedCol = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+            int accentCol = EditorStyle.get(EditorStyle.Token.ACCENT);
             for (BlockPatternModel.PatternEntry entry : model.getEntries()) {
                 double pct = total > 0 ? (entry.getWeight() / total) * 100.0 : 0;
                 tip.append("\n• ")

@@ -1,6 +1,9 @@
 package dev.buildpali.gui.integration;
 
 import net.minecraft.util.math.BlockPos;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraft.client.MinecraftClient;
 
 /**
  * Handles procedural generation commands (trees, ores, noise, heightmaps, caves, mazes, biomes).
@@ -32,7 +35,7 @@ public final class GenCommandHelper {
 
     public static void sendGenNoiseCommand(String type, double scale) {
         String coords = CommandContextHelper.crosshairCoords();
-        String cmd = String.format(java.util.Locale.ROOT, "gen noise %s %.2f", type, scale);   // "0,05" in a German locale
+        String cmd = String.format(Locale.ROOT, "gen noise %s %.2f", type, scale);   // "0,05" in a German locale
         if (!coords.isEmpty()) cmd += " " + coords;
         CommandContextHelper.sendCommand(cmd);
     }
@@ -42,12 +45,12 @@ public final class GenCommandHelper {
     }
 
     public static void sendGenVoronoiCommand(double scale) {
-        CommandContextHelper.sendCommand(String.format(java.util.Locale.ROOT, "gen noise voronoi %.2f", scale));
+        CommandContextHelper.sendCommand(String.format(Locale.ROOT, "gen noise voronoi %.2f", scale));
     }
 
     public static void sendGenCavesCommand(double density) {
         String coords = CommandContextHelper.crosshairCoords();
-        String cmd = String.format(java.util.Locale.ROOT, "gen caves %.2f", density);
+        String cmd = String.format(Locale.ROOT, "gen caves %.2f", density);
         if (!coords.isEmpty()) cmd += " " + coords;
         CommandContextHelper.sendCommand(cmd);
     }
@@ -67,16 +70,16 @@ public final class GenCommandHelper {
      * The maze with the options exactly as given (letter to value), as the maze panel and its preview have them; a half
      * or quarter faces the block under the crosshair.
      */
-    public static void sendGenMazeCommand(String wallBlock, int roomSize, int wallThickness, java.util.Map<Character, String> options) {
+    public static void sendGenMazeCommand(String wallBlock, int roomSize, int wallThickness, Map<Character, String> options) {
         String coords = CommandContextHelper.crosshairCoords();
         CommandContextHelper.sendCommand(mazeCommand(wallBlock, roomSize, wallThickness, options) + (coords.isEmpty() ? "" : " " + coords));
     }
 
     /** The maze command line (no "/bp", no aim point) for the walls' pattern, sizes and options. */
-    public static String mazeCommand(String wallPattern, int roomSize, int wallThickness, java.util.Map<Character, String> options) {
+    public static String mazeCommand(String wallPattern, int roomSize, int wallThickness, Map<Character, String> options) {
         StringBuilder cmd = new StringBuilder(String.format("gen maze %s %d %d",
             CommandContextHelper.patternToken(wallPattern), roomSize, wallThickness));
-        for (java.util.Map.Entry<Character, String> o : options.entrySet()) {
+        for (Map.Entry<Character, String> o : options.entrySet()) {
             // what the command's option values take (block names keep their _ and namespace :)
             cmd.append(" -").append(o.getKey()).append(' ').append(o.getValue().replaceAll("[^a-zA-Z0-9_,./:%-]", ""));
         }
@@ -116,7 +119,7 @@ public final class GenCommandHelper {
         String cmd = String.format("gen maze %s %d %d -a %s",
             CommandContextHelper.sanitizeCommandToken(wallBlock), roomSize, wallThickness, algorithm);
         if (shape != null && !shape.equals("rect")) cmd += " -s " + shape;
-        String w = ways == null ? "" : ways.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9,./-]", "");
+        String w = ways == null ? "" : ways.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9,./-]", "");
         if (!w.isEmpty()) cmd += " -e " + w;
         if (levels > 1) cmd += " -l " + levels;
         if (levels > 1 && upPercent >= 0) cmd += " -v " + upPercent;
@@ -140,7 +143,7 @@ public final class GenCommandHelper {
     }
 
     public static void sendRecipeCommand(String kind, int a, int b, String material, BlockPos at) {
-        var player = net.minecraft.client.MinecraftClient.getInstance().player;
+        var player = MinecraftClient.getInstance().player;
         String facing = player == null ? "north" : player.getHorizontalFacing().asString();
         String block = material == null || material.isBlank() ? "stone" : CommandContextHelper.patternToken(material);
         BlockPos base = at.up();

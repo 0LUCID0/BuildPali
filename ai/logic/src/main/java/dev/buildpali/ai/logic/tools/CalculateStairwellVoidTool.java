@@ -5,6 +5,7 @@ import dev.buildpali.ai.logic.design.StairwellClearanceEngine;
 import dev.buildpali.ai.logic.tools.support.BuildContextInspector;
 
 import java.util.Map;
+import java.util.Locale;
 
 /**
  * Agent tool to construct staircases with guaranteed headroom clearance void.
@@ -55,7 +56,7 @@ public class CalculateStairwellVoidTool implements AgentTool {
         String dirStr = arguments != null && arguments.containsKey("direction") ? arguments.get("direction").toString() : "NORTH";
         StairwellClearanceEngine.StairDirection dir = StairwellClearanceEngine.StairDirection.NORTH;
         try {
-            dir = StairwellClearanceEngine.StairDirection.valueOf(dirStr.toUpperCase(java.util.Locale.ROOT));
+            dir = StairwellClearanceEngine.StairDirection.valueOf(dirStr.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ignored) {}
 
         int width = getInt(arguments, "width", 1);

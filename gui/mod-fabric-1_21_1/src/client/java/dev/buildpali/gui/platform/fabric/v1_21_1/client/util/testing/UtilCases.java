@@ -38,6 +38,31 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import dev.buildpali.core.logic.edit.BlockColorTable;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliPanelDropdownHeader;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailHeader;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailScreen;
+import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.TextBoxComponent;
+import io.wispforest.owo.ui.container.ScrollContainer;
+import io.wispforest.owo.ui.core.Component;
+import io.wispforest.owo.ui.core.ParentComponent;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.WorldSavePath;
 
 /**
  * Editor harness cases: Util and sys commands, jobs, world rules and sync.
@@ -66,15 +91,15 @@ final class UtilCases {
         {"buildpaliDoTrampleFarmland", "false"}, {"buildpaliPlayerInvulnerability", "true"}};
     static int rulesTicks;
     static final String[] SLICE_RULES = {"keepInventory", "fallDamage", "doInsomnia", "doMobLoot", "doVinesSpread"};
-    static final java.util.Map<String, Boolean> sliceBefore = new java.util.HashMap<>();
+    static final Map<String, Boolean> sliceBefore = new HashMap<>();
     static int sliceTicks;
     static int mobCrammingBefore, mobTicks, mobStep, mobAt;
     static boolean mobPatrolBefore;
     static String mobSeen = "";
-    static final java.util.Map<String, Integer> farmBefore = new java.util.HashMap<>();
+    static final Map<String, Integer> farmBefore = new HashMap<>();
     static int farmTicks, farmStep, farmAt;
     static String farmSeen = "";
-    static final java.util.Map<String, Integer> bedBefore = new java.util.HashMap<>();
+    static final Map<String, Integer> bedBefore = new HashMap<>();
     static int bedTicks, bedStep, bedAt;
     static String bedSeen = "";
     static int skyTicks, skyStep, skyAt;
@@ -118,8 +143,8 @@ final class UtilCases {
     static int pregenWait = 0;
 
     /** The world's region file holding {@link #pregenAt}, or null if the save path can't be had. */
-    static java.io.File pregenRegionFile() {
-        java.nio.file.Path save = onServer(sv -> sv.getSavePath(net.minecraft.util.WorldSavePath.ROOT), null);
+    static File pregenRegionFile() {
+        Path save = onServer(sv -> sv.getSavePath(WorldSavePath.ROOT), null);
         if (save == null) return null;
         int rx = (pregenAt.getX() >> 4) >> 5, rz = (pregenAt.getZ() >> 4) >> 5;
         return save.resolve("region").resolve("r." + rx + "." + rz + ".mca").toFile();
@@ -138,10 +163,10 @@ final class UtilCases {
      * click there reaches it. A scroll asked for in the tick a panel was rebuilt can be lost, so cases ask again
      * until this holds.
      */
-    static boolean inView(io.wispforest.owo.ui.core.Component c, int[] p) {
+    static boolean inView(Component c, int[] p) {
         if (c == null || p == null) return false;
         for (var q = c.parent(); q != null; q = q.parent()) {
-            if (q instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) return sc.isInBoundingBox(c.x() + p[0], c.y() + p[1]);
+            if (q instanceof ScrollContainer<?> sc) return sc.isInBoundingBox(c.x() + p[0], c.y() + p[1]);
         }
         return true;
     }
@@ -152,10 +177,10 @@ final class UtilCases {
      * scrolled down by an earlier case.
      */
     static void scrollToTop(Object widget) {
-        if (!(widget instanceof io.wispforest.owo.ui.core.Component c)) return;
+        if (!(widget instanceof Component c)) return;
         for (var p = c.parent(); p != null; p = p.parent()) {
-            if (p instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) {
-                if (!sc.children().isEmpty() && sc.children().get(0) instanceof io.wispforest.owo.ui.core.ParentComponent inner
+            if (p instanceof ScrollContainer<?> sc) {
+                if (!sc.children().isEmpty() && sc.children().get(0) instanceof ParentComponent inner
                         && !inner.children().isEmpty()) sc.scrollTo(inner.children().get(0));
                 return;
             }
@@ -167,14 +192,14 @@ final class UtilCases {
      * inside something taller than the dock (the world picture), where scrollIntoView stops at the top's edge.
      */
     static void scrollPointIntoView(Object widget, int[] p) {
-        if (!(widget instanceof io.wispforest.owo.ui.core.Component c) || p == null) return;
+        if (!(widget instanceof Component c) || p == null) return;
         for (var q = c.parent(); q != null; q = q.parent()) {
-            if (q instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) {
+            if (q instanceof ScrollContainer<?> sc) {
                 int inContent = c.y() + p[1] - sc.child().y();
                 // scrollTo(double) takes a fraction of the container's maxScroll (protected), not pixels
                 int max;
                 try {
-                    var f = io.wispforest.owo.ui.container.ScrollContainer.class.getDeclaredField("maxScroll");
+                    var f = ScrollContainer.class.getDeclaredField("maxScroll");
                     f.setAccessible(true);
                     max = f.getInt(sc);
                 } catch (ReflectiveOperationException e) {
@@ -188,16 +213,16 @@ final class UtilCases {
     }
 
     static void scrollIntoView(Object widget) {
-        if (!(widget instanceof io.wispforest.owo.ui.core.Component c)) return;
+        if (!(widget instanceof Component c)) return;
         for (var p = c.parent(); p != null; p = p.parent()) {
-            if (p instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) {
+            if (p instanceof ScrollContainer<?> sc) {
                 sc.scrollTo(c);
                 return;
             }
         }
     }
 
-    static String describe(io.wispforest.owo.ui.component.ButtonComponent b) {
+    static String describe(ButtonComponent b) {
         return b == null ? "missing" : "(" + b.getX() + "," + b.getY() + " " + b.getWidth() + "w)";
     }
 
@@ -223,8 +248,8 @@ final class UtilCases {
     static long worldNoonSeen = -1L;
     static String worldDialSeen = "";
     static int tickBoxTicks, tickBoxResizesBefore;
-    static java.util.Set<String> tickBoxBounds = new java.util.LinkedHashSet<>();
-    static java.util.Set<String> tickBoxTexts = new java.util.HashSet<>();
+    static Set<String> tickBoxBounds = new LinkedHashSet<>();
+    static Set<String> tickBoxTexts = new HashSet<>();
 
     /**
      * Winds the time dial the way a mouse does, through the screen's root (click focus, drags, let go): pressed at
@@ -253,22 +278,22 @@ final class UtilCases {
     }
 
     /** A click (press and release) through the screen's root at {@code p}, relative to {@code c}. */
-    static void clickOn(io.wispforest.owo.ui.core.Component c, int[] p) {
+    static void clickOn(Component c, int[] p) {
         var root = uiRoot();
         if (root == null) return;
         root.onMouseDown(c.x() + p[0], c.y() + p[1], 0);
         root.onMouseUp(c.x() + p[0], c.y() + p[1], 0);
     }
 
-    static io.wispforest.owo.ui.component.TextBoxComponent textBoxById(String id) {
-        var found = findById(io.wispforest.owo.ui.core.Component.class, id);
-        return found instanceof io.wispforest.owo.ui.component.TextBoxComponent t ? t : null;
+    static TextBoxComponent textBoxById(String id) {
+        var found = findById(Component.class, id);
+        return found instanceof TextBoxComponent t ? t : null;
     }
 
     /** Clicks {@code box} through the root (focus), puts {@code text} in it and presses Enter; whether it had focus. */
-    static boolean typeInto(io.wispforest.owo.ui.core.ParentComponent root,
-                            io.wispforest.owo.ui.component.TextBoxComponent box, String text) {
-        var c = (io.wispforest.owo.ui.core.Component) (Object) box;
+    static boolean typeInto(ParentComponent root,
+                            TextBoxComponent box, String text) {
+        var c = (Component) (Object) box;
         double x = c.x() + c.width() / 2.0, y = c.y() + c.height() / 2.0;
         root.onMouseDown(x, y, 0);
         root.onMouseUp(x, y, 0);
@@ -362,13 +387,13 @@ final class UtilCases {
                 GuiEditorPackets.world("rule", "buildpaliNoSuchRule=true");
                 GuiEditorPackets.world("time", "noon; op @a");             // not a tick count
                 // a saved view, so the panel has a two-button row to check ("▶ name" | delete); removed in verify
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.save(WORLD_VIEW);
+                SavedViewStore.save(WORLD_VIEW);
                 WorldPanelView.setDialOpen(true);   // the dial is folded above the picture until its sky is clicked
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     // activateRightPanel opens the dock (also one the layout hid); flipping the user's
                     // collapse here left it shut for the cases after
                     worldSidebarOpened = false;
-                    { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
+                    { WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 }
             },
             // the time dial, wound the way a mouse does it (click focus, drag, let go): pressed at 09:00 of day 0 and
@@ -388,25 +413,25 @@ final class UtilCases {
                 clickOn(dial, dial.flowPoint(1));
                 // a lever: "show notes" flips when pressed (put back in verify). Pressed, not clicked at its place:
                 // it sits below the panel's fold, where the scroll area takes no clicks
-                worldNotesBefore = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.isVisible();
+                worldNotesBefore = AnnotationStore.isVisible();
                 var lever = findButton(Text.translatable("gui.panel.notes.visible").getString());
                 if (lever != null) lever.onPress();
                 worldLeverSeen = lever == null ? "no notes lever"
                     : "notes lever " + worldNotesBefore + " -> "
-                        + dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.isVisible();
+                        + AnnotationStore.isVisible();
             },
             () -> {
                 screenshot("editor-test-world.png");
                 // two-button rows: a saved view's "delete" sits beside its "▶ name" and is on screen (buttons used
                 // to be pushed off the dock by an expand(100) per button); the view was saved for this in act
                 var sunrise = findButton(WORLD_VIEW);
-                io.wispforest.owo.ui.component.ButtonComponent noonBtn = null;
-                if (sunrise != null && ((io.wispforest.owo.ui.core.Component) (Object) sunrise).parent() instanceof
-                        io.wispforest.owo.ui.core.ParentComponent row && row.children().size() > 1
-                        && row.children().get(1) instanceof io.wispforest.owo.ui.component.ButtonComponent del) {
+                ButtonComponent noonBtn = null;
+                if (sunrise != null && ((Component) (Object) sunrise).parent() instanceof
+                        ParentComponent row && row.children().size() > 1
+                        && row.children().get(1) instanceof ButtonComponent del) {
                     noonBtn = del;
                 }
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.delete(WORLD_VIEW);
+                SavedViewStore.delete(WORLD_VIEW);
                 boolean sideBySide = sunrise != null && noonBtn != null
                         && noonBtn.getX() >= sunrise.getX() + sunrise.getWidth() && noonBtn.getY() == sunrise.getY()
                         && noonBtn.getX() + noonBtn.getWidth() <= MC.currentScreen.width && noonBtn.getWidth() > 8;
@@ -435,7 +460,7 @@ final class UtilCases {
                 WorldPanelView.setDialOpen(false);
                 boolean noon = tod >= 6000 && tod <= 6100;   // the sun runs until the switch stops it (a few ticks)
                 boolean leverFlipped = worldLeverSeen.equals("notes lever " + worldNotesBefore + " -> " + !worldNotesBefore);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.setVisible(worldNotesBefore);
+                AnnotationStore.setVisible(worldNotesBefore);
                 return (noon && raining && sunStopped && weatherStopped && keepFlipped && badRefused && sideBySide && dialSet && leverFlipped)
                     ? "PASS the world panel set noon, rain (its icon), and stopped the sun and the weather (the dial's switches);"
                         + " keepInventory changed (every rule is open to an op), out-of-range and bad values were refused;"
@@ -461,7 +486,7 @@ final class UtilCases {
                 GuiEditorPackets.world("rule", "doDaylightCycle=true");
                 GuiEditorPackets.world("time", "9960");
                 WorldPanelView.setDialOpen(true);   // the dial is folded above the picture until its sky is clicked
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 tickBoxTicks = 0;
                 tickBoxBounds.clear();
                 tickBoxTexts.clear();
@@ -487,7 +512,7 @@ final class UtilCases {
                     else root.onMouseDrag(qx, qy, 0, 0, 0);
                 }
                 if (t >= 4) {
-                    var c = (io.wispforest.owo.ui.core.Component) (Object) box;
+                    var c = (Component) (Object) box;
                     tickBoxBounds.add(c.x() + "," + c.y() + " " + c.width() + "x" + c.height());
                     tickBoxTexts.add(box.getText());
                 }
@@ -523,7 +548,7 @@ final class UtilCases {
                     // activateRightPanel opens the dock (also one the layout hid); flipping the user's
                     // collapse here left it shut for the cases after
                     worldSidebarOpened = false;
-                    { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
+                    { WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 }
             },
             () -> {
@@ -543,7 +568,7 @@ final class UtilCases {
                 long shownTicks = shown.isEmpty() ? -1 : Long.parseLong(shown);
                 worldGameTimeSeen = game == null ? "no game time"
                     : "game time line " + (Math.abs(shownTicks - gameTicks) <= 40 ? "matches" : "is " + shownTicks + ", world " + gameTicks)
-                        + (dial.gameTimeClearOfRing() ? ", clear of the ring" : ", over the ring " + java.util.Arrays.toString(dial.gameTimeBox()));
+                        + (dial.gameTimeClearOfRing() ? ", clear of the ring" : ", over the ring " + Arrays.toString(dial.gameTimeBox()));
                 // noon's colour: clear, rain, thunder — each darker, and greyer (the blue's lead over red shrinks)
                 int[] noon = {TimeDial.skyAt(0, 0, 0, 0), TimeDial.skyAt(0, 1, 0, 0), TimeDial.skyAt(0, 1, 1, 0)};
                 boolean greys = true;
@@ -601,7 +626,7 @@ final class UtilCases {
                 GuiEditorPackets.world("rule", "doDaylightCycle=false");
                 GuiEditorPackets.world("time", "30000");   // noon of day 1
                 WorldPanelView.setDialOpen(false);
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 skyTicks = 0;
                 skyStep = 0;
                 skySeen = "";
@@ -644,7 +669,7 @@ final class UtilCases {
                     skyStep = 3;
                     skyAt = t;
                 } else if (skyStep == 3 && t >= skyAt + 6) {
-                    var header = findById(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailHeader.class, WorldPanelView.CLOCK_HEADER_ID);
+                    var header = findById(DetailHeader.class, WorldPanelView.CLOCK_HEADER_ID);
                     if (header == null || !inView(header, header.backPoint())) {
                         if (header != null && t % 5 == 0) scrollToTop(header);
                         if (header == null) {
@@ -691,7 +716,7 @@ final class UtilCases {
                     return true;
                 }, false);
                 WorldPanelView.setDetail(null);
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 bedTicks = 0;
                 bedStep = 0;
                 bedSeen = "";
@@ -702,7 +727,7 @@ final class UtilCases {
                 var root = uiRoot();
                 if (root == null) return t >= 160;
                 var slice = findById(WorldSlice.class, WorldPanelView.SLICE_ID);
-                var screen = findById(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailScreen.class, WorldPanelView.DETAIL_ID);
+                var screen = findById(DetailScreen.class, WorldPanelView.DETAIL_ID);
                 if (bedStep == 0) {   // the bed in the picture
                     if (slice == null || !inView(slice, slice.spotPoint("bed"))) {
                         if (t % 5 == 0) scrollPointIntoView(slice, slice == null ? null : slice.spotPoint("bed"));
@@ -779,7 +804,7 @@ final class UtilCases {
                     return true;
                 }, false);
                 WorldPanelView.setDetail(null);
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 farmTicks = 0;
                 farmStep = 0;
                 farmSeen = "";
@@ -790,7 +815,7 @@ final class UtilCases {
                 var root = uiRoot();
                 if (root == null) return t >= 200;
                 var slice = findById(WorldSlice.class, WorldPanelView.SLICE_ID);
-                var screen = findById(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailScreen.class, WorldPanelView.DETAIL_ID);
+                var screen = findById(DetailScreen.class, WorldPanelView.DETAIL_ID);
                 if (farmStep == 0 || farmStep == 3) {   // the farmland (then the snow) in the picture
                     String spot = farmStep == 0 ? "ticks" : "snow";
                     if (slice == null || !inView(slice, slice.spotPoint(spot))) {
@@ -856,7 +881,7 @@ final class UtilCases {
             () -> {
                 mobCrammingBefore = onServer(sv -> sv.getOverworld().getGameRules().getInt(GameRules.MAX_ENTITY_CRAMMING), 24);
                 mobPatrolBefore = onServer(sv -> sv.getOverworld().getGameRules().getBoolean(GameRules.DO_PATROL_SPAWNING), true);
-                { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
+                { WorldPanelView.setDetail(null); if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 mobTicks = 0;
                 mobStep = 0;
                 mobSeen = "";
@@ -867,7 +892,7 @@ final class UtilCases {
                 var root = uiRoot();
                 if (root == null) return t >= 240;
                 var slice = findById(WorldSlice.class, WorldPanelView.SLICE_ID);
-                var screen = findById(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailScreen.class, WorldPanelView.DETAIL_ID);
+                var screen = findById(DetailScreen.class, WorldPanelView.DETAIL_ID);
                 if (mobStep == 0) {   // the mob mark in the picture
                     if (slice == null || !inView(slice, slice.spotPoint("mobs"))) {
                         if (t % 5 == 0) scrollPointIntoView(slice, slice == null ? null : slice.spotPoint("mobs"));
@@ -947,7 +972,7 @@ final class UtilCases {
                     }
                     return true;
                 }, false);
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
             },
             () -> {},
             () -> {
@@ -966,15 +991,15 @@ final class UtilCases {
                 for (String r : SLICE_RULES) {
                     String id = spotId(r);
                     if (!sliceSeen.contains(r + ";") && inView(slice, slice.spotPoint(id)) && t > 6) {
-                        boolean was = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliPanelDropdownHeader.isDropdownOpen();
+                        boolean was = BuildPaliPanelDropdownHeader.isDropdownOpen();
                         int[] sp = slice.spotPoint(id);
                         clickOn(slice, sp);
                         sliceSeen += r + ";";
-                        if (!was && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliPanelDropdownHeader.isDropdownOpen())
+                        if (!was && BuildPaliPanelDropdownHeader.isDropdownOpen())
                             sliceSeen += "MENU OPENED by " + r + " at " + (slice.x() + sp[0]) + "," + (slice.y() + sp[1]) + " under " + ToolCases.whatIsUnder(slice.x() + sp[0], slice.y() + sp[1]) + ";";
                     }
                 }
-                boolean allClicked = java.util.Arrays.stream(SLICE_RULES).allMatch(r -> sliceSeen.contains(r + ";"));
+                boolean allClicked = Arrays.stream(SLICE_RULES).allMatch(r -> sliceSeen.contains(r + ";"));
                 if (allClicked && !sliceSeen.contains("server-open") && !inView(slice, slice.spotPoint("server")) && t % 5 == 3) {
                     // the command block is at the picture's foot: scroll to the drawer under it
                     scrollPointIntoView(slice, slice.spotPoint("server"));
@@ -983,7 +1008,7 @@ final class UtilCases {
                     int[] sp = slice.spotPoint("server");
                     clickOn(slice, sp);
                     sliceSeen += "server-open;";
-                    if (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliPanelDropdownHeader.isDropdownOpen()) sliceSeen += "MENU OPENED by the open click at " + (slice.x() + sp[0]) + "," + (slice.y() + sp[1]) + " under " + ToolCases.whatIsUnder(slice.x() + sp[0], slice.y() + sp[1]) + ";";
+                    if (BuildPaliPanelDropdownHeader.isDropdownOpen()) sliceSeen += "MENU OPENED by the open click at " + (slice.x() + sp[0]) + "," + (slice.y() + sp[1]) + " under " + ToolCases.whatIsUnder(slice.x() + sp[0], slice.y() + sp[1]) + ";";
                     return false;
                 }
                 if (sliceSeen.contains("server-open") && !sliceSeen.contains("drawer:")) {
@@ -1002,14 +1027,14 @@ final class UtilCases {
                 }
                 if (sliceSeen.contains("drawer:") && !sliceSeen.contains("folded")) {
                     // back to the picture with the screen's ←, once it's on screen
-                    var screen = findById(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailScreen.class, WorldPanelView.DETAIL_ID);
+                    var screen = findById(DetailScreen.class, WorldPanelView.DETAIL_ID);
                     if (screen == null || !inView(screen, screen.backPoint())) {
                         if (t % 5 == 0) scrollToTop(screen);
                         return t >= 160;
                     }
                     clickOn(screen, screen.backPoint());
                     sliceSeen += "folded;";
-                    if (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliPanelDropdownHeader.isDropdownOpen()) sliceSeen += "MENU OPENED by the fold click;";
+                    if (BuildPaliPanelDropdownHeader.isDropdownOpen()) sliceSeen += "MENU OPENED by the fold click;";
                 }
                 return sliceSeen.contains("folded;") || t >= 160;
             },
@@ -1034,8 +1059,8 @@ final class UtilCases {
                 capTicks = 0;
                 capClicks = 0;
                 capSeen = "";
-                capBefore = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.fastPlace;
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
+                capBefore = CapabilityState.fastPlace;
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) { WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
             },
             () -> {},
             () -> {
@@ -1063,9 +1088,9 @@ final class UtilCases {
                 return capClicks >= 2;
             },
             () -> {
-                boolean now = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.fastPlace;
+                boolean now = CapabilityState.fastPlace;
                 boolean ok = capSeen.equals(!capBefore + " -> " + capBefore) && now == capBefore;
-                if (now != capBefore) dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.fastPlace = capBefore;
+                if (now != capBefore) CapabilityState.fastPlace = capBefore;
                 return (ok ? "PASS the fast-place tile flipped the aid and flipped it back: " : "FAIL ")
                     + capBefore + " -> " + capSeen + (ok ? "" : " (now " + now + ")");
             }, 0));
@@ -1081,7 +1106,7 @@ final class UtilCases {
                     // activateRightPanel opens the dock (also one the layout hid); flipping the user's
                     // collapse here left it shut for the cases after
                     worldSidebarOpened = false;
-                    { dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
+                    { WorldPanelView.setDetail(null); scr.activateRightPanel(DockablePanel.PanelType.WORLD); }
                 }
             },
             () -> {
@@ -1142,7 +1167,7 @@ final class UtilCases {
                     }
                     rulesSeen += b[0] + ";";
                 }
-                rulesClicked = java.util.Arrays.stream(RULE_LEVERS).allMatch(b -> rulesSeen.contains(b[0] + ";"));
+                rulesClicked = Arrays.stream(RULE_LEVERS).allMatch(b -> rulesSeen.contains(b[0] + ";"));
                 if (!rulesClicked) return t >= 120;
                 return serverHas(regionMin(113).add(5, 1, 5), "minecraft:farmland")
                     && onServer(sv -> ruleOn(sv, "buildpaliPlayerInvulnerability"), false);
@@ -1311,15 +1336,15 @@ final class UtilCases {
                     sv.getOverworld().getBlockState(r.add(5, 2, 2)).getBlock()).getPath(), "?");
                 // #color picks from all the building blocks, flat ones first: a red-dominated block with little pattern
                 // (pure red is lighter than red wool or concrete; the nearest is a brighter red block)
-                var picked = Registries.BLOCK.get(net.minecraft.util.Identifier.of(plain));
+                var picked = Registries.BLOCK.get(Identifier.of(plain));
                 // the colours #color picked by: this player's table (the vanilla one for what it lacks)
-                var mine = dev.buildpali.core.logic.edit.BlockColorTable.forPlayer(net.minecraft.client.MinecraftClient.getInstance().player.getUuidAsString());
-                var base = dev.buildpali.core.logic.edit.BlockColorTable.vanilla();
+                var mine = BlockColorTable.forPlayer(MinecraftClient.getInstance().player.getUuidAsString());
+                var base = BlockColorTable.vanilla();
                 int pc = mine.top(plain) >= 0 ? mine.top(plain) : base.top(plain);
                 double contrast = mine.contrast(plain) >= 0 ? mine.contrast(plain) : base.contrast(plain);
                 boolean red = pc >= 0 && (pc >> 16 & 0xFF) > 2 * (pc >> 8 & 0xFF) && (pc >> 16 & 0xFF) > 2 * (pc & 0xFF)
                     && contrast >= 0 && contrast <= 5
-                    && !dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.isFunctional(picked);
+                    && !CandidateFilter.isFunctional(picked);
                 runCommand("util gtexture none");
                 return (red && limited.equals("red_terracotta"))
                     ? "PASS #color:ff0000 set " + plain + " (red, contrast " + contrast + ", no device); with gtexture on two terracottas it set red_terracotta"
@@ -1332,8 +1357,8 @@ final class UtilCases {
             () -> {
                 try {
                     var dir = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("buildpali").resolve("scripts");
-                    java.nio.file.Files.createDirectories(dir);
-                    java.nio.file.Files.writeString(dir.resolve("bp_probe.bps"),
+                    Files.createDirectories(dir);
+                    Files.writeString(dir.resolve("bp_probe.bps"),
                         "# one block: x y z block\n/bp sel pos1 $1 $2 $3\nsel pos2 $1 $2 $3\nedit set $4\n");
                 } catch (Exception e) {
                     LOGGER.warn("[EditorTest] couldn't write the probe script: {}", e.toString());
@@ -1360,7 +1385,7 @@ final class UtilCases {
                 boolean run = serverHas(a, "minecraft:gold_block");
                 boolean again = serverHas(a.up(2), "minecraft:diamond_block");
                 try {
-                    java.nio.file.Files.deleteIfExists(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir()
+                    Files.deleteIfExists(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir()
                         .resolve("buildpali").resolve("scripts").resolve("bp_probe.bps"));
                 } catch (Exception ignored) {
                     // a probe left behind is harmless
@@ -1532,7 +1557,7 @@ final class UtilCases {
             () -> {
                 BlockPos r = regionMin(183);
                 BlockPos probe = r.add(4, 3, 4);
-                java.util.function.Function<LightType, Integer> light = t -> onServer(sv ->
+                Function<LightType, Integer> light = t -> onServer(sv ->
                     sv.getOverworld().getLightLevel(t, probe), -1);
                 switch (extraStep) {
                     case 0 -> {
@@ -1680,7 +1705,7 @@ final class UtilCases {
             }, 0),
             () -> ++pregenWait > 60,   // 3 s: four chunks take well under one
             () -> {
-                java.io.File f = pregenRegionFile();
+                File f = pregenRegionFile();
                 boolean there = f != null && f.isFile() && f.length() > 0;
                 if (pregenFileBefore) {
                     return "SOFT this run's spot had been generated before (its region file was already there): "
@@ -1746,7 +1771,7 @@ final class UtilCases {
                 var job = jobs.isEmpty() ? null : jobs.get(0);
                 jobsSeen = job == null ? "none" : "#" + job.number() + " " + job.completed() + "/" + job.total()
                     + (job.paused() ? " paused" : " running");
-                io.wispforest.owo.ui.component.ButtonComponent resumeBtn = job == null ? null : findButtonById("jobs.item.toggle." + job.number());
+                ButtonComponent resumeBtn = job == null ? null : findButtonById("jobs.item.toggle." + job.number());
                 jobsModalShowsResume = resumeBtn != null;
                 // the button's own path resumes it
                 if (resumeBtn != null) resumeBtn.onPress();
@@ -1756,7 +1781,7 @@ final class UtilCases {
                 boolean ok = job != null && job.paused() && job.total() > 100_000 && tps > 0 && jobsModalShowsResume
                     && jobsQueuedSeen.startsWith("1 waiting, set starts in ") && !jobsQueuedSeen.contains("in -1 ms");
                 return (ok ? "PASS the monitor listed the server's job (" : "FAIL listed ") + jobsSeen
-                    + ", TPS " + String.format(java.util.Locale.ROOT, "%.1f", tps)
+                    + ", TPS " + String.format(Locale.ROOT, "%.1f", tps)
                     + (jobsModalShowsResume ? ", with its Resume button" : ", no Resume button in the modal")
                     + "; " + jobsQueuedSeen + (ok ? "); resumed from that button" : "");
             }, 2));   // the second set is its own undo step

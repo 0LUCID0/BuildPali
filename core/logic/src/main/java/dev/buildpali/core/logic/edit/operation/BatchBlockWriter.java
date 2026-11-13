@@ -8,13 +8,16 @@ import dev.buildpali.core.logic.pos.PackedPos;
 
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.Arrays;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Handles physical block writing to WorldAccess for queued batches.
  */
 class BatchBlockWriter {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-edit");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-edit");
 
     @FunctionalInterface
     interface BlockChangeCallback {
@@ -30,8 +33,8 @@ class BatchBlockWriter {
         for (int i = start; i < end; i++) {
             int id = ids[i];
             if (id >= 0 && id < filled.length && filled[id] != null) continue;
-            if (filled == palette) filled = java.util.Arrays.copyOf(palette, Math.max(palette.length, id + 1));
-            if (id >= filled.length) filled = java.util.Arrays.copyOf(filled, id + 1);
+            if (filled == palette) filled = Arrays.copyOf(palette, Math.max(palette.length, id + 1));
+            if (id >= filled.length) filled = Arrays.copyOf(filled, id + 1);
             if (id >= 0) filled[id] = GlobalBlockPalette.getBlock(id);
         }
         return filled;

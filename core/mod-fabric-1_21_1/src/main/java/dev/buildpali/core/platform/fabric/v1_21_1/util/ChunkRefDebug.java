@@ -4,6 +4,8 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * DEBUG: the last loads and reference releases of each chunk holder, with who asked for the load, for
@@ -25,11 +27,11 @@ public final class ChunkRefDebug {
         }
     }
 
-    public static java.util.List<String> events(long chunkPos) {
+    public static List<String> events(long chunkPos) {
         Deque<String> q = EVENTS.get(chunkPos);
-        if (q == null) return java.util.List.of();
+        if (q == null) return List.of();
         synchronized (q) {
-            return new java.util.ArrayList<>(q);
+            return new ArrayList<>(q);
         }
     }
 

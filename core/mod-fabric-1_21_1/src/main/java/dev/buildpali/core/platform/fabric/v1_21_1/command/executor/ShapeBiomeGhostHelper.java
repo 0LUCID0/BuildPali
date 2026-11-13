@@ -32,6 +32,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import net.minecraft.block.Block;
 import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
+import java.util.function.Consumer;
 
 /**
  * Handles Minecraft-specific biome generation operations and clipboard ghost-block network syncing.
@@ -190,7 +191,7 @@ public final class ShapeBiomeGhostHelper {
         final boolean useExplicit = explicitMin != null && explicitMax != null;
         // Every way out ends the job: the early returns used to skip it, so each bad biome
         // name held one of the player's job slots (and the progress ticker) for good.
-        java.util.function.Consumer<Text> end = message -> {
+        Consumer<Text> end = message -> {
             isRunning.set(false);
             ShapeProgressCoordinator.cancelSpeedFuture(speedFutureRef);
             workQueue.unregisterCancellationFlag(sessionId);

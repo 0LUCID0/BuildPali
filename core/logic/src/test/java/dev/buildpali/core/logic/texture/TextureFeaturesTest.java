@@ -13,6 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.HashSet;
+import java.util.Set;
 
 class TextureFeaturesTest {
 
@@ -184,7 +186,7 @@ class TextureFeaturesTest {
     @Test
     void sparseSpotsShowInThePeakAndTheSkew() {
         // 12 of 256 cells white on a flat red: the mean distance stays small, the 95th percentile doesn't
-        java.util.Set<Integer> spots = new java.util.HashSet<>();
+        Set<Integer> spots = new HashSet<>();
         for (int i = 0; i < 12; i++) spots.add(i * 21 + 3);
         FaceFeatures spotted = measure(16, (x, y) -> spots.contains(y * 16 + x) ? 0xFFF0F0F0 : 0xFFC03030);
         assertTrue(spotted.dPeak > 4 * spotted.dGlobal, "peak " + spotted.dPeak + " vs mean " + spotted.dGlobal);

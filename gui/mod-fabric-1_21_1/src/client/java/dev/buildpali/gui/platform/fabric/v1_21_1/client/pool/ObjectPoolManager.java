@@ -2,6 +2,9 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.pool;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 
 /**
  * 전역 객체 풀 관리자
@@ -11,9 +14,9 @@ public class ObjectPoolManager {
 
     // 일반적인 객체 풀들
     private static ObjectPool<StringBuilder> stringBuilderPool;
-    private static ObjectPool<java.util.ArrayList<?>> arrayListPool;
-    private static ObjectPool<java.util.HashMap<?, ?>> hashMapPool;
-    private static ObjectPool<java.util.HashSet<?>> hashSetPool;
+    private static ObjectPool<ArrayList<?>> arrayListPool;
+    private static ObjectPool<HashMap<?, ?>> hashMapPool;
+    private static ObjectPool<HashSet<?>> hashSetPool;
 
     static {
         // StringBuilder 풀 (문자열 조작용)
@@ -25,21 +28,21 @@ public class ObjectPoolManager {
 
         // ArrayList 풀 (임시 리스트용)
         arrayListPool = new ObjectPool<>(
-            java.util.ArrayList::new,
+            ArrayList::new,
             10,
             50
         );
 
         // HashMap 풀 (임시 맵용)
         hashMapPool = new ObjectPool<>(
-            java.util.HashMap::new,
+            HashMap::new,
             5,
             25
         );
 
         // HashSet 풀 (임시 세트용)
         hashSetPool = new ObjectPool<>(
-            java.util.HashSet::new,
+            HashSet::new,
             5,
             25
         );
@@ -65,16 +68,16 @@ public class ObjectPoolManager {
      * ArrayList 가져오기
      */
     @SuppressWarnings("unchecked")
-    public static <T> java.util.ArrayList<T> acquireArrayList() {
-        java.util.ArrayList<?> list = arrayListPool.acquire();
+    public static <T> ArrayList<T> acquireArrayList() {
+        ArrayList<?> list = arrayListPool.acquire();
         list.clear(); // 초기화
-        return (java.util.ArrayList<T>) list;
+        return (ArrayList<T>) list;
     }
 
     /**
      * ArrayList 반환
      */
-    public static void releaseArrayList(java.util.ArrayList<?> list) {
+    public static void releaseArrayList(ArrayList<?> list) {
         arrayListPool.release(list);
     }
 
@@ -82,16 +85,16 @@ public class ObjectPoolManager {
      * HashMap 가져오기
      */
     @SuppressWarnings("unchecked")
-    public static <K, V> java.util.HashMap<K, V> acquireHashMap() {
-        java.util.HashMap<?, ?> map = hashMapPool.acquire();
+    public static <K, V> HashMap<K, V> acquireHashMap() {
+        HashMap<?, ?> map = hashMapPool.acquire();
         map.clear(); // 초기화
-        return (java.util.HashMap<K, V>) map;
+        return (HashMap<K, V>) map;
     }
 
     /**
      * HashMap 반환
      */
-    public static void releaseHashMap(java.util.HashMap<?, ?> map) {
+    public static void releaseHashMap(HashMap<?, ?> map) {
         hashMapPool.release(map);
     }
 
@@ -99,16 +102,16 @@ public class ObjectPoolManager {
      * HashSet 가져오기
      */
     @SuppressWarnings("unchecked")
-    public static <T> java.util.HashSet<T> acquireHashSet() {
-        java.util.HashSet<?> set = hashSetPool.acquire();
+    public static <T> HashSet<T> acquireHashSet() {
+        HashSet<?> set = hashSetPool.acquire();
         set.clear(); // 초기화
-        return (java.util.HashSet<T>) set;
+        return (HashSet<T>) set;
     }
 
     /**
      * HashSet 반환
      */
-    public static void releaseHashSet(java.util.HashSet<?> set) {
+    public static void releaseHashSet(HashSet<?> set) {
         hashSetPool.release(set);
     }
 

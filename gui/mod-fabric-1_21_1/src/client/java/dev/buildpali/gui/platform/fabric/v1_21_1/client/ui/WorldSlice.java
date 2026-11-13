@@ -16,6 +16,8 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.function.BooleanSupplier;
+import java.util.function.LongConsumer;
 
 /**
  * The world panel's rules as one picture: a cross-section of a world on a grid of blocks (8 x 20, 16 px each, as the
@@ -58,10 +60,10 @@ public final class WorldSlice extends BaseComponent {
     private final BiConsumer<String, Boolean> setRule;
     private final Consumer<String> onDrawer;
     private final Supplier<String> openDrawer;
-    private final java.util.function.LongConsumer onTime;
+    private final LongConsumer onTime;
     private final Consumer<String> onWeather;
     private final Runnable onSky;
-    private final java.util.function.BooleanSupplier dialOpen;
+    private final BooleanSupplier dialOpen;
     /** A drag of the sun (0) or the moon (1), or -1; the time of day it's at; a time just set, until the world shows it. */
     private int dragging = -1;
     private long dragTime;
@@ -74,8 +76,8 @@ public final class WorldSlice extends BaseComponent {
      * {@code setRule} flips one; {@code onDrawer} gets the screen a thing opens; {@code openDrawer} says which is open.
      */
     public WorldSlice(Function<String, Boolean> ruleOn, Function<String, Integer> ruleNumber, BiConsumer<String, Boolean> setRule,
-                      Consumer<String> onDrawer, Supplier<String> openDrawer, java.util.function.LongConsumer onTime,
-                      Consumer<String> onWeather, Runnable onSky, java.util.function.BooleanSupplier dialOpen) {
+                      Consumer<String> onDrawer, Supplier<String> openDrawer, LongConsumer onTime,
+                      Consumer<String> onWeather, Runnable onSky, BooleanSupplier dialOpen) {
         this.onTime = onTime;
         this.onWeather = onWeather;
         this.onSky = onSky;

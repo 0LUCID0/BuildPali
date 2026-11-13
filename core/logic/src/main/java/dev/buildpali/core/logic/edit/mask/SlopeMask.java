@@ -6,6 +6,7 @@ import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.Locale;
 
 /**
  * FastAsyncWorldEdit's terrain masks, all read from the height of the ground around a block:
@@ -46,8 +47,8 @@ public class SlopeMask implements WorldAwareMask {
 
     /** "30d" → tan 30°, "0.5" → 0.5; both bounds in degrees or neither. */
     public static double[] bounds(String lo, String hi) {
-        boolean degLo = lo.trim().toLowerCase(java.util.Locale.ROOT).endsWith("d");
-        boolean degHi = hi.trim().toLowerCase(java.util.Locale.ROOT).endsWith("d");
+        boolean degLo = lo.trim().toLowerCase(Locale.ROOT).endsWith("d");
+        boolean degHi = hi.trim().toLowerCase(Locale.ROOT).endsWith("d");
         if (degLo != degHi) {
             throw new InputException("msg.parse.mask.give_both_angle_bounds_degrees_d_neither", "Give both angle bounds in degrees (30d) or neither: " + lo + ", " + hi, "lo", lo, "hi", hi);
         }
@@ -137,6 +138,6 @@ public class SlopeMask implements WorldAwareMask {
 
     @Override
     public String toString() {
-        return "#" + kind.name().toLowerCase(java.util.Locale.ROOT) + "[" + min + "][" + max + "]" + (overlay ? "[-o]" : "");
+        return "#" + kind.name().toLowerCase(Locale.ROOT) + "[" + min + "][" + max + "]" + (overlay ? "[-o]" : "");
     }
 }

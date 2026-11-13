@@ -9,6 +9,8 @@ import dev.buildpali.core.logic.edit.PlayerEditState;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * FastAsyncWorldEdit's {@code #hotbar}: a random one of the blocks in the player's hotbar. The
@@ -39,7 +41,7 @@ public class HotbarPattern implements Pattern {
         if (ctx == null || ctx.getPlayer() == null) return null;
         List<String> ids = PlayerEditState.hotbar(ctx.getPlayer().getUniqueId().toString());
         if (ids.isEmpty()) return null;
-        java.util.Random r = ctx.getRandom() != null ? ctx.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
+        Random r = ctx.getRandom() != null ? ctx.getRandom() : ThreadLocalRandom.current();
         String id = ids.get(r.nextInt(ids.size()));
         Block b = resolved.get(id);
         if (b == null) {

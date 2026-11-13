@@ -47,6 +47,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.VanillaGeneration;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace;
 import net.minecraft.block.entity.BlockEntity;
+import java.util.Locale;
 
 /**
  * WorldEdit-style item tools: a tool is bound to an item per player ({@code /bp tool ...})
@@ -326,7 +327,7 @@ public class ToolEventHandler {
                                                   ToolBinding binding) {
         String arg = isLeftClick ? binding.leftArg : binding.rightArg;
         ActionTrace.note(player, isLeftClick,
-            "tool " + toolType.name().toLowerCase(java.util.Locale.ROOT) + (arg == null || arg.isBlank() ? "" : " " + arg), pos);
+            "tool " + toolType.name().toLowerCase(Locale.ROOT) + (arg == null || arg.isBlank() ? "" : " " + arg), pos);
         switch (toolType) {
             case TREE:
                 return ToolActionExecutors.executeTree(player, world, isLeftClick ? pos : pos.up(), arg);

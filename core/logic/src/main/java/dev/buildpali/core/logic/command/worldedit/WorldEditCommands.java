@@ -16,6 +16,7 @@ import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
+import java.util.Locale;
 
 /**
  * BuildPali command parser and executor.
@@ -171,7 +172,7 @@ public class WorldEditCommands {
      * Converts "/bp sphere stone 10" → "sphere stone 10"
      */
     private String normalizeCommand(String command) {
-        String cmd = command.trim().toLowerCase(java.util.Locale.ROOT);
+        String cmd = command.trim().toLowerCase(Locale.ROOT);
 
         if (cmd.startsWith("bp ")) {
             cmd = cmd.substring(3).trim();

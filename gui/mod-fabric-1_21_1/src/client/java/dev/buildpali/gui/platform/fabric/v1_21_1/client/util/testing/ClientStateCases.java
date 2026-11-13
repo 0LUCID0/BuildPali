@@ -36,6 +36,8 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import java.util.Locale;
+import java.util.stream.IntStream;
 
 /**
  * Editor harness cases: Chat feedback, client-side editor state and the server's capability answers.
@@ -495,14 +497,14 @@ final class ClientStateCases {
                 boolean doneLine = chatSince(orderMark, "§f1,728§a");
                 // a coordinate only shows grouping above 999, and the grid now sits near the world spawn: take the
                 // first of the three that would look different grouped, and if none would, the plain form is all there is
-                int grouped = java.util.stream.IntStream.of(r.getX(), r.getY(), r.getZ()).filter(v -> Math.abs(v) > 999)
+                int grouped = IntStream.of(r.getX(), r.getY(), r.getZ()).filter(v -> Math.abs(v) > 999)
                     .findFirst().orElse(0);
                 boolean coordsPlain = chatSince(orderMark, spaced(r))
-                    && (grouped == 0 || !chatSince(orderMark, String.format(java.util.Locale.ROOT, "%,d", grouped)));
+                    && (grouped == 0 || !chatSince(orderMark, String.format(Locale.ROOT, "%,d", grouped)));
                 String count = GuiText.tr("gui.server_parser.blocks_count", 1_000_000).getString();
                 String region = GuiText.tr("gui.panel.sel.vol_format", 100, 100, 100, 1_000_000L).getString();
                 String pos = GuiText.tr("gui.toast.sel.pos1", 10992, 64, 60240).getString();
-                String vanilla = net.minecraft.text.Text.translatable("gui.server_parser.blocks_count", 5).getString();
+                String vanilla = Text.translatable("gui.server_parser.blocks_count", 5).getString();
                 boolean gui = count.contains("1,000,000") && !count.contains("%") && region.contains("100×100×100")
                     && region.contains("(1,000,000)") && pos.contains("10992, 64, 60240");
                 boolean ok = boxLine && doneLine && coordsPlain && gui && vanilla.contains("%");

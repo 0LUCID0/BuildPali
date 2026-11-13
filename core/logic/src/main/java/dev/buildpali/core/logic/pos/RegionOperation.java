@@ -1,4 +1,5 @@
 package dev.buildpali.core.logic.pos;
+import java.util.Locale;
 
 
 /**
@@ -63,7 +64,7 @@ public final class RegionOperation {
 
         public static Direction parse(String input) {
             if (input == null || input.isEmpty()) return null;
-            switch (input.toLowerCase(java.util.Locale.ROOT)) {
+            switch (input.toLowerCase(Locale.ROOT)) {
                 case "up":
                 case "u":
                 case "y":

@@ -12,6 +12,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.BlockCountEstimator;
+import java.util.Set;
 
 /**
  * 대용량 블록 작업 사전 확인(Preflight) 및 제한 경고 전담 매니저.
@@ -41,7 +42,7 @@ public final class ServerPreflightManager {
     private ServerPreflightManager() {}
 
     /** Engine words that don't write blocks: no confirmation, however big the selection. */
-    private static final java.util.Set<String> READ_ONLY = java.util.Set.of(
+    private static final Set<String> READ_ONLY = Set.of(
         "undo", "redo", "clearhistory", "mask", "unmask", "gmask", "count", "distr", "copy");
 
     /**

@@ -17,6 +17,14 @@ import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandCont
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
+import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.core.logic.edit.PlatformBlockInfo;
+import dev.buildpali.core.logic.edit.mask.Mask;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * Maze selection command.
@@ -56,15 +64,15 @@ public class MazeSelectionCommand implements SelectionCommand {
         String blockId = context.getGroup(1);
         int roomSize = Integer.parseInt(context.getGroup(2));
         int wallThick = context.getGroup(3) != null ? Integer.parseInt(context.getGroup(3)) : 1;
-        java.util.Map<Character, String> options = options(context.getGroup(4));
+        Map<Character, String> options = options(context.getGroup(4));
 
         // the walls are a pattern, as every tool's material is ("stone", "60%stone,40%andesite", "oak_leaves[persistent=true]")
         WorldEditCommandsHelper.SelectionParseResult parsed = WorldEditCommandsHelper.parseSelectionPattern(blockId, context.getBlockProvider());
         if (parsed.pattern() == null) return parsed.error();
-        final dev.buildpali.api.edit.pattern.Pattern wallPattern = parsed.pattern();
+        final Pattern wallPattern = parsed.pattern();
         // -m stone_bricks/mossy_stone_bricks/50%deepslate,50%tuff: each level's walls (and the slab over it) its own,
         // round again past the last; the material given first stands where -m is not used
-        java.util.List<dev.buildpali.api.edit.pattern.Pattern> levelPatterns = new java.util.ArrayList<>();
+        List<Pattern> levelPatterns = new ArrayList<>();
         if (options.containsKey('m')) {
             for (String part : options.get('m').split("/")) {
                 if (part.isEmpty()) continue;
@@ -77,8 +85,8 @@ public class MazeSelectionCommand implements SelectionCommand {
         SelectionBounds bounds = context.getBounds();
 
         // where it may build: the selection's shape and what the masks allow (the block there now must pass them)
-        java.util.function.Predicate<BlockPos3i> masked = maskAllows(context);
-        java.util.function.Predicate<BlockPos3i> region = context.getRegion();
+        Predicate<BlockPos3i> masked = maskAllows(context);
+        Predicate<BlockPos3i> region = context.getRegion();
         if (masked != null) region = region == null ? masked : region.and(masked);
         // where a half or quarter faces: the point given (the GUI's crosshair), else the player
         double towardX = Double.NaN, towardZ = Double.NaN;
@@ -154,9 +162,9 @@ public class MazeSelectionCommand implements SelectionCommand {
                     context.getActiveMask(), context.getGlobalMask(), pos, mark);
             }
             // a corridor is two blocks high and people 1.8: anything over 0.2 on the floor stops them
-            double high = dev.buildpali.core.logic.edit.PlatformBlockInfo.get().collisionHeight(mark.getId());
+            double high = PlatformBlockInfo.get().collisionHeight(mark.getId());
             if (high > WALKABLE_PATH_HEIGHT) {
-                pathNote = String.format(java.util.Locale.ROOT, "; %s stands %.2f high, so the path cannot be walked in"
+                pathNote = String.format(Locale.ROOT, "; %s stands %.2f high, so the path cannot be walked in"
                     + " 2-high corridors (a carpet can)", built.pathBlock, high);
             }
         }
@@ -214,8 +222,8 @@ public class MazeSelectionCommand implements SelectionCommand {
     }
 
     /** The active and global masks as one test on a spot (with the block there now); null when neither is set. */
-    static java.util.function.Predicate<BlockPos3i> maskAllows(SelectionCommandContext context) {
-        final dev.buildpali.core.logic.edit.mask.Mask active = context.getActiveMask(), global = context.getGlobalMask();
+    static Predicate<BlockPos3i> maskAllows(SelectionCommandContext context) {
+        final Mask active = context.getActiveMask(), global = context.getGlobalMask();
         if (active == null && global == null) return null;
         return pos -> {
             Block cur = context.getWorldAccess().getBlock(pos);
@@ -225,13 +233,13 @@ public class MazeSelectionCommand implements SelectionCommand {
     }
 
     /** Columns of a maze a mask leaves out (see {@link MazeBuilder#cutColumns}). */
-    static int maskedColumns(MazeResult result, MazeLevels levels, java.util.function.Predicate<BlockPos3i> allows) {
+    static int maskedColumns(MazeResult result, MazeLevels levels, Predicate<BlockPos3i> allows) {
         return MazeBuilder.cutColumns(result, levels, allows);
     }
 
     /** {@code -a dfs -s circle -e n,s} as option letter to value (a later repeat wins). */
-    static java.util.Map<Character, String> options(String group) {
-        java.util.Map<Character, String> out = new java.util.HashMap<>();
+    static Map<Character, String> options(String group) {
+        Map<Character, String> out = new HashMap<>();
         if (group == null) return out;
         String[] t = group.trim().split("\\s+");
         for (int i = 0; i + 1 < t.length; i += 2) {

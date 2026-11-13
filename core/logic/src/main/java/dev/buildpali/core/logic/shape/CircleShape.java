@@ -5,6 +5,7 @@ import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.List;
 import java.util.stream.Stream;
+import java.util.Locale;
 
 /**
  * Circle shape generator with axis support.
@@ -26,7 +27,7 @@ public class CircleShape extends AbstractShape {
             throw new InputException("msg.parse.shape.radius_must_be_positive", "Radius must be positive");
         }
         this.radius = radius;
-        this.axis = axis != null ? axis.toLowerCase(java.util.Locale.ROOT) : "y";
+        this.axis = axis != null ? axis.toLowerCase(Locale.ROOT) : "y";
         this.hollow = hollow;
         this.center = center;
     }

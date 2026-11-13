@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.Random;
 
 /**
  * Where a maze opens: {@code -e <list>}.
@@ -206,14 +207,14 @@ public final class MazeEntrances {
      * {@code doors}, one floor column per doorway at the box edge.
      */
     public List<BlockPos3i> openBox(List<BlockPos3i> walls, List<MazeAlgorithm.Room> rooms,
-                                    int minX, int minZ, int maxX, int maxZ, java.util.Random random,
+                                    int minX, int minZ, int maxX, int maxZ, Random random,
                                     List<BlockPos3i> doors) {
         return openBox(walls, rooms, minX, minZ, maxX, maxZ, random, doors, MazeStyle.DEFAULT_DOOR);
     }
 
     /** {@link #openBox} with doorways {@code door} wide (kept within the room). */
     public List<BlockPos3i> openBox(List<BlockPos3i> walls, List<MazeAlgorithm.Room> rooms,
-                                    int minX, int minZ, int maxX, int maxZ, java.util.Random random,
+                                    int minX, int minZ, int maxX, int maxZ, Random random,
                                     List<BlockPos3i> doors, int doorWidth) {
         if (inner) throw new IllegalArgumentException("in");
         List<Place> asked = new ArrayList<>(places);

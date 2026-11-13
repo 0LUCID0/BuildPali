@@ -24,6 +24,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.state.property.Property;
 
 /**
  * The gradient tool's ghost: while the end point is being picked, the selection as it would be painted with the end
@@ -103,7 +106,7 @@ public final class GradientGhost {
      * block's colour; for a sphere also its outer rings round the start (three great circles) and, level with the
      * start, a ring where each band ends in that band's colour. Band edges follow the curve.
      */
-    static void renderGuides(MatrixStack m, net.minecraft.client.render.VertexConsumer lines, EditorState f, BlockPos target) {
+    static void renderGuides(MatrixStack m, VertexConsumer lines, EditorState f, BlockPos target) {
         List<String> stops = stops(f, f.gradientA, target);
         if (stops == null || stops.size() < 2) return;
         int n = stops.size();
@@ -138,7 +141,7 @@ public final class GradientGhost {
     }
 
     /** A circle of radius {@code r} round the point: plane 0 level (x-z), 1 north-south upright (y-z), 2 east-west (x-y). */
-    private static void ring(MatrixStack m, net.minecraft.client.render.VertexConsumer lines, double cx, double cy, double cz,
+    private static void ring(MatrixStack m, VertexConsumer lines, double cx, double cy, double cz,
                              double r, int plane, float red, float green, float blue, float alpha) {
         int seg = Math.max(24, Math.min(96, (int) (r * 6)));
         double px = 0, py = 0, pz = 0;
@@ -178,7 +181,7 @@ public final class GradientGhost {
         int dx = Math.abs(b.getX() - a.getX()), dy = Math.abs(b.getY() - a.getY()), dz = Math.abs(b.getZ() - a.getZ());
         boolean wall = dy >= Math.max(dx, dz);
         Object k = List.of(Objects.toString(f.gradientFrom), Objects.toString(f.gradientTo), f.gradientSteps, wall,
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.EXCLUDED.toString());
+            CandidateFilter.EXCLUDED.toString());
         if (!k.equals(ladderKey)) {
             ladderStops = GradientToolView.ladder(f, a, b);
             ladderKey = k;
@@ -244,7 +247,7 @@ public final class GradientGhost {
         return s.isAir() ? null : s;
     }
 
-    private static <T extends Comparable<T>> BlockState with(BlockState s, net.minecraft.state.property.Property<T> p, String value) {
+    private static <T extends Comparable<T>> BlockState with(BlockState s, Property<T> p, String value) {
         return p.parse(value).map(v -> s.with(p, v)).orElse(s);
     }
 

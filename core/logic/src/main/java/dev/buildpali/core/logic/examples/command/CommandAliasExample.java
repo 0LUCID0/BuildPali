@@ -5,13 +5,14 @@ import dev.buildpali.core.logic.command.alias.CommandAliasRegistry;
 import dev.buildpali.core.logic.command.worldedit.WorldEditCommands;
 import dev.buildpali.core.logic.examples.util.ExampleLogger;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Examples demonstrating command alias usage.
  */
 public class CommandAliasExample {
 
-    private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
+    private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
 
     /**
      * Example 1: Basic alias registration and usage.

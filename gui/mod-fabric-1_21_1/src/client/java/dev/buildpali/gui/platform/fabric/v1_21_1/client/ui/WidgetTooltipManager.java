@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * 위젯 툴팁 관리자 - 마우스 오버 시 도움말 표시
@@ -39,7 +40,7 @@ public class WidgetTooltipManager {
             this(text, type, TOOLTIP_WIDTH_MAX);
         }
 
-        private static final java.util.regex.Pattern NEWLINE_PATTERN = java.util.regex.Pattern.compile("\n");
+        private static final Pattern NEWLINE_PATTERN = Pattern.compile("\n");
 
         public TooltipInfo(String text, TooltipType type, int width) {
             this.text = text;

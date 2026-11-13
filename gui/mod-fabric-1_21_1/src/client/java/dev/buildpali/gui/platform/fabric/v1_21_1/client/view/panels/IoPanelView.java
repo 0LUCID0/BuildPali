@@ -22,6 +22,12 @@ import java.util.List;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VerificationRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.ModuleAvailabilityRegistry;
 
 public class IoPanelView {
 
@@ -159,13 +165,13 @@ public class IoPanelView {
         bottomActions.child(w(squareIconBtn(GuiIconResources.SETTINGS, 22, "panel.io.settings",
             Text.translatable("gui.panel.edit.settings_btn"),
             b -> BuildPaliOwoMainScreen.openSettings(
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD,
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_ENGINE))));
+                BuildPaliSettingsModal.CAT_BUILD,
+                BuildingSettingsPanel.SEC_ENGINE))));
         content.child(bottomActions);
     }
 
     private static void verifySection(FlowLayout content, String selected, Runnable onRebuild) {
-        if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.util.ModuleAvailabilityRegistry.is3dioLoaded()) return;
+        if (!ModuleAvailabilityRegistry.is3dioLoaded()) return;
         var st = EditorState.get();
         content.child(infoLabel(Text.translatable("gui.io.section.verify").getString()));
         if (!st.verifyActive) {
@@ -179,7 +185,7 @@ public class IoPanelView {
             content.child(startRow);
             return;
         }
-        String stats = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VerificationRenderer.getStatsSummary();
+        String stats = VerificationRenderer.getStatsSummary();
         content.child(infoLabel(st.verifyFileName + (stats.isEmpty() ? "" : "  " + stats)));
         FlowLayout stopRow = iconRow(3);
         stopRow.child(w(squareIconBtn(GuiIconResources.STOP, 22, "panel.io.verify_stop",
@@ -189,8 +195,8 @@ public class IoPanelView {
             })));
         content.child(stopRow);
         content.child(leverRow(Text.translatable("gui.io.hud").getString(),
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud::isVisible,
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud::setVisible));
+            SchematicProgressHud::isVisible,
+            SchematicProgressHud::setVisible));
     }
 
     private static void fillBlueprintList(FlowLayout list, List<SchematicListStore.Entry> entries,
@@ -222,13 +228,13 @@ public class IoPanelView {
                 size(folderBtn, Sizing.fill(100), Sizing.fixed(18));
                 folderBtn.renderer(EditorStyle.chip(false));
                 folderBtn.textShadow(false);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(folderBtn, Text.literal(row.path()));
+                OwoCompat.tooltip(folderBtn, Text.literal(row.path()));
                 list.child(w(folderBtn));
                 continue;
             }
             final String name = row.path();
             boolean isSel = name.equals(selected);
-            var tr = net.minecraft.client.MinecraftClient.getInstance().textRenderer;
+            var tr = MinecraftClient.getInstance().textRenderer;
             int maxBtnTextW = 110;
             String label = row.label()
                     + (row.size() == null || row.size().isEmpty() ? "" : " (" + row.size() + ")");
@@ -248,9 +254,9 @@ public class IoPanelView {
             });
             size(fileBtn, Sizing.fill(100), Sizing.fixed(18));
             fileBtn.renderer(EditorStyle.chip(isSel));
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler.markCustomRenderer(fileBtn);
+            UIButtonStyler.markCustomRenderer(fileBtn);
             fileBtn.textShadow(false);
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(fileBtn,
+            OwoCompat.tooltip(fileBtn,
                 Text.literal(name + (row.size() == null || row.size().isEmpty() ? "" : "  (" + row.size() + ")")));
             list.child(w(fileBtn));
         }

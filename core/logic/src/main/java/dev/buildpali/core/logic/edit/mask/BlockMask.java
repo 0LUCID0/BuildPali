@@ -8,6 +8,8 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * A mask that matches specific block types.
@@ -23,7 +25,7 @@ import java.util.Set;
  */
 public class BlockMask implements Mask {
 
-    private static final java.util.regex.Pattern COMMA_PATTERN = java.util.regex.Pattern.compile(",");
+    private static final Pattern COMMA_PATTERN = Pattern.compile(",");
     private final Set<String> allowedBlocks;
     private final boolean normalizeIds;
 
@@ -95,7 +97,7 @@ public class BlockMask implements Mask {
     }
 
     private static String normalizeToken(String token) {
-        return token == null ? null : token.toLowerCase(java.util.Locale.ROOT).trim();
+        return token == null ? null : token.toLowerCase(Locale.ROOT).trim();
     }
 
     /**

@@ -36,6 +36,10 @@ import java.util.function.Supplier;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal;
+import io.wispforest.owo.ui.core.VerticalAlignment;
+import net.minecraft.util.Identifier;
 
 /**
  * Panel view for world environment (time, weather, gamerules), animated rebuild, capabilities, annotations, and saved views.
@@ -84,7 +88,7 @@ public class WorldPanelView {
             Math.clamp(AnimatedRebuild.speed, 1, 200),
             v -> AnimatedRebuild.speed = v));
         String[] orderKeys = {"bottom_up", "center_out", "random"};
-        net.minecraft.util.Identifier[] orderIcons = {GuiIconResources.ARROW_UP, GuiIconResources.CENTER, GuiIconResources.NOISE};
+        Identifier[] orderIcons = {GuiIconResources.ARROW_UP, GuiIconResources.CENTER, GuiIconResources.NOISE};
         FlowLayout orderRow = iconRow(3);
         for (int oi = 0; oi < orderKeys.length; oi++) {
             final int idx = oi;
@@ -112,7 +116,7 @@ public class WorldPanelView {
         content.child(new WorldTelemetryCanvases.LiveCameraWaypointCanvas());
         FlowLayout noteInputRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
         noteInputRow.gap(3);
-        noteInputRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+        noteInputRow.verticalAlignment(VerticalAlignment.CENTER);
         var noteBox = Components.textBox(Sizing.expand(), "");
         noteBox.setMaxLength(64);
         noteBox.setSuggestion(Text.translatable("gui.panel.notes.hint").getString());
@@ -135,11 +139,11 @@ public class WorldPanelView {
         for (var note : AnnotationStore.list()) {
             FlowLayout nRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
             nRow.gap(2);
-            nRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+            nRow.verticalAlignment(VerticalAlignment.CENTER);
             var nBtn = Components.button(Text.literal(note.text()),
                     b -> GuiEditorPackets.teleport(note.x() + 0.5, note.y() + 1.0, note.z() + 0.5, 0f, 0f));
-            io.wispforest.owo.ui.core.Sizing expandH = Sizing.expand();
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size(nBtn, expandH, Sizing.fixed(18));
+            Sizing expandH = Sizing.expand();
+            OwoCompat.size(nBtn, expandH, Sizing.fixed(18));
             nRow.child(w(nBtn));
             nRow.child(w(squareIconBtn(GuiIconResources.CLEAR, 18, "world.notes.del",
                     Text.translatable("gui.panel.views.delete"), b -> {
@@ -153,7 +157,7 @@ public class WorldPanelView {
         content.child(sectionHeader(Text.translatable("gui.panel.views.header").getString()));
         FlowLayout viewInputRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
         viewInputRow.gap(3);
-        viewInputRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+        viewInputRow.verticalAlignment(VerticalAlignment.CENTER);
         var viewName = Components.textBox(Sizing.expand(), "view_1");
         viewInputRow.child(w(viewName));
         viewInputRow.child(w(squareIconBtn(GuiIconResources.SAVE, 20, "world.views.save",
@@ -169,13 +173,13 @@ public class WorldPanelView {
         for (var v : views) {
             FlowLayout vRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
             vRow.gap(2);
-            vRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+            vRow.verticalAlignment(VerticalAlignment.CENTER);
             var vBtn = Components.button(Text.literal(v.name()), b -> {
                 if (!SavedViewStore.go(v.name())) {
                     EditorState.get().showToast(Text.translatable("gui.panel.views.elsewhere").getString(), true);
                 }
             });
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size(vBtn, Sizing.expand(), Sizing.fixed(18));
+            OwoCompat.size(vBtn, Sizing.expand(), Sizing.fixed(18));
             vRow.child(w(vBtn));
             vRow.child(w(squareIconBtn(GuiIconResources.CLEAR, 18, "world.views.del",
                     Text.translatable("gui.panel.views.delete"), b -> {
@@ -186,7 +190,7 @@ public class WorldPanelView {
         }
         content.child(w(squareIconBtn(GuiIconResources.CAMERA, 22, "world.camera_settings",
                 Text.translatable("gui.settings.cat.camera"),
-                b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_CAMERA))));
+                b -> BuildPaliOwoMainScreen.openSettings(BuildPaliSettingsModal.CAT_CAMERA))));
     }
 
     /** A building aid's tile: id {@code name}, icon cap_{@code name}, named by gui.panel.cap.{@code name}. */

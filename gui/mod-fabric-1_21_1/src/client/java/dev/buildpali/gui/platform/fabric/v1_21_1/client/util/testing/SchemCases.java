@@ -36,6 +36,15 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.block.entity.ChestBlockEntity;
+import net.minecraft.entity.decoration.ArmorStandEntity;
+import net.minecraft.entity.player.PlayerEntity;
 
 /**
  * Editor harness cases: Schematics (save, load, browser, WorldEdit interop), block entities, NBT, objects, entities and display entities.
@@ -51,7 +60,7 @@ final class SchemCases {
     static boolean nbtSawDiamonds = false;
 
     /** BuildPali's blueprint library in the run's config folder. */
-    static java.nio.file.Path schemDir() {
+    static Path schemDir() {
         return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("buildpali").resolve("schematics");
     }
 
@@ -63,10 +72,10 @@ final class SchemCases {
     static int poolStep = 0;
 
     /** The non-player entities in and around region {@code idx}, read on the server. */
-    static java.util.List<net.minecraft.entity.Entity> regionEntities(int idx) {
-        return onServer(sv -> new java.util.ArrayList<>(sv.getOverworld().getOtherEntities(null,
-            new Box(regionMin(idx)).expand(14), e -> !(e instanceof net.minecraft.entity.player.PlayerEntity))),
-            java.util.List.<net.minecraft.entity.Entity>of());
+    static List<Entity> regionEntities(int idx) {
+        return onServer(sv -> new ArrayList<>(sv.getOverworld().getOtherEntities(null,
+            new Box(regionMin(idx)).expand(14), e -> !(e instanceof PlayerEntity))),
+            List.<Entity>of());
     }
 
     /**
@@ -92,7 +101,7 @@ final class SchemCases {
 
     /** display.place_remove_undo: its step and the display's id. */
     static int dispPhase = 0;
-    static java.util.UUID dispId = null;
+    static UUID dispId = null;
 
     /** Whether schem.browser_thumbnail expanded the right sidebar (and must collapse it again). */
     static boolean thumbSidebarOpened = false;
@@ -114,8 +123,8 @@ final class SchemCases {
      * True once {@code file} parses as complete gzip NBT. WorldEdit writes schematics on
      * its own task thread straight into the target file, so "exists" is not "written".
      */
-    static boolean nbtFileComplete(java.nio.file.Path file) {
-        if (!java.nio.file.Files.isRegularFile(file)) return false;
+    static boolean nbtFileComplete(Path file) {
+        if (!Files.isRegularFile(file)) return false;
         try {
             NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
             return true;
@@ -124,7 +133,7 @@ final class SchemCases {
         }
     }
 
-    static java.nio.file.Path worldEditSchematic(String name) {
+    static Path worldEditSchematic(String name) {
         return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()
                 .resolve("worldedit").resolve("schematics").resolve(name + ".schem");
     }
@@ -140,7 +149,7 @@ final class SchemCases {
         CASES.add(new Case("schem.worldedit_interop", 36,
             () -> {
                 try {
-                    java.nio.file.Files.deleteIfExists(worldEditSchematic("bp_we_probe"));
+                    Files.deleteIfExists(worldEditSchematic("bp_we_probe"));
                 } catch (Exception e) {
                     LOGGER.warn("[EditorTest] could not delete old probe schematic: {}", e.toString());
                 }
@@ -398,7 +407,7 @@ final class SchemCases {
             () -> {},
             () -> {
                 BlockPos at = regionMin(109).add(5, 2, 5);
-                java.util.UUID id = onServer(sv -> sv.getOverworld().getEntitiesByClass(
+                UUID id = onServer(sv -> sv.getOverworld().getEntitiesByClass(
                         DisplayEntity.BlockDisplayEntity.class,
                         new Box(at).expand(1.5), e -> true).stream()
                     .map(Entity::getUuid).findFirst().orElse(null), null);
@@ -526,7 +535,7 @@ final class SchemCases {
             },
             () -> {
                 boolean ready = chatSince(chatMark, "bp_code_probe");
-                boolean installed = java.nio.file.Files.exists(schemDir().resolve("installed").resolve("bp_code_probe.nbt"));
+                boolean installed = Files.exists(schemDir().resolve("installed").resolve("bp_code_probe.nbt"));
                 runCommand("schem delete installed/bp_code_probe");
                 installStep = 0;
                 return (ready && installSent && installed)
@@ -546,10 +555,10 @@ final class SchemCases {
                 runCommand("schem save bp_move_probe");
             },
             () -> runCommand("schem move bp_move_probe bp_probe_dir"),
-            () -> java.nio.file.Files.exists(schemDir().resolve("bp_move_probe.nbt")),
+            () -> Files.exists(schemDir().resolve("bp_move_probe.nbt")),
             () -> {
-                boolean moved = java.nio.file.Files.exists(schemDir().resolve("bp_probe_dir").resolve("bp_move_probe.nbt"));
-                boolean goneFromTop = !java.nio.file.Files.exists(schemDir().resolve("bp_move_probe.nbt"));
+                boolean moved = Files.exists(schemDir().resolve("bp_probe_dir").resolve("bp_move_probe.nbt"));
+                boolean goneFromTop = !Files.exists(schemDir().resolve("bp_move_probe.nbt"));
                 runCommand("schem delete bp_probe_dir/bp_move_probe");
                 return (moved && goneFromTop)
                     ? "PASS schem move put bp_move_probe into bp_probe_dir and it left the top folder"
@@ -592,10 +601,10 @@ final class SchemCases {
                 }
                 var t = SchematicListStore.getThumbnail();
                 if (t == null || !"harness_thumb.nbt".equals(t.name())) return "FAIL no thumbnail for the picked blueprint: " + t;
-                java.util.Set<Integer> gold = new java.util.HashSet<>();
+                Set<Integer> gold = new HashSet<>();
                 for (var b : MapColor.Brightness.values()) gold.add(MapColor.GOLD.getRenderColor(b));
                 int shown = 0, off = 0, clear = 0;
-                java.util.Set<Integer> shades = new java.util.HashSet<>();
+                Set<Integer> shades = new HashSet<>();
                 for (int px : t.pixels()) {
                     if ((px >>> 24) == 0) clear++;
                     else if (gold.contains(px)) { shown++; shades.add(px); }
@@ -612,7 +621,7 @@ final class SchemCases {
                 boolean cornersClear = false;
                 if (tex instanceof NativeImageBackedTexture nt && nt.getImage() != null) {
                     var img = nt.getImage();
-                    java.util.Set<Integer> colours = new java.util.HashSet<>();
+                    Set<Integer> colours = new HashSet<>();
                     for (int yy = 0; yy < img.getHeight(); yy++) for (int xx = 0; xx < img.getWidth(); xx++) {
                         int c = img.getColor(xx, yy);
                         if ((c >>> 24) == 0) continue;
@@ -696,8 +705,8 @@ final class SchemCases {
                     var img = nt.getImage();
                     try {
                         img.writeTo(new File("editor-test-rich-2d.png"));
-                    } catch (java.io.IOException ignored) {}
-                    java.util.Set<Integer> colours = new java.util.HashSet<>();
+                    } catch (IOException ignored) {}
+                    Set<Integer> colours = new HashSet<>();
                     for (int yy = 0; yy < img.getHeight(); yy++) for (int xx = 0; xx < img.getWidth(); xx++) {
                         int c = img.getColor(xx, yy);
                         int a = c >>> 24;
@@ -717,7 +726,7 @@ final class SchemCases {
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     scr.modals().closeSchematicBrowserModal();
                 }
-                try { Files.deleteIfExists(schemDir().resolve("harness_rich.nbt")); } catch (java.io.IOException ignored) {}
+                try { Files.deleteIfExists(schemDir().resolve("harness_rich.nbt")); } catch (IOException ignored) {}
                 GuiEditorPackets.schemList();
                 onServer(sv -> {
                     var w = sv.getOverworld();
@@ -769,8 +778,8 @@ final class SchemCases {
                         && r.label().equals("nested_probe.nbt"));
                 boolean searched = found.stream().anyMatch(r -> r.path().equals(nested));
                 boolean escapeListed = entries.stream().anyMatch(e -> e.name().contains("escape_probe"));
-                boolean escapeFile = new java.io.File("config/buildpali/escape_probe.nbt").exists()
-                        || new java.io.File("config/escape_probe.nbt").exists();
+                boolean escapeFile = new File("config/buildpali/escape_probe.nbt").exists()
+                        || new File("config/escape_probe.nbt").exists();
                 boolean ok = folderRow && notAtTop && fileInDir && searched && !escapeListed && !escapeFile;
                 return ok
                     ? "PASS saved into a folder: folder row at the top, the file inside it, search finds it; ../ refused"
@@ -812,9 +821,9 @@ final class SchemCases {
                     scr.toggleRightSidebarCollapse();
                 }
                 try {   // a name with a space, as WorldEdit's folder can hold (next case)
-                    java.nio.file.Path lib = java.nio.file.Path.of("config", "buildpali", "schematics");
-                    java.nio.file.Files.copy(lib.resolve("harness_dir").resolve("nested_probe.nbt"),
-                            lib.resolve("harness spaced.nbt"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    Path lib = Path.of("config", "buildpali", "schematics");
+                    Files.copy(lib.resolve("harness_dir").resolve("nested_probe.nbt"),
+                            lib.resolve("harness spaced.nbt"), StandardCopyOption.REPLACE_EXISTING);
                 } catch (Exception e) {
                     LOGGER.warn("[EditorTest] spaced copy failed: {}", e.toString());
                 }
@@ -905,7 +914,7 @@ final class SchemCases {
             },
             () -> {
                 int n = serverClipboardCount();
-                boolean file = java.nio.file.Files.isRegularFile(net.fabricmc.loader.api.FabricLoader.getInstance()
+                boolean file = Files.isRegularFile(net.fabricmc.loader.api.FabricLoader.getInstance()
                         .getConfigDir().resolve("buildpali").resolve("schematics").resolve("cli_probe.nbt"));
                 return (file && n == 27)
                     ? "PASS /bp schem save wrote cli_probe.nbt; load after clear restored 27 blocks"
@@ -919,7 +928,7 @@ final class SchemCases {
             () -> onServer(sv -> {
                 BlockPos r = regionMin(194);
                 for (var e : sv.getOverworld().getOtherEntities(null, new Box(r).expand(14),
-                        e -> !(e instanceof net.minecraft.entity.player.PlayerEntity))) e.discard();
+                        e -> !(e instanceof PlayerEntity))) e.discard();
                 return true;
             }, false),
             () -> {
@@ -932,13 +941,13 @@ final class SchemCases {
             () -> regionEntities(194).size() == 3,
             () -> {
                 var left = regionEntities(194);
-                long stands = left.stream().filter(e -> e instanceof net.minecraft.entity.decoration.ArmorStandEntity).count();
-                long displays = left.stream().filter(e -> e instanceof net.minecraft.entity.decoration.DisplayEntity).count();
-                boolean posed = left.stream().anyMatch(e -> e instanceof net.minecraft.entity.decoration.ArmorStandEntity a
+                long stands = left.stream().filter(e -> e instanceof ArmorStandEntity).count();
+                long displays = left.stream().filter(e -> e instanceof DisplayEntity).count();
+                boolean posed = left.stream().anyMatch(e -> e instanceof ArmorStandEntity a
                     && a.shouldShowArms() && Math.abs(a.getHeadRotation().getPitch() + 30f) < 0.01f);
                 onServer(sv -> {
                     for (var e : sv.getOverworld().getOtherEntities(null, new Box(regionMin(194)).expand(14),
-                            e -> !(e instanceof net.minecraft.entity.player.PlayerEntity))) e.discard();
+                            e -> !(e instanceof PlayerEntity))) e.discard();
                     return true;
                 }, false);
                 return (stands == 2 && displays == 0 && posed)
@@ -957,10 +966,10 @@ final class SchemCases {
                 nbtStandId = onServer(sv -> {
                     var w = sv.getOverworld();
                     w.setBlockState(c, Blocks.CHEST.getDefaultState());
-                    if (w.getBlockEntity(c) instanceof net.minecraft.block.entity.ChestBlockEntity chest) {
+                    if (w.getBlockEntity(c) instanceof ChestBlockEntity chest) {
                         chest.setStack(0, new ItemStack(Items.DIAMOND, 3));
                     }
-                    var stand = new net.minecraft.entity.decoration.ArmorStandEntity(w, c.getX() + 3.5, c.getY(), c.getZ() + 0.5);
+                    var stand = new ArmorStandEntity(w, c.getX() + 3.5, c.getY(), c.getZ() + 0.5);
                     stand.setNoGravity(true);
                     w.spawnEntity(stand);
                     return stand.getUuidAsString();
@@ -983,12 +992,12 @@ final class SchemCases {
                 String[] got = onServer(sv -> {
                     var w = sv.getOverworld();
                     String name = "", items = "";
-                    if (w.getBlockEntity(c) instanceof net.minecraft.block.entity.ChestBlockEntity chest) {
+                    if (w.getBlockEntity(c) instanceof ChestBlockEntity chest) {
                         name = chest.getCustomName() == null ? "" : chest.getCustomName().getString();
                         items = chest.getStack(0).getCount() + "x" + Registries.ITEM.getId(chest.getStack(0).getItem()).getPath();
                         chest.clear();   // no items spilled when it goes
                     }
-                    var stand = w.getEntity(java.util.UUID.fromString(nbtStandId));
+                    var stand = w.getEntity(UUID.fromString(nbtStandId));
                     String invisible = stand == null ? "gone" : String.valueOf(stand.isInvisible());
                     if (stand != null) stand.discard();
                     w.setBlockState(c, Blocks.AIR.getDefaultState());

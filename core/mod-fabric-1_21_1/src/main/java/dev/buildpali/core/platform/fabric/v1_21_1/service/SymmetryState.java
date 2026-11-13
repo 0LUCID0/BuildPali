@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.UnaryOperator;
 
 /**
  * Per-player symmetry (Axiom's mirror planes): brush dabs and shape placements from the
@@ -74,7 +75,7 @@ public final class SymmetryState {
         return out;
     }
 
-    private static void mirror(List<Center> list, java.util.function.UnaryOperator<Center> f) {
+    private static void mirror(List<Center> list, UnaryOperator<Center> f) {
         int n = list.size();
         for (int i = 0; i < n; i++) list.add(f.apply(list.get(i)));
     }

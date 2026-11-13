@@ -15,6 +15,16 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Handles mask-based selection filtering, boundary trimming, and freehand paint selection.
@@ -50,7 +60,7 @@ public final class SelMaskFilterHandler {
             var bound = MaskBinding.bind(mask,
                 new FabricWorldAccess(serverWorld, false), min, max, min,
                 player.getUuidAsString());
-            java.util.Map<Block, String> ids = new java.util.IdentityHashMap<>();
+            Map<Block, String> ids = new IdentityHashMap<>();
             BlockPos.Mutable at = new BlockPos.Mutable();
             int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE;
             int x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
@@ -104,7 +114,7 @@ public final class SelMaskFilterHandler {
             return 0;
         }
         ServerWorld world = player.getServerWorld();
-        java.util.List<BlockPos3i> kept = new java.util.ArrayList<>();
+        List<BlockPos3i> kept = new ArrayList<>();
         BlockPos.Mutable bp = new BlockPos.Mutable();
         for (int x = min.getX(); x <= max.getX(); x++) {
             for (int y = min.getY(); y <= max.getY(); y++) {
@@ -136,15 +146,15 @@ public final class SelMaskFilterHandler {
      * comes out of it ("sub"). What there is to add to or take from: a block set selection as it is, a box its
      * non-air blocks. {@code history}: the selection before is kept for undo (a tool's first step, not each piece).
      */
-    public static void combineSelection(ServerPlayerEntity player, java.util.Collection<BlockPos3i> blocks, String mode,
+    public static void combineSelection(ServerPlayerEntity player, Collection<BlockPos3i> blocks, String mode,
                                         boolean history) {
         String playerId = player.getUuidAsString();
         var selection = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (selection == null) return;
         String m = mode == null ? "new" : mode;
-        java.util.Set<BlockPos3i> result = new java.util.HashSet<>();
+        Set<BlockPos3i> result = new HashSet<>();
         if (!"new".equals(m)) result.addAll(currentBlocks(player, selection));
-        if ("sub".equals(m)) result.removeAll(new java.util.HashSet<>(blocks));
+        if ("sub".equals(m)) result.removeAll(new HashSet<>(blocks));
         else result.addAll(blocks);
         if (result.size() > MAX_PAINTED) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.filter.too_big", "max", MAX_PAINTED), true);
@@ -163,8 +173,8 @@ public final class SelMaskFilterHandler {
     }
 
     /** The selection's blocks: a block set's, or a box's non-air ones (none for a box over {@link #MAX_PAINTED}). */
-    private static java.util.Set<BlockPos3i> currentBlocks(ServerPlayerEntity player, dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService selection) {
-        java.util.Set<BlockPos3i> out = new java.util.HashSet<>();
+    private static Set<BlockPos3i> currentBlocks(ServerPlayerEntity player, SelectionService selection) {
+        Set<BlockPos3i> out = new HashSet<>();
         if (selection.getActiveRegion() instanceof BlockSetRegion set) {
             for (BlockPos3i p : set.positions()) out.add(p);
             return out;
@@ -188,12 +198,12 @@ public final class SelMaskFilterHandler {
     public static void selectionFromRuns(ServerPlayerEntity player, BlockPos3i origin, String runs, String mode, boolean first) {
         byte[] bytes;
         try {
-            bytes = java.util.Base64.getDecoder().decode(runs == null ? "" : runs.trim());
+            bytes = Base64.getDecoder().decode(runs == null ? "" : runs.trim());
         } catch (IllegalArgumentException e) {
             return;
         }
-        java.nio.ByteBuffer buf = java.nio.ByteBuffer.wrap(bytes);
-        java.util.List<BlockPos3i> blocks = new java.util.ArrayList<>();
+        ByteBuffer buf = ByteBuffer.wrap(bytes);
+        List<BlockPos3i> blocks = new ArrayList<>();
         while (buf.remaining() >= 8) {
             int dx = buf.getShort(), dy = buf.getShort(), dz = buf.getShort(), len = buf.getShort();
             if (len <= 0 || len > 4096) continue;
@@ -203,8 +213,8 @@ public final class SelMaskFilterHandler {
     }
 
     /** The non-air blocks in a sphere of {@code radius} (1..16) round {@code center}. */
-    public static java.util.List<BlockPos3i> sphereBlocks(ServerPlayerEntity player, BlockPos3i center, int radius) {
-        java.util.List<BlockPos3i> out = new java.util.ArrayList<>();
+    public static List<BlockPos3i> sphereBlocks(ServerPlayerEntity player, BlockPos3i center, int radius) {
+        List<BlockPos3i> out = new ArrayList<>();
         ServerWorld world = player.getServerWorld();
         int r = Math.clamp(radius, 1, 16);
         BlockPos.Mutable bp = new BlockPos.Mutable();
@@ -220,7 +230,7 @@ public final class SelMaskFilterHandler {
         String playerId = player.getUuidAsString();
         var selection = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (selection == null) return;
-        java.util.Set<BlockPos3i> blocks = new java.util.HashSet<>();
+        Set<BlockPos3i> blocks = new HashSet<>();
         if (!fresh && selection.getActiveRegion() instanceof BlockSetRegion painted) {
             for (BlockPos3i p : painted.positions()) blocks.add(p);
         }

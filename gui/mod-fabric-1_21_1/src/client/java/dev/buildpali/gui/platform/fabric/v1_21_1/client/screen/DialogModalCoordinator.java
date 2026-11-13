@@ -5,6 +5,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.schematic.BuildPa
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.container.FlowLayout;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.text.Text;
 
 /**
  * Coordinator for utility dialog modals: DecisionModal, SchematicBrowserModal,
@@ -215,9 +218,9 @@ public final class DialogModalCoordinator {
     private BuildPaliPickerModal pickerModal;
     private FlowLayout pickerOverlay;
 
-    public void openPickerModal(FlowLayout rootComponent, String key, net.minecraft.text.Text title,
-                                java.util.List<BuildPaliPickerModal.Group> groups, java.util.List<BuildPaliPickerModal.Entry> entries,
-                                String current, java.util.function.Consumer<String> onPick, Runnable onBeforeOpen) {
+    public void openPickerModal(FlowLayout rootComponent, String key, Text title,
+                                List<BuildPaliPickerModal.Group> groups, List<BuildPaliPickerModal.Entry> entries,
+                                String current, Consumer<String> onPick, Runnable onBeforeOpen) {
         if (rootComponent == null) return;
         if (onBeforeOpen != null) onBeforeOpen.run();
         closePickerModal();

@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry.CATEGORY_HELP;
+import java.util.LinkedHashMap;
 
 final class HelpDiagnostics {
 
@@ -17,7 +18,7 @@ final class HelpDiagnostics {
         List<String> out = new ArrayList<>();
         Map<String, HelpRegistry.Flow> flows;
         synchronized (HelpRegistry.FLOWS) {
-            flows = new java.util.LinkedHashMap<>(HelpRegistry.FLOWS);
+            flows = new LinkedHashMap<>(HelpRegistry.FLOWS);
         }
         for (Map.Entry<String, HelpRegistry.Flow> e : flows.entrySet()) {
             String key = e.getKey();

@@ -12,6 +12,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
+import java.util.List;
+import net.minecraft.text.MutableText;
 
 /**
  * 게임 HUD 오버레이 렌더러.
@@ -107,9 +109,9 @@ public final class EditorHudRenderer {
 
         // 미러 모드
         if (f.anyMirror()) {
-            net.minecraft.text.MutableText mx = Text.literal("[X]").styled(s -> s.withColor(f.mirrorX ? Canvas.GAUGE_GREEN : cMuted()));
-            net.minecraft.text.MutableText my = Text.literal("[Y]").styled(s -> s.withColor(f.mirrorY ? Canvas.GAUGE_GREEN : cMuted()));
-            net.minecraft.text.MutableText mz = Text.literal("[Z]").styled(s -> s.withColor(f.mirrorZ ? Canvas.GAUGE_GREEN : cMuted()));
+            MutableText mx = Text.literal("[X]").styled(s -> s.withColor(f.mirrorX ? Canvas.GAUGE_GREEN : cMuted()));
+            MutableText my = Text.literal("[Y]").styled(s -> s.withColor(f.mirrorY ? Canvas.GAUGE_GREEN : cMuted()));
+            MutableText mz = Text.literal("[Z]").styled(s -> s.withColor(f.mirrorZ ? Canvas.GAUGE_GREEN : cMuted()));
             context.drawTextWithShadow(tr, Text.translatable("gui.hud.mirror", mx, my, mz), cx, cy, Canvas.GAUGE_GREEN);
             cy += LINE_H;
         }
@@ -149,11 +151,11 @@ public final class EditorHudRenderer {
         // 작업 큐
         if (f.hasActiveJob()) {
             long elapsed = (System.currentTimeMillis() - f.activeJobStartMs) / 1000;
-            net.minecraft.text.MutableText jobText = Text.literal(f.activeJob).styled(s -> s.withColor(Semantic.GOLD_LABEL))
+            MutableText jobText = Text.literal(f.activeJob).styled(s -> s.withColor(Semantic.GOLD_LABEL))
                     .append(Text.literal(" (" + elapsed + "s)").styled(s -> s.withColor(cMuted())));
             context.drawTextWithShadow(tr, jobText, cx, cy, Semantic.GOLD_LABEL);
             cy += LINE_H;
-            java.util.List<String> pending = f.getPendingJobs();
+            List<String> pending = f.getPendingJobs();
             for (int i = 0; i < Math.min(2, pending.size()); i++) {
                 context.drawTextWithShadow(tr, "  └ " + pending.get(i), cx, cy, cMuted());
                 cy += LINE_H;
@@ -239,7 +241,7 @@ public final class EditorHudRenderer {
             modeHint = Text.translatable("gui.hud.replace_hint", mat).getString();
         }
 
-        net.minecraft.text.MutableText line1 = Text.literal(shortId).styled(s -> s.withColor(cValue()))
+        MutableText line1 = Text.literal(shortId).styled(s -> s.withColor(cValue()))
                 .append(Text.literal("  (" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")").styled(s -> s.withColor(cMuted())));
         if (!modeHint.isEmpty()) {
             line1.append(Text.literal(modeHint).styled(s -> s.withColor(cAccent())));
@@ -276,7 +278,7 @@ public final class EditorHudRenderer {
 
     private static void renderHistoryTimeline(DrawContext ctx, TextRenderer tr,
                                               int screenH, EditorState f) {
-        java.util.List<EditorState.HistoryEntry> hist = f.getHistory();
+        List<EditorState.HistoryEntry> hist = f.getHistory();
         if (hist.isEmpty()) return;
 
         int shown  = Math.min(HIST_MAX_LINES, hist.size());

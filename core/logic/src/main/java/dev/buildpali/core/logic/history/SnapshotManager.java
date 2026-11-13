@@ -5,6 +5,8 @@ import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Per-player named snapshot storage for world-edit undo/restore.
@@ -146,7 +148,7 @@ public final class SnapshotManager {
     public static long parseTime(String text, java.time.ZoneId zone, long now) {
         if (text == null) return -1;
         String t = text.trim().toLowerCase(Locale.ROOT);
-        java.util.regex.Matcher ago = java.util.regex.Pattern.compile("(\\d+)\\s*(s|m|h|d)(?:\\s*ago)?").matcher(t);
+        Matcher ago = Pattern.compile("(\\d+)\\s*(s|m|h|d)(?:\\s*ago)?").matcher(t);
         if (ago.matches()) {
             long n = Long.parseLong(ago.group(1));
             long unit = "s".equals(ago.group(2)) ? 1000L : "m".equals(ago.group(2)) ? 60_000L

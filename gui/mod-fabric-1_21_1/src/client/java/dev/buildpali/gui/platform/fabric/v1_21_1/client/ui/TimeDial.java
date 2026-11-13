@@ -18,6 +18,12 @@ import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.function.LongConsumer;
+import java.util.Locale;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import net.minecraft.text.OrderedText;
+import net.minecraft.text.Style;
 
 /**
  * The world panel's time as a dial. The ring is the sky, fixed: noon (sun) at the top, midnight (moon) at the bottom,
@@ -55,9 +61,9 @@ public final class TimeDial extends BaseComponent {
     private int skyKey = 0;
 
     private final LongConsumer onSet;
-    private final java.util.function.Consumer<String> onWeather;
-    private final java.util.function.Function<String, Boolean> ruleOn;
-    private final java.util.function.BiConsumer<String, Boolean> setRule;
+    private final Consumer<String> onWeather;
+    private final Function<String, Boolean> ruleOn;
+    private final BiConsumer<String, Boolean> setRule;
     private int pendingWeather = -1;
     private long pendingWeatherSince;
     private TextBoxComponent hourField, minuteField, tickField;
@@ -70,8 +76,8 @@ public final class TimeDial extends BaseComponent {
     private static final int TICK_DIGITS = 7;
     private long pendingSince;
 
-    public TimeDial(LongConsumer onSet, java.util.function.Consumer<String> onWeather,
-                    java.util.function.Function<String, Boolean> ruleOn, java.util.function.BiConsumer<String, Boolean> setRule) {
+    public TimeDial(LongConsumer onSet, Consumer<String> onWeather,
+                    Function<String, Boolean> ruleOn, BiConsumer<String, Boolean> setRule) {
         this.onSet = onSet;
         this.onWeather = onWeather;
         this.ruleOn = ruleOn;
@@ -79,9 +85,9 @@ public final class TimeDial extends BaseComponent {
         this.sizing(Sizing.fill(100), Sizing.fixed(SIZE + GAME_H));
     }
 
-    public static FlowLayout panel(String id, LongConsumer onSet, java.util.function.Consumer<String> onWeather,
-                                   java.util.function.Function<String, Boolean> ruleOn,
-                                   java.util.function.BiConsumer<String, Boolean> setRule) {
+    public static FlowLayout panel(String id, LongConsumer onSet, Consumer<String> onWeather,
+                                   Function<String, Boolean> ruleOn,
+                                   BiConsumer<String, Boolean> setRule) {
         TimeDial dial = new TimeDial(onSet, onWeather, ruleOn, setRule);
         dial.id(id);
         var font = MinecraftClient.getInstance().textRenderer;
@@ -93,8 +99,8 @@ public final class TimeDial extends BaseComponent {
         ((Component) (Object) dial.tickField).focusGained().subscribe(source -> dial.fitTicks(9));
         TextBoxComponent ticks = dial.tickField;
         ticks.setRenderTextProvider((text, first) -> ticks.isFocused()
-            ? net.minecraft.text.OrderedText.styledForwardsVisitedString(text, net.minecraft.text.Style.EMPTY)
-            : net.minecraft.text.OrderedText.EMPTY);
+            ? OrderedText.styledForwardsVisitedString(text, Style.EMPTY)
+            : OrderedText.EMPTY);
         StackLayout stack = Containers.stack(Sizing.fill(100), Sizing.fixed(SIZE + GAME_H));
         stack.horizontalAlignment(HorizontalAlignment.CENTER);
         stack.verticalAlignment(VerticalAlignment.CENTER);
@@ -185,8 +191,8 @@ public final class TimeDial extends BaseComponent {
 
     private void resync() {
         long t = shownTime();
-        hourShows = String.format(java.util.Locale.ROOT, "%02d", hourOf(t));
-        minuteShows = String.format(java.util.Locale.ROOT, "%02d", minuteOf(t));
+        hourShows = String.format(Locale.ROOT, "%02d", hourOf(t));
+        minuteShows = String.format(Locale.ROOT, "%02d", minuteOf(t));
         tickShows = String.valueOf(t);
         show(hourField, hourShows);
         show(minuteField, minuteShows);
@@ -336,7 +342,7 @@ public final class TimeDial extends BaseComponent {
     }
 
     public static String clock(long time) {
-        return String.format(java.util.Locale.ROOT, "%02d:%02d", hourOf(time), minuteOf(time));
+        return String.format(Locale.ROOT, "%02d:%02d", hourOf(time), minuteOf(time));
     }
 
     @Override
@@ -446,7 +452,7 @@ public final class TimeDial extends BaseComponent {
         var font = MinecraftClient.getInstance().textRenderer;
         boolean typing = focused(hourField) || focused(minuteField) || focused(tickField);
         if (!typing && (!String.valueOf(t).equals(tickShows)
-            || !String.format(java.util.Locale.ROOT, "%02d", minuteOf(t)).equals(minuteShows))) {
+            || !String.format(Locale.ROOT, "%02d", minuteOf(t)).equals(minuteShows))) {
             resync();
         }
         TimeDialRenderer.plate(ctx, hourField, 2, mouseX, mouseY);
@@ -554,7 +560,7 @@ public final class TimeDial extends BaseComponent {
         var world = MinecraftClient.getInstance().world;
         if (world == null) return null;
         long t = world.getTime();
-        return new String[]{String.format(java.util.Locale.ROOT, "%,d", t),
+        return new String[]{String.format(Locale.ROOT, "%,d", t),
             GuiText.tr("gui.panel.world.dial.gametime.span", t / 72000, (t / 1200) % 60).getString()};
     }
 }

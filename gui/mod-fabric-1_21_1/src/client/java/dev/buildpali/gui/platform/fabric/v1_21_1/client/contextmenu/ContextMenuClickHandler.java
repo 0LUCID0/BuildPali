@@ -8,6 +8,7 @@ import net.minecraft.item.ItemStack;
 import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.object.VoxelObjectExtractor;
+import java.util.Collections;
 
 /**
  * GUI 컨텍스트 메뉴 클릭 핸들러
@@ -67,7 +68,7 @@ public class ContextMenuClickHandler {
                     if (f.hasSelection && f.selectionPos1 != null && f.selectionPos2 != null) {
                         BlockPos3i p1 = new BlockPos3i(f.selectionPos1.getX(), f.selectionPos1.getY(), f.selectionPos1.getZ());
                         BlockPos3i p2 = new BlockPos3i(f.selectionPos2.getX(), f.selectionPos2.getY(), f.selectionPos2.getZ());
-                        VoxelObject obj = VoxelObjectExtractor.extract("SelectionObject", java.util.Collections.emptyMap(), p1, p2);
+                        VoxelObject obj = VoxelObjectExtractor.extract("SelectionObject", Collections.emptyMap(), p1, p2);
                         f.setActiveVoxelObject(obj);
                     }
                     break;

@@ -5,6 +5,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.BuildPali
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.container.FlowLayout;
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection;
+import java.util.Map;
 
 /**
  * 모달 오버레이 생명주기 관리자 (BuildPaliModalCoordinator)
@@ -56,12 +58,12 @@ public class BuildPaliModalCoordinator {
     public void relayoutSettingsModal(FlowLayout rootComponent) {
         if (settingsModal == null || rootComponent == null) return;
         double scrolled = settingsModal.detailScrollOffset();
-        java.util.Map<String, Boolean> open = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection.expandedByTitle();
+        Map<String, Boolean> open = AccordionSection.expandedByTitle();
         cleanupModalOverlay(settingsModalOverlay);
         settingsModalOverlay = settingsModal.buildModal();
         rootComponent.child(settingsModalOverlay);
         UIButtonStyler.apply(rootComponent);
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection.restoreExpanded(open);
+        AccordionSection.restoreExpanded(open);
         settingsModal.restoreDetailScroll(scrolled);
     }
 

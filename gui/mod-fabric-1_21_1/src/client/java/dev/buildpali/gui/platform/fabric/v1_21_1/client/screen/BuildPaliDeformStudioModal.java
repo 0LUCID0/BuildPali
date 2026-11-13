@@ -26,6 +26,11 @@ import dev.buildpali.gui.common.math.DeformFormulaValidator;
 import dev.buildpali.gui.common.math.DeformMathConverter;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformMeshCanvas;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformPresetStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  *  기하 수식 변형 & 메쉬 디폼 스튜디오 모달 (BuildPaliDeformStudioModal)
@@ -45,8 +50,8 @@ public final class BuildPaliDeformStudioModal {
     private LabelComponent statusLabel;
     private boolean ignoreFirstBackdropClick = true;
 
-    private final java.util.concurrent.atomic.AtomicInteger debounceSeq = new java.util.concurrent.atomic.AtomicInteger();
-    private static final java.util.concurrent.ScheduledExecutorService DEBOUNCER = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+    private final AtomicInteger debounceSeq = new AtomicInteger();
+    private static final ScheduledExecutorService DEBOUNCER = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "buildpali-deform-modal-debounce");
         t.setDaemon(true);
         return t;
@@ -65,7 +70,7 @@ public final class BuildPaliDeformStudioModal {
             sh = win.getScaledHeight();
         }
 
-        overlay = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.screenOverlay();
+        overlay = AdaptiveContainer.screenOverlay();
         overlay.positioning(Positioning.absolute(0, 0));
         overlay.surface(Surface.BLANK);
         overlay.horizontalAlignment(HorizontalAlignment.CENTER);
@@ -345,7 +350,7 @@ public final class BuildPaliDeformStudioModal {
 
         root.child(footer);
 
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.scrollMiddle(root);
+        AdaptiveContainer.scrollMiddle(root);
         overlay.child(root);
         UIButtonStyler.apply(overlay);
         return overlay;
@@ -391,7 +396,7 @@ public final class BuildPaliDeformStudioModal {
                         });
                     }
                 }
-            }, 100, java.util.concurrent.TimeUnit.MILLISECONDS);
+            }, 100, TimeUnit.MILLISECONDS);
         }
     }
 

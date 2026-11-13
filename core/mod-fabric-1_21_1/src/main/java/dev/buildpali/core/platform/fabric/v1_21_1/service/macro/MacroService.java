@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service.macro;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.nio.file.Path;
 
 /**
  * 매크로 녹화/재생 서비스
@@ -22,7 +23,7 @@ public class MacroService {
     // 전역 매크로 (admin 전용)
     private final Map<String, List<String>> globalMacros = new ConcurrentHashMap<>();
 
-    private java.nio.file.Path storagePath = null;
+    private Path storagePath = null;
 
     private MacroService() {}
 
@@ -30,7 +31,7 @@ public class MacroService {
         return INSTANCE;
     }
 
-    public void initStorage(java.nio.file.Path file) {
+    public void initStorage(Path file) {
         this.storagePath = file;
         MacroStorage.load(this.storagePath, this);
     }

@@ -19,6 +19,17 @@ import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.clipboard.StoredClipboardData;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.StructureFileIO;
 import net.minecraft.nbt.NbtSizeTracker;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Manages schematic storage state.
@@ -51,8 +62,8 @@ public final class SchematicManagerState {
 
     /** "bpstruct1:&lt;name&gt;:&lt;base64 of the structure file (gzipped .nbt)&gt;". */
     public static final String CODE_PREFIX = "bpstruct1:";
-    private static final java.util.regex.Pattern CODE =
-        java.util.regex.Pattern.compile("^bpstruct1:([A-Za-z0-9_-]{1,48}):([A-Za-z0-9+/=]+)$");
+    private static final Pattern CODE =
+        Pattern.compile("^bpstruct1:([A-Za-z0-9_-]{1,48}):([A-Za-z0-9+/=]+)$");
     /** Most bytes a code may unpack to: a code is small, but gzip could make it a bomb. */
     private static final int MAX_UNPACKED = 16 << 20;
 
@@ -63,23 +74,23 @@ public final class SchematicManagerState {
         return n.length() > 48 ? n.substring(0, 48) : n;
     }
 
-    public static String encodeCode(Clipboard clipboard, String name) throws java.io.IOException {
-        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+    public static String encodeCode(Clipboard clipboard, String name) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         new StructureFileIO().write(new StoredClipboardData(codeName(name), clipboard), bytes);   // gzipped already
-        return CODE_PREFIX + codeName(name) + ":" + java.util.Base64.getEncoder().encodeToString(bytes.toByteArray());
+        return CODE_PREFIX + codeName(name) + ":" + Base64.getEncoder().encodeToString(bytes.toByteArray());
     }
 
     /** A code's name and blueprint. */
     public record Decoded(String name, Clipboard clipboard) {}
 
     /** @throws IllegalArgumentException when {@code code} isn't a BuildPali blueprint code */
-    public static Decoded decodeCode(String code) throws java.io.IOException {
-        java.util.regex.Matcher m = CODE.matcher(code == null ? "" : code.trim());
+    public static Decoded decodeCode(String code) throws IOException {
+        Matcher m = CODE.matcher(code == null ? "" : code.trim());
         if (!m.matches()) throw new IllegalArgumentException("not a BuildPali blueprint code");
-        byte[] zipped = java.util.Base64.getDecoder().decode(m.group(2));
+        byte[] zipped = Base64.getDecoder().decode(m.group(2));
         Clipboard clipboard;
         try {
-            clipboard = StructureFileIO.read(new java.io.ByteArrayInputStream(zipped), new NbtSizeTracker(MAX_UNPACKED, 512))
+            clipboard = StructureFileIO.read(new ByteArrayInputStream(zipped), new NbtSizeTracker(MAX_UNPACKED, 512))
                 .getClipboard();
         } catch (RuntimeException e) {   // NbtSizeTracker refuses past the bound with an unchecked exception
             throw new IllegalArgumentException("the blueprint code unpacks too big", e);
@@ -183,12 +194,12 @@ public final class SchematicManagerState {
 
         @Override
         public List<SchematicInfo> list() {
-            List<SchematicInfo> out = new java.util.ArrayList<>();
-            java.util.Set<String> seen = new java.util.HashSet<>();
+            List<SchematicInfo> out = new ArrayList<>();
+            Set<String> seen = new HashSet<>();
             for (Path dir : new Path[]{schematicsDir, worldEditDir()}) {
                 if (dir == null || !Files.isDirectory(dir)) continue;
                 // subfolders are the browser's folders; names are paths with '/' ("castles/tower.nbt")
-                try (java.util.stream.Stream<Path> files = Files.walk(dir, MAX_FOLDER_DEPTH + 1)) {
+                try (Stream<Path> files = Files.walk(dir, MAX_FOLDER_DEPTH + 1)) {
                     files.filter(Files::isRegularFile).filter(this::isSchematicFile).forEach(p -> {
                         String name = dir.relativize(p).toString().replace('\\', '/');
                         if (!isListable(name)) return;        // hidden folders, odd names
@@ -327,7 +338,7 @@ public final class SchematicManagerState {
             Path targetDir = dir.isEmpty() ? schematicsDir.toAbsolutePath().normalize() : inside(schematicsDir, checkName(dir));
             Path to = targetDir.resolve(from.getFileName().toString()).normalize();
             if (!to.startsWith(schematicsDir.toAbsolutePath().normalize())) throw new IllegalArgumentException("Leaves the folder: " + folder);
-            if (Files.exists(to)) throw new java.nio.file.FileAlreadyExistsException(schematicsDir.relativize(to).toString());
+            if (Files.exists(to)) throw new FileAlreadyExistsException(schematicsDir.relativize(to).toString());
             Files.createDirectories(targetDir);
             Files.move(from, to);
             return schematicsDir.toAbsolutePath().normalize().relativize(to).toString().replace('\\', '/');
@@ -356,14 +367,14 @@ public final class SchematicManagerState {
         @Override
         public Path exportForWorldEdit(Clipboard clipboard, String name, boolean overwrite) throws Exception {
             Path dir = worldEditDir();
-            if (dir == null) throw new java.io.IOException("No WorldEdit schematics folder");
+            if (dir == null) throw new IOException("No WorldEdit schematics folder");
             String n = checkName(name).replaceAll("\\s+", "_");
             if (n.endsWith(".schem")) n = n.substring(0, n.length() - ".schem".length());
             checkName(n);
             Path file = inside(dir, n + ".schem");
             Files.createDirectories(file.getParent());
             if (!overwrite && Files.exists(file)) {
-                throw new java.nio.file.FileAlreadyExistsException(n + ".schem (add -f to replace it)");
+                throw new FileAlreadyExistsException(n + ".schem (add -f to replace it)");
             }
             ClipboardIO io = ClipboardFormats.byExtension("schem");
             if (io == null || !io.canWrite()) {

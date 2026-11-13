@@ -20,6 +20,9 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 public final class SelectionPersistenceService {
 
@@ -33,7 +36,7 @@ public final class SelectionPersistenceService {
 
     /** The selections worth keeping: players' (a UUID), saved within KEEP_MS, the newest KEEP_MAX. */
     static Map<String, SelectionStorage.PersistedSelection> kept(Map<String, SelectionStorage.PersistedSelection> all, long now) {
-        java.util.List<Map.Entry<String, SelectionStorage.PersistedSelection>> ok = new java.util.ArrayList<>();
+        List<Map.Entry<String, SelectionStorage.PersistedSelection>> ok = new ArrayList<>();
         for (Map.Entry<String, SelectionStorage.PersistedSelection> e : all.entrySet()) {
             if (e.getValue() == null || !isPlayerId(e.getKey())) continue;
             if (now - e.getValue().getTimestampMs() > KEEP_MS) continue;
@@ -47,7 +50,7 @@ public final class SelectionPersistenceService {
 
     static boolean isPlayerId(String id) {
         try {
-            java.util.UUID.fromString(id);
+            UUID.fromString(id);
             return true;
         } catch (RuntimeException notAPlayer) {
             return false;

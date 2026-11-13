@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.server.MinecraftServer;
 
 /**
  * Where a player's editor camera is, for the chunks the server sends them. While the camera flies away from the
@@ -58,7 +59,7 @@ public final class EditorCameraChunks {
     }
 
     /** Each tick: a player whose camera is away and who moved to another chunk has their kept chunks moved with them. */
-    public static void followPlayers(net.minecraft.server.MinecraftServer server) {
+    public static void followPlayers(MinecraftServer server) {
         if (CAMERAS.isEmpty()) return;
         for (var e : CAMERAS.entrySet()) {
             ServerPlayerEntity p = server.getPlayerManager().getPlayer(e.getKey());

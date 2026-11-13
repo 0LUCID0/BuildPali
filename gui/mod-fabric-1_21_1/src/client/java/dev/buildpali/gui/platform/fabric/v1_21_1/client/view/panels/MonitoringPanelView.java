@@ -22,6 +22,9 @@ import java.util.Collections;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel;
 
 public class MonitoringPanelView {
 
@@ -53,11 +56,11 @@ public class MonitoringPanelView {
                 })));
         jobBtnRow.child(w(squareIconBtn(GuiIconResources.SETTINGS, 22, "monitor.engine_settings",
                 Text.translatable("gui.panel.edit.settings_btn"), b -> BuildPaliOwoMainScreen.openSettings(
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD,
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_ENGINE))));
+                        BuildPaliSettingsModal.CAT_BUILD,
+                        BuildingSettingsPanel.SEC_ENGINE))));
         jobBtnRow.child(w(squareIconBtn(GuiIconResources.LIGHT_BULB, 22, "monitor.perf_settings",
                 Text.translatable("gui.settings.cat.perf"), b -> BuildPaliOwoMainScreen.openSettings(
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BRIDGE))));
+                        BuildPaliSettingsModal.CAT_BRIDGE))));
         content.child(jobBtnRow);
 
         // [2] 시각적 액션 시퀀서 (GUI Action Sequencer)
@@ -108,7 +111,7 @@ public class MonitoringPanelView {
                     ActionSequenceStore::isRecording, b -> {
                         boolean r = !ActionSequenceStore.isRecording();
                         ActionSequenceStore.setRecording(r);
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(b,
+                        OwoCompat.tooltip(b,
                                 Text.translatable(r ? "gui.panel.monitor.rec_stop" : "gui.panel.monitor.rec_start"));
                         EditorState.get().showToast(Text.translatable(r ? "gui.action_studio.status_recording" : "gui.action_studio.status_rec_done").getString(), false);
                     })));

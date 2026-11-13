@@ -9,6 +9,8 @@ import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VlmCritiqueOverlayRenderer;
 
 /**
  * BuildPali 서버 응답 메시지 파싱.
@@ -127,7 +129,7 @@ public final class ServerResponseParser {
                 int fx = Integer.parseInt(sfm.group(1));
                 int fy = Integer.parseInt(sfm.group(2));
                 int fz = Integer.parseInt(sfm.group(3));
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VlmCritiqueOverlayRenderer.addBlockFlaw(
+                VlmCritiqueOverlayRenderer.addBlockFlaw(
                     fx, fy, fz, text, 8
                 );
             } catch (Exception ignored) {}
@@ -181,7 +183,7 @@ public final class ServerResponseParser {
             boolean isUndo = "undo".equalsIgnoreCase(m.group(1));
             String desc = m.group(2).trim();
             f.showToast((isUndo ? Text.translatable("gui.server_parser.undo_prefix").getString() : Text.translatable("gui.server_parser.redo_prefix").getString()) + desc, false);
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.clear();
+            AiStructureGhostPreview.clear();
             return;
         }
 

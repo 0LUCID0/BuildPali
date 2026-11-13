@@ -21,6 +21,8 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Editor harness cases: Region edits (set, replace, fills, paste order), shapes, physics and light.
@@ -72,7 +74,7 @@ final class EditCases {
     }
 
     /** Natural terrain captured before edit.regen_restores_terrain edits it. */
-    static final java.util.Map<BlockPos, BlockState> REGEN_SNAPSHOT = new java.util.LinkedHashMap<>();
+    static final Map<BlockPos, BlockState> REGEN_SNAPSHOT = new LinkedHashMap<>();
     static void add(List<Case> CASES) {
         // 1) 셰이프 — 구
         CASES.add(new Case("shape.sphere", 1,
@@ -494,7 +496,7 @@ final class EditCases {
             },
             () -> {
                 BlockPos r = regionMin(192);
-                java.util.List<String> stops = java.util.List.of("gold_block", "iron_block", "diamond_block");
+                List<String> stops = List.of("gold_block", "iron_block", "diamond_block");
                 GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
                 GuiEditorPackets.selectPos(2, r.add(3, 9, 3));
                 EditCommandHelper.sendGradientCommand("y", stops, false, false);   // paint what is there
@@ -503,7 +505,7 @@ final class EditCases {
                 EditCommandHelper.sendGradientCommand("-y", stops, false, true);   // fill, top to bottom
                 GuiEditorPackets.selectPos(1, r.add(6, 1, 1));
                 GuiEditorPackets.selectPos(2, r.add(10, 2, 5));
-                EditCommandHelper.sendScatterCommand(java.util.List.of("poppy"), java.util.List.of(100), "grass_block");
+                EditCommandHelper.sendScatterCommand(List.of("poppy"), List.of(100), "grass_block");
             },
             () -> {
                 BlockPos r = regionMin(192);

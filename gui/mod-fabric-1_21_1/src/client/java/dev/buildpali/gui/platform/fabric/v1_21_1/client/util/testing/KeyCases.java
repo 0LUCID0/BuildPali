@@ -18,6 +18,11 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Edit
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.MouseCases.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.ToolSweepCases.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer;
+import java.util.Locale;
+import net.minecraft.client.Keyboard;
 
 /**
  * The editor's keys, pressed and released through Minecraft's own keyboard handler (key events, as the keyboard sends
@@ -36,7 +41,7 @@ final class KeyCases {
     /** A key event through the game's keyboard handler. */
     static void keyEvent(int key, int action, int mods) {
         try {
-            var m = net.minecraft.client.Keyboard.class.getDeclaredMethod("onKey", long.class, int.class, int.class, int.class, int.class);
+            var m = Keyboard.class.getDeclaredMethod("onKey", long.class, int.class, int.class, int.class, int.class);
             m.setAccessible(true);
             int scancode = GLFW.glfwGetKeyScancode(key);
             SelectionCases.injectInput(() -> m.invoke(MC.keyboard, MC.getWindow().getHandle(), key, Math.max(0, scancode), action, mods));
@@ -62,7 +67,7 @@ final class KeyCases {
     static void note(String s) {
         seen.append(' ').append(s);
         // where the player is at each note (a failure line's), and the sneak key's state
-        keyDiag += String.format(java.util.Locale.ROOT, " [%s y %.1f sneak %s]", s.split(" ")[0], MC.player.getY() - regionMin(C).getY(),
+        keyDiag += String.format(Locale.ROOT, " [%s y %.1f sneak %s]", s.split(" ")[0], MC.player.getY() - regionMin(C).getY(),
             MC.options.sneakKey.isPressed());
     }
 
@@ -108,17 +113,17 @@ final class KeyCases {
             step(3, () -> pasteDiag = "cursorAt " + cursorAt(floorTop(C, 7, 3)));
             step(6, () -> {
                 // where the preview says it goes (for a failure line; not in the notes compared)
-                var a = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer.pasteAnchor();
-                var h = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getCurrentHit();
+                var a = GhostBlockRenderer.pasteAnchor();
+                var h = ViewportRaycastManager.getCurrentHit();
                 Vec3d cam = MC.gameRenderer.getCamera().getPos().subtract(Vec3d.of(regionMin(C)));
                 double[] g = SelectionCases.onScreen(floorTop(C, 7, 3).subtract(MC.gameRenderer.getCamera().getPos()));
-                var ray = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.effectiveRay();
-                pasteDiag += String.format(java.util.Locale.ROOT, " cam %.1f,%.1f,%.1f yaw %.1f pitch %.1f gui %.0f,%.0f ray %s screen %s",
+                var ray = ViewportRaycastManager.effectiveRay();
+                pasteDiag += String.format(Locale.ROOT, " cam %.1f,%.1f,%.1f yaw %.1f pitch %.1f gui %.0f,%.0f ray %s screen %s",
                     cam.x, cam.y, cam.z, MC.gameRenderer.getCamera().getYaw(), MC.gameRenderer.getCamera().getPitch(), g[0], g[1],
-                    ray == null ? "null" : String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f", ray[1].x, ray[1].y, ray[1].z),
+                    ray == null ? "null" : String.format(Locale.ROOT, "%.2f,%.2f,%.2f", ray[1].x, ray[1].y, ray[1].z),
                     MC.currentScreen == null ? "none" : MC.currentScreen.getClass().getSimpleName());
-                pasteDiag += String.format(java.util.Locale.ROOT, " mouse %.0f,%.0f inView %s hit %s", MC.mouse.getX(), MC.mouse.getY(),
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.isCursorInViewport(),
+                pasteDiag += String.format(Locale.ROOT, " mouse %.0f,%.0f inView %s hit %s", MC.mouse.getX(), MC.mouse.getY(),
+                    ViewportRaycastManager.isCursorInViewport(),
                     h == null ? "null" : h.getType() + " " + h.getBlockPos().subtract(regionMin(C)).toShortString());
                 pasteDiag += " preview " + EditorState.get().clipboardPreviewActive + " anchor "
                     + (a == null ? "null" : a.subtract(regionMin(C)).toShortString());
@@ -248,7 +253,7 @@ final class KeyCases {
                 Vec3d fwd = new Vec3d(-Math.sin(yaw), 0, Math.cos(yaw));
                 Vec3d moved = now.subtract(camAt);
                 double want = 15 * flyNanos / 1e9;
-                flyDiag = String.format(java.util.Locale.ROOT, " flew %.2f in %.2f s (want %.2f)", moved.length(), flyNanos / 1e9, want);
+                flyDiag = String.format(Locale.ROOT, " flew %.2f in %.2f s (want %.2f)", moved.length(), flyNanos / 1e9, want);
                 note("flew " + (moved.length() > want * 0.6 && moved.length() < want * 1.4 && moved.dotProduct(fwd) > 0));
             });
             key(GLFW.GLFW_KEY_BACKSPACE, 0);
@@ -310,14 +315,14 @@ final class KeyCases {
             });
             step(4, () -> {
                 double up = MC.player.getY() - flyFrom, want = 15 * flyNanos / 1e9;   // speed 1: 15 blocks a second
-                flyDiag = String.format(java.util.Locale.ROOT, " rose %.2f in %.2f s (want %.2f)", up, flyNanos / 1e9, want);
+                flyDiag = String.format(Locale.ROOT, " rose %.2f in %.2f s (want %.2f)", up, flyNanos / 1e9, want);
                 note("rose " + (up > want * 0.6 && up < want * 1.4));
                 flyFrom = MC.player.getY();
             });
             key(GLFW.GLFW_KEY_R, SHIFT);
             step(6, () -> {
                 double moved = Math.abs(MC.player.getY() - flyFrom);
-                flyDiag += String.format(java.util.Locale.ROOT, " shiftR moved %.2f", moved);
+                flyDiag += String.format(Locale.ROOT, " shiftR moved %.2f", moved);
                 note("shiftR stays " + (moved < 0.3));
             });
         }, "rose true shiftR stays true");
@@ -366,13 +371,13 @@ final class KeyCases {
                 step(20, () -> { });
                 step(10, () -> {
                     aimAtViewport();
-                    keyDiag = String.format(java.util.Locale.ROOT, " | player y %.1f fly %s", MC.player.getY() - regionMin(C).getY(),
+                    keyDiag = String.format(Locale.ROOT, " | player y %.1f fly %s", MC.player.getY() - regionMin(C).getY(),
                         MC.player.getAbilities().flying);
                 });
                 script.run();
                 step(4, () -> {
-                    keyDiag += String.format(java.util.Locale.ROOT, " -> y %.1f fly %s held %s", MC.player.getY() - regionMin(C).getY(),
-                        MC.player.getAbilities().flying, dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.debug());
+                    keyDiag += String.format(Locale.ROOT, " -> y %.1f fly %s held %s", MC.player.getY() - regionMin(C).getY(),
+                        MC.player.getAbilities().flying, HeldKeys.debug());
                     EditorState.get().deactivateActiveTool();
                     if (SelectionGrabHandler.isGrabbing()) SelectionGrabHandler.cancelGrab();
                 });

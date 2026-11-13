@@ -3,6 +3,7 @@ package dev.buildpali.core.logic.shape.maze;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Ultimate Maze Generator that unifies Classic Grid Mazes and Dungeon layouts.
@@ -55,7 +56,7 @@ public class UltimateMazeGenerator {
         MazeAlgorithm algorithm = MazeAlgorithmFactory.getAlgorithm(spec, algorithmOverride);
 
         // Create RNG
-        Random random = (seed != 0) ? new Random(seed) : java.util.concurrent.ThreadLocalRandom.current();
+        Random random = (seed != 0) ? new Random(seed) : ThreadLocalRandom.current();
 
         // Generate maze
         return algorithm.generate(minX, minY, minZ, maxX, maxY, maxZ, spec, wallThickness, random);
@@ -76,7 +77,7 @@ public class UltimateMazeGenerator {
         RoomSizeSpec spec = RoomSizeSpec.parse(sizeSpec);
         MazeAlgorithm algorithm = MazeAlgorithmFactory.getAlgorithm(spec, algorithmOverride);
         if (algorithm instanceof RecursiveBacktrackingMaze) ((RecursiveBacktrackingMaze) algorithm).setDoorWidth(doorWidth);
-        Random random = (seed != 0) ? new Random(seed) : java.util.concurrent.ThreadLocalRandom.current();
+        Random random = (seed != 0) ? new Random(seed) : ThreadLocalRandom.current();
         return algorithm.generate(minX, minY, minZ, maxX, maxY, maxZ, spec, wallThickness, random);
     }
 
@@ -92,7 +93,7 @@ public class UltimateMazeGenerator {
             long seed) {
 
         MazeAlgorithm algorithm = MazeAlgorithmFactory.getAlgorithm(spec, algorithmOverride);
-        Random random = (seed != 0) ? new Random(seed) : java.util.concurrent.ThreadLocalRandom.current();
+        Random random = (seed != 0) ? new Random(seed) : ThreadLocalRandom.current();
 
         return algorithm.generate(minX, minY, minZ, maxX, maxY, maxZ, spec, wallThickness, random);
     }

@@ -27,6 +27,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import net.minecraft.world.Heightmap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Real-time sculpt/mesh-deform preview renderer.
@@ -62,15 +65,15 @@ public final class SculptPreviewRenderer {
         new AtomicReference<>(List.of());
     private static int previewCooldown = 0;
 
-    private static final java.util.concurrent.ExecutorService PREVIEW_EXECUTOR =
-        java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+    private static final ExecutorService PREVIEW_EXECUTOR =
+        Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "BuildPali-SculptPreviewWorker");
             t.setDaemon(true);
             return t;
         });
 
-    private static final java.util.concurrent.atomic.AtomicBoolean CALCULATING =
-        new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final AtomicBoolean CALCULATING =
+        new AtomicBoolean(false);
 
     record PreviewRequest(ClientWorld world, BlockPos center, int radius, boolean remove, String material, String mode) {}
 

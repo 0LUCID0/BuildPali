@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.Arrays;
 
 @DisplayName("AestheticEvaluator & EvaluateAestheticsTool Tests")
 class AestheticEvaluatorTest {
@@ -193,7 +194,7 @@ class AestheticEvaluatorTest {
         fillParams.put("blockId", "minecraft:tuff_bricks");
         fillParams.put("hollow", true);
 
-        AgentToolLoop.LoopResult loopRes = loop.executeDirect(java.util.Arrays.asList(
+        AgentToolLoop.LoopResult loopRes = loop.executeDirect(Arrays.asList(
                 new ToolCallParser.ParsedToolCall("fill_cuboid", fillParams),
                 new ToolCallParser.ParsedToolCall("evaluate_aesthetics", Collections.<String, Object>emptyMap())
         ), ctx);

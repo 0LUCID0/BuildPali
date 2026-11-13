@@ -23,6 +23,7 @@ import net.minecraft.util.math.BlockPos;
 
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.block.Block;
 
 /** 구조/나무 분석 명령 핸들러 (i18n). */
 public final class AiAnalysisHandler {
@@ -163,7 +164,7 @@ public final class AiAnalysisHandler {
 
         int sampleRate = totalBlocks > 10000 ? 2 : 1;
 
-        Map<net.minecraft.block.Block, Integer> rawCounts = new HashMap<>();
+        Map<Block, Integer> rawCounts = new HashMap<>();
         long filledBlocks = 0;
         BlockPos.Mutable blockPos = new BlockPos.Mutable();
 
@@ -174,7 +175,7 @@ public final class AiAnalysisHandler {
                     var blockState = world.getBlockState(blockPos);
 
                     if (!blockState.isAir()) {
-                        net.minecraft.block.Block b = blockState.getBlock();
+                        Block b = blockState.getBlock();
                         rawCounts.put(b, rawCounts.getOrDefault(b, 0) + 1);
                         filledBlocks++;
                     }
@@ -187,7 +188,7 @@ public final class AiAnalysisHandler {
         sb.append("filled(").append(fillPercent).append("%)");
 
         Map<String, Integer> fullBlockNames = new HashMap<>(rawCounts.size());
-        for (Map.Entry<net.minecraft.block.Block, Integer> entry : rawCounts.entrySet()) {
+        for (Map.Entry<Block, Integer> entry : rawCounts.entrySet()) {
             fullBlockNames.put(entry.getKey().getTranslationKey(), entry.getValue());
         }
 

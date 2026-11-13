@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.Arrays;
 
 /**
  * Compresses batch operations to reduce memory usage.
@@ -149,9 +150,9 @@ public class CompressedBatchOperation implements BatchOperation {
 
             if (currentRunLen == runX.length) {
                 int nextCap = runX.length << 1;
-                runX = java.util.Arrays.copyOf(runX, nextCap);
-                runY = java.util.Arrays.copyOf(runY, nextCap);
-                runZ = java.util.Arrays.copyOf(runZ, nextCap);
+                runX = Arrays.copyOf(runX, nextCap);
+                runY = Arrays.copyOf(runY, nextCap);
+                runZ = Arrays.copyOf(runZ, nextCap);
             }
             BlockPos3i pos = change.getPosition();
             runX[currentRunLen] = pos.getX();

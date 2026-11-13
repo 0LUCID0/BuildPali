@@ -9,6 +9,7 @@ import java.util.Random;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.Collections;
 
 /** FastAsyncWorldEdit's /transform and //gtransform: where a written block really goes. */
 class BrushTransformTest {
@@ -18,9 +19,9 @@ class BrushTransformTest {
 
     @Test
     void offsetMovesEveryBlock() {
-        assertEquals(java.util.Collections.singletonList(BlockPos3i.of(11, 69, 10)),
+        assertEquals(Collections.singletonList(BlockPos3i.of(11, 69, 10)),
             BrushTransform.parse("offset 1 5 0").apply(PIVOT, BlockPos3i.of(10, 64, 10), R));
-        assertEquals(java.util.Collections.singletonList(BlockPos3i.of(11, 69, 10)),
+        assertEquals(Collections.singletonList(BlockPos3i.of(11, 69, 10)),
             BrushTransform.parse("#offset[1][5][0]").apply(PIVOT, BlockPos3i.of(10, 64, 10), R));   // FAWE's spelling
     }
 
@@ -48,7 +49,7 @@ class BrushTransformTest {
     @Test
     void rotateTurnsAboutThePivotClockwiseFromAbove() {
         // east of the pivot turns to south of it (x -> z) at 90
-        assertEquals(java.util.Collections.singletonList(BlockPos3i.of(10, 64, 13)),
+        assertEquals(Collections.singletonList(BlockPos3i.of(10, 64, 13)),
             BrushTransform.parse("rotate 90").apply(PIVOT, BlockPos3i.of(13, 64, 10), R));
     }
 

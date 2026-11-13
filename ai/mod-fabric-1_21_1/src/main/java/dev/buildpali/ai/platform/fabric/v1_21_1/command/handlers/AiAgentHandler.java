@@ -31,6 +31,7 @@ import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.FabricBlockRegis
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.FabricWorldVoxelReader;
 import java.util.ArrayList;
 import java.util.Locale;
+import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiService;
 
 /** /bp ai 의 핵심 에이전트 핸들러 (i18n). */
 public final class AiAgentHandler {
@@ -389,7 +390,7 @@ public final class AiAgentHandler {
                 AgentToolLoop.LoopResult loopRes = loop.run(prompt, toolCtx, invoker);
                 List<String> cmds = new ArrayList<>(loopRes.commands());
                 if (cmds.isEmpty()) {
-                    cmds.addAll(dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiService.extractCommands(loopRes.finalMessage()));
+                    cmds.addAll(AiService.extractCommands(loopRes.finalMessage()));
                 }
                 final String replyMessage = loopRes.finalMessage();
 
@@ -468,7 +469,7 @@ public final class AiAgentHandler {
 
                 List<String> cmds = new ArrayList<>(result.getAllCommands());
                 if (cmds.isEmpty()) {
-                    cmds.addAll(dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiService.extractCommands(result.getFactualReport()));
+                    cmds.addAll(AiService.extractCommands(result.getFactualReport()));
                 }
 
                 server.execute(() -> {

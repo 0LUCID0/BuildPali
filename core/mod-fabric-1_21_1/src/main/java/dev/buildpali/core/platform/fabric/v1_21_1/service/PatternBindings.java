@@ -20,6 +20,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
 import dev.buildpali.core.logic.edit.pattern.HotbarPattern;
 import dev.buildpali.core.logic.edit.PlayerEditState;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Binds what per-player patterns read before an edit: the block in hand ({@code hand},
@@ -42,7 +44,7 @@ public final class PatternBindings {
         HandPattern.bind(id, player.getMainHandStack().getItem() instanceof BlockItem bi
             ? Registries.BLOCK.getId(bi.getBlock()).toString() : null);
         // FAWE's #hotbar: the blocks in the nine hotbar slots
-        java.util.List<String> hotbar = new java.util.ArrayList<>();
+        List<String> hotbar = new ArrayList<>();
         for (int slot = 0; slot < 9; slot++) {
             if (player.getInventory().getStack(slot).getItem() instanceof BlockItem hb) {
                 hotbar.add(Registries.BLOCK.getId(hb.getBlock()).toString());
@@ -77,7 +79,7 @@ public final class PatternBindings {
         Tiled(Clipboard cb) {
             this.source = cb;
             int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-            java.util.List<ClipboardBlockEntry> entries = new java.util.ArrayList<>();
+            List<ClipboardBlockEntry> entries = new ArrayList<>();
             cb.streamBlocks().forEach(entries::add);
             for (var e : entries) {
                 BlockPos3i p = e.position();

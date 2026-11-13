@@ -13,6 +13,8 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Player-centred utility edits: drain, fluid fixing, bulk removal and recursive fill.
@@ -136,7 +138,7 @@ public final class UtilEditEngine {
         WorldAccess access = new FabricWorldAccess(world);
         BlockPos3i centre = playerPos(player);
 
-        java.util.List<BlockPos3i> hits = new java.util.ArrayList<>();
+        List<BlockPos3i> hits = new ArrayList<>();
         int r2 = radius * radius;
         int bottom = world.getBottomY();
         int top = world.getTopY() - 1;
@@ -175,7 +177,7 @@ public final class UtilEditEngine {
         int from = above ? centre.getY() : Math.max(bottom, centre.getY() - extent);
         int to   = above ? Math.min(top, centre.getY() + extent) : centre.getY();
 
-        java.util.List<BlockPos3i> hits = new java.util.ArrayList<>();
+        List<BlockPos3i> hits = new ArrayList<>();
         for (int x = centre.getX() - half; x <= centre.getX() + half; x++) {
             for (int z = centre.getZ() - half; z <= centre.getZ() + half; z++) {
                 for (int y = from; y <= to; y++) {

@@ -17,6 +17,10 @@ import java.util.Map;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import java.util.Collection;
+import java.util.HashMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Biome painting that undoes. Biomes are stored per 4x4x4 cell; each painted cell's old
@@ -27,7 +31,7 @@ import net.minecraft.util.math.BlockPos;
  */
 public final class BiomeEdits {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-editor-actions");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-editor-actions");
 
     private BiomeEdits() {}
 
@@ -70,7 +74,7 @@ public final class BiomeEdits {
         var registry = world.getRegistryManager().get(RegistryKeys.BIOME);
         int bottom = world.getBottomY() >> 2, top = (world.getTopY() - 1) >> 2;
         Map<Long, RegistryEntry<Biome>> byCell = new LinkedHashMap<>();
-        Map<String, RegistryEntry<Biome>> entries = new java.util.HashMap<>();
+        Map<String, RegistryEntry<Biome>> entries = new HashMap<>();
         for (Map.Entry<BlockPos3i, String> e : biomes.entrySet()) {
             RegistryEntry<Biome> biome = entries.computeIfAbsent(e.getValue(), id -> {
                 Identifier ident = Identifier.tryParse(id);
@@ -109,7 +113,7 @@ public final class BiomeEdits {
         return before;
     }
 
-    private static void resync(ServerWorld world, java.util.Collection<Chunk> chunks) {
+    private static void resync(ServerWorld world, Collection<Chunk> chunks) {
         try {
             world.getChunkManager().chunkLoadingManager.sendChunkBiomePackets(new ArrayList<>(chunks));
         } catch (Throwable failure) {

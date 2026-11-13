@@ -6,6 +6,12 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
+import java.util.Locale;
+import java.util.Set;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.Screen;
 
 /**
  * 선택 박스 Grab 시스템.
@@ -70,8 +76,8 @@ public final class SelectionGrabHandler {
         // the handle the ray meets first, from the same layout the gizmo is drawn with
         Vec3d[] ray = SelectionGrabRayHelper.currentRay();
         if (ray == null) return;
-        double reach = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.isCursorInViewport()
-            ? dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.reach()
+        double reach = ViewportRaycastManager.isCursorInViewport()
+            ? InteractionReach.reach()
             : GizmoLayout.REACH_OUTSIDE;   // outside the viewport a selection far off down the ray doesn't take the click
         GizmoLayout.Hit hit = GizmoLayout.of(f.selectionPos1, f.selectionPos2, ray[0]).hit(ray[0], ray[1], ringsShown(), arrowsShown(), reach);
         if (hit == null) return;
@@ -106,7 +112,7 @@ public final class SelectionGrabHandler {
      * freehand, lasso and the ruler press on the blocks inside a selection: a handle there took the press (a second
      * lasso loop drawn over the first selection grabbed its face).
      */
-    private static final java.util.Set<String> SELECTING_TOOLS = java.util.Set.of("box_select");
+    private static final Set<String> SELECTING_TOOLS = Set.of("box_select");
 
     /**
      * Whether the gizmo's handles show and take presses: with no tool on or the box tool. A tool that works on blocks
@@ -139,7 +145,7 @@ public final class SelectionGrabHandler {
         f.builderTool = switch (handle) {
             case "face" -> "extrude";
             case "ring" -> "rotate";
-            default -> testAlt || net.minecraft.client.gui.screen.Screen.hasAltDown() ? "stack" : "move";
+            default -> testAlt || Screen.hasAltDown() ? "stack" : "move";
         };
         modeFromHandle = true;
     }
@@ -164,7 +170,7 @@ public final class SelectionGrabHandler {
             }
         }
         GuiEditorPackets.op("flip_sel", 1, axis);
-        f.showToast(GuiText.tr("gui.toast.flip", axis.toUpperCase(java.util.Locale.ROOT)).getString(), false);
+        f.showToast(GuiText.tr("gui.toast.flip", axis.toUpperCase(Locale.ROOT)).getString(), false);
         return true;
     }
 
@@ -179,7 +185,7 @@ public final class SelectionGrabHandler {
         String axis = new String[]{"x", "y", "z"}[Math.max(0, Math.min(2, hoveredIndex))];
         String dir;
         if (hoveredSign == 0) {
-            var p = net.minecraft.client.MinecraftClient.getInstance().player;
+            var p = MinecraftClient.getInstance().player;
             dir = p == null ? "north" : p.getHorizontalFacing().asString();
         } else {
             String[][] ways = {{"west", "east"}, {"down", "up"}, {"north", "south"}};
@@ -366,7 +372,7 @@ public final class SelectionGrabHandler {
 
     /** The builder tools that show the selection's blocks while dragged ask the server for them as the drag starts. */
     private static void snapshotFor(String tool) {
-        if (java.util.Set.of("move", "clone", "stack", "rotate", "flip", "extrude").contains(tool)) {
+        if (Set.of("move", "clone", "stack", "rotate", "flip", "extrude").contains(tool)) {
             GuiEditorPackets.builderSnapshot();
         }
     }
@@ -433,7 +439,7 @@ public final class SelectionGrabHandler {
             Vec3d[] ray = SelectionGrabRayHelper.currentRay();
             if (ray != null && f.selectionPos1 != null && f.selectionPos2 != null) {
                 SelectionGrabDragController.ringMove(GizmoLayout.of(f.selectionPos1, f.selectionPos2)
-                    .ringAngle(GizmoLayout.axisIndex(grabbedAxis), ray[0], ray[1]), net.minecraft.client.gui.screen.Screen.hasShiftDown());
+                    .ringAngle(GizmoLayout.axisIndex(grabbedAxis), ray[0], ray[1]), Screen.hasShiftDown());
             }
             return;
         }

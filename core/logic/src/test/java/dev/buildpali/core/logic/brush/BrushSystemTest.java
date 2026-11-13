@@ -12,6 +12,8 @@ import org.junit.jupiter.api.DisplayName;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
+import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.api.edit.pattern.PatternContext;
 
 /**
  * Unit tests for the Brush System.
@@ -160,9 +162,9 @@ class BrushSystemTest {
     @Test
     @DisplayName("SphereBrush evaluates Pattern per block")
     void testSphereBrushWithPattern() {
-        dev.buildpali.api.edit.pattern.Pattern testPattern = new dev.buildpali.api.edit.pattern.Pattern() {
+        Pattern testPattern = new Pattern() {
             @Override public String getId() { return "test"; }
-            @Override public Block apply(dev.buildpali.api.edit.pattern.PatternContext ctx, BlockPos3i pos, Block current) {
+            @Override public Block apply(PatternContext ctx, BlockPos3i pos, Block current) {
                 return (pos.getX() % 2 == 0) ? stoneMaterial : dirtMaterial;
             }
         };

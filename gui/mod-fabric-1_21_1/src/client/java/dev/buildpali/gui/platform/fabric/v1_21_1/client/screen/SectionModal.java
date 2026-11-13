@@ -25,6 +25,7 @@ import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import net.minecraft.client.MinecraftClient;
 
 /**
  * One section of the work on the selection (replace, fill, mask...) in a small window, opened from the command
@@ -124,7 +125,7 @@ public final class SectionModal {
     /** The section's controls, built again (a control that changes what it shows asks for this). */
     private void fill() {
         body.clearChildren();
-        List<Component> kids = section(screen, title, () -> net.minecraft.client.MinecraftClient.getInstance().execute(this::fill));
+        List<Component> kids = section(screen, title, () -> MinecraftClient.getInstance().execute(this::fill));
         if (kids.isEmpty()) body.child(w(Components.label(Text.translatable("gui.palette.section_gone", title))));
         for (Component c : kids) body.child(c);
     }

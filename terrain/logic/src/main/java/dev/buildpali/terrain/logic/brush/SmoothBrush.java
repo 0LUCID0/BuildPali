@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Arrays;
 
 /**
  * Smooth 브러시 - 지형을 부드럽게 만든다.
@@ -65,7 +66,7 @@ public class SmoothBrush implements TerrainBrush {
 
         int diam = 2 * radius + 1;
         int[] heightGrid = new int[diam * diam];
-        java.util.Arrays.fill(heightGrid, -1);
+        Arrays.fill(heightGrid, -1);
 
         int centerX = center.getX();
         int centerZ = center.getZ();

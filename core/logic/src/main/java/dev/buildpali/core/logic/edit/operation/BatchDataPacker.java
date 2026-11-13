@@ -8,6 +8,8 @@ import dev.buildpali.core.logic.pos.PackedPos;
 
 import java.util.ArrayList;
 import java.util.List;
+import dev.buildpali.api.edit.operation.BatchQueue;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Handles serialization/packing of {@link BatchOperation} changes into flattened primitive arrays.
@@ -54,17 +56,17 @@ class BatchDataPacker {
         return new PackedBatchData(packedPositions, blockIds, total);
     }
 
-    static java.util.concurrent.CompletableFuture<dev.buildpali.api.edit.operation.BatchQueue.BatchResult> aggregateFutures(
-            String batchId, List<java.util.concurrent.CompletableFuture<dev.buildpali.api.edit.operation.BatchQueue.BatchResult>> futures) {
-        java.util.concurrent.CompletableFuture<dev.buildpali.api.edit.operation.BatchQueue.BatchResult> result = new java.util.concurrent.CompletableFuture<>();
-        java.util.concurrent.CompletableFuture.allOf(futures.toArray(new java.util.concurrent.CompletableFuture<?>[0]))
+    static CompletableFuture<BatchQueue.BatchResult> aggregateFutures(
+            String batchId, List<CompletableFuture<BatchQueue.BatchResult>> futures) {
+        CompletableFuture<BatchQueue.BatchResult> result = new CompletableFuture<>();
+        CompletableFuture.allOf(futures.toArray(new CompletableFuture<?>[0]))
             .whenComplete((v, ex) -> {
                 int success = 0, failure = 0;
                 long time = 0;
                 boolean cancelled = false;
-                for (java.util.concurrent.CompletableFuture<dev.buildpali.api.edit.operation.BatchQueue.BatchResult> f : futures) {
+                for (CompletableFuture<BatchQueue.BatchResult> f : futures) {
                     try {
-                        dev.buildpali.api.edit.operation.BatchQueue.BatchResult r = f.get();
+                        BatchQueue.BatchResult r = f.get();
                         success += r.getSuccessCount();
                         failure += r.getFailureCount();
                         time += r.getProcessingTimeMs();

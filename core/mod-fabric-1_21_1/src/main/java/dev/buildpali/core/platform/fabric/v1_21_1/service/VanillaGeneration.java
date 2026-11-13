@@ -27,6 +27,8 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Map;
 import dev.buildpali.api.world.Block;
+import java.util.HashMap;
+import java.util.function.BiConsumer;
 
 /**
  * {@code /bp gen feature} and {@code /bp gen structure} — WorldEdit's /feature and
@@ -182,7 +184,7 @@ public final class VanillaGeneration {
      * {@code fallback} for one that touches no ground.
      */
     static int groundLayer(OverlayStructureWorld overlay, ServerWorld world, int fallback) {
-        Map<Integer, Integer> count = new java.util.HashMap<>();
+        Map<Integer, Integer> count = new HashMap<>();
         for (BlockPos pos : overlay.states().keySet()) {
             if (!world.getBlockState(pos).isReplaceable() && world.getBlockState(pos.up()).isReplaceable())
                 count.merge(pos.getY(), 1, Integer::sum);
@@ -208,14 +210,14 @@ public final class VanillaGeneration {
 
     /** Hands {@code sink} the overlay's cells that differ from the world; returns how many. */
     public static int writeChanges(OverlayStructureWorld overlay, ServerWorld world,
-                                   java.util.function.BiConsumer<BlockPos3i, Block> sink) {
+                                   BiConsumer<BlockPos3i, Block> sink) {
         return writeChanges(overlay, world, sink, BlockPos.ORIGIN);
     }
 
     /** As {@link #writeChanges(OverlayStructureWorld, ServerWorld, java.util.function.BiConsumer)}, each cell moved by {@code shift}. */
     public static int writeChanges(OverlayStructureWorld overlay, ServerWorld world,
-                                   java.util.function.BiConsumer<BlockPos3i, Block> sink, BlockPos shift) {
-        Map<BlockState, Map<String, String>> props = new java.util.HashMap<>();
+                                   BiConsumer<BlockPos3i, Block> sink, BlockPos shift) {
+        Map<BlockState, Map<String, String>> props = new HashMap<>();
         int written = 0;
         for (Map.Entry<BlockPos, BlockState> e : overlay.states().entrySet()) {
             BlockPos pos = e.getKey().add(shift);

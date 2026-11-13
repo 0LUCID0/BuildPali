@@ -1,4 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 
 /**
  * Colours of the in-world editor previews. The selection box and the ghosts (shape, brush and
@@ -20,11 +21,11 @@ public final class PreviewPalette {
     public static float ghostB() { return channel(ghost(), 0); }
 
     private static int sel() {
-        return dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().selectionBoxColor;
+        return EditorState.get().selectionBoxColor;
     }
 
     private static int ghost() {
-        return dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().hologramColor;
+        return EditorState.get().hologramColor;
     }
 
     private static float channel(int argb, int shift) {

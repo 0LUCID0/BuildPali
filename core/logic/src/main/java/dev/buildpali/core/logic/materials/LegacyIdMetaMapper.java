@@ -21,6 +21,8 @@ import java.util.HashMap;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.nio.charset.StandardCharsets;
+import java.util.regex.Pattern;
 
 /**
  * Simple legacy id:meta -> canonical mapper template for older platforms (e.g., MC 1.7)
@@ -32,7 +34,7 @@ import org.slf4j.LoggerFactory;
  */
 public class LegacyIdMetaMapper implements MaterialMapper {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-materials");
-    private static final java.util.regex.Pattern NUMERIC_LEGACY_PATTERN = java.util.regex.Pattern.compile("^\\d+:\\d+$");
+    private static final Pattern NUMERIC_LEGACY_PATTERN = Pattern.compile("^\\d+:\\d+$");
 
     private final Map<String, String> table = new HashMap<>();
     private final UnknownMappingPolicy policy;
@@ -82,7 +84,7 @@ public class LegacyIdMetaMapper implements MaterialMapper {
                     is = LegacyIdMetaMapper.class.getClassLoader().getResourceAsStream("legacy-mappings/legacy_1_7.json");
                 }
                 if (is != null) {
-                    try (Reader r = new InputStreamReader(is, java.nio.charset.StandardCharsets.UTF_8)) {
+                    try (Reader r = new InputStreamReader(is, StandardCharsets.UTF_8)) {
                         Gson g = new Gson();
                         Type type = new TypeToken<Map<String, String>>(){}.getType();
                         Map<String, String> loaded = g.fromJson(r, type);

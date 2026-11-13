@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Set;
+import java.util.Locale;
 
 /**
  * Registry for transform parsers. Singleton pattern.
@@ -22,7 +23,7 @@ public final class TransformRegistry {
 
     public void register(String name, TransformParser parser) {
         if (name == null || parser == null) return;
-        parsers.put(name.toLowerCase(java.util.Locale.ROOT), parser);
+        parsers.put(name.toLowerCase(Locale.ROOT), parser);
     }
 
     public Set<String> getAvailableTransforms() {
@@ -45,10 +46,10 @@ public final class TransformRegistry {
         if (idx >= 0) {
             int end = s.indexOf(']', idx);
             if (end < 0) throw new InputException("msg.parse.transform.missing_closing_transform_args", "Missing closing ']' in transform args");
-            name = s.substring(1, idx).trim().toLowerCase(java.util.Locale.ROOT); // skip '#'
+            name = s.substring(1, idx).trim().toLowerCase(Locale.ROOT); // skip '#'
             args = s.substring(idx + 1, end).trim();
         } else {
-            name = s.substring(1).trim().toLowerCase(java.util.Locale.ROOT); // skip '#'
+            name = s.substring(1).trim().toLowerCase(Locale.ROOT); // skip '#'
         }
 
         TransformParser parser = parsers.get(name);

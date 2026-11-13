@@ -12,6 +12,9 @@ import org.junit.jupiter.api.Test;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
+import dev.buildpali.core.logic.shape.maze.MazeBuilder;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * The maze's block count before it runs (for the limit check and the progress bar) against what the generators really
@@ -49,12 +52,12 @@ class MazeBlockEstimateTest {
     @Test
     void theSolutionPathIsCounted() {
         for (String shape : new String[]{"rect", "circle"}) {
-            java.util.Map<Character, String> o = new java.util.HashMap<>();
+            Map<Character, String> o = new HashMap<>();
             o.put('s', shape);
             o.put('r', "7");
             o.put('e', "1");
             o.put('p', "red_carpet");
-            int path = dev.buildpali.core.logic.shape.maze.MazeBuilder.build(0, 64, 0, 80, 66, 80, 3, 1, o, null,
+            int path = MazeBuilder.build(0, 64, 0, 80, 66, 80, 3, 1, o, null,
                 Double.NaN, Double.NaN, 1).path.size();
             String base = "maze stone 3 1 -s " + shape + " -e 1 -r 7";
             int added = BlockCountEstimator.estimate(base + " -p red_carpet", P1, P2) - BlockCountEstimator.estimate(base, P1, P2);

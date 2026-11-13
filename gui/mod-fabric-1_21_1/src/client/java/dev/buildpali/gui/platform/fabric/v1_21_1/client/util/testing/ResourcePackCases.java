@@ -26,6 +26,10 @@ import java.util.stream.Stream;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors;
+import java.util.Map;
+import java.util.TreeMap;
+import net.minecraft.client.render.model.BakedQuad;
 
 /**
  * The face table and the player's colour table under a resource pack: a small pack written for the run (stone a flat
@@ -140,7 +144,7 @@ final class ResourcePackCases {
         BlockFaceTable.clear();
         long t0 = System.nanoTime();
         int n = 0;
-        for (var b : dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors.buildingBlocks()) {
+        for (var b : BlockTextureColors.buildingBlocks()) {
             for (Direction d : Direction.values()) {
                 BlockFaceTable.face(b.getDefaultState(), d);
                 n++;
@@ -156,14 +160,14 @@ final class ResourcePackCases {
     }
 
     /** Every non-animated sprite the building blocks' models draw, as its texture path, with its colour now. */
-    private static java.util.Map<String, Integer> buildingSprites() {
+    private static Map<String, Integer> buildingSprites() {
         MinecraftClient mc = MinecraftClient.getInstance();
-        java.util.Map<String, Integer> out = new java.util.TreeMap<>();
+        Map<String, Integer> out = new TreeMap<>();
         var random = net.minecraft.util.math.random.Random.create(42L);
-        for (var b : dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors.buildingBlocks()) {
+        for (var b : BlockTextureColors.buildingBlocks()) {
             var st = b.getDefaultState();
             var model = mc.getBlockRenderManager().getModel(st);
-            List<net.minecraft.client.render.model.BakedQuad> quads = new ArrayList<>(model.getQuads(st, null, random));
+            List<BakedQuad> quads = new ArrayList<>(model.getQuads(st, null, random));
             for (Direction d : Direction.values()) quads.addAll(model.getQuads(st, d, random));
             for (var q : quads) {
                 var contents = q.getSprite().getContents();
@@ -176,7 +180,7 @@ final class ResourcePackCases {
         return out;
     }
 
-    private static void writeHires(Path dir, java.util.Map<String, Integer> sprites) throws IOException {
+    private static void writeHires(Path dir, Map<String, Integer> sprites) throws IOException {
         Files.createDirectories(dir);
         Files.writeString(dir.resolve("pack.mcmeta"),
             "{\"pack\":{\"pack_format\":34,\"description\":\"BuildPali 256px test pack\"}}", StandardCharsets.UTF_8);

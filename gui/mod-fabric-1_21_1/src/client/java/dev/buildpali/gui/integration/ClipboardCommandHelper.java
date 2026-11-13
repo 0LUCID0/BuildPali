@@ -5,6 +5,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import java.util.Locale;
 
 /**
  * Helper for clipboard, history snapshot, and rollback/rerun operations.
@@ -46,7 +47,7 @@ public final class ClipboardCommandHelper {
 
     public static void sendFlipCommand(String axis) {
         GuiEditorPackets.op("flip", "", 1, axis, "");
-        EditorState.get().showToast(Text.translatable("gui.toast.flip", axis.toUpperCase(java.util.Locale.ROOT)).getString(), false);
+        EditorState.get().showToast(Text.translatable("gui.toast.flip", axis.toUpperCase(Locale.ROOT)).getString(), false);
     }
 
     public static void sendUndoCommand() {

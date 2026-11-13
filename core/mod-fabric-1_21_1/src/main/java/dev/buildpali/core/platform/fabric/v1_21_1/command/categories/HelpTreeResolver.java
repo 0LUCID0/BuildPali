@@ -19,6 +19,8 @@ import java.util.TreeMap;
 
 import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry.CATEGORY_HELP;
 import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry.MAIN_CATEGORIES;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 
 final class HelpTreeResolver {
 
@@ -335,10 +337,10 @@ final class HelpTreeResolver {
     }
 
     static Map<String, Links> backLinks(ServerCommandSource source) {
-        Map<String, Links> out = new java.util.HashMap<>();
+        Map<String, Links> out = new HashMap<>();
         Map<String, HelpRegistry.Flow> flows;
         synchronized (HelpRegistry.FLOWS) {
-            flows = new java.util.LinkedHashMap<>(HelpRegistry.FLOWS);
+            flows = new LinkedHashMap<>(HelpRegistry.FLOWS);
         }
         for (Map.Entry<String, HelpRegistry.Flow> e : flows.entrySet()) {
             Target t = resolve(source, words(e.getKey()));

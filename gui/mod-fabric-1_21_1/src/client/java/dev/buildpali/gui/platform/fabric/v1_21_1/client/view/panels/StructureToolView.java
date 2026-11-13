@@ -24,6 +24,8 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * The structure tool: what the structure brush and the generate panel's typed vanilla structure did, in one. Pick a
@@ -156,13 +158,13 @@ public final class StructureToolView {
 
         content.child(infoLabel(Text.translatable("gui.feature.mode").getString()));
         FlowLayout modes = iconRow(3);
-        modes.child(w(squareToggleBtn(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.SPAWN, 22, "structure.mode.place",
+        modes.child(w(squareToggleBtn(GuiIconResources.SPAWN, 22, "structure.mode.place",
                 Text.translatable("gui.feature.mode.place"), () -> !paint, b -> {
                     paint = false;
                     arm();
                     if (onRebuild != null) onRebuild.run();
                 })));
-        modes.child(w(squareToggleBtn(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.BRUSH, 22, "structure.mode.paint",
+        modes.child(w(squareToggleBtn(GuiIconResources.BRUSH, 22, "structure.mode.paint",
                 Text.translatable("gui.feature.mode.paint"), () -> paint, b -> {
                     paint = true;
                     arm();
@@ -180,7 +182,7 @@ public final class StructureToolView {
     }
 
     /** "gen structure <id> x y z": one structure, on the block clicked. */
-    public static String placeCommand(String id, net.minecraft.util.math.BlockPos at) {
+    public static String placeCommand(String id, BlockPos at) {
         return "gen structure " + id.toLowerCase(Locale.ROOT) + " " + at.getX() + " " + at.getY() + " " + at.getZ();
     }
 }

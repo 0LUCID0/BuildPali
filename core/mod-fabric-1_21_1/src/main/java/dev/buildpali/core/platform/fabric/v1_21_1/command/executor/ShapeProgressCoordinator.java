@@ -18,6 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import dev.buildpali.core.logic.edit.operation.BatchQueueImpl;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService;
+import java.util.function.LongSupplier;
 
 /**
  * Coordinates asynchronous job progress, rate-limiting adaptation, actionbar updates, and completion/cancellation lifecycle.
@@ -37,7 +38,7 @@ public final class ShapeProgressCoordinator {
      */
     public static ScheduledFuture<?> scheduleSpeedFuture(ScheduledExecutorService sharedScheduler,
                                                           BatchQueue batchQueue,
-                                                          java.util.function.LongSupplier placed,
+                                                          LongSupplier placed,
                                                           AtomicBoolean isRunning,
                                                           AtomicBoolean isCancelled,
                                                           AtomicBoolean isPaused,

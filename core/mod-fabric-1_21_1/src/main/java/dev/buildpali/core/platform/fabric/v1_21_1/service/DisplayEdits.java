@@ -20,6 +20,15 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.UUID;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * Display entities (Axiom's display editing): place a block, item or text display at a
@@ -68,15 +77,15 @@ public final class DisplayEdits {
     public static void rotateSelectionAsDisplays(ServerPlayerEntity player, double degrees, String axis) {
         ServerWorld world = player.getServerWorld();
         String id = player.getUuidAsString();
-        var sel = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerSelection(id);
+        var sel = BuildPaliCoreFabricMod.getPlayerSelection(id);
         if (sel == null || !sel.isComplete()) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.display.need_selection"), false);
             return;
         }
         var min = sel.getMin();
         var max = sel.getMax();
-        java.util.List<BlockPos> cells = new java.util.ArrayList<>();
-        java.util.List<BlockState> states = new java.util.ArrayList<>();
+        List<BlockPos> cells = new ArrayList<>();
+        List<BlockState> states = new ArrayList<>();
         for (BlockPos p : BlockPos.iterate(min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ())) {
             BlockState s = world.getBlockState(p);
             if (s.isAir()) continue;
@@ -89,22 +98,22 @@ public final class DisplayEdits {
         }
         if (cells.isEmpty()) return;
         double cx = (min.getX() + max.getX() + 1) / 2.0, cy = (min.getY() + max.getY() + 1) / 2.0, cz = (min.getZ() + max.getZ() + 1) / 2.0;
-        org.joml.Quaternionf turn = turn(axis, degrees);
+        Quaternionf turn = turn(axis, degrees);
         var history = CommandServices.getHistoryService();
         if (history != null) history.startCompound(id, "Rotate as displays");
         // the blocks go through the edit queue (so undo has them); the displays come once they're gone
-        dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.inOrder(player, () -> {
-            var session = dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.newSession(player);
+        SessionEditRunner.inOrder(player, () -> {
+            var session = SessionEditRunner.newSession(player);
             for (BlockPos p : cells) {
-                session.setBlock(dev.buildpali.api.world.BlockPos3i.of(p.getX(), p.getY(), p.getZ()),
-                    new dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl("minecraft:air"));
+                session.setBlock(BlockPos3i.of(p.getX(), p.getY(), p.getZ()),
+                    new FabricBlockImpl("minecraft:air"));
             }
-            java.util.concurrent.CompletableFuture<?> done = session.commit();
+            CompletableFuture<?> done = session.commit();
             Runnable spawn = () -> {
                 try {
                     for (int i = 0; i < cells.size(); i++) {
                         BlockPos p = cells.get(i);
-                        org.joml.Vector3f at = new org.joml.Vector3f((float) (p.getX() - cx), (float) (p.getY() - cy), (float) (p.getZ() - cz));
+                        Vector3f at = new Vector3f((float) (p.getX() - cx), (float) (p.getY() - cy), (float) (p.getZ() - cz));
                         turn.transform(at);
                         NbtCompound nbt = new NbtCompound();
                         nbt.putString("id", "minecraft:block_display");
@@ -134,13 +143,13 @@ public final class DisplayEdits {
     }
 
     /** The display turn for {@code degrees} about {@code axis}, in the block rotation's sense. */
-    public static org.joml.Quaternionf turn(String axis, double degrees) {
+    public static Quaternionf turn(String axis, double degrees) {
         float r = (float) Math.toRadians(degrees);
-        String a = axis == null ? "y" : axis.trim().toLowerCase(java.util.Locale.ROOT);
+        String a = axis == null ? "y" : axis.trim().toLowerCase(Locale.ROOT);
         return switch (a) {
-            case "x" -> new org.joml.Quaternionf().rotateX(r);
-            case "z" -> new org.joml.Quaternionf().rotateZ(r);
-            default -> new org.joml.Quaternionf().rotateY(-r);   // JOML turns east towards north about +Y
+            case "x" -> new Quaternionf().rotateX(r);
+            case "z" -> new Quaternionf().rotateZ(r);
+            default -> new Quaternionf().rotateY(-r);   // JOML turns east towards north about +Y
         };
     }
 

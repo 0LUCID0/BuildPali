@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.block.Block;
 
 /**
  * AI 컨텍스트용 플레이어 Selection 블록 구성, 대칭/패턴 및 레드스톤 회로 분석 헬퍼.
@@ -94,7 +95,7 @@ public final class AiSelectionSupport {
         int sampleRate = totalBlocks > LARGE_SELECTION_SAMPLE_THRESHOLD
                 ? LARGE_SELECTION_SAMPLE_RATE : DEFAULT_SELECTION_SAMPLE_RATE;
 
-        Map<net.minecraft.block.Block, Integer> blockCounts = new HashMap<>();
+        Map<Block, Integer> blockCounts = new HashMap<>();
         long filledBlocks = 0;
         long sampledBlocks = 0;
         BlockPos.Mutable blockPos = new BlockPos.Mutable();
@@ -107,7 +108,7 @@ public final class AiSelectionSupport {
                     var blockState = world.getBlockState(blockPos);
 
                     if (!blockState.isAir()) {
-                        net.minecraft.block.Block block = blockState.getBlock();
+                        Block block = blockState.getBlock();
                         blockCounts.put(block, blockCounts.getOrDefault(block, 0) + 1);
                         filledBlocks++;
                     }
@@ -124,7 +125,7 @@ public final class AiSelectionSupport {
         sb.append(String.format("filled(%.0f%%)", fillRatio * 100));
 
         Map<String, Integer> fullBlockNames = new HashMap<>(blockCounts.size());
-        for (Map.Entry<net.minecraft.block.Block, Integer> entry : blockCounts.entrySet()) {
+        for (Map.Entry<Block, Integer> entry : blockCounts.entrySet()) {
             String blockName = entry.getKey().getTranslationKey().replace(BLOCK_NAME_PREFIX, "");
             fullBlockNames.put(blockName, entry.getValue());
         }
@@ -227,7 +228,7 @@ public final class AiSelectionSupport {
                         List<String> blockIds = new ArrayList<>();
                         ServerWorld world = player.getServerWorld();
                         BlockPos.Mutable blockPos = new BlockPos.Mutable();
-                        Map<net.minecraft.block.Block, String> idCache = new HashMap<>();
+                        Map<Block, String> idCache = new HashMap<>();
 
                         for (int x = minX; x <= maxX; x++) {
                             for (int y = minY; y <= maxY; y++) {
@@ -235,7 +236,7 @@ public final class AiSelectionSupport {
                                     blockPos.set(x, y, z);
                                     var state = world.getBlockState(blockPos);
                                     if (!state.isAir()) {
-                                        net.minecraft.block.Block b = state.getBlock();
+                                        Block b = state.getBlock();
                                         String blockId = idCache.computeIfAbsent(b, k -> Registries.BLOCK.getId(k).toString());
                                         blockIds.add(blockId);
                                     }

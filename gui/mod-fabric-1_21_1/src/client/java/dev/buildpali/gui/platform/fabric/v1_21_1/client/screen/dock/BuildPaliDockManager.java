@@ -29,6 +29,12 @@ import org.slf4j.LoggerFactory;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
+import io.wispforest.owo.ui.container.ScrollContainer;
+import io.wispforest.owo.ui.core.Component;
+import io.wispforest.owo.ui.core.ParentComponent;
 
 /**
  * 독 탭 관리자 (Dock Tab & Panel Manager) - AXIOM 순수 뷰 아키텍처
@@ -54,24 +60,24 @@ public class BuildPaliDockManager {
      * Drops the keyboard's focus if it's in {@code container}, before that is rebuilt: a text box focused there kept the
      * focus after it was gone, and the editor took the keyboard for typing (Ctrl+Z, R, Ctrl+C/V did nothing).
      */
-    public static void dropFocusIn(io.wispforest.owo.ui.core.ParentComponent container) {
+    public static void dropFocusIn(ParentComponent container) {
         var focus = container == null ? null : container.focusHandler();
         var focused = focus == null ? null : focus.focused();
-        for (io.wispforest.owo.ui.core.Component c = focused; c != null; c = c.parent()) {
+        for (Component c = focused; c != null; c = c.parent()) {
             if (c == container) {
-                focus.focus(null, io.wispforest.owo.ui.core.Component.FocusSource.MOUSE_CLICK);
+                focus.focus(null, Component.FocusSource.MOUSE_CLICK);
                 return;
             }
         }
     }
 
-    private static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.DockScrollContainer findScrollContainer(io.wispforest.owo.ui.core.ParentComponent container) {
+    private static BPViewBuilder.DockScrollContainer findScrollContainer(ParentComponent container) {
         if (container == null) return null;
         for (var child : container.children()) {
-            if (child instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.DockScrollContainer dsc) {
+            if (child instanceof BPViewBuilder.DockScrollContainer dsc) {
                 return dsc;
             }
-            if (child instanceof io.wispforest.owo.ui.core.ParentComponent parent) {
+            if (child instanceof ParentComponent parent) {
                 var found = findScrollContainer(parent);
                 if (found != null) return found;
             }
@@ -89,9 +95,9 @@ public class BuildPaliDockManager {
         area.surface(Surface.BLANK);
         area.padding(Insets.of(4));
         area.gap(3);
-        var scroll = new dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.DockScrollContainer(
+        var scroll = new BPViewBuilder.DockScrollContainer(
                 Sizing.fill(), Sizing.expand(), area);
-        scroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
+        scroll.scrollbar(ScrollContainer.Scrollbar.vanilla());
         if (restoreScrollOffset > 0) {
             scroll.restoreScrollOffset(restoreScrollOffset);
         }
@@ -105,7 +111,7 @@ public class BuildPaliDockManager {
 
     public void rebuildAllDockTabs(TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
         if (tabStateManager == null || leftDockContainer == null || rightDockContainer == null) return;
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache.markDirty();
+        UiFrameCache.markDirty();
 
         double prevLeftScroll = findScrollOffset(leftDockContainer);
         double prevRightScroll = findScrollOffset(rightDockContainer);
@@ -157,7 +163,7 @@ public class BuildPaliDockManager {
                 Text.translatable("gui.panel.edit.settings_btn"),
                 false,
                 () -> BuildPaliOwoMainScreen.openSettings(
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD));
+                        BuildPaliSettingsModal.CAT_BUILD));
         leftHeader.child(w(leftSettingsBtn).id("header.left.settings"));
 
         var leftCloseBtn = GuiIconResources.styleCloseButton(

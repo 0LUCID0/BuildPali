@@ -19,6 +19,12 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
+import io.wispforest.owo.ui.base.BaseComponent;
+import java.util.function.Supplier;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.text.MutableText;
+import net.minecraft.util.Identifier;
 
 /**
  * 상단바 UI 관리자 (Header Bar Manager)
@@ -111,7 +117,7 @@ public class BuildPaliHeaderBar {
 
         // Bridge connection status indicator (integer-grid 6x6 pixel dot)
         boolean bridgeOn = isBridgeConnected();
-        var dot = new io.wispforest.owo.ui.base.BaseComponent() {
+        var dot = new BaseComponent() {
             { sizing(Sizing.fixed(6), Sizing.fixed(6)); }
             @Override
             public void draw(OwoUIDrawContext ctx, int mx, int my, float pt, float d) {
@@ -132,9 +138,9 @@ public class BuildPaliHeaderBar {
 
         // at most 280 wide, clamped inside center group on narrow screens so the right shortcut never clips
         FlowLayout commandCenterPill = Containers.horizontalFlow(Sizing.fixed(280), Sizing.fixed(20));
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.track(commandCenterPill, () ->
+        AdaptiveContainer.track(commandCenterPill, () ->
             commandCenterPill.sizing(Sizing.fixed(Math.max(100, Math.min(280,
-                net.minecraft.client.MinecraftClient.getInstance().getWindow().getScaledWidth() - 268))),
+                MinecraftClient.getInstance().getWindow().getScaledWidth() - 268))),
                 Sizing.fixed(20)));
         commandCenterPill.surface((context, component) -> {
             int bg = EditorStyle.get(EditorStyle.Token.PILL_BG);
@@ -251,7 +257,7 @@ public class BuildPaliHeaderBar {
     }
 
     /** Square icon button whose chevron direction tracks dock visibility without rebuilding. */
-    private Component sideBtn(java.util.function.Supplier<net.minecraft.util.Identifier> iconSupplier,
+    private Component sideBtn(Supplier<Identifier> iconSupplier,
                               String id, Text tipText, Consumer<ButtonComponent> onPress) {
         var btn = Components.button(Text.empty(), onPress);
         int dim = TOOLBAR_H - 8;
@@ -276,14 +282,14 @@ public class BuildPaliHeaderBar {
     private Component moduleIcon(String moduleKey, String langKey, String modId) {
         boolean loaded = isModLoaded(modId);
         String ver = loaded ? getModVersion(modId) : "—";
-        net.minecraft.text.MutableText tipText = Text.translatable(langKey)
+        MutableText tipText = Text.translatable(langKey)
             .append(Text.literal(" v" + ver));
         if (!loaded) {
             tipText.append(Text.translatable("gui.header.module.not_loaded").styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
         }
 
         // Bundled within buildpali-gui assets: always loads safely even if module mod is absent!
-        net.minecraft.util.Identifier icon = net.minecraft.util.Identifier.of(
+        Identifier icon = Identifier.of(
             "buildpali", "textures/gui/modules/" + moduleKey + (loaded ? ".png" : "_gray.png"));
 
         var btn = Components.button(Text.empty(), b -> {});
@@ -304,7 +310,7 @@ public class BuildPaliHeaderBar {
     }
 
     /** Small action icon button (16×16) matching the module icons for perfect visual symmetry. */
-    private Component actionIconBtn(net.minecraft.util.Identifier icon, Text tipText, Consumer<ButtonComponent> onPress) {
+    private Component actionIconBtn(Identifier icon, Text tipText, Consumer<ButtonComponent> onPress) {
         var btn = Components.button(Text.empty(), onPress::accept);
         int sz = 16;
         size(btn, Sizing.fixed(sz), Sizing.fixed(sz));

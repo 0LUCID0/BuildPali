@@ -249,7 +249,7 @@ public class CreativeInventoryRenderer {
         var status = enhancedTab.getFeatureStatus();
 
         // 히스토리 정보
-        java.util.List<Block> history = enhancedTab.getHistoryManager().getRecentBlocks(5);
+        List<Block> history = enhancedTab.getHistoryManager().getRecentBlocks(5);
         if (!history.isEmpty()) {
             context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.inv.recent_used").getString(), startX, enhancedY, textCol);
             int histX = startX + 5;

@@ -19,6 +19,33 @@ import java.util.TreeMap;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.MouseCases.*;
+import dev.buildpali.gui.integration.SelectionCommandHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GradientGhost;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.SelectionPanelView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.TextToolPanelView;
+import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.TextBoxComponent;
+import io.wispforest.owo.ui.container.ScrollContainer;
+import io.wispforest.owo.ui.core.Component;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.Collections;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import net.minecraft.client.gui.hud.ChatHud;
+import net.minecraft.client.gui.hud.ChatHudLine;
+import net.minecraft.client.gui.hud.InGameHud;
+import net.minecraft.command.argument.BlockArgumentParser;
+import net.minecraft.registry.Registries;
+import net.minecraft.text.Text;
 
 /**
  * Every tool in the tools row, picked and used with the mouse alone (cursor moves and button presses through Minecraft's
@@ -37,7 +64,7 @@ final class ToolSweepCases {
 
     private ToolSweepCases() {}
 
-    static java.util.Map<String, String> gradientGhost = new java.util.TreeMap<>();
+    static Map<String, String> gradientGhost = new TreeMap<>();
     static int gradientSphereCells = -1;
     static int gradientGhostDrawn = -1;
     static int gradientRings = -1;
@@ -61,7 +88,7 @@ final class ToolSweepCases {
 
     static void clickId(String id) {
         step(2, () -> {
-            var c = findById(io.wispforest.owo.ui.core.Component.class, id);
+            var c = findById(Component.class, id);
             pendingClickId = null;
             if (c == null) {
                 seen.append(" no ").append(id);
@@ -73,7 +100,7 @@ final class ToolSweepCases {
         });
         stepUntil(3, 60, () -> {
             if (pendingClickId == null) return true;
-            var c = findById(io.wispforest.owo.ui.core.Component.class, pendingClickId);
+            var c = findById(Component.class, pendingClickId);
             if (c == null) return true;
             int y = c.y();
             boolean still = y == lastButtonY;
@@ -82,7 +109,7 @@ final class ToolSweepCases {
         });
         step(3, () -> {
             if (pendingClickId == null) return;
-            var c = findById(io.wispforest.owo.ui.core.Component.class, pendingClickId);
+            var c = findById(Component.class, pendingClickId);
             if (c != null) cursorAtGui(c.x() + c.width() / 2.0, c.y() + c.height() / 2.0);
         });
         step(2, () -> button(0, true));
@@ -111,15 +138,15 @@ final class ToolSweepCases {
     /** A left click on the button whose text is {@code key}'s translation (an options button: "Finish", "Build"). */
     static void clickButtonText(String key) {
         step(2, () -> {
-            String want = net.minecraft.text.Text.translatable(key).getString();
-            io.wispforest.owo.ui.component.ButtonComponent found = null;
+            String want = Text.translatable(key).getString();
+            ButtonComponent found = null;
             int matches = 0;
             if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                 for (var c : UiCases.descendants(scr.getLeftDockContainer())) {
                     // the first: a later section can have a button of the same name (the path's surface "Build")
-                    if (c instanceof io.wispforest.owo.ui.component.ButtonComponent b
+                    if (c instanceof ButtonComponent b
                             && (b.getMessage().getString().equals(want)
-                                || tooltipTextOf((io.wispforest.owo.ui.core.Component) (Object) b).contains(want))) {
+                                || tooltipTextOf((Component) (Object) b).contains(want))) {
                         if (found == null) found = b;
                         matches++;
                     }
@@ -131,7 +158,7 @@ final class ToolSweepCases {
                 seen.append(" no button ").append(want);
                 return;
             }
-            textButton = (io.wispforest.owo.ui.core.Component) found;
+            textButton = (Component) found;
             UtilCases.scrollPointIntoView(textButton, new int[]{0, textButton.height() / 2});
             lastButtonY = Integer.MIN_VALUE;
         });
@@ -208,7 +235,7 @@ final class ToolSweepCases {
             stillLooks = 0;
         });
         stepUntil(3, 60, () -> {
-            var b = findById(io.wispforest.owo.ui.core.Component.class, primaryId);
+            var b = findById(Component.class, primaryId);
             if (b == null) return false;
             int at = b.x() * 10000 + b.y();
             stillLooks = at == lastButtonY ? stillLooks + 1 : 0;
@@ -217,7 +244,7 @@ final class ToolSweepCases {
         });
         step(1, () -> {
             if (!LeftToolGlobalActionsView.isOn(primaryId)) {
-                var c = findById(io.wispforest.owo.ui.core.Component.class, primaryId);
+                var c = findById(Component.class, primaryId);
                 if (c != null) cursorAtGui(c.x() + c.width() / 2.0, c.y() + c.height() / 2.0);
             }
         });
@@ -226,31 +253,31 @@ final class ToolSweepCases {
         stepUntil(3, 15, () -> LeftToolGlobalActionsView.isOn(primaryId));
 
         if (subId != null) {
-            stepUntil(2, 15, () -> findById(io.wispforest.owo.ui.core.Component.class, subId) != null);
+            stepUntil(2, 15, () -> findById(Component.class, subId) != null);
             clickId(subId);
         } else if (isBrushVariant) {
             String presetId = "panel.brush.preset." + brushType;
             step(2, () -> {
                 if (!brushType.equals(EditorState.get().brushType)) {
-                    var preset = findById(io.wispforest.owo.ui.core.Component.class, presetId);
-                    if (preset instanceof io.wispforest.owo.ui.component.ButtonComponent b) {
+                    var preset = findById(Component.class, presetId);
+                    if (preset instanceof ButtonComponent b) {
                         b.onPress();
                     } else {
-                        var open = findById(io.wispforest.owo.ui.core.Component.class, "brush.picker_open");
-                        if (open instanceof io.wispforest.owo.ui.component.ButtonComponent ob) ob.onPress();
-                        else dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.BrushPanelView.pickBrush(brushType, null);
+                        var open = findById(Component.class, "brush.picker_open");
+                        if (open instanceof ButtonComponent ob) ob.onPress();
+                        else BrushPanelView.pickBrush(brushType, null);
                     }
                 }
             });
             step(4, () -> {
                 if (!brushType.equals(EditorState.get().brushType)) {
-                    var box = UiCases.firstOf(io.wispforest.owo.ui.component.TextBoxComponent.class);
+                    var box = UiCases.firstOf(TextBoxComponent.class);
                     if (box != null) box.setText(brushType);
                 }
             });
             step(4, () -> {
                 if (!brushType.equals(EditorState.get().brushType)) {
-                    var cell = findById(io.wispforest.owo.ui.core.Component.class, "picker." + brushType);
+                    var cell = findById(Component.class, "picker." + brushType);
                     if (cell != null) cell.onMouseDown(5, 5, 0);
                 }
             });
@@ -258,9 +285,9 @@ final class ToolSweepCases {
         step(2, () -> {
             if (!LeftToolGlobalActionsView.isOn(primaryId)) {
                 seen.append(" ").append(toolId).append(" not on").append(SelectionCases.gateDiag())
-                    .append(String.format(java.util.Locale.ROOT, " (screen %s, button %s)",
+                    .append(String.format(Locale.ROOT, " (screen %s, button %s)",
                         MC.currentScreen == null ? "none" : MC.currentScreen.getClass().getSimpleName(),
-                        findById(io.wispforest.owo.ui.core.Component.class, primaryId) == null ? "gone" : "there"))
+                        findById(Component.class, primaryId) == null ? "gone" : "there"))
                     .append(rowDiag(primaryId));
             }
         });
@@ -276,7 +303,7 @@ final class ToolSweepCases {
             double[] g = SelectionCases.onScreen(at.subtract(MC.gameRenderer.getCamera().getPos()));
             var vb = scr.getViewportBounds();
             if (!(g[0] >= vb.x && g[0] < vb.x + vb.width && g[1] >= vb.y && g[1] < vb.y + vb.height))
-                seen.append(String.format(java.util.Locale.ROOT, " off(%d,%d,%d@%.0f,%.0f in %d,%d %dx%d)", x, y, z, g[0], g[1],
+                seen.append(String.format(Locale.ROOT, " off(%d,%d,%d@%.0f,%.0f in %d,%d %dx%d)", x, y, z, g[0], g[1],
                     vb.x, vb.y, vb.width, vb.height));
         });
         click(0, at);
@@ -290,7 +317,7 @@ final class ToolSweepCases {
         BlockPos r = regionMin(idx);
         for (int x = 0; x < REGION; x++) for (int y = 0; y <= 10; y++) for (int z = 0; z < REGION; z++) {
             BlockState s = MC.world.getBlockState(r.add(x, y, z));
-            m.put(x + "," + y + "," + z, net.minecraft.command.argument.BlockArgumentParser.stringifyBlockState(s).replace("minecraft:", ""));
+            m.put(x + "," + y + "," + z, BlockArgumentParser.stringifyBlockState(s).replace("minecraft:", ""));
         }
         return m;
     }
@@ -309,10 +336,10 @@ final class ToolSweepCases {
     static String mismatch(Map<String, String> a, Map<String, String> b) {
         StringBuilder sb = new StringBuilder();
         int n = 0;
-        java.util.Set<String> keys = new java.util.TreeSet<>(a.keySet());
+        Set<String> keys = new TreeSet<>(a.keySet());
         keys.addAll(b.keySet());
         for (String k : keys) {
-            if (java.util.Objects.equals(a.get(k), b.get(k))) continue;
+            if (Objects.equals(a.get(k), b.get(k))) continue;
             if (n++ < 12) sb.append(" [").append(k).append(" mouse ").append(a.get(k)).append(" / applied ").append(b.get(k)).append("]");
         }
         return n == 0 ? "" : n + " cells differ:" + sb;
@@ -345,15 +372,15 @@ final class ToolSweepCases {
     static String chatTail() {
         StringBuilder sb = new StringBuilder(" chat[");
         try {
-            var f = net.minecraft.client.gui.hud.ChatHud.class.getDeclaredField("messages");
+            var f = ChatHud.class.getDeclaredField("messages");
             f.setAccessible(true);
             List<?> lines = (List<?>) f.get(MC.inGameHud.getChatHud());
             for (int i = Math.min(3, lines.size()) - 1; i >= 0; i--)
-                sb.append(((net.minecraft.client.gui.hud.ChatHudLine) lines.get(i)).content().getString()).append(" | ");
-            var o = net.minecraft.client.gui.hud.InGameHud.class.getDeclaredField("overlayMessage");
+                sb.append(((ChatHudLine) lines.get(i)).content().getString()).append(" | ");
+            var o = InGameHud.class.getDeclaredField("overlayMessage");
             o.setAccessible(true);
             Object t = o.get(MC.inGameHud);
-            if (t != null) sb.append("bar: ").append(((net.minecraft.text.Text) t).getString());
+            if (t != null) sb.append("bar: ").append(((Text) t).getString());
         } catch (ReflectiveOperationException | RuntimeException e) {
             sb.append(e);
         }
@@ -371,7 +398,7 @@ final class ToolSweepCases {
      * By the clock, not frames: at a high frame rate a count of frames was two seconds, short of a structure's job, and
      * "the same for three looks" caught a job half done.
      */
-    static void waitSettled(int idx, java.util.function.Supplier<Map<String, String>> before) {
+    static void waitSettled(int idx, Supplier<Map<String, String>> before) {
         step(1, () -> {
             lastSnap = null;
             settleStart = System.currentTimeMillis();
@@ -435,8 +462,8 @@ final class ToolSweepCases {
 
     /** The view on the region from above, no tool, nothing left over. */
     static void stage(int idx) {
-        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive())
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.disable(MC, true);
+        if (EditorCameraManager.isActive())
+            EditorCameraManager.disable(MC, true);
         EditorState st = EditorState.get();
         st.deactivateActiveTool();
         st.builderTool = "";
@@ -467,7 +494,7 @@ final class ToolSweepCases {
      * fractions allowed), in many small steps, back to the start, then let go.
      */
     static void loop(double[][] xz) {
-        java.util.List<Vec3d> path = new java.util.ArrayList<>();
+        List<Vec3d> path = new ArrayList<>();
         BlockPos r = regionMin(C);
         for (int i = 0; i <= xz.length; i++) {
             double[] a = xz[i % xz.length], b = xz[(i + 1) % xz.length];
@@ -485,31 +512,31 @@ final class ToolSweepCases {
             step(1, () -> cursorAt(p));
         }
         step(1, () -> {
-            var pv = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso.preview();
-            seen.append(" loop ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso.points().size())
+            var pv = ScreenLasso.preview();
+            seen.append(" loop ").append(ScreenLasso.points().size())
                 .append(" tool ").append(EditorState.get().activeTool).append(" preview ").append(pv == null ? 0 : pv.size());
         });
         step(2, () -> button(0, false));
         step(2, () -> seen.append(" -> ").append(EditorState.get().toastMessage));
     }
     static int groupTry;
-    static io.wispforest.owo.ui.core.Component textButton;
+    static Component textButton;
     static int lastButtonY, stillLooks;
 
     static String rowDiag(String id) {
-        var c = findById(io.wispforest.owo.ui.core.Component.class, id);
+        var c = findById(Component.class, id);
         if (c == null || c.parent() == null || c.parent().parent() == null) return " no row";
         var row = c.parent().parent();
-        var g = findById(io.wispforest.owo.ui.core.Component.class, "quick.tool.select");
+        var g = findById(Component.class, "quick.tool.select");
         return " [btn " + c.x() + "," + c.y() + " " + c.width() + " row " + row.x() + "," + row.y() + " " + row.width() + "x" + row.height()
             + " child " + c.parent().x() + " group " + (g == null ? "none" : g.x() + "," + g.y())
-            + " mouse " + String.format(java.util.Locale.ROOT, "%.0f,%.0f", MC.mouse.getX() * MC.getWindow().getScaledWidth() / MC.getWindow().getWidth(),
+            + " mouse " + String.format(Locale.ROOT, "%.0f,%.0f", MC.mouse.getX() * MC.getWindow().getScaledWidth() / MC.getWindow().getWidth(),
                 MC.mouse.getY() * MC.getWindow().getScaledHeight() / MC.getWindow().getHeight()) + "]";
     }
     static final Map<String, String> notes = new TreeMap<>();
 
     /** The brushes drawn at random: checked for their kind, not cell by cell. */
-    static final java.util.Set<String> RANDOM_BRUSHES = java.util.Set.of("blend", "erosion", "shatter", "splatter", "heightmap", "noise");
+    static final Set<String> RANDOM_BRUSHES = Set.of("blend", "erosion", "shatter", "splatter", "heightmap", "noise");
 
     static void add(List<Case> CASES) {
         // picking: every primary tool in the 4x4 grid turns on when pressed and off when pressed again
@@ -540,9 +567,9 @@ final class ToolSweepCases {
         }
 
         // brushes: the mouse's stroke matches the brush applied at the same cell, in a twin region
-        List<String> sweepBrushes = new ArrayList<>(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.BrushPanelView.INTERACTIVE_BRUSHES);
-        sweepBrushes.removeAll(java.util.Set.of("catenary", "surfacespline", "sweep", "sphere", "cyl"));
-        java.util.Collections.sort(sweepBrushes);
+        List<String> sweepBrushes = new ArrayList<>(BrushPanelView.INTERACTIVE_BRUSHES);
+        sweepBrushes.removeAll(Set.of("catenary", "surfacespline", "sweep", "sphere", "cyl"));
+        Collections.sort(sweepBrushes);
         for (String type : sweepBrushes) {
             String id = "quick.brush." + type;
             String extra = switch (type) {
@@ -625,8 +652,8 @@ final class ToolSweepCases {
             mouse.forEach((k, v) -> sb.append(k).append(' ').append(v).append('\n'));
             sb.append("applied ").append(applied.size()).append('\n');
             applied.forEach((k, v) -> sb.append(k).append(' ').append(v).append('\n'));
-            java.nio.file.Files.writeString(MC.runDirectory.toPath().resolve("sweep-diff-" + name + ".txt"), sb.toString());
-        } catch (java.io.IOException ignored) { }
+            Files.writeString(MC.runDirectory.toPath().resolve("sweep-diff-" + name + ".txt"), sb.toString());
+        } catch (IOException ignored) { }
     }
 
     static List<String> groups() {
@@ -706,7 +733,7 @@ final class ToolSweepCases {
             () -> { terrain(C, "flat"); stage(C); },
             () -> {
                 begin();
-                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                SelectionCommandHelper.sendClearSelectionCommand();
                 step(25, ToolSweepCases::openToolDock);
                 step(10, () -> aimAtViewport());
                 pickTool("quick.tool.box");
@@ -719,7 +746,7 @@ final class ToolSweepCases {
                     step(2, () -> cursorAt(floorTop(C, 2, 2).add(floorTop(C, 4, 6).subtract(floorTop(C, 2, 2)).multiply(t))));
                 }
                 step(6, () -> {
-                    String wantSize = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.SelectionPanelView.sizeText(EditorState.get());
+                    String wantSize = SelectionPanelView.sizeText(EditorState.get());
                     String dockTxt = UiCases.leftDockText();
                     boolean dockHas = dockTxt.contains(wantSize);
                     boolean zOk = EditorState.get().selectionPos2 != null && EditorState.get().selectionPos2.getZ() - regionMin(C).getZ() == 6;
@@ -755,19 +782,19 @@ final class ToolSweepCases {
                 step(25, ToolSweepCases::openToolDock);
                 clickId("quick.tool.shape");
                 step(6, () -> {
-                    seen.append(" pressed shape torusOption ").append(findById(io.wispforest.owo.ui.core.Component.class, "panel.shape.type.torus") != null);
+                    seen.append(" pressed shape torusOption ").append(findById(Component.class, "panel.shape.type.torus") != null);
                 });
                 clickId("quick.tool.select");
                 step(6, () -> {
-                    seen.append(" then select boxOption ").append(findById(io.wispforest.owo.ui.core.Component.class, "panel.sel.mode.box") != null)
+                    seen.append(" then select boxOption ").append(findById(Component.class, "panel.sel.mode.box") != null)
                         .append(" gridVisible ").append(UiCases.inToolRow("quick.tool.select"));
                     int horzClip = 0;
                     for (String id : LeftToolGlobalActionsView.toolIds()) {
-                        var c = findById(io.wispforest.owo.ui.core.Component.class, id);
+                        var c = findById(Component.class, id);
                         if (c == null) { horzClip++; continue; }
-                        io.wispforest.owo.ui.container.ScrollContainer<?> sc = null;
+                        ScrollContainer<?> sc = null;
                         for (var p = c.parent(); p != null; p = p.parent()) {
-                            if (p instanceof io.wispforest.owo.ui.container.ScrollContainer<?> s) { sc = s; break; }
+                            if (p instanceof ScrollContainer<?> s) { sc = s; break; }
                         }
                         if (sc != null && (c.x() < sc.x() || c.x() + c.width() > sc.x() + sc.width())) {
                             horzClip++;
@@ -797,7 +824,7 @@ final class ToolSweepCases {
             },
             () -> {
                 begin();
-                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                SelectionCommandHelper.sendClearSelectionCommand();
                 step(25, ToolSweepCases::openToolDock);
                 step(10, () -> aimAtViewport());
                 pickTool("quick.tool.magic");
@@ -821,7 +848,7 @@ final class ToolSweepCases {
             () -> { terrain(C, "flat"); stage(C); EditorState.get().freehandRadius = 1; },
             () -> {
                 begin();
-                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                SelectionCommandHelper.sendClearSelectionCommand();
                 step(25, ToolSweepCases::openToolDock);
                 step(10, () -> aimAtViewport());
                 pickTool("quick.tool.free");
@@ -852,7 +879,7 @@ final class ToolSweepCases {
             },
             () -> {
                 begin();
-                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                SelectionCommandHelper.sendClearSelectionCommand();
                 step(25, ToolSweepCases::openToolDock);
                 step(10, () -> aimAtViewport());
                 pickTool("quick.tool.lasso");
@@ -901,7 +928,7 @@ final class ToolSweepCases {
             },
             () -> {
                 begin();
-                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                SelectionCommandHelper.sendClearSelectionCommand();
                 step(25, ToolSweepCases::openToolDock);
                 step(10, () -> aimAtViewport());
                 pickTool("quick.tool.magic");
@@ -944,7 +971,7 @@ final class ToolSweepCases {
             },
             () -> {
                 begin();
-                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                SelectionCommandHelper.sendClearSelectionCommand();
                 step(25, ToolSweepCases::openToolDock);
                 step(10, () -> aimAtViewport());
                 pickTool("quick.tool.lasso");
@@ -1032,7 +1059,7 @@ final class ToolSweepCases {
             () -> {
                 terrain(C, "flat");
                 stage(C);
-                EditorState.get().gradientStops = new java.util.ArrayList<>(List.of("gold_block", "iron_block", "diamond_block"));
+                EditorState.get().gradientStops = new ArrayList<>(List.of("gold_block", "iron_block", "diamond_block"));
                 EditorState.get().gradientSphere = false;
                 EditorState.get().gradientCurve = 0;
                 EditorState.get().gradientCut = false;
@@ -1053,19 +1080,19 @@ final class ToolSweepCases {
                 step(1, () -> {
                     EditorState st = EditorState.get();
                     BlockPos min = regionMin(C).add(2, 1, 9), max = regionMin(C).add(9, 1, 9), end = regionMin(C).add(9, 1, 9);
-                    gradientGhost = new java.util.TreeMap<>();
-                    var cells = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GradientGhost.cells(st, st.gradientA, end,
+                    gradientGhost = new TreeMap<>();
+                    var cells = GradientGhost.cells(st, st.gradientA, end,
                         st.gradientStops, MC.world, min, max);
                     if (cells != null) {
                         for (var e : cells.entrySet()) {
                             BlockPos rel = e.getKey().add(min).subtract(regionMin(C));
                             gradientGhost.put(rel.getX() + "," + rel.getY() + "," + rel.getZ(),
-                                "stone>" + net.minecraft.registry.Registries.BLOCK.getId(e.getValue().getBlock()).getPath());
+                                "stone>" + Registries.BLOCK.getId(e.getValue().getBlock()).getPath());
                         }
                     }
                     st.gradientSphere = true;
                     st.gradientCut = true;
-                    var sphere = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GradientGhost.cells(st, st.gradientA,
+                    var sphere = GradientGhost.cells(st, st.gradientA,
                         regionMin(C).add(5, 1, 9), st.gradientStops, MC.world, min, max);
                     gradientSphereCells = sphere == null ? -1 : sphere.size();
                     st.gradientSphere = false;
@@ -1075,15 +1102,15 @@ final class ToolSweepCases {
                 step(3, () -> cursorAt(new Vec3d(regionMin(C).getX() + 9.5, regionMin(C).getY() + 1.98, regionMin(C).getZ() + 9.5)));
                 step(8, () -> { });
                 step(1, () -> {
-                    gradientGhostDrawn = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GradientGhost.drawnCells();
+                    gradientGhostDrawn = GradientGhost.drawnCells();
                     HarnessUi.screenshot("editor-test-gradient-ghost.png");
                 });
                 // the same end as a sphere: rings of radius 7 round the start (3 great circles + 2 band edges)
                 step(1, () -> EditorState.get().gradientSphere = true);
                 step(8, () -> { });
                 step(1, () -> {
-                    gradientRings = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GradientGhost.rings();
-                    gradientRingRadius = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GradientGhost.ringRadius();
+                    gradientRings = GradientGhost.rings();
+                    gradientRingRadius = GradientGhost.ringRadius();
                     HarnessUi.screenshot("editor-test-gradient-sphere.png");
                     EditorState.get().gradientSphere = false;
                 });
@@ -1103,7 +1130,7 @@ final class ToolSweepCases {
                 String[] want = {"gold_block", "gold_block", "gold_block", "iron_block", "iron_block", "diamond_block", "diamond_block", "diamond_block"};
                 boolean exact = d.size() == 8;
                 for (int x = 2; x <= 9; x++) exact &= ("stone>" + want[x - 2]).equals(d.get(x + ",1,9"));
-                boolean ghostMatches = new java.util.TreeMap<>(d).equals(gradientGhost);
+                boolean ghostMatches = new TreeMap<>(d).equals(gradientGhost);
                 boolean sphereCut = gradientSphereCells == 4 && gradientGhostDrawn == 8
                     && gradientRings == 5 && Math.abs(gradientRingRadius - 7) < 1e-6;
                 return (exact && ghostMatches && sphereCut
@@ -1133,7 +1160,7 @@ final class ToolSweepCases {
                 GuiEditorPackets.configureBrush("catenary", pat, st.catenaryThickness, (int) Math.round(st.catenarySlack * 100), "");
                 GuiEditorPackets.applyBrush(regionMin(D).add(2, 5, 9), "");
                 // the other end a moment later, as a second click comes (the server takes one apply per moment)
-                java.util.concurrent.CompletableFuture.delayedExecutor(400, java.util.concurrent.TimeUnit.MILLISECONDS)
+                CompletableFuture.delayedExecutor(400, TimeUnit.MILLISECONDS)
                     .execute(() -> MC.execute(() -> GuiEditorPackets.applyBrush(regionMin(D).add(9, 5, 9), "")));
             }, 1);
 
@@ -1173,7 +1200,7 @@ final class ToolSweepCases {
                 st.shapePreviewMaterial = "gold_block";
             }, 0,
             () -> clickTop(C, 2, 1, 9),
-            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.TextToolPanelView.place(regionMin(D).add(2, 1, 9)), 1);
+            () -> TextToolPanelView.place(regionMin(D).add(2, 1, 9)), 1);
 
         // feature: the default feature on the floor: its trunk stands on the clicked block, all of it above the floor
         single(CASES, "row.feature", "quick.tool.feature", () -> { }, () -> clickTop(C, 6, 1, 6), d -> {
@@ -1306,7 +1333,7 @@ final class ToolSweepCases {
 
     /** A tool checked for its own result in region C ({@code check} gets the changed cells). */
     static void single(List<Case> CASES, String name, String toolId, Runnable extraPrep, Runnable mouse,
-                       java.util.function.Function<Map<String, String>, String> check, int toolEdits) {
+                       Function<Map<String, String>, String> check, int toolEdits) {
         CASES.add(new Case(name, C,
             () -> {
                 terrain(C, "flat");

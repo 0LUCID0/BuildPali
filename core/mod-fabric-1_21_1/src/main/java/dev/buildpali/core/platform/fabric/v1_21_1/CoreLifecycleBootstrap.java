@@ -17,18 +17,23 @@ import org.slf4j.Logger;
 
 import java.nio.file.Path;
 import java.util.function.Supplier;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasSync;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
+import net.minecraft.util.Identifier;
+import org.slf4j.LoggerFactory;
 
 /**
  * Encapsulates mod lifecycle registration (event handlers, commands, server callbacks).
  */
 final class CoreLifecycleBootstrap {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-core");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-core");
 
     private CoreLifecycleBootstrap() {}
 
     /** After the default phase, where the mods register their commands. */
-    private static final net.minecraft.util.Identifier ROOT_ALIAS_PHASE = net.minecraft.util.Identifier.of("buildpali", "root_aliases");
+    private static final Identifier ROOT_ALIAS_PHASE = Identifier.of("buildpali", "root_aliases");
 
     static void registerEventHandlers(Logger logger) {
         BrushEventHandler.register();
@@ -50,7 +55,7 @@ final class CoreLifecycleBootstrap {
         ServerLifecycleEvents.SERVER_STARTED.register(server -> BuildPaliServerLifecycle.onServerStarted(server, logger));
         // the aliases a joining player can run, for their editor's command palette
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-            server.execute(() -> dev.buildpali.core.platform.fabric.v1_21_1.command.AliasSync.sendTo(handler.getPlayer())));
+            server.execute(() -> AliasSync.sendTo(handler.getPlayer())));
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> BuildPaliServerLifecycle.onServerStopping(server, logger));
         DeferredLighting.register();
         UtilPregenHandler.register();
@@ -78,7 +83,7 @@ final class CoreLifecycleBootstrap {
 
         try {
             // node renames for the server's permission setup (it was loaded and dropped: the file did nothing)
-            dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService.setMapper(PermissionMapper.loadFrom(configDir));
+            PermissionService.setMapper(PermissionMapper.loadFrom(configDir));
         } catch (Throwable failure) {
             LOG.warn("Could not load the permission mapping from {}; defaults apply", configDir, failure);
         }
@@ -89,6 +94,6 @@ final class CoreLifecycleBootstrap {
         // arguments left) - 63 aliases mounted on one launch, 44 on the next.
         CommandRegistrationCallback.EVENT.addPhaseOrdering(net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE, ROOT_ALIAS_PHASE);
         CommandRegistrationCallback.EVENT.register(ROOT_ALIAS_PHASE,
-            (dispatcher, registryAccess, environment) -> dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands.register(dispatcher));
+            (dispatcher, registryAccess, environment) -> RootAliasCommands.register(dispatcher));
     }
 }

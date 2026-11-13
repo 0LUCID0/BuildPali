@@ -1,8 +1,10 @@
 package dev.buildpali.core.logic.util;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 public final class ExpressionEvaluator {
 
-    private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
+    private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
 
     private ExpressionEvaluator() {
         // 유틸리티 클래스는 인스턴스화할 수 없습니다.
@@ -10,7 +12,7 @@ public final class ExpressionEvaluator {
 
     public static double evaluate(String expr) {
         // 공백 제거 및 소문자로 변환
-        expr = WHITESPACE_PATTERN.matcher(expr).replaceAll("").toLowerCase(java.util.Locale.ROOT);
+        expr = WHITESPACE_PATTERN.matcher(expr).replaceAll("").toLowerCase(Locale.ROOT);
 
         // 상수 치환
         expr = expr.replace("pi", String.valueOf(Math.PI));

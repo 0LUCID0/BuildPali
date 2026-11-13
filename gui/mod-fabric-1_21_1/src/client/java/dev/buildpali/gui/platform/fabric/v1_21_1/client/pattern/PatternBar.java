@@ -12,6 +12,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.gui.tooltip.TooltipComponent;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
 
 /**
  * A pattern as one bar that is 100%: each block a segment as wide as its share, in its colour, with its share written
@@ -89,19 +97,19 @@ public final class PatternBar extends BaseComponent {
         return out;
     }
 
-    private static final java.util.Map<String, net.minecraft.item.ItemStack> STACKS = new java.util.HashMap<>();
+    private static final Map<String, ItemStack> STACKS = new HashMap<>();
 
     /** The block's item for its icon (water and lava: their buckets; no item: a barrier), cached. */
-    private static net.minecraft.item.ItemStack stackOf(String blockId) {
+    private static ItemStack stackOf(String blockId) {
         return STACKS.computeIfAbsent(blockId, id -> {
             String bare = id.contains("[") ? id.substring(0, id.indexOf('[')) : id;
-            var ident = net.minecraft.util.Identifier.tryParse(bare.contains(":") ? bare : "minecraft:" + bare);
-            if (ident == null) return new net.minecraft.item.ItemStack(net.minecraft.item.Items.BARRIER);
-            var block = net.minecraft.registry.Registries.BLOCK.get(ident);
-            if (block == net.minecraft.block.Blocks.WATER) return new net.minecraft.item.ItemStack(net.minecraft.item.Items.WATER_BUCKET);
-            if (block == net.minecraft.block.Blocks.LAVA) return new net.minecraft.item.ItemStack(net.minecraft.item.Items.LAVA_BUCKET);
-            var stack = new net.minecraft.item.ItemStack(block.asItem());
-            return stack.isEmpty() ? new net.minecraft.item.ItemStack(net.minecraft.item.Items.BARRIER) : stack;
+            var ident = Identifier.tryParse(bare.contains(":") ? bare : "minecraft:" + bare);
+            if (ident == null) return new ItemStack(Items.BARRIER);
+            var block = Registries.BLOCK.get(ident);
+            if (block == Blocks.WATER) return new ItemStack(Items.WATER_BUCKET);
+            if (block == Blocks.LAVA) return new ItemStack(Items.LAVA_BUCKET);
+            var stack = new ItemStack(block.asItem());
+            return stack.isEmpty() ? new ItemStack(Items.BARRIER) : stack;
         });
     }
 
@@ -172,7 +180,7 @@ public final class PatternBar extends BaseComponent {
         } else if (model == null) {
             tooltip(Text.translatable("gui.pattern.bar.open_tip"));
         } else {
-            tooltip((java.util.List<net.minecraft.client.gui.tooltip.TooltipComponent>) null);
+            tooltip((List<TooltipComponent>) null);
         }
     }
 

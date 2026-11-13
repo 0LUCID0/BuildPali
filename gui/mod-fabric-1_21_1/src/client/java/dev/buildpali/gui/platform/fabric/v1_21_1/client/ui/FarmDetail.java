@@ -7,6 +7,7 @@ import net.minecraft.text.Text;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * The farmland's detail screen, in the game's textures: a field of six wheat crops on farmland under the sky, growing a stage whenever a random
@@ -140,7 +141,7 @@ public final class FarmDetail extends DetailScreen {
             if (k < snow) GameArt.texture(ctx, "block/snow", sx, y, GameArt.B, 2, 0, 14 - 2 * k, GameArt.B, 2, 16, 16, GameArt.ON);
             else ctx.fill(sx, y + 1, sx + GameArt.B, y + 2, 0xFF2A2A34);
         }
-        ctx.drawText(font, font.trimToWidth(dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.tr(
+        ctx.drawText(font, font.trimToWidth(GuiText.tr(
             "gui.panel.world.farm.growth", speed, growChance(speed) / 10.0).getString(), W - 14), bx + 9, by + 176, 0xFF8A8A9A, false);
     }
 

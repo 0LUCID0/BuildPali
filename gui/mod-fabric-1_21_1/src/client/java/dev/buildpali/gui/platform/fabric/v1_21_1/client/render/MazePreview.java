@@ -17,6 +17,25 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.impl.SimpleBlock;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.logic.shape.maze.MazeLevels;
+import dev.buildpali.gui.integration.GenCommandHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Predicate;
+import net.minecraft.block.LadderBlock;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.EmptyBlockView;
 
 /**
  * The maze panel's settings and their preview. The panel edits these, the Generate button sends exactly
@@ -46,9 +65,9 @@ public final class MazePreview {
     private static final long MIN_REBUILD_NANOS = 150_000_000L;
 
     /** The meshes drawn (the preview in parts), and the parts of the next one going up a part a frame. */
-    private static java.util.List<GhostMesh> meshes = new java.util.ArrayList<>();
-    private static java.util.List<GhostMesh> incoming;
-    private static java.util.List<GhostMesh.Prepared> incomingParts;
+    private static List<GhostMesh> meshes = new ArrayList<>();
+    private static List<GhostMesh> incoming;
+    private static List<GhostMesh.Prepared> incomingParts;
     private static Object incomingKey;
     private static BlockPos incomingMin;
     private static Object key;
@@ -59,7 +78,7 @@ public final class MazePreview {
      * previewed size: a frame held that long each time a slider moves); the mesh is built from its cells on the render
      * thread when they are ready, and the last preview stays drawn meanwhile.
      */
-    private static final java.util.concurrent.ExecutorService BUILDER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+    private static final ExecutorService BUILDER = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "buildpali-maze-preview");
         t.setDaemon(true);
         return t;
@@ -89,7 +108,7 @@ public final class MazePreview {
     /** Fixes a seed when there is none, so the preview and the maze made after it are the same. */
     public static void fixSeed() {
         if (settings.seed == null || !settings.seed.trim().matches("-?\\d{1,18}")) {
-            settings.seed = String.valueOf(java.util.concurrent.ThreadLocalRandom.current().nextLong(1, 1_000_000_000L));
+            settings.seed = String.valueOf(ThreadLocalRandom.current().nextLong(1, 1_000_000_000L));
             seedPicked = true;
         }
     }
@@ -105,7 +124,7 @@ public final class MazePreview {
      */
     public static void generate() {
         fixSeed();
-        dev.buildpali.gui.integration.GenCommandHelper.sendGenMazeCommand(material(), settings.room, settings.wall, options());
+        GenCommandHelper.sendGenMazeCommand(material(), settings.room, settings.wall, options());
         if (seedPicked) {
             settings.seed = "";
             fixSeed();
@@ -119,14 +138,14 @@ public final class MazePreview {
 
     /** {@link #cells} from settings read beforehand (a build on another thread must not see them change halfway). */
     static Map<BlockPos, BlockState> cells(BlockPos min, BlockPos max, BlockPos toward, Map<Character, String> options,
-                                           String material, int room, int wall, java.util.function.Predicate<BlockPos3i> region) {
+                                           String material, int room, int wall, Predicate<BlockPos3i> region) {
         long area = (long) (max.getX() - min.getX() + 1) * (max.getZ() - min.getZ() + 1);
         boolean outline = area > MAX_AREA;
         if (area > OUTLINE_AREA) {
             drawn = -3;
             refusal = null;
             // say so (the last preview's notes would otherwise stand, about another maze)
-            notice = net.minecraft.text.Text.translatable("gui.panel.gen.maze_note_too_big", String.valueOf(MAX_SIDE), String.valueOf(MAX_SIDE)).getString();
+            notice = Text.translatable("gui.panel.gen.maze_note_too_big", String.valueOf(MAX_SIDE), String.valueOf(MAX_SIDE)).getString();
             return null;
         }
         MazeBuilder.Built b = MazeBuilder.build(min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ(),
@@ -135,42 +154,42 @@ public final class MazePreview {
         if (b.refused()) {
             drawn = -2;
             refusal = b.refusal;
-            notice = net.minecraft.text.Text.translatable("gui.panel.gen.maze_note_refused").getString();
+            notice = Text.translatable("gui.panel.gen.maze_note_refused").getString();
             return null;
         }
         notice = noticeOf(b);
         if (outline) {
-            String o = net.minecraft.text.Text.translatable("gui.panel.gen.maze_note_outline").getString();
+            String o = Text.translatable("gui.panel.gen.maze_note_outline").getString();
             notice = notice.isEmpty() ? o : o + " " + notice;
         }
-        java.util.Set<Integer> walkLayers = new java.util.HashSet<>();
+        Set<Integer> walkLayers = new HashSet<>();
         for (BlockPos3i f : b.floors) walkLayers.add(f.getY());
         // the walls in the material's pattern, block by block (a mix shows as a mix)
-        dev.buildpali.api.edit.pattern.Pattern pattern = pattern(material);
+        Pattern pattern = pattern(material);
         // each level its own material when -m gives them (round again past the last)
-        java.util.List<dev.buildpali.api.edit.pattern.Pattern> perLevel = new java.util.ArrayList<>();
+        List<Pattern> perLevel = new ArrayList<>();
         if (options.containsKey('m')) for (String part : options.get('m').split("/")) if (!part.isEmpty()) perLevel.add(pattern(part));
-        dev.buildpali.core.logic.shape.maze.MazeLevels lv = perLevel.isEmpty() ? null
-            : dev.buildpali.core.logic.shape.maze.MazeLevels.of(b.levels, min.getY(), max.getY());
+        MazeLevels lv = perLevel.isEmpty() ? null
+            : MazeLevels.of(b.levels, min.getY(), max.getY());
         // the outline: walls with a side that is neither wall nor floor (the outer wall, and round a gap)
-        java.util.Set<BlockPos3i> wallSet = outline ? new java.util.HashSet<>(b.walls) : null;
-        java.util.Set<BlockPos3i> floorSet = outline ? new java.util.HashSet<>(b.floors) : null;
+        Set<BlockPos3i> wallSet = outline ? new HashSet<>(b.walls) : null;
+        Set<BlockPos3i> floorSet = outline ? new HashSet<>(b.floors) : null;
         Map<String, BlockState> states = new HashMap<>();
         BlockState scaffold = Blocks.SCAFFOLDING.getDefaultState(), fallback = Blocks.STONE.getDefaultState();
         Map<BlockPos, BlockState> out = new HashMap<>();
         for (BlockPos3i p : b.walls) {
             if (!walkLayers.contains(p.getY())) continue;
             if (outline && !onOutline(p, wallSet, floorSet)) continue;
-            dev.buildpali.api.edit.pattern.Pattern use = lv == null ? pattern : perLevel.get(lv.levelOf(p.getY()) % perLevel.size());
+            Pattern use = lv == null ? pattern : perLevel.get(lv.levelOf(p.getY()) % perLevel.size());
             BlockState st = fallback;
             if (use != null) {
-                dev.buildpali.api.world.Block blk = use.apply(null, p, null);
+                Block blk = use.apply(null, p, null);
                 if (blk != null) st = states.computeIfAbsent(blk.getId() + blk.getProperties(), k -> state(blk.getId()));
             }
             out.put(new BlockPos(p.getX() - min.getX(), p.getY() - min.getY(), p.getZ() - min.getZ()), st);
         }
         if (!outline) for (BlockPos3i p : b.climbs) out.put(new BlockPos(p.getX() - min.getX(), p.getY() - min.getY(), p.getZ() - min.getZ()), scaffold);
-        BlockState ladder = Blocks.LADDER.getDefaultState().with(net.minecraft.block.LadderBlock.FACING, net.minecraft.util.math.Direction.EAST);
+        BlockState ladder = Blocks.LADDER.getDefaultState().with(LadderBlock.FACING, Direction.EAST);
         if (!outline) for (BlockPos3i p : b.ladders) out.put(new BlockPos(p.getX() - min.getX(), p.getY() - min.getY(), p.getZ() - min.getZ()), ladder);
         if (!b.path.isEmpty()) {
             BlockState mark = state(b.pathBlock);
@@ -188,15 +207,15 @@ public final class MazePreview {
     public static boolean useShape = true;
 
     /** Where the maze may build as the client knows it: the selection's blocks when it is not a plain box, else null. */
-    static java.util.function.Predicate<BlockPos3i> region() {
+    static Predicate<BlockPos3i> region() {
         if (!useShape) return null;
-        java.util.Set<Long> shape = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.blocks();
+        Set<Long> shape = SelectionShapeStore.blocks();
         if (shape.isEmpty()) return null;
         return p -> shape.contains(BlockPos.asLong(p.getX(), p.getY(), p.getZ()));
     }
 
     /** Whether wall {@code p} has a side (same layer) that is neither wall nor floor: the outer wall, or one round a gap. */
-    static boolean onOutline(BlockPos3i p, java.util.Set<BlockPos3i> walls, java.util.Set<BlockPos3i> floors) {
+    static boolean onOutline(BlockPos3i p, Set<BlockPos3i> walls, Set<BlockPos3i> floors) {
         int[][] sides = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
         for (int[] sd : sides) {
             BlockPos3i n = BlockPos3i.of(p.getX() + sd[0], p.getY(), p.getZ() + sd[1]);
@@ -206,8 +225,8 @@ public final class MazePreview {
     }
 
     /** The cells' mesh vertices in parts of at most {@link #PART_CELLS} blocks (at least one part, maybe empty). */
-    static java.util.List<GhostMesh.Prepared> parts(Map<BlockPos, BlockState> cells) {
-        java.util.List<GhostMesh.Prepared> out = new java.util.ArrayList<>();
+    static List<GhostMesh.Prepared> parts(Map<BlockPos, BlockState> cells) {
+        List<GhostMesh.Prepared> out = new ArrayList<>();
         Map<BlockPos, BlockState> part = new HashMap<>();
         for (Map.Entry<BlockPos, BlockState> e : cells.entrySet()) {
             part.put(e.getKey(), e.getValue());
@@ -242,32 +261,32 @@ public final class MazePreview {
         Identifier ident = Identifier.tryParse(id.contains(":") ? id : "minecraft:" + id);
         if (ident == null || !Registries.BLOCK.containsId(ident)) return 0;
         var shape = Registries.BLOCK.get(ident).getDefaultState()
-            .getCollisionShape(net.minecraft.world.EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
-        return shape.isEmpty() ? 0 : shape.getMax(net.minecraft.util.math.Direction.Axis.Y);
+            .getCollisionShape(EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
+        return shape.isEmpty() ? 0 : shape.getMax(Direction.Axis.Y);
     }
 
     /** What a build changed from the settings, in the panel's words. */
     static String noticeOf(MazeBuilder.Built b) {
         StringBuilder out = new StringBuilder();
         if (b.fellBackFrom != null) {
-            out.append(net.minecraft.text.Text.translatable("gui.panel.gen.maze_note_fallback", b.fellBackFrom, b.algorithm).getString());
+            out.append(Text.translatable("gui.panel.gen.maze_note_fallback", b.fellBackFrom, b.algorithm).getString());
         }
         if (b.scaffoldingForLadders) {
             if (out.length() > 0) out.append(' ');
-            out.append(net.minecraft.text.Text.translatable("gui.panel.gen.maze_note_scaffolding").getString());
+            out.append(Text.translatable("gui.panel.gen.maze_note_scaffolding").getString());
         }
         if (b.fitted && !b.shape.equals("selection")) {
             if (out.length() > 0) out.append(' ');
-            out.append(net.minecraft.text.Text.translatable("gui.panel.gen.maze_note_cut", String.valueOf(b.roomCount)).getString());
+            out.append(Text.translatable("gui.panel.gen.maze_note_cut", String.valueOf(b.roomCount)).getString());
         }
         if (b.pathBlock != null && b.path.isEmpty()) {
             if (out.length() > 0) out.append(' ');
-            out.append(net.minecraft.text.Text.translatable("gui.panel.gen.maze_note_no_path").getString());
+            out.append(Text.translatable("gui.panel.gen.maze_note_no_path").getString());
         }
         // a corridor is two blocks high and people 1.8: a path block over 0.2 stops them
         if (b.pathBlock != null && !b.path.isEmpty() && pathHeight(b.pathBlock) > 0.2) {
             if (out.length() > 0) out.append(' ');
-            out.append(net.minecraft.text.Text.translatable("gui.panel.gen.maze_note_path_blocks", b.pathBlock).getString());
+            out.append(Text.translatable("gui.panel.gen.maze_note_path_blocks", b.pathBlock).getString());
         }
         return out.toString();
     }
@@ -278,10 +297,10 @@ public final class MazePreview {
     }
 
     /** The material as a pattern ("60%stone,40%andesite"), or null when it does not read as one. */
-    static dev.buildpali.api.edit.pattern.Pattern pattern(String text) {
+    static Pattern pattern(String text) {
         try {
-            return dev.buildpali.core.logic.edit.pattern.PatternParser.parse(text,
-                name -> dev.buildpali.api.world.impl.SimpleBlock.of(name.contains(":") ? name : "minecraft:" + name));
+            return PatternParser.parse(text,
+                name -> SimpleBlock.of(name.contains(":") ? name : "minecraft:" + name));
         } catch (RuntimeException e) {
             return null;
         }
@@ -325,17 +344,17 @@ public final class MazePreview {
             Math.max(f.selectionPos1.getY(), f.selectionPos2.getY()), Math.max(f.selectionPos1.getZ(), f.selectionPos2.getZ()));
         BlockPos toward = settings.shape.equals("half") || settings.shape.equals("quarter") ? CommandContextHelper.getCrosshairTarget() : null;
         // the selection's shape by identity: a new shape from the server is a new set
-        Object k = List.of(min, max, String.valueOf(toward), material(), settings.room, settings.wall, new java.util.TreeMap<>(options()).toString(),
-            System.identityHashCode(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.blocks()));
+        Object k = List.of(min, max, String.valueOf(toward), material(), settings.room, settings.wall, new TreeMap<>(options()).toString(),
+            System.identityHashCode(SelectionShapeStore.blocks()));
         // a finished build: its mesh, here on the render thread
         Object[] done = ready;
         if (done != null && incomingParts == null) {
             ready = null;
             incomingKey = done[0];
             incomingMin = (BlockPos) done[1];
-            @SuppressWarnings("unchecked") java.util.List<GhostMesh.Prepared> parts = (java.util.List<GhostMesh.Prepared>) done[2];
-            incomingParts = new java.util.ArrayList<>(parts);
-            incoming = new java.util.ArrayList<>();
+            @SuppressWarnings("unchecked") List<GhostMesh.Prepared> parts = (List<GhostMesh.Prepared>) done[2];
+            incomingParts = new ArrayList<>(parts);
+            incoming = new ArrayList<>();
         }
         if (incomingParts != null) {
             // one part a frame; the old preview stays drawn until the new one is all up
@@ -361,7 +380,7 @@ public final class MazePreview {
             Map<Character, String> opts = options();
             String mat = material();
             int r = settings.room, w = settings.wall;
-            java.util.function.Predicate<BlockPos3i> reg = region();
+            Predicate<BlockPos3i> reg = region();
             building = true;
             lastBuild = System.nanoTime();
             BUILDER.execute(() -> {

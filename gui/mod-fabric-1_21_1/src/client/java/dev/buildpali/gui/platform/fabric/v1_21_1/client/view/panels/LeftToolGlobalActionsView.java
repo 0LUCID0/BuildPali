@@ -30,6 +30,9 @@ import java.util.function.Predicate;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIImageButtonFactory;
+import java.util.function.Supplier;
+import net.minecraft.client.resource.language.I18n;
 
 /**
  * 좌측 도구 독의 Goldilocks 16종 플랫 아이콘 팔레트 (4×4).
@@ -116,7 +119,7 @@ public final class LeftToolGlobalActionsView {
             c -> c.st().deactivateActiveTool());
     }
 
-    private static Tool brushFamilyTool(String family, String icon, String key, java.util.function.Supplier<String> defaultBrush) {
+    private static Tool brushFamilyTool(String family, String icon, String key, Supplier<String> defaultBrush) {
         return new Tool("quick.brush." + family, icon, key,
             st -> "left_brush".equals(st.activeTool) && !"sweep".equals(st.brushType) && family.equals(brushFamily(st.brushType)),
             c -> {
@@ -354,7 +357,7 @@ public final class LeftToolGlobalActionsView {
 
     private static String tip(String key) {
         String name = Text.translatable(key).getString();
-        return net.minecraft.client.resource.language.I18n.hasTranslation(key + ".tip")
+        return I18n.hasTranslation(key + ".tip")
             ? name + " - " + Text.translatable(key + ".tip").getString() : name;
     }
 
@@ -424,7 +427,7 @@ public final class LeftToolGlobalActionsView {
     private static void action(FlowLayout row, int px, String icon, String key, Consumer<ButtonComponent> press) {
         String tip = Text.translatable("gui.panel.actions." + key).getString() + " - " + Text.translatable("gui.panel.actions." + key + ".tip").getString();
         Identifier id = GuiIconResources.icon16(icon);
-        row.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIImageButtonFactory.create(id, px, tip, press).id("action." + key));
+        row.child(UIImageButtonFactory.create(id, px, tip, press).id("action." + key));
     }
 
     /** A tool turned off: the dock goes back to its hint. */

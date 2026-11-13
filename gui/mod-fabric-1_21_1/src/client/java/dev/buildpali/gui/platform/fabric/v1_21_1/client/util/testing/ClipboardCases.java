@@ -20,6 +20,12 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import io.wispforest.owo.ui.base.BaseOwoScreen;
+import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.core.Component;
+import io.wispforest.owo.ui.core.OwoUIAdapter;
+import io.wispforest.owo.ui.core.ParentComponent;
+import java.util.ArrayDeque;
 
 /**
  * Editor harness cases: Clipboard copy/paste, transforms and clipboard history.
@@ -40,18 +46,18 @@ final class ClipboardCases {
     static int copyStep = 0;
 
     /** An owo button on the editor screen whose label contains {@code part}, or null. */
-    static io.wispforest.owo.ui.component.ButtonComponent findButtonContaining(String part) {
+    static ButtonComponent findButtonContaining(String part) {
         try {
-            var f = io.wispforest.owo.ui.base.BaseOwoScreen.class.getDeclaredField("uiAdapter");
+            var f = BaseOwoScreen.class.getDeclaredField("uiAdapter");
             f.setAccessible(true);
-            var adapter = (io.wispforest.owo.ui.core.OwoUIAdapter<?>) f.get(MC.currentScreen);
-            java.util.ArrayDeque<io.wispforest.owo.ui.core.Component> todo = new java.util.ArrayDeque<>();
+            var adapter = (OwoUIAdapter<?>) f.get(MC.currentScreen);
+            ArrayDeque<Component> todo = new ArrayDeque<>();
             todo.add(adapter.rootComponent);
             while (!todo.isEmpty()) {
                 var c = todo.poll();
-                if (c instanceof io.wispforest.owo.ui.component.ButtonComponent b
+                if (c instanceof ButtonComponent b
                         && b.getMessage().getString().contains(part)) return b;
-                if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) todo.addAll(pc.children());
+                if (c instanceof ParentComponent pc) todo.addAll(pc.children());
             }
         } catch (Throwable ignored) {}
         return null;

@@ -23,6 +23,8 @@ import net.minecraft.world.chunk.ChunkSection;
 import net.minecraft.world.chunk.ChunkStatus;
 import net.minecraft.world.chunk.PalettedContainer;
 import net.minecraft.world.chunk.WorldChunk;
+import java.util.LinkedHashMap;
+import net.minecraft.util.Util;
 
 /**
  * Handles off-thread chunk copying, prefetching, and chunk-ticket load management.
@@ -40,7 +42,7 @@ class FabricChunkAccessHelper {
 
     private final ServerWorld world;
 
-    private final Map<Long, ChunkCopy> chunkCopies = Collections.synchronizedMap(new java.util.LinkedHashMap<>(64, 0.75f, true) {
+    private final Map<Long, ChunkCopy> chunkCopies = Collections.synchronizedMap(new LinkedHashMap<>(64, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<Long, ChunkCopy> eldest) {
             return size() > 1024;
@@ -273,7 +275,7 @@ class FabricChunkAccessHelper {
         ChunkPos pos = new ChunkPos(cx, cz);
         cm.addTicket(EDIT_TICKET, pos, 0, pos);
         return CompletableFuture.supplyAsync(
-                () -> cm.getChunkFutureSyncOnMainThread(cx, cz, ChunkStatus.FULL, true), net.minecraft.util.Util.getMainWorkerExecutor())
+                () -> cm.getChunkFutureSyncOnMainThread(cx, cz, ChunkStatus.FULL, true), Util.getMainWorkerExecutor())
             .thenCompose(f -> f);
     }
 }

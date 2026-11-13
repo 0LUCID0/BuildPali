@@ -4,6 +4,7 @@ import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import java.util.Locale;
 
 /**
  * FastAsyncWorldEdit's patterns that evaluate another pattern somewhere else:
@@ -77,6 +78,6 @@ public class ShiftedPattern implements Pattern {
 
     @Override
     public String toString() {
-        return "#" + mode.name().toLowerCase(java.util.Locale.ROOT) + "[" + inner + "]";
+        return "#" + mode.name().toLowerCase(Locale.ROOT) + "[" + inner + "]";
     }
 }

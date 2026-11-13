@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.DoubleBinaryOperator;
 import java.util.function.DoubleUnaryOperator;
+import java.util.Locale;
 
 /**
  * Mathematical expression parser and evaluator for 3D generation.
@@ -84,7 +85,7 @@ public class ExpressionParser {
     }
 
     private static String normalizeExpression(String expression) {
-        return expression.toLowerCase(java.util.Locale.ROOT).trim();
+        return expression.toLowerCase(Locale.ROOT).trim();
     }
 
     /**
@@ -269,12 +270,12 @@ public class ExpressionParser {
             sb.append((char) ch);
             nextChar();
         }
-        String name = sb.toString().toLowerCase(java.util.Locale.ROOT);
+        String name = sb.toString().toLowerCase(Locale.ROOT);
 
         // Check for function call
         if (eat('(')) {
             // Unary function
-            java.util.function.DoubleUnaryOperator fn = FUNCTIONS.get(name);
+            DoubleUnaryOperator fn = FUNCTIONS.get(name);
             if (fn != null) {
                 double arg = parseExpression();
                 if (!eat(')')) {

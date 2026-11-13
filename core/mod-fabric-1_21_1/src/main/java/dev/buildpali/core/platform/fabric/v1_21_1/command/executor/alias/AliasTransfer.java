@@ -23,6 +23,13 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import com.google.gson.GsonBuilder;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.AliasCommands;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Aliases from one server to another: {@code /bp sys alias export <names...|all>} gives one line of JSON
@@ -32,8 +39,8 @@ import java.util.Map;
  */
 public final class AliasTransfer {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-command");
-    private static final Gson GSON = new com.google.gson.GsonBuilder().disableHtmlEscaping().create();   // "=" written as itself, not as an escape
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-command");
+    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();   // "=" written as itself, not as an escape
 
     private AliasTransfer() {}
 
@@ -72,10 +79,10 @@ public final class AliasTransfer {
         Map<String, String> picked = new LinkedHashMap<>();
         var own = registry.getAliasesByOwnerView(pid);
         if (names.equalsIgnoreCase("all")) {
-            picked.putAll(new java.util.TreeMap<>(own));
+            picked.putAll(new TreeMap<>(own));
         } else {
             for (String n : names.split("[\\s,]+")) {
-                var found = dev.buildpali.core.platform.fabric.v1_21_1.command.categories.AliasCommands.lookup(source, registry, n);
+                var found = AliasCommands.lookup(source, registry, n);
                 if (found == null) {
                     source.sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", n));
                     return 0;
@@ -135,7 +142,7 @@ public final class AliasTransfer {
         var registry = BuildPaliCoreFabricMod.getAliasRegistry();
         String pid = player.getUuidAsString(), pname = player.getName().getString();
         int added = 0;
-        java.util.List<String> skipped = new java.util.ArrayList<>();
+        List<String> skipped = new ArrayList<>();
         for (var e : aliases.entrySet()) {
             String name = e.getKey().toLowerCase(Locale.ROOT);
             if (CommandUtils.isReservedCommandName(name) || !name.matches("[a-z0-9_\\-]+") || !typesOk(e.getValue())) {

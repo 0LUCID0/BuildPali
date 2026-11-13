@@ -6,6 +6,7 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Pattern that randomly selects from multiple blocks with weighted probabilities.
@@ -21,7 +22,7 @@ public class WeightedPattern implements Pattern {
     private final Random random;
 
     public WeightedPattern(List<WeightedBlock> weightedBlocks) {
-        this(weightedBlocks, java.util.concurrent.ThreadLocalRandom.current());
+        this(weightedBlocks, ThreadLocalRandom.current());
     }
 
     public WeightedPattern(List<WeightedBlock> weightedBlocks, Random random) {

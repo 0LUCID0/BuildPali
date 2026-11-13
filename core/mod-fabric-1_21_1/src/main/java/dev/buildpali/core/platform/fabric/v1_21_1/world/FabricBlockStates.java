@@ -12,6 +12,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.registry.Registries;
+import java.util.TreeMap;
 
 /**
  * Converts between Minecraft block states and the API's {@code id + name→value}
@@ -77,7 +78,7 @@ public final class FabricBlockStates {
         if (props.isEmpty()) return id;
         StringBuilder sb = new StringBuilder(id).append('[');
         boolean first = true;
-        for (Map.Entry<String, String> e : new java.util.TreeMap<>(props).entrySet()) {
+        for (Map.Entry<String, String> e : new TreeMap<>(props).entrySet()) {
             if (!first) sb.append(',');
             sb.append(e.getKey()).append('=').append(e.getValue());
             first = false;

@@ -9,6 +9,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 
 import java.util.regex.Matcher;
+import java.util.function.Predicate;
 
 /**
  * Context object passed to SelectionCommand implementations.
@@ -56,14 +57,14 @@ public class SelectionCommandContext {
     }
 
     /** The selection's own shape (a cylinder, polygon, ...; null: just the box); it also filters the writes. */
-    private java.util.function.Predicate<BlockPos3i> region;
+    private Predicate<BlockPos3i> region;
 
-    public SelectionCommandContext withRegion(java.util.function.Predicate<BlockPos3i> region) {
+    public SelectionCommandContext withRegion(Predicate<BlockPos3i> region) {
         this.region = region;
         return this;
     }
 
-    public java.util.function.Predicate<BlockPos3i> getRegion() {
+    public Predicate<BlockPos3i> getRegion() {
         return region;
     }
 

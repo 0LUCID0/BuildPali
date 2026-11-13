@@ -35,6 +35,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer;
 import net.minecraft.nbt.NbtCompound;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * Real clipboard copy / cut / paste.
@@ -141,9 +143,9 @@ public final class ClipboardEngine {
 
     /** A clipboard that reads its region each time it is read. */
     private static final class LazyClipboard implements Clipboard {
-        private final java.util.function.Supplier<Clipboard> read;
+        private final Supplier<Clipboard> read;
 
-        LazyClipboard(java.util.function.Supplier<Clipboard> read) {
+        LazyClipboard(Supplier<Clipboard> read) {
             this.read = read;
         }
 
@@ -151,7 +153,7 @@ public final class ClipboardEngine {
         @Override public BlockPos3i getOrigin() { return read.get().getOrigin(); }
         @Override public Clipboard withOrigin(BlockPos3i newOrigin) { return read.get().withOrigin(newOrigin); }
         @Override public ClipboardMetadata getMetadata() { return read.get().getMetadata(); }
-        @Override public java.util.stream.Stream<ClipboardBlockEntry> streamBlocks() { return read.get().streamBlocks(); }
+        @Override public Stream<ClipboardBlockEntry> streamBlocks() { return read.get().streamBlocks(); }
         @Override public int getBlockCount() { return read.get().getBlockCount(); }
     }
 
@@ -310,7 +312,7 @@ public final class ClipboardEngine {
      */
     public static int rotateSelectionInPlace(ServerPlayerEntity player, double degrees, String axis) {
         return ClipboardTransformService.rotateSelectionInPlace(player, degrees,
-            dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.RotationAxis.parse(axis));
+            ClipboardTransform.RotationAxis.parse(axis));
     }
 
     /** Mirrors the selection in place across {@code axis} ("x", "y" or "z"). */

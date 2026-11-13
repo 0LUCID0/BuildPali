@@ -10,6 +10,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import net.minecraft.client.MinecraftClient;
 
 /**
  *  BuildPali CameraMixin:
@@ -52,9 +54,9 @@ public abstract class CameraMixin {
     @Inject(method = "isThirdPerson", at = @At("HEAD"), cancellable = true)
     private void onIsThirdPerson(CallbackInfoReturnable<Boolean> cir) {
         if (EditorCameraManager.isActive()) {
-            net.minecraft.client.MinecraftClient client = net.minecraft.client.MinecraftClient.getInstance();
+            MinecraftClient client = MinecraftClient.getInstance();
             if (client != null) {
-                if (client.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen) {
+                if (client.currentScreen instanceof BuildPaliOwoMainScreen) {
                     cir.setReturnValue(false);
                     return;
                 }

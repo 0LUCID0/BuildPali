@@ -4,6 +4,8 @@ import dev.buildpali.ai.logic.analysis.PaletteHarmonyAnalyzer;
 
 import java.util.HashMap;
 import java.util.Map;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.WorldVoxelReader;
 
 /**
  * Agent tool to analyze block palette harmony, color temperature, luminance contrast, and texture noise.
@@ -60,7 +62,7 @@ public class AnalyzePaletteHarmonyTool implements AgentTool {
         }
 
         if (voxels.isEmpty() && context != null && context.getWorldReader() != null) {
-            dev.buildpali.api.world.WorldVoxelReader reader = context.getWorldReader();
+            WorldVoxelReader reader = context.getWorldReader();
             int sx = Math.min(minX, maxX);
             int ex = Math.max(minX, maxX);
             int sy = Math.min(minY, maxY);
@@ -71,7 +73,7 @@ public class AnalyzePaletteHarmonyTool implements AgentTool {
                 for (int y = sy; y <= ey; y++) {
                     for (int z = sz; z <= ez; z++) {
                         String id = reader.getBlockId(x, y, z);
-                        if (!dev.buildpali.api.world.Block.isAirId(id)) {
+                        if (!Block.isAirId(id)) {
                             voxels.put(PaletteHarmonyAnalyzer.pack(x, y, z), id);
                         }
                     }

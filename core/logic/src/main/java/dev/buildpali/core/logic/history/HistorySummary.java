@@ -5,6 +5,7 @@ import dev.buildpali.api.world.Block;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Locale;
 
 /**
  * One line saying what a change set did, for the history view: "placed gold_block ×28",
@@ -52,7 +53,7 @@ public final class HistorySummary {
 
     /** 1,000,000: counts in a summary grouped like the messages around them. */
     static String grouped(long n) {
-        return String.format(java.util.Locale.ROOT, "%,d", n);
+        return String.format(Locale.ROOT, "%,d", n);
     }
 
     private static boolean meaningful(String d) {

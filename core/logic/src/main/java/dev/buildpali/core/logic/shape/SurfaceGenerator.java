@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.Locale;
 
 /**
  * Axiom's modelling surfaces, through clicked control points:
@@ -32,7 +33,7 @@ public final class SurfaceGenerator {
 
     public static Set<BlockPos3i> generate(String type, List<BlockPos3i> points, int thickness) {
         if (points == null || points.size() < 3) return Collections.emptySet();
-        String t = type == null ? "smart" : type.trim().toLowerCase(java.util.Locale.ROOT);
+        String t = type == null ? "smart" : type.trim().toLowerCase(Locale.ROOT);
         int[] grid = grid(points.size());
         if (("bezier".equals(t) || "catmull".equals(t) || "catmull-rom".equals(t)) && grid != null) {
             return patch(points, grid[0], grid[1], "bezier".equals(t), Math.max(1, thickness));

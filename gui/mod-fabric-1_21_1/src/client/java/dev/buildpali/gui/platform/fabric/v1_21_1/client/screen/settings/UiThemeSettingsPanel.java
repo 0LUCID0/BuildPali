@@ -26,6 +26,11 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ModernUiKit;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * Category 1: 2D IDE 패널 + 3D 월드 커스텀 Hex/팔레트 색상 피커 패널
@@ -78,21 +83,21 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         tooltip(guiScaleLbl, Text.translatable("gui.settings.theme.gui_scale.tip"));
         body2D.child(guiScaleLbl);
         String[] scaleLabels = {Text.translatable("gui.settings.theme.gui_scale.auto").getString(), "1", "2", "3", "4"};
-        body2D.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.liveChips(scaleLabels,
+        body2D.child(BPViewBuilder.liveChips(scaleLabels,
             () -> Math.max(0, Math.min(4, state.editorGuiScale)), i -> {
                 state.editorGuiScale = i;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.apply();
+                EditorConfigPersistenceManager.autoSaveSettings();
+                EditorGuiScale.apply();
             }));
 
-        body2D.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ModernUiKit.pillSwitchRow(
+        body2D.child(ModernUiKit.pillSwitchRow(
             Text.translatable("gui.settings.theme.modern_font.label").getString(),
             "settings.theme.modern_font",
             () -> state.editorModernFont,
             enabled -> {
                 state.editorModernFont = enabled;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.apply();
+                EditorConfigPersistenceManager.autoSaveSettings();
+                EditorGuiScale.apply();
             },
             Text.translatable("gui.settings.theme.modern_font.tip")));
 
@@ -107,19 +112,19 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         var fontCycleBtn = Components.button(
             Text.literal(customFontButtonLabel(state.editorCustomFont)),
             b -> {
-                java.util.List<String> fonts = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.listAvailableFonts();
+                List<String> fonts = UserFontManager.listAvailableFonts();
                 if (fonts.isEmpty()) {
                     state.editorCustomFont = "";
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.invalidateCache();
+                    UserFontManager.invalidateCache();
                     state.showToast(Text.translatable("gui.settings.theme.custom_font.empty").getString(), false);
                 } else {
                     int cur = state.editorCustomFont == null || state.editorCustomFont.isBlank()
                         ? -1 : fonts.indexOf(state.editorCustomFont);
                     String next = (cur + 1 >= fonts.size()) ? "" : fonts.get(cur + 1);
                     state.editorCustomFont = next;
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.invalidateCache();
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.apply();
+                    UserFontManager.invalidateCache();
+                    EditorConfigPersistenceManager.autoSaveSettings();
+                    EditorGuiScale.apply();
                 }
                 b.setMessage(Text.literal(customFontButtonLabel(state.editorCustomFont)));
             });
@@ -130,21 +135,21 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
             GuiIconResources.REFRESH, 20, "settings.theme.custom_font.refresh",
             Text.translatable("gui.settings.theme.custom_font.refresh"),
             b -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.invalidateCache();
-                int count = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.listAvailableFonts().size();
+                UserFontManager.invalidateCache();
+                int count = UserFontManager.listAvailableFonts().size();
                 if (state.editorCustomFont != null && !state.editorCustomFont.isBlank()
-                    && dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.resolveFontFile(state.editorCustomFont) == null) {
+                    && UserFontManager.resolveFontFile(state.editorCustomFont) == null) {
                     state.editorCustomFont = "";
                 }
                 fontCycleBtn.setMessage(Text.literal(customFontButtonLabel(state.editorCustomFont)));
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.apply();
-                state.showToast(dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.tr(
+                EditorGuiScale.apply();
+                state.showToast(GuiText.tr(
                     "gui.settings.theme.custom_font.refreshed", count).getString(), false);
             })));
         fontRow.child(w(BPViewBuilder.squareIconBtn(
             GuiIconResources.FOLDER, 20, "settings.theme.custom_font.open_folder",
             Text.translatable("gui.settings.theme.custom_font.open_folder"),
-            b -> dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.openFontsFolder())));
+            b -> UserFontManager.openFontsFolder())));
         body2D.child(fontRow);
 
 
@@ -252,7 +257,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         });
         size(btn, Sizing.expand(50), Sizing.fixed(18));   // two halves of what the gap leaves (fill(50) twice + gap ran over)
         btn.renderer(EditorStyle.chip(active));
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler.markCustomRenderer(btn);
+        UIButtonStyler.markCustomRenderer(btn);
         tooltip(btn, Text.translatable("gui.settings.theme.preset.tip", title));
         presetButtons.add(btn);
         return btn;
@@ -292,7 +297,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         if (fileName == null || fileName.isBlank()) {
             return Text.translatable("gui.settings.theme.custom_font.default").getString();
         }
-        return dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.displayLabel(fileName);
+        return UserFontManager.displayLabel(fileName);
     }
 
     private void refreshPresetHighlights(EditorState state) {

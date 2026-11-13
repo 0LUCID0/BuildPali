@@ -12,6 +12,12 @@ import org.junit.jupiter.api.Test;
 import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 class HistoryServiceImplTest {
 
@@ -50,8 +56,8 @@ class HistoryServiceImplTest {
     void sourcesAreEveryoneWithAHistoryAsACopy() {
         historyService.record("alex", changeSet("a"));
         historyService.record("steve", changeSet("s"));
-        java.util.Set<String> seen = historyService.sources();
-        assertEquals(new java.util.HashSet<>(java.util.Arrays.asList("alex", "steve")), seen);
+        Set<String> seen = historyService.sources();
+        assertEquals(new HashSet<>(Arrays.asList("alex", "steve")), seen);
         historyService.clearHistory("steve");
         assertEquals(Collections.singleton("alex"), historyService.sources());
         seen.clear();   // a copy: the history keeps its sources
@@ -104,14 +110,14 @@ class HistoryServiceImplTest {
         historyService.record("player", humanCs);
 
         // 3. Inspect history stack: human edit is at top (index 0), AI compound is behind it (index 1)
-        java.util.List<ChangeSet> undoList = historyService.undoList("player", 10);
+        List<ChangeSet> undoList = historyService.undoList("player", 10);
         assertEquals(2, undoList.size());
         assertEquals("Human edit", undoList.get(0).getDescription());
         assertTrue(undoList.get(1).getDescription().contains("ai_job_123"));
 
         // 4. Simulate selective rollback algorithm:
         // Collect positions touched by edits newer than the target AI job
-        java.util.Set<BlockPos3i> newerPositions = new java.util.HashSet<>();
+        Set<BlockPos3i> newerPositions = new HashSet<>();
         ChangeSet targetCs = null;
         for (ChangeSet cs : undoList) {
             if (cs.getDescription() != null && cs.getDescription().contains("ai_job_123")) {
@@ -131,10 +137,10 @@ class HistoryServiceImplTest {
         assertTrue(newerPositions.contains(new BlockPos3i(20, 64, 20)));
 
         // 5. Calculate restoration map: restore AI blocks ONLY if newer edits haven't touched them
-        java.util.Map<BlockPos3i, Block> toRestore = new java.util.HashMap<>();
+        Map<BlockPos3i, Block> toRestore = new HashMap<>();
         int[] preserved = {0};
 
-        java.util.List<ChangeSet> toProcess = new java.util.ArrayList<>();
+        List<ChangeSet> toProcess = new ArrayList<>();
         if (targetCs instanceof CompoundChangeSet) {
             toProcess.addAll(((CompoundChangeSet) targetCs).getChildren());
         } else {

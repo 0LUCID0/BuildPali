@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.Arrays;
+import java.util.function.Function;
 
 /**
  * Loops (-b), difficulties (-d), the goal (-g), ways in on upper levels and ladders (-c) - each against a control.
@@ -52,7 +54,7 @@ class MazeExtrasTest {
         easy.put('d', "easy");
         own.put('d', "hard");
         own.put('a', "prim");
-        assertTrue(java.util.Arrays.asList("div", "grow", "dfs").contains(build(hard).algorithm), "hard picks a measured candidate");
+        assertTrue(Arrays.asList("div", "grow", "dfs").contains(build(hard).algorithm), "hard picks a measured candidate");
         assertEquals("prim", build(easy).algorithm);
         assertEquals("prim", build(own).algorithm, "an algorithm given wins over the difficulty");
         Map<Character, String> bad = new HashMap<>();
@@ -98,7 +100,7 @@ class MazeExtrasTest {
         for (BlockPos3i p : b.walls) wall.add(p.getX() + "," + p.getY() + "," + p.getZ());
         for (BlockPos3i p : b.climbs) climb.add(p.getX() + "," + p.getY() + "," + p.getZ());
         // spots: (x, level, z) where the floor layer and the one above are free
-        java.util.function.Function<int[], Boolean> free = q -> q[0] >= 0 && q[2] >= 0 && q[0] <= 60 && q[2] <= 60
+        Function<int[], Boolean> free = q -> q[0] >= 0 && q[2] >= 0 && q[0] <= 60 && q[2] <= 60
             && !wall.contains(q[0] + "," + lv.floor(q[1]) + "," + q[2]) && !wall.contains(q[0] + "," + (lv.floor(q[1]) + 1) + "," + q[2])
             && (q[1] == 0 || wall.contains(q[0] + "," + lv.slab(q[1] - 1) + "," + q[2]) || climb.contains(q[0] + "," + lv.slab(q[1] - 1) + "," + q[2]));
         BlockPos3i door = null;

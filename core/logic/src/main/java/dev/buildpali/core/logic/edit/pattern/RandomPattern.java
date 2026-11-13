@@ -6,6 +6,7 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Pattern that randomly selects from multiple blocks with equal probability.
@@ -18,7 +19,7 @@ public class RandomPattern implements Pattern {
     private final Random random;
 
     public RandomPattern(List<Block> blocks) {
-        this(blocks, java.util.concurrent.ThreadLocalRandom.current());
+        this(blocks, ThreadLocalRandom.current());
     }
 
     public RandomPattern(List<Block> blocks, Random random) {

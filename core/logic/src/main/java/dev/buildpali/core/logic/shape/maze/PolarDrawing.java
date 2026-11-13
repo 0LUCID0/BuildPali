@@ -1,6 +1,7 @@
 package dev.buildpali.core.logic.shape.maze;
 
 import java.util.Set;
+import java.util.Map;
 
 /** Draws the carved grid into columns. */
 final class PolarDrawing {
@@ -9,17 +10,17 @@ final class PolarDrawing {
     final PolarLayout at;
     final int room, wall, cell;
     final double core;
-    final java.util.Map<Integer, Double> entrances;   // outer-ring cell -> the arc angle its door opens at (NaN: middle)
+    final Map<Integer, Double> entrances;   // outer-ring cell -> the arc angle its door opens at (NaN: middle)
     final boolean inner;            // the centre room opens through the flat side or corner
 
     final int door;                 // doorway width
     PolarCut cut;                        // cells left out (null: none)
 
-    PolarDrawing(PolarMaze.Grid g, Set<Long> open, PolarLayout at, int room, int wall, java.util.Map<Integer, Double> entrances, boolean inner) {
+    PolarDrawing(PolarMaze.Grid g, Set<Long> open, PolarLayout at, int room, int wall, Map<Integer, Double> entrances, boolean inner) {
         this(g, open, at, room, wall, entrances, inner, MazeStyle.DEFAULT.curvedDoorFor(room));
     }
 
-    PolarDrawing(PolarMaze.Grid g, Set<Long> open, PolarLayout at, int room, int wall, java.util.Map<Integer, Double> entrances, boolean inner,
+    PolarDrawing(PolarMaze.Grid g, Set<Long> open, PolarLayout at, int room, int wall, Map<Integer, Double> entrances, boolean inner,
             int door) {
         this.door = door;
         this.g = g;

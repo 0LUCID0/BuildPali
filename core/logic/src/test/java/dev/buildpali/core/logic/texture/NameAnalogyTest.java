@@ -7,6 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import dev.buildpali.core.logic.edit.Oklab;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Random;
+import java.util.function.IntBinaryOperator;
 
 class NameAnalogyTest {
 
@@ -49,22 +55,22 @@ class NameAnalogyTest {
     }
 
     /** A face from a lightness pattern {@code l(x, y)} in colour (a, b). */
-    private static FaceFeatures face(double a, double b, java.util.function.IntBinaryOperator l) {
+    private static FaceFeatures face(double a, double b, IntBinaryOperator l) {
         int[] px = new int[256];
         for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++)
-            px[y * 16 + x] = 0xFF000000 | dev.buildpali.core.logic.edit.Oklab.toRgb(l.applyAsInt(x, y), a, b);
+            px[y * 16 + x] = 0xFF000000 | Oklab.toRgb(l.applyAsInt(x, y), a, b);
         return TextureFeatures.compute(new int[][]{px}, 16);
     }
 
     @Test
     void theSameDesignRecolouredOrTurnedIsAlikeAndOthersAreNot() {
-        java.util.function.IntBinaryOperator rings = (x, y) -> 40 + 8 * (Math.max(Math.abs(x - 8), Math.abs(y - 8)) % 3);
-        java.util.function.IntBinaryOperator corner = (x, y) -> x + y < 12 ? 70 : 40;
+        IntBinaryOperator rings = (x, y) -> 40 + 8 * (Math.max(Math.abs(x - 8), Math.abs(y - 8)) % 3);
+        IntBinaryOperator corner = (x, y) -> x + y < 12 ? 70 : 40;
         FaceFeatures red = face(15, 8, rings), blue = face(-3, -15, rings);
         assertEquals(1, NameAnalogy.design(red, blue), 0.02, "the same design in another colour");
         FaceFeatures cornerA = face(15, 8, corner), cornerTurned = face(-3, -15, (x, y) -> corner.applyAsInt(15 - y, x));
         assertEquals(1, NameAnalogy.design(cornerA, cornerTurned), 0.02, "turned: the same design");
-        java.util.Random r = new java.util.Random(4);
+        Random r = new Random(4);
         int[] noise = new int[256];
         for (int i = 0; i < 256; i++) noise[i] = 40 + r.nextInt(30);
         FaceFeatures other = face(-3, -15, (x, y) -> noise[y * 16 + x]);
@@ -75,9 +81,9 @@ class NameAnalogyTest {
 
     @Test
     void aFamilyOfOneDesignIsTrustedAndAFamilyOfManyIsNot() {
-        java.util.List<FaceFeatures> oneDesign = new java.util.ArrayList<>(), manyDesigns = new java.util.ArrayList<>();
-        java.util.function.IntBinaryOperator rings = (x, y) -> 40 + 8 * (Math.max(Math.abs(x - 8), Math.abs(y - 8)) % 3);
-        java.util.Random r = new java.util.Random(9);
+        List<FaceFeatures> oneDesign = new ArrayList<>(), manyDesigns = new ArrayList<>();
+        IntBinaryOperator rings = (x, y) -> 40 + 8 * (Math.max(Math.abs(x - 8), Math.abs(y - 8)) % 3);
+        Random r = new Random(9);
         for (int k = 0; k < 8; k++) {
             double h = k * Math.PI / 4;
             oneDesign.add(face(14 * Math.cos(h), 14 * Math.sin(h), rings));
@@ -95,11 +101,11 @@ class NameAnalogyTest {
 
     @Test
     void theAlternativesAreTheWordsThatFitTheAnchorsSlot() {
-        java.util.List<String> names = java.util.Arrays.asList("white_concrete", "red_concrete", "blue_concrete", "red_concrete_powder",
+        List<String> names = Arrays.asList("white_concrete", "red_concrete", "blue_concrete", "red_concrete_powder",
             "concrete", "redstone_block", "light_blue_concrete");
-        assertEquals(java.util.Arrays.asList("white", "red", "blue", "light_blue"),
+        assertEquals(Arrays.asList("white", "red", "blue", "light_blue"),
             NameAnalogy.alternatives("red_concrete", new String[]{"red", "blue"}, names));
-        assertEquals(java.util.Arrays.asList("oak", "dark_oak"), NameAnalogy.alternatives("oak_planks", new String[]{"oak", "spruce"},
-            java.util.Arrays.asList("oak_planks", "dark_oak_planks", "oak_slab", "planks")));
+        assertEquals(Arrays.asList("oak", "dark_oak"), NameAnalogy.alternatives("oak_planks", new String[]{"oak", "spruce"},
+            Arrays.asList("oak_planks", "dark_oak_planks", "oak_slab", "planks")));
     }
 }

@@ -26,6 +26,9 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.util.Identifier;
 
 /**
  *  시각적 블록 치환 & 마스크 스튜디오 모달 (BuildPaliBlockReplaceModal)
@@ -139,10 +142,10 @@ public final class BuildPaliBlockReplaceModal {
 
         // 퀵 프리셋 버튼들
         FlowLayout toBtns = BPViewBuilder.iconGrid(4);
-        addQuickToItemButton(toBtns, net.minecraft.item.Items.AIR.getDefaultStack(), "replace.to.air", "Air (Delete)", "air");
-        addQuickToItemButton(toBtns, net.minecraft.item.Items.STONE.getDefaultStack(), "replace.to.stone", "Stone", "stone");
-        addQuickToItemButton(toBtns, net.minecraft.item.Items.GLASS.getDefaultStack(), "replace.to.glass", "Glass", "glass");
-        addQuickToItemButton(toBtns, net.minecraft.item.Items.OAK_PLANKS.getDefaultStack(), "replace.to.oak_planks", "Oak Planks", "oak_planks");
+        addQuickToItemButton(toBtns, Items.AIR.getDefaultStack(), "replace.to.air", "Air (Delete)", "air");
+        addQuickToItemButton(toBtns, Items.STONE.getDefaultStack(), "replace.to.stone", "Stone", "stone");
+        addQuickToItemButton(toBtns, Items.GLASS.getDefaultStack(), "replace.to.glass", "Glass", "glass");
+        addQuickToItemButton(toBtns, Items.OAK_PLANKS.getDefaultStack(), "replace.to.oak_planks", "Oak Planks", "oak_planks");
 
         var currentPatBtn = BPViewBuilder.squareIconBtn(GuiIconResources.PALETTE, 22, "replace.to.pattern",
                 Text.translatable("gui.replace_modal.use_current_pattern"), b -> {
@@ -256,7 +259,7 @@ public final class BuildPaliBlockReplaceModal {
         return overlay;
     }
 
-    private void addQuickIconButton(FlowLayout parent, net.minecraft.util.Identifier icon, String id,
+    private void addQuickIconButton(FlowLayout parent, Identifier icon, String id,
                                     Text tip, String value) {
         var btn = BPViewBuilder.squareIconBtn(icon, 22, id, tip, b -> {
             playClickSound();
@@ -265,7 +268,7 @@ public final class BuildPaliBlockReplaceModal {
         parent.child(w(btn));
     }
 
-    private void addQuickToItemButton(FlowLayout parent, net.minecraft.item.ItemStack stack, String id,
+    private void addQuickToItemButton(FlowLayout parent, ItemStack stack, String id,
                                       String label, String value) {
         var btn = Components.button(Text.empty(), b -> {
             playClickSound();

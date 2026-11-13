@@ -13,13 +13,15 @@ import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Handles multi-schematic clipboard pool commands: loadall, unload, clear.
  */
 public final class SchemPoolCommandHandler {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-command");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-command");
     public static final int MAX_POOL = 64;
 
     private SchemPoolCommandHandler() {}

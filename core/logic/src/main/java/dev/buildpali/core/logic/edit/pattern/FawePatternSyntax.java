@@ -7,6 +7,8 @@ import dev.buildpali.core.logic.edit.mask.MaskParser;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Iterator;
+import java.util.regex.Matcher;
 
 /**
  * FastAsyncWorldEdit's bracketed patterns ({@code #name[arg][arg]...}), for {@link PatternParser}.
@@ -62,7 +64,7 @@ final class FawePatternSyntax {
             String part = raw.trim();
             if (part.isEmpty()) continue;
             double w = 1;
-            java.util.regex.Matcher m = WEIGHT.matcher(part);
+            Matcher m = WEIGHT.matcher(part);
             if (m.matches()) {
                 w = Double.parseDouble(m.group(1));
                 part = m.group(2).trim();
@@ -121,7 +123,7 @@ final class FawePatternSyntax {
         if (starts(lower, "#gradient[", "#grad[")) {
             List<String> a = args(t);
             count(a, 2, 7, "#gradient[axis][list] ([from][to], [dither], [smooth|in|out], [cut])", t);
-            String ax = a.get(0).trim().toLowerCase(java.util.Locale.ROOT);
+            String ax = a.get(0).trim().toLowerCase(Locale.ROOT);
             boolean reversed = ax.startsWith("-");
             if (reversed) ax = ax.substring(1);
             GradientPattern.Axis axis;
@@ -142,11 +144,11 @@ final class FawePatternSyntax {
             else if (ax.equals("z")) axis = GradientPattern.Axis.Z;
             else if (ax.equals("radial") || ax.equals("r")) axis = GradientPattern.Axis.RADIAL;
             else throw new InputException("msg.parse.pattern.gradient_axis_x_y_z_radial_y_high_low", "#gradient axis is x, y, z or radial (-y: high to low) - " + t, "text", t);
-            java.util.List<String> rest = new java.util.ArrayList<>(a.subList(2, a.size()));
+            List<String> rest = new ArrayList<>(a.subList(2, a.size()));
             boolean dither = false, cut = false;
             GradientPattern.Curve curve = GradientPattern.Curve.LINEAR;
-            for (java.util.Iterator<String> it = rest.iterator(); it.hasNext(); ) {
-                String flag = it.next().trim().toLowerCase(java.util.Locale.ROOT);
+            for (Iterator<String> it = rest.iterator(); it.hasNext(); ) {
+                String flag = it.next().trim().toLowerCase(Locale.ROOT);
                 if (flag.equals("dither") || flag.equals("d")) dither = true;
                 else if (flag.equals("smooth")) curve = GradientPattern.Curve.SMOOTH;
                 else if (flag.equals("in")) curve = GradientPattern.Curve.IN;

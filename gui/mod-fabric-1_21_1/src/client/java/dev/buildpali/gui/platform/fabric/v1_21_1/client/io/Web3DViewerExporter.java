@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import java.util.regex.Pattern;
 
 /**
  * 선택 영역 3D 웹 프리뷰어 HTML 내보내기 (Web3DViewerExporter)
@@ -25,8 +26,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
  */
 public final class Web3DViewerExporter {
 
-    private static final java.util.regex.Pattern SAFE_FILENAME_PATTERN =
-            java.util.regex.Pattern.compile("[^a-zA-Z0-9_-]");
+    private static final Pattern SAFE_FILENAME_PATTERN =
+            Pattern.compile("[^a-zA-Z0-9_-]");
 
     private Web3DViewerExporter() {}
 

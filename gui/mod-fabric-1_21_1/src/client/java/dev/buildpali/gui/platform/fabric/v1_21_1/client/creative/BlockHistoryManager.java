@@ -4,6 +4,7 @@ import net.minecraft.block.Block;
 import net.minecraft.item.ItemStack;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 히스토리 및 핫바 타임머신
@@ -226,7 +227,7 @@ public class BlockHistoryManager {
             .sorted((e1, e2) -> Integer.compare(e2.getValue(), e1.getValue()))
             .limit(limit)
             .map(Map.Entry::getKey)
-            .collect(java.util.stream.Collectors.toList());
+            .collect(Collectors.toList());
     }
 }
 

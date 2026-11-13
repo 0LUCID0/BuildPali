@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.Set;
 
 /** Which saved selections are kept: players' only, saved within the keep time, the newest up to the cap. */
 class SelectionPersistenceKeepTest {
@@ -28,7 +29,7 @@ class SelectionPersistenceKeepTest {
         all.put(old, at(NOW - 30 * DAY - 1));       // a millisecond past: dropped
         all.put("__storage__", at(NOW));            // not a player
         var kept = SelectionPersistenceService.kept(all, NOW);
-        assertEquals(java.util.Set.of(fresh, edge), kept.keySet());
+        assertEquals(Set.of(fresh, edge), kept.keySet());
         assertSame(all.get(fresh), kept.get(fresh));
     }
 

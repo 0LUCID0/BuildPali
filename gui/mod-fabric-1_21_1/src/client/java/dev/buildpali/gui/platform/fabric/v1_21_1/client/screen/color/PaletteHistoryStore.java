@@ -14,6 +14,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 커맨드 팔레트 MRU(Most Recently Used) 히스토리 저장소.
@@ -23,7 +27,7 @@ import java.util.List;
  */
 public final class PaletteHistoryStore {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-gui");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-gui");
 
     private static final int MAX_SIZE = 8;
     private static final int MAX_PINNED = 10;
@@ -116,7 +120,7 @@ public final class PaletteHistoryStore {
         Path path = getFilePath();
         if (!Files.exists(path)) return;
         try (Reader reader = Files.newBufferedReader(path)) {
-            com.google.gson.JsonElement element = com.google.gson.JsonParser.parseReader(reader);
+            JsonElement element = JsonParser.parseReader(reader);
             if (element.isJsonObject()) {
                 StoreData data = GSON.fromJson(element, StoreData.class);
                 if (data != null) {

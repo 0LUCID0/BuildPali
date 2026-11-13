@@ -25,6 +25,8 @@ import net.minecraft.util.Identifier;
 import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * The Clentaminator (Axiom's): sprays terrain dressing into a ball around the clicked block.
@@ -82,7 +84,7 @@ public final class Clentaminator {
         int chance = Math.max(1, Math.min(100, density));
         SessionEditRunner.inOrder(player, () -> {
             ServerWorld world = player.getServerWorld();
-            java.util.Map<BlockPos, BlockState> out = new java.util.LinkedHashMap<>();   // one write per spot
+            Map<BlockPos, BlockState> out = new LinkedHashMap<>();   // one write per spot
             Random rnd = new Random(center.asLong() * 31 + System.nanoTime());
             BlockPos.Mutable bp = new BlockPos.Mutable();
             for (int dx = -r; dx <= r; dx++) {
@@ -200,7 +202,7 @@ public final class Clentaminator {
     }
 
     /** Takes a plant away — both halves of a tall one. */
-    private static void clearPlant(java.util.Map<BlockPos, BlockState> out, ServerWorld world, BlockPos pos, BlockState st) {
+    private static void clearPlant(Map<BlockPos, BlockState> out, ServerWorld world, BlockPos pos, BlockState st) {
         put(out, pos, Blocks.AIR.getDefaultState());
         if (st.contains(Properties.DOUBLE_BLOCK_HALF)) {
             BlockPos other = st.get(Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER ? pos.up() : pos.down();
@@ -208,7 +210,7 @@ public final class Clentaminator {
         }
     }
 
-    private static void put(java.util.Map<BlockPos, BlockState> out, BlockPos pos, BlockState state) {
+    private static void put(Map<BlockPos, BlockState> out, BlockPos pos, BlockState state) {
         out.put(pos.toImmutable(), state);
     }
 }

@@ -17,6 +17,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.EnumSet;
 
 /**
  * 블록 그라데이션 자동 생성
@@ -79,7 +80,7 @@ public class GradientBuilder {
         if (steps > 20) steps = 20; // 최대 20단계
 
         // the player's candidate flags; a wall always leaves out blocks with a front apart or mixed sides
-        java.util.EnumSet<CandidateFilter.Flag> flags = java.util.EnumSet.copyOf(CandidateFilter.EXCLUDED);
+        EnumSet<CandidateFilter.Flag> flags = EnumSet.copyOf(CandidateFilter.EXCLUDED);
         if (surface == Surface.WALL) flags.add(CandidateFilter.Flag.FRONT);
         List<Block> blocks = new ArrayList<>();
         blocks.add(startBlock);
@@ -123,7 +124,7 @@ public class GradientBuilder {
     private static Block findClosestBlock(int r, int g, int b, ColorFilterSystem.MaterialType filterMaterial) {
         BlockColorData targetColor = new BlockColorData(r, g, b, filterMaterial);
 
-        return dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors.buildingBlocks().stream()
+        return BlockTextureColors.buildingBlocks().stream()
             .filter(block -> {
                 String id = Registries.BLOCK.getId(block).getPath();
                 if (id.equals("air") || id.equals("cave_air") || id.equals("void_air")) return false;
@@ -217,7 +218,7 @@ public class GradientBuilder {
      * 밝기 기반 그라데이션 (어두움 -> 밝음)
      */
     public static GradientResult buildBrightnessGradient(ColorFilterSystem.MaterialType material, int steps) {
-        List<Block> allBlocks = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors.buildingBlocks().stream()
+        List<Block> allBlocks = BlockTextureColors.buildingBlocks().stream()
             .filter(block -> {
                 String id = Registries.BLOCK.getId(block).getPath();
                 if (id.equals("air") || id.equals("cave_air") || id.equals("void_air")) return false;

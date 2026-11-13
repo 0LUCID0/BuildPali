@@ -25,6 +25,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 
 /**
  * A tool's material in its options: the current pattern as a 100% bar that is also its text box. A click on the bar
@@ -111,7 +112,7 @@ public final class MaterialFieldView {
     private static Component editorButton() {
         var btn = Components.button(Text.empty(), b -> openEditor());   // the palette icon is drawn by the renderer
         size(btn, Sizing.fixed(16), Sizing.fixed(16));
-        btn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.flatWithIcon(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16("palette"), 0xFF282830, 0xFF3A3A42, 0xFF1A1A1E));
+        btn.renderer(GuiIconResources.flatWithIcon(GuiIconResources.icon16("palette"), 0xFF282830, 0xFF3A3A42, 0xFF1A1A1E));
         tooltip(btn, Text.translatable("gui.material.editor_tip"));
         return w(btn);
     }

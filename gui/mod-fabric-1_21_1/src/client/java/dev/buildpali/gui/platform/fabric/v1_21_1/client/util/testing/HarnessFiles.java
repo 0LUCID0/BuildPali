@@ -7,6 +7,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import javax.imageio.ImageIO;
 
 /** Editor harness helpers. Files cases write or read: schematics, reports, PNGs, region files, config backups. */
 final class HarnessFiles {
@@ -20,8 +21,8 @@ final class HarnessFiles {
             int[] v = {64, 128, 191, 255};
             for (int x = 0; x < 4; x++) img.setRGB(x, 0, 0xFF000000 | v[x] << 16 | v[x] << 8 | v[x]);
             var dir = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("buildpali").resolve("heightmaps");
-            java.nio.file.Files.createDirectories(dir);
-            javax.imageio.ImageIO.write(img, "png", dir.resolve("bp_test_grad.png").toFile());
+            Files.createDirectories(dir);
+            ImageIO.write(img, "png", dir.resolve("bp_test_grad.png").toFile());
         } catch (Exception e) {
             LOGGER.warn("[EditorTest] couldn't write the test heightmap: {}", e.toString());
         }
@@ -36,8 +37,8 @@ final class HarnessFiles {
             img.setRGB(0, 1, 0xFFFFFFFF);
             img.setRGB(1, 1, 0x00000000);
             var dir = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("buildpali").resolve("heightmaps");
-            java.nio.file.Files.createDirectories(dir);
-            javax.imageio.ImageIO.write(img, "png", dir.resolve("bp_test_colour.png").toFile());
+            Files.createDirectories(dir);
+            ImageIO.write(img, "png", dir.resolve("bp_test_colour.png").toFile());
         } catch (Exception e) {
             LOGGER.warn("[EditorTest] couldn't write the test picture: {}", e.toString());
         }

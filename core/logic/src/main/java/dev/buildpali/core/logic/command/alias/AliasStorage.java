@@ -12,6 +12,10 @@ import java.util.HashMap;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Persistent storage for command aliases.
@@ -35,7 +39,7 @@ public class AliasStorage {
         /** Everyone may run it (/bp alias publish). */
         public boolean published;
         /** The players it is shared with (their ids). */
-        public java.util.List<String> sharedWith;
+        public List<String> sharedWith;
 
         public AliasData() {}
 
@@ -58,13 +62,13 @@ public class AliasStorage {
             // every player's alias, keyed owner:name (the same name may be two players'); the presets come from their
             // files each start. The key was the bare map key "owner:name" looked up as an alias name: no owner was
             // found, and the loader skipped every entry without one - aliases were gone after a restart.
-            Map<String, AliasData> aliasDataMap = new java.util.LinkedHashMap<>();
+            Map<String, AliasData> aliasDataMap = new LinkedHashMap<>();
             for (CommandAliasRegistry.AliasWithOwner a : registry.getAllAliasesWithOwners().values()) {
                 if (a.ownerId == null || a.ownerId.startsWith("__")) continue;
                 AliasData d = new AliasData(a.aliasName, a.command, a.ownerId, registry.getOwnerName(a.ownerId));
                 d.published = a.ownerId.equals(registry.publishedOwner(a.aliasName));
-                java.util.Set<String> shared = registry.getSharedWithPlayers(a.ownerId, a.aliasName);
-                if (!shared.isEmpty()) d.sharedWith = new java.util.ArrayList<>(shared);
+                Set<String> shared = registry.getSharedWithPlayers(a.ownerId, a.aliasName);
+                if (!shared.isEmpty()) d.sharedWith = new ArrayList<>(shared);
                 aliasDataMap.put(a.ownerId + ":" + a.aliasName, d);
             }
 

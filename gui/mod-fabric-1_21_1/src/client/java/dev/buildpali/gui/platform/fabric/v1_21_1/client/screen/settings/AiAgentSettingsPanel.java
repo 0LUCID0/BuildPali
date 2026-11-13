@@ -21,6 +21,7 @@ import net.minecraft.text.Text;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent;
 
 /**
  * Category 6: AI 에이전트 모델 프로바이더 & 안전 제약 설정 패널 (EditorState 영구 바인딩)
@@ -110,7 +111,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         FlowLayout cotRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         cotRow.verticalAlignment(VerticalAlignment.CENTER);
         cotRow.gap(6);
-        var cotCheck = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.translatable("gui.settings.ai.cot.check"),
+        var cotCheck = new LeverComponent(Text.translatable("gui.settings.ai.cot.check"),
             () -> state.aiEnableChainOfThought, val -> {
                 state.aiEnableChainOfThought = val;
                 EditorConfigPersistenceManager.syncWithAiBackend(state);
@@ -124,7 +125,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         FlowLayout fewshotRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         fewshotRow.verticalAlignment(VerticalAlignment.CENTER);
         fewshotRow.gap(6);
-        var fewshotCheck = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.translatable("gui.settings.ai.fewshot.check"),
+        var fewshotCheck = new LeverComponent(Text.translatable("gui.settings.ai.fewshot.check"),
             () -> state.aiEnableFewShot, val -> {
                 state.aiEnableFewShot = val;
                 EditorConfigPersistenceManager.syncWithAiBackend(state);
@@ -138,7 +139,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         FlowLayout autoExecRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         autoExecRow.verticalAlignment(VerticalAlignment.CENTER);
         autoExecRow.gap(6);
-        var autoExecCheck = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.translatable("gui.settings.ai.auto_exec.check"),
+        var autoExecCheck = new LeverComponent(Text.translatable("gui.settings.ai.auto_exec.check"),
             () -> state.aiAutoExecute, val -> {
                 state.aiAutoExecute = val;
                 EditorConfigPersistenceManager.syncWithAiBackend(state);

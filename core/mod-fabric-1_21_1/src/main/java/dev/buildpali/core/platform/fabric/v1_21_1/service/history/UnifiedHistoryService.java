@@ -8,6 +8,8 @@ import java.util.Deque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.region.Region;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 
 /**
  * Unified history service that tracks both block edits and selection changes.
@@ -82,7 +84,7 @@ public final class UnifiedHistoryService {
 
     /** The player's selection now. */
     public static SelSnapshot snapshot(String playerId) {
-        SelectionService s = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        SelectionService s = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (s == null) return null;
         return new SelSnapshot(s.getPos1(), s.getPos2(), s.getActiveRegion());
     }
@@ -96,11 +98,11 @@ public final class UnifiedHistoryService {
     /** {@code s} as the player's selection again. */
     public static void restore(String playerId, SelSnapshot s) {
         if (s == null) return;
-        SelectionService sel = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel == null) return;
-        dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.setPlayerPos1(playerId, s.pos1());
-        dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.setPlayerPos2(playerId, s.pos2());
-        sel.setActiveRegion(s.region() instanceof dev.buildpali.api.region.Region r ? r : null);
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId, s.pos1());
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId, s.pos2());
+        sel.setActiveRegion(s.region() instanceof Region r ? r : null);
     }
 
     /**

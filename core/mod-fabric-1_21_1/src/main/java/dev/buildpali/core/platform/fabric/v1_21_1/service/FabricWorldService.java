@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Objects;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.UtilCommands;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
 
 /**
  * Fabric 월드 접근 서비스
@@ -122,7 +123,7 @@ public class FabricWorldService implements WorldAccess {
 
             world.setBlockState(mcPos, state, flags);
             if (!fastMode) {
-                dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting.add(world, mcPos);
+                DeferredLighting.add(world, mcPos);
             }
         } catch (Exception e) {
             LOGGER.error("Failed to set block at {}", pos, e);

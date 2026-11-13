@@ -3,6 +3,8 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.BlockPos;
+import java.util.Locale;
+import net.minecraft.text.Text;
 
 /**
  * Manages viewport interaction states: mirror/symmetry, eyedropper, toasts, clipboard preview, and drag painting.
@@ -114,8 +116,8 @@ public class EditorToolInteractionState extends EditorSelectionState {
         int dy = Math.abs(b.getY() - a.getY());
         int dz = Math.abs(b.getZ() - a.getZ());
         double len = Math.sqrt((double) dx * dx + (double) dy * dy + (double) dz * dz);
-        return net.minecraft.text.Text.translatable("gui.tool_state.ruler_readout", dx, dy, dz,
-            String.format(java.util.Locale.ROOT, "%.1f", len), dx + 1, dy + 1, dz + 1).getString();
+        return Text.translatable("gui.tool_state.ruler_readout", dx, dy, dz,
+            String.format(Locale.ROOT, "%.1f", len), dx + 1, dy + 1, dz + 1).getString();
     }
 
     // ── 클립보드 붙여넣기 프리뷰 ──────────────────────────

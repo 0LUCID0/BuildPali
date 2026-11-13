@@ -8,6 +8,9 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys;
+import java.util.Locale;
+import net.minecraft.client.gui.widget.TextFieldWidget;
 
 /**
  * Precision zoom: while its key is held in the editor (C), the view narrows to {@link #ZOOM} times, toward the cursor -
@@ -45,7 +48,7 @@ public final class PrecisionZoom {
 
     /** For the harness: the aim's yaw/pitch, the camera's, the zoom. */
     public static String debug() {
-        return aim == null ? "no aim" : String.format(java.util.Locale.ROOT, "aim %.1f/%.1f cam %.1f/%.1f zoom %.2f active %s",
+        return aim == null ? "no aim" : String.format(Locale.ROOT, "aim %.1f/%.1f cam %.1f/%.1f zoom %.2f active %s",
             yawOf(aim), pitchOf(aim), EditorCameraManager.getYaw(1f), EditorCameraManager.getPitch(1f), current, EditorCameraManager.isActive());
     }
 
@@ -56,13 +59,13 @@ public final class PrecisionZoom {
     private static boolean held(MinecraftClient client) {
         if (heldForTest) return true;
         if (!(client.currentScreen instanceof BuildPaliOwoMainScreen screen)) return false;
-        if (screen.getFocused() instanceof net.minecraft.client.gui.widget.TextFieldWidget) return false;   // typing
+        if (screen.getFocused() instanceof TextFieldWidget) return false;   // typing
         var entry = BuildPaliKeybindingManager.get().getEntry("precision_zoom");
         if (entry == null || entry.useCtrl || entry.useShift || entry.useAlt) return false;
         long window = client.getWindow().getHandle();
-        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.isDown(window, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL)
-            || dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.isDown(window, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL)) return false;   // Ctrl+C is copy
-        return dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.isDown(window, entry.keyCode);
+        if (HeldKeys.isDown(window, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL)
+            || HeldKeys.isDown(window, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL)) return false;   // Ctrl+C is copy
+        return HeldKeys.isDown(window, entry.keyCode);
     }
 
     public static void tick(MinecraftClient client) {

@@ -13,6 +13,9 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.server.world.ChunkTicketManager;
+import net.minecraft.util.math.ChunkPos;
 
 /**
  * DEBUG: a chunk whose unload is retried over and over (vanilla retries until the holder is savable: reference count 0
@@ -36,7 +39,7 @@ public abstract class ChunkUnloadStallDebugMixin {
         String tickets;
         try {
             var tm = ((ServerChunkLoadingManager) (Object) this).getTicketManager();
-            var m = net.minecraft.server.world.ChunkTicketManager.class.getDeclaredMethod("getTicket", long.class);
+            var m = ChunkTicketManager.class.getDeclaredMethod("getTicket", long.class);
             m.setAccessible(true);
             tickets = String.valueOf(m.invoke(tm, pos));
         } catch (Throwable t) {
@@ -46,10 +49,10 @@ public abstract class ChunkUnloadStallDebugMixin {
         try {
             var f = ChunkHolder.class.getDeclaredField("savingFuture");
             f.setAccessible(true);
-            savingDone = ((java.util.concurrent.CompletableFuture<?>) f.get(holder)).isDone();
+            savingDone = ((CompletableFuture<?>) f.get(holder)).isDone();
         } catch (Throwable ignored) { }
         BUILDPALI$LOG.warn("[chunkref] unload of chunk {} retried {} times: refCount={} savingFutureDone={} level={} tickets={}",
-            new net.minecraft.util.math.ChunkPos(pos), n, holder.getRefCount(), savingDone, holder.getLevel(), tickets);
+            new ChunkPos(pos), n, holder.getRefCount(), savingDone, holder.getLevel(), tickets);
         var events = ChunkRefDebug.events(pos);
         if (events.isEmpty()) BUILDPALI$LOG.warn("[chunkref]   no recorded loads");
         for (String s : events) BUILDPALI$LOG.warn("[chunkref]   {}", s);

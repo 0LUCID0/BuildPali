@@ -7,6 +7,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.AiChatView;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys;
 
 /**
  * 에디터 카메라 비행 및 뷰포트 자유 비행 키보드 제어 핸들러 (EditorCameraFlightHandler)
@@ -45,13 +46,13 @@ public final class EditorCameraFlightHandler {
                     || AiChatView.isChatInputFocused()
                     || (mainScreen != null && mainScreen.getInputCoordinator().textInputFocused());
             if (!inputFocused) {
-                boolean fwd = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_W);
-                boolean bwd = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_S);
-                boolean left = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_A);
-                boolean right = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_D);
-                boolean up = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_SPACE);
-                boolean down = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.fliesDown(window);
-                boolean boost = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.isDown(window, GLFW.GLFW_KEY_LEFT_CONTROL);
+                boolean fwd = HeldKeys.flies(window, GLFW.GLFW_KEY_W);
+                boolean bwd = HeldKeys.flies(window, GLFW.GLFW_KEY_S);
+                boolean left = HeldKeys.flies(window, GLFW.GLFW_KEY_A);
+                boolean right = HeldKeys.flies(window, GLFW.GLFW_KEY_D);
+                boolean up = HeldKeys.flies(window, GLFW.GLFW_KEY_SPACE);
+                boolean down = HeldKeys.fliesDown(window);
+                boolean boost = HeldKeys.isDown(window, GLFW.GLFW_KEY_LEFT_CONTROL);
 
                 if (fwd || bwd || left || right || up || down) {
                     float frameDeltaSeconds = frameSeconds();
@@ -65,13 +66,13 @@ public final class EditorCameraFlightHandler {
                 && !AiChatView.isChatInputFocused()) {
             // 에디터 자유 비행: 커서가 중앙 뷰포트 위에 있을 때만 WASD/Space/Shift 로 본체(=시점) 이동
             long window = client.getWindow().getHandle();
-            boolean fwd = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_W);
-            boolean bwd = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_S);
-            boolean left = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_A);
-            boolean right = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_D);
-            boolean up = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.flies(window, GLFW.GLFW_KEY_SPACE);
-            boolean down = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.fliesDown(window);
-            boolean boost = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.isDown(window, GLFW.GLFW_KEY_LEFT_CONTROL);
+            boolean fwd = HeldKeys.flies(window, GLFW.GLFW_KEY_W);
+            boolean bwd = HeldKeys.flies(window, GLFW.GLFW_KEY_S);
+            boolean left = HeldKeys.flies(window, GLFW.GLFW_KEY_A);
+            boolean right = HeldKeys.flies(window, GLFW.GLFW_KEY_D);
+            boolean up = HeldKeys.flies(window, GLFW.GLFW_KEY_SPACE);
+            boolean down = HeldKeys.fliesDown(window);
+            boolean boost = HeldKeys.isDown(window, GLFW.GLFW_KEY_LEFT_CONTROL);
             var cameraController = inputDispatcher.getCameraController();
             if (cameraController != null) {
                 // the frame's seconds by the clock: the render's delta (how far into the tick) went in, and the player

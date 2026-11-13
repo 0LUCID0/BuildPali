@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo;
 
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach;
 
 /**
  * Where the selection gizmo's handles are, one place for drawing them and for the mouse finding them (so what's
@@ -54,7 +55,7 @@ public final class GizmoLayout {
         double dy = Math.max(Math.max(plain.lo[1] - cam.y, 0), cam.y - plain.hi[1]);
         double dz = Math.max(Math.max(plain.lo[2] - cam.z, 0), cam.z - plain.hi[2]);
         double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        return new GizmoLayout(p1, p2, dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.gizmoScale(d));
+        return new GizmoLayout(p1, p2, InteractionReach.gizmoScale(d));
     }
 
     /** The arrow's start, shaft end, tip (blocks past the face) and cone radius at this layout's scale. */
@@ -150,7 +151,7 @@ public final class GizmoLayout {
 
     /** The nearest handle along the ray within the viewport's reach, or null. */
     public Hit hit(Vec3d o, Vec3d d, boolean rings) {
-        return hit(o, d, rings, dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach.reach());
+        return hit(o, d, rings, InteractionReach.reach());
     }
 
     /** The nearest handle along the ray (the arrows, or with {@code rings} the rings) within {@code reach}, or null. */

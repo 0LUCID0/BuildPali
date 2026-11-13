@@ -22,6 +22,7 @@ import java.util.Locale;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.infoLabel;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.sectionHeader;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 
 public class PalettePanelView {
 
@@ -83,7 +84,7 @@ public class PalettePanelView {
                 String pick = "minecraft".equals(id.getNamespace()) ? id.getPath() : id.toString();
                 var icon = Components.item(new ItemStack(item));
                 icon.tooltip(Text.literal(b.getName().getString())
-                        .append(Text.literal(" " + id).styled(s -> s.withColor(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED)))));
+                        .append(Text.literal(" " + id).styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)))));
                 icon.mouseDown().subscribe((mx, my, btn) -> {
                     pickBlock(pick);
                     active.text(Text.translatable("gui.panel.palette.active", pick));
@@ -113,7 +114,7 @@ public class PalettePanelView {
             String blockId = "minecraft".equals(id.getNamespace()) ? id.getPath() : id.toString();
             var icon = Components.item(new ItemStack(item));
             icon.tooltip(Text.literal(name)
-                    .append(Text.literal(" " + id).styled(s -> s.withColor(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED)))));
+                    .append(Text.literal(" " + id).styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)))));
             icon.mouseDown().subscribe((mx, my, btn) -> {
                 pickBlock(blockId);
                 active.text(Text.translatable("gui.panel.palette.active", blockId));

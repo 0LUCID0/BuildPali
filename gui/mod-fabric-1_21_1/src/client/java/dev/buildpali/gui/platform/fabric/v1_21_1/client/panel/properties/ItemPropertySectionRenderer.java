@@ -13,6 +13,7 @@ import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.text.Text;
 
 import java.util.List;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent;
 
 /**
  * Renders the content sections of the item properties panel (icons, fields, lore, enchants, NBT).
@@ -168,7 +169,7 @@ public final class ItemPropertySectionRenderer {
         currentY += 15;
         int checkboxX = fieldX;
         boolean unbreakable = inputEditor.isUnbreakableInput();
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent.drawSwitch(context, checkboxX, currentY + 2, unbreakable, unbreakable ? 1f : 0f);
+        LeverComponent.drawSwitch(context, checkboxX, currentY + 2, unbreakable, unbreakable ? 1f : 0f);
         context.drawTextWithShadow(textRenderer, unbreakable ? tr("properties.toggle.on") : tr("properties.toggle.off"),
             checkboxX + 26, currentY + 3, unbreakable ? Semantic.SUCCESS_HOVER : textMuted);
         currentY += 20;

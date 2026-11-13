@@ -21,6 +21,8 @@ import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AsyncUIDispatcher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraChunkSync;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.PrecisionZoom;
 
 /**
  * Fabric 이벤트 핸들러 — 키 바인딩 및 틱 이벤트.
@@ -164,9 +166,9 @@ public class GuiEventHandler {
         // 에디터 카메라 물리 틱
         EditorCameraManager.tick();
         // the chunks the server sends follow the camera while it is away from the player
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraChunkSync.tick(client);
+        CameraChunkSync.tick(client);
         // precision zoom: held, the view narrows toward the cursor
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.PrecisionZoom.tick(client);
+        PrecisionZoom.tick(client);
 
         if (editorCameraBinding.wasPressed()) {
             EditorCameraManager.toggle(client);

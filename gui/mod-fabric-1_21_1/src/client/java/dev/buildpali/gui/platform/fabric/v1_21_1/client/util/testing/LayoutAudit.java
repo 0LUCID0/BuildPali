@@ -25,6 +25,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.LOGGER;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.RightActivity;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 
 /**
  * -PeditorTestFlag=layout: every dock panel and modal at several window sizes and GUI scales, each laid out and
@@ -62,7 +64,7 @@ final class LayoutAudit {
     static List<Target> targets() {
         List<Target> out = new ArrayList<>();
         if (!LAYOUT && SHOTS) {
-            for (var act : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.RightActivity.values()) {
+            for (var act : RightActivity.values()) {
                 for (DockablePanel.PanelType type : act.getPanelTypes()) {
                     out.add(new Target("right-" + type.name(), scr -> scr.activateRightPanel(type)));
                 }
@@ -134,7 +136,7 @@ final class LayoutAudit {
         }
         if (targets == null) {
             targets = targets();
-            scaleWas = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().editorGuiScale;
+            scaleWas = EditorState.get().editorGuiScale;
             widthWas = mc.getWindow().getWidth();
             heightWas = mc.getWindow().getHeight();
             if (SHOTS) {
@@ -171,7 +173,7 @@ final class LayoutAudit {
                 }
                 Size s = SIZES[sizeIndex];
                 mc.getWindow().setWindowedSize(s.w(), s.h());
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().editorGuiScale = s.scale();
+                EditorState.get().editorGuiScale = s.scale();
                 mc.onResolutionChanged();
                 wait = 15;
                 step = Step.BASE;
@@ -180,7 +182,7 @@ final class LayoutAudit {
                 mc.onResolutionChanged();   // the window's new size has come through by now
                 var win = mc.getWindow();
                 sizeLabel = win.getScaledWidth() + "x" + win.getScaledHeight() + " (window " + win.getWidth() + "x"
-                    + win.getHeight() + ", scale " + (int) win.getScaleFactor() + (dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().editorGuiScale == 0 ? " auto" : "") + ")";
+                    + win.getHeight() + ", scale " + (int) win.getScaleFactor() + (EditorState.get().editorGuiScale == 0 ? " auto" : "") + ")";
                 if (REPORT.containsKey(sizeLabel)) {   // the same scaled size as one already done (the window was capped)
                     sizeIndex++;
                     step = Step.SIZE;
@@ -250,7 +252,7 @@ final class LayoutAudit {
             case FINISH -> {
                 BuildPaliOwoMainScreen.setAfterRenderHook(null);
                 mc.getWindow().setWindowedSize(widthWas, heightWas);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().editorGuiScale = scaleWas;
+                EditorState.get().editorGuiScale = scaleWas;
                 mc.onResolutionChanged();
                 write();
                 return true;

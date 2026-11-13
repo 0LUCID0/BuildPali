@@ -25,6 +25,8 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
+import java.util.List;
+import java.util.Locale;
 
 final class BrushAdvancedCommands {
 
@@ -48,14 +50,14 @@ final class BrushAdvancedCommands {
         brush.then(CommandManager.literal("transform")
             .then(CommandManager.argument("transform", StringArgumentType.greedyString())
                 .suggests((ctx, b) -> CommandSource.suggestMatching(
-                    java.util.List.of("none", "offset 0 1 0", "spread 2", "scale 2", "rotate 90"), b))
+                    List.of("none", "offset 0 1 0", "spread 2", "scale 2", "rotate 90"), b))
                 .executes(ctx -> BrushBindingHelpers.setBrushExtra(ctx, false, StringArgumentType.getString(ctx, "transform")))));
 
         // /bp brush scroll <none|size|range|target|targetoffset>
         brush.then(CommandManager.literal("scroll")
             .then(CommandManager.argument("action", StringArgumentType.word())
                 .suggests((ctx, b) -> CommandSource.suggestMatching(
-                    java.util.List.of("none", "size", "range", "target", "targetoffset"), b))
+                    List.of("none", "size", "range", "target", "targetoffset"), b))
                 .executes(ctx -> {
                     var player = ctx.getSource().getPlayer();
                     if (player == null) return 0;
@@ -73,7 +75,7 @@ final class BrushAdvancedCommands {
                     String item = Registries.ITEM.getId(held.getItem()).toString();
                     ScrollActions.set(player, item, action);
                     ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.scroll.set",
-                        "action", action.name().toLowerCase(java.util.Locale.ROOT), "item", item), false);
+                        "action", action.name().toLowerCase(Locale.ROOT), "item", item), false);
                     return 1;
                 })));
 
@@ -103,7 +105,7 @@ final class BrushAdvancedCommands {
                             IntegerArgumentType.getInteger(ctx, "density"), "up"))
                         .then(CommandManager.argument("face", StringArgumentType.word())
                             .suggests((ctx, b) -> CommandSource.suggestMatching(
-                                java.util.List.of("up", "down", "north", "south", "east", "west"), b))
+                                List.of("up", "down", "north", "south", "east", "west"), b))
                             .executes(ctx -> BrushBindingHelpers.bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
                                 IntegerArgumentType.getInteger(ctx, "density"), StringArgumentType.getString(ctx, "face"))))))));
 

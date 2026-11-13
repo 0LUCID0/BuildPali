@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.CommandBuilder;
+
+
 import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
@@ -8,6 +10,12 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.Direction;
 import org.lwjgl.glfw.GLFW;
 import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.Vec3d;
 
 /**
  * Runs the editor keymap (Settings > Keybindings): Ctrl+Z / Ctrl+Y, R / Shift+R,
@@ -50,8 +58,8 @@ public final class EditorKeyActions {
                 return true;
             case "flip":
                 // the cursor on a gizmo arrow or ring: the selection's blocks about that axis; else the clipboard
-                if (dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.onHandle()) {
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.flip(null);
+                if (SelectionGrabHandler.onHandle()) {
+                    SelectionGrabHandler.flip(null);
                     return true;
                 }
                 ClipboardCommandHelper.sendFlipCommand(sidewaysAxis());
@@ -69,8 +77,8 @@ public final class EditorKeyActions {
                 ClipboardCommandHelper.sendPasteCommand();          // at the preview, like the button
                 return true;
             case "noclip":
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.setNoClip(
-                    !dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.noClip);
+                CapabilityState.setNoClip(
+                    !CapabilityState.noClip);
                 return true;
             case "pivot_focus":
                 return focusSelection();
@@ -82,20 +90,20 @@ public final class EditorKeyActions {
     /** Left-right as the viewer sees it: looking along Z mirrors X, and vice versa. */
     /** The free camera framing the selection: backed off along the way it looks until the box fits, orbiting its centre. */
     private static boolean focusSelection() {
-        var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+        var st = EditorState.get();
         if (!st.hasSelection || st.selectionPos1 == null || st.selectionPos2 == null) {
-            st.showToast(net.minecraft.text.Text.translatable("gui.grab.no_selection").getString(), true);
+            st.showToast(Text.translatable("gui.grab.no_selection").getString(), true);
             return true;
         }
         var a = st.selectionPos1;
         var b = st.selectionPos2;
-        net.minecraft.util.math.Vec3d centre = new net.minecraft.util.math.Vec3d(
+        Vec3d centre = new Vec3d(
             (Math.min(a.getX(), b.getX()) + Math.max(a.getX(), b.getX()) + 1) / 2.0,
             (Math.min(a.getY(), b.getY()) + Math.max(a.getY(), b.getY()) + 1) / 2.0,
             (Math.min(a.getZ(), b.getZ()) + Math.max(a.getZ(), b.getZ()) + 1) / 2.0);
         double size = Math.max(Math.abs(a.getX() - b.getX()), Math.max(Math.abs(a.getY() - b.getY()), Math.abs(a.getZ() - b.getZ()))) + 1;
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.focusOn(
-            net.minecraft.client.MinecraftClient.getInstance(), centre, size);
+        EditorCameraManager.focusOn(
+            MinecraftClient.getInstance(), centre, size);
         return true;
     }
 

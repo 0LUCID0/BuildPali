@@ -17,6 +17,8 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso;
+import org.joml.Matrix4f;
 
 /**
  * 3D overlay render coordinator.
@@ -52,7 +54,7 @@ public final class SelectionBoxRenderer {
         matrices.translate(-camPos.x, -camPos.y, -camPos.z);
         try {
             // 1. Check for complex non-box selection shape faces (lasso, sphere, polygon, etc.)
-            var lassoPreview = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso.preview();
+            var lassoPreview = ScreenLasso.preview();
             var shapeFaces = lassoPreview != null ? lassoPreview : SelectionShapeStore.faces();
             boolean hasComplexShape = !shapeFaces.isEmpty();
 
@@ -75,7 +77,7 @@ public final class SelectionBoxRenderer {
             // 3. Complex non-box selection shape faces (while a lasso loop is drawn: the selection it would make)
             if (f.showGizmo && (f.hasSelection || lassoPreview != null) && hasComplexShape) {
                 VertexConsumer quads = consumers.getBuffer(RenderLayer.getDebugQuads());
-                org.joml.Matrix4f m = matrices.peek().getPositionMatrix();
+                Matrix4f m = matrices.peek().getPositionMatrix();
                 for (var face : shapeFaces) {
                     SelectionHandleRenderer.shapeFace(quads, m, face,
                             PreviewPalette.selectionR(), PreviewPalette.selectionG(), PreviewPalette.selectionB(), 0.38f);

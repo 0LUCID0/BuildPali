@@ -31,6 +31,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.locks.LockSupport;
+import java.util.HashMap;
 
 /**
  * {@code /bp edit regen}: puts the selection back to what the world's generator makes
@@ -71,7 +72,7 @@ public final class RegenEngine {
         int maxY = Math.min(max.getY(), world.getTopY() - 1);
 
         Map<BlockPos3i, Block> writes = new LinkedHashMap<>();
-        Map<BlockState, Block> blocks = new java.util.HashMap<>();
+        Map<BlockState, Block> blocks = new HashMap<>();
         for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++) {
             for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) {
                 ProtoChunk proto = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.NO_UPGRADE_DATA, world, biomes, null);

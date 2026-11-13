@@ -11,6 +11,7 @@ import java.util.function.IntBinaryOperator;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.Collections;
 
 class TextureSimilarityTest {
 
@@ -89,6 +90,6 @@ class TextureSimilarityTest {
     void leavesOutItselfAndNulls() {
         FaceFeatures a = flat(50, 0, 0);
         List<FaceFeatures> c = Arrays.asList(a, null, flat(52, 0, 0));
-        assertEquals(java.util.Collections.singletonList(2), TextureSimilarity.nearest(a, c, 5, TextureSimilarity.Mode.LOOK, 0));
+        assertEquals(Collections.singletonList(2), TextureSimilarity.nearest(a, c, 5, TextureSimilarity.Mode.LOOK, 0));
     }
 }

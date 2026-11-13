@@ -4,6 +4,10 @@ import dev.buildpali.api.edit.operation.BatchOperation;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.*;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.core.logic.palette.GlobalBlockPalette;
+import dev.buildpali.core.logic.pos.PackedPos;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Groups block changes by chunk for optimal batch processing.
@@ -16,7 +20,7 @@ public class ChunkBatcher {
      * named their batches alike (batch-0 every time, or the same chunk at the same place), and history — which
      * follows an edit's batches by name — closed the edit when the first of a name finished and dropped the rest.
      */
-    private static final java.util.concurrent.atomic.AtomicLong SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
+    private static final AtomicLong SEQUENCE = new AtomicLong();
 
     /**
      * Groups block changes into chunk-aligned batches for better performance.
@@ -83,7 +87,7 @@ public class ChunkBatcher {
         Map<Long, Packing> chunks = new LinkedHashMap<>();
         long lastKey = Long.MIN_VALUE;
         Packing last = null;
-        dev.buildpali.api.world.Block lastBlock = null;
+        Block lastBlock = null;
         int lastId = 0;
         for (BatchOperation.BlockChange change : changes) {
             BlockPos3i p = change.getPosition();
@@ -97,12 +101,12 @@ public class ChunkBatcher {
                 }
                 lastKey = key;
             }
-            dev.buildpali.api.world.Block block = change.getBlock();
+            Block block = change.getBlock();
             if (block != lastBlock || lastBlock == null) {
                 lastBlock = block;
-                lastId = dev.buildpali.core.logic.palette.GlobalBlockPalette.getOrCreateId(block);
+                lastId = GlobalBlockPalette.getOrCreateId(block);
             }
-            last.add(dev.buildpali.core.logic.pos.PackedPos.pack(p.getX(), p.getY(), p.getZ()), lastId);
+            last.add(PackedPos.pack(p.getX(), p.getY(), p.getZ()), lastId);
         }
 
         List<BatchOperation> batches = new ArrayList<>(chunks.size());
@@ -142,7 +146,7 @@ public class ChunkBatcher {
             boolean inOrder = true;
             int last = 0;
             for (int i = 0; i < size; i++) {
-                int s = (dev.buildpali.core.logic.pos.PackedPos.unpackY(positions[i]) >> 4) + 128;
+                int s = (PackedPos.unpackY(positions[i]) >> 4) + 128;
                 start[s + 1]++;
                 if (s < last) inOrder = false;
                 last = s;
@@ -156,7 +160,7 @@ public class ChunkBatcher {
             long[] p = new long[size];
             int[] d = new int[size];
             for (int i = 0; i < size; i++) {
-                int at = start[(dev.buildpali.core.logic.pos.PackedPos.unpackY(positions[i]) >> 4) + 128]++;
+                int at = start[(PackedPos.unpackY(positions[i]) >> 4) + 128]++;
                 p[at] = positions[i];
                 d[at] = ids[i];
             }

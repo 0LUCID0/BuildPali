@@ -12,6 +12,7 @@ import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.text.Text;
+import org.joml.Matrix4f;
 
 /**
  * 줌 렌더링 관리
@@ -72,7 +73,7 @@ public class ZoomRenderer {
         RenderSystem.setShaderTexture(0, client.getFramebuffer().getColorAttachment());
         RenderSystem.enableBlend();
 
-        org.joml.Matrix4f matrix = context.getMatrices().peek().getPositionMatrix();
+        Matrix4f matrix = context.getMatrices().peek().getPositionMatrix();
         BufferBuilder buffer = Tessellator.getInstance()
             .begin(VertexFormat.DrawMode.QUADS,
                    VertexFormats.POSITION_TEXTURE);

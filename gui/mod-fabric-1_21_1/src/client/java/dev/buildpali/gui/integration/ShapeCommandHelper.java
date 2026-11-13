@@ -5,6 +5,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.client.MinecraftClient;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import java.util.Locale;
 
 /**
  * Handles generation and dispatching of 3D geometric shape commands.
@@ -43,7 +44,7 @@ public final class ShapeCommandHelper {
 
     /** {@code shapeType} as the tool names it ("sphere", "hsphere" hollow, ...); height 0 = the panel's height. */
     private static void place(String shapeType, String material, double radius, double height, BlockPos at) {
-        String type = shapeType == null || shapeType.isBlank() ? "sphere" : shapeType.toLowerCase(java.util.Locale.ROOT);
+        String type = shapeType == null || shapeType.isBlank() ? "sphere" : shapeType.toLowerCase(Locale.ROOT);
         if (type.equals("cyl")) type = "cylinder";
         String block = material == null || material.isBlank() ? "stone" : material.trim();
         int h = height > 0 ? (int) Math.round(height) : (int) Math.round(EditorState.get().shapePreviewHeight);
@@ -66,10 +67,10 @@ public final class ShapeCommandHelper {
      */
     public static String buildShapeCommandString(String shapeType, String material, double radius, double height) {
         if (height == 0) {
-            return String.format(java.util.Locale.ROOT, "%sshape %s %s %.1f",
+            return String.format(Locale.ROOT, "%sshape %s %s %.1f",
                     CommandContextHelper.COMMAND_PREFIX, shapeType.toLowerCase(), material, radius);
         } else {
-            return String.format(java.util.Locale.ROOT, "%sshape %s %s %.1f %.1f",
+            return String.format(Locale.ROOT, "%sshape %s %s %.1f %.1f",
                     CommandContextHelper.COMMAND_PREFIX, shapeType.toLowerCase(), material, radius, height);
         }
     }
@@ -78,7 +79,7 @@ public final class ShapeCommandHelper {
      * Hollow shape command dispatch.
      */
     public static void sendHollowShapeCommand(String shapeType, String material, double radius, int thickness) {
-        String type = shapeType == null || shapeType.isBlank() ? "sphere" : shapeType.toLowerCase(java.util.Locale.ROOT);
+        String type = shapeType == null || shapeType.isBlank() ? "sphere" : shapeType.toLowerCase(Locale.ROOT);
         BlockPos aimed = CommandContextHelper.getCrosshairTarget();
         BlockPos at = aimed != null ? aimed : selectionCenterOrNull();
         if (at == null) {

@@ -19,13 +19,17 @@ import net.minecraft.state.property.Property;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.StringNbtReader;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Resolves block names and legacy ID:meta notations into Fabric Block implementations.
  */
 public final class ShapeBlockResolver {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
-    private static final java.util.regex.Pattern NUMERIC_LEGACY_PATTERN = java.util.regex.Pattern.compile("^\\d+(?::\\d+)?$");
+    private static final Pattern NUMERIC_LEGACY_PATTERN = Pattern.compile("^\\d+(?::\\d+)?$");
 
     private static Boolean registryAvailableCache = null;
 
@@ -51,20 +55,20 @@ public final class ShapeBlockResolver {
      */
     private static Block withState(Block base, String body) {
         if (!isRegistryAvailable()) {
-            java.util.Map<String, String> props = new java.util.HashMap<>(base.getProperties());
+            Map<String, String> props = new HashMap<>(base.getProperties());
             for (String kv : body.split(",")) {
                 String entry = kv.trim();
                 if (entry.isEmpty()) continue;
                 int eq = entry.indexOf('=');
                 if (eq > 0) {
-                    props.put(entry.substring(0, eq).trim().toLowerCase(java.util.Locale.ROOT),
-                              entry.substring(eq + 1).trim().toLowerCase(java.util.Locale.ROOT));
+                    props.put(entry.substring(0, eq).trim().toLowerCase(Locale.ROOT),
+                              entry.substring(eq + 1).trim().toLowerCase(Locale.ROOT));
                 }
             }
             return new FabricBlockImpl(base.getId(), props);
         }
         net.minecraft.block.Block mc = Registries.BLOCK.get(Identifier.of(base.getId()));
-        java.util.Map<String, String> props = new java.util.HashMap<>(base.getProperties());
+        Map<String, String> props = new HashMap<>(base.getProperties());
         for (String kv : body.split(",")) {
             String entry = kv.trim();
             if (entry.isEmpty()) continue;
@@ -72,8 +76,8 @@ public final class ShapeBlockResolver {
             if (eq <= 0) {
                 throw new IllegalArgumentException("Bad block state '" + entry + "' (expected name=value)");
             }
-            String name = entry.substring(0, eq).trim().toLowerCase(java.util.Locale.ROOT);
-            String value = entry.substring(eq + 1).trim().toLowerCase(java.util.Locale.ROOT);
+            String name = entry.substring(0, eq).trim().toLowerCase(Locale.ROOT);
+            String value = entry.substring(eq + 1).trim().toLowerCase(Locale.ROOT);
             Property<?> prop = mc.getStateManager().getProperty(name);
             if (prop == null) {
                 throw new IllegalArgumentException(base.getId() + " has no property '" + name + "'");

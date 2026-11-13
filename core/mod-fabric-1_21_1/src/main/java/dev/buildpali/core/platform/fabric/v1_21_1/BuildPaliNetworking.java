@@ -7,6 +7,9 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import org.slf4j.Logger;
+import dev.buildpali.core.logic.edit.BlockColorTable;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.BlockColorsPayload;
+import dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectArchiveService;
 
 /**
  * Handles C2S and S2C networking packet registration for BuildPali Core.
@@ -121,20 +124,20 @@ final class BuildPaliNetworking {
 
             // C2S block colours of the player's pack: their colour patterns and pictures pick from them
             PayloadTypeRegistry.playC2S().register(
-                dev.buildpali.core.platform.fabric.v1_21_1.network.BlockColorsPayload.ID,
-                dev.buildpali.core.platform.fabric.v1_21_1.network.BlockColorsPayload.CODEC);
+                BlockColorsPayload.ID,
+                BlockColorsPayload.CODEC);
             ServerPlayNetworking.registerGlobalReceiver(
-                dev.buildpali.core.platform.fabric.v1_21_1.network.BlockColorsPayload.ID, (payload, context) -> {
+                BlockColorsPayload.ID, (payload, context) -> {
                     var player = context.player();
                     if (player == null || player.getServer() == null) return;
                     String id = player.getUuidAsString();
-                    player.getServer().execute(() -> dev.buildpali.core.logic.edit.BlockColorTable.receive(
+                    player.getServer().execute(() -> BlockColorTable.receive(
                         id, payload.first(), payload.last(), payload.chunk()));
                 });
             net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
                 String playerUuid = handler.getPlayer().getUuidAsString();
-                dev.buildpali.core.logic.edit.BlockColorTable.forget(playerUuid);
-                dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectArchiveService.getInstance()
+                BlockColorTable.forget(playerUuid);
+                VoxelObjectArchiveService.getInstance()
                     .forgetPendingRequests(playerUuid);
             });
 
@@ -146,7 +149,7 @@ final class BuildPaliNetworking {
                 String playerUuid = player.getUuidAsString();
                 player.getServer().execute(() -> {
                     try {
-                        dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectArchiveService.getInstance()
+                        VoxelObjectArchiveService.getInstance()
                             .acceptClientThumbnail(playerUuid, payload.archiveName(), payload.bpt1Bytes());
                     } catch (Exception e) {
                         logger.debug("Ignored invalid object archive thumbnail upload for {}", payload.archiveName(), e);

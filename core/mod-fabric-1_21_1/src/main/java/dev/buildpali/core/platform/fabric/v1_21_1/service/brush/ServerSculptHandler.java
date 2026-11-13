@@ -37,6 +37,12 @@ import net.minecraft.text.Text;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.chunk.WorldChunk;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Random;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * 서버 사이드 조각/지형 변형 액션 처리기.
@@ -46,7 +52,7 @@ import net.minecraft.world.chunk.WorldChunk;
 public final class ServerSculptHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-sculpt");
-    private static final java.util.regex.Pattern COMMA_PATTERN = java.util.regex.Pattern.compile(",");
+    private static final Pattern COMMA_PATTERN = Pattern.compile(",");
 
     /** Per-player sculpt rate limiter (ms timestamp of last handled packet). */
     private static final Map<UUID, Long> SCULPT_LAST_MS = new ConcurrentHashMap<>();
@@ -80,7 +86,7 @@ public final class ServerSculptHandler {
         private final List<String> blocks;
         private final double[] cumulativeWeights;
         private final double totalWeight;
-        private final java.util.Random random = new java.util.Random();
+        private final Random random = new Random();
 
         PatternSampler(String patternExpr) {
             if (patternExpr == null || patternExpr.isBlank()) {
@@ -101,8 +107,8 @@ public final class ServerSculptHandler {
                 return;
             }
             String[] tokens = COMMA_PATTERN.split(trimmed);
-            List<String> bList = new java.util.ArrayList<>(tokens.length);
-            List<Double> wList = new java.util.ArrayList<>(tokens.length);
+            List<String> bList = new ArrayList<>(tokens.length);
+            List<Double> wList = new ArrayList<>(tokens.length);
             double sum = 0;
             for (String t : tokens) {
                 String token = t.trim();
@@ -265,9 +271,9 @@ public final class ServerSculptHandler {
                 ? (2 | 16 | 64 | 128)
                 : (2 | 16);
 
-            java.util.Map<String, BlockState> stateCache = new java.util.HashMap<>(8);
-            java.util.Map<Block, String> oldIdCache = new java.util.HashMap<>(8);
-            java.util.Set<ChunkPos> affectedChunks = new java.util.HashSet<>();
+            Map<String, BlockState> stateCache = new HashMap<>(8);
+            Map<Block, String> oldIdCache = new HashMap<>(8);
+            Set<ChunkPos> affectedChunks = new HashSet<>();
             PatternSampler sampler = new PatternSampler(material);
             BlockPos.Mutable mcPos = new BlockPos.Mutable();
 

@@ -13,6 +13,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate;
 
 /** While the editor screen is open, the window's GUI scale is the editor's own ({@link EditorGuiScale}); held keys let go on focus loss. */
 @Mixin(MinecraftClient.class)
@@ -34,7 +36,7 @@ public abstract class MinecraftClientGuiScaleMixin {
     @Inject(method = "onWindowFocusChanged", at = @At("HEAD"))
     private void buildpali$releaseHeldKeys(boolean focused, CallbackInfo ci) {
         // (not during a harness run: its keys are its own events, the window going to the back takes none of them)
-        if (!focused && !dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate.harness)
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.clear();
+        if (!focused && !InputGate.harness)
+            HeldKeys.clear();
     }
 }

@@ -3,6 +3,17 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service.macro;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Random;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 커스텀 인자/플래그 관리 서비스
@@ -18,15 +29,15 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class ArgsService {
     private static final ArgsService INSTANCE = new ArgsService();
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-command");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-command");
     /** $$, or $name with an optional [n] or ?; a name may be a tag (c:ores, minecraft:mineable/axe). */
-    private static final java.util.regex.Pattern VAR = java.util.regex.Pattern.compile(
+    private static final Pattern VAR = Pattern.compile(
         "\\$\\$|\\$([A-Za-z_][A-Za-z0-9_]*(?::[A-Za-z0-9_/.]+)?)(\\[(\\d+)\\]|\\?)?");
-    private static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().setPrettyPrinting().create();
-    private static final java.util.Random RANDOM = new java.util.Random();
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Random RANDOM = new Random();
 
     /** Where the variables are saved; null until the server sets it (then nothing is saved). */
-    private java.nio.file.Path file;
+    private Path file;
     /** The built-in globals, to save only what an admin changed. */
     private final Map<String, String> builtIn = new LinkedHashMap<>();
 
@@ -79,10 +90,10 @@ public class ArgsService {
     }
 
     /** Loads the saved variables from {@code path} and saves there from now on. */
-    public synchronized void load(java.nio.file.Path path) {
+    public synchronized void load(Path path) {
         this.file = path;
-        if (path == null || !java.nio.file.Files.exists(path)) return;
-        try (var reader = java.nio.file.Files.newBufferedReader(path, java.nio.charset.StandardCharsets.UTF_8)) {
+        if (path == null || !Files.exists(path)) return;
+        try (var reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             Saved saved = GSON.fromJson(reader, Saved.class);
             if (saved == null) return;
             if (saved.players != null) {
@@ -107,10 +118,10 @@ public class ArgsService {
         }
         for (String k : builtIn.keySet()) if (!globalArgs.containsKey(k)) saved.removedBuiltIn.add(k);
         try {
-            java.nio.file.Files.createDirectories(file.getParent());
-            java.nio.file.Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-            java.nio.file.Files.writeString(tmp, GSON.toJson(saved), java.nio.charset.StandardCharsets.UTF_8);
-            java.nio.file.Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.createDirectories(file.getParent());
+            Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+            Files.writeString(tmp, GSON.toJson(saved), StandardCharsets.UTF_8);
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
         } catch (Exception e) {
             LOG.warn("Could not save the variables to {}", file, e);
         }
@@ -268,7 +279,7 @@ public class ArgsService {
                     }
                 }
             }
-            m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(rep));
+            m.appendReplacement(sb, Matcher.quoteReplacement(rep));
         }
         m.appendTail(sb);
         return new Resolved(sb.toString(), unknown);

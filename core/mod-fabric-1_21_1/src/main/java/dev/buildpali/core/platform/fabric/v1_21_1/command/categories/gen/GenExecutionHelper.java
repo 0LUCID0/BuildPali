@@ -9,6 +9,7 @@ import net.minecraft.server.command.ServerCommandSource;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps;
 import net.minecraft.command.argument.IdentifierArgumentType;
 import net.minecraft.util.Identifier;
+import java.util.Locale;
 
 /**
  * Helper for delegating procedural generation commands to ShapeCommand execution.
@@ -128,7 +129,7 @@ public final class GenExecutionHelper {
 
     public static int executeNoise(CommandContext<ServerCommandSource> ctx, double scale, int[] coords) {
         String type = StringArgumentType.getString(ctx, "type");
-        String cmd = String.format(java.util.Locale.ROOT, "noise %s %.2f", type, scale);
+        String cmd = String.format(Locale.ROOT, "noise %s %.2f", type, scale);
         if (coords != null) {
             cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
         }
@@ -136,7 +137,7 @@ public final class GenExecutionHelper {
     }
 
     public static int executeCaves(CommandContext<ServerCommandSource> ctx, double density, int[] coords) {
-        String cmd = String.format(java.util.Locale.ROOT, "caves %.2f", density);
+        String cmd = String.format(Locale.ROOT, "caves %.2f", density);
         if (coords != null) {
             cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
         }

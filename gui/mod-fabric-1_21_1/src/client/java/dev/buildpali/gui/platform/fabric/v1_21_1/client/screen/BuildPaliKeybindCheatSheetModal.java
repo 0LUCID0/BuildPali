@@ -20,6 +20,7 @@ import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import java.util.Locale;
 
 /**
  *  단축키 치트시트 모달 (BuildPaliKeybindCheatSheetModal)
@@ -135,7 +136,7 @@ public final class BuildPaliKeybindCheatSheetModal {
         searchBox = Components.textBox(Sizing.fixed(180), "");
         searchBox.setSuggestion(placeholder);
         searchBox.onChanged().subscribe(text -> {
-            filterText = text == null ? "" : text.trim().toLowerCase(java.util.Locale.ROOT);
+            filterText = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
             searchBox.setSuggestion(filterText.isEmpty() ? placeholder : null);
             rebuildGrid();
         });
@@ -205,8 +206,8 @@ public final class BuildPaliKeybindCheatSheetModal {
         for (var item : SHORTCUTS) {
             if (!item.category.equals(categoryKey)) continue;
             if (!filterText.isEmpty()) {
-                boolean matchAction = item.actionName.toLowerCase(java.util.Locale.ROOT).contains(filterText);
-                boolean matchKey = item.keyCombo.toLowerCase(java.util.Locale.ROOT).contains(filterText);
+                boolean matchAction = item.actionName.toLowerCase(Locale.ROOT).contains(filterText);
+                boolean matchKey = item.keyCombo.toLowerCase(Locale.ROOT).contains(filterText);
                 if (!matchAction && !matchKey) continue;
             }
             matched.add(item);

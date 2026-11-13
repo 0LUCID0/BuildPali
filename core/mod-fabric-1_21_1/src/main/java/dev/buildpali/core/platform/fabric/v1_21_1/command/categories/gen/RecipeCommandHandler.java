@@ -21,6 +21,8 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.List;
+import dev.buildpali.api.edit.pattern.Pattern;
+import java.util.Locale;
 
 /**
  * /bp gen recipe pillar|arch|spiral|wall: the ready-made structures of {@link StructureRecipes} in
@@ -89,7 +91,7 @@ public final class RecipeCommandHandler {
                             BlockPos at, String facing) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return 0;
-        final dev.buildpali.api.edit.pattern.Pattern pattern;
+        final Pattern pattern;
         try {
             pattern = PatternParser.parse(patternText, ShapeBlockResolver::resolveBlock);
         } catch (Exception e) {
@@ -127,7 +129,7 @@ public final class RecipeCommandHandler {
 
     /** The stairs of a plain block material, or null (a pattern, or a block without stairs). */
     static String stairsOf(String patternText) {
-        String t = patternText == null ? "" : patternText.trim().toLowerCase(java.util.Locale.ROOT);
+        String t = patternText == null ? "" : patternText.trim().toLowerCase(Locale.ROOT);
         if (!t.matches("[a-z0-9_.:-]+")) return null;
         String ns = t.contains(":") ? t.substring(0, t.indexOf(':') + 1) : "minecraft:";
         String id = t.contains(":") ? t.substring(t.indexOf(':') + 1) : t;

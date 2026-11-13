@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 
 @DisplayName("BlockHistoryManager Unit Tests")
 class BlockHistoryManagerTest {
@@ -25,15 +27,15 @@ class BlockHistoryManagerTest {
             SharedConstants.createGameVersion();
         } catch (Throwable ignored) {}
         try {
-            for (java.lang.reflect.Field field : net.minecraft.Bootstrap.class.getDeclaredFields()) {
-                if (field.getType() == boolean.class && java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+            for (Field field : net.minecraft.Bootstrap.class.getDeclaredFields()) {
+                if (field.getType() == boolean.class && Modifier.isStatic(field.getModifiers())) {
                     field.setAccessible(true);
                     field.setBoolean(null, true);
                 }
             }
         } catch (Throwable ignored) {}
         try {
-            java.lang.reflect.Field f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+            Field f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
             f.setAccessible(true);
             sun.misc.Unsafe unsafe = (sun.misc.Unsafe) f.get(null);
             dummyBlock1 = (Block) unsafe.allocateInstance(Block.class);

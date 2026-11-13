@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Set;
+import java.util.Arrays;
 
 /**
  * Plans benchmark test boxes, engines, steps, and chunk forceload ranges.
@@ -48,7 +49,7 @@ public final class BenchmarkStepPlanner {
 
         for (int e = 0; e < engines.length; e++) {
             String name = engines[e][0];
-            if (!only.isEmpty() && !java.util.Arrays.asList(only.split(",")).contains(name)) continue;
+            if (!only.isEmpty() && !Arrays.asList(only.split(",")).contains(name)) continue;
             int x0 = bx + e * 512;
             Box warm = new Box(x0, 224, bz, x0 + 31, 255, bz + 31);
             Box a = new Box(x0 + 32, 211, bz, x0 + 131, 310, bz + 99);

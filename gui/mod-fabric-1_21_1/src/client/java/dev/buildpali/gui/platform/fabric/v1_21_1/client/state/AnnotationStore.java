@@ -16,6 +16,8 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Annotations (Axiom's): short notes pinned to blocks, drawn floating in the world while
@@ -24,7 +26,7 @@ import java.util.Map;
  */
 public final class AnnotationStore {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-gui");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-gui");
 
     /** A note at a block, in a dimension. */
     public record Annotation(String text, int x, int y, int z, String dimension) {}

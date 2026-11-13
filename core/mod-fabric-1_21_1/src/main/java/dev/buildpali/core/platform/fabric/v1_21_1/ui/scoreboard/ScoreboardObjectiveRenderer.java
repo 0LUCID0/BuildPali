@@ -14,13 +14,15 @@ import net.minecraft.text.Text;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Handles rendering and clearing Minecraft scoreboard objectives for build progress.
  */
 public final class ScoreboardObjectiveRenderer {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-progress");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-progress");
     public static final String OBJECTIVE_NAME = "bp_progress";
     public static final String DISPLAY_NAME = "§e§lBuildPali";
     public static final int MAX_DISPLAY_JOBS = 3;

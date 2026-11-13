@@ -113,6 +113,29 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.BooleanSupplier;
+import net.minecraft.client.gui.screen.AccessibilityOnboardingScreen;
+import net.minecraft.client.gui.screen.DisconnectedScreen;
+import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.resource.DataConfiguration;
+import net.minecraft.server.world.ChunkHolder;
+import net.minecraft.server.world.ServerChunkLoadingManager;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.gen.GeneratorOptions;
+import net.minecraft.world.gen.WorldPresets;
+import net.minecraft.world.level.LevelInfo;
 
 /**
  * 인게임 에디터 상호작용 회귀 테스트 하네스 (Editor Interaction Regression Harness).
@@ -170,7 +193,7 @@ public final class EditorInteractionTestHarness {
         LOGGER.info("[EditorTest] Editor Interaction Regression Harness ENABLED (-Dbuildpali.editorTest=true)");
         // the real mouse and keyboard left out for the run: someone at the computer does not move its cursor, press
         // its buttons or hold its keys
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate.harness = true;
+        InputGate.harness = true;
         // A run goes on with the window in the background: focus lost opened the pause menu, and a paused integrated
         // server stops ticking — an edit mid-way stopped where it was (the bench's 4M set "froze" for minutes).
         // Set in memory each tick, for the harness's run.
@@ -295,26 +318,26 @@ public final class EditorInteractionTestHarness {
     static void openOrCreateWorld(MinecraftClient client) {
         if (worldStarted) return;
         var screen = client.currentScreen;
-        if (!(screen instanceof net.minecraft.client.gui.screen.TitleScreen
-            || screen instanceof net.minecraft.client.gui.screen.DisconnectedScreen
-            || screen instanceof net.minecraft.client.gui.screen.AccessibilityOnboardingScreen)) return;
+        if (!(screen instanceof TitleScreen
+            || screen instanceof DisconnectedScreen
+            || screen instanceof AccessibilityOnboardingScreen)) return;
         worldStarted = true;
         if (client.options.onboardAccessibility) {
             client.options.onboardAccessibility = false;
             client.options.write();
         }
         var loader = client.createIntegratedServerLoader();
-        var parent = new net.minecraft.client.gui.screen.TitleScreen();
+        var parent = new TitleScreen();
         if (client.getLevelStorage().levelExists(WORLD)) {
             LOGGER.info("[EditorTest] quick play didn't open '{}': opening it", WORLD);
             loader.start(WORLD, () -> client.setScreen(parent));
             return;
         }
         LOGGER.warn("[EditorTest] world '{}' is missing: creating it (seed {})", WORLD, WORLD_SEED);
-        var info = new net.minecraft.world.level.LevelInfo(WORLD, GameMode.CREATIVE, false,
-            net.minecraft.world.Difficulty.PEACEFUL, true, new GameRules(), net.minecraft.resource.DataConfiguration.SAFE_MODE);
-        loader.createAndStart(WORLD, info, new net.minecraft.world.gen.GeneratorOptions(WORLD_SEED, true, false),
-            net.minecraft.world.gen.WorldPresets::createDemoOptions, parent);
+        var info = new LevelInfo(WORLD, GameMode.CREATIVE, false,
+            Difficulty.PEACEFUL, true, new GameRules(), DataConfiguration.SAFE_MODE);
+        loader.createAndStart(WORLD, info, new GeneratorOptions(WORLD_SEED, true, false),
+            WorldPresets::createDemoOptions, parent);
     }
 
     // ------------------------------------------------------------------- setup
@@ -350,7 +373,7 @@ public final class EditorInteractionTestHarness {
                 // Noon, sun stopped, for the whole run (put back in report). A full run outlasts a Minecraft day, so
                 // night came partway through and the viewport stayed dark ("the screen goes black in the middle").
                 var world = server.getOverworld();
-                var cycle = world.getGameRules().get(net.minecraft.world.GameRules.DO_DAYLIGHT_CYCLE);
+                var cycle = world.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE);
                 runCycleWas = cycle.get();
                 runTimeWas = world.getTimeOfDay();
                 cycle.set(false, server);
@@ -380,18 +403,18 @@ public final class EditorInteractionTestHarness {
         // -PeditorTestOnly=a,b → just those cases, no command audit (quick diagnosis runs)
         String only = System.getProperty("buildpali.editorTest.only", "").trim();
         if (!only.isEmpty()) {
-            java.util.Set<String> names = new java.util.HashSet<>(java.util.Arrays.asList(only.split(",")));
+            Set<String> names = new HashSet<>(Arrays.asList(only.split(",")));
             // "row.*": every case whose name starts with "row."
             CASES.removeIf(c -> !names.contains(c.name())
                 && names.stream().noneMatch(n -> n.endsWith("*") && c.name().startsWith(n.substring(0, n.length() - 1))));
             filtered = true;
         }
         // -PeditorTestLevel=contract,integration,e2e: just those levels (the command audit only in a full run)
-        String levels = System.getProperty("buildpali.editorTest.level", "").trim().toLowerCase(java.util.Locale.ROOT);
+        String levels = System.getProperty("buildpali.editorTest.level", "").trim().toLowerCase(Locale.ROOT);
         if (!levels.isEmpty()) {
-            java.util.Set<String> keep = new java.util.HashSet<>(java.util.Arrays.asList(levels.split(",")));
+            Set<String> keep = new HashSet<>(Arrays.asList(levels.split(",")));
             for (String k : keep) {
-                if (java.util.Arrays.stream(Level.values()).noneMatch(l -> l.key().equals(k))) {
+                if (Arrays.stream(Level.values()).noneMatch(l -> l.key().equals(k))) {
                     harnessError = "unknown test level '" + k + "' (contract, integration, e2e)";
                 }
             }
@@ -412,7 +435,7 @@ public final class EditorInteractionTestHarness {
      * checks were looking at the wrong region.)
      */
     record Case(String name, int region, Runnable prep, Runnable act, Runnable act2,
-                        java.util.function.BooleanSupplier act2Ready,
+                        BooleanSupplier act2Ready,
                         Supplier<String> verify, int undoTimes) {
         /** Most cases need no second step. */
         Case(String name, int region, Runnable prep, Runnable act, Supplier<String> verify, int undoTimes) {
@@ -501,7 +524,7 @@ public final class EditorInteractionTestHarness {
         CONTRACT, INTEGRATION, E2E;
 
         String key() {
-            return name().toLowerCase(java.util.Locale.ROOT);
+            return name().toLowerCase(Locale.ROOT);
         }
     }
 
@@ -529,8 +552,8 @@ public final class EditorInteractionTestHarness {
 
     /** A case's level. */
     static Level levelOf(String name) {
-        if (java.util.Arrays.asList(CONTRACT_CASES).contains(name)) return Level.CONTRACT;
-        if (java.util.Arrays.asList(E2E_CASES).contains(name) || name.startsWith("row.")) return Level.E2E;
+        if (Arrays.asList(CONTRACT_CASES).contains(name)) return Level.CONTRACT;
+        if (Arrays.asList(E2E_CASES).contains(name) || name.startsWith("row.")) return Level.E2E;
         return Level.INTEGRATION;
     }
 
@@ -833,7 +856,7 @@ public final class EditorInteractionTestHarness {
         ResourcePackCases.add(sweep);
         ModBlockCases.add(sweep);
         defined.addAll(sweep);
-        java.util.Map<String, Case> byName = new java.util.HashMap<>();
+        Map<String, Case> byName = new HashMap<>();
         for (Case c : defined) {
             if (byName.put(c.name(), c) != null) throw new IllegalStateException("case defined twice: " + c.name());
         }
@@ -846,10 +869,10 @@ public final class EditorInteractionTestHarness {
         if (!byName.isEmpty()) throw new IllegalStateException("cases missing from RUN_ORDER: " + byName.keySet());
         for (String[] list : new String[][]{CONTRACT_CASES, E2E_CASES}) {
             for (String n : list) {
-                if (!java.util.Arrays.asList(RUN_ORDER).contains(n)) throw new IllegalStateException("a level lists a case RUN_ORDER doesn't: " + n);
+                if (!Arrays.asList(RUN_ORDER).contains(n)) throw new IllegalStateException("a level lists a case RUN_ORDER doesn't: " + n);
             }
         }
-        CASES.sort(java.util.Comparator.comparing(c -> levelOf(c.name())));   // level by level, RUN_ORDER inside (a stable sort)
+        CASES.sort(Comparator.comparing(c -> levelOf(c.name())));   // level by level, RUN_ORDER inside (a stable sort)
     }
 
     // -------------------------------------------------------------- run cases
@@ -980,10 +1003,10 @@ public final class EditorInteractionTestHarness {
     }
 
     /** Regions a case has run in during this run. */
-    static final java.util.Set<Integer> USED_REGIONS = new java.util.HashSet<>();
+    static final Set<Integer> USED_REGIONS = new HashSet<>();
 
     /** What the last clearLeftovers found (block@y offset -> count), for its log line. */
-    static final java.util.Map<String, Integer> LEFTOVER_KINDS = new java.util.TreeMap<>();
+    static final Map<String, Integer> LEFTOVER_KINDS = new TreeMap<>();
 
     /** Sets every non-air cell of a region to air on the server (no drops, no neighbour updates); how many there were. */
     static int clearLeftovers(MinecraftClient client, int idx) {
@@ -997,9 +1020,9 @@ public final class EditorInteractionTestHarness {
                     for (int z = 0; z < REGION; z++) {
                         p.set(min.getX() + x, min.getY() + y, min.getZ() + z);
                         if (!w.getBlockState(p).isAir()) {
-                            LEFTOVER_KINDS.merge(net.minecraft.registry.Registries.BLOCK.getId(w.getBlockState(p).getBlock()).getPath() + "@y" + y, 1, Integer::sum);
+                            LEFTOVER_KINDS.merge(Registries.BLOCK.getId(w.getBlockState(p).getBlock()).getPath() + "@y" + y, 1, Integer::sum);
                             w.setBlockState(p, Blocks.AIR.getDefaultState(),
-                                net.minecraft.block.Block.NOTIFY_LISTENERS | net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.SKIP_DROPS);
+                                Block.NOTIFY_LISTENERS | Block.FORCE_STATE | Block.SKIP_DROPS);
                             n++;
                         }
                     }
@@ -1040,7 +1063,7 @@ public final class EditorInteractionTestHarness {
         for (int dx = 0; dx < REGION; dx++)
             for (int dy = 0; dy < REGION; dy++)
                 for (int dz = 0; dz < REGION; dz++, i++)
-                    if (!java.util.Objects.equals(before[i], now[i])) {
+                    if (!Objects.equals(before[i], now[i])) {
                         out.add("+(" + dx + "," + dy + "," + dz + ") " + before[i] + " -> " + now[i]
                                 + " @" + xyz(min.add(dx, dy, dz)));
                     }
@@ -1138,7 +1161,7 @@ public final class EditorInteractionTestHarness {
             for (BlockPos p : BlockPos.iterate(min, max)) {
                 if (!w.getBlockState(p).isAir()) {
                     w.setBlockState(p, Blocks.AIR.getDefaultState(),
-                        net.minecraft.block.Block.NOTIFY_LISTENERS | net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.SKIP_DROPS);
+                        Block.NOTIFY_LISTENERS | Block.FORCE_STATE | Block.SKIP_DROPS);
                     n++;
                 }
             }
@@ -1200,7 +1223,7 @@ public final class EditorInteractionTestHarness {
         MinecraftServer timeServer = client.getServer();
         if (timeServer != null && runTimeWas >= 0) {
             timeServer.execute(() -> {
-                timeServer.getOverworld().getGameRules().get(net.minecraft.world.GameRules.DO_DAYLIGHT_CYCLE).set(runCycleWas, timeServer);
+                timeServer.getOverworld().getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(runCycleWas, timeServer);
                 timeServer.getOverworld().setTimeOfDay(runTimeWas);
             });
         }
@@ -1208,7 +1231,7 @@ public final class EditorInteractionTestHarness {
         sb.append("BuildPali Editor Interaction Regression Report\n");
         sb.append("=============================================\n");
         int pass = 0, restoredCount = 0;
-        java.util.Map<Level, int[]> perLevel = new java.util.EnumMap<>(Level.class);   // passed, ran
+        Map<Level, int[]> perLevel = new EnumMap<>(Level.class);   // passed, ran
         Level shown = null;
         for (Result r : RESULTS) {
             Level level = levelOf(r.name());
@@ -1274,11 +1297,11 @@ public final class EditorInteractionTestHarness {
             int n = 0;
             for (var world : sv.getWorlds()) {
                 try {
-                    var f = net.minecraft.server.world.ServerChunkLoadingManager.class.getDeclaredField("chunkHolders");
+                    var f = ServerChunkLoadingManager.class.getDeclaredField("chunkHolders");
                     f.setAccessible(true);
-                    var holders = (it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<?>) f.get(world.getChunkManager().chunkLoadingManager);
+                    var holders = (Long2ObjectLinkedOpenHashMap<?>) f.get(world.getChunkManager().chunkLoadingManager);
                     for (Object h : holders.values()) {
-                        if (((net.minecraft.server.world.ChunkHolder) h).getRefCount() > 0) n++;
+                        if (((ChunkHolder) h).getRefCount() > 0) n++;
                     }
                 } catch (ReflectiveOperationException e) {
                     return 0;

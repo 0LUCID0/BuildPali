@@ -10,6 +10,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The aliases a player can run, sent to their editor (the command palette lists them with their usage): on join and
@@ -17,7 +19,7 @@ import java.util.TreeMap;
  */
 public final class AliasSync {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-command");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-command");
 
     private AliasSync() {}
 

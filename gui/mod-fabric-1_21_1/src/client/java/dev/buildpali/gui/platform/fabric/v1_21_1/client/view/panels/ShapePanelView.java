@@ -23,6 +23,12 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.GeneratePanelState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ModernUiKit;
+import io.wispforest.owo.ui.container.Containers;
+import java.util.Arrays;
+import java.util.Collections;
 
 public class ShapePanelView {
 
@@ -59,7 +65,7 @@ public class ShapePanelView {
         content.child(infoLabel(Text.translatable("gui.panel.shape." + bare).getString()));
         shapeChoice(content, onRebuild);
         // the hollow variant: an "h" before the shape's name, on and off (the server reads hsphere and the like)
-        content.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ModernUiKit.pillSwitchRow(
+        content.child(ModernUiKit.pillSwitchRow(
             Text.translatable("gui.panel.shape.hollow_toggle").getString(),
             "panel.shape.hollow",
             () -> {
@@ -215,10 +221,10 @@ public class ShapePanelView {
         FlowLayout genRow = iconRow(3);
         genRow.child(w(squareIconBtn(GuiIconResources.CHECK, 22, "panel.gen.maze.run",
             Text.translatable("gui.panel.gen.btn_maze"),
-            b -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.generate())));
+            b -> MazePreview.generate())));
         content.child(genRow);
-        content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_corridor").getString(), 1, 10, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.room, v -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.room = v));
-        content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_wall").getString(), 1, 10, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.wall, v -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.wall = v));
+        content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_corridor").getString(), 1, 10, MazePreview.settings.room, v -> MazePreview.settings.room = v));
+        content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_wall").getString(), 1, 10, MazePreview.settings.wall, v -> MazePreview.settings.wall = v));
         // the outline: the selection itself, or a round, half or quarter round one fitted into it
         content.child(infoLabel(Text.translatable("gui.panel.gen.maze_shape").getString()));
         String[] shapes = { "rect", "circle", "half", "quarter" };
@@ -228,14 +234,14 @@ public class ShapePanelView {
             final String sh = shapes[i];
             mazeShapeRow.child(w(squareToggleBtn(shapeIcons[i], 22, "panel.gen.maze.shape." + sh,
                 Text.translatable("gui.maze.shape." + sh),
-                () -> sh.equals(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.shape),
+                () -> sh.equals(MazePreview.settings.shape),
                 b -> {
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.shape = sh;
+                    MazePreview.settings.shape = sh;
                     if (onRebuild != null) onRebuild.run();
                 })));
         }
         content.child(mazeShapeRow);
-        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.shape.equals("half") || dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.shape.equals("quarter")) {
+        if (MazePreview.settings.shape.equals("half") || MazePreview.settings.shape.equals("quarter")) {
             content.child(infoLabel(Text.translatable("gui.panel.gen.maze_aim").getString()));
         }
         // difficulty: fills in the algorithm, loops and ways up that are left as they were
@@ -243,107 +249,107 @@ public class ShapePanelView {
         String[] diffs = { "", "easy", "normal", "hard" };
         String[] diffLabels = new String[diffs.length];
         for (int i = 0; i < diffs.length; i++) diffLabels[i] = Text.translatable("gui.maze.difficulty." + (diffs[i].isEmpty() ? "none" : diffs[i])).getString();
-        content.child(optionChips(diffLabels, java.util.Arrays.asList(diffs).indexOf(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.difficulty), dIdx -> {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.difficulty = diffs[dIdx];
+        content.child(optionChips(diffLabels, Arrays.asList(diffs).indexOf(MazePreview.settings.difficulty), dIdx -> {
+            MazePreview.settings.difficulty = diffs[dIdx];
             if (onRebuild != null) onRebuild.run();
         }));
         // what the preview's maze changed from the settings (an algorithm that needs a full box, ladders on curved walls,
         // rooms the selection's shape cuts off), as it changes
-        content.child(liveInfoLabel(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview::notice));
+        content.child(liveInfoLabel(MazePreview::notice));
 
         // ---- the rest in four groups, each folded until opened (one open fits the screen with the above)
-        FlowLayout more = io.wispforest.owo.ui.container.Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout more = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         // levels: floors stacked in the selection's height (3 blocks each), how many rooms go up, and how
         more.child(sectionHeader(Text.translatable(MAZE_SECTIONS[0]).getString()));
-        more.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_levels").getString(), 1, 8, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.levels, v -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.levels = v));
-        more.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_up").getString(), 0, 100, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.up, v -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.up = v));
+        more.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_levels").getString(), 1, 8, MazePreview.settings.levels, v -> MazePreview.settings.levels = v));
+        more.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_up").getString(), 0, 100, MazePreview.settings.up, v -> MazePreview.settings.up = v));
         String[] climbs = { "scaffolding", "ladder" };
         String[] climbLabels = { Text.translatable("gui.maze.climb.scaffolding").getString(), Text.translatable("gui.maze.climb.ladder").getString() };
-        more.child(optionChips(climbLabels, java.util.Arrays.asList(climbs).indexOf(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.climb), cIdx -> {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.climb = climbs[cIdx];
+        more.child(optionChips(climbLabels, Arrays.asList(climbs).indexOf(MazePreview.settings.climb), cIdx -> {
+            MazePreview.settings.climb = climbs[cIdx];
             if (onRebuild != null) onRebuild.run();
         }));
         // each level's wall material, bottom up ("stone_bricks/mossy_stone_bricks"); blank: the material above for all
         more.child(infoLabel(Text.translatable("gui.panel.gen.maze_level_materials").getString()));
-        var levelMatBox = Components.textBox(Sizing.fill(100), dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.levelMaterials);
-        levelMatBox.onChanged().subscribe(v -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.levelMaterials = v == null ? "" : v.trim());
+        var levelMatBox = Components.textBox(Sizing.fill(100), MazePreview.settings.levelMaterials);
+        levelMatBox.onChanged().subscribe(v -> MazePreview.settings.levelMaterials = v == null ? "" : v.trim());
         more.child(w(levelMatBox));
         // paths: every algorithm the command takes, doorway width, loops
         more.child(sectionHeader(Text.translatable(MAZE_SECTIONS[1]).getString()));
-        String[] algos = dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.GeneratePanelState.GEN_MAZE_ALGO_IDS;
-        String[] algoLabels = dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.GeneratePanelState.getGenMazeAlgoLabels();
-        int algoAt = java.util.Arrays.asList(algos).indexOf(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.algo.equals("backtracker") ? "dfs" : dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.algo);
+        String[] algos = GeneratePanelState.GEN_MAZE_ALGO_IDS;
+        String[] algoLabels = GeneratePanelState.getGenMazeAlgoLabels();
+        int algoAt = Arrays.asList(algos).indexOf(MazePreview.settings.algo.equals("backtracker") ? "dfs" : MazePreview.settings.algo);
         more.child(optionChips(algoLabels, algoAt, aIdx -> {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.algo = algos[aIdx];
+            MazePreview.settings.algo = algos[aIdx];
             if (onRebuild != null) onRebuild.run();
         }));
-        more.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_door").getString(), 1, 10, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.door, v -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.door = v));
-        more.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_braid").getString(), 0, 100, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.braid, v -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.braid = v));
+        more.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_door").getString(), 1, 10, MazePreview.settings.door, v -> MazePreview.settings.door = v));
+        more.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_braid").getString(), 0, 100, MazePreview.settings.braid, v -> MazePreview.settings.braid = v));
         // ways in and out: blank = one at random, a count, or places (n,e,s,w,ne..., 45d, X/Z, in, 3:n); the goal; the path
         more.child(sectionHeader(Text.translatable(MAZE_SECTIONS[2]).getString()));
         more.child(infoLabel(Text.translatable("gui.panel.gen.maze_ways_hint").getString()));
-        var waysBox = Components.textBox(Sizing.fill(100), dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways);
-        waysBox.onChanged().subscribe(v -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways = v == null ? "" : v.trim());
+        var waysBox = Components.textBox(Sizing.fill(100), MazePreview.settings.ways);
+        waysBox.onChanged().subscribe(v -> MazePreview.settings.ways = v == null ? "" : v.trim());
         more.child(w(waysBox));
         FlowLayout waysActions = iconRow(3);
         waysActions.child(w(squareIconBtn(GuiIconResources.CENTER, 22, "panel.gen.maze.ways_aim",
             Text.translatable("gui.panel.gen.maze_ways_aim"), b -> {
-                var aimed = dev.buildpali.gui.integration.CommandContextHelper.getCrosshairTarget();
+                var aimed = CommandContextHelper.getCrosshairTarget();
                 if (aimed == null) return;
                 String place = aimed.getX() + "/" + aimed.getZ();
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways.isEmpty() || dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways.matches("\\d+")
-                    ? place : dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.ways + "," + place;
+                MazePreview.settings.ways = MazePreview.settings.ways.isEmpty() || MazePreview.settings.ways.matches("\\d+")
+                    ? place : MazePreview.settings.ways + "," + place;
                 if (onRebuild != null) onRebuild.run();
             })));
         waysActions.child(w(squareToggleBtn(GuiIconResources.MAGIC, 22, "panel.gen.maze.ways_pick",
-            Text.translatable(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay ? "gui.panel.gen.maze_ways_pick_cancel" : "gui.panel.gen.maze_ways_pick"),
-            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay, b -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay = !dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay;
+            Text.translatable(MazePreview.pickingWay ? "gui.panel.gen.maze_ways_pick_cancel" : "gui.panel.gen.maze_ways_pick"),
+            () -> MazePreview.pickingWay, b -> {
+                MazePreview.pickingWay = !MazePreview.pickingWay;
                 if (onRebuild != null) onRebuild.run();
             })));
         more.child(waysActions);
-        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.levels > 1) {
+        if (MazePreview.settings.levels > 1) {
             // which level a picked way in opens on
-            String[] levelLabels = new String[dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.levels];
+            String[] levelLabels = new String[MazePreview.settings.levels];
             for (int i = 0; i < levelLabels.length; i++) levelLabels[i] = Text.translatable("gui.maze.level", String.valueOf(i + 1)).getString();
-            more.child(optionChips(levelLabels, Math.min(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.pickLevel, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.levels - 1), lIdx -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.pickLevel = lIdx;
+            more.child(optionChips(levelLabels, Math.min(MazePreview.settings.pickLevel, MazePreview.settings.levels - 1), lIdx -> {
+                MazePreview.settings.pickLevel = lIdx;
                 if (onRebuild != null) onRebuild.run();
             }));
         }
         // a block in the room farthest from the way in, and one along the way from there out (blank: none)
         more.child(infoLabel(Text.translatable("gui.panel.gen.maze_goal").getString()));
-        var goalBox = Components.textBox(Sizing.fill(100), dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.goal);
-        goalBox.onChanged().subscribe(v -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.goal = v == null ? "" : v.trim());
+        var goalBox = Components.textBox(Sizing.fill(100), MazePreview.settings.goal);
+        goalBox.onChanged().subscribe(v -> MazePreview.settings.goal = v == null ? "" : v.trim());
         more.child(w(goalBox));
         more.child(infoLabel(Text.translatable("gui.panel.gen.maze_path").getString()));
-        var pathBox = Components.textBox(Sizing.fill(100), dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.path);
-        pathBox.onChanged().subscribe(v -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.path = v == null ? "" : v.trim());
+        var pathBox = Components.textBox(Sizing.fill(100), MazePreview.settings.path);
+        pathBox.onChanged().subscribe(v -> MazePreview.settings.path = v == null ? "" : v.trim());
         more.child(w(pathBox));
         // to the nearest way out, or to the first way in
         String[] pathTo = { Text.translatable("gui.maze.path.nearest").getString(), Text.translatable("gui.maze.path.first").getString() };
-        more.child(optionChips(pathTo, dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.pathFirst ? 1 : 0, pIdx -> {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.pathFirst = pIdx == 1;
+        more.child(optionChips(pathTo, MazePreview.settings.pathFirst ? 1 : 0, pIdx -> {
+            MazePreview.settings.pathFirst = pIdx == 1;
             if (onRebuild != null) onRebuild.run();
         }));
         // seed and preview: a seed builds the same maze again; blank for a new one each time
         more.child(sectionHeader(Text.translatable(MAZE_SECTIONS[3]).getString()));
         more.child(infoLabel(Text.translatable("gui.panel.gen.maze_seed").getString()));
-        var seedBox = Components.textBox(Sizing.fill(100), dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.seed);
-        seedBox.onChanged().subscribe(v -> { dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.seed = v == null ? "" : v.trim(); dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.seedTyped(); });
+        var seedBox = Components.textBox(Sizing.fill(100), MazePreview.settings.seed);
+        seedBox.onChanged().subscribe(v -> { MazePreview.settings.seed = v == null ? "" : v.trim(); MazePreview.seedTyped(); });
         more.child(w(seedBox));
         // the preview: shown on the selection while the tool is in hand
         FlowLayout previewRow = iconRow(3);
         previewRow.child(w(squareToggleBtn(GuiIconResources.EYE, 22, "panel.gen.maze.preview",
-            Text.translatable(dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on ? "gui.panel.gen.maze_preview_off" : "gui.panel.gen.maze_preview_on"),
-            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on, b -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on = !dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on;
-                if (dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on) dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.fixSeed();
+            Text.translatable(MazePreview.settings.on ? "gui.panel.gen.maze_preview_off" : "gui.panel.gen.maze_preview_on"),
+            () -> MazePreview.settings.on, b -> {
+                MazePreview.settings.on = !MazePreview.settings.on;
+                if (MazePreview.settings.on) MazePreview.fixSeed();
                 if (onRebuild != null) onRebuild.run();
             })));
         more.child(previewRow);
-        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.settings.on) more.child(infoLabel(Text.translatable("gui.panel.gen.maze_preview_note").getString()));
-        foldSections(more, content, "maze", java.util.Collections.<String>emptySet(), onRebuild);
+        if (MazePreview.settings.on) more.child(infoLabel(Text.translatable("gui.panel.gen.maze_preview_note").getString()));
+        foldSections(more, content, "maze", Collections.<String>emptySet(), onRebuild);
     }
 
     public static void buildObjectView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {

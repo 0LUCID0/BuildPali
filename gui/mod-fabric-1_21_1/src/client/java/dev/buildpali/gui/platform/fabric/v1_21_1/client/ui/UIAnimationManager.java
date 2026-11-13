@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Locale;
 
 /**
  * UI 애니메이션 관리 모듈
@@ -291,7 +292,7 @@ public class UIAnimationManager {
     public static void debugPrintAnimations() {
         LOGGER.info("=== Active Animations ===");
         activeAnimations.forEach((key, state) -> {
-            LOGGER.info(String.format(java.util.Locale.ROOT, "%s: %s - %.1f%%", key, state.type, state.getProgress() * 100));
+            LOGGER.info(String.format(Locale.ROOT, "%s: %s - %.1f%%", key, state.type, state.getProgress() * 100));
         });
     }
 }

@@ -29,6 +29,16 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.HistoryBrowse;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.HistoryRollback;
 import net.minecraft.command.CommandSource;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.HistoryCompoundSession;
+import java.util.ArrayDeque;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * History commands - unified history management for all operations.
@@ -46,10 +56,10 @@ public final class HistoryCommands {
     private HistoryCommands() {}
 
     /** "stone 40, dirt 12, ..." — the eight most, most first. */
-    private static String top(java.util.Map<String, Integer> counts) {
+    private static String top(Map<String, Integer> counts) {
         if (counts.isEmpty()) return "-";
         return counts.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(8)
-            .map(e -> e.getKey() + " " + String.format(java.util.Locale.ROOT, "%,d", e.getValue())).collect(java.util.stream.Collectors.joining(", "));
+            .map(e -> e.getKey() + " " + String.format(Locale.ROOT, "%,d", e.getValue())).collect(Collectors.joining(", "));
     }
 
     /**
@@ -57,13 +67,13 @@ public final class HistoryCommands {
      * {@code area}: null everywhere; else a radius around you or a block, or the selection.
      */
     private static int restore(CommandContext<ServerCommandSource> ctx, boolean rerun, int minutes,
-                               java.util.function.Function<ServerPlayerEntity, java.util.function.Predicate<BlockPos3i>> area) {
+                               Function<ServerPlayerEntity, Predicate<BlockPos3i>> area) {
         ServerPlayerEntity caller = ctx.getSource().getPlayer();
         if (caller == null) return 0;
         String name = StringArgumentType.getString(ctx, "player");
         var server = ctx.getSource().getServer();
         var online = server.getPlayerManager().getPlayer(name);
-        java.util.UUID id = online != null ? online.getUuid()
+        UUID id = online != null ? online.getUuid()
             : server.getUserCache() == null ? null
             : server.getUserCache().findByName(name).map(GameProfile::getId).orElse(null);
         if (id == null) {
@@ -76,7 +86,7 @@ public final class HistoryCommands {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.no_permission"));
             return 0;
         }
-        java.util.function.Predicate<BlockPos3i> where = area == null ? p -> true : area.apply(caller);
+        Predicate<BlockPos3i> where = area == null ? p -> true : area.apply(caller);
         if (where == null) return 0;   // no selection: the caller was told
         return HistoryRollback.apply(caller, id.toString(), name, minutes, where, rerun) > 0 ? 1 : 0;
     }
@@ -114,7 +124,7 @@ public final class HistoryCommands {
     }
 
     /** The caller's selection as an area, or null (and they're told) when there is none. */
-    private static java.util.function.Predicate<BlockPos3i> inSelection(ServerPlayerEntity player) {
+    private static Predicate<BlockPos3i> inSelection(ServerPlayerEntity player) {
         var sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
         if (sel == null || !sel.isComplete()) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("error.no_selection"), false);
@@ -136,7 +146,7 @@ public final class HistoryCommands {
         }
         var server = ctx.getSource().getServer();
         var online = server.getPlayerManager().getPlayer(name);
-        java.util.UUID id = online != null ? online.getUuid()
+        UUID id = online != null ? online.getUuid()
             : server.getUserCache() == null ? null
             : server.getUserCache().findByName(name).map(GameProfile::getId).orElse(null);
         if (id == null) {
@@ -157,7 +167,7 @@ public final class HistoryCommands {
     }
 
     /** ... around {@code at} (null: around you). */
-    private static int findHistory(CommandContext<ServerCommandSource> ctx, int radius, int minutes, net.minecraft.util.math.BlockPos at) {
+    private static int findHistory(CommandContext<ServerCommandSource> ctx, int radius, int minutes, BlockPos at) {
         ServerPlayerEntity caller = ctx.getSource().getPlayer();
         if (caller == null) return 0;
         boolean everyone = BuildPaliCoreFabricMod.hasPermission(ctx.getSource(), "buildpali.history.find.others", 3);
@@ -318,8 +328,8 @@ public final class HistoryCommands {
                     p.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.distr.none"), false);
                     return 0;
                 }
-                java.util.Map<String, Integer> placed = new java.util.TreeMap<>(), removed = new java.util.TreeMap<>();
-                java.util.ArrayDeque<ChangeSet> todo = new java.util.ArrayDeque<>(list);
+                Map<String, Integer> placed = new TreeMap<>(), removed = new TreeMap<>();
+                ArrayDeque<ChangeSet> todo = new ArrayDeque<>(list);
                 while (!todo.isEmpty()) {
                     var cs = todo.poll();
                     if (cs instanceof CompoundChangeSet compound) todo.addAll(compound.getChildren());
@@ -365,14 +375,14 @@ public final class HistoryCommands {
                         ServerPlayerEntity player = ctx.getSource().getPlayer();
                         if (player == null) return 0;
                         String name = StringArgumentType.getString(ctx, "name");
-                        dev.buildpali.core.platform.fabric.v1_21_1.service.history.HistoryCompoundSession.begin(player, name);
+                        HistoryCompoundSession.begin(player, name);
                         return Command.SINGLE_SUCCESS;
                     })))
             .then(CommandManager.literal("end")
                 .executes(ctx -> {
                     ServerPlayerEntity player = ctx.getSource().getPlayer();
                     if (player == null) return 0;
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.history.HistoryCompoundSession.end(player);
+                    HistoryCompoundSession.end(player);
                     return Command.SINGLE_SUCCESS;
                 })));
 

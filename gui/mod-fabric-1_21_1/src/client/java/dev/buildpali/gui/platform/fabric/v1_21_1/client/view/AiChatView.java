@@ -44,6 +44,9 @@ import java.util.function.Consumer;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProject;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProjectManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiSession;
 
 /**
  * 매직 챗(Magic Chat) 우측 독 뷰: 마인크래프트 통합 옴니채팅과 자율 건축 에이전트를 하나의 UI로 통합합니다.
@@ -193,15 +196,15 @@ public final class AiChatView {
         bar.gap(2);
         bar.verticalAlignment(VerticalAlignment.CENTER);
 
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProjectManager pMgr =
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProjectManager.getInstance();
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProject activeProject = pMgr.getActiveProject();
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiSession activeSession = pMgr.getActiveSession();
+        AiProjectManager pMgr =
+                AiProjectManager.getInstance();
+        AiProject activeProject = pMgr.getActiveProject();
+        AiSession activeSession = pMgr.getActiveSession();
 
         // 1. Project Selector Button (아이콘 + 이름 형태)
         String projName = activeProject != null ? activeProject.getName() : "Project";
         var projBtn = compactChip(Text.literal(projName), false, 16, b -> {
-            List<dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProject> all = pMgr.getProjects();
+            List<AiProject> all = pMgr.getProjects();
             if (all.size() > 1) {
                 int curIdx = all.indexOf(activeProject);
                 int nextIdx = (curIdx + 1) % all.size();
@@ -219,7 +222,7 @@ public final class AiChatView {
         String sessTitle = activeSession != null ? activeSession.getTitle() : "Thread";
         var sessBtn = compactChip(Text.literal(sessTitle), false, 16, b -> {
             if (activeProject != null) {
-                List<dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiSession> sessions = activeProject.getSessions();
+                List<AiSession> sessions = activeProject.getSessions();
                 if (sessions.size() > 1) {
                     int curIdx = sessions.indexOf(activeSession);
                     int nextIdx = (curIdx + 1) % sessions.size();
@@ -366,7 +369,7 @@ public final class AiChatView {
         var newChatBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CHAT_NEW, 16, "ai.new_chat",
                 Text.translatable("gui.ai.chat.new_chat"), b -> {
             AiChatInputController.clearComposerState();
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProjectManager.getInstance().createSession("Thread");
+            AiProjectManager.getInstance().createSession("Thread");
             if (onRebuild != null) onRebuild.run();
         });
 

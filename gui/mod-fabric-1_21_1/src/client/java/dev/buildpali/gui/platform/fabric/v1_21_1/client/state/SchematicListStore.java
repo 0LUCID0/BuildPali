@@ -7,6 +7,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintTextureRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture;
 import net.minecraft.client.MinecraftClient;
+import java.util.Comparator;
+import java.util.Locale;
+import java.util.TreeSet;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Thread-safe store for the schematic (blueprint) list the server pushes.
@@ -26,8 +30,8 @@ public final class SchematicListStore {
     /** Which row the user picked, so the panel can highlight it. */
     private static final AtomicReference<String> SELECTED = new AtomicReference<>("");
     /** True once any list reply has arrived, so an empty list can be told from no reply. */
-    private static final java.util.concurrent.atomic.AtomicBoolean RECEIVED =
-        new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final AtomicBoolean RECEIVED =
+        new AtomicBoolean(false);
 
     private SchematicListStore() {}
 
@@ -67,11 +71,11 @@ public final class SchematicListStore {
 
     private static final AtomicReference<Thumbnail> THUMBNAIL = new AtomicReference<>(null);
     /** Whether the picture on the texture now was drawn here with block textures. */
-    private static final java.util.concurrent.atomic.AtomicBoolean TEXTURED =
-        new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final AtomicBoolean TEXTURED =
+        new AtomicBoolean(false);
     /** Whether ClipboardGhostStore holds every block of the selected schematic (not truncated at cap). */
-    private static final java.util.concurrent.atomic.AtomicBoolean PREVIEW_COMPLETE =
-        new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final AtomicBoolean PREVIEW_COMPLETE =
+        new AtomicBoolean(false);
     /** Size of the textured picture (sharper 256px bitmap downsampled smoothly in UI panels). */
     private static final int TEXTURED_SIZE = 256;
 
@@ -172,18 +176,18 @@ public final class SchematicListStore {
      */
     public static List<Row> rows(List<Entry> entries, String folder, String query) {
         String f = folder == null ? "" : folder;
-        String q = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
+        String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         List<Row> out = new ArrayList<>();
         if (!q.isEmpty()) {
             for (Entry e : entries) {
-                if (e.name().toLowerCase(java.util.Locale.ROOT).contains(q)) {
+                if (e.name().toLowerCase(Locale.ROOT).contains(q)) {
                     out.add(new Row(e.name(), e.name(), e.size(), false));
                 }
             }
-            out.sort(java.util.Comparator.comparing(Row::label, String.CASE_INSENSITIVE_ORDER));
+            out.sort(Comparator.comparing(Row::label, String.CASE_INSENSITIVE_ORDER));
             return out;
         }
-        java.util.TreeSet<String> folders = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        TreeSet<String> folders = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         List<Row> files = new ArrayList<>();
         for (Entry e : entries) {
             String n = e.name();
@@ -194,7 +198,7 @@ public final class SchematicListStore {
             else if (slash < 0) files.add(new Row(n, rest, e.size(), false));
         }
         for (String sub : folders) out.add(new Row(f + sub, sub, "", true));
-        files.sort(java.util.Comparator.comparing(Row::label, String.CASE_INSENSITIVE_ORDER));
+        files.sort(Comparator.comparing(Row::label, String.CASE_INSENSITIVE_ORDER));
         out.addAll(files);
         return out;
     }

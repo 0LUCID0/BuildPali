@@ -4,6 +4,7 @@ import dev.buildpali.gui.integration.GuiEditorPackets;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.math.Vec3d;
 
 /**
  * Tells the server which chunk the editor camera is in, when it changes, so the chunks it sends (and keeps loaded)
@@ -17,7 +18,7 @@ public final class CameraChunkSync {
     /** The state not told to the server yet (a new world: told whatever it is, off included). */
     private static boolean unsent = true;
     /** Where the player was last tick, to see a teleport. */
-    private static net.minecraft.util.math.Vec3d lastPlayer;
+    private static Vec3d lastPlayer;
 
     private CameraChunkSync() {}
 

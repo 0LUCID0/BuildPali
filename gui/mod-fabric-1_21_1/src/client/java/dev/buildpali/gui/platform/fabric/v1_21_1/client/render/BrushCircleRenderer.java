@@ -13,6 +13,7 @@ import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import net.minecraft.util.hit.HitResult;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.StrokeSurface;
 
 /**
  * 브러시 반경 원형 HUD 렌더러.
@@ -57,7 +58,7 @@ public final class BrushCircleRenderer {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null) return;
         // the stroke's aim: where its next dab lands (not on the blocks the last one placed)
-        BlockHitResult blockHit = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.StrokeSurface.previewHit();
+        BlockHitResult blockHit = StrokeSurface.previewHit();
         if (blockHit == null) return;
 
         VertexConsumerProvider consumers = context.consumers();

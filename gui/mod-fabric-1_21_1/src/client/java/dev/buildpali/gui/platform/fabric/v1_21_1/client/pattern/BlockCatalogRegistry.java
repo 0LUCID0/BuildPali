@@ -11,6 +11,7 @@ import net.minecraft.util.Identifier;
 
 import java.util.*;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FavoriteBlocks;
 
 /**
  *  크리에이티브 인벤토리 블록 카탈로그 레지스트리 (BlockCatalogRegistry)
@@ -217,7 +218,7 @@ public final class BlockCatalogRegistry {
             // the favourites, in their order, as the catalog has them
             list = new ArrayList<>();
             List<BlockCatalogEntry> all = CATEGORY_MAP.getOrDefault(Category.ALL, Collections.emptyList());
-            for (String id : dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FavoriteBlocks.get()) {
+            for (String id : FavoriteBlocks.get()) {
                 String path = id.startsWith("minecraft:") ? id.substring(10) : id;
                 for (BlockCatalogEntry e : all) if (e.id().equals(path)) { list.add(e); break; }
             }

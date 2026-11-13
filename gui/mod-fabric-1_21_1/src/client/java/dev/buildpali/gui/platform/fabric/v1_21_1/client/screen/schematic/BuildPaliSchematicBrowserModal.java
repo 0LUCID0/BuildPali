@@ -114,7 +114,7 @@ public final class BuildPaliSchematicBrowserModal {
                 });
         header.child(w(refreshBtn));
 
-        var closeBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.styleCloseButton(
+        var closeBtn = GuiIconResources.styleCloseButton(
             Components.button(Text.empty(), b -> closeModal())
         );
         w(closeBtn).id("schem.close");

@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.Locale;
 
 /**
  * Handler for history-related commands (undo, redo, clearhistory).
@@ -71,7 +72,7 @@ public class HistoryCommandHandler extends BaseCommandHandler {
     }
 
     private String normalizeCommand(String command) {
-        String cmd = command.trim().toLowerCase(java.util.Locale.ROOT);
+        String cmd = command.trim().toLowerCase(Locale.ROOT);
         if (cmd.startsWith("bp ")) cmd = cmd.substring(3).trim();
         else if (cmd.startsWith("/bp ")) cmd = cmd.substring(4).trim();
         else if (cmd.startsWith("/")) cmd = cmd.substring(1).trim();

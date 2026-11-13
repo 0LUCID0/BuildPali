@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.Locale;
 
 /**
  * Handler for environment-related commands (thaw, naturalize, overlay, green, snow, smooth, light).
@@ -105,7 +106,7 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
     }
 
     private String normalizeCommand(String command) {
-        String cmd = command.trim().toLowerCase(java.util.Locale.ROOT);
+        String cmd = command.trim().toLowerCase(Locale.ROOT);
         if (cmd.startsWith("bp ")) cmd = cmd.substring(3).trim();
         else if (cmd.startsWith("/bp ")) cmd = cmd.substring(4).trim();
         else if (cmd.startsWith("/")) cmd = cmd.substring(1).trim();
@@ -355,27 +356,27 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
     }
 
     private boolean isIceOrSnow(Object block) {
-        String blockStr = block != null ? block.toString().toLowerCase(java.util.Locale.ROOT) : "";
+        String blockStr = block != null ? block.toString().toLowerCase(Locale.ROOT) : "";
         return blockStr.contains("ice") || blockStr.contains("snow");
     }
 
     private boolean isGrass(Object block) {
-        String blockStr = block != null ? block.toString().toLowerCase(java.util.Locale.ROOT) : "";
+        String blockStr = block != null ? block.toString().toLowerCase(Locale.ROOT) : "";
         return blockStr.contains("grass") || blockStr.contains("dirt");
     }
 
     private boolean isDirt(Object block) {
-        String blockStr = block != null ? block.toString().toLowerCase(java.util.Locale.ROOT) : "";
+        String blockStr = block != null ? block.toString().toLowerCase(Locale.ROOT) : "";
         return blockStr.contains("dirt") || blockStr.contains("mud");
     }
 
     private boolean isStone(Object block) {
-        String blockStr = block != null ? block.toString().toLowerCase(java.util.Locale.ROOT) : "";
+        String blockStr = block != null ? block.toString().toLowerCase(Locale.ROOT) : "";
         return blockStr.contains("stone") || blockStr.contains("rock");
     }
 
     private boolean isLiquid(Object block) {
-        String blockStr = block != null ? block.toString().toLowerCase(java.util.Locale.ROOT) : "";
+        String blockStr = block != null ? block.toString().toLowerCase(Locale.ROOT) : "";
         return blockStr.contains("water") || blockStr.contains("lava");
     }
 }

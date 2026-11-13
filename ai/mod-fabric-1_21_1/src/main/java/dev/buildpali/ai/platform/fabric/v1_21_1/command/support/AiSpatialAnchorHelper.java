@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.Locale;
 
 /**
  * Handles spatial anchor resolution, offset command transformation, and terrain height detection.
@@ -64,7 +65,7 @@ public final class AiSpatialAnchorHelper {
         String trimmed = cmd.trim();
         if (trimmed.isEmpty()) return trimmed;
 
-        String lower = trimmed.toLowerCase(java.util.Locale.ROOT);
+        String lower = trimmed.toLowerCase(Locale.ROOT);
         if (!lower.startsWith("@offset ") && !lower.startsWith("/offset ") && !lower.startsWith("offset ")) {
             return trimmed.startsWith("/") ? trimmed.substring(1).trim() : trimmed;
         }
@@ -114,7 +115,7 @@ public final class AiSpatialAnchorHelper {
             }
         }
 
-        String verb = tokens[cmdStartIdx].startsWith("/") ? tokens[cmdStartIdx].substring(1).toLowerCase(java.util.Locale.ROOT) : tokens[cmdStartIdx].toLowerCase(java.util.Locale.ROOT);
+        String verb = tokens[cmdStartIdx].startsWith("/") ? tokens[cmdStartIdx].substring(1).toLowerCase(Locale.ROOT) : tokens[cmdStartIdx].toLowerCase(Locale.ROOT);
 
         if ("setblock".equals(verb)) {
             List<String> remaining = new ArrayList<>();
@@ -261,7 +262,7 @@ public final class AiSpatialAnchorHelper {
 
     public static boolean isAerialStructure(String prompt) {
         if (prompt == null) return false;
-        String lower = prompt.toLowerCase(java.util.Locale.ROOT);
+        String lower = prompt.toLowerCase(Locale.ROOT);
 
         for (String keyword : AERIAL_KEYWORDS) {
             if (lower.contains(keyword)) return true;

@@ -8,6 +8,7 @@ import net.minecraft.util.Identifier;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.ArrayList;
 
 /**
  * The command block's detail screen: the deep chamber with the command block, the server's number rules as boxes
@@ -23,7 +24,7 @@ public final class ServerDetail extends DetailScreen {
     private static final List<Plate> PLATES;
 
     static {
-        var plates = new java.util.ArrayList<Plate>();
+        var plates = new ArrayList<Plate>();
         for (int i = 0; i < NUMBERS.length; i++) {
             plates.add(new Plate(NUMBERS[i], BOX_X, TOP + i * ROW + 11, BOX_W, NUMBERS[i], 1_000_000, 1, "", true));
         }

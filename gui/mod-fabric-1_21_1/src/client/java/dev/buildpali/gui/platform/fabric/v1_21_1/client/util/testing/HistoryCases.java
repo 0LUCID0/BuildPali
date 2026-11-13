@@ -16,6 +16,8 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Editor harness cases: Undo, redo and the history commands.
@@ -28,7 +30,7 @@ final class HistoryCases {
 
     /** history.undo_big_chunk_edit: the column's corner, its states before, and what the set and the undo left. */
     static BlockPos bigCol = BlockPos.ORIGIN;
-    static final java.util.Map<BlockPos, BlockState> bigBefore = new java.util.HashMap<>();
+    static final Map<BlockPos, BlockState> bigBefore = new HashMap<>();
     static int bigStone = -1;
     static int bigDiff = -1;
 
@@ -55,7 +57,7 @@ final class HistoryCases {
     /** history.timeline_jump: its step, the store version it waits past, the rows before the jump. */
     static int histPhase = 0;
     static long histVersion = 0;
-    static java.util.List<String> histRowsBefore = new java.util.ArrayList<>();
+    static List<String> histRowsBefore = new ArrayList<>();
 
     static void add(List<Case> CASES) {
         // 9s') 스냅샷 복원이 방향까지 되돌리는지 — 예전 스냅샷은 블록 id 만 저장해서
@@ -117,7 +119,7 @@ final class HistoryCases {
                     }
                     case 1 -> {
                         if (HistoryListStore.version() != histVersion) {
-                            histRowsBefore = new java.util.ArrayList<>(
+                            histRowsBefore = new ArrayList<>(
                                 HistoryListStore.undoRows());
                             GuiEditorPackets.op("undo_to", 2);           // the second row: back to before the dirt
                             histPhase = 2;
@@ -250,13 +252,13 @@ final class HistoryCases {
                 bigCol = new BlockPos(((r.getX() - 32) >> 4) << 4, r.getY(), (r.getZ() >> 4) << 4);
                 bigBefore.clear();
                 bigBefore.putAll(onServer(sv -> {
-                    java.util.Map<BlockPos, BlockState> m = new java.util.HashMap<>();
+                    Map<BlockPos, BlockState> m = new HashMap<>();
                     for (int x = 0; x < 16; x++) for (int y = 0; y < 40; y++) for (int z = 0; z < 16; z++) {
                         BlockPos p = bigCol.add(x, y, z);
                         m.put(p, sv.getOverworld().getBlockState(p));
                     }
                     return m;
-                }, new java.util.HashMap<BlockPos, BlockState>()));
+                }, new HashMap<BlockPos, BlockState>()));
                 runCommand("sel pos1 " + xyz(bigCol).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(bigCol.add(15, 39, 15)).replace(',', ' '));
                 runCommand("edit set stone");

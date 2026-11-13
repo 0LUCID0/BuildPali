@@ -18,6 +18,28 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStor
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView;
+import io.wispforest.owo.ui.base.BaseComponent;
+import io.wispforest.owo.ui.component.ItemComponent;
+import io.wispforest.owo.ui.component.LabelComponent;
+import io.wispforest.owo.ui.core.Component;
+import io.wispforest.owo.ui.core.OwoUIDrawContext;
+import io.wispforest.owo.ui.core.ParentComponent;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.registry.Registries;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.Identifier;
 
 /**
  * 하단 전용 상태 표시줄 관리자 (Bottom Status Bar Manager).
@@ -61,12 +83,12 @@ public class BuildPaliStatusBar {
     }
 
     /** A part of an item: an icon (white, tinted), a block or item as the game draws it, or text. */
-    private record Part(net.minecraft.util.Identifier icon, int argb, net.minecraft.item.ItemStack item, String text, int color) {
+    private record Part(Identifier icon, int argb, ItemStack item, String text, int color) {
         static Part icon(String name, int argb) {
             return new Part(GuiIconResources.icon16(name), argb, null, null, 0);
         }
 
-        static Part item(net.minecraft.item.ItemStack stack) {
+        static Part item(ItemStack stack) {
             return new Part(null, 0, stack, null, 0);
         }
 
@@ -74,29 +96,29 @@ public class BuildPaliStatusBar {
             return new Part(null, 0, null, t, color);
         }
 
-        int width(net.minecraft.client.font.TextRenderer font) {
+        int width(TextRenderer font) {
             return text != null ? font.getWidth(text) : GuiIconResources.SIZE;
         }
     }
 
     /** An item of the bar: its parts, its tooltip, and optional left/right click actions. */
-    private record Item(java.util.List<Part> parts, Text tooltip, Runnable onClick, Runnable onRightClick) {
-        Item(java.util.List<Part> parts, Text tooltip) {
+    private record Item(List<Part> parts, Text tooltip, Runnable onClick, Runnable onRightClick) {
+        Item(List<Part> parts, Text tooltip) {
             this(parts, tooltip, null, null);
         }
 
-        Item(java.util.List<Part> parts, Text tooltip, Runnable onClick) {
+        Item(List<Part> parts, Text tooltip, Runnable onClick) {
             this(parts, tooltip, onClick, null);
         }
 
-        int width(net.minecraft.client.font.TextRenderer font) {
+        int width(TextRenderer font) {
             int w = 0;
             for (Part p : parts) w += p.width(font);
             return w + PART_GAP * Math.max(0, parts.size() - 1);
         }
     }
 
-    private static void withMainScreen(java.util.function.Consumer<BuildPaliOwoMainScreen> action) {
+    private static void withMainScreen(Consumer<BuildPaliOwoMainScreen> action) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc != null && mc.currentScreen instanceof BuildPaliOwoMainScreen scr) {
             action.accept(scr);
@@ -130,41 +152,41 @@ public class BuildPaliStatusBar {
             if (cut > 0) displayedText = volumeText.substring(0, cut);
         }
         int selColor = state.hasSelection ? EditorStyle.get(EditorStyle.Token.ACCENT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
-        Item sel = new Item(java.util.List.of(Part.icon("selection", selColor),
+        Item sel = new Item(List.of(Part.icon("selection", selColor),
             Part.text(displayedText, selColor)),
             Text.translatable("gui.status.selection_tooltip", state.hasSelection ? volumeText : Text.translatable("gui.status.no_selection").getString()),
             () -> withMainScreen(scr -> scr.activateLeftPanel(null)),
-            () -> withMainScreen(scr -> scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.REGION_INFO)));
+            () -> withMainScreen(scr -> scr.activateRightPanel(DockablePanel.PanelType.REGION_INFO)));
         Item tool = toolItem(state, this::rebuild);
         int fps = client.getCurrentFps();
         int fpsColor = fps >= 45 ? EditorStyle.get(EditorStyle.Token.TEXT_MUTED)
-            : (fps >= 25 ? dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic.WARNING_TEXT : Canvas.GAUGE_RED);
-        Item fpsItem = new Item(java.util.List.of(Part.icon("fps", fpsColor), Part.text(String.valueOf(fps), fpsColor)),
+            : (fps >= 25 ? EditorFixedColors.Semantic.WARNING_TEXT : Canvas.GAUGE_RED);
+        Item fpsItem = new Item(List.of(Part.icon("fps", fpsColor), Part.text(String.valueOf(fps), fpsColor)),
             Text.literal(fps + " FPS"),
-            () -> withMainScreen(scr -> scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.MONITORING)),
+            () -> withMainScreen(scr -> scr.activateRightPanel(DockablePanel.PanelType.MONITORING)),
             () -> withMainScreen(scr -> scr.modals().openJobMonitorModal()));
         Item coords = null;
         if (client.player != null) {
             int px = (int) Math.floor(client.player.getX()), py = (int) Math.floor(client.player.getY()), pz = (int) Math.floor(client.player.getZ());
             int coordCol = EditorStyle.get(EditorStyle.Token.TEXT);
-            coords = new Item(java.util.List.of(Part.icon("pin", coordCol), Part.text(px + ", " + py + ", " + pz, coordCol)),
+            coords = new Item(List.of(Part.icon("pin", coordCol), Part.text(px + ", " + py + ", " + pz, coordCol)),
                 GuiText.tr("gui.statusbar.coords_tooltip", px, py, pz),
-                () -> withMainScreen(scr -> scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.WORLD)));
+                () -> withMainScreen(scr -> scr.activateRightPanel(DockablePanel.PanelType.WORLD)));
         }
         Item material = materialItem(state);
         Item snap = snapItem(state, this::rebuild);
         boolean aiBusy = state.hasActiveJob() && state.activeJob.toLowerCase().contains("ai");
-        Item ai = new Item(java.util.List.of(Part.icon("sparkles", aiBusy ? EditorStyle.get(EditorStyle.Token.ACCENT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED))),
+        Item ai = new Item(List.of(Part.icon("sparkles", aiBusy ? EditorStyle.get(EditorStyle.Token.ACCENT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED))),
             Text.translatable(aiBusy ? "gui.statusbar.ai_busy" : "gui.statusbar.ai_idle").append("\n").append(Text.translatable(
                 "gui.statusbar.ai_status_tooltip", Text.translatable(aiBusy ? "gui.statusbar.ai_busy_desc" : "gui.statusbar.ai_idle_desc").getString())),
-            () -> withMainScreen(scr -> scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.AI)),
+            () -> withMainScreen(scr -> scr.activateRightPanel(DockablePanel.PanelType.AI)),
             () -> BuildPaliOwoMainScreen.openSettings(BuildPaliSettingsModal.CAT_AI));
         Item guide = buildGuideItem(state);
 
         int width = statusBar.width() > 0 ? statusBar.width() : client.getWindow().getScaledWidth();
         int room = width - 12;
         int used = sel.width(font) + fpsItem.width(font) + ITEM_GAP + (tool == null ? 0 : tool.width(font) + ITEM_GAP);
-        java.util.Set<Item> kept = new java.util.HashSet<>();
+        Set<Item> kept = new HashSet<>();
         for (Item it : new Item[]{coords, material, snap, ai}) {   // by importance
             if (it == null) continue;
             int w = it.width(font) + ITEM_GAP;
@@ -209,7 +231,7 @@ public class BuildPaliStatusBar {
             lmbText = Text.translatable("gui.status.guide.place").getString();
             rmbText = Text.translatable("gui.status.guide.remove").getString();
         }
-        return new Item(java.util.List.of(
+        return new Item(List.of(
             Part.icon("mouse_left", grey), Part.text(lmbText, white),
             Part.text(" ", white), Part.icon("mouse_right", grey), Part.text(rmbText, white),
             Part.text(" ", white), Part.icon("mouse_wheel", grey), Part.text(Text.translatable("gui.status.guide.radius").getString(), white)),
@@ -231,7 +253,7 @@ public class BuildPaliStatusBar {
         row.verticalAlignment(VerticalAlignment.CENTER);
         row.gap(PART_GAP);
         for (Part p : it.parts()) {
-            io.wispforest.owo.ui.core.Component c;
+            Component c;
             if (p.text() != null) {
                 var l = Components.label(Text.literal(p.text()));
                 l.color(Color.ofArgb(p.color()));
@@ -248,13 +270,13 @@ public class BuildPaliStatusBar {
             row.mouseDown().subscribe((mouseX, mouseY, button) -> {
                 if (button == 0 && it.onClick() != null) {
                     MinecraftClient.getInstance().getSoundManager().play(
-                        net.minecraft.client.sound.PositionedSoundInstance.master(net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                        PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
                     it.onClick().run();
                     return true;
                 }
                 if (button == 1 && it.onRightClick() != null) {
                     MinecraftClient.getInstance().getSoundManager().play(
-                        net.minecraft.client.sound.PositionedSoundInstance.master(net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK, 0.9f));
+                        PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 0.9f));
                     it.onRightClick().run();
                     return true;
                 }
@@ -265,18 +287,18 @@ public class BuildPaliStatusBar {
     }
 
     /** One of the 16px line icons, tinted. */
-    private static final class Icon extends io.wispforest.owo.ui.base.BaseComponent {
-        final net.minecraft.util.Identifier id;
+    private static final class Icon extends BaseComponent {
+        final Identifier id;
         final int argb;
 
-        Icon(net.minecraft.util.Identifier id, int argb) {
+        Icon(Identifier id, int argb) {
             this.id = id;
             this.argb = argb;
             sizing(Sizing.fixed(GuiIconResources.SIZE), Sizing.fixed(GuiIconResources.SIZE));
         }
 
         @Override
-        public void draw(io.wispforest.owo.ui.core.OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
+        public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
             GuiIconResources.draw(ctx, id, x, y, argb);
         }
     }
@@ -287,7 +309,7 @@ public class BuildPaliStatusBar {
         String summary = activeToolSummary(state);
         if (summary == null) return null;
         int yellow = Canvas.GAUGE_YELLOW;
-        java.util.List<Part> parts = new java.util.ArrayList<>();
+        List<Part> parts = new ArrayList<>();
         if ((t == null || t.isBlank()) && state.builderTool != null && !state.builderTool.isEmpty()) {
             String b = state.builderTool;
             parts.add(Part.icon(switch (b) {
@@ -303,12 +325,12 @@ public class BuildPaliStatusBar {
             switch (t) {
                 case "left_brush" -> {
                     // the brush's own icon, the one its button in the tools row has
-                    parts.add(Part.icon(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.brushIcon(state.brushType), yellow));
+                    parts.add(Part.icon(LeftToolGlobalActionsView.brushIcon(state.brushType), yellow));
                     parts.add(Part.text(String.valueOf(Math.max(1, state.brushRadius)), yellow));
                 }
                 case "shape" -> {
                     String st = state.shapePreviewType == null ? "" : state.shapePreviewType;
-                    parts.add(Part.icon(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.shapeIcon(st), yellow));
+                    parts.add(Part.icon(LeftToolGlobalActionsView.shapeIcon(st), yellow));
                     parts.add(Part.text(String.valueOf(Math.max(1, state.shapePreviewRadius)), yellow));
                 }
                 case "box_select" -> parts.add(Part.icon("selection", yellow));
@@ -356,13 +378,13 @@ public class BuildPaliStatusBar {
         if (pct >= 0) first = first.substring(pct + 1).trim();
         int bracket = first.indexOf('[');
         if (bracket >= 0) first = first.substring(0, bracket);
-        var id = net.minecraft.util.Identifier.tryParse(first.contains(":") ? first : "minecraft:" + first);
-        java.util.List<Part> parts = new java.util.ArrayList<>();
-        var itemOf = id == null || !net.minecraft.registry.Registries.BLOCK.containsId(id) ? net.minecraft.item.Items.AIR
-            : net.minecraft.registry.Registries.BLOCK.get(id).asItem();
+        var id = Identifier.tryParse(first.contains(":") ? first : "minecraft:" + first);
+        List<Part> parts = new ArrayList<>();
+        var itemOf = id == null || !Registries.BLOCK.containsId(id) ? Items.AIR
+            : Registries.BLOCK.get(id).asItem();
         int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
-        if (itemOf == net.minecraft.item.Items.AIR) parts.add(Part.text(shortText(raw, 10), textCol));
-        else parts.add(Part.item(new net.minecraft.item.ItemStack(itemOf)));
+        if (itemOf == Items.AIR) parts.add(Part.text(shortText(raw, 10), textCol));
+        else parts.add(Part.item(new ItemStack(itemOf)));
         if (raw.contains(",") || raw.contains("%")) parts.add(Part.text("+", textCol));
         return new Item(parts, Text.translatable("gui.status.material_tooltip", raw),
             () -> withMainScreen(scr -> scr.modals().openPatternModal()));
@@ -371,7 +393,7 @@ public class BuildPaliStatusBar {
     /** Snap and mirror, only when one is on. */
     private static Item snapItem(EditorState state, Runnable onRebuild) {
         if (state.selectedGridSnap <= 0 && !state.anyMirror()) return null;
-        java.util.List<Part> parts = new java.util.ArrayList<>();
+        List<Part> parts = new ArrayList<>();
         if (state.selectedGridSnap > 0) {
             parts.add(Part.icon("ruler", Canvas.GAUGE_GREEN_LIGHT));
             parts.add(Part.text(new String[]{"1", "0.5", "2", "4"}[Math.min(3, state.selectedGridSnap)], Canvas.GAUGE_GREEN_LIGHT));
@@ -383,7 +405,7 @@ public class BuildPaliStatusBar {
         return new Item(parts, Text.translatable("gui.status.transform_tooltip"),
             () -> BuildPaliOwoMainScreen.openSettings(
                 BuildPaliSettingsModal.CAT_BUILD,
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_SNAP),
+                BuildingSettingsPanel.SEC_SNAP),
             () -> {
                 state.selectedGridSnap = 0;
                 state.mirrorX = false;
@@ -395,23 +417,23 @@ public class BuildPaliStatusBar {
     }
 
     /** The bar's drawn parts - its icons, blocks and labels - as laid out (for the harness). */
-    public java.util.List<io.wispforest.owo.ui.core.Component> parts() {
-        java.util.List<io.wispforest.owo.ui.core.Component> out = new java.util.ArrayList<>();
+    public List<Component> parts() {
+        List<Component> out = new ArrayList<>();
         if (statusBar != null) collectParts(statusBar, out);
         return out;
     }
 
     /** A part's name for a report: a label's text, "icon", or the block's id. */
-    public static String partName(io.wispforest.owo.ui.core.Component c) {
-        if (c instanceof io.wispforest.owo.ui.component.LabelComponent l) return l.text().getString();
-        if (c instanceof io.wispforest.owo.ui.component.ItemComponent ic) return "[" + net.minecraft.registry.Registries.ITEM.getId(ic.stack().getItem()).getPath() + "]";
+    public static String partName(Component c) {
+        if (c instanceof LabelComponent l) return l.text().getString();
+        if (c instanceof ItemComponent ic) return "[" + Registries.ITEM.getId(ic.stack().getItem()).getPath() + "]";
         if (c instanceof Icon i) return "<" + i.id.getPath().replace("textures/gui/icons16/", "").replace(".png", "") + ">";
         return c.getClass().getSimpleName();
     }
 
-    private static void collectParts(io.wispforest.owo.ui.core.ParentComponent p, java.util.List<io.wispforest.owo.ui.core.Component> out) {
+    private static void collectParts(ParentComponent p, List<Component> out) {
         for (var c : p.children()) {
-            if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) collectParts(pc, out);
+            if (c instanceof ParentComponent pc) collectParts(pc, out);
             else out.add(c);
         }
     }

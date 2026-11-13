@@ -13,6 +13,12 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import net.minecraft.util.WorldSavePath;
 
 /**
  * 벤치마크 결과 레포트 생성 및 파일 출력 유틸리티.
@@ -55,7 +61,7 @@ public final class EditSpeedBenchmarkReport {
         sb.append(String.format("  %-10s %-16s %10s %4s %8s %8s %8s %7s %6s %12s %8s %8s %10s  %s%n", "engine", "step", "blocks", "runs",
             "median", "min", "max", "spread", "ticks", "longest gap", "live MB", "chunks", "wrong", "done"));
 
-        java.util.Map<String, List<EditSpeedBenchmark.Timing>> bySteps = new java.util.LinkedHashMap<>();
+        Map<String, List<EditSpeedBenchmark.Timing>> bySteps = new LinkedHashMap<>();
         for (EditSpeedBenchmark.Timing t : results) bySteps.computeIfAbsent(t.engine() + "|" + t.name(), k -> new ArrayList<>()).add(t);
         for (List<EditSpeedBenchmark.Timing> runs : bySteps.values()) {
             EditSpeedBenchmark.Timing first = runs.get(0);
@@ -107,7 +113,7 @@ public final class EditSpeedBenchmarkReport {
 
     public static void onServer(MinecraftServer server, Runnable r) {
         try {
-            server.submit(r).get(10, java.util.concurrent.TimeUnit.SECONDS);
+            server.submit(r).get(10, TimeUnit.SECONDS);
         } catch (Exception e) {
             LOGGER.warn("[Bench] server task failed: {}", e.toString());
         }
@@ -124,8 +130,8 @@ public final class EditSpeedBenchmarkReport {
         return (rt.totalMemory() - rt.freeMemory()) >> 20;
     }
 
-    public static String freshGroundNote(MinecraftServer server, java.util.Set<Box> fresh) {
-        java.nio.file.Path save = server.getSavePath(net.minecraft.util.WorldSavePath.ROOT);
+    public static String freshGroundNote(MinecraftServer server, Set<Box> fresh) {
+        Path save = server.getSavePath(WorldSavePath.ROOT);
         int already = 0;
         for (Box f : fresh) {
             int rx = (f.x1() >> 4) >> 5, rz = (f.z1() >> 4) >> 5;

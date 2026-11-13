@@ -39,6 +39,7 @@ import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.Direction;
+import java.io.IOException;
 
 final class BrushBindingHelpers {
 
@@ -78,7 +79,7 @@ final class BrushBindingHelpers {
         }
         try {
             BrushRecipes.save(name, brush.getDisplayName(), lines);
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
@@ -93,7 +94,7 @@ final class BrushBindingHelpers {
         int ran;
         try {
             ran = BrushRecipes.load(ctx.getSource(), name);
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }

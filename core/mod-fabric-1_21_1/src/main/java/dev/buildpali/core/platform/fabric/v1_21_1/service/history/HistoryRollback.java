@@ -15,6 +15,11 @@ import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 
 /**
  * FastAsyncWorldEdit's //history rollback: another player's recent edits, taken back. Each of
@@ -28,7 +33,7 @@ public final class HistoryRollback {
     private HistoryRollback() {}
 
     /** Every block change in {@code cs}, a compound's children included. */
-    public static void forEachChange(ChangeSet cs, java.util.function.BiConsumer<BlockPos3i, ChangeSetImpl.BlockChange> out) {
+    public static void forEachChange(ChangeSet cs, BiConsumer<BlockPos3i, ChangeSetImpl.BlockChange> out) {
         ArrayDeque<ChangeSet> todo = new ArrayDeque<>();
         todo.add(cs);
         while (!todo.isEmpty()) {
@@ -47,7 +52,7 @@ public final class HistoryRollback {
     }
 
     /** When each caller last rolled back each player ("caller:target" -> ms): a rerun stops there. */
-    private static final Map<String, Long> LAST_ROLLBACK = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<String, Long> LAST_ROLLBACK = new ConcurrentHashMap<>();
 
     /**
      * @param radius blocks from the caller, or negative for everywhere
@@ -70,7 +75,7 @@ public final class HistoryRollback {
      * @return the entries used (0: nothing matched, and the caller was told)
      */
     public static int apply(ServerPlayerEntity caller, String targetId, String targetName, int minutes,
-                            java.util.function.Predicate<BlockPos3i> where, boolean rerun) {
+                            Predicate<BlockPos3i> where, boolean rerun) {
         var history = CommandServices.getHistoryService();
         if (history == null) return 0;
         long now = System.currentTimeMillis();
@@ -134,7 +139,7 @@ public final class HistoryRollback {
         }
 
         ChangeSet targetCs = null;
-        java.util.Set<BlockPos3i> newerPositions = new java.util.HashSet<>();
+        Set<BlockPos3i> newerPositions = new HashSet<>();
 
         for (ChangeSet cs : list) {
             String desc = cs.getDescription();

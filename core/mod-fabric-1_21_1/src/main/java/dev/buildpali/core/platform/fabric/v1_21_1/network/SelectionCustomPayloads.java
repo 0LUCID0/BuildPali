@@ -8,6 +8,8 @@ import net.minecraft.util.math.BlockPos;
 
 import java.util.Map;
 import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class SelectionCustomPayloads {
     private SelectionCustomPayloads() {}
@@ -159,8 +161,8 @@ public final class SelectionCustomPayloads {
         PacketCodec.of(
             (payload, buf) -> {
                 try {
-                    java.util.List<String> entries =
-                        payload != null && payload.entries() != null ? payload.entries() : java.util.List.of();
+                    List<String> entries =
+                        payload != null && payload.entries() != null ? payload.entries() : List.of();
                     int n = Math.min(entries.size(), MAX_SCHEM_ENTRIES);
                     buf.writeInt(n);
                     for (int i = 0; i < n; i++) {
@@ -174,16 +176,16 @@ public final class SelectionCustomPayloads {
             buf -> {
                 try {
                     int n = Math.max(0, Math.min(MAX_SCHEM_ENTRIES, buf.readInt()));
-                    java.util.List<String> entries = new java.util.ArrayList<>(Math.min(256, n));
+                    List<String> entries = new ArrayList<>(Math.min(256, n));
                     for (int i = 0; i < n; i++) entries.add(buf.readString(512));
                     return new SchemListPayload(entries);
                 } catch (Throwable t) {
-                    return new SchemListPayload(java.util.List.of());
+                    return new SchemListPayload(List.of());
                 }
             }
         );
 
-    public record SchemListPayload(java.util.List<String> entries) implements CustomPayload {
+    public record SchemListPayload(List<String> entries) implements CustomPayload {
         @Override public Id<? extends CustomPayload> getId() { return SCHEM_LIST_ID; }
     }
 
@@ -198,20 +200,20 @@ public final class SelectionCustomPayloads {
     public static final PacketCodec<PacketByteBuf, AliasListPayload> ALIAS_LIST_CODEC =
         PacketCodec.of(
             (payload, buf) -> {
-                java.util.List<String> rows = payload != null && payload.rows() != null ? payload.rows() : java.util.List.of();
+                List<String> rows = payload != null && payload.rows() != null ? payload.rows() : List.of();
                 int n = Math.min(rows.size(), MAX_ALIAS_ROWS);
                 buf.writeInt(n);
                 for (int i = 0; i < n; i++) buf.writeString(rows.get(i) != null ? rows.get(i) : "", 1024);
             },
             buf -> {
                 int n = Math.max(0, Math.min(buf.readInt(), MAX_ALIAS_ROWS));
-                java.util.List<String> rows = new java.util.ArrayList<>(n);
+                List<String> rows = new ArrayList<>(n);
                 for (int i = 0; i < n; i++) rows.add(buf.readString(1024));
                 return new AliasListPayload(rows);
             }
         );
 
-    public record AliasListPayload(java.util.List<String> rows) implements CustomPayload {
+    public record AliasListPayload(List<String> rows) implements CustomPayload {
         @Override public Id<? extends CustomPayload> getId() { return ALIAS_LIST_ID; }
     }
 
@@ -227,7 +229,7 @@ public final class SelectionCustomPayloads {
     public static final PacketCodec<PacketByteBuf, HistoryListPayload> HISTORY_LIST_CODEC =
         PacketCodec.of(
             (payload, buf) -> {
-                java.util.List<String> entries = payload.entries() == null ? java.util.List.of() : payload.entries();
+                List<String> entries = payload.entries() == null ? List.of() : payload.entries();
                 int n = Math.min(entries.size(), MAX_HISTORY_ENTRIES);
                 buf.writeInt(Math.max(0, Math.min(n, payload.undoCount())));
                 buf.writeInt(n);
@@ -237,16 +239,16 @@ public final class SelectionCustomPayloads {
                 try {
                     int undo = buf.readInt();
                     int n = Math.max(0, Math.min(MAX_HISTORY_ENTRIES, buf.readInt()));
-                    java.util.List<String> entries = new java.util.ArrayList<>(n);
+                    List<String> entries = new ArrayList<>(n);
                     for (int i = 0; i < n; i++) entries.add(buf.readString(256));
                     return new HistoryListPayload(entries, Math.max(0, Math.min(n, undo)));
                 } catch (Throwable t) {
-                    return new HistoryListPayload(java.util.List.of(), 0);
+                    return new HistoryListPayload(List.of(), 0);
                 }
             }
         );
 
-    public record HistoryListPayload(java.util.List<String> entries, int undoCount) implements CustomPayload {
+    public record HistoryListPayload(List<String> entries, int undoCount) implements CustomPayload {
         @Override public Id<? extends CustomPayload> getId() { return HISTORY_LIST_ID; }
     }
 
@@ -260,7 +262,7 @@ public final class SelectionCustomPayloads {
     public static final PacketCodec<PacketByteBuf, ClipHistoryPayload> CLIP_HISTORY_CODEC =
         PacketCodec.of(
             (payload, buf) -> {
-                java.util.List<String> rows = payload.rows() == null ? java.util.List.of() : payload.rows();
+                List<String> rows = payload.rows() == null ? List.of() : payload.rows();
                 int n = Math.min(rows.size(), 32);
                 buf.writeInt(n);
                 for (int i = 0; i < n; i++) buf.writeString(rows.get(i) == null ? "" : rows.get(i), 128);
@@ -269,16 +271,16 @@ public final class SelectionCustomPayloads {
             buf -> {
                 try {
                     int n = Math.max(0, Math.min(32, buf.readInt()));
-                    java.util.List<String> rows = new java.util.ArrayList<>(n);
+                    List<String> rows = new ArrayList<>(n);
                     for (int i = 0; i < n; i++) rows.add(buf.readString(128));
                     return new ClipHistoryPayload(rows, buf.readInt());
                 } catch (Throwable t) {
-                    return new ClipHistoryPayload(java.util.List.of(), -1);
+                    return new ClipHistoryPayload(List.of(), -1);
                 }
             }
         );
 
-    public record ClipHistoryPayload(java.util.List<String> rows, int cursor) implements CustomPayload {
+    public record ClipHistoryPayload(List<String> rows, int cursor) implements CustomPayload {
         @Override public Id<? extends CustomPayload> getId() { return CLIP_HISTORY_ID; }
     }
 
@@ -295,13 +297,13 @@ public final class SelectionCustomPayloads {
     public static final PacketCodec<PacketByteBuf, JobsPayload> JOBS_CODEC =
         PacketCodec.of(
             (payload, buf) -> {
-                java.util.List<String> rows = payload.rows() == null ? java.util.List.of() : payload.rows();
+                List<String> rows = payload.rows() == null ? List.of() : payload.rows();
                 int n = Math.min(rows.size(), MAX_JOBS);
                 buf.writeInt(n);
                 for (int i = 0; i < n; i++) buf.writeString(rows.get(i) == null ? "" : rows.get(i), 256);
                 buf.writeInt(payload.waiting());
                 buf.writeInt(payload.msptHundredths());
-                java.util.List<String> queued = payload.queued() == null ? java.util.List.of() : payload.queued();
+                List<String> queued = payload.queued() == null ? List.of() : payload.queued();
                 int m = Math.min(queued.size(), MAX_JOBS);
                 buf.writeInt(m);
                 for (int i = 0; i < m; i++) buf.writeString(queued.get(i) == null ? "" : queued.get(i), 256);
@@ -309,22 +311,22 @@ public final class SelectionCustomPayloads {
             buf -> {
                 try {
                     int n = Math.max(0, Math.min(MAX_JOBS, buf.readInt()));
-                    java.util.List<String> rows = new java.util.ArrayList<>(n);
+                    List<String> rows = new ArrayList<>(n);
                     for (int i = 0; i < n; i++) rows.add(buf.readString(256));
                     int waiting = buf.readInt();
                     int mspt = buf.readInt();
                     int m = Math.max(0, Math.min(MAX_JOBS, buf.readInt()));
-                    java.util.List<String> queued = new java.util.ArrayList<>(m);
+                    List<String> queued = new ArrayList<>(m);
                     for (int i = 0; i < m; i++) queued.add(buf.readString(256));
                     return new JobsPayload(rows, waiting, mspt, queued);
                 } catch (Throwable t) {
-                    return new JobsPayload(java.util.List.of(), 0, 0, java.util.List.of());
+                    return new JobsPayload(List.of(), 0, 0, List.of());
                 }
             }
         );
 
-    public record JobsPayload(java.util.List<String> rows, int waiting, int msptHundredths,
-                              java.util.List<String> queued) implements CustomPayload {
+    public record JobsPayload(List<String> rows, int waiting, int msptHundredths,
+                              List<String> queued) implements CustomPayload {
         @Override public Id<? extends CustomPayload> getId() { return JOBS_ID; }
     }
 
@@ -340,7 +342,7 @@ public final class SelectionCustomPayloads {
     public static final PacketCodec<PacketByteBuf, WorldRulesPayload> WORLD_RULES_CODEC =
         PacketCodec.of(
             (payload, buf) -> {
-                java.util.List<String> rules = payload.rules() == null ? java.util.List.of() : payload.rules();
+                List<String> rules = payload.rules() == null ? List.of() : payload.rules();
                 int n = Math.min(rules.size(), MAX_WORLD_RULES);
                 buf.writeInt(n);
                 for (int i = 0; i < n; i++) buf.writeString(rules.get(i) == null ? "" : rules.get(i), 128);
@@ -348,16 +350,16 @@ public final class SelectionCustomPayloads {
             buf -> {
                 try {
                     int n = Math.max(0, Math.min(MAX_WORLD_RULES, buf.readInt()));
-                    java.util.List<String> rules = new java.util.ArrayList<>(n);
+                    List<String> rules = new ArrayList<>(n);
                     for (int i = 0; i < n; i++) rules.add(buf.readString(128));
                     return new WorldRulesPayload(rules);
                 } catch (Throwable t) {
-                    return new WorldRulesPayload(java.util.List.of());
+                    return new WorldRulesPayload(List.of());
                 }
             }
         );
 
-    public record WorldRulesPayload(java.util.List<String> rules) implements CustomPayload {
+    public record WorldRulesPayload(List<String> rules) implements CustomPayload {
         @Override public Id<? extends CustomPayload> getId() { return WORLD_RULES_ID; }
     }
 
@@ -438,7 +440,7 @@ public final class SelectionCustomPayloads {
     public static final PacketCodec<PacketByteBuf, RegistryIdsPayload> REGISTRY_IDS_CODEC =
         PacketCodec.of(
             (payload, buf) -> {
-                java.util.List<String> ids = payload.ids() == null ? java.util.List.of() : payload.ids();
+                List<String> ids = payload.ids() == null ? List.of() : payload.ids();
                 buf.writeString(payload.kind() == null ? "" : payload.kind(), 32);
                 int n = Math.min(ids.size(), MAX_REGISTRY_IDS);
                 buf.writeInt(n);
@@ -448,16 +450,16 @@ public final class SelectionCustomPayloads {
                 try {
                     String kind = buf.readString(32);
                     int n = Math.max(0, Math.min(MAX_REGISTRY_IDS, buf.readInt()));
-                    java.util.List<String> ids = new java.util.ArrayList<>(n);
+                    List<String> ids = new ArrayList<>(n);
                     for (int i = 0; i < n; i++) ids.add(buf.readString(256));
                     return new RegistryIdsPayload(kind, ids);
                 } catch (Throwable t) {
-                    return new RegistryIdsPayload("", java.util.List.of());
+                    return new RegistryIdsPayload("", List.of());
                 }
             }
         );
 
-    public record RegistryIdsPayload(String kind, java.util.List<String> ids) implements CustomPayload {
+    public record RegistryIdsPayload(String kind, List<String> ids) implements CustomPayload {
         @Override public Id<? extends CustomPayload> getId() { return REGISTRY_IDS_ID; }
     }
 }

@@ -14,6 +14,7 @@ import net.minecraft.client.render.RenderTickCounter;
 import java.util.List;
 import net.minecraft.text.Text;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import net.minecraft.text.MutableText;
 
 /**
  * HUD overlay showing schematic verification progress (top-right corner).
@@ -75,7 +76,7 @@ public final class SchematicProgressHud {
         y += 10;
 
         // Stats
-        net.minecraft.text.MutableText statsText = Text.literal("✓ " + p.correct).styled(s -> s.withColor(Semantic.SUCCESS_TEXT_BRIGHT))
+        MutableText statsText = Text.literal("✓ " + p.correct).styled(s -> s.withColor(Semantic.SUCCESS_TEXT_BRIGHT))
                 .append(Text.literal("  ✗ " + p.wrong).styled(s -> s.withColor(Semantic.DANGER)))
                 .append(Text.literal("  ○ " + p.missing).styled(s -> s.withColor(Canvas.GAUGE_AMBER)));
         ctx.drawText(tr, statsText, panelX + pad, y, Semantic.ICON_WHITE, true);

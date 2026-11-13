@@ -11,6 +11,8 @@ import java.util.TreeSet;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.MouseCases.*;
+import java.io.IOException;
+import java.nio.file.Files;
 
 /**
  * Every /bp command path the server really has, written to command-tree.txt in the run dir ("bp edit set <pattern>"
@@ -46,8 +48,8 @@ final class DocTreeCases {
                         if (bp != null) walk(bp, "", 0, out);
                     });
                     try {
-                        java.nio.file.Files.write(MC.runDirectory.toPath().resolve("command-tree.txt"), new ArrayList<>(out));
-                    } catch (java.io.IOException e) {
+                        Files.write(MC.runDirectory.toPath().resolve("command-tree.txt"), new ArrayList<>(out));
+                    } catch (IOException e) {
                         seen.append(" write failed ").append(e);
                     }
                     lines = out.size();

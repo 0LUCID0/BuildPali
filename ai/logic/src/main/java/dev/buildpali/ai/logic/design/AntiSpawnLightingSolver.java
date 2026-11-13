@@ -3,6 +3,7 @@ package dev.buildpali.ai.logic.design;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Computes optimal, aesthetic interior lighting distribution to strictly prevent
@@ -65,7 +66,7 @@ public class AntiSpawnLightingSolver {
             sb.append("Anti-Spawn Lighting Distribution Solution:\n");
             sb.append("  • Total Light Fixtures Placed: ").append(placedLights.size()).append('\n');
             sb.append("  • Minimum Walkable Floor Light Level: ").append(minLightLevel).append(" (safe from mob spawn)\n");
-            sb.append("  • 100% Anti-Spawn Floor Coverage: ").append(String.format(java.util.Locale.ROOT, "%.1f%%", coveragePercentage)).append('\n');
+            sb.append("  • 100% Anti-Spawn Floor Coverage: ").append(String.format(Locale.ROOT, "%.1f%%", coveragePercentage)).append('\n');
             for (LightNode n : placedLights) {
                 sb.append("     - ").append(n.fixture.name()).append(" at (").append(n.x).append(",").append(n.y).append(",").append(n.z).append(")")
                   .append(n.hanging ? " [hanging]" : "").append('\n');

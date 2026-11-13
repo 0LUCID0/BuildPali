@@ -13,6 +13,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Manages the server-thread execution pump and tick budgeting for BatchQueueImpl.
@@ -23,7 +25,7 @@ class BatchQueuePumpController {
     private static final Object BUDGET_LOCK = new Object();
     private static int budgetTick = Integer.MIN_VALUE;
     private static long budgetUsedNanos;
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-edit");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-edit");
 
     private final Scheduler scheduler;
     private final WorldAccess worldAccess;

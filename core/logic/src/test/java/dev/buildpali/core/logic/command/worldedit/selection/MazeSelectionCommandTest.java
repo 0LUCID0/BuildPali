@@ -7,6 +7,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
+import dev.buildpali.core.logic.shape.maze.MazeEntrances;
+import dev.buildpali.core.logic.shape.maze.MazeLevels;
+import dev.buildpali.core.logic.shape.maze.MazeStyle;
+import dev.buildpali.core.logic.shape.maze.PolarMaze;
+import java.util.Random;
 
 /** The maze command line: options in any order, block places with negative coordinates, the aim point last. */
 class MazeSelectionCommandTest {
@@ -32,11 +37,11 @@ class MazeSelectionCommandTest {
 
     @Test
     void aRoundMazeCountsTheColumnsAMaskLeavesOut() {
-        dev.buildpali.core.logic.shape.maze.MazeLevels lv = dev.buildpali.core.logic.shape.maze.MazeLevels.of(2, 64, 69);
-        dev.buildpali.core.logic.shape.maze.PolarMaze.Result m = dev.buildpali.core.logic.shape.maze.PolarMaze.generate(
-            0, 64, 0, 30, 69, 30, dev.buildpali.core.logic.shape.maze.PolarMaze.Shape.CIRCLE, 3, 1, "dfs", Double.NaN, Double.NaN,
-            dev.buildpali.core.logic.shape.maze.MazeEntrances.count(1), lv, dev.buildpali.core.logic.shape.maze.MazeStyle.DEFAULT,
-            new java.util.Random(1));
+        MazeLevels lv = MazeLevels.of(2, 64, 69);
+        PolarMaze.Result m = PolarMaze.generate(
+            0, 64, 0, 30, 69, 30, PolarMaze.Shape.CIRCLE, 3, 1, "dfs", Double.NaN, Double.NaN,
+            MazeEntrances.count(1), lv, MazeStyle.DEFAULT,
+            new Random(1));
         assertEquals(0, MazeSelectionCommand.maskedColumns(m.blocks(), lv, p -> true), "nothing masked");
         // a mask that leaves out the head layer of the ground floor in a 3 x 3 patch at the middle
         assertEquals(9, MazeSelectionCommand.maskedColumns(m.blocks(), lv,

@@ -14,6 +14,9 @@ import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
+import io.wispforest.owo.ui.core.Positioning;
+import net.minecraft.client.MinecraftClient;
 
 /**
  * 에디터 세션을 유지하는 인스크린 범용 확인/결정 모달 (BuildPaliDecisionModal)
@@ -74,7 +77,7 @@ public final class BuildPaliDecisionModal {
 
     public FlowLayout buildModal() {
         int sw = 854, sh = 480;
-        var win = net.minecraft.client.MinecraftClient.getInstance().getWindow();
+        var win = MinecraftClient.getInstance().getWindow();
         if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
 
         // 3D 뷰포트 대비 적응형 카드 너비 계산 (최소 300 ~ 최대 440, 화면의 38% 보간)
@@ -85,7 +88,7 @@ public final class BuildPaliDecisionModal {
         // the whole window, placed at its corner: a fill(100) child of the root flow went below the editor's
         // header and ran off the bottom of the screen
         overlay = AdaptiveContainer.screenOverlay();
-        overlay.positioning(io.wispforest.owo.ui.core.Positioning.absolute(0, 0));
+        overlay.positioning(Positioning.absolute(0, 0));
         overlay.alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
         overlay.surface(Surface.flat(0x77000000));
 
@@ -133,11 +136,11 @@ public final class BuildPaliDecisionModal {
         actions.gap(6);
         actions.verticalAlignment(VerticalAlignment.CENTER);
 
-        var cancelBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn(
+        var cancelBtn = BPViewBuilder.squareIconBtn(
                 GuiIconResources.CLOSE, 24, "decision.cancel", resolveText(cancelLabel), b -> handleCancel());
         actions.child(w(cancelBtn));
 
-        var confirmBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareSemanticBtn(
+        var confirmBtn = BPViewBuilder.squareSemanticBtn(
                 GuiIconResources.CHECK, 24, "decision.confirm", resolveText(confirmLabel),
                 accentColor, blendColor(accentColor, 0xFFFFFFFF, 0.15f), blendColor(accentColor, 0xFFFFFFFF, 0.25f),
                 b -> handleConfirm());
@@ -166,7 +169,7 @@ public final class BuildPaliDecisionModal {
     }
 
     private void playClickSound() {
-        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        var mc = MinecraftClient.getInstance();
         if (mc != null && mc.getSoundManager() != null) {
             mc.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
         }

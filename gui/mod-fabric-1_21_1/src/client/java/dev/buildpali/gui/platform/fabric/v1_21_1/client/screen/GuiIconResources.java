@@ -7,6 +7,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import java.util.function.BooleanSupplier;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.item.ItemStack;
 
 /**
  * The editor's icons: 16x16 white line drawings (1px lines, 2px for the plain glyphs like close and check, a
@@ -199,7 +202,7 @@ public final class GuiIconResources {
     }
 
     /** Draws {@code icon} whole at 16px with its top-left at (x, y), as it is (white). */
-    public static void draw(net.minecraft.client.gui.DrawContext context, Identifier icon, int x, int y) {
+    public static void draw(DrawContext context, Identifier icon, int x, int y) {
         drawn++;
         context.drawTexture(icon, x, y, 0, 0, SIZE, SIZE, SIZE, SIZE);
     }
@@ -215,7 +218,7 @@ public final class GuiIconResources {
     }
 
     /** Draws {@code icon} whole at 16px tinted {@code argb} (the icons are white, so this is their colour). */
-    public static void draw(net.minecraft.client.gui.DrawContext context, Identifier icon, int x, int y, int argb) {
+    public static void draw(DrawContext context, Identifier icon, int x, int y, int argb) {
         com.mojang.blaze3d.systems.RenderSystem.setShaderColor(((argb >> 16) & 0xFF) / 255f, ((argb >> 8) & 0xFF) / 255f,
             (argb & 0xFF) / 255f, ((argb >>> 24) & 0xFF) / 255f);
         draw(context, icon, x, y);
@@ -223,7 +226,7 @@ public final class GuiIconResources {
     }
 
     /** Draws {@code icon} centred in the box (x, y, w, h). */
-    public static void drawCentered(net.minecraft.client.gui.DrawContext context, Identifier icon, int x, int y, int w, int h,
+    public static void drawCentered(DrawContext context, Identifier icon, int x, int y, int w, int h,
                                     int argb) {
         draw(context, icon, x + (w - SIZE) / 2, y + (h - SIZE) / 2, argb);
     }
@@ -304,7 +307,7 @@ public final class GuiIconResources {
 
     /** Styles a bordered square icon button that switches between idle and armed/selected palette. */
     public static ButtonComponent styleSquareToggleButton(ButtonComponent button, Identifier icon,
-                                                          java.util.function.BooleanSupplier activeSupplier) {
+                                                          BooleanSupplier activeSupplier) {
         button.setMessage(Text.empty());
         button.renderer((context, btn, delta) -> {
             int x = btn.getX();
@@ -345,13 +348,13 @@ public final class GuiIconResources {
     }
 
     /** Styles a square button that renders a 16x16 vanilla ItemStack centered inside. */
-    public static ButtonComponent styleItemSquareButton(ButtonComponent button, net.minecraft.item.ItemStack stack) {
+    public static ButtonComponent styleItemSquareButton(ButtonComponent button, ItemStack stack) {
         return styleItemSquareToggleButton(button, stack, null);
     }
 
     /** Styles a square button that renders a 16x16 vanilla ItemStack with optional active/armed toggle highlight. */
-    public static ButtonComponent styleItemSquareToggleButton(ButtonComponent button, net.minecraft.item.ItemStack stack,
-                                                              java.util.function.BooleanSupplier activeSupplier) {
+    public static ButtonComponent styleItemSquareToggleButton(ButtonComponent button, ItemStack stack,
+                                                              BooleanSupplier activeSupplier) {
         button.setMessage(Text.empty());
         button.renderer((context, btn, delta) -> {
             int x = btn.getX();
@@ -386,8 +389,8 @@ public final class GuiIconResources {
 
     /** Styles a square button showing a From -> To block pair (or AIR icon when air) for quick replace rules. */
     public static ButtonComponent styleDualItemSquareButton(ButtonComponent button,
-                                                            net.minecraft.item.ItemStack from,
-                                                            net.minecraft.item.ItemStack to) {
+                                                            ItemStack from,
+                                                            ItemStack to) {
         button.setMessage(Text.empty());
         button.renderer((context, btn, delta) -> {
             int x = btn.getX();
@@ -406,8 +409,8 @@ public final class GuiIconResources {
         return button;
     }
 
-    private static void drawMiniItemOrAir(net.minecraft.client.gui.DrawContext context,
-                                          net.minecraft.item.ItemStack stack, int x, int y) {
+    private static void drawMiniItemOrAir(DrawContext context,
+                                          ItemStack stack, int x, int y) {
         if (stack != null && !stack.isEmpty()) {
             items++;
             var m = context.getMatrices();
@@ -424,7 +427,7 @@ public final class GuiIconResources {
 
     /** Styles a pure square color swatch button with optional active selection outline. */
     public static ButtonComponent styleColorSwatchButton(ButtonComponent button, int argb,
-                                                           java.util.function.BooleanSupplier selected) {
+                                                           BooleanSupplier selected) {
         button.setMessage(Text.empty());
         button.renderer((context, btn, delta) -> {
             int x = btn.getX();

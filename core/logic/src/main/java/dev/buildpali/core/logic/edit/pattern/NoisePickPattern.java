@@ -6,6 +6,7 @@ import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.NoiseFunctions;
+import java.util.Locale;
 
 /**
  * FastAsyncWorldEdit's noise patterns — {@code #simplex[scale][list]}, {@code #perlin[scale][list]},
@@ -37,7 +38,7 @@ public class NoisePickPattern implements Pattern {
 
     @Override
     public String getId() {
-        return "noise-" + kind.name().toLowerCase(java.util.Locale.ROOT);
+        return "noise-" + kind.name().toLowerCase(Locale.ROOT);
     }
 
     @Override
@@ -67,6 +68,6 @@ public class NoisePickPattern implements Pattern {
 
     @Override
     public String toString() {
-        return "#" + kind.name().toLowerCase(java.util.Locale.ROOT) + "[" + (1 / frequency) + "][" + entries.length + "]";
+        return "#" + kind.name().toLowerCase(Locale.ROOT) + "[" + (1 / frequency) + "][" + entries.length + "]";
     }
 }

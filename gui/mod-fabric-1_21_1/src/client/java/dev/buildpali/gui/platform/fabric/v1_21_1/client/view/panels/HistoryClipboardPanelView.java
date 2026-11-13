@@ -25,6 +25,8 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.infoLabel;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.sectionHeader;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel;
 
 /**
  * Single-responsibility panel builder for {@code HISTORY} (Right World/Jobs Sidebar):
@@ -47,7 +49,7 @@ public class HistoryClipboardPanelView {
                 })));
         histActions.child(w(squareIconBtn(GuiIconResources.SETTINGS, 22, "hist.settings",
                 Text.translatable("gui.panel.edit.settings_btn"),
-                b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD, dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_ENGINE))));
+                b -> BuildPaliOwoMainScreen.openSettings(BuildPaliSettingsModal.CAT_BUILD, BuildingSettingsPanel.SEC_ENGINE))));
         content.child(histActions);
         historyTimeline(content, onRebuild);
         var snapBox = Components.textBox(Sizing.fill(100), "snapshot1");

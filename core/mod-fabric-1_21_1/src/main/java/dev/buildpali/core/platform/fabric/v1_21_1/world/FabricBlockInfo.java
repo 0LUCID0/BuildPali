@@ -20,6 +20,24 @@ import net.minecraft.block.MapColor;
 import net.minecraft.block.RedstoneOreBlock;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.EmptyBlockView;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Set;
+import net.minecraft.block.BulbBlock;
+import net.minecraft.block.CrafterBlock;
+import net.minecraft.block.CraftingTableBlock;
+import net.minecraft.block.DispenserBlock;
+import net.minecraft.block.LoomBlock;
+import net.minecraft.block.NoteBlock;
+import net.minecraft.block.ObserverBlock;
+import net.minecraft.block.PistonBlock;
+import net.minecraft.block.RedstoneBlock;
+import net.minecraft.block.RedstoneLampBlock;
+import net.minecraft.block.RespawnAnchorBlock;
+import net.minecraft.block.TargetBlock;
+import net.minecraft.block.TntBlock;
+import net.minecraft.registry.tag.BiomeTags;
+import net.minecraft.util.math.Direction;
 
 /**
  * The game's answers for mask and pattern syntax: registered blocks and block tags
@@ -88,7 +106,7 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
         Block b = block(blockId);
         if (b == null) return 0;
         var shape = b.getDefaultState().getCollisionShape(EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
-        return shape.isEmpty() ? 0 : shape.getMax(net.minecraft.util.math.Direction.Axis.Y);
+        return shape.isEmpty() ? 0 : shape.getMax(Direction.Axis.Y);
     }
 
     @Override
@@ -103,7 +121,7 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
     }
 
     /** Blocks that are full and solid but not ones to build with by colour. */
-    private static final java.util.Set<String> NOT_FOR_BUILDING = java.util.Set.of(
+    private static final Set<String> NOT_FOR_BUILDING = Set.of(
         "minecraft:bedrock", "minecraft:reinforced_deepslate", "minecraft:budding_amethyst", "minecraft:tnt",
         "minecraft:barrier", "minecraft:structure_void", "minecraft:command_block", "minecraft:spawner");
 
@@ -120,13 +138,13 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
         } catch (RuntimeException e) {
             // a block that needs a world to answer: judged by its class alone
         }
-        return b instanceof net.minecraft.block.NoteBlock || b instanceof net.minecraft.block.ObserverBlock
-            || b instanceof net.minecraft.block.DispenserBlock || b instanceof net.minecraft.block.PistonBlock
-            || b instanceof net.minecraft.block.BulbBlock || b instanceof net.minecraft.block.CraftingTableBlock
-            || b instanceof net.minecraft.block.LoomBlock || b instanceof net.minecraft.block.TntBlock
-            || b instanceof net.minecraft.block.TargetBlock || b instanceof net.minecraft.block.RespawnAnchorBlock
-            || b instanceof net.minecraft.block.RedstoneLampBlock || b instanceof net.minecraft.block.RedstoneBlock
-            || b instanceof net.minecraft.block.CrafterBlock;
+        return b instanceof NoteBlock || b instanceof ObserverBlock
+            || b instanceof DispenserBlock || b instanceof PistonBlock
+            || b instanceof BulbBlock || b instanceof CraftingTableBlock
+            || b instanceof LoomBlock || b instanceof TntBlock
+            || b instanceof TargetBlock || b instanceof RespawnAnchorBlock
+            || b instanceof RedstoneLampBlock || b instanceof RedstoneBlock
+            || b instanceof CrafterBlock;
     }
 
     /**
@@ -151,7 +169,7 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
     public Map<String, Integer> buildingColors() {
         Map<String, Integer> known = building;
         if (known != null) return known;
-        Map<String, Integer> out = new java.util.LinkedHashMap<>();
+        Map<String, Integer> out = new LinkedHashMap<>();
         for (Block b : Registries.BLOCK) {
             BlockState st = b.getDefaultState();
             String id = Registries.BLOCK.getId(b).toString();
@@ -169,7 +187,7 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
             if (c < 0) continue;
             out.put(id, c);
         }
-        building = java.util.Collections.unmodifiableMap(out);
+        building = Collections.unmodifiableMap(out);
         return building;
     }
 
@@ -191,7 +209,7 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
         var entryOpt = reg.getEntry(id);
         if (entryOpt.isPresent()) {
             var entry = entryOpt.get();
-            if (entry.isIn(net.minecraft.registry.tag.BiomeTags.IS_NETHER)) {
+            if (entry.isIn(BiomeTags.IS_NETHER)) {
                 String path = id.getPath();
                 if (path.contains("soul")) return "minecraft:soul_sand";
                 if (path.contains("warped")) return "minecraft:warped_nylium";
@@ -199,13 +217,13 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
                 if (path.contains("basalt")) return "minecraft:basalt";
                 return "minecraft:netherrack";
             }
-            if (entry.isIn(net.minecraft.registry.tag.BiomeTags.IS_END)) {
+            if (entry.isIn(BiomeTags.IS_END)) {
                 return "minecraft:end_stone";
             }
-            if (entry.isIn(net.minecraft.registry.tag.BiomeTags.IS_OCEAN) || entry.isIn(net.minecraft.registry.tag.BiomeTags.IS_RIVER)) {
+            if (entry.isIn(BiomeTags.IS_OCEAN) || entry.isIn(BiomeTags.IS_RIVER)) {
                 return "minecraft:gravel";
             }
-            if (entry.isIn(net.minecraft.registry.tag.BiomeTags.IS_BEACH)) {
+            if (entry.isIn(BiomeTags.IS_BEACH)) {
                 return "minecraft:sand";
             }
         }

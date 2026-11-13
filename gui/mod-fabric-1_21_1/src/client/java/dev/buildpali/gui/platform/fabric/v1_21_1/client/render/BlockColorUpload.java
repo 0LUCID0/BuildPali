@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Iterator;
 
 /**
  * Sends the server the block colours of the pack this player uses, so their colour patterns and pictures
@@ -35,7 +36,7 @@ public final class BlockColorUpload {
     private static volatile int sentCount;
     /** The faces measured ahead of sending, a slice a tick. */
     private static final long WARM_NANOS_PER_TICK = 6_000_000L;
-    private static java.util.Iterator<Block> warm;
+    private static Iterator<Block> warm;
     /** The rows measured so far this pass, a slice a tick with the faces (the table's last tick only writes and sends). */
     private static Map<String, int[]> pending = new HashMap<>();
     private static int warmGeneration = -1;

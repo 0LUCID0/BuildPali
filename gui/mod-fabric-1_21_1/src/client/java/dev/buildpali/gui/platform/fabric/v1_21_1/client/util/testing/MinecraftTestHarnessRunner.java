@@ -13,6 +13,8 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import com.mojang.blaze3d.platform.GlStateManager;
+import java.lang.reflect.Field;
+import java.lang.reflect.Proxy;
 
 /**
  * 자동화 인게임 마인크래프트 테스트 하네스 러너.
@@ -240,7 +242,7 @@ public final class MinecraftTestHarnessRunner {
         try {
             Class<?> imGuiClass = Class.forName("imgui.moulberry92.ImGui");
             Class<?> assertCallbackClass = Class.forName("imgui.moulberry92.assertion.ImAssertCallback");
-            Object noopCallback = java.lang.reflect.Proxy.newProxyInstance(
+            Object noopCallback = Proxy.newProxyInstance(
                 assertCallbackClass.getClassLoader(),
                 new Class<?>[]{assertCallbackClass},
                 (proxy, method, args) -> {
@@ -338,7 +340,7 @@ public final class MinecraftTestHarnessRunner {
             }
 
             NativeImage image = new NativeImage(w, h, false);
-            java.lang.reflect.Field pointerField = NativeImage.class.getDeclaredField("pointer");
+            Field pointerField = NativeImage.class.getDeclaredField("pointer");
             pointerField.setAccessible(true);
             long pointer = pointerField.getLong(image);
 

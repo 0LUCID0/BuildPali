@@ -12,13 +12,15 @@ import java.io.InputStreamReader;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Loads legacy mappings from classpath resources under `legacy-mappings/`.
  */
 public class ClasspathLegacyMappingStore implements LegacyMappingStore {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-materials");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-materials");
     @Override
     public Map<String, String> loadLegacyMappings() throws IOException {
         Map<String, String> out = new HashMap<>();

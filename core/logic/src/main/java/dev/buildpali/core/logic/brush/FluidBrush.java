@@ -5,6 +5,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
 
 import java.util.Map;
+import java.util.Locale;
 
 /**
  * Fluid ball (Axiom's): a sphere of fluid. {@code water} fills the air in the sphere with
@@ -28,7 +29,7 @@ public class FluidBrush extends AbstractBrush implements BrushTool {
 
     /** "water", "lava" or "drain" (anything else: water). */
     public static FluidBrush fromSpec(int radius, String spec) {
-        String s = spec == null ? "" : spec.trim().toLowerCase(java.util.Locale.ROOT);
+        String s = spec == null ? "" : spec.trim().toLowerCase(Locale.ROOT);
         Kind k = "lava".equals(s) ? Kind.LAVA : "drain".equals(s) ? Kind.DRAIN : Kind.WATER;
         return new FluidBrush(radius, k);
     }

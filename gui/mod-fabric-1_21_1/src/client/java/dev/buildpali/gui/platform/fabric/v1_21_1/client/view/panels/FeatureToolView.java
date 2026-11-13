@@ -24,6 +24,8 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * The feature tool: one place for what used to be four - the generate panel's tree chips, the tree-planting tool,
@@ -223,19 +225,19 @@ public final class FeatureToolView {
 
         if (isTree(choice)) {
             content.child(infoLabel(Text.translatable("gui.feature.tree_hint").getString()));
-            content.child(w(squareIconBtn(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.REFRESH, 22, "feature.reroll",
+            content.child(w(squareIconBtn(GuiIconResources.REFRESH, 22, "feature.reroll",
                     Text.translatable("gui.panel.biome.reroll"), b -> st.rerollTreeSalt())));
             return;
         }
         content.child(infoLabel(Text.translatable("gui.feature.mode").getString()));
         FlowLayout modes = iconRow(3);
-        modes.child(w(squareToggleBtn(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.SPAWN, 22, "feature.mode.place",
+        modes.child(w(squareToggleBtn(GuiIconResources.SPAWN, 22, "feature.mode.place",
                 Text.translatable("gui.feature.mode.place"), () -> !paint, b -> {
                     paint = false;
                     arm();
                     if (onRebuild != null) onRebuild.run();
                 })));
-        modes.child(w(squareToggleBtn(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.BRUSH, 22, "feature.mode.paint",
+        modes.child(w(squareToggleBtn(GuiIconResources.BRUSH, 22, "feature.mode.paint",
                 Text.translatable("gui.feature.mode.paint"), () -> paint, b -> {
                     paint = true;
                     arm();
@@ -257,7 +259,7 @@ public final class FeatureToolView {
     }
 
     /** "gen feature <id> x y z": one feature, on the block clicked. */
-    public static String placeCommand(String id, net.minecraft.util.math.BlockPos at) {
+    public static String placeCommand(String id, BlockPos at) {
         return "gen feature " + id.toLowerCase(Locale.ROOT) + " " + at.getX() + " " + at.getY() + " " + at.getZ();
     }
 }

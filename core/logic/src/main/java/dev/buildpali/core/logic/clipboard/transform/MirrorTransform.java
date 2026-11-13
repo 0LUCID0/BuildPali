@@ -7,13 +7,14 @@ import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Locale;
 
 /** Mirror along axis: "x" or "z". */
 public final class MirrorTransform implements ITransform {
     private final String axis;
 
     public MirrorTransform(String axis) {
-        this.axis = axis == null ? "x" : axis.toLowerCase(java.util.Locale.ROOT);
+        this.axis = axis == null ? "x" : axis.toLowerCase(Locale.ROOT);
     }
 
     public String getAxis() { return axis; }

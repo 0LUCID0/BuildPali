@@ -16,6 +16,9 @@ import dev.buildpali.core.logic.edit.mask.Mask;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.function.IntFunction;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
 
 /**
  * Helper class containing common logic, noise generation, and utility methods
@@ -29,8 +32,8 @@ public class WorldEditCommandsHelper {
             Pattern pattern,
             IntFunction<String> successMessageFn) {
         try {
-            java.util.List<BlockPos3i> positions = shape.generatePositions()
-                    .collect(java.util.stream.Collectors.toList());
+            List<BlockPos3i> positions = shape.generatePositions()
+                    .collect(Collectors.toList());
 
             Mask activeMask = context.getActiveMask();
             Mask globalMask = context.getGlobalMask();
@@ -149,7 +152,7 @@ public class WorldEditCommandsHelper {
     // ========== Noise Generation Helpers ==========
 
     public static double sampleNoise(String type, double x, double z, long seed) {
-        switch (type.toLowerCase(java.util.Locale.ROOT)) {
+        switch (type.toLowerCase(Locale.ROOT)) {
             case "ridged":
                 return 1.0 - 2.0 * Math.abs(valueNoise2D(x, z, seed));
             case "billow":

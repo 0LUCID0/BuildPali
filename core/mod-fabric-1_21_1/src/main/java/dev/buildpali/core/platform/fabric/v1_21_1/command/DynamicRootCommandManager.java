@@ -21,6 +21,8 @@ import org.slf4j.LoggerFactory;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.buildpali.core.logic.command.alias.AliasParameterParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushRecipes;
+import dev.buildpali.core.logic.command.alias.AliasArgs;
+import java.util.regex.Pattern;
 
 /**
  * Manages runtime dynamic root slash commands (/name and //name) on the Brigadier dispatcher.
@@ -51,7 +53,7 @@ public final class DynamicRootCommandManager {
 
     /** What a mount attempt came to. */
     public enum Mount { MOUNTED, ALREADY, TAKEN, RESERVED, INVALID }
-    private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
+    private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
 
     private DynamicRootCommandManager() {}
 
@@ -245,7 +247,7 @@ public final class DynamicRootCommandManager {
         try {
             // the same filling as /bp <alias> (AliasArgs): it added the words to a template without placeholders, and
             // /bp dropped them
-            var filled = dev.buildpali.core.logic.command.alias.AliasArgs.apply("/" + entry.name(), entry.targetCommand(),
+            var filled = AliasArgs.apply("/" + entry.name(), entry.targetCommand(),
                 extraArgs == null ? "" : extraArgs, new AliasContext(source));
             if (!filled.ok()) {
                 source.sendError(BuildPaliCoreFabricMod.msg(filled.errorKey, filled.errorArgArray()));

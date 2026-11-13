@@ -27,6 +27,7 @@ import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Applies a {@link BrushTool} at an explicit world position, routing the edit
@@ -128,7 +129,7 @@ public final class BrushApplyExecutor {
             final var transform = BrushExtras.transform(brush, playerId);
 
             final Mask m = mask;
-            java.util.concurrent.atomic.AtomicInteger placed = new java.util.concurrent.atomic.AtomicInteger(0);
+            AtomicInteger placed = new AtomicInteger(0);
             // in the player's queue with every other edit (a dab after a big set lands after it)
             SessionEditRunner.inOrder(player, () -> {
                 AsyncEditSession session = SessionEditRunner.newSession(player);

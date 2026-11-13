@@ -5,6 +5,9 @@ import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.server.command.ServerCommandSource;
 
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Whether a command source may use a BuildPali permission node, through the Fabric Permissions API every permission
@@ -21,19 +24,19 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class PermissionService {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-permissions");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-permissions");
 
     private record Cached(boolean allowed, long expiresAt) {}
 
     // node|level|uuid (or console) -> answer, for a moment: the command tree asks for every node often
     private static final ConcurrentHashMap<String, Cached> CACHE = new ConcurrentHashMap<>();
-    private static volatile PermissionMapper mapper = new PermissionMapper(java.util.Map.of());
+    private static volatile PermissionMapper mapper = new PermissionMapper(Map.of());
 
     private PermissionService() {}
 
     /** The node renames from permissions.csv (CoreLifecycleBootstrap loads it at start). */
     public static void setMapper(PermissionMapper m) {
-        mapper = m == null ? new PermissionMapper(java.util.Map.of()) : m;
+        mapper = m == null ? new PermissionMapper(Map.of()) : m;
         CACHE.clear();
     }
 

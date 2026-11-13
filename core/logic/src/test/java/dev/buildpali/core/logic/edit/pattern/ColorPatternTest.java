@@ -5,6 +5,15 @@ import dev.buildpali.core.logic.edit.ImagePalette;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.api.edit.pattern.PatternContext;
+import dev.buildpali.core.logic.edit.BlockColorTable;
+import dev.buildpali.core.logic.edit.PlatformBlockInfo;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /** FastAsyncWorldEdit's #color pattern, and //gtexture narrowing what it picks from. */
 class ColorPatternTest {
@@ -42,15 +51,15 @@ class ColorPatternTest {
 
     @Test
     void thePickIsWorkedOutOncePerPlayerNotPerBlock() {
-        java.util.Map<String, Integer> colours = new java.util.LinkedHashMap<String, Integer>();
+        Map<String, Integer> colours = new LinkedHashMap<String, Integer>();
         colours.put("minecraft:flat_near", 0x846444);
         colours.put("minecraft:flat_far", 0x40A040);
         FewBlocks game = new FewBlocks(colours);
-        dev.buildpali.core.logic.edit.PlatformBlockInfo.install(game);
+        PlatformBlockInfo.install(game);
         try {
-            dev.buildpali.api.edit.pattern.Pattern p = PatternParser.parse("#color:806040", BLOCKS);
-            dev.buildpali.api.edit.pattern.PatternContext a = SessionPatternContext.of(null, "33333333-2222-3333-4444-000000000001");
-            dev.buildpali.api.edit.pattern.PatternContext b = SessionPatternContext.of(null, "33333333-2222-3333-4444-000000000002");
+            Pattern p = PatternParser.parse("#color:806040", BLOCKS);
+            PatternContext a = SessionPatternContext.of(null, "33333333-2222-3333-4444-000000000001");
+            PatternContext b = SessionPatternContext.of(null, "33333333-2222-3333-4444-000000000002");
             for (int i = 0; i < 1000; i++) assertEquals("minecraft:flat_near", p.apply(a, null, null).getId());
             assertEquals(1, game.lookups, "a thousand blocks, one pick");
             assertEquals("minecraft:flat_near", p.apply(b, null, null).getId());
@@ -59,52 +68,52 @@ class ColorPatternTest {
             colours.remove("minecraft:flat_near");
             assertEquals("minecraft:flat_far", PatternParser.parse("#color:806040", BLOCKS).apply(a, null, null).getId());
         } finally {
-            dev.buildpali.core.logic.edit.PlatformBlockInfo.install(null);
+            PlatformBlockInfo.install(null);
         }
     }
 
     /** A game with a few building blocks of chosen colours (their contrast comes from the player's table). */
-    private static final class FewBlocks implements dev.buildpali.core.logic.edit.PlatformBlockInfo {
-        private final java.util.Map<String, Integer> colours;
+    private static final class FewBlocks implements PlatformBlockInfo {
+        private final Map<String, Integer> colours;
         int lookups;
 
-        FewBlocks(java.util.Map<String, Integer> colours) {
+        FewBlocks(Map<String, Integer> colours) {
             this.colours = colours;
         }
 
         @Override public boolean blockExists(String id) { return true; }
         @Override public boolean tagExists(String id) { return false; }
         @Override public boolean inTag(String b, String t) { return false; }
-        @Override public java.util.List<String> tagBlocks(String t) { return java.util.Collections.emptyList(); }
+        @Override public List<String> tagBlocks(String t) { return Collections.emptyList(); }
         @Override public boolean isSolid(String id) { return true; }
-        @Override public java.util.List<java.util.Map<String, String>> allStates(String id) { return java.util.Collections.emptyList(); }
+        @Override public List<Map<String, String>> allStates(String id) { return Collections.emptyList(); }
         @Override public boolean biomeExists(String id) { return true; }
-        @Override public java.util.Map<String, Integer> buildingColors() { lookups++; return colours; }
+        @Override public Map<String, Integer> buildingColors() { lookups++; return colours; }
     }
 
     @Test
     void picksFromAllBuildingBlocksPreferringFlatOnes() {
-        java.util.Map<String, Integer> colours = new java.util.LinkedHashMap<String, Integer>();
+        Map<String, Integer> colours = new LinkedHashMap<String, Integer>();
         colours.put("minecraft:patterned", 0x806040);      // exactly the colour, but busy
         colours.put("minecraft:flat_near", 0x846444);      // a little off, one colour
         colours.put("minecraft:flat_far", 0x40A040);       // far off, one colour
-        java.util.Map<String, int[]> table = new java.util.HashMap<String, int[]>();
+        Map<String, int[]> table = new HashMap<String, int[]>();
         table.put("minecraft:patterned", new int[]{0x806040, 0x806040, 0x806040, 0, 80});
         table.put("minecraft:flat_near", new int[]{0x846444, 0x846444, 0x846444, 0, 2});
         table.put("minecraft:flat_far", new int[]{0x40A040, 0x40A040, 0x40A040, 0, 0});
-        dev.buildpali.core.logic.edit.PlatformBlockInfo.install(new FewBlocks(colours));
-        dev.buildpali.core.logic.edit.BlockColorTable.receive("33333333-2222-3333-4444-555555555555", true, true, dev.buildpali.core.logic.edit.BlockColorTable.of(table).format());
+        PlatformBlockInfo.install(new FewBlocks(colours));
+        BlockColorTable.receive("33333333-2222-3333-4444-555555555555", true, true, BlockColorTable.of(table).format());
         try {
-            dev.buildpali.api.edit.pattern.PatternContext ctx = SessionPatternContext.of(null, "33333333-2222-3333-4444-555555555555");
-            dev.buildpali.api.edit.pattern.Pattern p = PatternParser.parse("#color:806040", BLOCKS);
+            PatternContext ctx = SessionPatternContext.of(null, "33333333-2222-3333-4444-555555555555");
+            Pattern p = PatternParser.parse("#color:806040", BLOCKS);
             // not one of the 49 picture blocks: the wider pick
             assertEquals("minecraft:flat_near", p.apply(ctx, null, null).getId(), "a flat block a little off beats the busy exact one");
             // the control: the busy block when it is the only one near
             colours.remove("minecraft:flat_near");
             assertEquals("minecraft:patterned", PatternParser.parse("#color:806040", BLOCKS).apply(ctx, null, null).getId());
         } finally {
-            dev.buildpali.core.logic.edit.PlatformBlockInfo.install(null);
-            dev.buildpali.core.logic.edit.BlockColorTable.forget("33333333-2222-3333-4444-555555555555");
+            PlatformBlockInfo.install(null);
+            BlockColorTable.forget("33333333-2222-3333-4444-555555555555");
         }
     }
 }

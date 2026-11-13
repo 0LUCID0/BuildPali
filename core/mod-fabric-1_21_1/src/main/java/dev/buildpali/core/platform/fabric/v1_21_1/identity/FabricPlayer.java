@@ -11,6 +11,7 @@ import net.minecraft.text.Text;
 import java.util.Objects;
 import java.util.UUID;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 
 /**
  * Fabric implementation of Player interface.
@@ -54,7 +55,7 @@ public class FabricPlayer implements Player {
 
     @Override
     public void sendMessage(String message) {
-        minecraftPlayer.sendMessage(Text.literal(dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService.groupBlockCounts(message)), false);
+        minecraftPlayer.sendMessage(Text.literal(LocalizationService.groupBlockCounts(message)), false);
     }
 
     @Override

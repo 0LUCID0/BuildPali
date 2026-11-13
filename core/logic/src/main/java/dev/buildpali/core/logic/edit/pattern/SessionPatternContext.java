@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 import dev.buildpali.api.world.Vector3f;
+import java.nio.charset.StandardCharsets;
 
 /**
  * The context an edit session hands its patterns: the world (for patterns that look
@@ -49,7 +50,7 @@ public final class SessionPatternContext implements PatternContext {
             try {
                 parsed = UUID.fromString(playerId);
             } catch (IllegalArgumentException e) {
-                parsed = UUID.nameUUIDFromBytes(playerId.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                parsed = UUID.nameUUIDFromBytes(playerId.getBytes(StandardCharsets.UTF_8));
             }
             this.id = parsed;
             this.name = playerId;

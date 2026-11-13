@@ -16,13 +16,17 @@ import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * IDE/Blender 스타일 아코디언 접이식 접힘/펼침 섹션 컴포넌트
  */
 public final class AccordionSection {
 
-    private static final java.util.List<AccordionSection> ACTIVE_SECTIONS = new java.util.ArrayList<>();
+    private static final List<AccordionSection> ACTIVE_SECTIONS = new ArrayList<>();
 
     private boolean expanded;
     private final boolean defaultExpanded;
@@ -101,14 +105,14 @@ public final class AccordionSection {
     }
 
     /** Which of the shown sections are open, by title (kept when the settings are laid out again). */
-    public static java.util.Map<String, Boolean> expandedByTitle() {
-        java.util.Map<String, Boolean> out = new java.util.HashMap<>();
+    public static Map<String, Boolean> expandedByTitle() {
+        Map<String, Boolean> out = new HashMap<>();
         for (AccordionSection sec : ACTIVE_SECTIONS) out.put(sec.title, sec.expanded);
         return out;
     }
 
     /** Opens or closes the shown sections as {@code open} says (titles it doesn't name stay as they are). */
-    public static void restoreExpanded(java.util.Map<String, Boolean> open) {
+    public static void restoreExpanded(Map<String, Boolean> open) {
         if (open == null) return;
         for (AccordionSection sec : ACTIVE_SECTIONS) {
             Boolean was = open.get(sec.title);

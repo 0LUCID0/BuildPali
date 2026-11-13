@@ -12,6 +12,10 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Session manager for recognized and manipulated VoxelObjects per player.
@@ -206,7 +210,7 @@ public final class VoxelObjectSessionManager {
         // One edit session for the whole move/clone: it undoes, and physics follows the
         // player's setting (these wrote straight to the world with block updates: no undo,
         // and a moved object's torches and sand fell off).
-        java.util.Map<BlockPos3i, Block> writes = new java.util.LinkedHashMap<>();
+        Map<BlockPos3i, Block> writes = new LinkedHashMap<>();
         BlockPos3i newPivot = newObj.pivot();
         // 1. Clear the old place (not when copying), except where the object lands again
         if (!isCopy && oldObj != null) {
@@ -253,7 +257,7 @@ public final class VoxelObjectSessionManager {
     public int deleteObject(ServerPlayerEntity player, ServerWorld world, VoxelObject obj) {
         String playerUuid = player.getUuidAsString();
         BlockPos3i pivot = obj.pivot();
-        java.util.List<BlockPos3i> at = new java.util.ArrayList<>();
+        List<BlockPos3i> at = new ArrayList<>();
         for (BlockPos3i rel : obj.blocks().keySet()) {
             at.add(BlockPos3i.of(pivot.getX() + rel.getX(), pivot.getY() + rel.getY(), pivot.getZ() + rel.getZ()));
         }

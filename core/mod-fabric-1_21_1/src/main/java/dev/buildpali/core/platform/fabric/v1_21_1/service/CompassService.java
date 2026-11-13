@@ -22,6 +22,8 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import net.minecraft.text.Text;
+import java.util.Arrays;
+import java.util.Locale;
 
 public final class CompassService {
 
@@ -148,7 +150,7 @@ public final class CompassService {
     private static Text barText(List<Line> lines) {
         StringBuilder sb = new StringBuilder();
         for (Line l : lines) {
-            Object[] args = java.util.Arrays.copyOf(l.args(), l.args().length + 2);
+            Object[] args = Arrays.copyOf(l.args(), l.args().length + 2);
             args[args.length - 2] = "prefix";
             args[args.length - 1] = "";
             if (sb.length() > 0) sb.append(" §7| ");
@@ -202,7 +204,7 @@ public final class CompassService {
                     double dz = center.getZ() - p.getZ();
                     double dist = Math.sqrt(dx*dx + dz*dz);
                     String dir = dx == 0 && dz == 0 ? "here" : (Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? "east" : "west") : (dz > 0 ? "south" : "north"));
-                    sendCompassMessage(player, "msg.compass.selection_center", "x", String.valueOf(cx), "y", String.valueOf(cy), "z", String.valueOf(cz), "dir", LocalizationService.getLocalizedString("msg.compass.dir." + dir), "dist", String.format(java.util.Locale.ROOT, "%.1f", dist));
+                    sendCompassMessage(player, "msg.compass.selection_center", "x", String.valueOf(cx), "y", String.valueOf(cy), "z", String.valueOf(cz), "dir", LocalizationService.getLocalizedString("msg.compass.dir." + dir), "dist", String.format(Locale.ROOT, "%.1f", dist));
                 }
             }
         }

@@ -7,6 +7,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandContext.SelectionBounds;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.Locale;
 
 /**
  * Clone selection command — like {@link MoveSelectionCommand} but the source
@@ -84,7 +85,7 @@ public class CloneSelectionCommand implements SelectionCommand {
 
     private static int[] directionVector(String dir) {
         if (dir == null) dir = "south";
-        switch (dir.toLowerCase(java.util.Locale.ROOT)) {
+        switch (dir.toLowerCase(Locale.ROOT)) {
             case "north": case "n": return new int[]{0, 0, -1};
             case "south": case "s": return new int[]{0, 0, 1};
             case "east":  case "e": return new int[]{1, 0, 0};

@@ -15,6 +15,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.TabStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import net.minecraft.client.MinecraftClient;
 import org.slf4j.Logger;
+import net.minecraft.client.font.TextRenderer;
 
 /**
  * 메인 화면 라이프사이클 및 정리(Teardown) 코디네이터.
@@ -97,7 +98,7 @@ public final class MainScreenLifecycleCoordinator {
 
     public InitResult initializeManagers(
             MinecraftClient client,
-            net.minecraft.client.font.TextRenderer textRenderer,
+            TextRenderer textRenderer,
             int width,
             int height,
             BuildPaliActivitySidebar activitySidebarManager

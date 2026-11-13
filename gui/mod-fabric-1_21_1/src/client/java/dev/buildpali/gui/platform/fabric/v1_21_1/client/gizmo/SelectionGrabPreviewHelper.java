@@ -6,6 +6,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts;
 
 /**
  * 선택 박스 Grab 프리뷰(Extrude, Rotate, Stack, Clone, Ghost) 및 라벨 변환 헬퍼.
@@ -51,9 +53,9 @@ public final class SelectionGrabPreviewHelper {
             Math.min(f.selectionPos1.getY(), f.selectionPos2.getY()), Math.min(f.selectionPos1.getZ(), f.selectionPos2.getZ()));
         int[] size = {Math.abs(f.selectionPos1.getX() - f.selectionPos2.getX()) + 1,
             Math.abs(f.selectionPos1.getY() - f.selectionPos2.getY()) + 1, Math.abs(f.selectionPos1.getZ() - f.selectionPos2.getZ()) + 1};
-        var axis = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.axisOf(grabbedAxis);
-        int[] n = dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.freeRotatedSize(size[0], size[1], size[2], axis, builderRotateDegrees);
-        BlockPos a = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts.rotatedMin(min, size, axis, builderRotateDegrees);
+        var axis = BuilderGhosts.axisOf(grabbedAxis);
+        int[] n = ClipboardTransform.freeRotatedSize(size[0], size[1], size[2], axis, builderRotateDegrees);
+        BlockPos a = BuilderGhosts.rotatedMin(min, size, axis, builderRotateDegrees);
         return new BlockPos[]{a, a.add(n[0] - 1, n[1] - 1, n[2] - 1)};
     }
 

@@ -23,6 +23,11 @@ import org.slf4j.LoggerFactory;
 import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
+import java.util.ArrayList;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 /**
  * Runs an arbitrary batch of block writes for a player through an
@@ -87,14 +92,14 @@ public final class SessionEditRunner {
 
         inOrder(player, () -> {
             BatchQueue queue = newBatchQueue(player);
-            java.util.List<java.util.concurrent.CompletableFuture<?>> futures = new java.util.ArrayList<>(batches.size());
+            List<CompletableFuture<?>> futures = new ArrayList<>(batches.size());
             for (PackedBatchOperation batch : batches) {
                 if (batch != null && batch.getBlockCount() > 0) {
                     futures.add(queue.submit(batch));
                 }
             }
-            return java.util.concurrent.CompletableFuture.allOf(
-                futures.toArray(new java.util.concurrent.CompletableFuture[0]));
+            return CompletableFuture.allOf(
+                futures.toArray(new CompletableFuture[0]));
         });
         return totalBlocks;
     }
@@ -137,21 +142,21 @@ public final class SessionEditRunner {
      *
      * @return whether {@code edit} already ran (nothing was ahead of it in the queue)
      */
-    public static boolean inOrder(ServerPlayerEntity player, java.util.function.Supplier<java.util.concurrent.CompletableFuture<?>> edit) {
+    public static boolean inOrder(ServerPlayerEntity player, Supplier<CompletableFuture<?>> edit) {
         if (player == null || edit == null) return false;
         var server = player.getServer();
-        java.util.concurrent.atomic.AtomicBoolean ran = new java.util.concurrent.atomic.AtomicBoolean(false);
+        AtomicBoolean ran = new AtomicBoolean(false);
         // the selection as the edit is issued: the caller may move it right after (a turn, an extrude), and the
         // edit's undo puts it back
         String pid = player.getUuidAsString();
-        var before = dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService.snapshot(pid);
+        var before = UnifiedHistoryService.snapshot(pid);
         PlayerWorkQueue.getOrCreate(pid)
             .startJob(slot -> {
                 Runnable run = () -> {
                     ran.set(true);
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService.jobStarting(pid, before);
+                    UnifiedHistoryService.jobStarting(pid, before);
                     try {
-                        java.util.concurrent.CompletableFuture<?> done = edit.get();
+                        CompletableFuture<?> done = edit.get();
                         if (done == null) slot.release();
                         else done.whenComplete((r, e) -> slot.release());
                     } catch (Throwable t) {

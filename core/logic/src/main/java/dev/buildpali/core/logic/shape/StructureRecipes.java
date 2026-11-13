@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 /**
  * Small ready-made structures ("recipes"): the blocks of a pillar, an arch, a spiral staircase or
@@ -123,7 +124,7 @@ public final class StructureRecipes {
 
     /** The unit step toward {@code facing}. */
     static int[] along(String facing) {
-        String f = facing == null ? "north" : facing.toLowerCase(java.util.Locale.ROOT);
+        String f = facing == null ? "north" : facing.toLowerCase(Locale.ROOT);
         if (f.equals("south")) return new int[]{0, 1};
         if (f.equals("east")) return new int[]{1, 0};
         if (f.equals("west")) return new int[]{-1, 0};

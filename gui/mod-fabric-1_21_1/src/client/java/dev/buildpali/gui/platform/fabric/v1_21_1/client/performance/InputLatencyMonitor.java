@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.performance;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.Locale;
 
 /**
  * 입력 지연 측정 도구
@@ -120,7 +121,7 @@ public class InputLatencyMonitor {
 
         LOGGER.info("=== Input Latency Statistics ===");
         LOGGER.info("Samples: {}", sampleCount);
-        LOGGER.info(String.format(java.util.Locale.ROOT, "Average: %.1fms", getAverageLatency()));
+        LOGGER.info(String.format(Locale.ROOT, "Average: %.1fms", getAverageLatency()));
         LOGGER.info("Min: {}ms", getMinLatency());
         LOGGER.info("Max: {}ms", getMaxLatency());
         LOGGER.info("Target: < 16ms (60 FPS)");

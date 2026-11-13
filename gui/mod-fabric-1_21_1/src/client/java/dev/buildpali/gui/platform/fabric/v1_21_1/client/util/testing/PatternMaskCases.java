@@ -22,6 +22,12 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import dev.buildpali.core.logic.edit.BlockColors;
+import dev.buildpali.core.logic.edit.PlatformBlockInfo;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Editor harness cases: Pattern and mask syntax, FAWE extensions included.
@@ -151,7 +157,7 @@ final class PatternMaskCases {
                 }, "?");
                 boolean airKept = onServer(sv -> sv.getOverworld().getBlockState(r.add(2, 1, 1)).isAir()
                     && sv.getOverworld().getBlockState(r.add(3, 1, 1)).isAir(), false);
-                java.util.Set<String> axes = new java.util.HashSet<>();
+                Set<String> axes = new HashSet<>();
                 int logs = onServer(sv -> {
                     int n = 0;
                     for (int x = 1; x <= 10; x++) for (int z = 1; z <= 3; z++) {
@@ -163,7 +169,7 @@ final class PatternMaskCases {
                     }
                     return n;
                 }, -1);
-                java.util.Set<String> wools = new java.util.HashSet<>();
+                Set<String> wools = new HashSet<>();
                 int wool = onServer(sv -> {
                     int n = 0;
                     for (int x = 1; x <= 10; x++) {
@@ -463,7 +469,7 @@ final class PatternMaskCases {
                 // the player's hotbar holds whatever earlier runs left too: every cell must be one of its blocks
                 String hotbarCells = onServer(sv -> {
                     var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
-                    java.util.Set<Block> held = new java.util.HashSet<>();
+                    Set<Block> held = new HashSet<>();
                     for (int s = 0; sp != null && s < 9; s++) {
                         if (sp.getInventory().getStack(s).getItem() instanceof BlockItem bi) held.add(bi.getBlock());
                     }
@@ -534,8 +540,8 @@ final class PatternMaskCases {
                     var w = sv.getOverworld();
                     // the colour the patterns pick by: the block's top face in this player's pack
                     String me = MinecraftClient.getInstance().player.getUuidAsString();
-                    java.util.function.ToDoubleFunction<BlockState> lum = st -> dev.buildpali.core.logic.edit.BlockColors.luminance(
-                        dev.buildpali.core.logic.edit.PlatformBlockInfo.get().colorOf(Registries.BLOCK.getId(st.getBlock()).toString(), me));
+                    ToDoubleFunction<BlockState> lum = st -> BlockColors.luminance(
+                        PlatformBlockInfo.get().colorOf(Registries.BLOCK.getId(st.getBlock()).toString(), me));
                     double stone = lum.applyAsDouble(Blocks.STONE.getDefaultState());
                     int dark = 0, light = 0, kept = 0;
                     String darkId = "", lightId = "";
@@ -574,7 +580,7 @@ final class PatternMaskCases {
                 // a block the hotbar hasn't: the test player's hotbar keeps blocks from earlier runs
                 patBiomeOther = onServer(sv -> {
                     var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
-                    java.util.Set<Block> held = new java.util.HashSet<>();
+                    Set<Block> held = new HashSet<>();
                     for (int s = 1; sp != null && s < 9; s++) {
                         if (sp.getInventory().getStack(s).getItem() instanceof BlockItem bi) held.add(bi.getBlock());
                     }
@@ -594,7 +600,7 @@ final class PatternMaskCases {
             () -> {
                 BlockPos r = regionMin(181);
                 // the cell's own biome: getBiome(pos) samples with vanilla's jitter and can land on a neighbour cell
-                java.util.function.Function<BlockPos, String> biomeAt = p -> onServer(sv -> sv.getOverworld()
+                Function<BlockPos, String> biomeAt = p -> onServer(sv -> sv.getOverworld()
                     .getBiomeForNoiseGen(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2)
                     .getKey().map(k -> k.getValue().getPath()).orElse("?"), "?");
                 switch (extraStep) {

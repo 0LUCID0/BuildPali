@@ -180,12 +180,12 @@ public final class BuildPaliExportModal {
         // options, as levers
         FlowLayout checkRow = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         checkRow.gap(8);
-        checkRow.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fitLever(
+        checkRow.child(BPViewBuilder.fitLever(
             Text.translatable("gui.export_modal.open_after_export").getString(), () -> openAfterExport, v -> {
                 playClickSound();
                 openAfterExport = v;
             }));
-        checkRow.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fitLever(
+        checkRow.child(BPViewBuilder.fitLever(
             Text.translatable("gui.export_modal.include_tile_entities").getString(), () -> includeTileEntities, v -> {
                 playClickSound();
                 includeTileEntities = v;

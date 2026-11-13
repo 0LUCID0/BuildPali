@@ -25,6 +25,7 @@ import java.util.function.Consumer;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import io.wispforest.owo.ui.core.Component;
 
 /**
  * 뷰포트 하단 중앙의 선택 영역 컨텍스트 바.
@@ -106,11 +107,11 @@ public final class ViewportSelectionBar {
         return "SEL";
     }
 
-    private static io.wispforest.owo.ui.core.Component barBtn(String actionKey, Consumer<ButtonComponent> press) {
+    private static Component barBtn(String actionKey, Consumer<ButtonComponent> press) {
         return barBtn(actionKey, actionKey, press);
     }
 
-    private static io.wispforest.owo.ui.core.Component barBtn(String iconName, String actionKey, Consumer<ButtonComponent> press) {
+    private static Component barBtn(String iconName, String actionKey, Consumer<ButtonComponent> press) {
         Identifier icon = GuiIconResources.icon16(iconName);
         var btn = Components.button(Text.empty(), press::accept);
         int sz = 18;

@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.MouseCases.*;
+import java.util.Locale;
 
 /**
  * BuildPali's permission checks as a permission mod answers them (this case plays the mod, through the Fabric
@@ -89,7 +90,7 @@ final class PermissionCases {
                     expect("denied_op", "buildpali.edit", 2, false);
                     List<String> chat = AliasArgCases.run("/bp edit set stone");
                     seen.append(" denied_cmd=").append(chat);
-                    if (chat.stream().noneMatch(l -> l.contains("bp edit") || l.toLowerCase(java.util.Locale.ROOT).contains("unknown")
+                    if (chat.stream().noneMatch(l -> l.contains("bp edit") || l.toLowerCase(Locale.ROOT).contains("unknown")
                             || l.contains("알 수 없"))) {
                         problems.add("denied_cmd: /bp edit set ran or said nothing of it: " + chat);
                     }

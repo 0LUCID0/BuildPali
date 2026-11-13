@@ -35,6 +35,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.function.Consumer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.vlm.VlmImageAttachmentManager;
+import java.nio.file.Path;
+import java.util.List;
 
 /**
  * BuildPali 메인 화면 — BaseOwoScreen 기반.
@@ -177,9 +181,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         if (hook != null) hook.accept(context);
     }
 
-    private static volatile java.util.function.Consumer<DrawContext> afterRenderHook;
+    private static volatile Consumer<DrawContext> afterRenderHook;
 
-    public static void setAfterRenderHook(java.util.function.Consumer<DrawContext> hook) {
+    public static void setAfterRenderHook(Consumer<DrawContext> hook) {
         afterRenderHook = hook;
     }
 
@@ -205,8 +209,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         super.init();
         // at the editor's own scale: if the window has another, lay out again (once: then they agree)
         if (this.client != null && this.client.getWindow().getScaleFactor()
-                != dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.forWindow(this.client.getWindow(), this.client.forcesUnicodeFont())) {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.apply();
+                != EditorGuiScale.forWindow(this.client.getWindow(), this.client.forcesUnicodeFont())) {
+            EditorGuiScale.apply();
         }
         MainScreenInitCoordinator.initializeScreen(
                 this,
@@ -344,10 +348,10 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     public void openOwoPanelScreen(String panelKey) { BuildPaliSubScreenRouter.routeToPanel(this, panelKey); }
 
     @Override
-    public void filesDragged(java.util.List<java.nio.file.Path> paths) {
+    public void filesDragged(List<Path> paths) {
         if (paths != null && !paths.isEmpty()) {
-            for (java.nio.file.Path p : paths) {
-                if (dev.buildpali.gui.platform.fabric.v1_21_1.client.vlm.VlmImageAttachmentManager.getInstance().attachImage(p)) {
+            for (Path p : paths) {
+                if (VlmImageAttachmentManager.getInstance().attachImage(p)) {
                     refreshLayoutAndDocks();
                     break;
                 }
@@ -370,7 +374,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         cleanupAndRestore();
         super.removed();
         // the game's own GUI scale again (the next screen is current by the time this runs)
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.apply();
+        EditorGuiScale.apply();
     }
 
     private void cleanupAndRestore() {

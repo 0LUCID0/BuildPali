@@ -5,6 +5,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 
 import static org.junit.jupiter.api.Assertions.*;
+import dev.buildpali.core.logic.edit.PlatformBlockInfo;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Unit tests for the Mask system.
@@ -265,22 +269,22 @@ class MaskTest {
     @Test
     @DisplayName("DynamicTagMask queries platform tags when available")
     void testDynamicTagMaskWithPlatform() {
-        dev.buildpali.core.logic.edit.PlatformBlockInfo mockInfo = new dev.buildpali.core.logic.edit.PlatformBlockInfo() {
+        PlatformBlockInfo mockInfo = new PlatformBlockInfo() {
             @Override public boolean blockExists(String b) { return true; }
             @Override public boolean tagExists(String t) { return "c:ores".equals(t); }
             @Override public boolean inTag(String b, String t) { return "c:ores".equals(t) && "create:zinc_ore".equals(b); }
-            @Override public java.util.List<String> tagBlocks(String t) { return java.util.Collections.singletonList("create:zinc_ore"); }
+            @Override public List<String> tagBlocks(String t) { return Collections.singletonList("create:zinc_ore"); }
             @Override public boolean isSolid(String b) { return true; }
-            @Override public java.util.List<java.util.Map<String, String>> allStates(String b) { return java.util.Collections.emptyList(); }
+            @Override public List<Map<String, String>> allStates(String b) { return Collections.emptyList(); }
             @Override public boolean biomeExists(String b) { return true; }
         };
-        dev.buildpali.core.logic.edit.PlatformBlockInfo.install(mockInfo);
+        PlatformBlockInfo.install(mockInfo);
         try {
             Mask oreMask = MaskParser.parse("#ore");
             assertTrue(oreMask.test(BlockPos3i.of(0, 64, 0), "create:zinc_ore"));
             assertFalse(oreMask.test(BlockPos3i.of(0, 64, 0), "minecraft:stone"));
         } finally {
-            dev.buildpali.core.logic.edit.PlatformBlockInfo.install(null);
+            PlatformBlockInfo.install(null);
         }
     }
 

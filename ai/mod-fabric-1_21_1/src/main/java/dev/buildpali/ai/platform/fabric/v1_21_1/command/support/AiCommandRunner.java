@@ -23,6 +23,8 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import dev.buildpali.ai.logic.command.CommandAstValidator;
+import java.lang.reflect.Method;
 
 /**
  * AI 에이전트가 생성한 명령 시퀀스의 실행 파이프라인.
@@ -236,8 +238,8 @@ public final class AiCommandRunner {
 
             }
 
-            dev.buildpali.ai.logic.command.CommandAstValidator validator = new dev.buildpali.ai.logic.command.CommandAstValidator();
-            dev.buildpali.ai.logic.command.CommandAstValidator.ValidationReport report = validator.validate(cleanCmd, "1.21.1");
+            CommandAstValidator validator = new CommandAstValidator();
+            CommandAstValidator.ValidationReport report = validator.validate(cleanCmd, "1.21.1");
             if (!report.isValid()) {
                 LOG.warn("Command AST validation issue in /{}: {}", cleanCmd, report.getErrors());
                 if (report.getSuggestedCommand() != null && !report.getSuggestedCommand().equals(cleanCmd)) {
@@ -357,10 +359,10 @@ public final class AiCommandRunner {
         }
         try {
             Class<?> coreModClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
-            java.lang.reflect.Method m = coreModClass.getMethod("getOrCreatePlayerWorkQueue", String.class);
+            Method m = coreModClass.getMethod("getOrCreatePlayerWorkQueue", String.class);
             Object queue = m.invoke(null, playerId);
             if (queue != null) {
-                java.lang.reflect.Method getActive = queue.getClass().getMethod("getActiveCount");
+                Method getActive = queue.getClass().getMethod("getActiveCount");
                 return ((Number) getActive.invoke(queue)).intValue();
             }
         } catch (Throwable ignored) {}

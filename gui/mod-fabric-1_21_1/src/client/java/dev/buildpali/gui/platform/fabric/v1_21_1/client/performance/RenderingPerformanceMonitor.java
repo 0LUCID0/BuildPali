@@ -4,6 +4,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * 렌더링 성능 모니터링 모듈
@@ -33,8 +36,8 @@ public class RenderingPerformanceMonitor {
     private static float averageFrameTimeMs = 16.67f;
 
     // 섹션별 성능 추적
-    private static final java.util.Map<String, Long> sectionTimings = new java.util.HashMap<>();
-    private static final java.util.Map<String, Long> sectionStartTimes = new java.util.HashMap<>();
+    private static final Map<String, Long> sectionTimings = new HashMap<>();
+    private static final Map<String, Long> sectionStartTimes = new HashMap<>();
 
     // 성능 모니터링 활성화 여부
     private static boolean enabled = true;
@@ -207,9 +210,9 @@ public class RenderingPerformanceMonitor {
      */
     public static void logPerformanceStats() {
         LOGGER.info("=== Rendering Performance ===");
-        LOGGER.info(String.format(java.util.Locale.ROOT, "FPS: Current=%.1f, Avg=%.1f, Min=%.1f, Max=%.1f",
+        LOGGER.info(String.format(Locale.ROOT, "FPS: Current=%.1f, Avg=%.1f, Min=%.1f, Max=%.1f",
             currentFPS, averageFPS, minFPS, maxFPS));
-        LOGGER.info(String.format(java.util.Locale.ROOT, "Frame Time: Current=%.2fms, Avg=%.2fms",
+        LOGGER.info(String.format(Locale.ROOT, "Frame Time: Current=%.2fms, Avg=%.2fms",
             frameTimeMs, averageFrameTimeMs));
         LOGGER.info("Draw Calls: Current={}, Avg={}",
             drawCallsThisFrame, averageDrawCalls);
@@ -217,7 +220,7 @@ public class RenderingPerformanceMonitor {
         if (!sectionTimings.isEmpty()) {
             LOGGER.info("Section Timings:");
             sectionTimings.forEach((name, time) -> {
-                LOGGER.info(String.format(java.util.Locale.ROOT, "  %s: %.2fms", name, time / 1_000_000.0f));
+                LOGGER.info(String.format(Locale.ROOT, "  %s: %.2fms", name, time / 1_000_000.0f));
             });
         }
     }

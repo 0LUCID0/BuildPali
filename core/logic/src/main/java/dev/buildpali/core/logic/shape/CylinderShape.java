@@ -5,6 +5,7 @@ import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.List;
 import java.util.stream.Stream;
+import java.util.Locale;
 
 /**
  * Cylinder shape generator.
@@ -40,7 +41,7 @@ public class CylinderShape extends AbstractShape {
         this.radius = radius;
         this.height = height;
         this.hollow = hollow;
-        this.axis = axis != null ? axis.toLowerCase(java.util.Locale.ROOT) : "y";
+        this.axis = axis != null ? axis.toLowerCase(Locale.ROOT) : "y";
         this.center = center;
     }
 

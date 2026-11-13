@@ -41,6 +41,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.LightType;
+import java.util.List;
 
 public final class UtilCommands {
 
@@ -278,7 +279,7 @@ public final class UtilCommands {
         util.then(CommandManager.literal("gtexture")
             .then(CommandManager.argument("blocks", StringArgumentType.greedyString())
                 .suggests((ctx, b) -> CommandSource.suggestMatching(
-                    java.util.List.of("none", "#clipboard", "##wool", "##terracotta"), b))
+                    List.of("none", "#clipboard", "##wool", "##terracotta"), b))
                 .executes(ctx -> UtilSubcommandExecutors.setGtexture(ctx, StringArgumentType.getString(ctx, "blocks")))));
 
         // /bp util cancel — FastAsyncWorldEdit's /cancel: every edit of yours, running or waiting, cancelled

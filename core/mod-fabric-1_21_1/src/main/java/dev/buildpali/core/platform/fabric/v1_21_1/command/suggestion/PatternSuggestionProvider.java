@@ -19,6 +19,8 @@ import java.util.List;
 import java.util.ArrayList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * WorldEdit-style pattern suggestion provider.
@@ -31,7 +33,7 @@ import org.slf4j.LoggerFactory;
 public class PatternSuggestionProvider {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
-    private static final java.util.regex.Pattern PERCENT_DIGITS_PATTERN = java.util.regex.Pattern.compile("^%?\\d+$");
+    private static final Pattern PERCENT_DIGITS_PATTERN = Pattern.compile("^%?\\d+$");
 
     // Cached list of block ids (string form). Populated once when registry is available.
     private static final List<String> CACHED_BLOCK_IDS = new CopyOnWriteArrayList<>();
@@ -81,7 +83,7 @@ public class PatternSuggestionProvider {
             ServerCommandSource source,
             SuggestionsBuilder builder) {
 
-        String input = builder.getRemaining().toLowerCase(java.util.Locale.ROOT);
+        String input = builder.getRemaining().toLowerCase(Locale.ROOT);
         if (LOGGER.isDebugEnabled()) LOGGER.debug("PatternSuggestionProvider.suggestPattern input='" + input + "'");
 
         // Populate cache if possible; use cached ids for suggestions. If cache remains empty,

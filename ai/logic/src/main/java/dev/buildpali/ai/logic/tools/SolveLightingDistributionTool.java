@@ -3,6 +3,7 @@ package dev.buildpali.ai.logic.tools;
 import dev.buildpali.ai.logic.design.AntiSpawnLightingSolver;
 
 import java.util.Map;
+import java.util.Locale;
 
 /**
  * Agent tool to solve optimal, aesthetic interior lighting distribution
@@ -55,7 +56,7 @@ public class SolveLightingDistributionTool implements AgentTool {
         String fixStr = arguments != null && arguments.containsKey("fixture") ? arguments.get("fixture").toString() : "LANTERN";
         AntiSpawnLightingSolver.LightFixture fixture = AntiSpawnLightingSolver.LightFixture.LANTERN;
         try {
-            fixture = AntiSpawnLightingSolver.LightFixture.valueOf(fixStr.toUpperCase(java.util.Locale.ROOT));
+            fixture = AntiSpawnLightingSolver.LightFixture.valueOf(fixStr.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ignored) {}
 
         AntiSpawnLightingSolver.LightingSolution solution = solver.solveRoomLighting(

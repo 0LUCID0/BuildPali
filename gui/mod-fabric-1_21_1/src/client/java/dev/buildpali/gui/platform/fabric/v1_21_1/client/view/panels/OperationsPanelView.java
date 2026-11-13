@@ -22,6 +22,12 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel;
+import io.wispforest.owo.ui.container.Containers;
+import io.wispforest.owo.ui.core.VerticalAlignment;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 
 public class OperationsPanelView {
 
@@ -64,9 +70,9 @@ public class OperationsPanelView {
         content.child(sectionHeader(Text.translatable("gui.panel.edit.replace").getString()));
         content.child(infoLabel(Text.translatable("gui.panel.edit.replace_from").getString()));
         var fromBox = Components.textBox(Sizing.expand(), "stone");
-        FlowLayout fromRow = io.wispforest.owo.ui.container.Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        FlowLayout fromRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         fromRow.gap(3);
-        fromRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+        fromRow.verticalAlignment(VerticalAlignment.CENTER);
         fromRow.child(w(fromBox));
         fromRow.child(w(squareIconBtn(GuiIconResources.EYEDROPPER, 20, "panel.edit.pick_from",
             Text.translatable("gui.panel.edit.pick_from_crosshair"), b -> {
@@ -81,9 +87,9 @@ public class OperationsPanelView {
 
         content.child(infoLabel(Text.translatable("gui.panel.edit.replace_to").getString()));
         var toBox = Components.textBox(Sizing.expand(), "dirt");
-        FlowLayout toRow = io.wispforest.owo.ui.container.Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        FlowLayout toRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         toRow.gap(3);
-        toRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+        toRow.verticalAlignment(VerticalAlignment.CENTER);
         toRow.child(w(toBox));
         toRow.child(w(squareIconBtn(GuiIconResources.EYEDROPPER, 20, "panel.edit.pick_to",
             Text.translatable("gui.panel.edit.pick_to_crosshair"), b -> {
@@ -105,8 +111,8 @@ public class OperationsPanelView {
         };
         for (Object[] rp : rPresets) {
             String key = (String) rp[0];
-            net.minecraft.item.Item iFrom = (net.minecraft.item.Item) rp[1];
-            net.minecraft.item.Item iTo = (net.minecraft.item.Item) rp[2];
+            Item iFrom = (Item) rp[1];
+            Item iTo = (Item) rp[2];
             String fId = (String) rp[3];
             String tId = (String) rp[4];
             String tip = (String) rp[5];
@@ -115,7 +121,7 @@ public class OperationsPanelView {
                 toBox.setText(tId);
             });
             size(rpBtn, Sizing.fixed(22), Sizing.fixed(22));
-            GuiIconResources.styleDualItemSquareButton(rpBtn, new net.minecraft.item.ItemStack(iFrom), new net.minecraft.item.ItemStack(iTo));
+            GuiIconResources.styleDualItemSquareButton(rpBtn, new ItemStack(iFrom), new ItemStack(iTo));
             w(rpBtn).id("panel.edit.replace_preset." + key);
             tooltip(rpBtn, Text.literal(tip));
             repPresets.child(w(rpBtn));
@@ -261,8 +267,8 @@ public class OperationsPanelView {
             Text.translatable("gui.panel.edit.side_effects"), b -> GuiEditorPackets.bpCommand("util perf"))));
         footerRow.child(w(squareIconBtn(GuiIconResources.SETTINGS, 22, "panel.edit.settings",
             Text.translatable("gui.panel.edit.settings_btn"), b -> BuildPaliOwoMainScreen.openSettings(
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD,
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_GIZMO))));
+                BuildPaliSettingsModal.CAT_BUILD,
+                BuildingSettingsPanel.SEC_GIZMO))));
         content.child(footerRow);
     }
 }

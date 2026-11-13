@@ -4,6 +4,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import java.util.List;
 
 /**
  * Whole-selection edit operations. The editor GUI is AXIOM-style: these apply to
@@ -17,8 +18,8 @@ public final class EditCommandHelper {
 
     public static void sendFillCommand(String block) {
         GuiEditorPackets.op("set", block);
-        EditorState.get().pushJob(net.minecraft.text.Text.translatable("gui.job.fill", block).getString());
-        EditorState.get().showToast(net.minecraft.text.Text.translatable("gui.toast.fill", block).getString(), false);
+        EditorState.get().pushJob(Text.translatable("gui.job.fill", block).getString());
+        EditorState.get().showToast(Text.translatable("gui.toast.fill", block).getString(), false);
     }
 
     public static void sendReplaceCommand(String from, String to) {
@@ -54,7 +55,7 @@ public final class EditCommandHelper {
     }
 
     /** The #gradient pattern for {@code stops} along {@code axis} (x|y|z|radial, - to reverse). */
-    public static String gradientPattern(String axis, java.util.List<String> stops, boolean dither) {
+    public static String gradientPattern(String axis, List<String> stops, boolean dither) {
         StringBuilder list = new StringBuilder();
         for (String s : stops) {
             String id = CommandContextHelper.patternToken(s);
@@ -70,7 +71,7 @@ public final class EditCommandHelper {
      * A gradient over the selection (Axiom's Gradient Painter): {@code fill} sets every block of
      * the box, otherwise only the blocks already there are repainted.
      */
-    public static void sendGradientCommand(String axis, java.util.List<String> stops, boolean dither, boolean fill) {
+    public static void sendGradientCommand(String axis, List<String> stops, boolean dither, boolean fill) {
         if (stops == null || stops.size() < 2) {
             EditorState.get().showToast(Text.translatable("gui.toast.gradient_too_few").getString(), true);
             return;
@@ -91,7 +92,7 @@ public final class EditCommandHelper {
      * beneath is one of {@code surface} (blank: anywhere). The surface goes into the pattern
      * ({@code #mask[>surface][list]}), so no mask is left set for later edits.
      */
-    public static void sendScatterCommand(java.util.List<String> blocks, java.util.List<Integer> weights, String surface) {
+    public static void sendScatterCommand(List<String> blocks, List<Integer> weights, String surface) {
         StringBuilder list = new StringBuilder();
         for (int i = 0; i < blocks.size(); i++) {
             String id = CommandContextHelper.patternToken(blocks.get(i));

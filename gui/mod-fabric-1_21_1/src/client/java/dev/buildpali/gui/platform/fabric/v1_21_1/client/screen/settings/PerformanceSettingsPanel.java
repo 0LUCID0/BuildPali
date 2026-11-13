@@ -22,6 +22,7 @@ import java.util.function.Consumer;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.integration.SystemCommandHelper;
 
 /**
  * Settings: the external editor bridge (WebSocket). The GPU, FPS, culling, thread, memory, GC
@@ -71,7 +72,7 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         var connectBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.CONNECT, 20, "bridge.connect",
                 Text.translatable("gui.settings.perf.bridge.connect.tip"),
                 0xFF2563EB, 0xFF3B82F6, 0xFF60A5FA, b -> {
-            dev.buildpali.gui.integration.SystemCommandHelper.sendBridgeConnectCommand(urlBox.getText());
+            SystemCommandHelper.sendBridgeConnectCommand(urlBox.getText());
             MinecraftClient.getInstance().getSoundManager().play(
                 PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
         });
@@ -79,7 +80,7 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
 
         var disconnectBtn = BPViewBuilder.squareIconBtn(GuiIconResources.DISCONNECT, 20, "bridge.disconnect",
                 Text.translatable("gui.settings.perf.bridge.disconnect.tip"), b -> {
-            dev.buildpali.gui.integration.SystemCommandHelper.sendBridgeDisconnectCommand();
+            SystemCommandHelper.sendBridgeDisconnectCommand();
             MinecraftClient.getInstance().getSoundManager().play(
                 PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
         });

@@ -15,6 +15,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
+import java.util.Arrays;
+import java.util.HashSet;
+import net.minecraft.util.math.Direction;
 
 /**
  * The lasso: a loop drawn on the viewport with the mouse; let go, the blocks seen inside it are selected (new, added
@@ -39,7 +44,7 @@ public final class ScreenLasso {
     }
 
     /** What the selection becomes if let go now (the loop so far, the tool's mode), its faces; null when none. */
-    private static volatile List<dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.Face> preview;
+    private static volatile List<SelectionShapeStore.Face> preview;
     private static long previewAt;
     /** Rays for a preview while drawing (fewer than the final selection's, it is redone as the loop grows). */
     private static final int PREVIEW_SAMPLES = 5_000;
@@ -67,7 +72,7 @@ public final class ScreenLasso {
     }
 
     /** The preview's faces while a loop is drawn, else null. */
-    public static List<dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.Face> preview() {
+    public static List<SelectionShapeStore.Face> preview() {
         return POINTS.isEmpty() ? null : preview;
     }
 
@@ -76,13 +81,13 @@ public final class ScreenLasso {
         Set<BlockPos> seen = visibleInside(new ArrayList<>(POINTS), mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight(),
             PREVIEW_SAMPLES);
         String mode = EditorState.get().selToolMode;
-        java.util.Set<Long> result = new java.util.HashSet<>();
-        if (!"new".equals(mode)) result.addAll(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.blocks());
+        Set<Long> result = new HashSet<>();
+        if (!"new".equals(mode)) result.addAll(SelectionShapeStore.blocks());
         for (BlockPos p : seen) {
             if ("sub".equals(mode)) result.remove(p.asLong());
             else result.add(p.asLong());
         }
-        preview = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.facesOf(result);
+        preview = SelectionShapeStore.facesOf(result);
     }
 
     /** Let go: the blocks seen inside the loop sent as the selection (a loop of under 3 points, or no area, nothing). */
@@ -120,7 +125,7 @@ public final class ScreenLasso {
         double step = Math.min(1.5, Math.max(0.5, Math.sqrt(area / maxSamples)));
         var camera = mc.gameRenderer.getCamera();
         Vec3d eye = camera.getPos();
-        double fov = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.worldFov(mc.options.getFov().getValue());
+        double fov = CameraOffsetHelper.worldFov(mc.options.getFov().getValue());
         double tan = Math.tan(Math.toRadians(fov * 0.5)), aspect = (double) screenW / screenH;
         double reach = InteractionReach.reach();
 
@@ -164,7 +169,7 @@ public final class ScreenLasso {
             }
             // Swap row buffers for next vertical scanline
             System.arraycopy(currColHits, 0, prevColHits, 0, Math.min(currColHits.length, prevColHits.length));
-            java.util.Arrays.fill(currColHits, null);
+            Arrays.fill(currColHits, null);
         }
         return out;
     }
@@ -190,7 +195,7 @@ public final class ScreenLasso {
         int steps = Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz)));
         if (steps <= 1) return;
 
-        net.minecraft.util.math.Direction side = a.getSide();
+        Direction side = a.getSide();
         for (int i = 1; i < steps; i++) {
             float t = (float) i / steps;
             int x = Math.round(p1.getX() + dx * t);

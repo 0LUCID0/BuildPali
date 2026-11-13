@@ -11,6 +11,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.RaycastContext;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.util.hit.HitResult;
 
 /**
  * A brush (or shape) stroke paints the surface as it was when the stroke began, as Axiom's does. Aimed at the world as
@@ -94,7 +95,7 @@ public final class StrokeSurface {
     public static BlockHitResult previewHit() {
         if (active) {
             BlockHitResult h = hit();
-            if (h != null && h.getType() != net.minecraft.util.hit.HitResult.Type.MISS) return h;
+            if (h != null && h.getType() != HitResult.Type.MISS) return h;
         }
         return ViewportRaycastManager.previewHit();
     }

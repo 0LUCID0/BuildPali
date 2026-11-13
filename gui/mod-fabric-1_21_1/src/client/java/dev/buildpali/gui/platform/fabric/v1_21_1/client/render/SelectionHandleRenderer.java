@@ -6,6 +6,7 @@ import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.BlockPos;
+import org.joml.Matrix4f;
 
 /**
  * Renders boxes, line segments, quads, face handles, and axis arrows in 3D world space.
@@ -33,7 +34,7 @@ public final class SelectionHandleRenderer {
         lines.vertex(pos, (float) bx, (float) by, (float) bz).color(r, g, b, a).normal(m.peek(), nx, ny, nz);
     }
 
-    public static void quad(VertexConsumer q, org.joml.Matrix4f m,
+    public static void quad(VertexConsumer q, Matrix4f m,
                             float ax, float ay, float az, float bx, float by, float bz,
                             float cx, float cy, float cz, float dx, float dy, float dz,
                             float r, float g, float b, float a) {
@@ -43,7 +44,7 @@ public final class SelectionHandleRenderer {
         q.vertex(m, dx, dy, dz).color(r, g, b, a);
     }
 
-    public static void shapeFace(VertexConsumer q, org.joml.Matrix4f m,
+    public static void shapeFace(VertexConsumer q, Matrix4f m,
                                 SelectionShapeStore.Face face,
                                 float r, float g, float b, float a) {
         final float e = 0.003f;

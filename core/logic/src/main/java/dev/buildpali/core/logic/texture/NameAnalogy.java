@@ -1,4 +1,7 @@
 package dev.buildpali.core.logic.texture;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * The palette replace's name analogy: when the anchor changes within its family — the same name but one run of words
@@ -40,15 +43,15 @@ public final class NameAnalogy {
      * The median design likeness of {@code source} to the other members of its name family (null ones skipped), or NaN
      * when none can be judged.
      */
-    public static double familyDesign(FaceFeatures source, java.util.List<FaceFeatures> members) {
-        java.util.List<Double> ds = new java.util.ArrayList<Double>();
+    public static double familyDesign(FaceFeatures source, List<FaceFeatures> members) {
+        List<Double> ds = new ArrayList<Double>();
         for (FaceFeatures m : members) {
             if (m == null || m == source) continue;
             double d = design(source, m);
             if (!Double.isNaN(d)) ds.add(d);
         }
         if (ds.isEmpty()) return Double.NaN;
-        java.util.Collections.sort(ds);
+        Collections.sort(ds);
         int k = ds.size();
         return k % 2 == 1 ? ds.get(k / 2) : (ds.get(k / 2 - 1) + ds.get(k / 2)) / 2;
     }
@@ -57,8 +60,8 @@ public final class NameAnalogy {
      * The words that can stand where the anchor's changed words stand: every W for which the anchor's name with
      * {@code change[0]} put as W is among {@code names} (red to blue concrete: the 16 colours of "W_concrete").
      */
-    public static java.util.List<String> alternatives(String anchor, String[] change, Iterable<String> names) {
-        java.util.List<String> out = new java.util.ArrayList<String>();
+    public static List<String> alternatives(String anchor, String[] change, Iterable<String> names) {
+        List<String> out = new ArrayList<String>();
         if (anchor == null || change == null) return out;
         String[] a = anchor.split("_"), from = change[0].split("_");
         int at = -1;

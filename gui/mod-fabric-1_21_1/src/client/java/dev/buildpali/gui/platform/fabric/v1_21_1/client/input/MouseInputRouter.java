@@ -16,6 +16,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 
 import java.util.List;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import net.minecraft.text.Text;
 
 /**
  * Handles mouse click, drag, scroll, and release routing.
@@ -125,7 +127,7 @@ public final class MouseInputRouter {
         } else if (button == 1) {
             // on the selection gizmo's handle: the selection's menu (turn, flip, stack, extrude, move)
             if (ViewportRaycastManager.isCursorInViewport() && SelectionGrabHandler.onHandle()
-                    && client.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    && client.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                 scr.modals().openGizmoMenu((int) mouseX, (int) mouseY);
                 return true;
             }
@@ -230,9 +232,9 @@ public final class MouseInputRouter {
         // the lasso's loop let go: what is seen inside it is selected
         if (button == 0 && ScreenLasso.active()) {
             ScreenLasso.add(mouseX, mouseY);
-            var mc = net.minecraft.client.MinecraftClient.getInstance();
+            var mc = MinecraftClient.getInstance();
             int n = ScreenLasso.finish(mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
-            EditorState.get().showToast(net.minecraft.text.Text.translatable("gui.tool_state.lasso_done", n).getString(), false);
+            EditorState.get().showToast(Text.translatable("gui.tool_state.lasso_done", n).getString(), false);
             return true;
         }
         // the box ends where the button was let go

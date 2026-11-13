@@ -29,6 +29,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import net.minecraft.util.Identifier;
 
 /**
  *  NBT & BlockState 심층 인스펙터 & 편집기 모달 (BuildPaliNbtEditorModal)
@@ -213,7 +214,7 @@ public final class BuildPaliNbtEditorModal {
         }
     }
 
-    private void addTemplateButton(FlowLayout parent, net.minecraft.util.Identifier icon, String id,
+    private void addTemplateButton(FlowLayout parent, Identifier icon, String id,
                                    String label, String snippet) {
         var btn = BPViewBuilder.squareIconBtn(icon, 22, id, Text.literal(label + "\n" + snippet), b -> {
             playClickSound();

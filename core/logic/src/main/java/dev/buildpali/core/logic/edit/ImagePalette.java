@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.function.Predicate;
 
 /**
  * The block nearest a colour, for pictures made of blocks (FastAsyncWorldEdit's //img): the 16
@@ -58,19 +61,19 @@ public final class ImagePalette {
     }
 
     /** FastAsyncWorldEdit's //gtexture: the palette blocks a player's colours may pick from. */
-    private static final Map<String, java.util.function.Predicate<String>> ALLOWED =
-        new ConcurrentHashMap<String, java.util.function.Predicate<String>>();
+    private static final Map<String, Predicate<String>> ALLOWED =
+        new ConcurrentHashMap<String, Predicate<String>>();
 
     private ImagePalette() {}
 
     /** Limits {@code playerId}'s colours to the palette blocks {@code allowed} keeps; null lifts it. */
-    public static void restrict(String playerId, java.util.function.Predicate<String> allowed) {
+    public static void restrict(String playerId, Predicate<String> allowed) {
         if (allowed == null) ALLOWED.remove(playerId);
         else ALLOWED.put(playerId, allowed);
     }
 
     /** {@code playerId}'s //gtexture, or null when they have none. */
-    public static java.util.function.Predicate<String> allowed(String playerId) {
+    public static Predicate<String> allowed(String playerId) {
         return playerId == null ? null : ALLOWED.get(playerId);
     }
 
@@ -81,16 +84,16 @@ public final class ImagePalette {
         Map<String, Integer> c = colors;
         if (c == null) {
             Palette p = palette(BlockColorTable.vanilla());
-            Map<String, Integer> out = new java.util.LinkedHashMap<String, Integer>();
+            Map<String, Integer> out = new LinkedHashMap<String, Integer>();
             for (int i = 0; i < p.ids.size(); i++) out.put(p.ids.get(i), p.rgb.get(i));
-            c = java.util.Collections.unmodifiableMap(out);
+            c = Collections.unmodifiableMap(out);
             colors = c;
         }
         return c;
     }
 
     /** How many palette blocks {@code allowed} keeps. */
-    public static int count(java.util.function.Predicate<String> allowed) {
+    public static int count(Predicate<String> allowed) {
         int n = 0;
         for (String id : IDS) if (allowed.test(id)) n++;
         return n;
@@ -114,7 +117,7 @@ public final class ImagePalette {
 
     /** As {@link #nearest(int, int, int)}, from the blocks {@code playerId}'s //gtexture leaves (all if none), in their colours. */
     public static String nearest(int r, int g, int b, String playerId) {
-        java.util.function.Predicate<String> allowed = playerId == null ? null : ALLOWED.get(playerId);
+        Predicate<String> allowed = playerId == null ? null : ALLOWED.get(playerId);
         if (allowed != null && count(allowed) == 0) allowed = null;
         Palette p = palette(BlockColorTable.forPlayer(playerId));
         if (p.ids.isEmpty()) p = palette(BlockColorTable.vanilla());

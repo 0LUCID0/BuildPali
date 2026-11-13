@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.examples.util;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Lightweight logger for example/demo classes.
@@ -6,7 +8,7 @@ package dev.buildpali.core.logic.examples.util;
  */
 public final class ExampleLogger {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-examples");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-examples");
 
     private static final boolean ENABLED = Boolean.parseBoolean(
         System.getProperty("buildpali.examples", "true")

@@ -28,6 +28,7 @@ import net.minecraft.text.Text;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
 
 /**
  * Right column view for Schematic Browser: details, thumbnail preview, metadata,
@@ -141,7 +142,7 @@ public final class SchematicBrowserDetailView {
         }
 
         var modeLbl = Components.label(Text.translatable("gui.schematic_browser.paste_tooltip"));
-        modeLbl.color(Color.ofArgb(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic.SUCCESS_TEXT_BRIGHT));
+        modeLbl.color(Color.ofArgb(EditorFixedColors.Semantic.SUCCESS_TEXT_BRIGHT));
         modeLbl.horizontalSizing(Sizing.fill(100));   // wraps in the details column
         metaBox.child(w(modeLbl));
         detailContainer.child(metaBox);

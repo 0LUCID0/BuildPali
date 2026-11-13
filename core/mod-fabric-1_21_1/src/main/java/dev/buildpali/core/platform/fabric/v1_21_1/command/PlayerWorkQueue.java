@@ -14,6 +14,8 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import java.util.ArrayList;
+import java.util.HashSet;
 
 /**
  * Manages work queue for a player's concurrent jobs.
@@ -41,7 +43,7 @@ public class PlayerWorkQueue {
      * and jobs that can't touch the same blocks run together.
      */
     private static final Object ADMISSION = new Object();
-    private static final List<Waiting> WAITING = new java.util.ArrayList<>();
+    private static final List<Waiting> WAITING = new ArrayList<>();
     private static final Set<Slot> RUNNING_ALL = ConcurrentHashMap.newKeySet();
 
     /** A job not started yet: whose, where it may write, what it is and how big (for the job list), and the job. */
@@ -222,11 +224,11 @@ public class PlayerWorkQueue {
 
     /** Starts every waiting job that may start now (see {@link #ADMISSION}); the jobs run outside the lock. */
     private static void admit() {
-        List<Runnable> toStart = new java.util.ArrayList<>();
+        List<Runnable> toStart = new ArrayList<>();
         synchronized (ADMISSION) {
             WAITING.removeIf(w -> !w.queue.waitingQueue.contains(w.marker));   // cancelled or stopped
-            List<JobFootprint> earlier = new java.util.ArrayList<>();
-            Set<PlayerWorkQueue> playerHasEarlier = new java.util.HashSet<>();
+            List<JobFootprint> earlier = new ArrayList<>();
+            Set<PlayerWorkQueue> playerHasEarlier = new HashSet<>();
             for (var it = WAITING.iterator(); it.hasNext(); ) {
                 Waiting w = it.next();
                 boolean blocked = playerHasEarlier.contains(w.queue)

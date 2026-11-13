@@ -26,6 +26,10 @@ import java.util.List;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.integration.EditCommandHelper;
+import java.util.Locale;
+import net.minecraft.item.Items;
+import net.minecraft.util.Identifier;
 
 /**
  *  다단계 컬러 램프 그라디언트 믹서 모달 (BuildPaliMultiGradientModal)
@@ -136,7 +140,7 @@ public final class BuildPaliMultiGradientModal {
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        ButtonComponent closeBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.styleCloseButton(
+        ButtonComponent closeBtn = GuiIconResources.styleCloseButton(
             Components.button(Text.empty(), btn -> {
                 if (onClose != null) onClose.run();
             })
@@ -197,28 +201,28 @@ public final class BuildPaliMultiGradientModal {
 
         var pCastle = Components.button(Text.empty(), b -> loadPresetCastle());
         size(pCastle, Sizing.fixed(20), Sizing.fixed(20));
-        GuiIconResources.styleItemSquareButton(pCastle, net.minecraft.item.Items.STONE_BRICKS.getDefaultStack());
+        GuiIconResources.styleItemSquareButton(pCastle, Items.STONE_BRICKS.getDefaultStack());
         w(pCastle).id("gradient.preset.castle");
         tooltip(pCastle, Text.translatable("gui.multi_gradient.preset.castle"));
         presetBar.child(w(pCastle));
 
         var pNether = Components.button(Text.empty(), b -> loadPresetNether());
         size(pNether, Sizing.fixed(20), Sizing.fixed(20));
-        GuiIconResources.styleItemSquareButton(pNether, net.minecraft.item.Items.NETHERRACK.getDefaultStack());
+        GuiIconResources.styleItemSquareButton(pNether, Items.NETHERRACK.getDefaultStack());
         w(pNether).id("gradient.preset.nether");
         tooltip(pNether, Text.translatable("gui.multi_gradient.preset.nether"));
         presetBar.child(w(pNether));
 
         var pDesert = Components.button(Text.empty(), b -> loadPresetDesert());
         size(pDesert, Sizing.fixed(20), Sizing.fixed(20));
-        GuiIconResources.styleItemSquareButton(pDesert, net.minecraft.item.Items.SANDSTONE.getDefaultStack());
+        GuiIconResources.styleItemSquareButton(pDesert, Items.SANDSTONE.getDefaultStack());
         w(pDesert).id("gradient.preset.desert");
         tooltip(pDesert, Text.translatable("gui.multi_gradient.preset.desert"));
         presetBar.child(w(pDesert));
 
         var pForest = Components.button(Text.empty(), b -> loadPresetForest());
         size(pForest, Sizing.fixed(20), Sizing.fixed(20));
-        GuiIconResources.styleItemSquareButton(pForest, net.minecraft.item.Items.MOSS_BLOCK.getDefaultStack());
+        GuiIconResources.styleItemSquareButton(pForest, Items.MOSS_BLOCK.getDefaultStack());
         w(pForest).id("gradient.preset.forest");
         tooltip(pForest, Text.translatable("gui.multi_gradient.preset.forest"));
         presetBar.child(w(pForest));
@@ -235,12 +239,12 @@ public final class BuildPaliMultiGradientModal {
         axisLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         optionsBar.child(w(axisLbl));
 
-        net.minecraft.util.Identifier[] axisIcons = {
+        Identifier[] axisIcons = {
             GuiIconResources.AXIS_Y, GuiIconResources.AXIS_X, GuiIconResources.AXIS_Z, GuiIconResources.SPHERE
         };
         for (AxisMode ax : AxisMode.values()) {
             var axBtn = BPViewBuilder.squareToggleBtn(axisIcons[ax.ordinal()], 20,
-                    "gradient.axis." + ax.name().toLowerCase(java.util.Locale.ROOT),
+                    "gradient.axis." + ax.name().toLowerCase(Locale.ROOT),
                     Text.translatable(ax.getTranslationKey()), () -> selectedAxis == ax,
                     b -> selectedAxis = ax);
             optionsBar.child(w(axBtn));
@@ -335,7 +339,7 @@ public final class BuildPaliMultiGradientModal {
             row.child(w(rowSpacer));
 
             if (stops.size() > 2) {
-                ButtonComponent delBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.styleCloseButton(
+                ButtonComponent delBtn = GuiIconResources.styleCloseButton(
                     Components.button(Text.empty(), b -> {
                         stops.remove(index);
                         refreshStops();
@@ -435,10 +439,10 @@ public final class BuildPaliMultiGradientModal {
 
     private void applyGradient() {
         if (stops.isEmpty()) return;
-        java.util.List<String> ids = new java.util.ArrayList<>();
+        List<String> ids = new ArrayList<>();
         for (GradientStop stop : stops) ids.add(stop.blockId);
         // the selection's blocks repainted along the axis (Axiom's Gradient Painter), as #gradient
-        dev.buildpali.gui.integration.EditCommandHelper.sendGradientCommand(
+        EditCommandHelper.sendGradientCommand(
             selectedAxis.getCommandArg(), ids, useNoiseDithering, false);
         showStatus(Text.translatable("gui.multi_gradient.status.applied", String.join(",", ids)), 0x55FF55);
     }

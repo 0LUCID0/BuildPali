@@ -18,6 +18,8 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.sectionHeader;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareSemanticBtn;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel;
 
 /**
  * Single-responsibility panel builder for {@code CLIPBOARD} (Right Library Sidebar):
@@ -54,7 +56,7 @@ public final class ClipboardPanelView {
                 })));
         grid.child(w(squareIconBtn(GuiIconResources.SETTINGS, 22, "clip.settings",
                 Text.translatable("gui.panel.edit.settings_btn"),
-                b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD, dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_ENGINE))));
+                b -> BuildPaliOwoMainScreen.openSettings(BuildPaliSettingsModal.CAT_BUILD, BuildingSettingsPanel.SEC_ENGINE))));
         content.child(grid);
         IoPanelView.clipboardInstallSection(content, onRebuild);
     }

@@ -10,6 +10,10 @@ import net.minecraft.util.Identifier;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 
 /**
  * UI controls for brush mode-specific configurations (replace, pattern, script, roughen, fluid, image, etc.).
@@ -92,7 +96,7 @@ public final class ModeSpecificBrushParamView {
                     }));
         } else if ("fluid".equals(st.brushType)) {
             String[] kinds = {"water", "lava", "drain"};
-            net.minecraft.item.Item[] kindItems = {net.minecraft.item.Items.WATER_BUCKET, net.minecraft.item.Items.LAVA_BUCKET, net.minecraft.item.Items.BUCKET};
+            Item[] kindItems = {Items.WATER_BUCKET, Items.LAVA_BUCKET, Items.BUCKET};
             FlowLayout fluidRow = iconRow(3);
             for (int i = 0; i < kinds.length; i++) {
                 final String kind = kinds[i];
@@ -101,10 +105,10 @@ public final class ModeSpecificBrushParamView {
                     if ("left_brush".equals(st.activeTool)) BrushPanelView.reconfigureBrush(st);
                     if (onRebuild != null) onRebuild.run();
                 });
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size(fBtn, Sizing.fixed(22), Sizing.fixed(22));
-                GuiIconResources.styleItemSquareToggleButton(fBtn, new net.minecraft.item.ItemStack(kindItems[i]), () -> kind.equals(st.fluidKind));
+                OwoCompat.size(fBtn, Sizing.fixed(22), Sizing.fixed(22));
+                GuiIconResources.styleItemSquareToggleButton(fBtn, new ItemStack(kindItems[i]), () -> kind.equals(st.fluidKind));
                 w(fBtn).id("panel.brush.fluid." + kind);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(fBtn, Text.translatable("gui.panel.brush.fluid." + kind));
+                OwoCompat.tooltip(fBtn, Text.translatable("gui.panel.brush.fluid." + kind));
                 fluidRow.child(w(fBtn));
             }
             content.child(fluidRow);

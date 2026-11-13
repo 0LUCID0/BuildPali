@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.zip.GZIPInputStream;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Handles saving and loading clipboard records to and from compressed disk files.
@@ -18,7 +20,7 @@ import java.util.zip.GZIPInputStream;
  */
 public class ClipboardDiskSwap {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-clipboard");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-clipboard");
 
     private final Path swapDirectory;
 

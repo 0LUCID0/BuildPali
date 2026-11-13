@@ -5,6 +5,7 @@ import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.List;
 import java.util.stream.Stream;
+import java.util.Locale;
 
 /**
  * Dome (half sphere) shape generator.
@@ -36,7 +37,7 @@ public class DomeShape extends AbstractShape {
         }
         this.radius = radius;
         this.hollow = hollow;
-        this.direction = direction != null ? direction.toLowerCase(java.util.Locale.ROOT) : "up";
+        this.direction = direction != null ? direction.toLowerCase(Locale.ROOT) : "up";
         this.center = center;
     }
 

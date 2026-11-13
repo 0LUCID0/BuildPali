@@ -8,6 +8,9 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * AXIOM 스타일 단일 통합 에디터 패널 라우터 (BuildPaliSubScreenRouter)
@@ -30,7 +33,7 @@ public class BuildPaliSubScreenRouter {
             return;
         }
 
-        java.util.function.Consumer<BuildPaliOwoMainScreen> open = ROUTES.get(panelKey);
+        Consumer<BuildPaliOwoMainScreen> open = ROUTES.get(panelKey);
         if (open == null) {
             LOGGER.warn("Unknown integrated panel key: {}", panelKey);
             EditorState.get().showToast(Text.translatable("gui.toast.unknown_panel", panelKey).getString(), true);
@@ -45,7 +48,7 @@ public class BuildPaliSubScreenRouter {
     }
 
     /** Panel keys (and their aliases) to what they open. */
-    private static final java.util.Map<String, java.util.function.Consumer<BuildPaliOwoMainScreen>> ROUTES = new java.util.HashMap<>();
+    private static final Map<String, Consumer<BuildPaliOwoMainScreen>> ROUTES = new HashMap<>();
 
     /** {@code keys("a", "b").open(p -> ...)}: those keys open that. */
     private static Keys keys(String... names) {
@@ -53,7 +56,7 @@ public class BuildPaliSubScreenRouter {
     }
 
     private record Keys(String[] names) {
-        void open(java.util.function.Consumer<BuildPaliOwoMainScreen> action) {
+        void open(Consumer<BuildPaliOwoMainScreen> action) {
             for (String n : names) ROUTES.put(n, action);
         }
     }

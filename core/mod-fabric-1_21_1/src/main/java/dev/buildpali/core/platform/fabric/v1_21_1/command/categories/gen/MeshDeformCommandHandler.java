@@ -23,6 +23,7 @@ import java.util.Locale;
 import java.util.function.BiFunction;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import net.minecraft.world.Heightmap;
+import java.util.ArrayList;
 
 /**
  * Handles smooth falloff-weighted mesh deformation commands.
@@ -110,8 +111,8 @@ public final class MeshDeformCommandHandler {
         // 비파괴 편집: 직접 world.setBlockState 대신 AsyncEditSession 경유 → 배치 + undo 기록
         //  (fast-mode notify-flag 튜닝은 배치 큐가 자체 처리)
         BlockPos.Mutable mcPos = new BlockPos.Mutable();
-        java.util.List<SessionEditRunner.Change> edits =
-            new java.util.ArrayList<>(changes.size());
+        List<SessionEditRunner.Change> edits =
+            new ArrayList<>(changes.size());
         for (MeshDeformEngine.BlockChange c : changes) {
             BlockPos3i p = c.pos();
             mcPos.set(p.getX(), p.getY(), p.getZ());

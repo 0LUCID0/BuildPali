@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.Locale;
 
 /**
  * Detects cloud (OpenAI-compatible) models from the provider's {@code /v1/models} endpoint when an API key is set,
@@ -133,9 +134,9 @@ public final class CloudModelCache {
                 refreshAsync(apiKey, baseUrl, fp);
             }
         }
-        String lower = remaining.toLowerCase(java.util.Locale.ROOT);
+        String lower = remaining.toLowerCase(Locale.ROOT);
         for (String m : models) {
-            if (remaining.isEmpty() || m.toLowerCase(java.util.Locale.ROOT).startsWith(lower)) {
+            if (remaining.isEmpty() || m.toLowerCase(Locale.ROOT).startsWith(lower)) {
                 builder.suggest(m);
             }
         }

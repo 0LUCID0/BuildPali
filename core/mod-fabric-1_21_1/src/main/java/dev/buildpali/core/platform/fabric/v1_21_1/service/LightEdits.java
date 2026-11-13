@@ -16,6 +16,8 @@ import java.util.Map;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import net.minecraft.network.packet.s2c.play.LightUpdateS2CPacket;
 import net.minecraft.util.math.ChunkPos;
+import java.util.BitSet;
+import java.util.concurrent.TimeUnit;
 
 /**
  * FastAsyncWorldEdit's //setblocklight, //setskylight and //removelighting: the stored light level
@@ -104,20 +106,20 @@ public final class LightEdits {
             else send(world, type, sections);
         });
         var scheduler = CommandServices.getSharedScheduler();
-        if (scheduler != null) scheduler.schedule(check, 50, java.util.concurrent.TimeUnit.MILLISECONDS);
+        if (scheduler != null) scheduler.schedule(check, 50, TimeUnit.MILLISECONDS);
         else check.run();
     }
 
     private static void send(ServerWorld world, LightType type, Map<Long, ChunkNibbleArray> sections) {
         var provider = world.getChunkManager().getLightingProvider();
-        Map<Long, java.util.BitSet> byChunk = new LinkedHashMap<>();
+        Map<Long, BitSet> byChunk = new LinkedHashMap<>();
         for (Map.Entry<Long, ChunkNibbleArray> e : sections.entrySet()) {
             if (e.getValue() == null) continue;
             ChunkSectionPos sp = ChunkSectionPos.from(e.getKey());
-            byChunk.computeIfAbsent(ChunkPos.toLong(sp.getSectionX(), sp.getSectionZ()), k -> new java.util.BitSet())
+            byChunk.computeIfAbsent(ChunkPos.toLong(sp.getSectionX(), sp.getSectionZ()), k -> new BitSet())
                 .set(sp.getSectionY() - provider.getBottomY());
         }
-        for (Map.Entry<Long, java.util.BitSet> e : byChunk.entrySet()) {
+        for (Map.Entry<Long, BitSet> e : byChunk.entrySet()) {
             var chunk = new ChunkPos(e.getKey());
             var packet = new LightUpdateS2CPacket(chunk, provider,
                 type == LightType.SKY ? e.getValue() : null, type == LightType.BLOCK ? e.getValue() : null);

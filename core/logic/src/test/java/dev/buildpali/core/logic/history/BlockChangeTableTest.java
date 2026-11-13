@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.api.world.EntityData;
 
 /** An edit's history packed into arrays, read as the map its users know, undone in runs. */
 class BlockChangeTableTest {
@@ -189,7 +191,7 @@ class BlockChangeTableTest {
     }
 
     /** A world that notes what it's given, by the run or block by block. */
-    private static final class RecordingBulk implements dev.buildpali.api.io.WorldAccess, BulkBlockWriter {
+    private static final class RecordingBulk implements WorldAccess, BulkBlockWriter {
         final List<Write> written = new ArrayList<>();
         int runs;
         boolean bulk = true;
@@ -212,8 +214,8 @@ class BlockChangeTableTest {
         @Override public void setBlockPacked(long packedPos, int blockId) { }
         @Override public String getWorldName() { return "test"; }
         @Override public void flush() { }
-        @Override public void spawnEntity(dev.buildpali.api.world.EntityData entity) { }
-        @Override public void removeEntity(dev.buildpali.api.world.EntityData entity) { }
-        @Override public void modifyEntity(dev.buildpali.api.world.EntityData before, dev.buildpali.api.world.EntityData after) { }
+        @Override public void spawnEntity(EntityData entity) { }
+        @Override public void removeEntity(EntityData entity) { }
+        @Override public void modifyEntity(EntityData before, EntityData after) { }
     }
 }

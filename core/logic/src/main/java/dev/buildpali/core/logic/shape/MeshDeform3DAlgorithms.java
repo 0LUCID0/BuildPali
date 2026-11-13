@@ -5,6 +5,7 @@ import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.List;
 import java.util.function.BiFunction;
+import java.util.Locale;
 
 /**
  * 3D volume sculpting algorithms for {@link MeshDeformEngine}.
@@ -307,7 +308,7 @@ final class MeshDeform3DAlgorithms {
 
                 String steepBlock = "minecraft:stone";
                 String midBlock = "minecraft:dirt";
-                String baseLower = baseMaterial.toLowerCase(java.util.Locale.ROOT);
+                String baseLower = baseMaterial.toLowerCase(Locale.ROOT);
                 if (baseLower.contains("sand") || baseLower.contains("desert")) {
                     steepBlock = baseLower.contains("red") ? "minecraft:red_sandstone" : "minecraft:sandstone";
                     midBlock = baseMaterial;

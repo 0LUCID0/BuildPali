@@ -23,6 +23,7 @@ import net.minecraft.util.math.BlockPos;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.integration.GuiEditorPackets;
 
 /**
  *  아머스탠드 3축 관절 포징 스튜디오 모달 (BuildPaliEntityPoseModal)
@@ -160,15 +161,15 @@ public final class BuildPaliEntityPoseModal {
         toggleBar.padding(Insets.of(4));
         toggleBar.margins(Insets.bottom(8));
         toggleBar.gap(6);
-        toggleBar.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fitLever(
+        toggleBar.child(BPViewBuilder.fitLever(
             Text.translatable("gui.entity_pose_modal.toggle.arms").getString(), () -> showArms, v -> showArms = v));
-        toggleBar.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fitLever(
+        toggleBar.child(BPViewBuilder.fitLever(
             Text.translatable("gui.entity_pose_modal.toggle.no_plate").getString(), () -> noBasePlate, v -> noBasePlate = v));
-        toggleBar.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fitLever(
+        toggleBar.child(BPViewBuilder.fitLever(
             Text.translatable("gui.entity_pose_modal.toggle.no_gravity").getString(), () -> noGravity, v -> noGravity = v));
-        toggleBar.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fitLever(
+        toggleBar.child(BPViewBuilder.fitLever(
             Text.translatable("gui.entity_pose_modal.toggle.small").getString(), () -> isSmall, v -> isSmall = v));
-        toggleBar.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.fitLever(
+        toggleBar.child(BPViewBuilder.fitLever(
             Text.translatable("gui.entity_pose_modal.toggle.invisible").getString(), () -> isInvisible, v -> isInvisible = v));
 
         root.child(toggleBar);
@@ -345,7 +346,7 @@ public final class BuildPaliEntityPoseModal {
         );
 
         // the editor packet, as the player's own /summon (their permission applies)
-        dev.buildpali.gui.integration.GuiEditorPackets.entitySummon("minecraft:armor_stand", target.up(), poseSnbt);
+        GuiEditorPackets.entitySummon("minecraft:armor_stand", target.up(), poseSnbt);
         showStatus(Text.translatable("gui.entity_pose_modal.status.spawned", target.up().toShortString()).getString(), 0x55FF55);
     }
 

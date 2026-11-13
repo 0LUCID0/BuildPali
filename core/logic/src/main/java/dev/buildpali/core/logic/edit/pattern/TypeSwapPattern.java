@@ -7,6 +7,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 
 import java.util.Map;
+import java.util.Locale;
 
 /**
  * FastAsyncWorldEdit's {@code #typeswap[from][to]} (also #ts, #swaptype): each block's id with
@@ -22,8 +23,8 @@ public class TypeSwapPattern implements Pattern {
     private final PatternParser.BlockResolver resolver;
 
     public TypeSwapPattern(String from, String to, PatternParser.BlockResolver resolver) {
-        this.from = from.trim().toLowerCase(java.util.Locale.ROOT);
-        this.to = to.trim().toLowerCase(java.util.Locale.ROOT);
+        this.from = from.trim().toLowerCase(Locale.ROOT);
+        this.to = to.trim().toLowerCase(Locale.ROOT);
         this.any = this.from.contains(",") || this.from.contains("|")
             ? java.util.regex.Pattern.compile(this.from.replace(",", "|")) : null;
         this.resolver = resolver;

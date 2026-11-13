@@ -9,6 +9,8 @@ import net.minecraft.util.math.BlockPos;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
+import java.util.regex.Pattern;
 
 /**
  * Shared context and transport utility for client-side command dispatching.
@@ -26,7 +28,7 @@ public final class CommandContextHelper {
      * the player's physical avatar. Returns null if no block is targeted.
      */
     public static BlockPos getCrosshairTarget() {
-        BlockPos vpPos = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getTargetBlockPos();
+        BlockPos vpPos = ViewportRaycastManager.getTargetBlockPos();
         if (vpPos != null) return vpPos;
 
         MinecraftClient client = MinecraftClient.getInstance();
@@ -48,8 +50,8 @@ public final class CommandContextHelper {
         return "";
     }
 
-    private static final java.util.regex.Pattern SAFE_TOKEN_PATTERN =
-            java.util.regex.Pattern.compile("[^a-zA-Z0-9_\\-.:/%>]");
+    private static final Pattern SAFE_TOKEN_PATTERN =
+            Pattern.compile("[^a-zA-Z0-9_\\-.:/%>]");
 
     /**
      * Sanitizes input token to prevent command injection or malformed parameters.

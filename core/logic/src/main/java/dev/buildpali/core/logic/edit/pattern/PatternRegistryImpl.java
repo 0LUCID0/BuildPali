@@ -14,6 +14,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.Locale;
 
 /**
  * Implementation of PatternRegistry.
@@ -59,9 +60,9 @@ public class PatternRegistryImpl extends AbstractStringRegistry<Pattern> impleme
 
     public List<String> suggestPattern(String input) {
         if (input == null) input = "";
-        final String q = input.toLowerCase(java.util.Locale.ROOT);
+        final String q = input.toLowerCase(Locale.ROOT);
         return keysSnapshot().stream()
-            .filter(id -> id.toLowerCase(java.util.Locale.ROOT).startsWith(q))
+            .filter(id -> id.toLowerCase(Locale.ROOT).startsWith(q))
             .sorted()
             .collect(Collectors.toList());
     }

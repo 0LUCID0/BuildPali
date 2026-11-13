@@ -6,6 +6,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.item.ItemStack;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * GUI 상태 관리 - 모든 GUI 상태를 중앙에서 관리
@@ -41,8 +44,8 @@ public class GuiStateManager {
     public int dragEndSlotForPreview = -1;
     public int dragButton = -1; // 0=좌클릭(균등분배), 1=우클릭(1개씩)
     public ItemStack dragBackupStack = ItemStack.EMPTY;
-    public java.util.Map<Integer, ItemStack> dragBackupSlots = new java.util.HashMap<>();
-    public java.util.Map<Integer, ItemStack> dragOriginalSlots = new java.util.LinkedHashMap<>();
+    public Map<Integer, ItemStack> dragBackupSlots = new HashMap<>();
+    public Map<Integer, ItemStack> dragOriginalSlots = new LinkedHashMap<>();
 
     // 우클릭 드래그
     public int rightDragStartSlot = -1;

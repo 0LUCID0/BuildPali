@@ -11,6 +11,8 @@ import java.util.Set;
 import java.util.function.BiPredicate;
 
 import dev.buildpali.api.world.BlockPos3i;
+import java.util.HashMap;
+import java.util.Map;
 
 /** Walking a carved maze's graph: loops added to dead ends, and how far every room is from one. */
 public final class MazePaths {
@@ -134,7 +136,7 @@ public final class MazePaths {
         if (goal == null) return Collections.emptyList();
         Set<BlockPos3i> floor = new HashSet<>(floors), wall = new HashSet<>(walls), climb = new HashSet<>(climbs);
         if (!floor.contains(goal)) return Collections.emptyList();
-        java.util.Map<BlockPos3i, BlockPos3i> from = new java.util.HashMap<>();
+        Map<BlockPos3i, BlockPos3i> from = new HashMap<>();
         from.put(goal, goal);
         ArrayDeque<BlockPos3i> todo = new ArrayDeque<>(Collections.singletonList(goal));
         int[][] sides = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};

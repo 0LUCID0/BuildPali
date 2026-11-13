@@ -10,6 +10,7 @@ import net.minecraft.command.CommandSource;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import net.minecraft.server.command.CommandManager;
 
 /**
  * What the palette says under a command being typed ("/bp edit replace gr"): the arguments still to come, the next one
@@ -81,7 +82,7 @@ public final class CommandAssist {
         String error = null;
         if (!cmd.isBlank() && !cmd.endsWith(" ")) {
             // as chat reports it: an argument that doesn't parse, an unknown word
-            var ex = net.minecraft.server.command.CommandManager.getException(parse);
+            var ex = CommandManager.getException(parse);
             if (ex != null) error = ex.getRawMessage().getString();
         }
         String typed = "/" + cmd.substring(0, Math.min(cmd.length(), at.startPos));

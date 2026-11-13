@@ -14,6 +14,10 @@ import java.util.ArrayList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.regex.Pattern;
+import dev.buildpali.core.logic.command.alias.AliasArgs;
+import dev.buildpali.core.logic.command.alias.AliasParameterParser;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasContext;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.AliasCommands;
 
 /**
  * Handles adding, removing, renaming, clearing, and executing aliases.
@@ -37,8 +41,8 @@ public final class AliasMutationCommandHandler {
                 return 0;
             }
             // a type that is none ({b:myBlocks}) was taken as text and never checked: refused here, with the types
-            for (var p : dev.buildpali.core.logic.command.alias.AliasArgs.params(command)) {
-                if (p.position < 0 && !dev.buildpali.core.logic.command.alias.AliasParameterParser.BUILT_IN_TYPES.contains(p.rawType)) {
+            for (var p : AliasArgs.params(command)) {
+                if (p.position < 0 && !AliasParameterParser.BUILT_IN_TYPES.contains(p.rawType)) {
                     source.sendError(BuildPaliCoreFabricMod.msg("alias.bad_type", "name", p.name, "type", p.rawType));
                     return 0;
                 }
@@ -175,13 +179,13 @@ public final class AliasMutationCommandHandler {
         }
 
         try {
-            var found = dev.buildpali.core.platform.fabric.v1_21_1.command.categories.AliasCommands.lookup(source, registry, aliasName);
+            var found = AliasCommands.lookup(source, registry, aliasName);
             if (found == null) {
                 source.sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", aliasName));
                 return 0;
             }
-            var filled = dev.buildpali.core.logic.command.alias.AliasArgs.apply("/bp sys alias run " + found.aliasName, found.template,
-                argsString == null ? "" : argsString, new dev.buildpali.core.platform.fabric.v1_21_1.command.AliasContext(source));
+            var filled = AliasArgs.apply("/bp sys alias run " + found.aliasName, found.template,
+                argsString == null ? "" : argsString, new AliasContext(source));
             if (!filled.ok()) {
                 source.sendError(BuildPaliCoreFabricMod.msg(filled.errorKey, filled.errorArgArray()));
                 return 0;

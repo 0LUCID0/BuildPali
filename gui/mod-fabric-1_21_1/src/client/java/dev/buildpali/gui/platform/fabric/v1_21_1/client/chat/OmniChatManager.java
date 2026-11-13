@@ -6,6 +6,8 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 통합 옴니채팅 세션 및 1:1 귓속말 / 그룹 단톡방(길드, 파티, 마을) / 칭호 관리자 (OmniChatManager)
@@ -13,7 +15,7 @@ import java.util.regex.Pattern;
  */
 public final class OmniChatManager {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-gui");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-gui");
 
     private static final OmniChatManager INSTANCE = new OmniChatManager();
 

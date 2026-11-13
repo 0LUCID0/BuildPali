@@ -2,6 +2,8 @@ package dev.buildpali.core.logic.brush;
 
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Gravity brush - simulates gravity by moving floating blocks down
@@ -34,8 +36,8 @@ public class GravityBrush extends AbstractBrush implements BrushTool {
         int bottom = c.getY() - size, top = c.getY() + size;
         for (int x = c.getX() - size; x <= c.getX() + size; x++) {
             for (int z = c.getZ() - size; z <= c.getZ() + size; z++) {
-                java.util.List<Block> column = new java.util.ArrayList<Block>();
-                java.util.List<Block> before = new java.util.ArrayList<Block>();
+                List<Block> column = new ArrayList<Block>();
+                List<Block> before = new ArrayList<Block>();
                 for (int y = bottom; y <= top; y++) {
                     BlockPos3i p = BlockPos3i.of(x, y, z);
                     Block b = context.isWithinBounds(p) ? context.getBlock(p) : null;

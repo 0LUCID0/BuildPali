@@ -19,6 +19,8 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace;
 import net.minecraft.util.Identifier;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Handles wand (wooden axe) interactions for selection.
@@ -30,7 +32,7 @@ import net.minecraft.util.Identifier;
 public class WandEventHandler {
 
     /** Players who turned the wand off with /bp sel toggleeditwand (WorldEdit's //toggleeditwand). */
-    private static final java.util.Set<String> WAND_OFF = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<String> WAND_OFF = ConcurrentHashMap.newKeySet();
 
     /** Toggles the wand for {@code player}; @return whether it is on now. */
     public static boolean toggleWand(ServerPlayerEntity player) {

@@ -8,6 +8,7 @@ import net.minecraft.registry.Registries;
 
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.util.Identifier;
+import java.util.Locale;
 
 /**
  * 명령어 자동완성 제공자 - 모든 블록 (vanilla & modded) 지원
@@ -33,7 +34,7 @@ public class BlockSuggestionProvider {
             ServerCommandSource source,
             SuggestionsBuilder builder) {
 
-        String remaining = builder.getRemaining().toLowerCase(java.util.Locale.ROOT);
+        String remaining = builder.getRemaining().toLowerCase(Locale.ROOT);
         boolean hasColon = remaining.indexOf(':') != -1;
 
         // 모든 블록 레지스트리에서 블록 이름 가져오기 (전체 ID 포함)

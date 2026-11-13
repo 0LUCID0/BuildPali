@@ -30,6 +30,19 @@ import net.minecraft.util.math.Direction;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import dev.buildpali.core.logic.edit.FuzzySelector;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.JobEta;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+import net.minecraft.registry.Registries;
+import net.minecraft.world.GameRules;
 
 final class EditorOpActionDispatcher {
 
@@ -40,31 +53,31 @@ final class EditorOpActionDispatcher {
      * panel shows and sets them all. Setting one runs /gamerule as the player, so it takes the game's own op level
      * (2); a player without it sees the rules and can't change them. The panel used to be held to nine rules.
      */
-    private static volatile Map<String, net.minecraft.world.GameRules.Key<?>> ruleKeys;
+    private static volatile Map<String, GameRules.Key<?>> ruleKeys;
     /** The names of the number rules among them (the rest are on/off). */
-    private static volatile java.util.Set<String> numberRules;
+    private static volatile Set<String> numberRules;
 
-    private static Map<String, net.minecraft.world.GameRules.Key<?>> ruleKeys() {
-        Map<String, net.minecraft.world.GameRules.Key<?>> keys = ruleKeys;
+    private static Map<String, GameRules.Key<?>> ruleKeys() {
+        Map<String, GameRules.Key<?>> keys = ruleKeys;
         if (keys != null) return keys;
-        Map<String, net.minecraft.world.GameRules.Key<?>> found = new java.util.TreeMap<>();
-        java.util.Set<String> numbers = new java.util.HashSet<>();
-        net.minecraft.world.GameRules.accept(new net.minecraft.world.GameRules.Visitor() {
+        Map<String, GameRules.Key<?>> found = new TreeMap<>();
+        Set<String> numbers = new HashSet<>();
+        GameRules.accept(new GameRules.Visitor() {
             @Override
-            public void visitBoolean(net.minecraft.world.GameRules.Key<net.minecraft.world.GameRules.BooleanRule> key,
-                                     net.minecraft.world.GameRules.Type<net.minecraft.world.GameRules.BooleanRule> type) {
+            public void visitBoolean(GameRules.Key<GameRules.BooleanRule> key,
+                                     GameRules.Type<GameRules.BooleanRule> type) {
                 found.put(key.getName(), key);
             }
 
             @Override
-            public void visitInt(net.minecraft.world.GameRules.Key<net.minecraft.world.GameRules.IntRule> key,
-                                 net.minecraft.world.GameRules.Type<net.minecraft.world.GameRules.IntRule> type) {
+            public void visitInt(GameRules.Key<GameRules.IntRule> key,
+                                 GameRules.Type<GameRules.IntRule> type) {
                 found.put(key.getName(), key);
                 numbers.add(key.getName());
             }
         });
-        numberRules = java.util.Set.copyOf(numbers);
-        return ruleKeys = java.util.Collections.unmodifiableMap(found);
+        numberRules = Set.copyOf(numbers);
+        return ruleKeys = Collections.unmodifiableMap(found);
     }
 
     /** A value the panel may set {@code rule} to: true/false for an on/off rule, a count for a number rule. */
@@ -132,7 +145,7 @@ final class EditorOpActionDispatcher {
                         || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return;
                 var srv = player.getServer();
                 if (srv != null) srv.getCommandManager().executeWithPrefix(player.getCommandSource(),
-                    String.format(java.util.Locale.ROOT, "/tp @s %.3f %.3f %.3f %.2f %.2f", x, y, z, yaw, pitch));
+                    String.format(Locale.ROOT, "/tp @s %.3f %.3f %.3f %.2f %.2f", x, y, z, yaw, pitch));
             } catch (NumberFormatException ignored) { }
             return;
         }
@@ -184,9 +197,9 @@ final class EditorOpActionDispatcher {
             return;
         }
         if ("display_edit".equals(action) || "display_delete".equals(action)) {
-            java.util.UUID id;
+            UUID id;
             try {
-                id = java.util.UUID.fromString(p.mask() == null ? "" : p.mask().trim());
+                id = UUID.fromString(p.mask() == null ? "" : p.mask().trim());
             } catch (IllegalArgumentException e) {
                 return;
             }
@@ -225,7 +238,7 @@ final class EditorOpActionDispatcher {
                 if (mode.equals("add") || mode.equals("sub") || mode.equals("new")) {
                     // the freehand tool's mode: each dab's sphere of blocks joins / leaves the selection; a stroke's
                     // first dab in "new" starts it over
-                    java.util.List<BlockPos3i> dab = SelMaskFilterHandler.sphereBlocks(player, at, p.radius());
+                    List<BlockPos3i> dab = SelMaskFilterHandler.sphereBlocks(player, at, p.radius());
                     SelMaskFilterHandler.combineSelection(player, dab, p.amount() == 1 ? mode : (mode.equals("new") ? "add" : mode),
                         p.amount() == 1);
                 } else {
@@ -251,7 +264,7 @@ final class EditorOpActionDispatcher {
             return;
         }
         if ("path".equals(action)) {
-            java.util.List<BlockPos3i> pts = new java.util.ArrayList<>();
+            List<BlockPos3i> pts = new ArrayList<>();
             for (String q : (p.block() == null ? "" : p.block()).split(";")) {
                 String[] c = q.trim().split(",");
                 if (c.length != 3) continue;
@@ -267,7 +280,7 @@ final class EditorOpActionDispatcher {
             return;
         }
         if ("surface".equals(action)) {
-            java.util.List<BlockPos3i> pts = new java.util.ArrayList<>();
+            List<BlockPos3i> pts = new ArrayList<>();
             for (String q : (p.block() == null ? "" : p.block()).split(";")) {
                 String[] c = q.trim().split(",");
                 if (c.length != 3) continue;
@@ -312,9 +325,9 @@ final class EditorOpActionDispatcher {
                 SelTransformHandler.fuzzySelectAt(player, at, max);
             } else {
                 var world = player.getServerWorld();
-                var r = dev.buildpali.core.logic.edit.FuzzySelector.selectWithResult(at,
-                    q -> net.minecraft.registry.Registries.BLOCK.getId(world.getBlockState(
-                        new net.minecraft.util.math.BlockPos(q.getX(), q.getY(), q.getZ())).getBlock()).toString(),
+                var r = FuzzySelector.selectWithResult(at,
+                    q -> Registries.BLOCK.getId(world.getBlockState(
+                        new BlockPos(q.getX(), q.getY(), q.getZ())).getBlock()).toString(),
                     max, o.contains("any"), o.contains("edges"));
                 if (r.positions.isEmpty()) return;
                 SelMaskFilterHandler.combineSelection(player, r.positions,
@@ -369,7 +382,7 @@ final class EditorOpActionDispatcher {
         var slots = ClipboardHistory.list(id);
         var times = ClipboardHistory.times(id);
         java.time.format.DateTimeFormatter hms = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss");
-        java.util.List<String> rows = new java.util.ArrayList<>();
+        List<String> rows = new ArrayList<>();
         for (int i = 0; i < slots.size(); i++) {
             var cb = slots.get(i);
             var b = cb.getBounds();
@@ -389,9 +402,9 @@ final class EditorOpActionDispatcher {
     }
 
     private static void sendJobs(ServerPlayerEntity player) {
-        var queue = dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.getOrCreate(player.getUuidAsString());
-        java.util.List<String> rows = new java.util.ArrayList<>();
-        var plan = dev.buildpali.core.platform.fabric.v1_21_1.command.JobEta.forPlayer(player.getUuidAsString());
+        var queue = PlayerWorkQueue.getOrCreate(player.getUuidAsString());
+        List<String> rows = new ArrayList<>();
+        var plan = JobEta.forPlayer(player.getUuidAsString());
         boolean first = true;
         for (var j : queue.jobs()) {
             double seconds = Math.max(0.001, j.elapsedMs() / 1000.0);
@@ -402,7 +415,7 @@ final class EditorOpActionDispatcher {
             rows.add(j.number() + "\t" + name + "\t" + (int) Math.round(j.progress()) + "\t" + j.completed()
                 + "\t" + j.total() + "\t" + j.paused() + "\t" + Math.round(j.completed() / seconds) + "\t" + left);
         }
-        java.util.List<String> queued = new java.util.ArrayList<>();
+        List<String> queued = new ArrayList<>();
         for (var q : plan.queued()) {
             String label = q.label() == null ? "" : q.label().replace('\t', ' ');
             if (label.length() > 160) label = label.substring(0, 160);
@@ -422,7 +435,7 @@ final class EditorOpActionDispatcher {
         var server = player.getServer();
         if (server == null) return;
         var rules = server.getGameRules();
-        java.util.List<String> out = new java.util.ArrayList<>();
+        List<String> out = new ArrayList<>();
         for (var e : ruleKeys().entrySet()) {
             try {
                 out.add(e.getKey() + "=" + rules.get(e.getValue()).serialize());
@@ -440,11 +453,11 @@ final class EditorOpActionDispatcher {
         var history = CommandServices.getHistoryService();
         if (history == null) return;
         String id = player.getUuidAsString();
-        java.util.List<ChangeSet> undo = history.undoList(id, 60);
-        java.util.List<ChangeSet> redo = history.redoList(id, 60);
+        List<ChangeSet> undo = history.undoList(id, 60);
+        List<ChangeSet> redo = history.redoList(id, 60);
         java.time.format.DateTimeFormatter hms = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss");
-        java.util.List<String> rows = new java.util.ArrayList<>();
-        for (var list : java.util.List.of(undo, redo)) {
+        List<String> rows = new ArrayList<>();
+        for (var list : List.of(undo, redo)) {
             for (var cs : list) {
                 String when = java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(cs.getTimestampMillis()),
                     java.time.ZoneId.systemDefault()).format(hms);
@@ -522,7 +535,7 @@ final class EditorOpActionDispatcher {
             case "cut"            -> "clip cut";
             case "paste"          -> "clip paste";
             case "rotate"         -> "clip rotate " + amount;
-            case "clip_scale"     -> "clip scale " + String.format(java.util.Locale.ROOT, "%.2f", Math.max(25, Math.min(400, amt)) / 100.0);
+            case "clip_scale"     -> "clip scale " + String.format(Locale.ROOT, "%.2f", Math.max(25, Math.min(400, amt)) / 100.0);
             case "flip"           -> "clip flip " + (dir.isEmpty() ? "x" : dir);
             case "undo"           -> "history undo";
             case "redo"           -> "history redo";

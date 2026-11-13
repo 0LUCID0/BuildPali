@@ -10,13 +10,15 @@ import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Stores user command presets for AXIOM OWO screen.
  */
 public final class CommandPresetStore {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-gui");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-gui");
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String FILE_NAME = "buildpali-axiom-presets.json";

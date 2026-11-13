@@ -7,6 +7,8 @@ import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import net.minecraft.text.Text;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer;
 
 /**
  * 에디터 확장 기능 상태 싱글톤.
@@ -41,8 +43,8 @@ public final class EditorState extends EditorToolState {
     public void clearSelection() {
         super.clearSelection();
         this.builderTool = "";
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.resetAllState();
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer.invalidateCache();
+        SelectionGrabHandler.resetAllState();
+        GhostPreviewRenderer.invalidateCache();
         ClipboardGhostStore.clear();
     }
 

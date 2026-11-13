@@ -17,6 +17,7 @@ import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 
 /**
  * Layer 2: 설정 모달 상단에 뜨는 서브 모달 팝업 레이어 (Nested Sub-Modal Overlay)
@@ -30,7 +31,7 @@ public final class BuildPaliSubModal {
         int sw = 854, sh = 480;
         var win = MinecraftClient.getInstance().getWindow();
         if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
-        subModalOverlay = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.screenOverlay();
+        subModalOverlay = AdaptiveContainer.screenOverlay();
         subModalOverlay.positioning(Positioning.absolute(0, 0));
         subModalOverlay.surface(Surface.flat(0x99000000)); // 2차 서브 모달 75% 어두운 백드롭
         subModalOverlay.horizontalAlignment(HorizontalAlignment.CENTER);

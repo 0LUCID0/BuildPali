@@ -1,6 +1,7 @@
 package dev.buildpali.core.logic.command.parser;
 
 import dev.buildpali.api.msg.InputException;
+import java.util.Locale;
 
 /**
  * Shared parsing helpers for command arguments.
@@ -10,7 +11,7 @@ public final class CommandArgumentParsers {
     private CommandArgumentParsers() {}
 
     public static boolean parseBoolean(String raw) {
-        String lowerValue = raw.toLowerCase(java.util.Locale.ROOT);
+        String lowerValue = raw.toLowerCase(Locale.ROOT);
         switch (lowerValue) {
             case "true":
             case "yes":

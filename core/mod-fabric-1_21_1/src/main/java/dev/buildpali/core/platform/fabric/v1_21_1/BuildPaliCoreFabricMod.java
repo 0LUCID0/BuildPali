@@ -45,6 +45,7 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasSync;
 
 /**
  * BuildPali Core Fabric Mod Initializer
@@ -136,7 +137,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     public static void saveAliases() {
         CommandRegistryState.saveAliases();
         // every change saves: the editors' alias lists follow
-        dev.buildpali.core.platform.fabric.v1_21_1.command.AliasSync.sendAll(getServer());
+        AliasSync.sendAll(getServer());
     }
 
     public static void initCommandRegistry(Supplier<BuildPaliConfig> cfg, HistoryService history) {

@@ -10,6 +10,10 @@ import dev.buildpali.api.world.Block;
 import java.util.ArrayList;
 import java.util.List;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
 
 /**
  * Parser for WorldEdit-style pattern strings.
@@ -93,7 +97,7 @@ public class PatternParser {
         }
 
         // #clipboard / #copy, optionally shifted: #clipboard@[1,0,0] (WorldEdit)
-        java.util.regex.Matcher clip = CLIPBOARD.matcher(trimmed);
+        Matcher clip = CLIPBOARD.matcher(trimmed);
         if (clip.matches()) {
             BlockPos3i offset = clip.group(1) == null ? null : BlockPos3i.of(
                 Integer.parseInt(clip.group(1)), Integer.parseInt(clip.group(2)), Integer.parseInt(clip.group(3)));
@@ -135,7 +139,7 @@ public class PatternParser {
 
         // #perlin[scale](pat1,pat2,...) or #perlin(pat1,pat2,...)
         // e.g. #perlin[0.05](stone,dirt,grass_block)
-        String lower = trimmed.toLowerCase(java.util.Locale.ROOT);
+        String lower = trimmed.toLowerCase(Locale.ROOT);
         if (lower.startsWith("#perlin")) {
             return parseNoisePattern(trimmed, blockResolver);
         }
@@ -173,7 +177,7 @@ public class PatternParser {
         String[] parts = splitTopLevel(trimmed);
         if (parts.length == 1) {
             // "50%stone" alone is a list of one (WorldEdit): always that block
-            java.util.regex.Matcher weighted = SINGLE_WEIGHTED.matcher(trimmed);
+            Matcher weighted = SINGLE_WEIGHTED.matcher(trimmed);
             if (weighted.matches()) return parse(weighted.group(1), blockResolver);
             // Single block pattern (may carry a state: oak_stairs[facing=east,half=bottom])
             Block block = blockResolver.resolve(trimmed);
@@ -236,7 +240,7 @@ public class PatternParser {
     }
 
     private static String lower0(String s) {
-        return s.toLowerCase(java.util.Locale.ROOT);
+        return s.toLowerCase(Locale.ROOT);
     }
 
     /** A weight in front of a single entry: 50%stone. */
@@ -268,7 +272,7 @@ public class PatternParser {
 
     /** {@code spruce_stairs}, {@code [facing=north]} or {@code spruce_stairs[facing=north]} after the ^. */
     private static Pattern parseApplyPattern(String spec, BlockResolver blockResolver) {
-        java.util.regex.Matcher m = TYPE_AND_STATE.matcher(spec);
+        Matcher m = TYPE_AND_STATE.matcher(spec);
         if (spec.isEmpty() || !m.matches() || (m.group(1).isEmpty() && m.group(2) == null)) {
             throw new InputException("msg.parse.pattern.needs_block_state_spruce_stairs_facing_n", "^ needs a block and/or a state: ^spruce_stairs, ^[facing=north]");
         }
@@ -276,15 +280,15 @@ public class PatternParser {
         if (!m.group(1).isEmpty() && type == null) {
             throw new InputException("msg.parse.pattern.unknown_block", "Unknown block: " + m.group(1), "block", m.group(1));
         }
-        java.util.Map<String, String> props = new java.util.LinkedHashMap<>();
+        Map<String, String> props = new LinkedHashMap<>();
         if (m.group(2) != null) {
             for (String kv : m.group(2).split(",")) {
                 int eq = kv.indexOf('=');
                 if (eq <= 0 || eq == kv.length() - 1) {
                     throw new InputException("msg.parse.mask.bad_block_property_want_name_value", "Bad block property '" + kv.trim() + "' (want name=value)", "pair", kv.trim());
                 }
-                props.put(kv.substring(0, eq).trim().toLowerCase(java.util.Locale.ROOT),
-                          kv.substring(eq + 1).trim().toLowerCase(java.util.Locale.ROOT));
+                props.put(kv.substring(0, eq).trim().toLowerCase(Locale.ROOT),
+                          kv.substring(eq + 1).trim().toLowerCase(Locale.ROOT));
             }
         }
         return new TypeOrStateApplyPattern(type, props);
@@ -295,12 +299,12 @@ public class PatternParser {
         if (id == null || id.isEmpty()) throw new InputException("msg.parse.pattern.needs_block_oak_log", "* needs a block: *oak_log");
         Block base = blockResolver.resolve(id);
         if (base == null) throw new InputException("msg.parse.pattern.unknown_block", "Unknown block: " + id, "block", id);
-        List<java.util.Map<String, String>> states = PlatformBlockInfo.get()
+        List<Map<String, String>> states = PlatformBlockInfo.get()
             .allStates(PlatformBlockInfo.namespaced(id));
         List<Block> out = new ArrayList<>();
-        for (java.util.Map<String, String> state : states) {
+        for (Map<String, String> state : states) {
             Block b = base;
-            for (java.util.Map.Entry<String, String> p : state.entrySet()) b = b.withProperty(p.getKey(), p.getValue());
+            for (Map.Entry<String, String> p : state.entrySet()) b = b.withProperty(p.getKey(), p.getValue());
             out.add(b);
         }
         if (out.isEmpty()) out.add(base);   // a block without states has just the one

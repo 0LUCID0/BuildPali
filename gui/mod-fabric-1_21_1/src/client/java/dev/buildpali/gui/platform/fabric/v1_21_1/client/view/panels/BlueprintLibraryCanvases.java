@@ -12,6 +12,9 @@ import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import java.util.Map;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * Single-responsibility 60fps visual canvas components for {@link IoPanelView} (Blueprint Library & Stage).
@@ -30,9 +33,9 @@ final class BlueprintLibraryCanvases {
         public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
             var font = MinecraftClient.getInstance().textRenderer;
             int bx = this.x, by = this.y, bw = this.width, bh = this.height;
-            ctx.fill(bx, by, bx + bw, by + bh, dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.SECTION_BG));
-            ctx.drawBorder(bx, by, bw, bh, dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.BORDER));
-            ctx.fill(bx, by, bx + 2, by + bh, dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.ACCENT));
+            ctx.fill(bx, by, bx + bw, by + bh, EditorStyle.get(EditorStyle.Token.SECTION_BG));
+            ctx.drawBorder(bx, by, bw, bh, EditorStyle.get(EditorStyle.Token.BORDER));
+            ctx.fill(bx, by, bx + 2, by + bh, EditorStyle.get(EditorStyle.Token.ACCENT));
 
             var entries = SchematicListStore.getEntries();
             String folder = SchematicListStore.getFolder();
@@ -45,7 +48,7 @@ final class BlueprintLibraryCanvases {
             String top = entries.size() + " Schem"
                     + (folderCount > 0 ? " · " + folderCount + " Folders" : "")
                     + (folder != null && !folder.isEmpty() ? "  /" + folder : "");
-            ctx.drawText(font, font.trimToWidth(top, Math.max(20, bw - 8)), bx + 6, by + 4, dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT), false);
+            ctx.drawText(font, font.trimToWidth(top, Math.max(20, bw - 8)), bx + 6, by + 4, EditorStyle.get(EditorStyle.Token.TEXT), false);
 
             var st = EditorState.get();
             String sub;
@@ -71,7 +74,7 @@ final class BlueprintLibraryCanvases {
         private float previewPitch = 26.0f;
         private boolean draggingPreview = false;
         private long lastPreviewNanos = System.nanoTime();
-        private java.util.Map<net.minecraft.util.math.BlockPos, Integer> lastBlocksRef;
+        private Map<BlockPos, Integer> lastBlocksRef;
 
         LiveBlueprintStageCanvas(String selected, Runnable onRebuild) {
             this.selected = selected;

@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.jar.Attributes;
 import java.util.jar.JarFile;
 import java.util.jar.Manifest;
+import java.lang.reflect.Method;
+import java.net.URI;
 
 public class LauncherWrapper {
 
@@ -51,7 +53,7 @@ public class LauncherWrapper {
                                 String[] urlEntries = classPathAttr.split(" ");
                                 for (String urlEntry : urlEntries) {
                                     if (urlEntry.startsWith("file:/")) {
-                                        URL url = java.net.URI.create(urlEntry).toURL();
+                                        URL url = URI.create(urlEntry).toURL();
                                         expandedEntries.add(new File(url.toURI()).getAbsolutePath());
                                     } else {
                                         File parentDir = file.getParentFile();
@@ -83,7 +85,7 @@ public class LauncherWrapper {
 
         try {
             Class<?> mainClass = Class.forName(targetClass);
-            java.lang.reflect.Method mainMethod = mainClass.getMethod("main", String[].class);
+            Method mainMethod = mainClass.getMethod("main", String[].class);
             mainMethod.invoke(null, (Object) args);
         } catch (Exception e) {
             System.err.println("[LauncherWrapper] Failed to delegate to target class " + targetClass);

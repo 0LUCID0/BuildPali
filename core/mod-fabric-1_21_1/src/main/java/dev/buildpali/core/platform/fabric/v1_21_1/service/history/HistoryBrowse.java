@@ -15,6 +15,7 @@ import net.minecraft.util.Formatting;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * FastAsyncWorldEdit's {@code //history list} and {@code //history find}: a player's history
@@ -91,7 +92,7 @@ public final class HistoryBrowse {
     public record Hit(String sourceId, int entries, int blocks, long newest) {}
 
     /** Whose edits of the last {@code minutes} changed blocks within {@code radius} of {@code at}, newest first. */
-    public static List<Hit> find(BlockPos3i at, int radius, int minutes, java.util.function.Predicate<String> sources) {
+    public static List<Hit> find(BlockPos3i at, int radius, int minutes, Predicate<String> sources) {
         var history = CommandServices.getHistoryService();
         List<Hit> hits = new ArrayList<>();
         if (history == null) return hits;

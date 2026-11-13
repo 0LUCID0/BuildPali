@@ -15,6 +15,7 @@ import net.minecraft.client.gui.widget.TextFieldWidget;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Supplier;
+import io.wispforest.owo.ui.core.Component;
 
 /**
  * 메인 화면 입력 이벤트 코디네이터.
@@ -108,10 +109,10 @@ public final class MainScreenInputCoordinator {
         var focused = focus != null ? focus.focused() : null;
         if (!(focused instanceof TextFieldWidget || focused instanceof EditBoxWidget)) return false;
         // a box that was rebuilt away is no longer on the screen: it doesn't hold the keyboard
-        for (io.wispforest.owo.ui.core.Component c = (io.wispforest.owo.ui.core.Component) (Object) focused; c != null; c = c.parent()) {
+        for (Component c = (Component) (Object) focused; c != null; c = c.parent()) {
             if (c == root) return true;
         }
-        focus.focus(null, io.wispforest.owo.ui.core.Component.FocusSource.MOUSE_CLICK);
+        focus.focus(null, Component.FocusSource.MOUSE_CLICK);
         return false;
     }
 

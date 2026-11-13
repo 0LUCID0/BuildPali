@@ -12,6 +12,7 @@ import java.util.Random;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.function.Predicate;
 
 /**
  * Mazes in levels: one tree through every level, each slab closed but for the holes the passages up go through, and
@@ -123,7 +124,7 @@ class MazeLevelsTest {
         // everything allowed but the slab between the two levels at (15, 15): a hole there would drop people through,
         // so no cell may cover that column
         MazeLevels lv = MazeLevels.of(2, Y, Y + 5);
-        java.util.function.Predicate<BlockPos3i> region = p -> !(p.getX() == 15 && p.getZ() == 15 && p.getY() == lv.slab(0));
+        Predicate<BlockPos3i> region = p -> !(p.getX() == 15 && p.getZ() == 15 && p.getY() == lv.slab(0));
         RegionMaze.Result m = RegionMaze.generate(MIN, Y, MIN, MAX, Y + 5, MAX, region, 3, 1, "dfs",
             MazeEntrances.count(1), lv, new Random(3));
         for (BlockPos3i p : m.blocks().getWallPositions()) assertFalse(p.getX() == 15 && p.getZ() == 15, "a wall at " + p);

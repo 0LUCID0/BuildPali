@@ -7,6 +7,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import java.util.function.IntConsumer;
 
 /**
  * 선택 박스 이동 시 충돌 검사 및 겹침 확인 모달을 관리하는 헬퍼.
@@ -86,7 +87,7 @@ public final class SelectionGrabCollisionHandler {
         return new CollisionCheckResult(collisions, false);
     }
 
-    public static void openOverlapModal(int amount, CollisionCheckResult result, java.util.function.IntConsumer onAllow) {
+    public static void openOverlapModal(int amount, CollisionCheckResult result, IntConsumer onAllow) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || overlapModalOpen || client.currentScreen != null) {
             return;

@@ -20,6 +20,11 @@ import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.RulerLabelRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
+import net.minecraft.util.Identifier;
 
 public class SelectionPanelView {
 
@@ -59,8 +64,8 @@ public class SelectionPanelView {
             Text.translatable("gui.panel.sel.clear"), b -> SelectionCommandHelper.sendClearSelectionCommand())));
         row.child(w(squareIconBtn(GuiIconResources.SETTINGS, 22, prefix + ".settings",
             Text.translatable("gui.panel.edit.settings_btn"), b -> BuildPaliOwoMainScreen.openSettings(
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD,
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_GIZMO))));
+                BuildPaliSettingsModal.CAT_BUILD,
+                BuildingSettingsPanel.SEC_GIZMO))));
         return row;
     }
 
@@ -84,7 +89,7 @@ public class SelectionPanelView {
             {"cylinder", "gui.panel.shape.cylinder"},
             {"ellipsoid", "gui.panel.shape.ellipsoid"}
         };
-        net.minecraft.util.Identifier[] modeIcons = {
+        Identifier[] modeIcons = {
             GuiIconResources.CUBE, GuiIconResources.SPHERE, GuiIconResources.CYLINDER, GuiIconResources.ELLIPSOID
         };
         FlowLayout modeRow = iconRow(3);
@@ -232,7 +237,7 @@ public class SelectionPanelView {
             {"add", "gui.sel_tool.mode.add"},
             {"sub", "gui.sel_tool.mode.sub"}
         };
-        net.minecraft.util.Identifier[] mIcons = {GuiIconResources.CUBE, GuiIconResources.UNION, GuiIconResources.SUBTRACT};
+        Identifier[] mIcons = {GuiIconResources.CUBE, GuiIconResources.UNION, GuiIconResources.SUBTRACT};
         String cur = ("add".equals(est.selToolMode) || "sub".equals(est.selToolMode)) ? est.selToolMode : "new";
         FlowLayout mRow = iconRow(3);
         for (int i = 0; i < mSpecs.length; i++) {
@@ -250,7 +255,7 @@ public class SelectionPanelView {
         content.child(sectionHeader(Text.translatable("gui.panel.ruler.header").getString()));
         content.child(liveInfoLabel(() -> {
             if (est.rulerA == null) return Text.translatable("gui.panel.ruler.hint").getString();
-            var b = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.RulerLabelRenderer.otherEnd(est);
+            var b = RulerLabelRenderer.otherEnd(est);
             return b == null ? Text.translatable("gui.panel.ruler.hint").getString() : EditorState.rulerReadout(est.rulerA, b);
         }));
         if (est.rulerA != null || est.rulerB != null) {
@@ -276,7 +281,7 @@ public class SelectionPanelView {
         int d = Math.abs(est.selectionPos2.getZ() - est.selectionPos1.getZ()) + 1;
         long vol = (long) w * h * d;
         String s = GuiText.tr("gui.panel.sel.vol_format", w, h, d, vol).getString();
-        int n = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.size();
+        int n = SelectionShapeStore.size();
         return n > 0 ? s + "  ·  " + GuiText.tr("gui.panel.sel.set_count", n).getString() : s;
     }
 
@@ -311,8 +316,8 @@ public class SelectionPanelView {
             Text.translatable("gui.pattern.btn.set_pattern"), b -> EditCommandHelper.sendSetCommand(patBox.getText()))));
         patRow.child(w(squareIconBtn(GuiIconResources.SETTINGS, 22, "panel.pattern.settings",
             Text.translatable("gui.panel.edit.settings_btn"), b -> BuildPaliOwoMainScreen.openSettings(
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD,
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_GIZMO))));
+                BuildPaliSettingsModal.CAT_BUILD,
+                BuildingSettingsPanel.SEC_GIZMO))));
         content.child(patRow);
     }
 
@@ -327,8 +332,8 @@ public class SelectionPanelView {
             Text.translatable("gui.panel.mask.btn_clear"), b -> EditCommandHelper.sendGlobalMaskCommand(""))));
         maskRow.child(w(squareIconBtn(GuiIconResources.SETTINGS, 22, "panel.mask.settings",
             Text.translatable("gui.panel.edit.settings_btn"), b -> BuildPaliOwoMainScreen.openSettings(
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD,
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel.SEC_GIZMO))));
+                BuildPaliSettingsModal.CAT_BUILD,
+                BuildingSettingsPanel.SEC_GIZMO))));
         content.child(maskRow);
     }
 }

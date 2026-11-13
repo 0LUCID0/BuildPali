@@ -15,6 +15,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager;
 
 /**
  * Manages reference image attachments (external drag-and-drop or in-game viewport snapshots)
@@ -132,7 +133,7 @@ public final class VlmImageAttachmentManager {
         String prompt = (customPrompt != null && !customPrompt.trim().isEmpty())
                 ? customPrompt.trim()
                 : Text.translatable("gui.vlm.default_critique_prompt").getString();
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager.getInstance()
+        OmniChatManager.getInstance()
                 .sendMessage("[Visual Critique: Viewport Snapshot] " + prompt);
         clearAttachment();
         return true;

@@ -11,6 +11,8 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.generator.tree.TreeShapeGenerator;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.Locale;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Tree shape command.
@@ -52,7 +54,7 @@ public class TreeShapeCommand implements ShapeCommand {
             if (bamboo == null) {
                 return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.block_missing", "block", "bamboo"));
             }
-            int height = 8 + java.util.concurrent.ThreadLocalRandom.current().nextInt(6);
+            int height = 8 + ThreadLocalRandom.current().nextInt(6);
             for (int y = 0; y < height; y++) {
                 context.getSession().setBlock(BlockPos3i.of(pos.getX(), pos.getY() + y, pos.getZ()), bamboo);
             }
@@ -61,7 +63,7 @@ public class TreeShapeCommand implements ShapeCommand {
             );
         }
 
-        String raw = treeType.toLowerCase(java.util.Locale.ROOT);
+        String raw = treeType.toLowerCase(Locale.ROOT);
         String ns = "minecraft";
         String base = raw;
         if (raw.contains(":")) {

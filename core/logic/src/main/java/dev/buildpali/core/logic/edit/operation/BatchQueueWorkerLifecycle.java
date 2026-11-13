@@ -5,6 +5,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Manages the worker thread lifecycle and queue polling loop for BatchQueueImpl.
@@ -12,7 +14,7 @@ import java.util.function.Consumer;
 class BatchQueueWorkerLifecycle {
 
     private static final long IDLE_EXIT_MS = 10_000L;
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-edit");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-edit");
 
     private final BlockingQueue<QueuedBatch> queue;
     private final AtomicInteger activeCount;

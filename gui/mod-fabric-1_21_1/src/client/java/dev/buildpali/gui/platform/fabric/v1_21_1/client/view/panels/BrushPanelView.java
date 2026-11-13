@@ -19,6 +19,12 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ModernUiKit;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
 
 public class BrushPanelView {
 
@@ -43,8 +49,8 @@ public class BrushPanelView {
         { { "line" }, { "catenary", "lead" }, { "surfacespline", "rail" }, { "sweep", "string" } },
     };
 
-    private static net.minecraft.item.ItemStack itemIcon(String id) {
-        return new net.minecraft.item.ItemStack(net.minecraft.registry.Registries.ITEM.get(net.minecraft.util.Identifier.ofVanilla(id)));
+    private static ItemStack itemIcon(String id) {
+        return new ItemStack(Registries.ITEM.get(Identifier.ofVanilla(id)));
     }
 
     public static Text brushName(String type) {
@@ -53,7 +59,7 @@ public class BrushPanelView {
 
     /** Opens the brush picker; a pick becomes the brush and arms it. */
     public static void openBrushPicker(Runnable onRebuild) {
-        if (!(net.minecraft.client.MinecraftClient.getInstance().currentScreen instanceof BuildPaliOwoMainScreen scr)) return;
+        if (!(MinecraftClient.getInstance().currentScreen instanceof BuildPaliOwoMainScreen scr)) return;
         List<BuildPaliPickerModal.Group> groups = new ArrayList<>();
         List<BuildPaliPickerModal.Entry> entries = new ArrayList<>();
         for (String[][] g : BRUSH_GROUPS) {
@@ -75,14 +81,14 @@ public class BrushPanelView {
         GhostPreviewRenderer.invalidateCache();
         if (onRebuild != null) onRebuild.run();
         // picked from the picker (the palette, a panel): the tools dock shows the brush now on
-        else if (net.minecraft.client.MinecraftClient.getInstance().currentScreen instanceof BuildPaliOwoMainScreen scr) scr.rebuildAllDockTabs();
+        else if (MinecraftClient.getInstance().currentScreen instanceof BuildPaliOwoMainScreen scr) scr.rebuildAllDockTabs();
     }
 
     /** The brush in use as a dropdown button that opens the picker, then the last few picked as chips. */
     public static void brushChoiceRow(FlowLayout content, Runnable onRebuild) {
         EditorState st = EditorState.get();
-        var pick = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ModernUiKit.dropdownTrigger(
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16(
+        var pick = ModernUiKit.dropdownTrigger(
+                GuiIconResources.icon16(
                         LeftToolGlobalActionsView.brushIcon(st.brushType)),
                 brushName(st.brushType).getString(),
                 "brush.picker_open",
@@ -162,7 +168,7 @@ public class BrushPanelView {
                 FlowLayout pRow = iconRow(3);
                 for (String p : presets) {
                     pRow.child(w(squareToggleBtn(
-                            dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16(
+                            GuiIconResources.icon16(
                                     LeftToolGlobalActionsView.brushIcon(p)),
                             20, "panel.brush.preset." + p, brushName(p),
                             () -> p.equals(st.brushType),
@@ -170,8 +176,8 @@ public class BrushPanelView {
                 }
                 content.child(pRow);
             }
-            var pick = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ModernUiKit.dropdownTrigger(
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16(
+            var pick = ModernUiKit.dropdownTrigger(
+                    GuiIconResources.icon16(
                             LeftToolGlobalActionsView.brushIcon(st.brushType)),
                     brushName(st.brushType).getString(),
                     "brush.picker_open",

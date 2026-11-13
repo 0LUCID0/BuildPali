@@ -11,6 +11,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgume
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
+import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Command registrations and handlers for procedural mazes, blobs, ores, trees, caves, and noise generation.
@@ -132,7 +134,7 @@ public final class GenMazeAndShapeCommandHandler {
     }
 
     /** Suggests the next maze option: a flag, or after one its values. */
-    static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestMazeOptions(
+    static CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestMazeOptions(
             CommandContext<ServerCommandSource> ctx, com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
         String typed = builder.getRemaining();
         int cut = typed.lastIndexOf(' ') + 1;
@@ -161,7 +163,7 @@ public final class GenMazeAndShapeCommandHandler {
     }
 
     public static int blob(CommandContext<ServerCommandSource> ctx, double frequency, double amplitude, int[] coords) {
-        String cmd = String.format(java.util.Locale.ROOT, "blob %s %.2f %.2f %.2f", PatternArgumentType.getPattern(ctx, "pattern"),
+        String cmd = String.format(Locale.ROOT, "blob %s %.2f %.2f %.2f", PatternArgumentType.getPattern(ctx, "pattern"),
             DoubleArgumentType.getDouble(ctx, "radius"), frequency, amplitude);
         if (coords != null) cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);

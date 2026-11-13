@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import net.minecraft.client.gui.DrawContext;
 
 /**
  * A thing's detail screen in the world panel, in place of the cross-section: a header (← back, the name) over the
@@ -162,7 +163,7 @@ public abstract class DetailScreen extends BaseComponent {
     private TextBoxComponent box(Plate p) {
         var box = new TextBoxComponent(Sizing.fixed(p.w())) {
             @Override
-            public void renderWidget(net.minecraft.client.gui.DrawContext context, int mouseX, int mouseY, float delta) {
+            public void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
                 if (!isFocused()) {   // what the server last said, while it isn't being typed in
                     Integer n = ruleNumber.apply(p.rule());
                     String shown = n == null ? "" : String.valueOf(n);

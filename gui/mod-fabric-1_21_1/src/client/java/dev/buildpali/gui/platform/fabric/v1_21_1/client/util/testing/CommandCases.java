@@ -30,6 +30,19 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSubScreenRouter;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.BuildPaliCommandDropdownManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.CommandCenterRouter;
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.BiConsumer;
 
 /**
  * Editor harness cases: The command tree: every GUI button's command parses, refusals, and help covering every command.
@@ -41,14 +54,14 @@ final class CommandCases {
     private CommandCases() {}
 
     /** help.covers_every_command: the pages read (by address), the ones still to read, and the page that first linked each. */
-    static final java.util.Map<String, HelpPage> helpPages = new java.util.LinkedHashMap<>();
-    static final java.util.ArrayDeque<String> helpQueue = new java.util.ArrayDeque<>();
-    static final java.util.Map<String, String> helpFrom = new java.util.HashMap<>();
+    static final Map<String, HelpPage> helpPages = new LinkedHashMap<>();
+    static final ArrayDeque<String> helpQueue = new ArrayDeque<>();
+    static final Map<String, String> helpFrom = new HashMap<>();
 
     /** help.bare_equals_help: the commands asked, and each one's lines and links. */
     static final List<String> pageCmds = new ArrayList<>();
-    static final java.util.Map<String, List<String>> pageOut = new java.util.LinkedHashMap<>();
-    static final java.util.Map<String, List<ChatLink>> pageLinks = new java.util.LinkedHashMap<>();
+    static final Map<String, List<String>> pageOut = new LinkedHashMap<>();
+    static final Map<String, List<ChatLink>> pageLinks = new LinkedHashMap<>();
     static int pageIdx = 0;
     static int pageMark = 0;
     static int pageSeen = 0;
@@ -86,7 +99,7 @@ final class CommandCases {
             return (Boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands")
                 .getMethod("isOptionWord", int.class, String.class).invoke(null, index, word);
         } catch (ReflectiveOperationException e) {
-            return index >= 2 && (word.startsWith("-") || java.util.Set.of("on", "off", "all", "confirm", "reset", "unlimited").contains(word));
+            return index >= 2 && (word.startsWith("-") || Set.of("on", "off", "all", "confirm", "reset", "unlimited").contains(word));
         }
     }
 
@@ -139,8 +152,8 @@ final class CommandCases {
                     "bp tool brush info",
                     "bp schem load castles/tower", "bp schem save castles/tower",
                 };
-                java.util.List<String> broken = onServer(server -> {
-                    java.util.List<String> bad = new java.util.ArrayList<>();
+                List<String> broken = onServer(server -> {
+                    List<String> bad = new ArrayList<>();
                     ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
                     var src = sp != null ? sp.getCommandSource() : server.getCommandSource();
                     var dispatcher = server.getCommandManager().getDispatcher();
@@ -151,7 +164,7 @@ final class CommandCases {
                         if (!complete) bad.add(path);
                     }
                     return bad;
-                }, java.util.List.of("(server query failed)"));
+                }, List.of("(server query failed)"));
                 return broken.isEmpty()
                     ? "PASS all " + paths.length + " documented /bp tool and /bp brush paths parse to a command"
                     : "FAIL these paths don't reach a command: " + broken;
@@ -165,8 +178,8 @@ final class CommandCases {
             () -> {},
             () -> {},
             () -> {
-                java.util.List<String> sent = new java.util.ArrayList<>();
-                java.util.List<String> vanillaSent = new java.util.ArrayList<>();
+                List<String> sent = new ArrayList<>();
+                List<String> vanillaSent = new ArrayList<>();
                 var st = EditorState.get();
                 boolean fastBefore = st.fastMode;
                 GuiEditorPackets.auditTap = sent::add;
@@ -215,7 +228,7 @@ final class CommandCases {
                     GenCommandHelper.sendGenMazeCommand("stone", 3, 1, "dfs", "circle", "-12/-40,n");
                     GenCommandHelper.sendGenMazeCommand("stone", 2, 1, "kruskal", "rect", "s", 3);
                     GenCommandHelper.sendGenMazeCommand("stone", 2, 1, "grow", "circle", "", 2, 25, 3, "42");
-                    java.util.Map<Character, String> extras = new java.util.LinkedHashMap<>();
+                    Map<Character, String> extras = new LinkedHashMap<>();
                     extras.put('l', "3"); extras.put('d', "hard"); extras.put('c', "ladder"); extras.put('g', "gold_block");
                     extras.put('e', "s,top:n"); extras.put('b', "20");
                     GenCommandHelper.sendGenMazeCommand("stone", 2, 1, extras);
@@ -256,7 +269,7 @@ final class CommandCases {
                             "brush sphere stone 5", "shape sphere stone 5"}) {
                         CommandContextHelper.sendCommand(c);
                     }
-                    CommandContextHelper.sendCommand(String.format(java.util.Locale.ROOT, "gen deform %s %d %.1f %s %s",
+                    CommandContextHelper.sendCommand(String.format(Locale.ROOT, "gen deform %s %d %.1f %s %s",
                         st.meshDeformOp, st.meshDeformRadius, st.meshDeformStrength, st.meshDeformFalloff, st.meshDeformMaterial));
                     // the monitoring, navigation, alias and bridge rows
                     SystemCommandHelper.sendJumpToCommand();
@@ -332,16 +345,16 @@ final class CommandCases {
                     // the command centre (header bar box, Ctrl+P dropdown) and the command palette: every
                     // listed entry and each kind of typed entry, through their one router. Its cmd: and
                     // tool: entries sent /bp words no command takes, and the schematic entry an unknown panel.
-                    java.util.List<String> entries = new java.util.ArrayList<>();
-                    for (var item : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.BuildPaliCommandDropdownManager.getAllDropdownItems()) entries.add(item.command());
-                    entries.addAll(java.util.List.of("jump:io|load:audit", ":tp 0 64 0", ">sel info", "/bp sel info", "bp sel info",
+                    List<String> entries = new ArrayList<>();
+                    for (var item : BuildPaliCommandDropdownManager.getAllDropdownItems()) entries.add(item.command());
+                    entries.addAll(List.of("jump:io|load:audit", ":tp 0 64 0", ">sel info", "/bp sel info", "bp sel info",
                         "sel info", "@sel", "tool:sculpt", "tool:extrude"));
                     for (String e : entries) {
-                        var a = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.CommandCenterRouter.route(e);
+                        var a = CommandCenterRouter.route(e);
                         switch (a.kind()) {
                             case BP -> sent.add(a.arg());
                             case PANEL -> {
-                                if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSubScreenRouter.knows(a.arg())) sent.add("(command-centre entry " + e + " opens no panel)");
+                                if (!BuildPaliSubScreenRouter.knows(a.arg())) sent.add("(command-centre entry " + e + " opens no panel)");
                             }
                             case VANILLA -> vanillaSent.add(a.arg());
                             default -> { }
@@ -378,16 +391,16 @@ final class CommandCases {
                 } catch (Throwable t) {
                     sent.add("(op table not reachable: " + t + ")");
                 }
-                java.util.List<String> broken = onServer(server -> {
-                    java.util.List<String> bad = new java.util.ArrayList<>();
+                List<String> broken = onServer(server -> {
+                    List<String> bad = new ArrayList<>();
                     ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
                     var src = sp != null ? sp.getCommandSource() : server.getCommandSource();
                     var dispatcher = server.getCommandManager().getDispatcher();
                     var bpNode = dispatcher.getRoot().getChild("bp");
-                    for (String c : new java.util.LinkedHashSet<>(sent)) {
+                    for (String c : new LinkedHashSet<>(sent)) {
                         // the AI and terrain modules are optional: their buttons are only checked with them in
                         String head = c.split(" ", 2)[0];
-                        if (java.util.Set.of("terrain", "ai").contains(head) && bpNode != null && bpNode.getChild(head) == null) continue;
+                        if (Set.of("terrain", "ai").contains(head) && bpNode != null && bpNode.getChild(head) == null) continue;
                         var parse = dispatcher.parse("bp " + c, src);
                         String why = !parse.getExceptions().isEmpty()
                                 ? parse.getExceptions().values().iterator().next().getMessage()
@@ -408,12 +421,12 @@ final class CommandCases {
                         }
                     }
                     return bad;
-                }, java.util.List.of("(server query failed)"));
-                LOGGER.info("[EditorTest] GUI commands audited: {} distinct, {} broken", new java.util.LinkedHashSet<>(sent).size(), broken.size());
+                }, List.of("(server query failed)"));
+                LOGGER.info("[EditorTest] GUI commands audited: {} distinct, {} broken", new LinkedHashSet<>(sent).size(), broken.size());
                 for (String b : broken) LOGGER.info("[EditorTest]   broken GUI command: {}", b);
                 return broken.isEmpty()
-                    ? "PASS all " + new java.util.LinkedHashSet<>(sent).size() + " distinct commands the GUI sends parse to a /bp command"
-                    : "FAIL " + broken.size() + " of " + new java.util.LinkedHashSet<>(sent).size()
+                    ? "PASS all " + new LinkedHashSet<>(sent).size() + " distinct commands the GUI sends parse to a /bp command"
+                    : "FAIL " + broken.size() + " of " + new LinkedHashSet<>(sent).size()
                         + " GUI commands don't reach a command: " + broken;
             }, 0));
 
@@ -439,11 +452,11 @@ final class CommandCases {
                 if (!helpQueue.isEmpty()) {
                     List<String> batch = new ArrayList<>();
                     while (!helpQueue.isEmpty() && batch.size() < 25) batch.add(helpQueue.poll());
-                    java.util.Map<String, HelpPage> read = onServer(sv -> {
-                        java.util.Map<String, HelpPage> m = new java.util.LinkedHashMap<>();
+                    Map<String, HelpPage> read = onServer(sv -> {
+                        Map<String, HelpPage> m = new LinkedHashMap<>();
                         for (String a : batch) m.put(a, renderHelp(sv, a));
                         return m;
-                    }, new java.util.LinkedHashMap<String, HelpPage>());
+                    }, new LinkedHashMap<String, HelpPage>());
                     for (var e : read.entrySet()) {
                         helpPages.put(e.getKey(), e.getValue());
                         for (ChatLink l : e.getValue().links()) {
@@ -485,7 +498,7 @@ final class CommandCases {
                         continue;
                     }
                     if (a.isEmpty()) continue;
-                    java.util.Set<String> runs = new java.util.HashSet<>();
+                    Set<String> runs = new HashSet<>();
                     for (ChatLink l : p.links()) if (l.click().startsWith("run_command:")) runs.add(l.click().substring("run_command:".length()));
                     String[] w = a.split(" ");
                     if (!runs.contains("/bp help") || (w.length > 1 && !runs.contains("/bp help " + w[0]))) noWayUp.add(a);
@@ -500,15 +513,15 @@ final class CommandCases {
                     }
                 }
                 // every named command registered under /bp has a page (tool brush is /bp brush mounted again; help is this)
-                java.util.Set<String> read = helpPages.keySet();
-                java.util.Map<String, List<String>> tree = onServer(sv -> {
+                Set<String> read = helpPages.keySet();
+                Map<String, List<String>> tree = onServer(sv -> {
                     var bp = sv.getCommandManager().getDispatcher().getRoot().getChild("bp");
                     var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
-                    java.util.Map<String, List<String>> m = new java.util.HashMap<>();
+                    Map<String, List<String>> m = new HashMap<>();
                     List<String> paths = new ArrayList<>();
-                    java.util.ArrayDeque<java.util.Map.Entry<String, CommandNode<ServerCommandSource>>> todo = new java.util.ArrayDeque<>();
+                    ArrayDeque<Map.Entry<String, CommandNode<ServerCommandSource>>> todo = new ArrayDeque<>();
                     if (bp == null || sp == null) return m;
-                    todo.add(java.util.Map.entry("", bp));
+                    todo.add(Map.entry("", bp));
                     while (!todo.isEmpty()) {
                         var at = todo.poll();
                         int index = at.getKey().isEmpty() ? 0 : at.getKey().split(" ").length;
@@ -518,7 +531,7 @@ final class CommandCases {
                             String path = at.getKey().isEmpty() ? c.getName() : at.getKey() + " " + c.getName();
                             if (path.equals("help") || path.equals("tool brush")) continue;
                             paths.add(path);
-                            todo.add(java.util.Map.entry(path, c));
+                            todo.add(Map.entry(path, c));
                         }
                     }
                     m.put("paths", paths);
@@ -528,7 +541,7 @@ final class CommandCases {
                     // every command's page says what it does: a written entry, or help.cmd.<path>
                     m.put("undescribed", helpReport(sp.getCommandSource(), "undescribed"));
                     return m;
-                }, new java.util.HashMap<String, List<String>>());
+                }, new HashMap<String, List<String>>());
                 // an option word has no page of its own
                 List<String> optionPages = new ArrayList<>();
                 for (String a : read) {
@@ -543,12 +556,12 @@ final class CommandCases {
                 List<String> unreached = new ArrayList<>();
                 for (String p : paths) if (!read.contains(p)) unreached.add(p);
                 // a group named after a command hides that command's page, unless the group is the command's family
-                java.util.Set<String> withNamedChildren = new java.util.HashSet<>();
+                Set<String> withNamedChildren = new HashSet<>();
                 for (String p : paths) if (p.contains(" ")) withNamedChildren.add(p.substring(0, p.lastIndexOf(' ')));
                 List<String> shadowing = new ArrayList<>();
                 for (String g : groupAddresses) if (paths.contains(g) && !withNamedChildren.contains(g)) shadowing.add(g);
                 // every command a page puts in the chat box walks the tree (a word that's no child is fine only at an argument)
-                java.util.Set<String> suggested = new java.util.TreeSet<>();
+                Set<String> suggested = new TreeSet<>();
                 for (HelpPage p : helpPages.values()) {
                     for (ChatLink l : p.links()) if (l.click().startsWith("suggest_command:/bp ")) suggested.add(l.click().substring("suggest_command:".length()).trim());
                 }
@@ -637,7 +650,7 @@ final class CommandCases {
                 for (String c : pageCmds) if (!c.isEmpty() && !c.contains(" ") && !c.equals("help")) cats.add(c);
                 // the same page both ways
                 List<String> differ = new ArrayList<>();
-                java.util.function.BiConsumer<String, String> same = (a, b) -> {
+                BiConsumer<String, String> same = (a, b) -> {
                     List<String> x = pageOut.getOrDefault(a, List.of());
                     if (x.size() < 3 || !x.equals(pageOut.get(b))) differ.add("/bp " + a + " (" + x.size() + ") vs /bp " + b + " ("
                         + pageOut.getOrDefault(b, List.of()).size() + ")");
@@ -668,7 +681,7 @@ final class CommandCases {
                     boolean ok = pageLinks.getOrDefault("", List.of()).stream().anyMatch(l -> {
                         String[] hover = l.hover().replaceAll("§.", "").split("\n");
                         return l.text().equals(c) && l.click().equals("run_command:/bp help " + c)
-                            && hover.length >= 3 && hover[0].equals(c.toUpperCase(java.util.Locale.ROOT)) && !hover[1].isBlank();
+                            && hover.length >= 3 && hover[0].equals(c.toUpperCase(Locale.ROOT)) && !hover[1].isBlank();
                     });
                     if (!ok) unlisted.add(c);
                 }

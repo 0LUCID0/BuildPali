@@ -6,6 +6,7 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.BlockPos;
+import org.joml.Matrix4f;
 
 /**
  * Renders symmetry mirror planes, rotation axes, and mirror origin markers.
@@ -21,7 +22,7 @@ public final class SymmetryMirrorRenderer {
             BlockPos o, boolean x, boolean y, boolean z, int rotation
     ) {
         float cx = o.getX() + 0.5f, cy = o.getY() + 0.5f, cz = o.getZ() + 0.5f, e = MIRROR_EXTENT;
-        org.joml.Matrix4f m = matrices.peek().getPositionMatrix();
+        Matrix4f m = matrices.peek().getPositionMatrix();
         VertexConsumer quads = consumers.getBuffer(RenderLayer.getDebugQuads());
 
         // both windings: seen from either side

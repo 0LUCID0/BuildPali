@@ -32,6 +32,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.network.ObjectThumbRequestPayl
 import dev.buildpali.core.platform.fabric.v1_21_1.network.ObjectThumbUploadPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerHandshakePayload;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.NbtViewPayload;
+import java.util.List;
 
 /**
  * BuildPali Core Fabric Client Mod Initializer
@@ -114,7 +116,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                     try {
                         Class<?> storeClass = Class.forName(
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore");
-                        storeClass.getMethod("set", String.class, java.util.List.class).invoke(null, payload.kind(), payload.ids());
+                        storeClass.getMethod("set", String.class, List.class).invoke(null, payload.kind(), payload.ids());
                     } catch (Exception failure) {
                         LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
                     }
@@ -129,7 +131,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             ClientPlayNetworking.registerGlobalReceiver(SelectionCustomPayloads.ALIAS_LIST_ID, (payload, context) -> {
                 try {
                     Class.forName("dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AliasListStore")
-                        .getMethod("set", java.util.List.class).invoke(null, payload.rows());
+                        .getMethod("set", List.class).invoke(null, payload.rows());
                 } catch (Exception failure) {
                     LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
                 }
@@ -143,11 +145,11 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             ClientPlayNetworking.registerGlobalReceiver(
                 SelectionCustomPayloads.SCHEM_LIST_ID,
                 (payload, context) -> {
-                    java.util.List<String> entries = payload.entries();
+                    List<String> entries = payload.entries();
                     try {
                         Class<?> storeClass = Class.forName(
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore");
-                        storeClass.getMethod("setEntries", java.util.List.class).invoke(null, entries);
+                        storeClass.getMethod("setEntries", List.class).invoke(null, entries);
                     } catch (Exception failure) {
                         LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
                     }
@@ -165,7 +167,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                     try {
                         Class<?> storeClass = Class.forName(
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore");
-                        storeClass.getMethod("set", java.util.List.class, int.class)
+                        storeClass.getMethod("set", List.class, int.class)
                             .invoke(null, payload.entries(), payload.undoCount());
                     } catch (Exception failure) {
                         LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
@@ -179,7 +181,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         // ── NBT view S2C receiver (the NBT editor) ──
         try {
             ClientPlayNetworking.registerGlobalReceiver(
-                dev.buildpali.core.platform.fabric.v1_21_1.network.NbtViewPayload.ID,
+                NbtViewPayload.ID,
                 (payload, context) -> {
                     try {
                         Class<?> storeClass = Class.forName(
@@ -203,7 +205,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                     try {
                         Class<?> storeClass = Class.forName(
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardHistoryStore");
-                        storeClass.getMethod("set", java.util.List.class, int.class)
+                        storeClass.getMethod("set", List.class, int.class)
                             .invoke(null, payload.rows(), payload.cursor());
                     } catch (Exception failure) {
                         LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
@@ -222,7 +224,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                     try {
                         Class<?> storeClass = Class.forName(
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore");
-                        storeClass.getMethod("set", java.util.List.class, int.class, int.class, java.util.List.class)
+                        storeClass.getMethod("set", List.class, int.class, int.class, List.class)
                             .invoke(null, payload.rows(), payload.waiting(), payload.msptHundredths(), payload.queued());
                     } catch (Exception failure) {
                         LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
@@ -241,7 +243,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                     try {
                         Class<?> storeClass = Class.forName(
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore");
-                        storeClass.getMethod("set", java.util.List.class).invoke(null, payload.rules());
+                        storeClass.getMethod("set", List.class).invoke(null, payload.rules());
                     } catch (Exception failure) {
                         LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
                     }

@@ -6,6 +6,7 @@ import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.Iterator;
 
 /**
  * Freehand draw (Axiom's): drag across the world and the pattern follows the cursor, in air
@@ -46,7 +47,7 @@ public class DrawBrush extends AbstractBrush implements BrushTool {
         long now = System.currentTimeMillis();
         long[] from = null;
         double best = Double.MAX_VALUE;
-        for (java.util.Iterator<long[]> it = recent.iterator(); it.hasNext(); ) {
+        for (Iterator<long[]> it = recent.iterator(); it.hasNext(); ) {
             long[] d = it.next();
             if (now - d[3] > JOIN_MS) { it.remove(); continue; }
             double dist = Math.sqrt(sq(d[0] - to.getX()) + sq(d[1] - to.getY()) + sq(d[2] - to.getZ()));

@@ -8,10 +8,12 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.concurrent.CompletableFuture;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class BatchProcessor {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-edit");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-edit");
 
     private final Scheduler scheduler;
     private final WorldAccess worldAccess;

@@ -28,6 +28,12 @@ import java.util.List;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import io.wispforest.owo.ui.core.HorizontalAlignment;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 /**
  * 세로형 사이드패널(Vertical Side Panel)에 최적화된 순수 창작 기하 수식 변형 스튜디오.
@@ -38,7 +44,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
  */
 public final class DeformStudioSection {
 
-    private static final java.util.concurrent.ScheduledExecutorService DEBOUNCER = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+    private static final ScheduledExecutorService DEBOUNCER = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "buildpali-deform-section-debounce");
         t.setDaemon(true);
         return t;
@@ -113,9 +119,9 @@ public final class DeformStudioSection {
         ));
         latexPreview.color(Color.ofArgb(0xFF93C5FD));
 
-        java.util.concurrent.atomic.AtomicInteger debounceSeq = new java.util.concurrent.atomic.AtomicInteger();
+        AtomicInteger debounceSeq = new AtomicInteger();
 
-        java.util.function.Consumer<Boolean> doUpdate = immediate -> {
+        Consumer<Boolean> doUpdate = immediate -> {
             String x = boxX.getText().trim();
             String y = boxY.getText().trim();
             String z = boxZ.getText().trim();
@@ -145,7 +151,7 @@ public final class DeformStudioSection {
                         });
                     }
                 }
-            }, 100, java.util.concurrent.TimeUnit.MILLISECONDS);
+            }, 100, TimeUnit.MILLISECONDS);
         };
 
         Runnable updateState = () -> doUpdate.accept(false);
@@ -273,7 +279,7 @@ public final class DeformStudioSection {
 
         // 6. 기하 변형 적용 버튼
         FlowLayout applyRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        applyRow.horizontalAlignment(io.wispforest.owo.ui.core.HorizontalAlignment.RIGHT);
+        applyRow.horizontalAlignment(HorizontalAlignment.RIGHT);
         ButtonComponent applyBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.CHECK, 22, "deform.apply",
                 Text.translatable("gui.deform.apply"),
                 Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> {

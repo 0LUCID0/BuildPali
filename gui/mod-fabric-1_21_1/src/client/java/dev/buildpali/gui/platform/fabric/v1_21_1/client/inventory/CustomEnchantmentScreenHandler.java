@@ -15,6 +15,7 @@ import net.minecraft.screen.ScreenHandlerContext;
 import net.minecraft.util.math.random.Random;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 public class CustomEnchantmentScreenHandler extends EnchantmentScreenHandler {
     private final int customPower;
@@ -60,7 +61,7 @@ public class CustomEnchantmentScreenHandler extends EnchantmentScreenHandler {
 
         for (int i = 0; i < 3; i++) {
             if (this.enchantmentPower[i] > 0 && registry != null) {
-                java.util.stream.Stream<RegistryEntry<Enchantment>> entries =
+                Stream<RegistryEntry<Enchantment>> entries =
                     registry.streamEntries().map(entry -> (RegistryEntry<Enchantment>) entry);
                 List<EnchantmentLevelEntry> list = EnchantmentHelper.getPossibleEntries(
                     this.enchantmentPower[i],

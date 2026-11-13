@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.CompletableFuture;
+import java.util.HashMap;
 
 /**
  * FastAsyncWorldEdit's //ores: the overworld's ores through the selection, about as the world
@@ -62,7 +63,7 @@ public class OresSelectionCommand implements SelectionCommand {
         double columns = (double) (b.maxX() - b.minX() + 1) * (b.maxZ() - b.minZ() + 1) / 256.0;
         Random rng = new Random();
         Map<String, Integer> placed = new LinkedHashMap<String, Integer>();
-        Map<BlockPos3i, Boolean> taken = new java.util.HashMap<BlockPos3i, Boolean>();
+        Map<BlockPos3i, Boolean> taken = new HashMap<BlockPos3i, Boolean>();
         int total = 0;
         for (Object[] ore : ORES) {
             String name = (String) ore[0];

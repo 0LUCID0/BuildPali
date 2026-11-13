@@ -5,10 +5,12 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.tree.CommandNode;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class ModCommandRegister {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-command");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-command");
     private ModCommandRegister() {}
 
     public static void register(CommandDispatcher<ServerCommandSource> dispatcher) {

@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 
 /**
  * The maze tool's settings, as the panel edits them: one object, so the command line ({@link #options()}) and the
@@ -42,7 +43,7 @@ public final class MazeSettings {
 
     /** The walls' pattern: {@link #material} when set, else the material every tool shares. */
     public String material() {
-        return material != null ? material : dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get();
+        return material != null ? material : CurrentMaterial.get();
     }
 
     /** The command's options from these settings, in the order the command line puts them. */

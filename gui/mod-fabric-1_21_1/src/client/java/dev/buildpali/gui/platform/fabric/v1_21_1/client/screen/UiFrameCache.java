@@ -16,6 +16,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.Objects;
 
 /**
  * The editor's UI drawn into a buffer and put on the screen from it, redrawn only when it can have changed: input over
@@ -70,7 +71,7 @@ public final class UiFrameCache {
             } catch (RuntimeException e) {
                 now = null;
             }
-            if (!java.util.Objects.equals(now, l.shown()[0])) {
+            if (!Objects.equals(now, l.shown()[0])) {
                 l.shown()[0] = now;
                 changed = true;
             }

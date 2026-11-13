@@ -2,6 +2,8 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
 import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The keys held down, as the key events said (press, release), next to the keyboard's own state. The editor's held
@@ -15,9 +17,9 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class HeldKeys {
 
-    private static final java.util.Set<Integer> HELD = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<Integer> HELD = ConcurrentHashMap.newKeySet();
     /** Keys pressed with Ctrl or Alt down: a shortcut's, not the flight's, until let go. */
-    private static final java.util.Set<Integer> SHORTCUT = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<Integer> SHORTCUT = ConcurrentHashMap.newKeySet();
     /** How long Shift is held on its own before it flies down. */
     private static final long SHIFT_ALONE_MS = 150;
     private static volatile long shiftSince;

@@ -13,6 +13,7 @@ import dev.buildpali.core.logic.edit.mask.SlopeMask;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.Locale;
 
 /**
  * FastAsyncWorldEdit's colour patterns: each block becomes the building block whose colour is
@@ -52,7 +53,7 @@ public class ShadePattern implements Pattern {
 
     @Override
     public String getId() {
-        return op.name().toLowerCase(java.util.Locale.ROOT);
+        return op.name().toLowerCase(Locale.ROOT);
     }
 
     @Override

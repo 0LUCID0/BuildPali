@@ -9,6 +9,7 @@ import net.minecraft.util.Identifier;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Collections;
 
 /**
  * One 16px icon per panel and per work section, so a list never shows two different things with one picture: the panel
@@ -112,6 +113,6 @@ public final class PanelIcons {
 
     /** The sections' lang keys and icon names. For the harness. */
     public static Map<String, String> sections() {
-        return java.util.Collections.unmodifiableMap(SECTIONS);
+        return Collections.unmodifiableMap(SECTIONS);
     }
 }

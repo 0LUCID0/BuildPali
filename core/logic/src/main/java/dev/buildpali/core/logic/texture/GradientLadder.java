@@ -2,6 +2,7 @@ package dev.buildpali.core.logic.texture;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.ArrayList;
 
 /**
  * A ladder of blocks from one block to another in a set number of rungs, each step as small as the blocks at
@@ -199,7 +200,7 @@ public final class GradientLadder {
     /** The ladder over the {@link #MAX_CANDIDATES} faces least out of the way, leaving out {@code skip}; indexes into {@code faces}. */
     private static Result cut(List<FaceFeatures> faces, int start, int end, int rungs, Params params, boolean[] skip) {
         int[] keep = leastDetour(faces, start, end, MAX_CANDIDATES, skip);
-        List<FaceFeatures> sub = new java.util.ArrayList<FaceFeatures>(keep.length);
+        List<FaceFeatures> sub = new ArrayList<FaceFeatures>(keep.length);
         int s0 = -1, e0 = -1;
         for (int i = 0; i < keep.length; i++) {
             sub.add(faces.get(keep[i]));
@@ -238,7 +239,7 @@ public final class GradientLadder {
     static int[] leastDetour(List<FaceFeatures> faces, int start, int end, int count, boolean[] skip) {
         FaceFeatures s = faces.get(start), e = faces.get(end);
         double direct = colourStep(s, e);
-        List<double[]> scored = new java.util.ArrayList<double[]>();
+        List<double[]> scored = new ArrayList<double[]>();
         for (int i = 0; i < faces.size(); i++) {
             FaceFeatures f = faces.get(i);
             if (f == null || i == start || i == end || (skip != null && skip[i])) continue;

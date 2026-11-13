@@ -21,6 +21,7 @@ import java.util.function.Consumer;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.common.search.FuzzyMatcher;
 
 /**
  * 상단바 실시간 자동완성 드롭다운 관리자.
@@ -67,7 +68,7 @@ public class BuildPaliCommandDropdownManager {
             candidates[0] = label;
             candidates[1] = command;
             System.arraycopy(keywords, 0, candidates, 2, keywords.length);
-            return dev.buildpali.gui.common.search.FuzzyMatcher.scoreAny(query, candidates);
+            return FuzzyMatcher.scoreAny(query, candidates);
         }
     }
 

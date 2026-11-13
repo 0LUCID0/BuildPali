@@ -9,6 +9,8 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Tree-based undo/redo history that supports branching.
@@ -230,8 +232,8 @@ public class HistoryServiceImpl implements BranchHistoryService {
     }
 
     @Override
-    public java.util.Set<String> sources() {
-        return new java.util.HashSet<>(histories.keySet());
+    public Set<String> sources() {
+        return new HashSet<>(histories.keySet());
     }
 
     @Override

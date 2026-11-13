@@ -4,6 +4,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import io.wispforest.owo.ui.core.Component;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.util.FocusHandler;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 
 /**
  * A {@link DiscreteSliderComponent} that only responds to mouse wheel scrolling
@@ -72,7 +74,7 @@ public class NonScrollableDiscreteSlider extends DiscreteSliderComponent {
     }
 
     @Override
-    public void renderWidget(net.minecraft.client.gui.DrawContext context, int mouseX, int mouseY, float delta) {
+    public void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
         int x = this.getX(), y = this.getY(), w = this.getWidth(), h = this.getHeight();
         if (w <= 4 || h <= 4) return;
 
@@ -108,7 +110,7 @@ public class NonScrollableDiscreteSlider extends DiscreteSliderComponent {
 
         var msg = this.getMessage();
         if (msg != null && !msg.getString().isEmpty()) {
-            var tr = net.minecraft.client.MinecraftClient.getInstance().textRenderer;
+            var tr = MinecraftClient.getInstance().textRenderer;
             String s = msg.getString();
             int tw = tr.getWidth(s);
             context.drawText(tr, s, x + (w - tw) / 2, y + (h - 8) / 2,

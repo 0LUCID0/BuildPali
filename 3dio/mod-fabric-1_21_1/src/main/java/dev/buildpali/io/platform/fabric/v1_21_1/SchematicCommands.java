@@ -31,6 +31,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import net.minecraft.block.Block;
 
 /**
  * Schematic 관련 명령어 구현.
@@ -186,13 +187,13 @@ public class SchematicCommands {
                 Integer cachedRawId = rawIdCache.get(rawBlockStr);
                 if (cachedRawId == null) {
                     String id = rawBlockStr.contains(":") ? rawBlockStr : "minecraft:" + rawBlockStr;
-                    net.minecraft.block.Block block = Registries.BLOCK
+                    Block block = Registries.BLOCK
                         .getOrEmpty(Identifier.of(id)).orElse(null);
                     if (block == null) {
                         rawIdCache.put(rawBlockStr, -1);
                         continue;
                     }
-                    cachedRawId = net.minecraft.block.Block.STATE_IDS.getRawId(block.getDefaultState());
+                    cachedRawId = Block.STATE_IDS.getRawId(block.getDefaultState());
                     rawIdCache.put(rawBlockStr, cachedRawId);
                 } else if (cachedRawId == -1) {
                     continue;

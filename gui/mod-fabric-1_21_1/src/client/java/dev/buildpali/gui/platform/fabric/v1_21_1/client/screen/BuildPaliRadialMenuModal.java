@@ -16,6 +16,8 @@ import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
+import net.minecraft.util.Identifier;
 
 /**
  *  인스크린 방사형 파이 메뉴 모달 (BuildPaliRadialMenuModal)
@@ -35,7 +37,7 @@ public final class BuildPaliRadialMenuModal {
 
     private static final String[] PANEL_KEYS = {"sel", "shape", "ops", "brush", "pat", "mask", "hist", "set"};
     /** The wedges' icons (16px textures: the emoji they replaced came from the unicode font and broke at GUI scale 1). */
-    private static final net.minecraft.util.Identifier[] ICONS = {
+    private static final Identifier[] ICONS = {
         PanelIcons.of(DockablePanel.PanelType.SELECTION), PanelIcons.of(DockablePanel.PanelType.SHAPE),
         PanelIcons.of(DockablePanel.PanelType.OPERATIONS), PanelIcons.of(DockablePanel.PanelType.BRUSH),
         PanelIcons.of(DockablePanel.PanelType.PATTERN), PanelIcons.of(DockablePanel.PanelType.MASK),
@@ -73,7 +75,7 @@ public final class BuildPaliRadialMenuModal {
             sh = win.getScaledHeight();
         }
 
-        overlay = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.screenOverlay();
+        overlay = AdaptiveContainer.screenOverlay();
         overlay.positioning(Positioning.absolute(0, 0));
         overlay.surface(Surface.BLANK); // ScreenDimRenderer handles dimming
         overlay.horizontalAlignment(HorizontalAlignment.CENTER);
@@ -122,7 +124,7 @@ public final class BuildPaliRadialMenuModal {
         });
 
         // 원형 서피스 렌더러
-        FlowLayout radialWheel = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.screenOverlay();
+        FlowLayout radialWheel = AdaptiveContainer.screenOverlay();
         radialWheel.surface((context, component) -> {
             var mc = MinecraftClient.getInstance();
             if (mc == null) return;

@@ -5,6 +5,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.BuildPali
 import io.wispforest.owo.ui.container.FlowLayout;
 
 import java.util.function.Consumer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
+import java.util.List;
+import net.minecraft.text.Text;
 
 /**
  * BuildPaliOwoMainScreen의 모달 열기/닫기 라이프사이클을 전담하는 델리게이트 (MainScreenModalDelegate)
@@ -110,7 +113,7 @@ public class MainScreenModalDelegate {
     /** One section of the work on the selection (replace, fill, mask...) in a small window: {@link SectionModal}. */
     /** The gizmo's menu at (x, y), acting along the handle right-clicked. */
     public void openGizmoMenu(int x, int y) {
-        String[] t = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.handleTarget();
+        String[] t = SelectionGrabHandler.handleTarget();
         openModal(root -> modalCoordinator.dialogs().openGizmoMenu(root, new GizmoMenu.Target(t[0], t[1]), x, y));
     }
 
@@ -119,8 +122,8 @@ public class MainScreenModalDelegate {
     }
 
     /** A long list to pick one thing from (a brush, a shape, a biome...): {@link BuildPaliPickerModal}. */
-    public void openPicker(String key, net.minecraft.text.Text title, java.util.List<BuildPaliPickerModal.Group> groups,
-                           java.util.List<BuildPaliPickerModal.Entry> entries, String current, java.util.function.Consumer<String> onPick) {
+    public void openPicker(String key, Text title, List<BuildPaliPickerModal.Group> groups,
+                           List<BuildPaliPickerModal.Entry> entries, String current, Consumer<String> onPick) {
         openModal(root -> modalCoordinator.dialogs().openPickerModal(root, key, title, groups, entries, current, onPick,
             modalCoordinator::closeCommandPaletteModal));
     }
@@ -133,7 +136,7 @@ public class MainScreenModalDelegate {
         modalCoordinator.dialogs().closeKeybindCheatSheetModal();
     }
 
-    public void openColorPickerModal(int initialColor, java.util.function.Consumer<Integer> onColorSelected) {
+    public void openColorPickerModal(int initialColor, Consumer<Integer> onColorSelected) {
         openModal(root -> modalCoordinator.tools().openColorPickerModal(mainScreen, root, initialColor, onColorSelected));
     }
 
@@ -141,7 +144,7 @@ public class MainScreenModalDelegate {
         modalCoordinator.tools().closeColorPickerModal();
     }
 
-    public void openNbtEditorModal(String initialNbt, java.util.function.Consumer<String> onApply) {
+    public void openNbtEditorModal(String initialNbt, Consumer<String> onApply) {
         openModal(root -> modalCoordinator.tools().openNbtEditorModal(mainScreen, root, initialNbt, onApply));
     }
 

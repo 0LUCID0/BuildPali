@@ -7,6 +7,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.logic.pos.PackedPos;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 
 /**
  * Set command - fills the selection with a pattern.
@@ -69,7 +70,7 @@ public class SetSelectionCommand implements SelectionCommand {
             context.getWorldAccess().prefetch(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ());
         }
 
-        java.util.function.Predicate<BlockPos3i> region = context.getRegion();
+        Predicate<BlockPos3i> region = context.getRegion();
         // Fill selection with pattern, a section at a time: a section the fill covers is replaced whole
         PackedPos.forEachBySection(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ(),
             (x, y, z) -> {

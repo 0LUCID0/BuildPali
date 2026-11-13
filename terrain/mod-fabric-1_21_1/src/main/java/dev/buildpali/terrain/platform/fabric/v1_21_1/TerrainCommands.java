@@ -28,6 +28,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.registry.Registries;
 
 /**
  * Terrain 관련 명령어 구현.
@@ -290,8 +291,8 @@ public class TerrainCommands {
         }
         String idStr = blockId.trim();
         Identifier id = Identifier.tryParse(idStr.contains(":") ? idStr : "minecraft:" + idStr);
-        if (id != null && net.minecraft.registry.Registries.BLOCK.containsId(id)) {
-            return net.minecraft.registry.Registries.BLOCK.get(id).getDefaultState();
+        if (id != null && Registries.BLOCK.containsId(id)) {
+            return Registries.BLOCK.get(id).getDefaultState();
         }
         return Blocks.DIRT.getDefaultState();
     }

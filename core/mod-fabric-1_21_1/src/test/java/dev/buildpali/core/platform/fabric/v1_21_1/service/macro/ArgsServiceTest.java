@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.HashSet;
 
 /** $variables in a command: inside a word, $$, unknown names reported, [n] and ?, and saved across a restart. */
 class ArgsServiceTest {
@@ -48,7 +49,7 @@ class ArgsServiceTest {
         assertEquals("set $tl[9]", r.command());
         assertEquals(List.of("$tl[9]"), r.unknown());
         // one item at random, its weight dropped
-        Set<String> seen = new java.util.HashSet<>();
+        Set<String> seen = new HashSet<>();
         for (int i = 0; i < 300; i++) seen.add(args.resolveArgs(P, "$tl?"));
         assertEquals(Set.of("grass_block", "dirt", "stone"), seen);
     }

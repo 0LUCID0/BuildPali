@@ -20,6 +20,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.system.SysConfig;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.SysReport;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace;
 import net.minecraft.command.CommandSource;
+import java.util.Locale;
+import java.util.concurrent.ThreadLocalRandom;
 
 public final class SysCommands {
     private SysCommands() {}
@@ -119,7 +121,7 @@ public final class SysCommands {
         // /bp sys tips — FastAsyncWorldEdit's /tips: one of BuildPali's tips, at random
         sys.then(CommandManager.literal("tips")
             .executes(ctx -> {
-                int n = java.util.concurrent.ThreadLocalRandom.current().nextInt(TIPS) + 1;
+                int n = ThreadLocalRandom.current().nextInt(TIPS) + 1;
                 ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.tip." + n), false);
                 return 1;
             }));
@@ -139,7 +141,7 @@ public final class SysCommands {
         sys.then(CommandManager.literal("threads")
             .executes(ctx -> {
                 var threads = Thread.getAllStackTraces().keySet();
-                long bp = threads.stream().filter(t -> t.getName().toLowerCase(java.util.Locale.ROOT).contains("buildpali")
+                long bp = threads.stream().filter(t -> t.getName().toLowerCase(Locale.ROOT).contains("buildpali")
                     || t.getName().startsWith("ForkJoinPool")).count();
                 long running = threads.stream().filter(t -> t.getState() == Thread.State.RUNNABLE).count();
                 var player = ctx.getSource().getPlayer();

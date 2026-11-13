@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Maze generator using the Recursive Backtracker (Depth-First Search) algorithm.
@@ -81,7 +82,7 @@ public class RecursiveBacktrackerMazeGenerator implements MazeGenerator {
         }
 
         // Generate maze using recursive backtracker
-        Random random = seed != 0 ? new Random(seed) : java.util.concurrent.ThreadLocalRandom.current();
+        Random random = seed != 0 ? new Random(seed) : ThreadLocalRandom.current();
         generateMaze(walls, gridW, gridH, 1, 1, random);
 
         return new ArrayMazeLayout(walls, gridW, gridH);
@@ -121,7 +122,7 @@ public class RecursiveBacktrackerMazeGenerator implements MazeGenerator {
         if (gridStartX % 2 == 0) gridStartX++;
         if (gridStartZ % 2 == 0) gridStartZ++;
 
-        Random random = seed != 0 ? new Random(seed) : java.util.concurrent.ThreadLocalRandom.current();
+        Random random = seed != 0 ? new Random(seed) : ThreadLocalRandom.current();
         generateMaze(walls, gridW, gridH, gridStartX, gridStartZ, random);
 
         return new ArrayMazeLayout(walls, gridW, gridH);

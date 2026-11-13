@@ -25,6 +25,9 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import java.nio.file.StandardCopyOption;
+import java.util.Locale;
+import java.util.TreeMap;
 
 /**
  * FastAsyncWorldEdit's //savebrush, //loadbrush and /listbrush. A brush is saved as the
@@ -136,7 +139,7 @@ public final class BrushRecipes {
         if (transform != null) lines.add("brush transform " + transform.spec());
         var scroll = ScrollActions.get(player, itemId);
         if (scroll != null && scroll != ScrollActions.Action.NONE) {
-            lines.add("brush scroll " + scroll.name().toLowerCase(java.util.Locale.ROOT));
+            lines.add("brush scroll " + scroll.name().toLowerCase(Locale.ROOT));
         }
         return lines;
     }
@@ -149,12 +152,12 @@ public final class BrushRecipes {
         out.addAll(lines);
         Path tmp = dir().resolve(name + EXT + ".tmp");
         Files.write(tmp, out, StandardCharsets.UTF_8);
-        Files.move(tmp, dir().resolve(name + EXT), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Files.move(tmp, dir().resolve(name + EXT), StandardCopyOption.REPLACE_EXISTING);
     }
 
     /** The saved brushes, by name, each with its description line. */
     public static Map<String, String> saved() {
-        Map<String, String> out = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        Map<String, String> out = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         if (!Files.isDirectory(dir())) return out;
         try (Stream<Path> files = Files.list(dir())) {
             files.filter(f -> f.getFileName().toString().endsWith(EXT)).forEach(f -> {

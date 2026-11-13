@@ -9,6 +9,12 @@ import net.minecraft.util.Identifier;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import io.wispforest.owo.ui.base.BaseComponent;
+import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.OwoUIDrawContext;
+import io.wispforest.owo.ui.core.Sizing;
+import java.util.Locale;
+import net.minecraft.client.MinecraftClient;
 
 /**
  * UI panel for spline path creation and surface modelling (smart, flat, bezier, catmull).
@@ -76,15 +82,15 @@ public final class PathToolPanelView {
      * 60fps Spline Path & Surface Control Points Preview Canvas:
      * Plots control points, spline tension curve, and active surface modelling mode.
      */
-    private static final class LiveSplineSurfaceCanvas extends io.wispforest.owo.ui.base.BaseComponent {
+    private static final class LiveSplineSurfaceCanvas extends BaseComponent {
         LiveSplineSurfaceCanvas() {
-            this.sizing(io.wispforest.owo.ui.core.Sizing.fill(100), io.wispforest.owo.ui.core.Sizing.fixed(40));
-            this.margins(io.wispforest.owo.ui.core.Insets.of(1, 0, 2, 0));
+            this.sizing(Sizing.fill(100), Sizing.fixed(40));
+            this.margins(Insets.of(1, 0, 2, 0));
         }
 
         @Override
-        public void draw(io.wispforest.owo.ui.core.OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
-            var font = net.minecraft.client.MinecraftClient.getInstance().textRenderer;
+        public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
+            var font = MinecraftClient.getInstance().textRenderer;
             int bx = this.x, by = this.y, bw = this.width, bh = this.height;
             ctx.fill(bx, by, bx + bw, by + bh, 0xFF131722);
             ctx.drawBorder(bx, by, bw, bh, 0xFF283246);
@@ -112,7 +118,7 @@ public final class PathToolPanelView {
             String hdr = "Pts: " + pts + (pts >= 3 ? " (Path+Surf)" : pts == 2 ? " (Path Ready)" : " (Need 2+)");
             ctx.drawText(font, font.trimToWidth(hdr, rw), rx, by + 6, pts >= 2 ? 0xFF4ADE80 : 0xFFFACC15, false);
 
-            String sub = String.format(java.util.Locale.ROOT, "T:%d · Tens:%.1f · %s",
+            String sub = String.format(Locale.ROOT, "T:%d · Tens:%.1f · %s",
                     st.pathThickness, st.pathTension, st.surfaceType == null ? "smart" : st.surfaceType);
             ctx.drawText(font, font.trimToWidth(sub, rw), rx, by + 20, 0xFF93C5FD, false);
         }

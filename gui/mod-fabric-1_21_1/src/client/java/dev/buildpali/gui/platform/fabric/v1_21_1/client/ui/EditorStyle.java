@@ -6,6 +6,14 @@ import io.wispforest.owo.ui.core.Surface;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
+import io.wispforest.owo.ui.core.Component;
+import io.wispforest.owo.ui.util.FocusHandler;
+import java.util.Arrays;
+import java.util.function.BooleanSupplier;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 
 /**
  * 빌드빨리 (BuildPali) 변경 가능 테마 색상 관리기 (Mutable Theme Colors — Axiom's Style Editor).
@@ -103,13 +111,13 @@ public final class EditorStyle {
 
     /** Current window GUI scale factor (>= 1), returning 1 in headless test runs. */
     public static int guiScale() {
-        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        var mc = MinecraftClient.getInstance();
         return mc == null || mc.getWindow() == null ? 1 : Math.max(1, (int) mc.getWindow().getScaleFactor());
     }
 
     /** Executes {@code physicalDraw} in physical-pixel coordinates (1 unit = 1 screen pixel) for crisp 1px hairlines. */
-    public static void withPhysicalPixels(net.minecraft.client.gui.DrawContext ctx,
-                                          java.util.function.IntConsumer physicalDraw) {
+    public static void withPhysicalPixels(DrawContext ctx,
+                                          IntConsumer physicalDraw) {
         int s = guiScale();
         if (s <= 1) {
             physicalDraw.accept(1);
@@ -139,9 +147,9 @@ public final class EditorStyle {
     }
 
     /** Crisp rectangular card with dynamic fill, physical-1px outline and slim left accent bar. */
-    public static Surface accentStripeSurface(java.util.function.IntSupplier fillFn,
-                                              java.util.function.IntSupplier borderFn,
-                                              java.util.function.IntSupplier stripeFn) {
+    public static Surface accentStripeSurface(IntSupplier fillFn,
+                                              IntSupplier borderFn,
+                                              IntSupplier stripeFn) {
         return (context, c) -> withPhysicalPixels(context, s -> {
             int px = c.x() * s, py = c.y() * s, pw = c.width() * s, ph = c.height() * s;
             int stripeW = s <= 1 ? 2 : 3;
@@ -185,7 +193,7 @@ public final class EditorStyle {
     /**
      * Renders a panel header surface with an active accent top line if {@code isActive.getAsBoolean()} is true.
      */
-    public static Surface panelHeaderSurface(java.util.function.BooleanSupplier isActive) {
+    public static Surface panelHeaderSurface(BooleanSupplier isActive) {
         return (context, c) -> withPhysicalPixels(context, s -> {
             int px = c.x() * s, py = c.y() * s, pw = c.width() * s, ph = c.height() * s;
             context.fill(px, py, px + pw, py + ph, get(Token.PANEL_HEADER_BG));
@@ -198,7 +206,7 @@ public final class EditorStyle {
     }
 
     /** Renders a crisp physical-1px focus outline using the current theme's accent colour. */
-    public static void drawFocusOutline(net.minecraft.client.gui.DrawContext context, int x, int y, int width, int height) {
+    public static void drawFocusOutline(DrawContext context, int x, int y, int width, int height) {
         withPhysicalPixels(context, s -> {
             int px = x * s, py = y * s, pw = width * s, ph = height * s, accent = get(Token.ACCENT);
             context.fill(px - 1, py - 1, px + pw + 1, py, accent);
@@ -209,7 +217,7 @@ public final class EditorStyle {
     }
 
     /** Draws a physical-1px corner-notched chamfered 2D frame with an optional physical-1px top bevel highlight. */
-    public static void drawChamferedFrame(net.minecraft.client.gui.DrawContext ctx,
+    public static void drawChamferedFrame(DrawContext ctx,
                                           int x, int y, int w, int h,
                                           int bg, int border, int topHighlight) {
         if (w <= 0 || h <= 0) return;
@@ -267,7 +275,7 @@ public final class EditorStyle {
     }
 
     /** Renders chamfered modern button/tile chrome with hover state, physical-hairline active bar, and focus outline. */
-    public static void drawModernButtonChrome(net.minecraft.client.gui.DrawContext context, ButtonComponent button, boolean armed) {
+    public static void drawModernButtonChrome(DrawContext context, ButtonComponent button, boolean armed) {
         int x = button.getX(), y = button.getY(), w = button.getWidth(), h = button.getHeight();
         int bg;
         if (!button.active()) {
@@ -285,8 +293,8 @@ public final class EditorStyle {
             withPhysicalPixels(context, s -> context.fill(
                 x * s + 2, (y + h) * s - 2, (x + w) * s - 2, (y + h) * s - 1, get(Token.ACCENT)));
         }
-        io.wispforest.owo.ui.core.Component c = (io.wispforest.owo.ui.core.Component) (Object) button;
-        io.wispforest.owo.ui.util.FocusHandler handler = c.focusHandler();
+        Component c = (Component) (Object) button;
+        FocusHandler handler = c.focusHandler();
         if (handler != null && handler.focused() == c) {
             drawFocusOutline(context, x, y, w, h);
         }
@@ -381,7 +389,7 @@ public final class EditorStyle {
             String k = part.substring(0, eq).trim().toLowerCase(Locale.ROOT), v = part.substring(eq + 1).trim();
             if (k.equals("name")) { newName = v; continue; }
             if (k.equals("preset")) {
-                int idx = java.util.Arrays.asList(PRESET_KEYS).indexOf(v.toLowerCase(Locale.ROOT));
+                int idx = Arrays.asList(PRESET_KEYS).indexOf(v.toLowerCase(Locale.ROOT));
                 if (idx < 0) return "unknown preset " + v;
                 newPreset = idx;
                 continue;

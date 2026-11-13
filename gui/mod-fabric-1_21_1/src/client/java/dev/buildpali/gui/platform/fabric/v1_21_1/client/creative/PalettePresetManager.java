@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.regex.Pattern;
 
 /**
  * 건축 팔레트 프리셋 저장소
@@ -212,8 +213,8 @@ public class PalettePresetManager {
         }
     }
 
-    private static final java.util.regex.Pattern SAFE_FILENAME_PATTERN =
-            java.util.regex.Pattern.compile("[^a-zA-Z0-9_\\-]");
+    private static final Pattern SAFE_FILENAME_PATTERN =
+            Pattern.compile("[^a-zA-Z0-9_\\-]");
 
     /**
      * 파일 이름 안전하게 변환

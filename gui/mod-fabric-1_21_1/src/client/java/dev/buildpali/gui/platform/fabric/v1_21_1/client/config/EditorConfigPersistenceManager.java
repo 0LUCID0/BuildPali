@@ -19,6 +19,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.Arrays;
 
 /**
  * 에디터 환경 설정 및 단축키 디스크 영속성 매니저 (JSON 기반).
@@ -195,7 +196,7 @@ public final class EditorConfigPersistenceManager {
         EditorState.get().resetDefaults();
         syncStyle();
         BuildPaliKeybindingManager.get().resetAllDefaults();
-        java.util.Arrays.fill(USER_PATTERN_PRESETS, null);
+        Arrays.fill(USER_PATTERN_PRESETS, null);
         saveSettings();
         LOGGER.debug("Editor settings reset to defaults and saved.");
     }

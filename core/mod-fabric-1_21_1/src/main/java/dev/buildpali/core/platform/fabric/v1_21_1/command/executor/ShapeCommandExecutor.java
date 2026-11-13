@@ -44,6 +44,13 @@ import dev.buildpali.core.logic.expression.ExpressionBudget;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushExtras;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
+import dev.buildpali.core.logic.edit.PlayerEditState;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
+import java.util.Random;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.LongSupplier;
+import java.util.regex.Pattern;
 
 /**
  * Executes shape commands asynchronously with progress tracking.
@@ -51,10 +58,10 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
  */
 public final class ShapeCommandExecutor {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
-    private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
-    private static final java.util.regex.Pattern ME_WORD_PATTERN = java.util.regex.Pattern.compile("\\bme\\b");
+    private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
+    private static final Pattern ME_WORD_PATTERN = Pattern.compile("\\bme\\b");
 
-    private static final java.util.concurrent.atomic.AtomicLong SESSION_SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
+    private static final AtomicLong SESSION_SEQUENCE = new AtomicLong();
 
     private ShapeCommandExecutor() {}
 
@@ -103,7 +110,7 @@ public final class ShapeCommandExecutor {
             // the selection it was issued on.
             final IssuedSelection issued = IssuedSelection.capture(BuildPaliCoreFabricMod.getPlayerSelection(playerId));
             // and as a whole, to put back when the edit is undone (a move -s, an extrude moves it with the blocks)
-            final var selectionBefore = dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService.snapshot(playerId);
+            final var selectionBefore = UnifiedHistoryService.snapshot(playerId);
             // where a command without coordinates places: the player, or //placement's choice
             final BlockPos3i issuedPos = Placement.resolve(player);
             final Direction issuedFacing = player.getHorizontalFacing();
@@ -113,7 +120,7 @@ public final class ShapeCommandExecutor {
             JobFootprint footprint = footprint(word, finalCoords, issued, world, playerId);
             long volume = footprint.known() ? issued.volume() : -1;
             workQueue.startJob(footprint, word, volume, slot -> {
-                dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService.jobStarting(playerId, selectionBefore);
+                UnifiedHistoryService.jobStarting(playerId, selectionBefore);
                 executeAsync(source, player, world, playerId, finalCmd, finalCoords, slot,
                     issued, issuedPos, issuedFacing, workQueue, onComplete);
             });
@@ -163,7 +170,7 @@ public final class ShapeCommandExecutor {
                 final SpeedEstimator jobEstimator = new SpeedEstimator();
                 batchQueue.setRateLimit(fallbackBpsInit);
                 // what the job has put in the world, whichever way (batches, or an undo's writes)
-                final java.util.function.LongSupplier placed = worldAccess instanceof FabricWorldAccess fwa ? fwa::placedCount
+                final LongSupplier placed = worldAccess instanceof FabricWorldAccess fwa ? fwa::placedCount
                     : () -> batchQueue instanceof BatchQueueImpl q ? q.getBlocksWritten() : 0L;
 
                 int sp = command.indexOf(' ');
@@ -194,7 +201,7 @@ public final class ShapeCommandExecutor {
                 // FastAsyncWorldEdit's //gtransform: each write moved (about where the command places)
                 var gtransform = BrushExtras.globalTransform(playerId);
                 if (gtransform != null) {
-                    java.util.Random random = new java.util.Random();
+                    Random random = new Random();
                     session.setWriteTransform(p -> gtransform.apply(issuedPos, p, random));
                 }
                 BlockProvider blockProvider = ShapeBlockResolver::resolveBlock;
@@ -203,7 +210,7 @@ public final class ShapeCommandExecutor {
                 // #gradient runs across the selection the command was issued with, not whatever is
                 // selected by the time this queued job starts
                 if (issued.pos1() != null && issued.pos2() != null) {
-                    dev.buildpali.core.logic.edit.PlayerEditState.bindSelection(playerId, issued.pos1(), issued.pos2());
+                    PlayerEditState.bindSelection(playerId, issued.pos1(), issued.pos2());
                 }
 
                 HistoryService histSvc = CommandServices.getHistoryService();
@@ -382,7 +389,7 @@ public final class ShapeCommandExecutor {
     }
 
     /** Commands that write only inside the selection (overlay: one block above its top). */
-    private static final java.util.Set<String> IN_SELECTION = java.util.Set.of(
+    private static final Set<String> IN_SELECTION = Set.of(
         "set", "replace", "walls", "faces", "outline", "hollow", "naturalize", "smooth", "center", "overlay");
 
     /**

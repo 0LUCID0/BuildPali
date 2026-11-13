@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.TreeMap;
 
 /**
  * WorldEdit's mask and pattern syntax through BP's parsers, on a small fake world. Every
@@ -189,7 +190,7 @@ class MaskPatternSyntaxTest {
     }
 
     private static String show(Block b) {
-        return b.getProperties().isEmpty() ? b.getId() : b.getId() + new java.util.TreeMap<>(b.getProperties());
+        return b.getProperties().isEmpty() ? b.getId() : b.getId() + new TreeMap<>(b.getProperties());
     }
 
     private static Set<String> outputs(String pattern, Block current) {

@@ -2,6 +2,7 @@ package dev.buildpali.core.logic.command.alias;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.Locale;
 
 /**
  * Manages the in-memory storage, ownership namespaces, and permission sharing for command aliases.
@@ -26,7 +27,7 @@ public class AliasMemoryStore {
     private final Map<String, Set<String>> sharedWith = new ConcurrentHashMap<>();
 
     public String normalizeAlias(String aliasName) {
-        return aliasName == null ? null : aliasName.toLowerCase(java.util.Locale.ROOT);
+        return aliasName == null ? null : aliasName.toLowerCase(Locale.ROOT);
     }
 
     public boolean registerAlias(String ownerId, String aliasName, String commandPhrase) {

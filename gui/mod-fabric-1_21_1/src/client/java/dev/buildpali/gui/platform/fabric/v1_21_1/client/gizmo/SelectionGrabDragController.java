@@ -7,6 +7,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandl
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import java.util.Locale;
 
 /**
  * 선택 박스 Grab 드래그 모션 및 이동/회전/반전 변형을 제어하는 컨트롤러.
@@ -203,7 +204,7 @@ public final class SelectionGrabDragController {
                 builderFlipArmed = armed;
                 if (armed) {
                     EditorState.get().showToast(GuiText.tr("gui.toast.flip",
-                            SelectionGrabPreviewHelper.axisName(grabbedAxis).toUpperCase(java.util.Locale.ROOT)).getString(), false);
+                            SelectionGrabPreviewHelper.axisName(grabbedAxis).toUpperCase(Locale.ROOT)).getString(), false);
                 }
             }
             return;

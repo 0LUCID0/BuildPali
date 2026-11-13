@@ -192,7 +192,7 @@ public final class OmniChatChannelView {
             if (onRebuild != null) onRebuild.run();
         });
         size(openBtn, Sizing.fixed(20), Sizing.fixed(18));
-        openBtn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.flatWithIcon(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16("chat"), Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_PRESSED));
+        openBtn.renderer(GuiIconResources.flatWithIcon(GuiIconResources.icon16("chat"), Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_PRESSED));
         tooltip(openBtn, Text.literal(group.commandPrefix));
         card.child(w(openBtn));
 
@@ -231,8 +231,8 @@ public final class OmniChatChannelView {
             if (onRebuild != null) onRebuild.run();
         });
         size(openBtn, Sizing.fixed(20), Sizing.fixed(18));
-        openBtn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.flatWithIcon(
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16("chat"),
+        openBtn.renderer(GuiIconResources.flatWithIcon(
+                GuiIconResources.icon16("chat"),
                 EditorStyle.get(EditorStyle.Token.CHIP_ARMED),
                 EditorStyle.get(EditorStyle.Token.CHIP_ARMED_HOVERED),
                 EditorStyle.get(EditorStyle.Token.CHIP_ARMED_HOVERED)));

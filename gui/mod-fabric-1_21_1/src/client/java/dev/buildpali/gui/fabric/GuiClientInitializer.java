@@ -14,6 +14,19 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AnnotationRendere
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.MinecraftTestHarnessRunner;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGizmoRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressTracker;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ClickInteractionHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ToolClickGuard;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ToolHotbarBinding;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorUpload;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockFaceTable;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.RulerLabelRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SculptPreviewRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VerificationRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VlmCritiqueOverlayRenderer;
 
 /**
  * Fabric client entry point for BuildPali GUI.
@@ -34,11 +47,11 @@ public class GuiClientInitializer implements ClientModInitializer {
             mc -> AnimatedRebuild.tick());
         // notes pinned to blocks (the World panel's Annotations)
         AnnotationRenderer.register();
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.RulerLabelRenderer.register();
+        RulerLabelRenderer.register();
         // block faces measured from the loaded pack, dropped when the resources reload
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockFaceTable.register();
+        BlockFaceTable.register();
         // ... and their colours sent to the server, for this player's colour patterns and pictures
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorUpload.register();
+        BlockColorUpload.register();
         GhostBlockRenderer.register();
         // 브러시 반경 원형 HUD
         BrushCircleRenderer.register();
@@ -48,19 +61,19 @@ public class GuiClientInitializer implements ClientModInitializer {
         // invisible, Alt+1..9 and the click tools (click-replace, selection points, mesh deform, biome,
         // tree) had no handler, and schematic verification drew nothing.
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.onClientTick(mc);
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SculptPreviewRenderer.onClientTick(mc);
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressTracker.onClientTick();
+            SculptModeHandler.onClientTick(mc);
+            SculptPreviewRenderer.onClientTick(mc);
+            SchematicProgressTracker.onClientTick();
         });
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGizmoRenderer.register();
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VerificationRenderer.register();
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VlmCritiqueOverlayRenderer.register();
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud.register();
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SculptPreviewRenderer.register();
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ToolHotbarBinding.register();
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ClickInteractionHandler.register();
+        SelectionGizmoRenderer.register();
+        VerificationRenderer.register();
+        VlmCritiqueOverlayRenderer.register();
+        SchematicProgressHud.register();
+        SculptPreviewRenderer.register();
+        ToolHotbarBinding.register();
+        ClickInteractionHandler.register();
         // a click tool's clicks aren't also a vanilla break or place
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ToolClickGuard.register();
+        ToolClickGuard.register();
         ServerResponseParser.register();
 
         // 자동화 테스트 하네스 러너 (-Dbuildpali.testHarness=true)

@@ -4,6 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent;
 
 /**
  * Common UI widget rendering utilities for creative overlay panels.
@@ -32,7 +33,7 @@ public final class FeatureWidgetRenderer {
 
     /** An on/off switch drawn as the editor's levers draw theirs, in the 30x14 place clicks are taken. */
     public static void renderToggle(DrawContext context, int x, int y, boolean enabled) {
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent.drawSwitch(context, x + 5, y + 2, enabled, enabled ? 1f : 0f);
+        LeverComponent.drawSwitch(context, x + 5, y + 2, enabled, enabled ? 1f : 0f);
     }
 
     public static void renderSlider(DrawContext context, int x, int y, int width, int value, int min, int max) {

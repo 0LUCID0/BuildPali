@@ -7,6 +7,9 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandContext.SelectionBounds;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * Move selection command.
@@ -64,7 +67,7 @@ public class MoveSelectionCommand implements SelectionCommand {
         // the session flushes by section, not in order. With -a the selection's air does not move (it would clear what
         // stands at the destination).
         Block air = context.getBlockProvider().getBlock("minecraft:air");
-        java.util.Map<BlockPos3i, Block> finalState = new java.util.LinkedHashMap<BlockPos3i, Block>();
+        Map<BlockPos3i, Block> finalState = new LinkedHashMap<BlockPos3i, Block>();
         if (air != null) {
             for (int x = bounds.minX(); x <= bounds.maxX(); x++)
                 for (int y = bounds.minY(); y <= bounds.maxY(); y++)
@@ -82,7 +85,7 @@ public class MoveSelectionCommand implements SelectionCommand {
                 }
             }
         }
-        for (java.util.Map.Entry<BlockPos3i, Block> e : finalState.entrySet()) context.getSession().setBlock(e.getKey(), e.getValue());
+        for (Map.Entry<BlockPos3i, Block> e : finalState.entrySet()) context.getSession().setBlock(e.getKey(), e.getValue());
 
         final int movedCount = placed;
         final int[] np1 = moveSelection ? new int[]{context.getSelectionPos1().getX() + dx, context.getSelectionPos1().getY() + dy, context.getSelectionPos1().getZ() + dz} : null;
@@ -97,7 +100,7 @@ public class MoveSelectionCommand implements SelectionCommand {
 
     private static int[] directionVector(String dir) {
         if (dir == null) dir = "south";
-        switch (dir.toLowerCase(java.util.Locale.ROOT)) {
+        switch (dir.toLowerCase(Locale.ROOT)) {
             case "north": case "n": return new int[]{0, 0, -1};
             case "south": case "s": return new int[]{0, 0, 1};
             case "east":  case "e": return new int[]{1, 0, 0};

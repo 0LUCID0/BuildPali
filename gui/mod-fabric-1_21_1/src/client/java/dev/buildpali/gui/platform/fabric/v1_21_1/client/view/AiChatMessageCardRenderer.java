@@ -25,6 +25,10 @@ import net.minecraft.util.Identifier;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.common.macro.ActionSequenceStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatPrefixHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview;
 
 /**
  * 매직 챗(통합 채팅 + 에이전트) 메시지 카드 및 비대칭 에이전트 스트림 렌더러.
@@ -298,7 +302,7 @@ public final class AiChatMessageCardRenderer {
 
         if (msg.content != null && !msg.content.isBlank()) {
             var rerunBtn = Components.button(Text.empty(), b ->
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager.getInstance().submitPrompt(msg.content));
+                    AiSessionManager.getInstance().submitPrompt(msg.content));
             size(rerunBtn, Sizing.fixed(16), Sizing.fixed(16));
             GuiIconResources.styleThemedIconButton(rerunBtn, GuiIconResources.REFRESH);
             tooltip(rerunBtn, Text.translatable("gui.ai.chat.rerun_prompt_tip"));
@@ -408,10 +412,10 @@ public final class AiChatMessageCardRenderer {
         codeHeader.child(w(codeTitle));
 
         var previewBtn = Components.button(Text.empty(), b -> {
-            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.isActive()) {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.clear();
+            if (AiStructureGhostPreview.isActive()) {
+                AiStructureGhostPreview.clear();
             } else {
-                int cnt = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.previewCommands(msg.commands, null);
+                int cnt = AiStructureGhostPreview.previewCommands(msg.commands, null);
                 EditorState.get().showToast(GuiText.tr("gui.ai.chat.preview_toast", cnt).getString(), false);
             }
         });
@@ -427,7 +431,7 @@ public final class AiChatMessageCardRenderer {
                 CommandContextHelper.sendCommand(cmd);
             }
             CommandContextHelper.sendCommand("bp history compound end");
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.clear();
+            AiStructureGhostPreview.clear();
             EditorState.get().showToast(Text.translatable("gui.ai.chat.executed_toast").getString(), false);
         });
         size(runBtn, Sizing.fixed(16), Sizing.fixed(16));
@@ -440,7 +444,7 @@ public final class AiChatMessageCardRenderer {
         codeHeader.child(w(runBtn));
 
         var seqBtn = Components.button(Text.empty(), b -> {
-            dev.buildpali.gui.common.macro.ActionSequenceStore.exportAiPlan(
+            ActionSequenceStore.exportAiPlan(
                     "AI Plan (" + msg.timestamp + ")", msg.commands);
             EditorState.get().showToast(
                     GuiText.tr("gui.ai.chat.to_sequencer_toast", msg.commands.size()).getString(), false);
@@ -467,7 +471,7 @@ public final class AiChatMessageCardRenderer {
         // With Chat: 인게임 채팅(전체/그룹)으로 AI 계획 및 명령어 공유
         var shareChatBtn = Components.button(Text.empty(), b -> {
             String shareSummary = "[AI Plan] " + (msg.content != null && !msg.content.isBlank() ? msg.content : "Commands (" + msg.commands.size() + ")");
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatPrefixHelper.sendGlobalChat(shareSummary);
+            OmniChatPrefixHelper.sendGlobalChat(shareSummary);
             EditorState.get().showToast(Text.translatable("gui.ai.chat.shared_toast").getString(), false);
         });
         size(shareChatBtn, Sizing.fixed(16), Sizing.fixed(16));

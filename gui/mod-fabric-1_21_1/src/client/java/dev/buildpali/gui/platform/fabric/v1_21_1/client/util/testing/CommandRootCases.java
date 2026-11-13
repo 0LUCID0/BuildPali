@@ -8,6 +8,10 @@ import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.MouseCases.*;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * The aliases mounted as root commands: each name tried once (each preset is listed under two owners, and was tried
@@ -37,11 +41,11 @@ final class CommandRootCases {
     }
 
     @SuppressWarnings("unchecked")
-    static java.util.Set<String> registered() {
+    static Set<String> registered() {
         try {
-            return ((java.util.Map<String, ?>) roots().getMethod("getRegisteredRoots").invoke(null)).keySet();
+            return ((Map<String, ?>) roots().getMethod("getRegisteredRoots").invoke(null)).keySet();
         } catch (ReflectiveOperationException e) {
-            return java.util.Set.of();
+            return Set.of();
         }
     }
 
@@ -92,10 +96,10 @@ final class CommandRootCases {
                 boolean onceEachAfter = countsAfter.length == 5 && countsAfter[1] + countsAfter[2] + countsAfter[3] == countsAfter[0];
                 boolean same = countsAfter.length == 5 && countsBefore.length == 5 && countsAfter[1] == countsBefore[1];
                 boolean ok = after != before && !oursBefore.isEmpty() && missing.isEmpty() && onceEach && onceEachAfter && same;
-                return (ok ? "PASS " : "FAIL ") + String.format(java.util.Locale.ROOT,
+                return (ok ? "PASS " : "FAIL ") + String.format(Locale.ROOT,
                     "%d alias roots ours before /reload, %d missing after %s; mount counts (names, mounted, taken, reserved, again) before %s after %s; new dispatcher %s",
                     oursBefore.size(), missing.size(), missing.size() > 8 ? missing.subList(0, 8) + "..." : missing,
-                    java.util.Arrays.toString(countsBefore), java.util.Arrays.toString(countsAfter), after != before);
+                    Arrays.toString(countsBefore), Arrays.toString(countsAfter), after != before);
             }, 0));
     }
 }

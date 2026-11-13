@@ -31,6 +31,8 @@ import net.minecraft.registry.Registries;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Minimal WorldAccess adapter for Fabric server worlds.
@@ -122,7 +124,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
     private static void drain(long budgetNs) {
         if (WITH_WRITES.isEmpty()) return;
         long end = System.nanoTime() + budgetNs;
-        java.util.List<FabricWorldAccess> order = new java.util.ArrayList<>(WITH_WRITES);
+        List<FabricWorldAccess> order = new ArrayList<>(WITH_WRITES);
         int n = order.size();
         int start = Math.floorMod(drainStart++, n);
         boolean[] waiting = new boolean[n];   // its next write waits for chunks: skip it for the rest of this drain

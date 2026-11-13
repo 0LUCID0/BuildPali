@@ -19,6 +19,9 @@ import net.minecraft.util.math.Vec3d;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * The builder tools' block ghosts while a selection is dragged: what the selection's blocks will be when the drag is
@@ -64,7 +67,7 @@ public final class BuilderGhosts {
                 if (deg == 0) return;
                 RotationAxis axis = axisOf(SelectionGrabHandler.getGrabbedAxis());
                 Object[] key = {drag, axis, deg, size[0], size[1], size[2]};
-                if (!java.util.Arrays.equals(key, transformedKey) || !TRANSFORMED.builtFor(transformedKey)) {
+                if (!Arrays.equals(key, transformedKey) || !TRANSFORMED.builtFor(transformedKey)) {
                     transformedKey = key;
                     TRANSFORMED.buildBlocks(transformedKey, rotatedFree(drag, size, axis, deg), PreviewPalette.A_BLOCK);
                 }
@@ -74,7 +77,7 @@ public final class BuilderGhosts {
                 if (!SelectionGrabHandler.builderFlipArmed()) return;
                 FlipAxis axis = FlipAxis.valueOf(axisOf(SelectionGrabHandler.getGrabbedAxis()).name());
                 Object[] key = {drag, axis, size[0], size[1], size[2]};
-                if (!java.util.Arrays.equals(key, transformedKey) || !TRANSFORMED.builtFor(transformedKey)) {
+                if (!Arrays.equals(key, transformedKey) || !TRANSFORMED.builtFor(transformedKey)) {
                     transformedKey = key;
                     TRANSFORMED.buildBlocks(transformedKey, flipped(drag, size, axis), PreviewPalette.A_BLOCK);
                 }
@@ -86,13 +89,13 @@ public final class BuilderGhosts {
                 if (k == 0 || face == SelectionGrabHandler.Face.NONE) return;
                 Object[] key = {drag, face, k, size[0], size[1], size[2]};
                 if (k > 0) {
-                    if (!java.util.Arrays.equals(key, transformedKey) || !TRANSFORMED.builtFor(transformedKey)) {
+                    if (!Arrays.equals(key, transformedKey) || !TRANSFORMED.builtFor(transformedKey)) {
                         transformedKey = key;
                         TRANSFORMED.buildBlocks(transformedKey, extruded(drag, size, face, k), PreviewPalette.A_BLOCK);
                     }
                     TRANSFORMED.draw(matrices, cam, min);
                 } else {
-                    if (!java.util.Arrays.equals(key, carvedKey) || !CARVED.builtFor(carvedKey)) {
+                    if (!Arrays.equals(key, carvedKey) || !CARVED.builtFor(carvedKey)) {
                         carvedKey = key;
                         CARVED.buildOutlines(carvedKey, carved(drag, size, face, -k), 1f, 0.3f, 0.3f, 0.9f);
                     }
@@ -195,7 +198,7 @@ public final class BuilderGhosts {
     static BlockPos[] carved(Map<BlockPos, Integer> cells, int[] size, SelectionGrabHandler.Face face, int k) {
         int axis = axisIndex(face), sign = sign(face);
         int layer = sign > 0 ? size[axis] - 1 : 0;
-        java.util.List<BlockPos> out = new java.util.ArrayList<>();
+        List<BlockPos> out = new ArrayList<>();
         for (Map.Entry<BlockPos, Integer> e : cells.entrySet()) {
             int[] p = {e.getKey().getX(), e.getKey().getY(), e.getKey().getZ()};
             int depth = sign > 0 ? layer - p[axis] : p[axis] - layer;

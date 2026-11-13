@@ -13,6 +13,10 @@ import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardHistory;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
 
 /**
  * Handles basic clipboard manipulation and delegations to ShapeCommands.
@@ -62,7 +66,7 @@ public final class BasicClipboardActionHandler {
                     .sendClipboardGhostMapFromClipboard(player, cb);
             } else {
                 VisualizerNetworkHandler
-                    .sendGhostBlockMap(player, java.util.Map.of(), true);
+                    .sendGhostBlockMap(player, Map.of(), true);
             }
         } catch (Exception ignored) { }
     }
@@ -147,7 +151,7 @@ public final class BasicClipboardActionHandler {
             }
             syncGhost(source.getPlayerOrThrow());
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clip.scale.done",
-                "factor", String.format(java.util.Locale.ROOT, "%.2f", factor), "count", String.valueOf(n)), false);
+                "factor", String.format(Locale.ROOT, "%.2f", factor), "count", String.valueOf(n)), false);
             return 1;
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
@@ -263,7 +267,7 @@ public final class BasicClipboardActionHandler {
 
     /** Moves the history cursor and makes the resulting clipboard current. */
     private static int historyMove(CommandContext<ServerCommandSource> ctx,
-                                   java.util.function.Function<String, Clipboard> move) {
+                                   Function<String, Clipboard> move) {
         ServerCommandSource source = ctx.getSource();
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
@@ -299,7 +303,7 @@ public final class BasicClipboardActionHandler {
     }
 
     private static int applyOp(CommandContext<ServerCommandSource> ctx,
-                               java.util.function.ToIntFunction<ServerPlayerEntity> op) {
+                               ToIntFunction<ServerPlayerEntity> op) {
         ServerCommandSource source = ctx.getSource();
         try {
             int n = op.applyAsInt(source.getPlayerOrThrow());

@@ -17,6 +17,7 @@ import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.logic.shape.SurfaceGenerator;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
+import java.util.Set;
 
 /**
  * Handles Catmull-Rom spline curve generation commands.
@@ -60,9 +61,9 @@ public final class CurveCommandHandler {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_pattern", "detail", e)), false);
             return -1;
         }
-        java.util.Set<BlockPos3i> cells = SurfaceGenerator.generate(type, points, thickness);
+        Set<BlockPos3i> cells = SurfaceGenerator.generate(type, points, thickness);
         var world = player.getServerWorld();
-        java.util.List<BlockPos3i> inside = cells.stream()
+        List<BlockPos3i> inside = cells.stream()
             .filter(q -> q.getY() >= world.getBottomY() && q.getY() < world.getTopY()).toList();
         SessionEditRunner.apply(player,
             session -> inside.forEach(q -> session.setBlockWithPattern(q, pat)));

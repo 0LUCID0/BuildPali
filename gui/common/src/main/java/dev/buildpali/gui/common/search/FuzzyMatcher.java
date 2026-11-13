@@ -1,4 +1,7 @@
 package dev.buildpali.gui.common.search;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * 퍼지 매칭(Fuzzy Match) 유틸리티.
@@ -65,9 +68,9 @@ public final class FuzzyMatcher {
      * @param limit 최대 반환 개수
      * @return 정렬된 매칭 결과 목록
      */
-    public static java.util.List<String> rankMatches(java.util.Collection<String> candidates, String query, int limit) {
+    public static List<String> rankMatches(Collection<String> candidates, String query, int limit) {
         if (candidates == null || candidates.isEmpty() || limit <= 0) {
-            return java.util.Collections.emptyList();
+            return Collections.emptyList();
         }
         if (query == null || query.isBlank()) {
             return candidates.stream().limit(limit).toList();

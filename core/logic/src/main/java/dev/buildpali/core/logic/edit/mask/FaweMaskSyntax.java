@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.Locale;
 
 /**
  * FAWE bracket syntax parser and special mask handler for MaskParser.
@@ -98,8 +99,8 @@ public final class FaweMaskSyntax {
             else bounds.add(a);
         }
         if (bounds.size() != 2) {
-            throw new InputException("msg.parse.mask.min_max_degrees_with_d_o_for_exposed_blo", "#" + kind.name().toLowerCase(java.util.Locale.ROOT)
-                + "[min][max] (degrees with d, -o for exposed blocks only) — " + token, "mask", kind.name().toLowerCase(java.util.Locale.ROOT), "token", token);
+            throw new InputException("msg.parse.mask.min_max_degrees_with_d_o_for_exposed_blo", "#" + kind.name().toLowerCase(Locale.ROOT)
+                + "[min][max] (degrees with d, -o for exposed blocks only) — " + token, "mask", kind.name().toLowerCase(Locale.ROOT), "token", token);
         }
         try {
             double[] b = SlopeMask.bounds(bounds.get(0), bounds.get(1));
@@ -111,7 +112,7 @@ public final class FaweMaskSyntax {
 
     /** FAWE's bracketed special masks (#angle[..], #simplex[..], #offset[x][y][z][mask] ...), or null. */
     public static Mask faweSpecial(String keyword) {
-        String lower = keyword.trim().toLowerCase(java.util.Locale.ROOT);
+        String lower = keyword.trim().toLowerCase(Locale.ROOT);
         String token = "#" + keyword;
         if (lower.startsWith("angle[")) return slope(SlopeMask.Kind.ANGLE, keyword.substring(5), token);
         if (lower.startsWith("roc[")) return slope(SlopeMask.Kind.ROC, keyword.substring(3), token);
@@ -172,7 +173,7 @@ public final class FaweMaskSyntax {
         Mask fawe = faweSpecial(keyword);
         if (fawe != null) return fawe;
 
-        switch (keyword.trim().toLowerCase(java.util.Locale.ROOT)) {
+        switch (keyword.trim().toLowerCase(Locale.ROOT)) {
             case "hotbar":
                 return new HotbarMask();
             case "xaxis":

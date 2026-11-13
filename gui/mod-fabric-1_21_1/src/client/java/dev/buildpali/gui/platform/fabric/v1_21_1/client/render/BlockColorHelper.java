@@ -1,4 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
 
 /**
  * 블록 ID → 대표 색상 매핑.
@@ -22,10 +24,10 @@ public final class BlockColorHelper {
         String id = blockId.replace("minecraft:", "").toLowerCase();
         // a real block: its texture's colour; the name rules below are the fallback
         try {
-            net.minecraft.util.Identifier key = net.minecraft.util.Identifier.tryParse(
+            Identifier key = Identifier.tryParse(
                 blockId.contains(":") ? blockId.toLowerCase() : "minecraft:" + id);
-            if (key != null && net.minecraft.registry.Registries.BLOCK.containsId(key)) {
-                int tex = BlockTextureColors.color(net.minecraft.registry.Registries.BLOCK.get(key));
+            if (key != null && Registries.BLOCK.containsId(key)) {
+                int tex = BlockTextureColors.color(Registries.BLOCK.get(key));
                 if (tex >= 0) return 0xFF000000 | tex;
             }
         } catch (Throwable ignored) {

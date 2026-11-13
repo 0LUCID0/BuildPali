@@ -13,6 +13,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import dev.buildpali.core.logic.brush.BrushTransform;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
+import java.util.Random;
 
 /**
  * {@link BrushTool.BrushContext} that routes writes through an
@@ -37,7 +39,7 @@ final class SessionBrushContext implements BrushTool.BrushContext {
     private Mask sourceMask;
     /** FastAsyncWorldEdit's transform: where each write really goes. Null = where it's asked. */
     private BrushTransform transform;
-    private final java.util.Random random = new java.util.Random();
+    private final Random random = new Random();
     private int placed = 0;
 
     /** Terrain brushes (lower/erosion) pass {@code null} to mean "clear to air". */
@@ -135,7 +137,7 @@ final class SessionBrushContext implements BrushTool.BrushContext {
     public void sendMessage(String message) {
         if (player != null && message != null) {
             // the brushes' own English sentences: their block counts grouped like every message's
-            player.sendMessage(Text.literal(dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService.groupBlockCounts(message)), false);
+            player.sendMessage(Text.literal(LocalizationService.groupBlockCounts(message)), false);
         }
     }
 

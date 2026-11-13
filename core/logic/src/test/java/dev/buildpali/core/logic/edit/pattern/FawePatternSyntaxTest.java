@@ -223,7 +223,7 @@ class FawePatternSyntaxTest {
         PlayerEditState.takeBiomes(player);
         assertNull(at(parse("$desert"), c, 0, 0, 0), "the block stays");
         assertNull(at(parse("#biome[minecraft:jungle]"), c, 5, 0, 0));
-        java.util.Map<BlockPos3i, String> noted = PlayerEditState.takeBiomes(player);
+        Map<BlockPos3i, String> noted = PlayerEditState.takeBiomes(player);
         assertEquals("minecraft:desert", noted.get(BlockPos3i.of(0, 0, 0)));
         assertEquals("minecraft:jungle", noted.get(BlockPos3i.of(5, 0, 0)));
         assertTrue(PlayerEditState.takeBiomes(player).isEmpty(), "taken once");

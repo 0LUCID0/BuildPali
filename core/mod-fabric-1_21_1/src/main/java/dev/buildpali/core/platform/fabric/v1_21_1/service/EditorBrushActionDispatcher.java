@@ -62,6 +62,12 @@ import net.minecraft.util.math.Direction;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 final class EditorBrushActionDispatcher {
 
@@ -219,7 +225,7 @@ final class EditorBrushActionDispatcher {
             case "heightmap" -> {
                 String[] hp = block.split("\\|");
                 try {
-                    var mode = hp.length > 1 ? HeightmapBrush.Mode.valueOf(hp[1].trim().toUpperCase(java.util.Locale.ROOT))
+                    var mode = hp.length > 1 ? HeightmapBrush.Mode.valueOf(hp[1].trim().toUpperCase(Locale.ROOT))
                         : HeightmapBrush.Mode.RAISE;
                     yield new HeightmapBrush(r, hp[0].trim(),
                         Heightmaps.load(hp[0].trim()), Math.clamp(p.amount(), 1, 64),
@@ -296,7 +302,7 @@ final class EditorBrushActionDispatcher {
         String shapeType = p.brushType() == null ? "sphere" : p.brushType();
 
         // the same shapes the client's ghost previews (EditorShapes: one place for both)
-        java.util.List<Shape> shapes = new java.util.ArrayList<>();
+        List<Shape> shapes = new ArrayList<>();
         for (SymmetryState.Center at : SymmetryState.centers(player.getUuid(), pos)) {
             shapes.add(EditorShapes.at(shapeType, p.radius(), p.amount(), at.pos(), at.flippedY()));
         }
@@ -328,7 +334,7 @@ final class EditorBrushActionDispatcher {
         java.awt.Font awtFont = resolveTextToolFont(fontSpec, 12f + (scale - 1) * 3f);
 
         int half;
-        java.util.List<BlockPos3i> at;
+        List<BlockPos3i> at;
         BlockPos c = p.center();
         if (awtFont != null) {
             int widest = 0;
@@ -369,7 +375,7 @@ final class EditorBrushActionDispatcher {
         }
         try {
             if ("suit".equals(fontSpec)) {
-                try (java.io.InputStream in = EditorBrushActionDispatcher.class.getResourceAsStream("/assets/buildpali/font/suit_medium.ttf")) {
+                try (InputStream in = EditorBrushActionDispatcher.class.getResourceAsStream("/assets/buildpali/font/suit_medium.ttf")) {
                     if (in == null) return null;
                     return java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, in).deriveFont(pixelSize);
                 }
@@ -377,13 +383,13 @@ final class EditorBrushActionDispatcher {
             if (fontSpec.contains("..") || fontSpec.contains("/") || fontSpec.contains("\\")) {
                 return null;
             }
-            java.nio.file.Path fontsDir = net.fabricmc.loader.api.FabricLoader.getInstance()
+            Path fontsDir = net.fabricmc.loader.api.FabricLoader.getInstance()
                 .getConfigDir().resolve("buildpali").resolve("fonts").normalize();
-            java.nio.file.Path file = fontsDir.resolve(fontSpec).normalize();
-            if (!file.startsWith(fontsDir) || !java.nio.file.Files.isRegularFile(file)) {
+            Path file = fontsDir.resolve(fontSpec).normalize();
+            if (!file.startsWith(fontsDir) || !Files.isRegularFile(file)) {
                 return null;
             }
-            try (java.io.InputStream in = java.nio.file.Files.newInputStream(file)) {
+            try (InputStream in = Files.newInputStream(file)) {
                 return java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, in).deriveFont(pixelSize);
             }
         } catch (Exception ignored) {

@@ -14,6 +14,10 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicLong;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * High-performance asynchronous batch operation queue.
@@ -30,9 +34,9 @@ public class BatchQueueImpl implements BatchQueue {
     private final Map<String, BatchStatsTracker.SourceStats> sourceStats = new ConcurrentHashMap<>();
     private final AtomicInteger activeCount = new AtomicInteger(0);
     /** Blocks this queue has written, over its whole life (a job's queue: the job's). */
-    private final java.util.concurrent.atomic.AtomicLong blocksWritten = new java.util.concurrent.atomic.AtomicLong();
+    private final AtomicLong blocksWritten = new AtomicLong();
     /** Blocks handed to this queue, over its whole life. */
-    private final java.util.concurrent.atomic.AtomicLong blocksSubmitted = new java.util.concurrent.atomic.AtomicLong();
+    private final AtomicLong blocksSubmitted = new AtomicLong();
     /** The edit feeding this queue has handed it everything (AsyncEditSession.commit): blocksSubmitted is its size. */
     private volatile boolean submissionsDone;
     private final Object workerLock = new Object();
@@ -44,7 +48,7 @@ public class BatchQueueImpl implements BatchQueue {
     private volatile int rateLimitBps = Integer.MAX_VALUE;
 
     // ---- The pump: batches placed on the server thread, at each tick's end, within a budget ----
-    private final java.util.concurrent.ConcurrentLinkedQueue<QueuedBatch> ready = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private final ConcurrentLinkedQueue<QueuedBatch> ready = new ConcurrentLinkedQueue<>();
     private final AtomicBoolean pumpScheduled = new AtomicBoolean(false);
 
     private final BatchQueueWorkerLifecycle workerLifecycle;
@@ -83,7 +87,7 @@ public class BatchQueueImpl implements BatchQueue {
         workerLifecycle.ensureWorker();
     }
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-edit");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-edit");
 
     @Override
     public CompletableFuture<BatchResult> submit(BatchOperation batch) {

@@ -18,6 +18,8 @@ import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.text.Text;
 
 import java.util.function.Consumer;
+import io.wispforest.owo.ui.component.NonScrollableDiscreteSlider;
+import io.wispforest.owo.ui.util.FocusHandler;
 
 /**
  * BuildPali Type-Safe UI Facade (BPUI)
@@ -49,7 +51,7 @@ public final class BPUI {
         }
         ((Component) (Object) box).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
             if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_ESCAPE) {
-                io.wispforest.owo.ui.util.FocusHandler handler = ((Component) (Object) box).focusHandler();
+                FocusHandler handler = ((Component) (Object) box).focusHandler();
                 if (handler != null) handler.focus(null, Component.FocusSource.KEYBOARD_CYCLE);
                 return true;
             }
@@ -73,7 +75,7 @@ public final class BPUI {
 
     /** 단계별 슬라이더 생성 */
     public static Component discreteSlider(int width, int min, int max, int initialVal, Consumer<Integer> onChanged) {
-        DiscreteSliderComponent slider = new io.wispforest.owo.ui.component.NonScrollableDiscreteSlider(Sizing.fixed(width), min, max);
+        DiscreteSliderComponent slider = new NonScrollableDiscreteSlider(Sizing.fixed(width), min, max);
         slider.setFromDiscreteValue(initialVal);
         if (onChanged != null) {
             slider.onChanged().subscribe(val -> onChanged.accept((int) Math.round(val)));

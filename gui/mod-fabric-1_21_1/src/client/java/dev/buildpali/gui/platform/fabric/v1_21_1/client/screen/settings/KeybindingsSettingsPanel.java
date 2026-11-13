@@ -30,6 +30,8 @@ import java.util.List;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  *  1순위: 단축키 커스텀 & 실시간 리바인딩 & 웰컴 온보딩 프리셋 전담 패널
@@ -38,7 +40,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
 
     private static String listeningKeyId = null;
     private static boolean showOnlyConflicts = false;
-    private static final java.util.Map<String, ButtonComponent> KEY_BUTTONS = new java.util.HashMap<>();
+    private static final Map<String, ButtonComponent> KEY_BUTTONS = new HashMap<>();
     private static FlowLayout activeKeysContainer;
     private static BuildPaliOwoMainScreen activeMainScreen;
     private static ButtonComponent activeAllBtn;

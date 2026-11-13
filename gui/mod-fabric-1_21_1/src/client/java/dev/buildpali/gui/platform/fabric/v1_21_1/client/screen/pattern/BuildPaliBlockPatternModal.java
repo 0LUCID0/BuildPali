@@ -29,6 +29,15 @@ import java.util.List;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PalettePresetsPanelView;
+import io.wispforest.owo.ui.container.ScrollContainer;
+import io.wispforest.owo.ui.core.Color;
+import java.util.Locale;
+import net.minecraft.util.Identifier;
 
 /**
  *  크리에이티브 인벤토리 수준의 전방위 블록 탐색 & 패턴 편집기 모달
@@ -77,8 +86,8 @@ public final class BuildPaliBlockPatternModal {
         );
 
         // the material the tools build with
-        model.loadFromPatternString(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get());
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected = 0;
+        model.loadFromPatternString(CurrentMaterial.get());
+        PatternBar.selected = 0;
         // one block: a click in the catalog picks another (as a palette does); several: it adds one
         catalogReplace = model.getEntries().size() == 1;
     }
@@ -130,7 +139,7 @@ public final class BuildPaliBlockPatternModal {
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fixed(1));
         header.child(spacer);
 
-        var closeBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.styleCloseButton(
+        var closeBtn = GuiIconResources.styleCloseButton(
             Components.button(Text.empty(), b -> closeModal())
         );
         size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
@@ -159,21 +168,21 @@ public final class BuildPaliBlockPatternModal {
         rebuildCatalogGrid();
 
         var catalogScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), catalogGridContainer);
-        catalogScroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
+        catalogScroll.scrollbar(ScrollContainer.Scrollbar.vanilla());
         catalogScroll.padding(Insets.of(2));
         leftCol.child(catalogScroll);
         bodyColumns.child(leftCol);
 
         // 우측 열: 패턴 컴포지션 & 가중치 슬라이더 (50% 너비)
         FlowLayout rightCol = Containers.verticalFlow(Sizing.expand(50), Sizing.fill(100));
-        rightCol.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.PANEL_HEADER_BG));
+        rightCol.surface(EditorStyle.surface(EditorStyle.Token.PANEL_HEADER_BG));
         rightCol.padding(Insets.of(8));
         rightCol.gap(6);
 
         FlowLayout rightInner = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         rightInner.gap(6);
         rightInner.child(w(Components.label(Text.translatable("gui.pattern.distribution_breakdown"))));
-        var bar = dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.editable(model, 24, this::rebuildEntriesList);
+        var bar = PatternBar.editable(model, 24, this::rebuildEntriesList);
         bar.id("pattern.bar");
         rightInner.child(bar);
         rightInner.child(barControls());
@@ -188,16 +197,16 @@ public final class BuildPaliBlockPatternModal {
         modeRow.child(w(Components.label(Text.translatable("gui.pattern.distribution_label"))));
 
         for (BlockPatternModel.DistributionMode mode : BlockPatternModel.DistributionMode.values()) {
-            net.minecraft.util.Identifier mIcon = switch (mode) {
+            Identifier mIcon = switch (mode) {
                 case RANDOM_NOISE -> GuiIconResources.NOISE;
                 case VERTICAL_GRADIENT -> GuiIconResources.GRADIENT;
                 case LAYERED -> GuiIconResources.LAYERS;
             };
-            var modeBtn = BPViewBuilder.squareToggleBtn(mIcon, 20, "pattern.dist." + mode.name().toLowerCase(java.util.Locale.ROOT),
+            var modeBtn = BPViewBuilder.squareToggleBtn(mIcon, 20, "pattern.dist." + mode.name().toLowerCase(Locale.ROOT),
                     Text.empty()
-                        .append(mode.getLabel().copy().styled(s -> s.withColor(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.ACCENT))))
+                        .append(mode.getLabel().copy().styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.ACCENT))))
                         .append("\n")
-                        .append(mode.getDescription().copy().styled(s -> s.withColor(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED)))),
+                        .append(mode.getDescription().copy().styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)))),
                     () -> model.getDistributionMode() == mode,
                     b -> {
                 model.setDistributionMode(mode);
@@ -215,7 +224,7 @@ public final class BuildPaliBlockPatternModal {
         rightInner.child(toolsExprBar.buildExpressionRow());
 
         var rightScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), rightInner);
-        rightScroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
+        rightScroll.scrollbar(ScrollContainer.Scrollbar.vanilla());
         rightCol.child(rightScroll);
         bodyColumns.child(rightCol);
         card.child(bodyColumns);
@@ -270,17 +279,17 @@ public final class BuildPaliBlockPatternModal {
         FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         row.gap(3);
         row.child(w(Components.label(Text.translatable("gui.pattern.presets"))));
-        for (var preset : dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PalettePresetsPanelView.PALETTE_PRESETS) {
+        for (var preset : PalettePresetsPanelView.PALETTE_PRESETS) {
             var chip = Components.button(Text.translatable("gui.palette_preset." + preset.key()), b -> {
                 model.loadFromPatternString(preset.formula());
                 if (BlockPatternModel.integerMode) model.toIntegerMode();
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected = 0;
+                PatternBar.selected = 0;
                 playClickSound();
                 rebuildEntriesList();
             });
             size(chip, Sizing.content(), Sizing.fixed(16));
-            chip.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.chip(false));
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler.markCustomRenderer(chip);
+            chip.renderer(EditorStyle.chip(false));
+            UIButtonStyler.markCustomRenderer(chip);
             tooltip(chip, Text.literal(preset.formula()));
             row.child(w(chip));
         }
@@ -293,20 +302,20 @@ public final class BuildPaliBlockPatternModal {
         row.gap(4);
         var add = BPViewBuilder.squareIconBtn(GuiIconResources.PLUS, 18, "pattern.add",
                 Text.translatable("gui.pattern.tip.add"), b -> {
-            int sel = dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected;
+            int sel = PatternBar.selected;
             var entries = model.getEntries();
             model.addShare(sel >= 0 && sel < entries.size() ? entries.get(sel).getBlockId() : "stone");
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected = model.getEntries().size() - 1;
+            PatternBar.selected = model.getEntries().size() - 1;
             playClickSound();
             rebuildEntriesList();
         });
         row.child(w(add));
         var remove = BPViewBuilder.squareIconBtn(GuiIconResources.MINUS, 18, "pattern.remove",
                 Text.translatable("gui.pattern.tip.remove"), b -> {
-            int sel = dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected;
+            int sel = PatternBar.selected;
             if (sel >= 0 && sel < model.getEntries().size() && model.getEntries().size() > 1) {
                 model.removeEntry(sel);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected = Math.min(sel, model.getEntries().size() - 1);
+                PatternBar.selected = Math.min(sel, model.getEntries().size() - 1);
                 playClickSound();
                 rebuildEntriesList();
             }
@@ -327,14 +336,14 @@ public final class BuildPaliBlockPatternModal {
             var tr = MinecraftClient.getInstance().textRenderer;
             int modeW = tr == null ? 56 : Math.max(44, tr.getWidth(modeText) + 12);
             size(mode, Sizing.fixed(modeW), Sizing.fixed(16));
-            mode.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.chip(on));
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler.markCustomRenderer(mode);
+            mode.renderer(EditorStyle.chip(on));
+            UIButtonStyler.markCustomRenderer(mode);
             ((Component) (Object) mode).id(ints ? "pattern.mode_int" : "pattern.mode_float");
             row.child(w(mode));
         }
         if (BlockPatternModel.integerMode && model.approx) {
             var approx = Components.label(Text.translatable("gui.pattern.approx"));
-            approx.color(io.wispforest.owo.ui.core.Color.ofArgb(0xFFFBBF24));
+            approx.color(Color.ofArgb(0xFFFBBF24));
             row.child(w(approx));
         }
         modeRowHolder = row;
@@ -374,7 +383,7 @@ public final class BuildPaliBlockPatternModal {
 
     private void applyPattern() {
         String patternStr = model.toPatternString();
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set(patternStr);
+        CurrentMaterial.set(patternStr);
 
         WorldEditorPanelState state = WorldEditorPanelState.get();
         if (state != null) {

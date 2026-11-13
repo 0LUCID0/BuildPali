@@ -7,13 +7,16 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.MacroService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.ServerPreflightManager;
 import net.minecraft.server.command.ServerCommandSource;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Coordinates command preprocessing (macro recording, arg resolution) and execution preflight dispatch.
  */
 public final class CommandExecutionHelper {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-command");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-command");
 
     private CommandExecutionHelper() {}
 
@@ -29,7 +32,7 @@ public final class CommandExecutionHelper {
                 var resolved = ArgsService.getInstance().resolve(playerId, command);
                 if (!resolved.unknown().isEmpty()) {
                     // a typo'd $name went on as written: say so (it failed later as a pattern no one could read)
-                    source.sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("args.unknown",
+                    source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("args.unknown",
                         "names", String.join(", ", resolved.unknown())), false);
                 }
                 return resolved.command();

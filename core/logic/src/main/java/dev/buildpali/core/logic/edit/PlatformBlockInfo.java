@@ -4,6 +4,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import dev.buildpali.core.logic.edit.mask.Mask;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 
 /**
  * What only the game knows about blocks, for mask and pattern syntax: which block ids and
@@ -80,12 +82,12 @@ public interface PlatformBlockInfo {
         if (!BlockColorTable.hasPlayerTable(playerId)) return base;
         final BlockColorTable table = BlockColorTable.forPlayer(playerId);
         return table.derived(base, () -> {
-            Map<String, Integer> out = new java.util.LinkedHashMap<String, Integer>();
+            Map<String, Integer> out = new LinkedHashMap<String, Integer>();
             for (Map.Entry<String, Integer> e : base.entrySet()) {
                 int c = table.top(e.getKey());
                 out.put(e.getKey(), c >= 0 ? c : e.getValue());
             }
-            return java.util.Collections.unmodifiableMap(out);
+            return Collections.unmodifiableMap(out);
         });
     }
 
@@ -105,7 +107,7 @@ public interface PlatformBlockInfo {
 
     /** Normalises "stone" / "Minecraft:Stone" to "minecraft:stone". */
     static String namespaced(String id) {
-        String s = id == null ? "" : id.trim().toLowerCase(java.util.Locale.ROOT);
+        String s = id == null ? "" : id.trim().toLowerCase(Locale.ROOT);
         return s.indexOf(':') >= 0 ? s : "minecraft:" + s;
     }
 

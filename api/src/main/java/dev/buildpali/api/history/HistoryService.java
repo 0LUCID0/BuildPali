@@ -4,6 +4,7 @@ import java.util.List;
 
 
 import dev.buildpali.api.io.WorldAccess;
+import java.util.Set;
 
 /**
  * HistoryService defines the undo/redo storage and application mechanism.
@@ -151,7 +152,7 @@ public interface HistoryService {
     }
 
     /** Every source that has a history (a copy): who to look through for edits near a place. */
-    default java.util.Set<String> sources() {
+    default Set<String> sources() {
         return Collections.emptySet();
     }
 }

@@ -16,6 +16,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.component.type.UnbreakableComponent;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent;
 
 /**
  * 컴포넌트 편집기 - 아이템의 컴포넌트 데이터를 편집합니다
@@ -177,8 +178,8 @@ public class ComponentEditor {
         int toggleHeight = field.height;
 
         if (isHovered) context.fill(field.x, field.y, field.x + toggleWidth, field.y + toggleHeight, 0xFF2A2A2E);
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent.drawSwitch(context, field.x + (toggleWidth - dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent.SWITCH_W) / 2,
-            field.y + (toggleHeight - dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent.SWITCH_H) / 2, value, value ? 1f : 0f);
+        LeverComponent.drawSwitch(context, field.x + (toggleWidth - LeverComponent.SWITCH_W) / 2,
+            field.y + (toggleHeight - LeverComponent.SWITCH_H) / 2, value, value ? 1f : 0f);
 
         field.width = toggleWidth;
     }

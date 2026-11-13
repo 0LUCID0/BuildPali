@@ -17,6 +17,8 @@ import java.util.function.Consumer;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import io.wispforest.owo.ui.core.Component;
 
 /**
  * Filter bar for Creative Block Catalog: category tab buttons and search input.
@@ -76,9 +78,9 @@ public final class BlockCatalogFilterBar {
                     0xFF1A1A1E
             ));
             tooltip(catBtn, Text.empty()
-                    .append(cat.getLabel().copy().styled(s -> s.withColor(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.ACCENT))))
+                    .append(cat.getLabel().copy().styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.ACCENT))))
                     .append("\n")
-                    .append(cat.getDescription().copy().styled(s -> s.withColor(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED)))));
+                    .append(cat.getDescription().copy().styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)))));
             catRow.child(w(catBtn));
         }
     }
@@ -94,7 +96,7 @@ public final class BlockCatalogFilterBar {
             this.searchQuery = val == null ? "" : val.trim();
             if (onSearchQueryChanged != null) onSearchQueryChanged.accept(this.searchQuery);
         });
-        ((io.wispforest.owo.ui.core.Component) (Object) searchBox).id("catalog.search");
+        ((Component) (Object) searchBox).id("catalog.search");
         searchRow.child(w(searchBox));
 
         var clearSearchBtn = BPViewBuilder.squareIconBtn(

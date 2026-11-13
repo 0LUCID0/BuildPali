@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Locale;
 
 /**
  * 트리 생성기 — <b>vanilla Minecraft TreeFeature 알고리즘의 결정적 이식</b>.
@@ -53,7 +54,7 @@ public final class TreeShapeGenerator {
 
         public static Type from(String s) {
             if (s == null) return OAK;
-            switch (s.toLowerCase(java.util.Locale.ROOT)) {
+            switch (s.toLowerCase(Locale.ROOT)) {
                 case "oak":      return OAK;
                 case "birch":    return BIRCH;
                 case "spruce":   return SPRUCE;

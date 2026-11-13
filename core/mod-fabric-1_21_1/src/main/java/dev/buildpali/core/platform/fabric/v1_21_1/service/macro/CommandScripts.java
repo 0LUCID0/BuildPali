@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
+import java.util.regex.Pattern;
 
 /**
  * WorldEdit's CraftScripts (/cs, /.s), as scripts of /bp commands rather than JavaScript:
@@ -28,7 +29,7 @@ public final class CommandScripts {
     /** Most lines one script runs. */
     public static final int MAX_LINES = 256;
 
-    private static final java.util.regex.Pattern NAME = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,48}");
+    private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_-]{1,48}");
     private static final Map<String, String[]> LAST = new ConcurrentHashMap<>();   // player → {name, args}
 
     private CommandScripts() {}

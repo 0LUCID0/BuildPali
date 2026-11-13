@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.regex.Matcher;
 
 public final class LocalizationService {
 
@@ -99,7 +100,7 @@ public final class LocalizationService {
      */
     public static String groupBlockCounts(String text) {
         if (text == null || text.length() < 4) return text;
-        java.util.regex.Matcher m = BLOCK_COUNT.matcher(text);
+        Matcher m = BLOCK_COUNT.matcher(text);
         if (!m.find()) return text;
         StringBuilder sb = new StringBuilder();
         do {

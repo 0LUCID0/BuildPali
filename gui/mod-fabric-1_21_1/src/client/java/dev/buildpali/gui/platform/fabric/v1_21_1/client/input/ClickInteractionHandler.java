@@ -1,7 +1,10 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BrushCircleRenderer;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.CommandBuilder;
+
+
+
 import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.integration.GenCommandHelper;
 import dev.buildpali.gui.integration.CommandContextHelper;
@@ -15,6 +18,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 
 /**
  * Handles click-based interactions for eyedropper and click-replace modes.
@@ -95,7 +99,7 @@ public final class ClickInteractionHandler {
             attackCooldown        = COOLDOWN;
             f.eyedropBlock        = blockId;
             f.clickReplaceMaterial = blockId;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set(blockId.replace("minecraft:", ""));
+            CurrentMaterial.set(blockId.replace("minecraft:", ""));
             f.eyedropperActive    = false;
             f.showToast(Text.translatable("gui.click.eyedropper_picked", f.brushBlock).getString(), false);
             return;
@@ -114,7 +118,7 @@ public final class ClickInteractionHandler {
             } else if (useJust) {
                 useCooldown            = COOLDOWN;
                 f.clickReplaceMaterial = blockId;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set(blockId.replace("minecraft:", ""));
+                CurrentMaterial.set(blockId.replace("minecraft:", ""));
                 f.showToast(Text.translatable("gui.click.replace_material", f.brushBlock).getString(), false);
             }
         }

@@ -5,13 +5,15 @@ import dev.buildpali.api.command.spi.CommandHandler;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Executes CommandHandlers with optional async support.
  */
 public class CommandHandlerExecutor {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-command");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-command");
 
     private final CommandRegistryImpl registry;
     private final Executor asyncExecutor;

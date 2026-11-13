@@ -2,6 +2,7 @@ package dev.buildpali.core.logic.brush;
 
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import java.util.Arrays;
 
 /**
  * Smooth brush - smooths terrain in the target area.
@@ -36,7 +37,7 @@ public class SmoothBrush extends AbstractBrush implements BrushTool {
         int diameter = size * 2 + 1;
         int sizeSq = size * size;
         int[] heightMap = new int[diameter * diameter];
-        java.util.Arrays.fill(heightMap, Integer.MIN_VALUE);
+        Arrays.fill(heightMap, Integer.MIN_VALUE);
 
         // Scan for heights
         for (int dx = -size; dx <= size; dx++) {

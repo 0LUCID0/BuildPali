@@ -26,6 +26,17 @@ import java.util.List;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import io.wispforest.owo.ui.core.Color;
+import io.wispforest.owo.ui.core.Component;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * 패턴 모달 내 구성된 블록 슬라이더 및 속성 조작 행 렌더러.
@@ -45,7 +56,7 @@ public final class BlockPatternEntryListView {
 
         List<BlockPatternModel.PatternEntry> entries = model.getEntries();
         // the segment picked on the bar: its block, share, lock, replace, state, remove
-        int sel = dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected;
+        int sel = PatternBar.selected;
         if (sel < 0 || sel >= entries.size()) {
             entriesListContainer.child(w(Components.label(Text.translatable("gui.pattern.pick_segment"))));
             return;
@@ -100,14 +111,14 @@ public final class BlockPatternEntryListView {
 
             var nameLabel = Components.label(Text.literal(displayName));
             tooltip(nameLabel, Text.literal("ID: " + entry.getBlockId())
-                    .styled(s -> s.withColor(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED))));
+                    .styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
             size(nameLabel, Sizing.fixed(80), Sizing.content());
             row.child(w(nameLabel));
 
             // its share, typed: whole units, or percent (the others make up 100)
             double total = model.getTotalWeight();
             String shown = BlockPatternModel.integerMode ? String.valueOf(Math.round(entry.getWeight()))
-                : String.format(java.util.Locale.ROOT, "%.1f", total > 0 ? entry.getWeight() / total * 100 : 0);
+                : String.format(Locale.ROOT, "%.1f", total > 0 ? entry.getWeight() / total * 100 : 0);
             var shareBox = Components.textBox(Sizing.fixed(46), shown);
             shareBox.onChanged().subscribe(v -> {
                 try {
@@ -115,7 +126,7 @@ public final class BlockPatternEntryListView {
                     if (d > 0) model.setShare(index, d);
                 } catch (NumberFormatException ignored) { }
             });
-            ((io.wispforest.owo.ui.core.Component) (Object) shareBox).id("pattern.share");
+            ((Component) (Object) shareBox).id("pattern.share");
             row.child(w(shareBox));
             row.child(w(Components.label(Text.literal(BlockPatternModel.integerMode ? "" : "%"))));
             var lockBtn = BPViewBuilder.squareToggleBtn(
@@ -148,7 +159,7 @@ public final class BlockPatternEntryListView {
 
             // 삭제 버튼 (항목이 2개 이상일 때만 허용)
             if (entries.size() > 1) {
-                var delBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.styleCloseButton(
+                var delBtn = GuiIconResources.styleCloseButton(
                     Components.button(Text.empty(), b -> {
                         model.removeEntry(index);
                         if (playClickSound != null) playClickSound.run();
@@ -166,8 +177,8 @@ public final class BlockPatternEntryListView {
     }
 
     /** Entries whose state editor is open (weakly held: a removed entry goes). */
-    private static final java.util.Set<BlockPatternModel.PatternEntry> OPEN =
-        java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    private static final Set<BlockPatternModel.PatternEntry> OPEN =
+        Collections.newSetFromMap(new WeakHashMap<>());
 
     /** One line per property of {@code block}: "default" (left to the game) and each value, the chosen one lit. */
     private static FlowLayout stateEditor(BlockPatternModel.PatternEntry entry, Block block, BlockPatternModel model) {
@@ -177,13 +188,13 @@ public final class BlockPatternEntryListView {
         box.gap(2);
         String def = Text.translatable("gui.pattern.prop.default").getString();
         for (Property<?> prop : block.getDefaultState().getProperties()) {
-            java.util.List<String> values = new java.util.ArrayList<>();
+            List<String> values = new ArrayList<>();
             for (Object v : prop.getValues()) values.add(valueName(prop, v));
             String[] labels = new String[values.size() + 1];
             labels[0] = def;
             for (int i = 0; i < values.size(); i++) labels[i + 1] = values.get(i);
             var name = Components.label(Text.literal(prop.getName()));
-            name.color(io.wispforest.owo.ui.core.Color.ofArgb(0xFFB0B0BC));
+            name.color(Color.ofArgb(0xFFB0B0BC));
             box.child(name);
             box.child(BPViewBuilder.liveChips(labels, () -> {
                 String cur = parseState(entry.getBlockId()).get(prop.getName());
@@ -211,8 +222,8 @@ public final class BlockPatternEntryListView {
     }
 
     /** The "[k=v,...]" part of an id, in order. */
-    static java.util.LinkedHashMap<String, String> parseState(String id) {
-        var map = new java.util.LinkedHashMap<String, String>();
+    static LinkedHashMap<String, String> parseState(String id) {
+        var map = new LinkedHashMap<String, String>();
         int b = id == null ? -1 : id.indexOf('[');
         int e = id == null ? -1 : id.lastIndexOf(']');
         if (b < 0 || e <= b) return map;
@@ -223,7 +234,7 @@ public final class BlockPatternEntryListView {
         return map;
     }
 
-    static String withState(String base, java.util.Map<String, String> state) {
+    static String withState(String base, Map<String, String> state) {
         if (state.isEmpty()) return base;
         StringBuilder sb = new StringBuilder(base).append('[');
         boolean first = true;

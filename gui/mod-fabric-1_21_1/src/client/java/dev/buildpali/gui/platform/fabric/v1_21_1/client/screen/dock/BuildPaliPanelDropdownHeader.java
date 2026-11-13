@@ -28,6 +28,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 
 import java.util.ArrayList;
 import java.util.List;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal;
+import io.wispforest.owo.ui.core.Component;
+import java.util.Locale;
 
 /**
  * 우측 패널 상단: '아이콘 드롭다운 + 플로팅 라벨' 헤더 컴포넌트.
@@ -210,7 +213,7 @@ public final class BuildPaliPanelDropdownHeader {
             headerBar.child(w(settingsBtn).id("header.right.settings"));
         }
 
-        var closeBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.styleCloseButton(
+        var closeBtn = GuiIconResources.styleCloseButton(
             Components.button(Text.empty(), b -> {
                 closeOpen(left);
                 if (onToggleCollapse != null) onToggleCollapse.run();
@@ -289,7 +292,7 @@ public final class BuildPaliPanelDropdownHeader {
         return root;
     }
 
-    private static io.wispforest.owo.ui.core.Component buildSubtabBtn(
+    private static Component buildSubtabBtn(
             PanelMenuItem item, DockablePanel.PanelType currentType,
             BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         boolean active = item.type() == currentType;
@@ -300,16 +303,16 @@ public final class BuildPaliPanelDropdownHeader {
             if (mainScreen != null) mainScreen.activateRightPanel(item.type());
             if (onRebuild != null) onRebuild.run();
         });
-        return w(tabBtn).id("right.subtab." + item.type().name().toLowerCase(java.util.Locale.ROOT));
+        return w(tabBtn).id("right.subtab." + item.type().name().toLowerCase(Locale.ROOT));
     }
 
     private static int settingsCategoryFor(DockablePanel.PanelType type) {
-        if (type == null) return dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD;
+        if (type == null) return BuildPaliSettingsModal.CAT_BUILD;
         return switch (type) {
-            case AI -> dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_AI;
-            case WORLD -> dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_CAMERA;
-            case MONITORING -> dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BRIDGE;
-            default -> dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD;
+            case AI -> BuildPaliSettingsModal.CAT_AI;
+            case WORLD -> BuildPaliSettingsModal.CAT_CAMERA;
+            case MONITORING -> BuildPaliSettingsModal.CAT_BRIDGE;
+            default -> BuildPaliSettingsModal.CAT_BUILD;
         };
     }
 

@@ -21,6 +21,8 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.Locale;
+import net.minecraft.block.Block;
 
 /**
  * 건축물 평가(Build Evaluation) 및 리소스팩 색상 편차(Color Variance) 분석 핸들러.
@@ -62,7 +64,7 @@ public final class BuildEvaluationHandler {
                         long totalBlocks = sizeX * sizeY * sizeZ;
 
                         int sampleRate = totalBlocks > 10000 ? 2 : 1;
-                        Map<net.minecraft.block.Block, Integer> rawCounts = new HashMap<>();
+                        Map<Block, Integer> rawCounts = new HashMap<>();
                         Map<String, String> sampledVoxels = sampleRate == 1 ? new HashMap<>() : null;
                         long filledBlocks = 0;
                         BlockPos.Mutable blockPos = new BlockPos.Mutable();
@@ -74,7 +76,7 @@ public final class BuildEvaluationHandler {
                                     blockPos.set(x, y, z);
                                     var blockState = pWorld.getBlockState(blockPos);
                                     if (!blockState.isAir()) {
-                                        net.minecraft.block.Block b = blockState.getBlock();
+                                        Block b = blockState.getBlock();
                                         rawCounts.put(b, rawCounts.getOrDefault(b, 0) + 1);
                                         if (sampledVoxels != null) {
                                             sampledVoxels.put(x + "," + y + "," + z, Registries.BLOCK.getId(b).toString());
@@ -86,7 +88,7 @@ public final class BuildEvaluationHandler {
                         }
 
                         Map<String, Integer> blockCounts = new HashMap<>(rawCounts.size());
-                        for (Map.Entry<net.minecraft.block.Block, Integer> entry : rawCounts.entrySet()) {
+                        for (Map.Entry<Block, Integer> entry : rawCounts.entrySet()) {
                             String blockName = entry.getKey().getTranslationKey().replace("block.minecraft.", "");
                             blockCounts.put(blockName, entry.getValue());
                         }
@@ -113,7 +115,7 @@ public final class BuildEvaluationHandler {
                         int lightCount = 0;
                         int supportingCount = 0;
                         for (Map.Entry<String, Integer> entry : blockCounts.entrySet()) {
-                            String name = entry.getKey().toLowerCase(java.util.Locale.ROOT);
+                            String name = entry.getKey().toLowerCase(Locale.ROOT);
                             if (name.contains("chest") || name.contains("door") || name.contains("bed")
                                     || name.contains("furnace") || name.contains("table") || name.contains("hopper")
                                     || name.contains("lectern") || name.contains("anvil")) {

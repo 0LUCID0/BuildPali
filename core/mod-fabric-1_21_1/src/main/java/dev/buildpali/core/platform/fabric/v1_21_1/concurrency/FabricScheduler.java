@@ -12,6 +12,9 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Fabric implementation of Scheduler.
@@ -19,7 +22,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class FabricScheduler implements Scheduler {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-scheduler");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-scheduler");
 
     private final MinecraftServer server;
     private final ForkJoinPool cpuExecutor;
@@ -134,7 +137,7 @@ public class FabricScheduler implements Scheduler {
      * queued in a busy tick wait 3 ticks (MinecraftServer.canExecute): an edit handed the server one batch per task
      * moved at that pace, a few batches every 3 ticks, with the server thread mostly idle for it.
      */
-    private static final java.util.concurrent.ConcurrentLinkedQueue<Runnable> TICK_END = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private static final ConcurrentLinkedQueue<Runnable> TICK_END = new ConcurrentLinkedQueue<>();
 
     @Override
     public CompletableFuture<Void> runAtTickEnd(Runnable task) {

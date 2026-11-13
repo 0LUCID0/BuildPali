@@ -6,6 +6,10 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.text.Text;
+import java.util.Arrays;
+import java.util.Locale;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  *  BE(베드락 에디터) 스타일 블록 패턴 데이터 모델.
@@ -15,7 +19,7 @@ import net.minecraft.text.Text;
  */
 public class BlockPatternModel {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-gui");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-gui");
 
     private static final Pattern PATTERN_TOKEN = Pattern.compile("(?:([0-9]+(?:\\.[0-9]+)?)%)?([a-zA-Z0-9_:#\\[\\]=,]+)");
     private static final Pattern COMMA_PATTERN = Pattern.compile(",");
@@ -192,12 +196,12 @@ public class BlockPatternModel {
 
         int deficit = targetTenths - sumAllocated;
         if (deficit > 0) {
-            java.util.Arrays.sort(order, (a, b) -> Double.compare(remainders[b], remainders[a]));
+            Arrays.sort(order, (a, b) -> Double.compare(remainders[b], remainders[a]));
             for (int i = 0; i < deficit && i < n; i++) {
                 allocated[order[i]]++;
             }
         } else if (deficit < 0) {
-            java.util.Arrays.sort(order, (a, b) -> Double.compare(remainders[a], remainders[b]));
+            Arrays.sort(order, (a, b) -> Double.compare(remainders[a], remainders[b]));
             for (int i = 0; i < -deficit && i < n; i++) {
                 if (allocated[order[i]] > 1) {
                     allocated[order[i]]--;
@@ -255,10 +259,10 @@ public class BlockPatternModel {
                 }
                 int deficit = remainingTenths - sumAlloc;
                 if (deficit > 0) {
-                    java.util.Arrays.sort(order, (a, b) -> Double.compare(remainders[b], remainders[a]));
+                    Arrays.sort(order, (a, b) -> Double.compare(remainders[b], remainders[a]));
                     for (int i = 0; i < deficit && i < pN; i++) allocated[order[i]]++;
                 } else if (deficit < 0) {
-                    java.util.Arrays.sort(order, (a, b) -> Double.compare(remainders[a], remainders[b]));
+                    Arrays.sort(order, (a, b) -> Double.compare(remainders[a], remainders[b]));
                     for (int i = 0; i < -deficit && i < pN; i++) {
                         if (allocated[order[i]] > 1) allocated[order[i]]--;
                     }
@@ -439,7 +443,7 @@ public class BlockPatternModel {
             if (Math.abs(w - Math.round(w)) < 0.05 && Math.round(w) > 0) {
                 sb.append(Math.round(w)).append("%").append(e.getBlockId());
             } else {
-                sb.append(String.format(java.util.Locale.ROOT, "%.1f%%%s", w, e.getBlockId()));
+                sb.append(String.format(Locale.ROOT, "%.1f%%%s", w, e.getBlockId()));
             }
         }
         return sb.isEmpty() ? "stone" : sb.toString();

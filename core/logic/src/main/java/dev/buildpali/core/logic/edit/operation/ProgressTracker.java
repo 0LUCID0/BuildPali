@@ -1,10 +1,12 @@
 package dev.buildpali.core.logic.edit.operation;
 
 import java.util.concurrent.atomic.AtomicReference;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class ProgressTracker {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-edit");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-edit");
 
     private static final double EMA_ALPHA = 0.25;
     private final AtomicReference<Double> emaBps = new AtomicReference<>(0.0);

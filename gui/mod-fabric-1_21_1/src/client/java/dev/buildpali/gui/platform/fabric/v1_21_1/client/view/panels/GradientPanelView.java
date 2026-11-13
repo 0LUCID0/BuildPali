@@ -29,6 +29,11 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter;
+import java.util.Arrays;
+import java.util.UUID;
+import net.minecraft.block.Block;
+import net.minecraft.item.Item;
 
 /**
  * Gradient tool panel view with two-stop texture blending and multi-stop ramp editing.
@@ -89,7 +94,7 @@ public class GradientPanelView {
         content.child(axisRow);
 
         content.child(buildSliderRow(Text.translatable("gui.panel.gradient.steps").getString(), 2, 16, gradientSteps, v -> gradientSteps = v));
-        content.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.chips(onRebuild));
+        content.child(CandidateFilter.chips(onRebuild));
 
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.gradient.presets_header").getString()));
@@ -102,8 +107,8 @@ public class GradientPanelView {
         };
         for (Object[] p : presets) {
             String pid = (String) p[0];
-            net.minecraft.item.Item fromItem = (net.minecraft.item.Item) p[1];
-            net.minecraft.item.Item toItem = (net.minecraft.item.Item) p[2];
+            Item fromItem = (Item) p[1];
+            Item toItem = (Item) p[2];
             String fromBlock = (String) p[3];
             String toBlock = (String) p[4];
             String tip = (String) p[5];
@@ -190,7 +195,7 @@ public class GradientPanelView {
             Text.translatable("gui.panel.gradient.save_tip"), b -> {
                 String gName = gradNameBox.getText().trim();
                 if (gName.isEmpty()) gName = "Gradient #" + (USER_GRADIENTS.size() + 1);
-                USER_GRADIENTS.add(new UserGradient(java.util.UUID.randomUUID().toString(), gName, multiStops.clone()));
+                USER_GRADIENTS.add(new UserGradient(UUID.randomUUID().toString(), gName, multiStops.clone()));
                 EditorState.get().showToast(Text.translatable("gui.panel.gradient.saved_toast", gName).getString(), false);
                 gradNameBox.setText("");
                 if (onRebuild != null) onRebuild.run();
@@ -224,12 +229,12 @@ public class GradientPanelView {
         FlowLayout applyMultiRow = iconRow(3);
         applyMultiRow.child(w(squareIconBtn(GuiIconResources.CHECK, 22, "panel.gradient.apply_multi",
             Text.translatable("gui.panel.palette.apply_gradient"),
-            b -> EditCommandHelper.sendGradientCommand(gradientAxis, java.util.Arrays.asList(multiStops), multiGradientDither, false))));
+            b -> EditCommandHelper.sendGradientCommand(gradientAxis, Arrays.asList(multiStops), multiGradientDither, false))));
         content.child(applyMultiRow);
     }
 
     private static List<String> builderStops() {
-        net.minecraft.block.Block a = blockOf(gradientStartBlock), b = blockOf(gradientEndBlock);
+        Block a = blockOf(gradientStartBlock), b = blockOf(gradientEndBlock);
         List<String> out = new ArrayList<>();
         if (a == null || b == null) {
             out.add(gradientStartBlock);
@@ -238,13 +243,13 @@ public class GradientPanelView {
         }
         // up the y axis the gradient climbs a wall or a pillar, whose sides show; along x or z it lies on the floor
         GradientBuilder.Surface surface = "y".equals(gradientAxis) ? GradientBuilder.Surface.WALL : GradientBuilder.Surface.FLOOR;
-        for (net.minecraft.block.Block blk : GradientBuilder.buildGradient(a, b, gradientSteps, null, surface).blocks) {
+        for (Block blk : GradientBuilder.buildGradient(a, b, gradientSteps, null, surface).blocks) {
             out.add(Registries.BLOCK.getId(blk).toString());
         }
         return out;
     }
 
-    private static net.minecraft.block.Block blockOf(String id) {
+    private static Block blockOf(String id) {
         Identifier key = Identifier.tryParse(id == null ? "" : id.trim());
         return key != null && Registries.BLOCK.containsId(key) ? Registries.BLOCK.get(key) : null;
     }

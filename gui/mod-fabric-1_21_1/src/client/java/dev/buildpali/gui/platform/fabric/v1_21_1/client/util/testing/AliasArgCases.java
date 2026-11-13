@@ -10,6 +10,13 @@ import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.MouseCases.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AliasListStore;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 
 /**
  * Alias arguments, run as the player types them: the same alias the same both ways (/bp name and /name), defaults,
@@ -80,7 +87,7 @@ final class AliasArgCases {
     @SuppressWarnings("unchecked")
     static String takenName() {
         try {
-            var m = (java.util.Map<String, ?>) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands")
+            var m = (Map<String, ?>) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands")
                 .getField("notMounted").get(null);
             for (var e : m.entrySet()) if (String.valueOf(e.getValue()).equals("TAKEN")) return e.getKey();
         } catch (ReflectiveOperationException ignored) { }
@@ -100,7 +107,7 @@ final class AliasArgCases {
         List<String> chat = run(command);
         String all = String.join(" | ", chat);
         seen.append(' ').append(label).append("=[").append(all).append(']');
-        if (!java.util.Objects.equals(before, pos1())) problems.add(label + ": " + command + " still ran (pos1 " + pos1() + ")");
+        if (!Objects.equals(before, pos1())) problems.add(label + ": " + command + " still ran (pos1 " + pos1() + ")");
         for (String m : mentions) if (!all.contains(m)) problems.add(label + ": the message lacks '" + m + "': " + all);
     }
 
@@ -152,7 +159,7 @@ final class AliasArgCases {
                     // a type that is none is refused when the alias is made
                     List<String> bad = run("/bp sys alias add bpt_bad bp edit set {b:myBlocks}");
                     seen.append(" bad_type=").append(bad);
-                    if (!String.join(" ", bad).toLowerCase(java.util.Locale.ROOT).contains("myblocks")) problems.add("bad_type: not refused: " + bad);
+                    if (!String.join(" ", bad).toLowerCase(Locale.ROOT).contains("myblocks")) problems.add("bad_type: not refused: " + bad);
                     if (!run("/bp bpt_bad stone").toString().contains("bpt_bad")) problems.add("bad_type: the alias was made");
                 });
                 step(2, () -> {
@@ -193,7 +200,7 @@ final class AliasArgCases {
                         if (!lr.contains(taken)) problems.add("listroot does not name " + taken);
                     }
                     // the palette list came to the editor with the usage
-                    var a = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AliasListStore.get();
+                    var a = AliasListStore.get();
                     boolean listed = false;
                     for (var x : a) if (x.name().equals("bpt_t") && x.usage().equals("/bp bpt_t <b:pattern> [r:int=4]")) listed = true;
                     seen.append(" palette=").append(a.size());
@@ -204,16 +211,16 @@ final class AliasArgCases {
                     long before = System.currentTimeMillis() / 1000;
                     String ex = String.join(" | ", run("/bp sys alias export bpt_t"));
                     seen.append(" export=[").append(ex).append(']');
-                    java.nio.file.Path dir = MC.runDirectory.toPath().resolve("config/buildpali/alias_exports");
-                    java.nio.file.Path file = null;
-                    try (var files = java.nio.file.Files.list(dir)) {
+                    Path dir = MC.runDirectory.toPath().resolve("config/buildpali/alias_exports");
+                    Path file = null;
+                    try (var files = Files.list(dir)) {
                         file = files.filter(f -> f.getFileName().toString().startsWith("aliases-"))
-                            .max(java.util.Comparator.comparingLong(f -> f.toFile().lastModified())).orElse(null);
+                            .max(Comparator.comparingLong(f -> f.toFile().lastModified())).orElse(null);
                     } catch (Exception e) {
                         problems.add("no export folder: " + e);
                     }
                     String json = "";
-                    try { json = file == null ? "" : java.nio.file.Files.readString(file); } catch (Exception ignored) { }
+                    try { json = file == null ? "" : Files.readString(file); } catch (Exception ignored) { }
                     if (!json.contains("bpt_t") || !json.contains("{r:int=4}")) problems.add("the export file lacks the alias: " + json);
                     run("/bp sys alias remove bpt_t");
                     String im = String.join(" | ", run("/bp sys alias import " + (file == null ? "nofile" : file.getFileName())));

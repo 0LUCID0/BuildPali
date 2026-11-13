@@ -10,6 +10,7 @@ import dev.buildpali.ai.logic.pipeline.ModuleArtifact;
 import dev.buildpali.ai.logic.pipeline.ModuleResult;
 
 import java.util.*;
+import dev.buildpali.ai.logic.design.StructuralAutoRepairEngine;
 
 /**
  * 검증 모듈: LLM 호출 없이 누적된 명령 및 물리적 구조 무결성(Structural Integrity)을 검사한다.
@@ -60,8 +61,8 @@ public final class ValidationModule extends AbstractBuildModule {
 
         List<String> autoHealCommands = Collections.emptyList();
         if (!structuralReport.isPassed()) {
-            dev.buildpali.ai.logic.design.StructuralAutoRepairEngine repairEngine = new dev.buildpali.ai.logic.design.StructuralAutoRepairEngine();
-            dev.buildpali.ai.logic.design.StructuralAutoRepairEngine.RepairPlan plan = repairEngine.generateRepairPlan(structuralReport, ctx.groundLevel());
+            StructuralAutoRepairEngine repairEngine = new StructuralAutoRepairEngine();
+            StructuralAutoRepairEngine.RepairPlan plan = repairEngine.generateRepairPlan(structuralReport, ctx.groundLevel());
             if (plan.isRepaired() && !plan.getCommands().isEmpty()) {
                 autoHealCommands = plan.getCommands();
                 structuralData.put("repaired", true);

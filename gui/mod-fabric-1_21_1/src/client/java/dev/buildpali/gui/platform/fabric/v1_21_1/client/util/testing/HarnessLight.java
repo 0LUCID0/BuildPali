@@ -8,6 +8,11 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import java.util.Arrays;
+import net.minecraft.server.world.ServerLightingProvider;
+import net.minecraft.world.chunk.light.LightingProvider;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Editor harness helpers. Light checks: when light has settled, light fields around fills, deferred lighting. */
 final class HarnessLight {
@@ -54,7 +59,7 @@ final class HarnessLight {
      */
     static boolean lightStable(int[] reading) {
         long tick = onServer(sv -> (long) sv.getTicks(), -1L);
-        if (lastReading != null && java.util.Arrays.equals(lastReading, reading)) {
+        if (lastReading != null && Arrays.equals(lastReading, reading)) {
             if (tick - lastReadingTick >= 10) {
                 lastReading = null;
                 return true;
@@ -65,15 +70,15 @@ final class HarnessLight {
         lastReadingTick = tick;
         return false;
     }
-    static final org.slf4j.Logger LIGHT_LOG = org.slf4j.LoggerFactory.getLogger("buildpali-editor-test");
+    static final Logger LIGHT_LOG = LoggerFactory.getLogger("buildpali-editor-test");
 
     /** Light tasks the server's light provider has taken but not run yet. On the server thread. */
-    static boolean lightTasksQueued(net.minecraft.world.chunk.light.LightingProvider light) {
-        if (!(light instanceof net.minecraft.server.world.ServerLightingProvider)) return false;
+    static boolean lightTasksQueued(LightingProvider light) {
+        if (!(light instanceof ServerLightingProvider)) return false;
         try {
-            var f = net.minecraft.server.world.ServerLightingProvider.class.getDeclaredField("pendingTasks");
+            var f = ServerLightingProvider.class.getDeclaredField("pendingTasks");
             f.setAccessible(true);
-            return !((java.util.List<?>) f.get(light)).isEmpty();
+            return !((List<?>) f.get(light)).isEmpty();
         } catch (ReflectiveOperationException | ClassCastException e) {
             return false;
         }

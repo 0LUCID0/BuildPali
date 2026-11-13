@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.io.IOException;
 
 class MacroStorageTest {
 
@@ -45,7 +46,7 @@ class MacroStorageTest {
         Path saved = tmpDir.resolve("saved.json");
         try {
             Files.copy(file, saved);
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             throw new AssertionError(e);
         }
         service.deleteMacro(playerId, macroName);

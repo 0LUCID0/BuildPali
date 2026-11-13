@@ -10,6 +10,8 @@ import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.Locale;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * FastAsyncWorldEdit's spread patterns: another pattern taken from a random place nearby.
@@ -70,7 +72,7 @@ public class SpreadPattern implements Pattern {
 
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
-        Random r = ctx != null && ctx.getRandom() != null ? ctx.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
+        Random r = ctx != null && ctx.getRandom() != null ? ctx.getRandom() : ThreadLocalRandom.current();
         if (mode == Mode.SURFACE) {
             WorldAccess w = ctx == null ? null : ctx.getWorld();
             BlockPos3i cur = pos;
@@ -95,6 +97,6 @@ public class SpreadPattern implements Pattern {
 
     @Override
     public String toString() {
-        return "#" + mode.name().toLowerCase(java.util.Locale.ROOT) + "spread[" + inner + "][" + dx + "][" + dy + "][" + dz + "]";
+        return "#" + mode.name().toLowerCase(Locale.ROOT) + "spread[" + inner + "][" + dx + "][" + dy + "][" + dz + "]";
     }
 }

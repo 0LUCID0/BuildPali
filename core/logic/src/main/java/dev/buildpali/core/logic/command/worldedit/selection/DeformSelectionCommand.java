@@ -12,6 +12,8 @@ import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandCont
 
 import java.util.concurrent.CompletableFuture;
 import dev.buildpali.core.logic.expression.ExpressionBudget;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Deform selection command.
@@ -111,7 +113,7 @@ public class DeformSelectionCommand implements SelectionCommand {
             zx = (b.minX() + b.maxX()) / 2.0; zy = (b.minY() + b.maxY()) / 2.0; zz = (b.minZ() + b.maxZ()) / 2.0;
             ux = Math.max(1, b.maxX() - zx); uy = Math.max(1, b.maxY() - zy); uz = Math.max(1, b.maxZ() - zz);
         }
-        java.util.Map<BlockPos3i, Block> writes = new java.util.LinkedHashMap<BlockPos3i, Block>();
+        Map<BlockPos3i, Block> writes = new LinkedHashMap<BlockPos3i, Block>();
         double[] p = new double[3];
         try {
             for (int x = b.minX(); x <= b.maxX(); x++) {
@@ -136,7 +138,7 @@ public class DeformSelectionCommand implements SelectionCommand {
         } catch (ExpressionBudget.TimeoutException e) {
             return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.deform_timeout", "detail", e));
         }
-        for (java.util.Map.Entry<BlockPos3i, Block> e : writes.entrySet()) {
+        for (Map.Entry<BlockPos3i, Block> e : writes.entrySet()) {
             WorldEditCommandsHelper.setBlockIfWithin(context.getSession(), context.getWorldAccess(),
                 context.getActiveMask(), context.getGlobalMask(), e.getKey(), e.getValue());
         }

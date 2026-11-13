@@ -14,6 +14,11 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraft.world.chunk.light.ChunkSkyLight;
 
 /**
  * Editor harness cases: section-aligned fills, their undo, and the light they leave (fast build vs vanilla).
@@ -66,7 +71,7 @@ final class LightFillCases {
      * its offset from the box corner, the block there now, and its sky/block light before and after.
      */
     static int[] join(int[] a, int[] b) {
-        int[] out = java.util.Arrays.copyOf(a, a.length + b.length);
+        int[] out = Arrays.copyOf(a, a.length + b.length);
         System.arraycopy(b, 0, out, a.length, b.length);
         return out;
     }
@@ -107,8 +112,8 @@ final class LightFillCases {
                     minY = Math.min(minY, dy); maxY = Math.max(maxY, dy);
                     if (shown++ < 8) {
                         BlockPos p = r.add(dx, dy, dz);
-                        String id = onServer(sv -> net.minecraft.registry.Registries.BLOCK.getId(sv.getOverworld().getBlockState(p).getBlock()).getPath(), "?");
-                        cells.append(String.format(java.util.Locale.ROOT, " (%d,%d,%d %s sky %d->%d blk %d->%d)", dx, dy, dz, id,
+                        String id = onServer(sv -> Registries.BLOCK.getId(sv.getOverworld().getBlockState(p).getBlock()).getPath(), "?");
+                        cells.append(String.format(Locale.ROOT, " (%d,%d,%d %s sky %d->%d blk %d->%d)", dx, dy, dz, id,
                             before[i] / 16, now[i] / 16, before[i] % 16, now[i] % 16));
                     }
                 }
@@ -128,8 +133,8 @@ final class LightFillCases {
                         p.set(r.getX() + dx, r.getY() + dy, r.getZ() + dz);
                         var st = w.getBlockState(p);
                         if (st.getLuminance() <= 0) continue;
-                        if (n++ < 12) sb.append(String.format(java.util.Locale.ROOT, " (%d,%d,%d %s lum %d light %d)", dx, dy, dz,
-                            net.minecraft.registry.Registries.BLOCK.getId(st.getBlock()).getPath(), st.getLuminance(),
+                        if (n++ < 12) sb.append(String.format(Locale.ROOT, " (%d,%d,%d %s lum %d light %d)", dx, dy, dz,
+                            Registries.BLOCK.getId(st.getBlock()).getPath(), st.getLuminance(),
                             w.getLightLevel(LightType.BLOCK, p)));
                     }
             return " " + n + sb;
@@ -147,7 +152,7 @@ final class LightFillCases {
                 var st = w.getBlockState(p.set(bx + x, by + y, bz + z));
                 if (st.isAir()) continue;
                 if (n++ < 6) sb.append(" (").append(bx + x).append(',').append(by + y).append(',').append(bz + z).append(' ')
-                    .append(net.minecraft.registry.Registries.BLOCK.getId(st.getBlock()).getPath()).append(')');
+                    .append(Registries.BLOCK.getId(st.getBlock()).getPath()).append(')');
             }
             return " section " + (bx >> 4) + "," + (by >> 4) + "," + (bz >> 4) + " non-air " + n + sb;
         }, " ?");
@@ -221,10 +226,10 @@ final class LightFillCases {
     static int[] fillMaps(BlockPos c) {
         return onServer(sv -> {
             var w = sv.getOverworld();
-            net.minecraft.world.Heightmap.Type[] types = {net.minecraft.world.Heightmap.Type.WORLD_SURFACE,
-                net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, net.minecraft.world.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
-                net.minecraft.world.Heightmap.Type.OCEAN_FLOOR};
-            java.util.Map<Long, net.minecraft.world.chunk.light.ChunkSkyLight> fresh = new java.util.HashMap<>();
+            Heightmap.Type[] types = {Heightmap.Type.WORLD_SURFACE,
+                Heightmap.Type.MOTION_BLOCKING, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
+                Heightmap.Type.OCEAN_FLOOR};
+            Map<Long, ChunkSkyLight> fresh = new HashMap<>();
             BlockPos.Mutable p = new BlockPos.Mutable();
             int maps = 0, sky = 0;
             for (int x = c.getX() - 3; x < c.getX() + FILL + 3; x++) {
@@ -242,7 +247,7 @@ final class LightFillCases {
                     }
                     if (chunk.getChunkSkyLight() == null) continue;   // the light engine keeps its own sky surface (ScalableLux)
                     var truth = fresh.computeIfAbsent(chunk.getPos().toLong(), k -> {
-                        var l = new net.minecraft.world.chunk.light.ChunkSkyLight(chunk);
+                        var l = new ChunkSkyLight(chunk);
                         l.refreshSurfaceY(chunk);
                         return l;
                     });
@@ -295,7 +300,7 @@ final class LightFillCases {
 
     /** isBlock on the integrated server's world (the client's lags behind it). */
     static boolean isServerBlock(BlockPos p, String id) {
-        return onServer(sv -> net.minecraft.registry.Registries.BLOCK.getId(sv.getOverworld().getBlockState(p).getBlock()).toString(), "")
+        return onServer(sv -> Registries.BLOCK.getId(sv.getOverworld().getBlockState(p).getBlock()).toString(), "")
             .equals(id);
     }
 

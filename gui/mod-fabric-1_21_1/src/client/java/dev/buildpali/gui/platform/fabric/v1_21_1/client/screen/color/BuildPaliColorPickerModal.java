@@ -118,7 +118,7 @@ public final class BuildPaliColorPickerModal {
         titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
-        var closeBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.styleCloseButton(
+        var closeBtn = GuiIconResources.styleCloseButton(
             Components.button(Text.empty(), b -> closeModal())
         );
         size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));

@@ -9,6 +9,9 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import java.lang.reflect.Type;
 
 /**
  * MCEdit Legacy Schematic Format (.schematic) — read and write support.
@@ -338,8 +341,8 @@ public class LegacySchematicFormat {
             InputStream is = LegacySchematicFormat.class.getClassLoader().getResourceAsStream("legacy-mappings/legacy_1_12.json");
             if (is != null) {
                 try (Reader r = new InputStreamReader(is, java.nio.charset.StandardCharsets.UTF_8)) {
-                    com.google.gson.Gson g = new com.google.gson.Gson();
-                    java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<Map<String, String>>() {}.getType();
+                    Gson g = new Gson();
+                    Type type = new TypeToken<Map<String, String>>() {}.getType();
                     Map<String, String> loaded = g.fromJson(r, type);
                     if (loaded != null) {
                         TABLE.putAll(loaded);

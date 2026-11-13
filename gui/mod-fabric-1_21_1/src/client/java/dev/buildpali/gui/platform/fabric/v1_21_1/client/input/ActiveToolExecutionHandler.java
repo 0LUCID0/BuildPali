@@ -10,6 +10,16 @@ import net.minecraft.util.math.BlockPos;
 import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import net.minecraft.text.Text;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import dev.buildpali.gui.integration.CommandContextHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.FeatureToolView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.GradientToolView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.StructureToolView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.TextToolPanelView;
+import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.registry.Registries;
 
 /**
  * AXIOM 스타일 활성 도구 실행 핸들러 (ActiveToolExecutionHandler)
@@ -103,13 +113,13 @@ public final class ActiveToolExecutionHandler {
 
             case "maze": {
                 // armed to pick a way in: the block clicked becomes one (the preview opens the wall there), no maze yet
-                if (dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickingWay) {
+                if (MazePreview.pickingWay) {
                     BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                     if (bhr == null || bhr.getType() == HitResult.Type.MISS) return true;
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.pickWayAt(bhr.getBlockPos());
+                    MazePreview.pickWayAt(bhr.getBlockPos());
                     state.showToast(GuiText.tr("gui.toast.maze_way_picked", bhr.getBlockPos().getX(), bhr.getBlockPos().getZ()).getString(), false);
-                    if (net.minecraft.client.MinecraftClient.getInstance().currentScreen
-                            instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    if (MinecraftClient.getInstance().currentScreen
+                            instanceof BuildPaliOwoMainScreen scr) {
                         scr.rebuildAllDockTabs();
                     }
                     return true;
@@ -119,7 +129,7 @@ public final class ActiveToolExecutionHandler {
                     state.showToast(Text.translatable("gui.toast.maze_needs_selection").getString(), true);
                     return true;
                 }
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.generate();
+                MazePreview.generate();
                 return true;
             }
 
@@ -132,7 +142,7 @@ public final class ActiveToolExecutionHandler {
                     state.showToast(GuiText.tr("gui.toast.gradient_tool_start", state.gradientA.getX(), state.gradientA.getY(),
                         state.gradientA.getZ()).getString(), false);
                 } else {
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.GradientToolView.apply(state, state.gradientA, bhr.getBlockPos());
+                    GradientToolView.apply(state, state.gradientA, bhr.getBlockPos());
                     state.gradientA = null;
                 }
                 return true;
@@ -166,7 +176,7 @@ public final class ActiveToolExecutionHandler {
                 // Axiom's stamp: the next one at a random quarter turn (the paste above already
                 // holds its clipboard; the preview shows the turned one)
                 if (state.stampRandomRotate) {
-                    GuiEditorPackets.op("rotate", 90 * (1 + java.util.concurrent.ThreadLocalRandom.current().nextInt(3)));
+                    GuiEditorPackets.op("rotate", 90 * (1 + ThreadLocalRandom.current().nextInt(3)));
                 }
                 return true;
             }
@@ -209,11 +219,11 @@ public final class ActiveToolExecutionHandler {
                 // the block clicked becomes the material; the tool goes off (one pick)
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
-                String id = net.minecraft.registry.Registries.BLOCK.getId(client.world.getBlockState(bhr.getBlockPos()).getBlock()).toString();
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set(id.replace("minecraft:", ""));
+                String id = Registries.BLOCK.getId(client.world.getBlockState(bhr.getBlockPos()).getBlock()).toString();
+                CurrentMaterial.set(id.replace("minecraft:", ""));
                 state.eyedropBlock = id;
                 state.clickReplaceMaterial = id;
-                state.showToast(net.minecraft.text.Text.translatable("gui.click.eyedropper_picked", id.replace("minecraft:", "")).getString(), false);
+                state.showToast(Text.translatable("gui.click.eyedropper_picked", id.replace("minecraft:", "")).getString(), false);
                 state.deactivateActiveTool();
                 return true;
             }
@@ -223,12 +233,12 @@ public final class ActiveToolExecutionHandler {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 if (!state.hasSelection) {
-                    state.showToast(net.minecraft.text.Text.translatable("gui.grab.no_selection").getString(), true);
+                    state.showToast(Text.translatable("gui.grab.no_selection").getString(), true);
                     return true;
                 }
-                String from = net.minecraft.registry.Registries.BLOCK.getId(client.world.getBlockState(bhr.getBlockPos()).getBlock()).getPath();
+                String from = Registries.BLOCK.getId(client.world.getBlockState(bhr.getBlockPos()).getBlock()).getPath();
                 String to = state.brushBlock == null || state.brushBlock.isBlank() ? "stone" : state.brushBlock.replace("minecraft:", "");
-                dev.buildpali.gui.integration.CommandContextHelper.sendCommand("edit replace " + from + " " + to);
+                CommandContextHelper.sendCommand("edit replace " + from + " " + to);
                 state.showToast(from + " → " + to, false);
                 return true;
             }
@@ -278,14 +288,14 @@ public final class ActiveToolExecutionHandler {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 BlockPos p = bhr.getBlockPos().offset(bhr.getSide());
-                GuiEditorPackets.bpCommand(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.StructureToolView.placeCommand(state.structureId, p));
+                GuiEditorPackets.bpCommand(StructureToolView.placeCommand(state.structureId, p));
                 return true;
             }
 
             case "text_place": {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.TextToolPanelView.place(bhr.getBlockPos());
+                TextToolPanelView.place(bhr.getBlockPos());
                 return true;
             }
 
@@ -293,7 +303,7 @@ public final class ActiveToolExecutionHandler {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 BlockPos p = bhr.getBlockPos().offset(bhr.getSide());   // on the face clicked, as a tree is planted
-                GuiEditorPackets.bpCommand(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.FeatureToolView.placeCommand(state.featureId, p));
+                GuiEditorPackets.bpCommand(FeatureToolView.placeCommand(state.featureId, p));
                 return true;
             }
 

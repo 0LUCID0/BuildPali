@@ -34,6 +34,8 @@ import net.minecraft.world.chunk.WorldChunk;
 import net.minecraft.world.chunk.light.ChunkLightProvider;
 import net.minecraft.world.chunk.light.LightingProvider;
 import net.minecraft.world.poi.PointOfInterestTypes;
+import dev.buildpali.core.platform.fabric.v1_21_1.mixin.ChunkHolderLookupInvoker;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Low-level bulk block mutation, section filling, and fast placement engine.
@@ -282,7 +284,7 @@ class FabricBulkPlacementHelper {
             return;
         }
         final Thread caller = Thread.currentThread();
-        java.util.concurrent.CompletableFuture<?> cycle;
+        CompletableFuture<?> cycle;
         try {
             cycle = server.enqueue(ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey));
         } catch (UnsupportedOperationException noQueue) {
@@ -442,7 +444,7 @@ class FabricBulkPlacementHelper {
 
     private ChunkHolder holderOf(long chunkKey) {
         try {
-            return ((dev.buildpali.core.platform.fabric.v1_21_1.mixin.ChunkHolderLookupInvoker) world.getChunkManager())
+            return ((ChunkHolderLookupInvoker) world.getChunkManager())
                 .buildpali$getChunkHolder(chunkKey);
         } catch (Throwable t) {
             return null;

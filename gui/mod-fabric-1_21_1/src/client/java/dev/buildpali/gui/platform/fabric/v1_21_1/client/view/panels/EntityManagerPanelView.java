@@ -21,6 +21,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import net.minecraft.item.Item;
 
 /**
  * Right-sidebar Entity Manager ({@code ENTITY_MANAGER}).
@@ -87,7 +88,7 @@ public class EntityManagerPanelView {
         };
         for (Object[] sp : spawns) {
             String key = (String) sp[0];
-            net.minecraft.item.Item item = (net.minecraft.item.Item) sp[1];
+            Item item = (Item) sp[1];
             String tr = (String) sp[2];
             String entId = (String) sp[3];
             String snbt = (String) sp[4];

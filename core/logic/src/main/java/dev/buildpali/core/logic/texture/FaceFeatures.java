@@ -1,4 +1,5 @@
 package dev.buildpali.core.logic.texture;
+import java.util.Locale;
 
 /**
  * What one block face looks like, measured from its picture (see {@link TextureFeatures}). Colours are
@@ -132,7 +133,7 @@ public final class FaceFeatures {
 
     @Override
     public String toString() {
-        return String.format(java.util.Locale.ROOT,
+        return String.format(Locale.ROOT,
             "#%06X L%.1f a%.1f b%.1f dG%.2f peak%.2f skew%.2f dL%.2f dI%.2f seam%.2f period%.2f@%d bevel%d fine%.2f open%.2f anim%.2f flags%d",
             rgb, l, a, b, dGlobal, dPeak, lSkew, dLocal, dInternal, sSeam, pPeriod, periodShift, bevel, dFine, aOpen, dAnim, flags);
     }

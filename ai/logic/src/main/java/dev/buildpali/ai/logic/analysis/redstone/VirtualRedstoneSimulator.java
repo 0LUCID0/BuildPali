@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
+import java.util.Locale;
 /**
  * 1:1 Discrete-time Redstone Physical Simulation Engine for Minecraft Java Edition.
  *
@@ -150,7 +151,7 @@ public class VirtualRedstoneSimulator {
         public String formatSummary() {
             StringBuilder sb = new StringBuilder();
             sb.append("Redstone Simulation: ").append(targetPowered ? "SUCCESS (Target Activated)" : "FAILED (Target Inactive)").append('\n');
-            sb.append("  • Settled at Tick: ").append(settledAtTick).append(" (").append(String.format(java.util.Locale.ROOT, "%.2f", settledAtTick * 0.1)).append("s)\n");
+            sb.append("  • Settled at Tick: ").append(settledAtTick).append(" (").append(String.format(Locale.ROOT, "%.2f", settledAtTick * 0.1)).append("s)\n");
             if (quasiConnectivityTriggered) {
                 sb.append("  • Physical Dynamics: Quasi-Connectivity (QC) triggered successfully!\n");
             }

@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview;
 
 /**
  * 에디터 뷰포트 도구 및 브러시/도형/클립보드 상태.
@@ -303,13 +304,13 @@ public class EditorToolState extends EditorToolInteractionState {
     public String gradientTo = "minecraft:deepslate";
     public int gradientSteps = 5;
     /** The blocks the gradient runs through; null: a ladder from gradientFrom to gradientTo, picked at the second click. */
-    public java.util.List<String> gradientStops = null;
+    public List<String> gradientStops = null;
 
     /** The maze tool: its options in the tool column, its preview on the selection, a click makes it. */
     public void activateMazeTool() {
         deactivateActiveTool();
         this.activeTool = "maze";
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview.fixSeed();
+        MazePreview.fixSeed();
         showToast(Text.translatable("gui.toast.maze_tool_active").getString(), false);
     }
 

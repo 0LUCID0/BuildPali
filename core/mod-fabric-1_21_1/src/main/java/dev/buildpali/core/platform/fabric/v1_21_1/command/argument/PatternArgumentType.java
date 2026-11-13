@@ -13,6 +13,8 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Custom ArgumentType for block patterns - WorldEdit style
@@ -24,7 +26,7 @@ import java.util.concurrent.CompletableFuture;
  */
 public class PatternArgumentType implements ArgumentType<String> {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-command");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-command");
 
     private static final Collection<String> EXAMPLES = Arrays.asList(
         "stone",

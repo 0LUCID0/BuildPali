@@ -8,6 +8,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 
 /** Publishing as a mark, the one lookup order, and the save file that brings aliases back after a restart. */
 class AliasStoreTest {
@@ -82,8 +85,8 @@ class AliasStoreTest {
 
     static String readAll(Path f) {
         try {
-            return new String(java.nio.file.Files.readAllBytes(f), java.nio.charset.StandardCharsets.UTF_8);
-        } catch (java.io.IOException e) {
+            return new String(Files.readAllBytes(f), StandardCharsets.UTF_8);
+        } catch (IOException e) {
             throw new RuntimeException(e);
         }
     }

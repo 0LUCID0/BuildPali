@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.BiomeAutocomplete;
 
 /**
  * Mask presets, pattern palette slots, and biome filtering configuration state.
@@ -106,7 +107,7 @@ public class MaskPatternBiomePanelState {
     };
 
     public static String[] getDynamicBiomeIds() {
-        String[] registered = dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.BiomeAutocomplete.getAllBiomes();
+        String[] registered = BiomeAutocomplete.getAllBiomes();
         if (registered != null && registered.length > 0) {
             return registered;
         }

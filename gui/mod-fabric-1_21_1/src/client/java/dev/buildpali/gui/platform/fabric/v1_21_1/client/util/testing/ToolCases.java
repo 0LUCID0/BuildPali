@@ -33,6 +33,15 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
+import io.wispforest.owo.ui.base.BaseOwoScreen;
+import io.wispforest.owo.ui.component.LabelComponent;
+import io.wispforest.owo.ui.container.ScrollContainer;
+import io.wispforest.owo.ui.core.Component;
+import io.wispforest.owo.ui.core.OwoUIAdapter;
+import io.wispforest.owo.ui.core.ParentComponent;
+import java.util.concurrent.TimeUnit;
+import net.minecraft.client.gui.screen.Screen;
 
 /**
  * Editor harness cases: Bound tools, far clicks, wand and the tool panel.
@@ -52,10 +61,10 @@ final class ToolCases {
         var dock = scr.getRightDockContainer();
         if (dock == null) return "no dock";
         for (var child : dock.children()) {
-            if (!(child instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) || sc.children().isEmpty()) continue;
-            io.wispforest.owo.ui.core.Component leaf = sc.children().get(0);
-            while (leaf instanceof io.wispforest.owo.ui.core.ParentComponent lp && !lp.children().isEmpty()) leaf = lp.children().get(0);
-            return "dock shows '" + (leaf instanceof io.wispforest.owo.ui.component.LabelComponent l ? l.text().getString() : leaf.getClass().getSimpleName()) + "'";
+            if (!(child instanceof ScrollContainer<?> sc) || sc.children().isEmpty()) continue;
+            Component leaf = sc.children().get(0);
+            while (leaf instanceof ParentComponent lp && !lp.children().isEmpty()) leaf = lp.children().get(0);
+            return "dock shows '" + (leaf instanceof LabelComponent l ? l.text().getString() : leaf.getClass().getSimpleName()) + "'";
         }
         return "no scroll";
     }
@@ -84,7 +93,7 @@ final class ToolCases {
         return sb.toString().trim();
     }
     /** tool.modelling_surfaces: the Catmull-Rom control net. */
-    static java.util.List<BlockPos> modellingNet = java.util.List.of();
+    static List<BlockPos> modellingNet = List.of();
     /** tool.range_tracemask: the step the per-tick stepper is on (-1: waiting for the setup). */
     static int traceStep = -1;
     /** tool.stacker: ticks since the first click (-1: not yet clicked). */
@@ -97,17 +106,17 @@ final class ToolCases {
     static String whatIsUnder(double x, double y) {
         StringBuilder sb = new StringBuilder();
         try {
-            var f = io.wispforest.owo.ui.base.BaseOwoScreen.class.getDeclaredField("uiAdapter");
+            var f = BaseOwoScreen.class.getDeclaredField("uiAdapter");
             f.setAccessible(true);
-            var adapter = (io.wispforest.owo.ui.core.OwoUIAdapter<?>) f.get(MC.currentScreen);
-            io.wispforest.owo.ui.core.Component c = adapter.rootComponent;
+            var adapter = (OwoUIAdapter<?>) f.get(MC.currentScreen);
+            Component c = adapter.rootComponent;
             sb.append("owo[");
             for (int depth = 0; c != null && depth < 24; depth++) {
                 sb.append(c.getClass().getSimpleName());
                 if (c.id() != null) sb.append('#').append(c.id());
                 sb.append('>');
-                if (!(c instanceof io.wispforest.owo.ui.core.ParentComponent pc)) break;
-                io.wispforest.owo.ui.core.Component next = pc.childAt((int) x, (int) y);
+                if (!(c instanceof ParentComponent pc)) break;
+                Component next = pc.childAt((int) x, (int) y);
                 if (next == null || next == c) break;
                 c = next;
             }
@@ -173,7 +182,7 @@ final class ToolCases {
 
     static boolean toolsAttackCancelled;
     /** The screen the tool cases closed (the editor), put back when they end. */
-    static net.minecraft.client.gui.screen.Screen toolsScreenWas;
+    static Screen toolsScreenWas;
     static int sculptFiredBefore, sculptFired;
 
     /**
@@ -479,7 +488,7 @@ final class ToolCases {
             () -> {},
             () -> {
                 BlockPos r = regionMin(106);
-                GuiEditorPackets.path(java.util.List.of(r.add(1, 2, 1), r.add(5, 2, 9), r.add(10, 2, 2)), "gold_block", 0, 0.5);
+                GuiEditorPackets.path(List.of(r.add(1, 2, 1), r.add(5, 2, 9), r.add(10, 2, 2)), "gold_block", 0, 0.5);
             },
             () -> {
                 BlockPos r = regionMin(106);
@@ -719,12 +728,12 @@ final class ToolCases {
         CASES.add(new Case("tool.modelling_surfaces", 150,
             () -> {
                 BlockPos r = regionMin(150);
-                GuiEditorPackets.surface(java.util.List.of(r.add(1, 3, 1), r.add(8, 3, 1), r.add(8, 3, 8), r.add(1, 3, 8)),
+                GuiEditorPackets.surface(List.of(r.add(1, 3, 1), r.add(8, 3, 1), r.add(8, 3, 8), r.add(1, 3, 8)),
                     "stone", 1, "flat");
             },
             () -> {
                 BlockPos r = regionMin(150).add(0, 5, 0);
-                java.util.List<BlockPos> net = new java.util.ArrayList<>();
+                List<BlockPos> net = new ArrayList<>();
                 for (int zz = 0; zz < 3; zz++) for (int xx = 0; xx < 3; xx++) net.add(r.add(1 + xx * 5, xx == 1 && zz == 1 ? 5 : 0, 1 + zz * 5));
                 modellingNet = net;
                 GuiEditorPackets.surface(net, "gold_block", 1, "catmull");
@@ -837,7 +846,7 @@ final class ToolCases {
                     Boolean r = s.submit(() -> {
                         var sw = s.getWorld(MC.world.getRegistryKey());
                         return sw != null && sw.getBiome(regionCenter(9)).matchesKey(key);
-                    }).get(2, java.util.concurrent.TimeUnit.SECONDS);
+                    }).get(2, TimeUnit.SECONDS);
                     boolean clientSeen = MC.world != null && MC.world.getBiome(regionCenter(9)).matchesKey(key);
                     return Boolean.TRUE.equals(r)
                         ? "PASS biome=desert server-side (client resync=" + clientSeen + ")"
@@ -856,7 +865,7 @@ final class ToolCases {
                 var f = EditorState.get();
                 f.clickReplaceMaterial = "gold_block";
                 f.clickReplaceActive = true;
-                toolsAttackCancelled = !MC.interactionManager.attackBlock(regionMin(202).add(6, 1, 6), net.minecraft.util.math.Direction.UP);
+                toolsAttackCancelled = !MC.interactionManager.attackBlock(regionMin(202).add(6, 1, 6), Direction.UP);
                 MC.options.attackKey.setPressed(true);
             },
             () -> {
@@ -878,21 +887,21 @@ final class ToolCases {
         CASES.add(new Case("tools.sculpt_mode", 203,
             () -> {
                 toolsPrep(203);
-                sculptFiredBefore = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.firedCount();
+                sculptFiredBefore = SculptModeHandler.firedCount();
             },
             () -> {
-                if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.isActive()) {
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.toggle();
+                if (!SculptModeHandler.isActive()) {
+                    SculptModeHandler.toggle();
                 }
-                toolsAttackCancelled = !MC.interactionManager.attackBlock(regionMin(203).add(6, 1, 6), net.minecraft.util.math.Direction.UP);
+                toolsAttackCancelled = !MC.interactionManager.attackBlock(regionMin(203).add(6, 1, 6), Direction.UP);
                 MC.options.attackKey.setPressed(true);
             },
             () -> {
                 MC.options.attackKey.setPressed(false);
-                if (dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.isActive()) {
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.toggle();
+                if (SculptModeHandler.isActive()) {
+                    SculptModeHandler.toggle();
                 }
-                sculptFired = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.firedCount() - sculptFiredBefore;
+                sculptFired = SculptModeHandler.firedCount() - sculptFiredBefore;
                 MC.setScreen(toolsScreenWas);
             },
             () -> {

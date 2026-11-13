@@ -12,6 +12,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Supplier;
 import dev.buildpali.core.logic.command.alias.PresetAliasLoader;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.MacroService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService;
 
 /**
  * Shared state for command registry.
@@ -66,7 +67,7 @@ public final class CommandRegistryState {
         aliasStoragePath = serverConfigDir.resolve("buildpali_aliases.json");
         loadAliases();
         // the $variables beside the aliases (they were in memory only: gone after a restart)
-        dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService.getInstance().load(serverConfigDir.resolve("buildpali_args.json"));
+        ArgsService.getInstance().load(serverConfigDir.resolve("buildpali_args.json"));
         initPresetStorage(serverConfigDir);
         initMacroStorage(serverConfigDir);
     }

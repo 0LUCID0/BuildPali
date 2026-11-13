@@ -14,6 +14,15 @@ import net.minecraft.util.math.Direction;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager;
+import io.wispforest.owo.ui.base.BaseComponent;
+import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.OwoUIDrawContext;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.client.MinecraftClient;
 
 /**
  * UI panel for 3D voxel text generation tool.
@@ -50,20 +59,20 @@ public final class TextToolPanelView {
         FlowLayout fontRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         fontRow.gap(2);
         var fontBtn = Components.button(Text.literal(textFontLabel(st.textToolFont)), b -> {
-            java.util.List<String> options = new java.util.ArrayList<>();
+            List<String> options = new ArrayList<>();
             options.add("pixel");
             options.add("suit");
-            options.addAll(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.listAvailableFonts());
+            options.addAll(UserFontManager.listAvailableFonts());
             int cur = options.indexOf(st.textToolFont);
             st.textToolFont = options.get((cur + 1) % options.size());
             b.setMessage(Text.literal(textFontLabel(st.textToolFont)));
         });
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size(fontBtn, Sizing.expand(), Sizing.fixed(20));
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(fontBtn, Text.translatable("gui.panel.text.font_tip"));
+        OwoCompat.size(fontBtn, Sizing.expand(), Sizing.fixed(20));
+        OwoCompat.tooltip(fontBtn, Text.translatable("gui.panel.text.font_tip"));
         fontRow.child(w(fontBtn));
         fontRow.child(w(squareIconBtn(GuiIconResources.FOLDER, 20, "text.font_folder",
                 Text.translatable("gui.settings.theme.custom_font.open_folder"),
-                b -> dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.openFontsFolder())));
+                b -> UserFontManager.openFontsFolder())));
         content.child(fontRow);
 
         content.child(infoLabel(Text.translatable("gui.text.place_hint").getString()));
@@ -74,7 +83,7 @@ public final class TextToolPanelView {
         if (fontSpec == null || fontSpec.isBlank() || "pixel".equals(fontSpec)) {
             return Text.translatable("gui.panel.text.font_pixel").getString();
         }
-        return dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UserFontManager.displayLabel(fontSpec);
+        return UserFontManager.displayLabel(fontSpec);
     }
 
     /** Places the text on {@code anchor}, facing the way the camera looks. */
@@ -94,15 +103,15 @@ public final class TextToolPanelView {
      * 60fps 3D Voxel Text Extrusion Preview Banner:
      * Renders the typed text with a 3D depth offset shadow, scale/depth telemetry, and live camera facing badge.
      */
-    private static final class LiveVoxelTextCanvas extends io.wispforest.owo.ui.base.BaseComponent {
+    private static final class LiveVoxelTextCanvas extends BaseComponent {
         LiveVoxelTextCanvas() {
             this.sizing(Sizing.fill(100), Sizing.fixed(38));
-            this.margins(io.wispforest.owo.ui.core.Insets.of(1, 0, 2, 0));
+            this.margins(Insets.of(1, 0, 2, 0));
         }
 
         @Override
-        public void draw(io.wispforest.owo.ui.core.OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
-            var font = net.minecraft.client.MinecraftClient.getInstance().textRenderer;
+        public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
+            var font = MinecraftClient.getInstance().textRenderer;
             int bx = this.x, by = this.y, bw = this.width, bh = this.height;
             ctx.fill(bx, by, bx + bw, by + bh, 0xFF131722);
             ctx.drawBorder(bx, by, bw, bh, 0xFF283246);
@@ -119,9 +128,9 @@ public final class TextToolPanelView {
             ctx.drawText(font, clipped, bx + 6, by + 6, 0xFFFACC15, false);
 
             float yaw = EditorCameraManager.isActive() ? EditorCameraManager.getYaw(partialTicks) : 0f;
-            String facing = Direction.fromRotation(yaw).asString().toUpperCase(java.util.Locale.ROOT);
+            String facing = Direction.fromRotation(yaw).asString().toUpperCase(Locale.ROOT);
             String mode = st.textToolFloor ? "Floor" : "Wall";
-            String meta = String.format(java.util.Locale.ROOT, "%s · %dx · D:%d · ◎ %s", mode, st.textToolScale, st.textToolDepth, facing);
+            String meta = String.format(Locale.ROOT, "%s · %dx · D:%d · ◎ %s", mode, st.textToolScale, st.textToolDepth, facing);
             ctx.drawText(font, font.trimToWidth(meta, Math.max(20, bw - 12)), bx + 6, by + 23, 0xFF38BDF8, false);
         }
     }

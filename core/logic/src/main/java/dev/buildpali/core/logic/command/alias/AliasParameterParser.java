@@ -3,6 +3,7 @@ package dev.buildpali.core.logic.command.alias;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.Locale;
 
 /**
  * Handles parsing, validation, and substitution of alias parameter templates.
@@ -52,7 +53,7 @@ public final class AliasParameterParser {
             return CommandAliasRegistry.ParamType.STRING;
         }
 
-        switch (typeStr.toLowerCase(java.util.Locale.ROOT)) {
+        switch (typeStr.toLowerCase(Locale.ROOT)) {
             case "int":
             case "integer":
             case "i":

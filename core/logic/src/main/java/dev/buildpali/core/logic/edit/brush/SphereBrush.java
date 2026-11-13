@@ -14,6 +14,7 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.Map;
 import java.util.Collections;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Simple sphere brush implementation.
@@ -64,7 +65,7 @@ public class SphereBrush implements Brush {
 
             @Override
             public Random getRandom() {
-                return java.util.concurrent.ThreadLocalRandom.current();
+                return ThreadLocalRandom.current();
             }
 
             @Override

@@ -12,6 +12,8 @@ import net.minecraft.text.Text;
 import dev.buildpali.api.region.BlockSetRegion;
 import dev.buildpali.api.region.PolygonRegion;
 import dev.buildpali.api.region.Region;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 2D 다각형 올가미(Lasso), 3D 볼록 껍질(Convex-Hull) 올가미 및 스마트 페이스 탐지 전담 핸들러.
@@ -81,7 +83,7 @@ public final class SelLassoHandler {
      * extruded from minY to maxY.
      */
     public static void lassoFromEditor(ServerPlayerEntity player, String points, int minY, int maxY) {
-        java.util.List<int[]> pts = new java.util.ArrayList<>();
+        List<int[]> pts = new ArrayList<>();
         for (String s : (points == null ? "" : points).split(";")) {
             String[] xz = s.trim().split(",");
             if (xz.length != 2) continue;
@@ -158,7 +160,7 @@ public final class SelLassoHandler {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.lasso3d.too_big", "volume", volume, "max", 4_000_000), false);
             return 0;
         }
-        java.util.List<BlockPos3i> inside = new java.util.ArrayList<>();
+        List<BlockPos3i> inside = new ArrayList<>();
         for (int x = minX; x <= maxX; x++) for (int y = minY; y <= maxY; y++) for (int z = minZ; z <= maxZ; z++) {
             BlockPos3i p = BlockPos3i.of(x, y, z);
             if (sel.isInLasso3d(p)) inside.add(p);

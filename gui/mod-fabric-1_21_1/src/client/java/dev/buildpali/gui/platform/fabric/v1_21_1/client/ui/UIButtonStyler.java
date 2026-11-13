@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
+import java.util.Collections;
+import java.util.Set;
 
 /**
  * Applies a unified themed style to all owo buttons in a component tree.
@@ -17,7 +19,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.too
 public final class UIButtonStyler {
 
     private static final Map<ButtonComponent, String> ORIGINAL_LABELS = new WeakHashMap<ButtonComponent, String>();
-    private static final java.util.Set<ButtonComponent> CUSTOM_RENDERER_BUTTONS = java.util.Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<ButtonComponent> CUSTOM_RENDERER_BUTTONS = Collections.newSetFromMap(new WeakHashMap<>());
 
     private UIButtonStyler() {}
 

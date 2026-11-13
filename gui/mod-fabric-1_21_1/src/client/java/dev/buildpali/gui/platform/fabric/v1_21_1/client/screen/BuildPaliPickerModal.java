@@ -33,6 +33,7 @@ import java.util.function.Consumer;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 
 /**
  * Picking one thing out of a long list - a brush (37), a shape, a tree or feature, a structure, a biome: a search box,
@@ -214,7 +215,7 @@ public final class BuildPaliPickerModal {
         btn.renderer(on ? ButtonComponent.Renderer.flat(0xFF1D4ED8, 0xFF2563EB, 0xFF1E40AF)
             : ButtonComponent.Renderer.flat(0xFF26262B, 0xFF34343B, 0xFF1C1C20));
         btn.textShadow(false);
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler.markCustomRenderer(btn);
+        UIButtonStyler.markCustomRenderer(btn);
         return w(btn);
     }
 

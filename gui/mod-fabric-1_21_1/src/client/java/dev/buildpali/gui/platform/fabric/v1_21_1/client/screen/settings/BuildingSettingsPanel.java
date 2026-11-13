@@ -21,6 +21,7 @@ import net.minecraft.text.Text;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent;
 
 /**
  * Category 3: 블록 배치, 3D 그리드 스냅 & 브러시 스컬프팅 정밀 패널 (EditorState 영구 바인딩)
@@ -89,7 +90,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         FlowLayout ghostRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         ghostRow.verticalAlignment(VerticalAlignment.CENTER);
         ghostRow.gap(6);
-        var ghostCheck = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.translatable("gui.settings.build.ghost.check"),
+        var ghostCheck = new LeverComponent(Text.translatable("gui.settings.build.ghost.check"),
             () -> state.ghostPreview, val -> {
                 state.ghostPreview = val;
             });
@@ -167,7 +168,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         FlowLayout fluidRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         fluidRow.verticalAlignment(VerticalAlignment.CENTER);
         fluidRow.gap(6);
-        var fluidCheck = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.translatable("gui.settings.core.include_fluids.check"),
+        var fluidCheck = new LeverComponent(Text.translatable("gui.settings.core.include_fluids.check"),
             () -> state.includeFluids, val -> {
                 state.includeFluids = val;
                 EditorConfigPersistenceManager.syncWithCoreBackend(state);

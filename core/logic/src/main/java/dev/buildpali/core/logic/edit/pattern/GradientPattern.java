@@ -6,6 +6,7 @@ import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.PlayerEditState;
+import java.util.Locale;
 
 /**
  * A gradient of blocks, like Axiom's Gradient Painter: {@code #gradient[axis][list]}. The list's
@@ -209,10 +210,10 @@ public class GradientPattern implements Pattern {
 
     @Override
     public String toString() {
-        String ax = axis.name().toLowerCase(java.util.Locale.ROOT);
+        String ax = axis.name().toLowerCase(Locale.ROOT);
         if (p1 != null) ax += ":" + point(p1) + ":" + point(p2);
         return "#gradient[" + (reversed ? "-" : "") + ax + "][" + stops.length + "]" + (from != null ? "[" + from + "][" + to + "]" : "")
-            + (dither ? "[dither]" : "") + (curve == Curve.LINEAR ? "" : "[" + curve.name().toLowerCase(java.util.Locale.ROOT) + "]")
+            + (dither ? "[dither]" : "") + (curve == Curve.LINEAR ? "" : "[" + curve.name().toLowerCase(Locale.ROOT) + "]")
             + (cut ? "[cut]" : "");
     }
 

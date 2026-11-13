@@ -1,6 +1,7 @@
 package dev.buildpali.core.logic.shape.maze;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.Locale;
 
 
 /**
@@ -52,7 +53,7 @@ public class MazeAlgorithmFactory {
             return autoSelect(spec);
         }
 
-        switch (name.toLowerCase(java.util.Locale.ROOT)) {
+        switch (name.toLowerCase(Locale.ROOT)) {
             case ALGO_BACKTRACKER:
             case ALGO_DFS:
                 warnIfRandom(spec, "Backtracker works best with fixed sizes. Using min values.");
@@ -126,7 +127,7 @@ public class MazeAlgorithmFactory {
         if (name == null || name.isEmpty()) {
             return null;
         }
-        return name.trim().toLowerCase(java.util.Locale.ROOT);
+        return name.trim().toLowerCase(Locale.ROOT);
     }
 
     private static MazeAlgorithm autoSelect(RoomSizeSpec spec) {

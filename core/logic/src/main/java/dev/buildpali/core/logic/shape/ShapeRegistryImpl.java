@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Locale;
 
 /**
  * Implementation of ShapeRegistry with built-in shape generators.
@@ -131,7 +132,7 @@ public class ShapeRegistryImpl implements ShapeRegistry {
     }
 
     private String normalize(String shapeType) {
-        return shapeType == null ? null : shapeType.toLowerCase(java.util.Locale.ROOT);
+        return shapeType == null ? null : shapeType.toLowerCase(Locale.ROOT);
     }
 
     /**

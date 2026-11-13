@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.function.Supplier;
+import java.util.Locale;
 
 /**
  * 객체 풀링 시스템
@@ -120,7 +121,7 @@ public class ObjectPool<T> {
      * 통계 로깅
      */
     public void logStatistics() {
-        LOGGER.info(String.format(java.util.Locale.ROOT, "Pool Stats - Size: %s/%s, Created: %s, Reused: %s (%.1f%%), Returned: %s",
+        LOGGER.info(String.format(Locale.ROOT, "Pool Stats - Size: %s/%s, Created: %s, Reused: %s (%.1f%%), Returned: %s",
             pool.size(), maxSize, totalCreated, totalReused, getReuseRate(), totalReturned));
     }
 

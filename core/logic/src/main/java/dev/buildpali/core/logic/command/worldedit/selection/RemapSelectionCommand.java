@@ -11,6 +11,7 @@ import java.util.Map;
 
 import java.util.concurrent.CompletableFuture;
 import dev.buildpali.core.logic.edit.remap.MaterialRemapper;
+import java.util.LinkedHashMap;
 
 /**
  * Remap command - replaces material-based block variants.
@@ -102,7 +103,7 @@ public class RemapSelectionCommand implements SelectionCommand {
 
         // Dynamic resolution cache: originalId -> target Block (or null if not remappable)
         Map<String, Block> resolvedCache = new HashMap<>();
-        Map<String, String> mappedSummary = new java.util.LinkedHashMap<>();
+        Map<String, String> mappedSummary = new LinkedHashMap<>();
 
         int remappedCount = 0;
 

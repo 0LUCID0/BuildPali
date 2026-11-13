@@ -15,6 +15,7 @@ import java.util.function.Consumer;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 
 /**
  * AXIOM 스타일 마이크로 아이콘 버튼.
@@ -62,9 +63,9 @@ public final class MicroIconButton {
             drawButtonChrome(context, button, selected);
             int x = button.getX(), y = button.getY(), w = button.getWidth(), h = button.getHeight();
             int iconX = x + 3;
-            int iconY = y + (h - dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.SIZE) / 2;
+            int iconY = y + (h - GuiIconResources.SIZE) / 2;
             if (icon != null) {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.draw(context, icon, iconX, iconY,
+                GuiIconResources.draw(context, icon, iconX, iconY,
                     selected ? EditorFixedColors.Semantic.ICON_WHITE
                         : (button.isHovered() ? EditorFixedColors.Semantic.ICON_HOVER_TINT : EditorFixedColors.Semantic.ICON_IDLE_TINT));
             }
@@ -109,11 +110,11 @@ public final class MicroIconButton {
                 int itemX = x + (w - 16) / 2;
                 int itemY = y + 1;
                 context.drawItem(item, itemX, itemY);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.items++;
+                GuiIconResources.items++;
             } else if (icon != null) {
-                int iconX = x + (w - dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.SIZE) / 2;
+                int iconX = x + (w - GuiIconResources.SIZE) / 2;
                 int iconY = y + 1;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.draw(context, icon, iconX, iconY,
+                GuiIconResources.draw(context, icon, iconX, iconY,
                     selected ? EditorFixedColors.Semantic.ICON_WHITE
                         : (button.isHovered() ? EditorFixedColors.Semantic.ICON_HOVER_TINT : EditorFixedColors.Semantic.ICON_IDLE_TINT));
             } else if (symbol != null && !symbol.isEmpty()) {

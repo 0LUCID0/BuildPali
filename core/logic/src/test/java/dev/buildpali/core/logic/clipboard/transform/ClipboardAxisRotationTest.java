@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import java.util.Arrays;
 
 /** Rotation about X and Z: cells, sizes and block states, each a quarter turn of its own plane as the Y turn is. */
 class ClipboardAxisRotationTest {
@@ -65,7 +66,7 @@ class ClipboardAxisRotationTest {
     private static String sorted(String state) {
         int open = state.indexOf('[');
         String[] kv = state.substring(open + 1, state.length() - 1).split(",");
-        java.util.Arrays.sort(kv);
+        Arrays.sort(kv);
         return state.substring(0, open) + "[" + String.join(",", kv) + "]";
     }
 }

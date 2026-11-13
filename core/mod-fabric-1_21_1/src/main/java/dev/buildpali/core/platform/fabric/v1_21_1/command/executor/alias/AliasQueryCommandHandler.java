@@ -14,6 +14,11 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import dev.buildpali.core.logic.command.alias.AliasArgs;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.AliasCommands;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands;
+import java.util.regex.Pattern;
 
 /**
  * Handles listing and inspecting aliases.
@@ -121,7 +126,7 @@ public final class AliasQueryCommandHandler {
         String name = StringArgumentType.getString(ctx, "name");
         ServerCommandSource source = ctx.getSource();
         var registry = BuildPaliCoreFabricMod.getAliasRegistry();
-        var found = dev.buildpali.core.platform.fabric.v1_21_1.command.categories.AliasCommands.lookup(source, registry, name);
+        var found = AliasCommands.lookup(source, registry, name);
         if (found == null) {
             source.sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", name));
             return 0;
@@ -130,24 +135,24 @@ public final class AliasQueryCommandHandler {
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.header", "name", n), false);
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.command", "command", t), false);
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.usage",
-            "usage", dev.buildpali.core.logic.command.alias.AliasArgs.usage("/bp " + n, t)), false);
+            "usage", AliasArgs.usage("/bp " + n, t)), false);
 
         var server = source.getServer();
         var dispatcher = server == null ? null : server.getCommandManager().getDispatcher();
-        var missed = dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands.notMounted.get(n);
-        if (dispatcher != null && dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager.isMountedIn(dispatcher, n)) {
+        var missed = RootAliasCommands.notMounted.get(n);
+        if (dispatcher != null && DynamicRootCommandManager.isMountedIn(dispatcher, n)) {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.root",
-                "usage", dev.buildpali.core.logic.command.alias.AliasArgs.usage("/" + n, t)), false);
-        } else if (missed == dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager.Mount.TAKEN) {
+                "usage", AliasArgs.usage("/" + n, t)), false);
+        } else if (missed == DynamicRootCommandManager.Mount.TAKEN) {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.root_taken", "name", n), false);
-        } else if (missed == dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager.Mount.RESERVED) {
+        } else if (missed == DynamicRootCommandManager.Mount.RESERVED) {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.root_reserved", "name", n), false);
         } else {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.root_none", "name", n), false);
         }
 
-        var ctxNames = new java.util.ArrayList<String>();
-        var cm = java.util.regex.Pattern.compile("\\{@([A-Za-z_][A-Za-z0-9_]*)\\}").matcher(t);
+        var ctxNames = new ArrayList<String>();
+        var cm = Pattern.compile("\\{@([A-Za-z_][A-Za-z0-9_]*)\\}").matcher(t);
         while (cm.find()) if (!ctxNames.contains("@" + cm.group(1))) ctxNames.add("@" + cm.group(1));
         if (!ctxNames.isEmpty()) {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.context", "names", String.join(", ", ctxNames)), false);

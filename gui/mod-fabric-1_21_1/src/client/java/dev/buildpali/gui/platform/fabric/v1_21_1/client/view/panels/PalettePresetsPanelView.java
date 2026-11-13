@@ -27,6 +27,8 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.too
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.infoLabel;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.sectionHeader;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 
 /**
  * 사용자 맞춤형 재질/팔레트 프리셋 관리자 (PalettePresetsPanelView).
@@ -91,7 +93,7 @@ public class PalettePresetsPanelView {
         nameRow.child(w(formulaBox));
         saveSection.child(nameRow);
 
-        var saveBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareSemanticBtn(
+        var saveBtn = BPViewBuilder.squareSemanticBtn(
                 GuiIconResources.SAVE, 20, "palettes.save",
                 Text.translatable("gui.panel.palettes.save_tip"),
                 0xFF1E3A2F, 0xFF2B5443, 0xFF34D399, b -> {
@@ -126,13 +128,13 @@ public class PalettePresetsPanelView {
                 FlowLayout cardHeader = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(14));
                 cardHeader.verticalAlignment(VerticalAlignment.CENTER);
                 var nameLbl = Components.label(Text.literal(p.name()));
-                nameLbl.color(Color.ofArgb(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas.GAUGE_AMBER));
+                nameLbl.color(Color.ofArgb(EditorFixedColors.Canvas.GAUGE_AMBER));
                 cardHeader.child(w(nameLbl));
 
                 FlowLayout sp = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
                 cardHeader.child(sp);
 
-                var delBtn = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn(
+                var delBtn = BPViewBuilder.squareIconBtn(
                         GuiIconResources.CLOSE, 16, "palettes.delete." + p.id(),
                         Text.translatable("gui.panel.palettes.delete_tip"), b -> {
                             deletePalette(p.id());
@@ -146,23 +148,23 @@ public class PalettePresetsPanelView {
                 formulaLbl.horizontalSizing(Sizing.fill(100));
                 card.child(w(formulaLbl));
 
-                FlowLayout btnRow = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.iconRow(3);
+                FlowLayout btnRow = BPViewBuilder.iconRow(3);
 
-                btnRow.child(w(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn(
+                btnRow.child(w(BPViewBuilder.squareIconBtn(
                         GuiIconResources.FILL, 18, "palettes.fill." + p.id(),
                         Text.translatable("gui.panel.palettes.fill"), b -> {
                             EditCommandHelper.sendSetCommand(p.formula());
                             EditorState.get().showToast(Text.translatable("gui.toast.palette_applied", p.name()).getString(), false);
                         })));
 
-                btnRow.child(w(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn(
+                btnRow.child(w(BPViewBuilder.squareIconBtn(
                         GuiIconResources.BRUSH, 18, "palettes.brush." + p.id(),
                         Text.translatable("gui.panel.palettes.brush"), b -> {
                             PalettePanelView.pickBlock(p.formula());
                             EditorState.get().showToast(Text.translatable("gui.toast.palette_brush_set", p.name()).getString(), false);
                         })));
 
-                btnRow.child(w(dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn(
+                btnRow.child(w(BPViewBuilder.squareIconBtn(
                         GuiIconResources.CLIPBOARD, 18, "palettes.copy." + p.id(),
                         Text.translatable("gui.panel.palettes.copy_formula"), b -> {
                             if (MinecraftClient.getInstance() != null) {

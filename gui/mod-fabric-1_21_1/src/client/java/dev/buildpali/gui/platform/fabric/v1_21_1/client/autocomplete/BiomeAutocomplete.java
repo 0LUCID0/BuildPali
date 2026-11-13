@@ -12,6 +12,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.common.search.FuzzyMatcher;
+import java.util.LinkedHashMap;
 
 /**
  * Biome 자동완성 및 제안 관리.
@@ -55,7 +57,7 @@ public class BiomeAutocomplete {
             }
         }
 
-        List<String> ranked = dev.buildpali.gui.common.search.FuzzyMatcher.rankMatches(candidates, searchKey, DEFAULT_SUGGESTION_LIMIT);
+        List<String> ranked = FuzzyMatcher.rankMatches(candidates, searchKey, DEFAULT_SUGGESTION_LIMIT);
 
         // 결과가 없으면 사용자 입력을 정규화해서 반환
         if (ranked.isEmpty()) {
@@ -128,8 +130,8 @@ public class BiomeAutocomplete {
      * 자동 완성 그룹화 (카테고리별).
      * 사막, 숲, 물, 특수 등으로 분류.
      */
-    public static java.util.Map<String, String[]> suggestGrouped(String partial) {
-        Map<String, String[]> grouped = new java.util.LinkedHashMap<>();
+    public static Map<String, String[]> suggestGrouped(String partial) {
+        Map<String, String[]> grouped = new LinkedHashMap<>();
 
         String[] suggestions = suggest(partial);
         List<String> temperate = new ArrayList<>();

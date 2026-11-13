@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.ServiceLoader;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * BuildPali 확장 모듈 로더.
@@ -31,7 +33,7 @@ import java.util.function.Consumer;
  */
 public final class ExtensionLoader {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-extensions");
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-extensions");
 
     private static volatile ExtensionLoader instance;
 

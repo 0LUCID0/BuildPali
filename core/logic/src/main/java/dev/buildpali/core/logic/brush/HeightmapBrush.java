@@ -5,6 +5,7 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.Random;
+import java.util.Locale;
 
 /**
  * WorldEdit's heightmap brush: a grey image laid over the disc under the brush (its pixels
@@ -44,7 +45,7 @@ public class HeightmapBrush extends AbstractBrush implements BrushTool {
 
     @Override
     public String getDisplayName() {
-        return "Heightmap Brush (" + imageName + ", " + intensity + ", " + mode.name().toLowerCase(java.util.Locale.ROOT) + ")";
+        return "Heightmap Brush (" + imageName + ", " + intensity + ", " + mode.name().toLowerCase(Locale.ROOT) + ")";
     }
 
     /** The image's value for column (dx, dz) of a disc of radius r, after {@code turns} quarter turns. */

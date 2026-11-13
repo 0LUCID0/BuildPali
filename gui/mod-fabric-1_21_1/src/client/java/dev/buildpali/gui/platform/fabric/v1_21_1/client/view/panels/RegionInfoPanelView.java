@@ -31,6 +31,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.sectionHeader;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.separator;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.squareIconBtn;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 
 /**
  * Single-responsibility panel builder for {@code REGION_INFO} (Right Inspector Sidebar):
@@ -83,7 +84,7 @@ public final class RegionInfoPanelView {
 
             if (st.selectionPos1 == null || st.selectionPos2 == null) {
                 GuiIconResources.drawCentered(ctx, GuiIconResources.icon16("region"), bx + 10, by + 18, 32, 32, mutedCol);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.drawWrappedCanvasText(
+                BPViewBuilder.drawWrappedCanvasText(
                     ctx, font, Text.translatable("gui.panel.region.no_selection").getString(),
                     bx + 44, by + 4, Math.max(20, bw - 50), H - 8, mutedCol);
                 return;

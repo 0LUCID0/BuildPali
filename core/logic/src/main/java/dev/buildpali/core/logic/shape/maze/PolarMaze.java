@@ -11,6 +11,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * A maze on rings instead of rows: a full round, a half round or a quarter round, fitted into the selection.
@@ -212,7 +216,7 @@ public final class PolarMaze {
         private final String algorithm;
         private final PolarLayout layout;
         private final List<Integer> entrances;
-        private final java.util.Map<Integer, Double> doorAt;
+        private final Map<Integer, Double> doorAt;
         private final List<BlockPos3i> doors;
         private final boolean inner;
         private final BlockPos3i innerAt;
@@ -226,7 +230,7 @@ public final class PolarMaze {
         private boolean cut, cutRimOnly;
 
         Result(MazeAlgorithm.MazeResult blocks, Grid grid, Set<Long> passages, String algorithm,
-               PolarLayout layout, java.util.LinkedHashMap<Integer, Double> doorAt, List<BlockPos3i> doors, boolean inner,
+               PolarLayout layout, LinkedHashMap<Integer, Double> doorAt, List<BlockPos3i> doors, boolean inner,
                BlockPos3i innerAt, MazeGraph graph, List<BlockPos3i> climbs, MazeLevels levels) {
             this.graph = graph;
             this.climbs = climbs;
@@ -252,7 +256,7 @@ public final class PolarMaze {
         /** The outer-ring cells the ways in open from, in the order asked. */
         public List<Integer> entrances() { return entrances; }
         /** Each way-in cell's door angle along the arc (NaN: the room's middle), for redrawing. */
-        public java.util.Map<Integer, Double> doorAngles() { return doorAt; }
+        public Map<Integer, Double> doorAngles() { return doorAt; }
         /** One floor column in each outer opening, in the order of {@link #entrances()}. */
         public List<BlockPos3i> doors() { return doors; }
         /** The first way in's cell, or -1 for a closed outer wall. */
@@ -343,7 +347,7 @@ public final class PolarMaze {
     public static Result generate(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
                                   Shape shape, int room, int wall, String algorithm,
                                   double towardX, double towardZ, MazeEntrances ways, MazeLevels levels, MazeStyle style,
-                                  java.util.function.Predicate<BlockPos3i> region, Random random) {
+                                  Predicate<BlockPos3i> region, Random random) {
         if (ways.inner() && shape == Shape.CIRCLE) throw new IllegalArgumentException("in");
         room = Math.max(MIN_ROOM, room);
         PolarLayout at = PolarLayout.fit(shape, minX, minZ, maxX, maxZ, towardX, towardZ);
@@ -366,19 +370,19 @@ public final class PolarMaze {
             (a, b) -> levels.count() == 1 || !all.vertical(a, b));
         int door = style.curvedDoorFor(room);
         // the ways in of each level (a place can name its level; the ground has the random one and counts)
-        List<java.util.LinkedHashMap<Integer, Double>> doorsByLevel = new ArrayList<>();
+        List<LinkedHashMap<Integer, Double>> doorsByLevel = new ArrayList<>();
         for (int l = 0; l < levels.count(); l++) {
             MazeEntrances wl = ways.onLevel(l, levels.count());
             if (wl == null) throw new IllegalArgumentException("level");
             doorsByLevel.add(entranceCells(g, at, wl, random, keep));
         }
-        java.util.LinkedHashMap<Integer, Double> doorAt = doorsByLevel.get(0);
+        LinkedHashMap<Integer, Double> doorAt = doorsByLevel.get(0);
         List<Integer> entrances = new ArrayList<>(doorAt.keySet());
 
         List<BlockPos3i> walls = new ArrayList<>();
         List<BlockPos3i> floor = new ArrayList<>();
         List<BlockPos3i> climbs = new ArrayList<>();
-        java.util.Map<Integer, BlockPos3i> doorOf = new java.util.HashMap<>();
+        Map<Integer, BlockPos3i> doorOf = new HashMap<>();
         BlockPos3i innerAt = null;
         double innerBest = Double.MAX_VALUE;
         for (int l = 0; l < levels.count(); l++) {
@@ -435,7 +439,7 @@ public final class PolarMaze {
         // left - with none)
         result.startCell = !entrances.isEmpty() ? entrances.get(0) : keep == null ? 0 : plan.start(new Random(0));
         int far = MazePaths.farthest(levels.count() == 1 ? plan : all, open, result.startCell);
-        PolarDrawing plain = new PolarDrawing(g, open, at, room, wall, java.util.Collections.<Integer, Double>emptyMap(), false, door);
+        PolarDrawing plain = new PolarDrawing(g, open, at, room, wall, Collections.<Integer, Double>emptyMap(), false, door);
         double[] mid = plain.middle(far % g.size());
         result.goal = BlockPos3i.of((int) Math.floor(mid[0]), levels.floor(far / g.size()), (int) Math.floor(mid[1]));
         return result;
@@ -448,16 +452,16 @@ public final class PolarMaze {
      *
      * @throws MazeEntrances.Outside for a place off a half or quarter's arc
      */
-    static java.util.LinkedHashMap<Integer, Double> entranceCells(Grid g, PolarLayout at, MazeEntrances ways, Random random) {
+    static LinkedHashMap<Integer, Double> entranceCells(Grid g, PolarLayout at, MazeEntrances ways, Random random) {
         return entranceCells(g, at, ways, random, null);
     }
 
     /** {@link #entranceCells} where only the {@code keep} cells are in the maze: a way in moves to the nearest rim cell kept. */
-    static java.util.LinkedHashMap<Integer, Double> entranceCells(Grid g, PolarLayout at, MazeEntrances ways, Random random,
+    static LinkedHashMap<Integer, Double> entranceCells(Grid g, PolarLayout at, MazeEntrances ways, Random random,
                                                                  boolean[] keep) {
         int last = g.rings() - 1, n = g.count(last);
         double span = g.sweep / n;
-        java.util.LinkedHashMap<Integer, Double> cells = new java.util.LinkedHashMap<>();
+        LinkedHashMap<Integer, Double> cells = new LinkedHashMap<>();
         if (ways.isRandom()) {
             cells.put(g.id(last, kept(g, last, random.nextInt(n), keep)), Double.NaN);
         } else if (ways.count() >= 0) {
@@ -491,7 +495,7 @@ public final class PolarMaze {
     }
 
     /** Adds {@code p} unless {@code region} leaves it out. */
-    private static void addIn(List<BlockPos3i> out, BlockPos3i p, java.util.function.Predicate<BlockPos3i> region) {
+    private static void addIn(List<BlockPos3i> out, BlockPos3i p, Predicate<BlockPos3i> region) {
         if (region == null || region.test(p)) out.add(p);
     }
 

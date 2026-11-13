@@ -16,6 +16,17 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Edit
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import dev.buildpali.gui.integration.SelectionCommandHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView;
+import io.wispforest.owo.ui.core.Component;
+import java.util.Locale;
+import java.util.function.BooleanSupplier;
+import net.minecraft.client.Mouse;
 
 /**
  * Editor harness cases done with the mouse alone, the way a player does them: the cursor moved and the buttons pressed
@@ -32,7 +43,7 @@ final class MouseCases {
 
     /** One step: what it does, then how many world frames to let pass before the next (the ray is per frame). */
     /** One step: what it does, then how many world frames to let pass before the next (the ray is per frame). */
-    record Step(Runnable run, int frames, java.util.function.BooleanSupplier until, int tries) {
+    record Step(Runnable run, int frames, BooleanSupplier until, int tries) {
         Step(Runnable run, int frames) {
             this(run, frames, null, 0);
         }
@@ -54,7 +65,7 @@ final class MouseCases {
     }
 
     /** A step run every {@code frames} frames until {@code done} says so (at most {@code tries} times), then on. */
-    static void stepUntil(int frames, int tries, java.util.function.BooleanSupplier done) {
+    static void stepUntil(int frames, int tries, BooleanSupplier done) {
         script.add(new Step(() -> { }, frames, done, tries));
     }
 
@@ -96,7 +107,7 @@ final class MouseCases {
     /** A button pressed or released, by a real mouse event (Minecraft's own handler sends it to the screen). */
     static void button(int button, boolean press) {
         try {
-            var m = net.minecraft.client.Mouse.class.getDeclaredMethod("onMouseButton", long.class, int.class, int.class, int.class);
+            var m = Mouse.class.getDeclaredMethod("onMouseButton", long.class, int.class, int.class, int.class);
             m.setAccessible(true);
             SelectionCases.injectInput(() -> m.invoke(MC.mouse, MC.getWindow().getHandle(), button, press ? GLFW.GLFW_PRESS : GLFW.GLFW_RELEASE, 0));
         } catch (ReflectiveOperationException e) {
@@ -208,7 +219,7 @@ final class MouseCases {
         if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return;
         var vb = scr.getViewportBounds();
         int sw = MC.getWindow().getScaledWidth(), sh = MC.getWindow().getScaledHeight();
-        double fov = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.worldFov(MC.options.getFov().getValue());
+        double fov = CameraOffsetHelper.worldFov(MC.options.getFov().getValue());
         double tanV = Math.tan(Math.toRadians(fov / 2)), tanH = tanV * sw / sh;
         double ndcX = (vb.x + vb.width / 2.0 - sw / 2.0) / (sw / 2.0), ndcY = (vb.y + vb.height / 2.0 - sh / 2.0) / (sh / 2.0);
         // the view turned by the angle the viewport's middle is off the window's: the scene's middle lands there
@@ -219,7 +230,7 @@ final class MouseCases {
         // ray (taken from the camera) disagreed
         MC.player.prevYaw = MC.player.getYaw();
         MC.player.prevPitch = MC.player.getPitch();
-        seen.append(String.format(java.util.Locale.ROOT, " viewport %d..%d", vb.x, vb.x + vb.width));
+        seen.append(String.format(Locale.ROOT, " viewport %d..%d", vb.x, vb.x + vb.width));
     }
 
     static void add(List<Case> CASES) {
@@ -228,7 +239,7 @@ final class MouseCases {
             () -> scene(222, STAND),
             () -> {
                 begin();
-                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                SelectionCommandHelper.sendClearSelectionCommand();
                 EditorState.get().activateBoxSelectTool();
                 step(20, () -> { });   // the teleport and the frames after it
                 step(10, () -> aimAtViewport());
@@ -251,7 +262,7 @@ final class MouseCases {
             () -> scene(223, STAND),
             () -> {
                 begin();
-                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                SelectionCommandHelper.sendClearSelectionCommand();
                 EditorState.get().activateBoxSelectTool();
                 step(20, () -> { });
                 step(10, () -> aimAtViewport());
@@ -468,28 +479,28 @@ final class MouseCases {
                         double rad = l.ringRadius(1), a0 = Math.atan2(-1, 1);   // toward +X, -Z: the camera's side
                         double a = a0 + Math.toRadians(15 * k);
                         cursorAt(new Vec3d(l.center[0] + Math.cos(a) * rad, l.center[1], l.center[2] + Math.sin(a) * rad));
-                        if (k == 0) seen.append(" ring r ").append(String.format(java.util.Locale.ROOT, "%.1f", rad));
-                        else seen.append(" sweep ").append(String.format(java.util.Locale.ROOT, "%.0f",
-                            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController.ringSweep()))
-                            .append(dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.isGrabbing() ? "g" : "-");
+                        if (k == 0) seen.append(" ring r ").append(String.format(Locale.ROOT, "%.1f", rad));
+                        else seen.append(" sweep ").append(String.format(Locale.ROOT, "%.0f",
+                            SelectionGrabDragController.ringSweep()))
+                            .append(SelectionGrabHandler.isGrabbing() ? "g" : "-");
                         double gx = MC.mouse.getX() * MC.getWindow().getScaledWidth() / MC.getWindow().getWidth();
                         double gy = MC.mouse.getY() * MC.getWindow().getScaledHeight() / MC.getWindow().getHeight();
-                        Vec3d rd = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getCurrentRayDirection();
-                        seen.append(String.format(java.util.Locale.ROOT, "@%.0f,%.0f%s(%.2f,%.2f,%.2f)", gx, gy,
-                            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.isCursorInViewport() ? "in" : "out",
+                        Vec3d rd = ViewportRaycastManager.getCurrentRayDirection();
+                        seen.append(String.format(Locale.ROOT, "@%.0f,%.0f%s(%.2f,%.2f,%.2f)", gx, gy,
+                            ViewportRaycastManager.isCursorInViewport() ? "in" : "out",
                             rd == null ? 0 : rd.x, rd == null ? 0 : rd.y, rd == null ? 0 : rd.z));
                     });
                     if (i == 0) step(2, () -> {
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.tick();
-                        seen.append(" hover ring ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.getHoveredRing())
-                            .append(" axis ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.getHoveredAxis())
-                            .append(" face ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.getHoveredFace());
+                        SelectionGrabHandler.tick();
+                        seen.append(" hover ring ").append(SelectionGrabHandler.getHoveredRing())
+                            .append(" axis ").append(SelectionGrabHandler.getHoveredAxis())
+                            .append(" face ").append(SelectionGrabHandler.getHoveredFace());
                         button(0, true);
-                        seen.append(" ring grab ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.isRingGrab());
+                        seen.append(" ring grab ").append(SelectionGrabHandler.isRingGrab());
                     });
                 }
                 step(6, () -> {
-                    seen.append(" degrees ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.builderRotateDegrees());
+                    seen.append(" degrees ").append(SelectionGrabHandler.builderRotateDegrees());
                     button(0, false);
                 });
                 step(10, () -> { });
@@ -534,13 +545,13 @@ final class MouseCases {
                         cursorAt(new Vec3d(l.center[0] + Math.cos(a) * rad, l.center[1], l.center[2] + Math.sin(a) * rad));
                     });
                     if (i == 0) step(2, () -> {
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.tick();
+                        SelectionGrabHandler.tick();
                         button(0, true);
-                        seen.append(" ring grab ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.isRingGrab());
+                        seen.append(" ring grab ").append(SelectionGrabHandler.isRingGrab());
                     });
                 }
                 step(6, () -> {
-                    seen.append(" degrees ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.builderRotateDegrees());
+                    seen.append(" degrees ").append(SelectionGrabHandler.builderRotateDegrees());
                     button(0, false);
                 });
                 step(25, () -> { });
@@ -579,7 +590,7 @@ final class MouseCases {
                 step(2, () -> button(1, true));
                 step(4, () -> button(1, false));
                 step(1, () -> {
-                    boolean open = findById(io.wispforest.owo.ui.core.Component.class, "gizmo.menu") != null;
+                    boolean open = findById(Component.class, "gizmo.menu") != null;
                     seen.append(" menu ").append(open);
                     if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.getModalCoordinator().dialogs().closeGizmoMenu();
                 });
@@ -602,7 +613,7 @@ final class MouseCases {
             () -> scene(229, STAND),
             () -> {
                 begin();
-                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                SelectionCommandHelper.sendClearSelectionCommand();
                 GuiEditorPackets.configureBrush("sphere", "gold_block", 1, 1, "");
                 EditorState.get().activateBrushPaintTool("sphere", "gold_block", 1);
                 step(20, () -> { });
@@ -631,11 +642,11 @@ final class MouseCases {
                     GuiEditorPackets.selectPos(2, r.add(c[0], 1, c[1]));
                     GuiEditorPackets.op("set", c[2] == 0 ? "gold_block" : "dirt");
                 }
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.set("stone");
+                CurrentMaterial.set("stone");
             },
             () -> {
                 begin();
-                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                SelectionCommandHelper.sendClearSelectionCommand();
                 step(20, () -> { });
                 step(2, () -> {
                     var b = UiCases.toolButton("quick.tool.eyedropper");
@@ -646,21 +657,21 @@ final class MouseCases {
                 step(15, () -> aimAtViewport());
                 step(3, () -> cursorAt(floorTop(231, 6, 6)));
                 step(2, () -> {
-                    var h = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getCurrentHit();
+                    var h = ViewportRaycastManager.getCurrentHit();
                     seen.append(" tool ").append(EditorState.get().activeTool).append(" hit ")
                         .append(h == null ? "null" : h.getType() + " " + h.getBlockPos().subtract(regionMin(231)).toShortString())
-                        .append(" in ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.isCursorInViewport())
-                        .append(String.format(java.util.Locale.ROOT, " mouse %.0f,%.0f of %dx%d screen %s cam %s",
+                        .append(" in ").append(ViewportRaycastManager.isCursorInViewport())
+                        .append(String.format(Locale.ROOT, " mouse %.0f,%.0f of %dx%d screen %s cam %s",
                             MC.mouse.getX() * MC.getWindow().getScaledWidth() / MC.getWindow().getWidth(),
                             MC.mouse.getY() * MC.getWindow().getScaledHeight() / MC.getWindow().getHeight(),
                             MC.getWindow().getScaledWidth(), MC.getWindow().getScaledHeight(),
                             MC.currentScreen == null ? "none" : MC.currentScreen.getClass().getSimpleName(),
-                            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive()));
+                            EditorCameraManager.isActive()));
                 });
                 click(0, floorTop(231, 6, 6));   // the scene's middle: an edge near the camera can fall off a narrow viewport
                 step(2, () -> {
                     EditorState st = EditorState.get();
-                    seen.append(" material ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get())
+                    seen.append(" material ").append(CurrentMaterial.get())
                         .append(" tool off ").append(st.activeTool == null || st.activeTool.isBlank());
                     BlockPos r = regionMin(231);
                     GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
@@ -673,7 +684,7 @@ final class MouseCases {
                 });
                 step(3, () -> cursorAt(floorTop(231, 3, 3)));
                 step(1, () -> {
-                    seen.append(" on handle ").append(dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.onHandle());
+                    seen.append(" on handle ").append(SelectionGrabHandler.onHandle());
                 });
                 step(2, () -> button(0, true));
                 step(4, () -> button(0, false));
@@ -695,12 +706,12 @@ final class MouseCases {
             () -> scene(230, STAND),
             () -> {
                 begin();
-                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                SelectionCommandHelper.sendClearSelectionCommand();
                 EditorState st = EditorState.get();
                 st.shapePreviewMaterial = "gold_block";
                 st.shapePreviewRadius = 2;
                 st.shapePreviewType = "sphere";
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView.armShapeTool();
+                ShapePanelView.armShapeTool();
                 step(20, () -> { });
                 step(10, () -> aimAtViewport());
                 click(0, floorTop(230, 6, 6));

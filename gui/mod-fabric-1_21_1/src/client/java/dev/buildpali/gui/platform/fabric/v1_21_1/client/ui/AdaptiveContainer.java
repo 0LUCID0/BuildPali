@@ -5,6 +5,13 @@ import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.MinecraftClient;
+import io.wispforest.owo.ui.container.ScrollContainer;
+import io.wispforest.owo.ui.core.Component;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * 제약조건 기반 적응형 레이아웃 팩토리 (AdaptiveContainer)
@@ -57,11 +64,11 @@ public final class AdaptiveContainer {
      * {@link #relayoutAll()} sizes them again for the new window. Weak keys: a closed modal's
      * components go with it.
      */
-    private static final java.util.Map<io.wispforest.owo.ui.core.Component, Runnable> RESIZERS =
-        java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final Map<Component, Runnable> RESIZERS =
+        Collections.synchronizedMap(new WeakHashMap<>());
 
     /** Runs {@code resize} now and again whenever the window changes size, while {@code c} lives. */
-    public static <C extends io.wispforest.owo.ui.core.Component> C track(C c, Runnable resize) {
+    public static <C extends Component> C track(C c, Runnable resize) {
         resize.run();
         RESIZERS.put(c, resize);
         return c;
@@ -73,7 +80,7 @@ public final class AdaptiveContainer {
      * height whose content can be taller (on a small screen the footer's buttons went off the bottom).
      */
     public static FlowLayout scrollMiddle(FlowLayout card) {
-        var kids = new java.util.ArrayList<>(card.children());
+        var kids = new ArrayList<>(card.children());
         if (kids.size() < 3) return card;
         FlowLayout body = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         body.gap(card.gap());
@@ -81,7 +88,7 @@ public final class AdaptiveContainer {
         for (int i = 1; i < kids.size() - 1; i++) body.child(kids.get(i));
         card.child(kids.get(0));
         var scroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), body);
-        scroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
+        scroll.scrollbar(ScrollContainer.Scrollbar.vanilla());
         scroll.scrollbarThiccness(4);
         card.child(scroll);
         card.child(kids.get(kids.size() - 1));
@@ -97,9 +104,9 @@ public final class AdaptiveContainer {
 
     /** After the window changed size: every open modal's backdrop and card sized for the new window. */
     public static void relayoutAll() {
-        java.util.List<Runnable> all;
+        List<Runnable> all;
         synchronized (RESIZERS) {
-            all = new java.util.ArrayList<>(RESIZERS.values());
+            all = new ArrayList<>(RESIZERS.values());
         }
         for (Runnable r : all) r.run();
     }

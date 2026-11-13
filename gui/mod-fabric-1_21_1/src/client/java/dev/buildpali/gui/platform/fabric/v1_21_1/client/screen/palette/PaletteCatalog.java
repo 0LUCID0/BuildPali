@@ -30,6 +30,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AliasListStore;
+import java.util.HashSet;
+import java.util.TreeSet;
 
 /**
  * Everything the command palette can find, gathered when it opens: the operations and selection work (the sections
@@ -59,7 +63,7 @@ public final class PaletteCatalog {
      * "/bp name " in the input, where each argument then gets its own suggestions.
      */
     private static void addAliases(List<PaletteEntry> out) {
-        for (var a : dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AliasListStore.get()) {
+        for (var a : AliasListStore.get()) {
             out.add(new PaletteEntry(PaletteEntry.Kind.COMMAND, "alias:" + a.name(), a.usage(), a.name() + " alias",
                 Text.translatable("gui.palette.alias_owner", a.owner()).getString(), GuiIconResources.icon16("command"),
                 "/bp " + a.name() + " ", null));
@@ -69,7 +73,7 @@ public final class PaletteCatalog {
     // ── the sections (operations and selection work) ──
 
     private static void addSections(List<PaletteEntry> out, BuildPaliOwoMainScreen screen) {
-        Set<String> selectionTitles = new java.util.HashSet<>();
+        Set<String> selectionTitles = new HashSet<>();
         for (String k : SELECTION_SECTION_KEYS) selectionTitles.add(Text.translatable(k).getString());
         for (String title : sectionTitles(screen)) {
             boolean selection = selectionTitles.contains(title);
@@ -82,7 +86,7 @@ public final class PaletteCatalog {
 
     /** A section's own icon (PanelIcons), or its kind's when the map doesn't know it. */
     private static Identifier sectionIcon(String title, boolean selection) {
-        Identifier own = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons.forSectionTitle(title);
+        Identifier own = PanelIcons.forSectionTitle(title);
         return own != null ? own : GuiIconResources.icon16(selection ? "marquee" : "fill");
     }
 
@@ -130,8 +134,8 @@ public final class PaletteCatalog {
         new ToolDef("clentaminator", "gui.panel.tools.clent.tip", "spray", BuildPaliOwoMainScreen.LeftToolMenu.CLENT, st -> st.activateClentaminator(null)));
 
     /** The 16px icons of the command palette's tools. */
-    public static java.util.Set<String> toolIconNames() {
-        java.util.Set<String> out = new java.util.TreeSet<>();
+    public static Set<String> toolIconNames() {
+        Set<String> out = new TreeSet<>();
         for (ToolDef t : TOOLS) out.add(t.icon());
         return out;
     }
@@ -160,7 +164,7 @@ public final class PaletteCatalog {
         for (RightActivity act : RightActivity.values()) {
             for (DockablePanel.PanelType type : act.getPanelTypes()) {
                 out.add(new PaletteEntry(PaletteEntry.Kind.PANEL, "panel:" + type.name(), type.getDisplayName(),
-                    type.name().toLowerCase(Locale.ROOT).replace('_', ' '), Text.translatable(act.titleKey).getString(), dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons.of(type), null,
+                    type.name().toLowerCase(Locale.ROOT).replace('_', ' '), Text.translatable(act.titleKey).getString(), PanelIcons.of(type), null,
                     () -> screen.activateRightPanel(type)));
             }
         }

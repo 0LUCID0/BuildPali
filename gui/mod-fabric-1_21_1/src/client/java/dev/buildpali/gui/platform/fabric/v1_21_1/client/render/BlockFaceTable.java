@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.Arrays;
 
 /**
  * What each face of each block state looks like in the loaded resource pack: the measures of
@@ -126,7 +127,7 @@ public final class BlockFaceTable {
                 corners[k] = Math.round(fu[k] * 1e4) + "," + Math.round(fv[k] * 1e4) + ","
                     + Math.round(tu[k] * 1e4) + "," + Math.round(tv[k] * 1e4);
             }
-            java.util.Arrays.sort(corners);
+            Arrays.sort(corners);
             return sprite.getContents().getId() + "|" + tint + "|" + Math.round(depth * 1e4) + "|" + String.join("|", corners);
         }
 

@@ -4,6 +4,7 @@ import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.function.Predicate;
 
 /**
  * The cells {@code region} leaves whole and the columns drawn round the gap, worked out once over the box: which
@@ -41,7 +42,7 @@ final class PolarCut {
      *
      * @throws CutAway when fewer than two cells are left
      */
-    static PolarCut of(PolarDrawing probe, MazeLevels levels, java.util.function.Predicate<BlockPos3i> region,
+    static PolarCut of(PolarDrawing probe, MazeLevels levels, Predicate<BlockPos3i> region,
                   int minX, int minZ, int maxX, int maxZ) {
         PolarMaze.Grid g = probe.g;
         int w = maxX - minX + 1, d = maxZ - minZ + 1;
@@ -117,7 +118,7 @@ final class PolarCut {
     }
 
     /** Whether people can rely on column {@code (x, z)}: its walking layers and slabs are all in {@code region}. */
-    static boolean columnAllowed(int x, int z, MazeLevels levels, java.util.function.Predicate<BlockPos3i> region) {
+    static boolean columnAllowed(int x, int z, MazeLevels levels, Predicate<BlockPos3i> region) {
         for (int l = 0; l < levels.count(); l++) {
             for (int y = levels.floor(l); y <= Math.min(levels.top(l), levels.floor(l) + 1); y++) {
                 if (!region.test(BlockPos3i.of(x, y, z))) return false;

@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.HashMap;
 
 /**
  * One maze from the {@code /bp gen maze} options, worked out without touching the world: the command builds with it
@@ -136,7 +137,7 @@ public final class MazeBuilder {
                                Map<Character, String> options, Predicate<BlockPos3i> region,
                                double towardX, double towardZ, long randomSeed, boolean measured) {
         // a difficulty fills in what the options leave out
-        options = new java.util.HashMap<>(options);
+        options = new HashMap<>(options);
         String preset = options.containsKey('d') ? options.get('d').toLowerCase(Locale.ROOT) : null;
         if (preset != null) {
             String[] fill;
@@ -206,7 +207,7 @@ public final class MazeBuilder {
             String[] candidates = plainBox ? new String[]{"div", "grow", "dfs"} : new String[]{"grow", "dfs"};
             Built hardest = null;
             for (String cand : candidates) {
-                Map<Character, String> o = new java.util.HashMap<>(options);
+                Map<Character, String> o = new HashMap<>(options);
                 o.remove('d');
                 o.put('a', cand);
                 o.put('r', String.valueOf(seed));

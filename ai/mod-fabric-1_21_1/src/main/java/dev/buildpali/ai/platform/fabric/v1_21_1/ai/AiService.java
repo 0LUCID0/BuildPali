@@ -233,8 +233,8 @@ public final class AiService {
 
         if (config.isEnableNativeTools() && !config.isUseLocalLlm() && !conversational) {
             try {
-                String toolsJson = dev.buildpali.ai.logic.tools.ToolRegistry.createDefault().toOpenAiToolsJson();
-                com.google.gson.JsonElement toolsElem = com.google.gson.JsonParser.parseString(toolsJson);
+                String toolsJson = ToolRegistry.createDefault().toOpenAiToolsJson();
+                JsonElement toolsElem = JsonParser.parseString(toolsJson);
                 if (toolsElem.isJsonArray() && !toolsElem.getAsJsonArray().isEmpty()) {
                     body.add("tools", toolsElem);
                     body.addProperty("tool_choice", "auto");

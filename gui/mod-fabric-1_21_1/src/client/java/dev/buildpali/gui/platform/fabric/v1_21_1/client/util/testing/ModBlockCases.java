@@ -29,6 +29,36 @@ import java.util.TreeMap;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import com.google.gson.JsonParser;
+import dev.buildpali.core.logic.edit.Oklab;
+import dev.buildpali.core.logic.texture.GradientLadder;
+import dev.buildpali.core.logic.texture.NameAnalogy;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteCatalog;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteEntry;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDial;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Function;
+import javax.imageio.ImageIO;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.text.Text;
+import net.minecraft.util.Language;
 
 /**
  * Block picking with another mod's building blocks loaded (run with a block mod in the run folder's mods, e.g. Chipped;
@@ -68,14 +98,14 @@ final class ModBlockCases {
                     {2, 854, 480, 1, 2}, {2, 854, 480, 0, 1}, {1, 640, 480, 1, 1}};
                 List<String> wrong = new ArrayList<>();
                 for (int[] c : cases) {
-                    int got = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.auto(c[0], c[1], c[2], c[3] == 1);
-                    if (got != c[4]) wrong.add(java.util.Arrays.toString(c) + " got " + got);
+                    int got = EditorGuiScale.auto(c[0], c[1], c[2], c[3] == 1);
+                    if (got != c[4]) wrong.add(Arrays.toString(c) + " got " + got);
                 }
                 // the time dial's text: three-quarters only for Latin-font lines
                 String[] ko = {"12,345", "3시간 25분"}, en = {"12,345", "3h 25m"}, glyph = {"★ 12,345", "3h 25m"};
-                java.util.function.Function<String[], Float> dialScale = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDial::gameTimeScale;
+                Function<String[], Float> dialScale = TimeDial::gameTimeScale;
                 if (dialScale.apply(ko) != 1f || dialScale.apply(glyph) != 1f || dialScale.apply(en) != 0.75f) wrong.add("dial text scale");
-                if (dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.needsUnicodeFont("Build tool éàü")) wrong.add("Latin accents taken for unicode");
+                if (GuiText.needsUnicodeFont("Build tool éàü")) wrong.add("Latin accents taken for unicode");
                 return wrong.isEmpty() ? "PASS auto keeps the unicode font at even scales (1080p: Korean 2, English 3; 4K: 4), never 1;"
                     + " the dial's text is three-quarter size only in the Latin font" : "FAIL " + wrong;
             }, 0));
@@ -89,16 +119,16 @@ final class ModBlockCases {
             () -> {
                 // what each 16px icon stands for where the GUI builds its lists: the tool row and the command centre
                 StringBuilder out = new StringBuilder();
-                for (String[] u : dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.iconUses()) {
+                for (String[] u : LeftToolGlobalActionsView.iconUses()) {
                     out.append("toolrow.").append(u[0]).append('\t').append(u[1]).append('\t')
-                        .append(net.minecraft.text.Text.translatable(u[2]).getString()).append('\t').append(u[3]).append('\n');
+                        .append(Text.translatable(u[2]).getString()).append('\t').append(u[3]).append('\n');
                 }
                 MinecraftClient mc = MinecraftClient.getInstance();
-                var scr = mc.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen s ? s
-                    : new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen();
+                var scr = mc.currentScreen instanceof BuildPaliOwoMainScreen s ? s
+                    : new BuildPaliOwoMainScreen();
                 int palette = 0;
-                for (var e : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteCatalog.entries(scr)) {
-                    if (e.icon() == null || e.kind() == dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteEntry.Kind.COMMAND) continue;
+                for (var e : PaletteCatalog.entries(scr)) {
+                    if (e.icon() == null || e.kind() == PaletteEntry.Kind.COMMAND) continue;
                     String path = e.icon().getPath();
                     String name = path.substring(path.lastIndexOf('/') + 1).replace(".png", "");
                     out.append("palette.").append(e.kind().name().toLowerCase(Locale.ROOT)).append('\t').append(e.id()).append('\t')
@@ -106,11 +136,11 @@ final class ModBlockCases {
                     palette++;
                 }
                 try {
-                    java.nio.file.Files.write(mc.runDirectory.toPath().resolve("icon-map.tsv"), out.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                } catch (java.io.IOException e) {
+                    Files.write(mc.runDirectory.toPath().resolve("icon-map.tsv"), out.toString().getBytes(StandardCharsets.UTF_8));
+                } catch (IOException e) {
                     return "FAIL " + e;
                 }
-                return "PASS icon map written (tool row " + dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.iconUses().size()
+                return "PASS icon map written (tool row " + LeftToolGlobalActionsView.iconUses().size()
                     + ", command centre " + palette + ")";
             }, 0));
         CASES.add(new Case("bench.symbol_ui_shots", 254,
@@ -122,15 +152,15 @@ final class ModBlockCases {
             () -> { },
             () -> {
                 MinecraftClient mc = MinecraftClient.getInstance();
-                if (!(mc.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr)) {
-                    if (shotTicks++ == 0) mc.setScreen(new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen());
+                if (!(mc.currentScreen instanceof BuildPaliOwoMainScreen scr)) {
+                    if (shotTicks++ == 0) mc.setScreen(new BuildPaliOwoMainScreen());
                     return shotTicks > 200;
                 }
                 shotTicks++;
                 switch (shotStep) {
                     case 0 -> {
                         if (shotTicks < 20) return false;
-                        scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.AI);
+                        scr.activateRightPanel(DockablePanel.PanelType.AI);
                         shotStep = 1;
                         shotTicks = 0;
                     }
@@ -145,7 +175,7 @@ final class ModBlockCases {
                         if (shotTicks < 10) return false;
                         HarnessUi.screenshot("symbol-ui-radial.png");
                         // the editor stays open for the cases after this one: close only the radial menu, by a fresh editor
-                        mc.setScreen(new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen());
+                        mc.setScreen(new BuildPaliOwoMainScreen());
                         return true;
                     }
                     default -> { return true; }
@@ -222,8 +252,8 @@ final class ModBlockCases {
         StringBuilder out = new StringBuilder();
         List<String> packs = new ArrayList<>();
         for (var p : mc.getResourcePackManager().getEnabledProfiles()) if (p.getId().startsWith("file/")) packs.add(p.getId());
-        var quads = mc.getBlockRenderManager().getModel(net.minecraft.block.Blocks.STONE.getDefaultState())
-            .getQuads(net.minecraft.block.Blocks.STONE.getDefaultState(), Direction.UP, net.minecraft.util.math.random.Random.create(42L));
+        var quads = mc.getBlockRenderManager().getModel(Blocks.STONE.getDefaultState())
+            .getQuads(Blocks.STONE.getDefaultState(), Direction.UP, net.minecraft.util.math.random.Random.create(42L));
         int px = quads.isEmpty() ? -1 : quads.get(0).getSprite().getContents().getWidth();
         out.append("packs ").append(packs).append(", stone sprite ").append(px).append("px");
         if (packs.isEmpty()) return "SOFT no resource pack is on (turn one on in the run folder's options to check) | " + out;
@@ -270,7 +300,7 @@ final class ModBlockCases {
      * blocks is nearer a third — labels to set the surface measure's weights by, not taken from any measure.
      */
     private static String dumpFaces() {
-        java.nio.file.Path dir = MinecraftClient.getInstance().runDirectory.toPath().resolve("bench-faces");
+        Path dir = MinecraftClient.getInstance().runDirectory.toPath().resolve("bench-faces");
         List<Block> blocks = new ArrayList<>();
         List<FaceFeatures> faces = new ArrayList<>();
         for (Block b : BlockTextureColors.buildingBlocks()) {
@@ -280,7 +310,7 @@ final class ModBlockCases {
             faces.add(f);
         }
         try {
-            java.nio.file.Files.createDirectories(dir);
+            Files.createDirectories(dir);
             StringBuilder json = new StringBuilder("[\n");
             for (int i = 0; i < blocks.size(); i++) {
                 String path = Registries.BLOCK.getId(blocks.get(i)).getPath();
@@ -289,10 +319,10 @@ final class ModBlockCases {
                 for (int y = 0; y < 16; y++) {
                     for (int x = 0; x < 16; x++) {
                         float[] c = f.cell(x, y);
-                        img.setRGB(x, y, c == null ? 0 : 0xFF000000 | dev.buildpali.core.logic.edit.Oklab.toRgb(c[0], c[1], c[2]));
+                        img.setRGB(x, y, c == null ? 0 : 0xFF000000 | Oklab.toRgb(c[0], c[1], c[2]));
                     }
                 }
-                javax.imageio.ImageIO.write(img, "png", dir.resolve(path + ".png").toFile());
+                ImageIO.write(img, "png", dir.resolve(path + ".png").toFile());
                 List<Integer> near = TextureSimilarity.nearest(f, faces, 20, TextureSimilarity.Mode.TEXTURE, i);
                 json.append("  {\"id\": \"").append(path).append("\", \"near\": [");
                 for (int k = 0; k < near.size(); k++) {
@@ -302,8 +332,8 @@ final class ModBlockCases {
                 json.append("]}").append(i + 1 < blocks.size() ? ",\n" : "\n");
             }
             json.append("]\n");
-            java.nio.file.Files.write(dir.resolve("faces.json"), json.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        } catch (java.io.IOException e) {
+            Files.write(dir.resolve("faces.json"), json.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
             return "FAIL " + e;
         }
         return "PASS " + blocks.size() + " top faces written to " + dir;
@@ -351,22 +381,22 @@ final class ModBlockCases {
     }
 
     /** Sections that share an icon on purpose: parts of one panel, or one act in two places (PanelIcons' comments). */
-    static final List<java.util.Set<String>> SECTION_FAMILIES = List.of(
-        java.util.Set.of("gui.panel.prop_filter.header", "gui.panel.prop_filter.actions_header"),
-        java.util.Set.of("gui.panel.color.header", "gui.panel.color.actions_header"),
-        java.util.Set.of("gui.panel.object.replace_header", "gui.panel.edit.replace"),
-        java.util.Set.of("gui.panel.gradient.header", "gui.panel.gradient.presets_header", "gui.multi_gradient_modal.title"));
+    static final List<Set<String>> SECTION_FAMILIES = List.of(
+        Set.of("gui.panel.prop_filter.header", "gui.panel.prop_filter.actions_header"),
+        Set.of("gui.panel.color.header", "gui.panel.color.actions_header"),
+        Set.of("gui.panel.object.replace_header", "gui.panel.edit.replace"),
+        Set.of("gui.panel.gradient.header", "gui.panel.gradient.presets_header", "gui.multi_gradient_modal.title"));
 
     /** An icon's covered pixels (alpha over 40), or null when it can't be read. */
     static boolean[] iconMask(String name) {
-        var id = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources.icon16(name);
+        var id = GuiIconResources.icon16(name);
         var res = MinecraftClient.getInstance().getResourceManager().getResource(id);
         if (res.isEmpty()) return null;
-        try (var in = res.get().getInputStream(); var img = net.minecraft.client.texture.NativeImage.read(in)) {
+        try (var in = res.get().getInputStream(); var img = NativeImage.read(in)) {
             boolean[] m = new boolean[256];
             for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) m[y * 16 + x] = ((img.getColor(x, y) >>> 24) & 0xFF) > 40;
             return m;
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             return null;
         }
     }
@@ -383,8 +413,8 @@ final class ModBlockCases {
     }
 
     /** Look-alike pairs among {@code names} (different icons whose pictures differ in under 15% of their ink). */
-    static List<String> lookAlikes(java.util.Collection<String> names, List<String> unreadable) {
-        List<String> distinct = new ArrayList<>(new java.util.TreeSet<>(names));
+    static List<String> lookAlikes(Collection<String> names, List<String> unreadable) {
+        List<String> distinct = new ArrayList<>(new TreeSet<>(names));
         Map<String, boolean[]> masks = new HashMap<>();
         for (String n : distinct) {
             boolean[] m = iconMask(n);
@@ -405,19 +435,19 @@ final class ModBlockCases {
 
     private static String iconsDistinct() {
         List<String> fails = new ArrayList<>();
-        var PI = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons.class;
+        var PI = PanelIcons.class;
         // panels: every one has its own
-        if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons.coversEveryPanel()) fails.add("a panel type has no icon");
+        if (!PanelIcons.coversEveryPanel()) fails.add("a panel type has no icon");
         Map<String, List<String>> panelsByIcon = new TreeMap<>();
-        for (var t : dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.values()) {
-            String p = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons.of(t).getPath();
+        for (var t : DockablePanel.PanelType.values()) {
+            String p = PanelIcons.of(t).getPath();
             panelsByIcon.computeIfAbsent(p.substring(p.lastIndexOf('/') + 1).replace(".png", ""), k -> new ArrayList<>()).add(t.name());
         }
         panelsByIcon.forEach((icon, types) -> { if (types.size() > 1) fails.add("panels share " + icon + ": " + types); });
         // sections: their keys exist, and an icon repeats only inside a family
         Map<String, List<String>> sectionsByIcon = new TreeMap<>();
-        for (var e : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons.sections().entrySet()) {
-            if (!net.minecraft.util.Language.getInstance().hasTranslation(e.getKey())) fails.add("section key missing: " + e.getKey());
+        for (var e : PanelIcons.sections().entrySet()) {
+            if (!Language.getInstance().hasTranslation(e.getKey())) fails.add("section key missing: " + e.getKey());
             sectionsByIcon.computeIfAbsent(e.getValue(), k -> new ArrayList<>()).add(e.getKey());
         }
         sectionsByIcon.forEach((icon, keys) -> {
@@ -425,7 +455,7 @@ final class ModBlockCases {
         });
         // the tool row: groups and tools all apart
         Map<String, List<String>> rowByIcon = new TreeMap<>();
-        for (String[] u : dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView.iconUses()) {
+        for (String[] u : LeftToolGlobalActionsView.iconUses()) {
             rowByIcon.computeIfAbsent(u[3], k -> new ArrayList<>()).add(u[1]);
         }
         rowByIcon.forEach((icon, ids) -> { if (ids.size() > 1) fails.add("tool row shares " + icon + ": " + ids); });
@@ -433,7 +463,7 @@ final class ModBlockCases {
         List<String> unreadable = new ArrayList<>();
         List<String> panelLook = lookAlikes(panelsByIcon.keySet(), unreadable);
         List<String> rowLook = lookAlikes(rowByIcon.keySet(), unreadable);
-        java.util.Set<String> sectionIcons = new java.util.TreeSet<>(sectionsByIcon.keySet());
+        Set<String> sectionIcons = new TreeSet<>(sectionsByIcon.keySet());
         List<String> sectionLook = lookAlikes(sectionIcons, unreadable);
         if (!panelLook.isEmpty()) fails.add("panel icons alike: " + panelLook);
         if (!rowLook.isEmpty()) fails.add("tool row icons alike: " + rowLook);
@@ -456,8 +486,8 @@ final class ModBlockCases {
     static int[] benchSymbols() {
         try (var in = ModBlockCases.class.getResourceAsStream("/assets/buildpali/bench/symbols.txt")) {
             if (in == null) return new int[0];
-            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).trim().replace("﻿", "").codePoints().toArray();
-        } catch (java.io.IOException e) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).trim().replace("﻿", "").codePoints().toArray();
+        } catch (IOException e) {
             return new int[0];
         }
     }
@@ -487,8 +517,8 @@ final class ModBlockCases {
             }
             json.append("]\n");
             try {
-                java.nio.file.Files.write(mc.runDirectory.toPath().resolve("symbol-lab.json"), json.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            } catch (java.io.IOException ignored) {
+                Files.write(mc.runDirectory.toPath().resolve("symbol-lab.json"), json.toString().getBytes(StandardCharsets.UTF_8));
+            } catch (IOException ignored) {
                 // the shots still tell
             }
             symStep++;
@@ -497,13 +527,13 @@ final class ModBlockCases {
         return false;
     }
 
-    static final class SymbolLabScreen extends net.minecraft.client.gui.screen.Screen {
+    static final class SymbolLabScreen extends Screen {
         SymbolLabScreen() {
-            super(net.minecraft.text.Text.literal("symbol lab"));
+            super(Text.literal("symbol lab"));
         }
 
         @Override
-        public void render(net.minecraft.client.gui.DrawContext ctx, int mouseX, int mouseY, float delta) {
+        public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
             ctx.fill(0, 0, width, height, 0xFF000000);
             int[] cps = benchSymbols();
             for (int i = 0; i < cps.length; i++) {
@@ -512,11 +542,11 @@ final class ModBlockCases {
         }
 
         @Override
-        public void renderBackground(net.minecraft.client.gui.DrawContext ctx, int mouseX, int mouseY, float delta) { }
+        public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) { }
     }
 
     private static int labStep, labTicks, labScaleWas, labWidthWas, labHeightWas;
-    private static net.minecraft.client.gui.screen.Screen labScreenWas;
+    private static Screen labScreenWas;
     private static final List<Integer> labScales = new ArrayList<>();
 
     /** Steps the text lab through the editor GUI scales 1..4 (those the window takes), one shot each; true when done. */
@@ -589,7 +619,7 @@ final class ModBlockCases {
         List<LabRow> rows = labRows();
         for (int i = 0; i < rows.size(); i++) {
             LabRow r = rows.get(i);
-            int lines = r.wrapWidth() > 0 ? font.wrapLines(net.minecraft.text.Text.literal(r.text()), r.wrapWidth()).size() : 1;
+            int lines = r.wrapWidth() > 0 ? font.wrapLines(Text.literal(r.text()), r.wrapWidth()).size() : 1;
             int w = r.wrapWidth() > 0 ? r.wrapWidth() : Math.round(font.getWidth(r.text()) * r.scale());
             // segments of the mixed row: where each word starts and ends (GUI px), for the baseline check
             StringBuilder segs = new StringBuilder();
@@ -607,26 +637,26 @@ final class ModBlockCases {
         }
         json.append("]}\n");
         try {
-            java.nio.file.Files.write(MinecraftClient.getInstance().runDirectory.toPath().resolve("text-lab.json"),
-                json.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        } catch (java.io.IOException ignored) {
+            Files.write(MinecraftClient.getInstance().runDirectory.toPath().resolve("text-lab.json"),
+                json.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (IOException ignored) {
             // the shots still tell
         }
     }
 
     /** A plain black screen with the lab's rows: white text drawn the game's way at each row's place and scale. */
-    static final class TextLabScreen extends net.minecraft.client.gui.screen.Screen {
+    static final class TextLabScreen extends Screen {
         TextLabScreen() {
-            super(net.minecraft.text.Text.literal("text lab"));
+            super(Text.literal("text lab"));
         }
 
         @Override
-        public void render(net.minecraft.client.gui.DrawContext ctx, int mouseX, int mouseY, float delta) {
+        public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
             ctx.fill(0, 0, width, height, 0xFF000000);
             var font = MinecraftClient.getInstance().textRenderer;
             for (LabRow r : labRows()) {
                 if (r.wrapWidth() > 0) {
-                    ctx.drawTextWrapped(font, net.minecraft.text.Text.literal(r.text()), r.x(), r.y(), r.wrapWidth(), 0xFFFFFFFF);
+                    ctx.drawTextWrapped(font, Text.literal(r.text()), r.x(), r.y(), r.wrapWidth(), 0xFFFFFFFF);
                 } else if (r.scale() != 1) {
                     ctx.getMatrices().push();
                     ctx.getMatrices().translate(r.x(), r.y(), 0);
@@ -640,16 +670,16 @@ final class ModBlockCases {
         }
 
         @Override
-        public void renderBackground(net.minecraft.client.gui.DrawContext ctx, int mouseX, int mouseY, float delta) { }
+        public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) { }
     }
 
     private static Map<String, String> langFile(String code) {
-        Map<String, String> out = new java.util.LinkedHashMap<>();
+        Map<String, String> out = new LinkedHashMap<>();
         try (var in = ModBlockCases.class.getResourceAsStream("/assets/buildpali/lang/" + code + ".json")) {
             if (in == null) return out;
-            var obj = com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            var obj = JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
             for (var e : obj.entrySet()) if (e.getValue().isJsonPrimitive()) out.put(e.getKey(), e.getValue().getAsString());
-        } catch (java.io.IOException | RuntimeException e) {
+        } catch (IOException | RuntimeException e) {
             return out;
         }
         return out;
@@ -662,13 +692,13 @@ final class ModBlockCases {
         List<Label> out = new ArrayList<>();
         try (var in = ModBlockCases.class.getResourceAsStream("/assets/buildpali/bench/surface-labels.txt")) {
             if (in == null) return out;
-            for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
+            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
                 line = line.trim();
                 if (line.isEmpty() || line.startsWith("#")) continue;
                 String[] w = line.split(" ");
                 if (w.length == 5) out.add(new Label(w[0], w[1], w[2], w[3], w[4]));
             }
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             return out;
         }
         return out;
@@ -715,7 +745,7 @@ final class ModBlockCases {
         for (var e : per.entrySet()) out.append(String.format(Locale.ROOT, " %s %d/%d", e.getKey(), e.getValue()[0], e.getValue()[1]));
         out.append(String.format(Locale.ROOT, "), LOOK %.3f", agreement(ls, (a, b) -> TextureSimilarity.distance(a, b, TextureSimilarity.Mode.LOOK), null)));
         // the parts alone: which of them people go by
-        Map<String, Distance> parts = new java.util.LinkedHashMap<>();
+        Map<String, Distance> parts = new LinkedHashMap<>();
         parts.put("roughness", (a, b) -> Math.abs(a.dInternal - b.dInternal));
         parts.put("contrast", (a, b) -> Math.abs(a.dGlobal - b.dGlobal));
         parts.put("peak", (a, b) -> Math.abs(a.dPeak - b.dPeak));
@@ -731,7 +761,7 @@ final class ModBlockCases {
         });
         parts.put("lightness", (a, b) -> Math.abs(a.l - b.l));
         parts.put("design", (a, b) -> {
-            double d = dev.buildpali.core.logic.texture.NameAnalogy.design(a, b);
+            double d = NameAnalogy.design(a, b);
             return Double.isNaN(d) ? 0.5 : 1 - d;
         });
         out.append(" | parts alone:");
@@ -753,7 +783,7 @@ final class ModBlockCases {
     }
 
     private static double dist(int x, int y) {
-        double[] a = dev.buildpali.core.logic.edit.Oklab.fromRgb(x), b = dev.buildpali.core.logic.edit.Oklab.fromRgb(y);
+        double[] a = Oklab.fromRgb(x), b = Oklab.fromRgb(y);
         double dl = a[0] - b[0], da = a[1] - b[1], db = a[2] - b[2];
         return Math.sqrt(dl * dl + da * da + db * db);
     }
@@ -947,12 +977,12 @@ final class ModBlockCases {
             FaceFeatures f = top(yb.blocks.get(i));
             ybRungs.append(' ').append(Registries.BLOCK.getId(yb.blocks.get(i)).getPath());
             if (f == null) continue;
-            if (i > 0 && i < yb.blocks.size() - 1) ybMinChroma = Math.min(ybMinChroma, dev.buildpali.core.logic.texture.GradientLadder.chroma(f));
+            if (i > 0 && i < yb.blocks.size() - 1) ybMinChroma = Math.min(ybMinChroma, GradientLadder.chroma(f));
             if (i > 0 && top(yb.blocks.get(i - 1)) != null)
-                ybMaxStep = Math.max(ybMaxStep, dev.buildpali.core.logic.texture.GradientLadder.colourStep(top(yb.blocks.get(i - 1)), f));
+                ybMaxStep = Math.max(ybMaxStep, GradientLadder.colourStep(top(yb.blocks.get(i - 1)), f));
         }
-        double ends = Math.min(dev.buildpali.core.logic.texture.GradientLadder.chroma(top(block("minecraft:yellow_concrete"))),
-            dev.buildpali.core.logic.texture.GradientLadder.chroma(top(block("minecraft:blue_concrete"))));
+        double ends = Math.min(GradientLadder.chroma(top(block("minecraft:yellow_concrete"))),
+            GradientLadder.chroma(top(block("minecraft:blue_concrete"))));
         out.append(String.format(Locale.ROOT, " | ladder yellow>blue 5 in %.0f ms, least middle chroma %.1f (ends at least %.1f), largest colour step %.1f:%s",
             ybMs, ybMinChroma, ends, ybMaxStep, ybRungs));
         if (ybMinChroma < 0.5 * ends * 0.5) fails.add("yellow>blue ladder dips through grey");

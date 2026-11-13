@@ -13,6 +13,7 @@ import java.util.*;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.regex.Pattern;
 
 /**
  * 사용자 커스텀 폴더 시스템
@@ -284,8 +285,8 @@ public class CustomCollectionManager {
         }
     }
 
-    private static final java.util.regex.Pattern SAFE_FILENAME_PATTERN =
-            java.util.regex.Pattern.compile("[^a-zA-Z0-9_\\-]");
+    private static final Pattern SAFE_FILENAME_PATTERN =
+            Pattern.compile("[^a-zA-Z0-9_\\-]");
 
     /**
      * 파일 이름 안전하게 변환

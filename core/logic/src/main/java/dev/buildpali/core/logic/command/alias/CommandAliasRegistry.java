@@ -2,6 +2,9 @@ package dev.buildpali.core.logic.command.alias;
 
 import java.util.*;
 import java.util.function.Function;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.regex.Matcher;
 
 /**
  * Command alias system for BuildPali.
@@ -95,7 +98,7 @@ public class CommandAliasRegistry {
 
         private List<String> extractParameterNames(String phrase) {
             List<String> params = new ArrayList<>();
-            java.util.regex.Matcher matcher = AliasParameterParser.PARAM_PATTERN.matcher(phrase);
+            Matcher matcher = AliasParameterParser.PARAM_PATTERN.matcher(phrase);
             while (matcher.find()) {
                 params.add(matcher.group(1));
             }
@@ -312,7 +315,7 @@ public class CommandAliasRegistry {
     private static String fill(Found f, String... args) {
         if (f == null) return null;
         AliasArgs.Result r = AliasArgs.apply("/" + f.aliasName, f.template,
-            args == null ? java.util.Collections.<String>emptyList() : java.util.Arrays.asList(args), AliasArgs.PLAIN);
+            args == null ? Collections.<String>emptyList() : Arrays.asList(args), AliasArgs.PLAIN);
         return r.command;
     }
 

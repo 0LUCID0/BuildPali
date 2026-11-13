@@ -31,6 +31,28 @@ import java.util.TreeSet;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import dev.buildpali.core.logic.texture.FaceOrientation;
+import dev.buildpali.core.logic.texture.NameAnalogy;
+import dev.buildpali.core.logic.texture.PaletteShift;
+import dev.buildpali.core.logic.texture.TextureSimilarity;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.SimilarBlocks;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.GradientToolView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView;
+import java.io.IOException;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.TreeMap;
+import net.minecraft.state.property.Properties;
+import net.minecraft.util.Identifier;
+import net.minecraft.world.EmptyBlockView;
 
 /**
  * The block face table read from the vanilla pack (no region is edited): a log's faces follow its axis, a grass
@@ -199,7 +221,7 @@ final class FaceTableCases {
                 Path out = Path.of("vanilla_block_colors.txt").toAbsolutePath();
                 try {
                     Files.writeString(out, VANILLA_HEADER + live.format());
-                } catch (java.io.IOException e) {
+                } catch (IOException e) {
                     return "FAIL " + differ + " blocks differ and the fresh table could not be written: " + e;
                 }
                 return "FAIL " + differ + " of " + ids.size() + " blocks differ from the shipped table " + examples
@@ -299,7 +321,7 @@ final class FaceTableCases {
                     String name = Registries.BLOCK.getId(a).getPath() + ">" + Registries.BLOCK.getId(b).getPath()
                         + (surface == GradientBuilder.Surface.WALL ? " (wall)" : "");
                     if (ladder.size() != rungs || ladder.get(0) != a || ladder.get(ladder.size() - 1) != b
-                            || new java.util.HashSet<>(ladder).size() != ladder.size()) {
+                            || new HashSet<>(ladder).size() != ladder.size()) {
                         fails.add(name + " rungs " + ids(ladder));
                         continue;
                     }
@@ -313,7 +335,7 @@ final class FaceTableCases {
                         }
                     }
                     for (int k = 1; k < ladder.size() - 1; k++) {
-                        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.isFunctional(ladder.get(k))) {
+                        if (CandidateFilter.isFunctional(ladder.get(k))) {
                             fails.add(name + " has the device " + Registries.BLOCK.getId(ladder.get(k)).getPath());
                         }
                     }
@@ -351,13 +373,13 @@ final class FaceTableCases {
                         name, ids(ladder), ls, mine, myMax, ids(byColour), control, controlMax, ms));
                 }
                 // the control: with every candidate flag off, the dirt to moss ladder takes devices again (copper bulbs)
-                var saved = java.util.EnumSet.copyOf(dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.EXCLUDED);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.EXCLUDED.clear();
+                var saved = EnumSet.copyOf(CandidateFilter.EXCLUDED);
+                CandidateFilter.EXCLUDED.clear();
                 surfaceNow = GradientBuilder.Surface.FLOOR;
                 List<Block> open = GradientBuilder.buildGradient(Blocks.DIRT, Blocks.MOSS_BLOCK, 4, null).blocks;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.EXCLUDED.addAll(saved);
+                CandidateFilter.EXCLUDED.addAll(saved);
                 boolean devices = false;
-                for (Block x : open) devices |= dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.isFunctional(x);
+                for (Block x : open) devices |= CandidateFilter.isFunctional(x);
                 if (!devices) fails.add("with the flags off dirt>moss took no device " + ids(open) + " (the flag shows nothing)");
                 info.append(" | flags off, dirt>moss_block: ").append(ids(open));
                 return (fails.isEmpty() ? "PASS ends, rungs, no repeats, no devices (and with the flags off devices come back), greys one way, colourful ladders keep their colour, jumps within the limit"
@@ -400,33 +422,33 @@ final class FaceTableCases {
                         return false;
                     }
                     case 1 -> {
-                        var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                        var st = EditorState.get();
                         if (st.selectionPos1 == null || !st.selectionPos1.equals(r.add(1, 1, 1)) || st.selectionPos2 == null
                             || !st.selectionPos2.equals(r.add(6, 1, 6))) return false;
-                        countsBefore = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.counted();
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.analyze();
+                        countsBefore = PaletteReplaceView.counted();
+                        PaletteReplaceView.analyze();
                         paletteStep = 10;
                         return false;
                     }
                     case 10 -> {
                         // the server's count came back
-                        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.counted() <= countsBefore) return false;
-                        var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                        if (PaletteReplaceView.counted() <= countsBefore) return false;
+                        var st = EditorState.get();
                         StringBuilder c = new StringBuilder();
-                        for (var row : dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.ROWS) {
+                        for (var row : PaletteReplaceView.ROWS) {
                             c.append(row.id.replace("minecraft:", "")).append('=').append(row.count).append(' ');
                             row.target = row.id.equals("minecraft:stone") ? "dirt" : row.id.equals("minecraft:dirt") ? "stone" : "";
                         }
                         paletteCounts = c.toString().trim();
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.apply(st);
+                        PaletteReplaceView.apply(st);
                         paletteStep = 2;
                         return false;
                     }
                     case 2 -> {
                         if (bpJobs() != 0 || !serverHas(r.add(1, 1, 1), "minecraft:stone") || !serverHas(r.add(6, 1, 6), "minecraft:dirt")) return false;
                         // the suggestion: the rows as counted before the swap, stone becoming deepslate
-                        var rows = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.ROWS;
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.Row stone = null, dirt = null;
+                        var rows = PaletteReplaceView.ROWS;
+                        PaletteReplaceView.Row stone = null, dirt = null;
                         for (var row : rows) {
                             row.target = "";
                             if (row.id.equals("minecraft:stone")) stone = row;
@@ -434,7 +456,7 @@ final class FaceTableCases {
                         }
                         if (stone != null && dirt != null) {
                             stone.target = "deepslate";
-                            dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.suggest(stone);
+                            PaletteReplaceView.suggest(stone);
                             paletteSuggested = dirt.target;
                         }
                         return true;
@@ -454,12 +476,12 @@ final class FaceTableCases {
                     }
                 }
                 boolean counted = paletteCounts.equals("stone=24 dirt=12");
-                Block sugg = paletteSuggested.isEmpty() ? null : Registries.BLOCK.get(net.minecraft.util.Identifier.of(paletteSuggested));
+                Block sugg = paletteSuggested.isEmpty() ? null : Registries.BLOCK.get(Identifier.of(paletteSuggested));
                 FaceFeatures dirtFace = BlockFaceTable.face(Blocks.DIRT.getDefaultState(), Direction.UP);
                 FaceFeatures suggFace = sugg == null ? null : BlockFaceTable.face(sugg.getDefaultState(), Direction.UP);
                 boolean darker = suggFace != null && sugg != Blocks.DIRT && suggFace.l < dirtFace.l - 2
-                    && sugg.getDefaultState().isOpaqueFullCube(net.minecraft.world.EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
-                boolean noDevice = sugg != null && !dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.isFunctional(sugg);
+                    && sugg.getDefaultState().isOpaqueFullCube(EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
+                boolean noDevice = sugg != null && !CandidateFilter.isFunctional(sugg);
                 boolean ok = counted && wrong == 0 && darker && noDevice;
                 return (ok ? "PASS" : "FAIL") + " counted [" + paletteCounts + "]; the swap left " + wrong + " of 36 cells wrong (0: stone and dirt"
                     + " traded places, no chain); with stone>deepslate dirt was offered " + paletteSuggested
@@ -477,18 +499,18 @@ final class FaceTableCases {
             () -> { },
             () -> { },
             () -> {
-                var look = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.SimilarBlocks.of(Blocks.OAK_PLANKS,
-                    dev.buildpali.core.logic.texture.TextureSimilarity.Mode.LOOK, 6);
-                var texture = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.SimilarBlocks.of(Blocks.STONE_BRICKS,
-                    dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE, 6);
+                var look = SimilarBlocks.of(Blocks.OAK_PLANKS,
+                    TextureSimilarity.Mode.LOOK, 6);
+                var texture = SimilarBlocks.of(Blocks.STONE_BRICKS,
+                    TextureSimilarity.Mode.TEXTURE, 6);
                 // the control: the 6 building blocks nearest stone bricks' colour
                 FaceFeatures sb = top(Blocks.STONE_BRICKS);
                 List<Block> byColour = new ArrayList<>(BlockTextureColors.buildingBlocks());
                 byColour.remove(Blocks.STONE_BRICKS);
                 byColour.removeIf(b -> top(b) == null
-                    || dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.excluded(b,
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.EXCLUDED));
-                byColour.sort(java.util.Comparator.comparingDouble(b -> GradientLadder.colourStep(sb, top(b))));
+                    || CandidateFilter.excluded(b,
+                        CandidateFilter.EXCLUDED));
+                byColour.sort(Comparator.comparingDouble(b -> GradientLadder.colourStep(sb, top(b))));
                 byColour = byColour.subList(0, Math.min(6, byColour.size()));
                 int planks = 0, bricks = 0, colourBricks = 0;
                 for (Block b : look) if (Registries.BLOCK.getId(b).getPath().endsWith("_planks")) planks++;
@@ -513,14 +535,14 @@ final class FaceTableCases {
                 List<String> caught = new ArrayList<>(), notListed = new ArrayList<>();
                 for (Block b : Registries.BLOCK) {
                     try {
-                        if (!b.getDefaultState().isOpaqueFullCube(net.minecraft.world.EmptyBlockView.INSTANCE, BlockPos.ORIGIN)) continue;
+                        if (!b.getDefaultState().isOpaqueFullCube(EmptyBlockView.INSTANCE, BlockPos.ORIGIN)) continue;
                     } catch (RuntimeException e) {
                         continue;
                     }
-                    if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.byBehaviour(b)) continue;
+                    if (!CandidateFilter.byBehaviour(b)) continue;
                     String id = Registries.BLOCK.getId(b).getPath();
                     caught.add(id);
-                    if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.isListedDevice(b)
+                    if (!CandidateFilter.isListedDevice(b)
                         && !b.getDefaultState().hasBlockEntity()) notListed.add(id);
                 }
                 boolean redstone = caught.contains("redstone_block") && caught.contains("observer") && caught.contains("target");
@@ -553,7 +575,7 @@ final class FaceTableCases {
             () -> { },
             () -> {
                 BlockPos r = regionMin(259);
-                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                var st = EditorState.get();
                 BlockPos a = r.add(5, 1, 5), b = r.add(5, 8, 5);
                 switch (orientStep) {
                     case 0 -> {
@@ -565,13 +587,13 @@ final class FaceTableCases {
                         st.gradientCurve = 0;
                         st.gradientStops = new ArrayList<>(List.of("minecraft:white_glazed_terracotta",
                             "minecraft:light_gray_glazed_terracotta", "minecraft:gray_glazed_terracotta"));
-                        orientStops = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.GradientToolView.oriented(st, a, b, st.gradientStops);
+                        orientStops = GradientToolView.oriented(st, a, b, st.gradientStops);
                         // the seams of the picks and of all facing north, on the face that shows, along the run
-                        Direction shown = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.GradientToolView.shownFace(st.selectionPos1, st.selectionPos2);
-                        var toward = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.GradientToolView.edgeFor(shown, Direction.UP);
+                        Direction shown = GradientToolView.shownFace(st.selectionPos1, st.selectionPos2);
+                        var toward = GradientToolView.edgeFor(shown, Direction.UP);
                         orientCost = seams(orientStops, shown, toward);
                         orientDefaultCost = seams(st.gradientStops, shown, toward);
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.GradientToolView.apply(st, a, b);
+                        GradientToolView.apply(st, a, b);
                         orientStep = 1;
                         return false;
                     }
@@ -585,7 +607,7 @@ final class FaceTableCases {
             },
             () -> {
                 BlockPos r = regionMin(259);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().gradientStops = null;
+                EditorState.get().gradientStops = null;
                 // the bands bottom to top: rows 1-3, 4-5, 6-8 of the wall
                 int[] rows = {1, 5, 8};
                 boolean placed = orientStops.size() == 3;
@@ -596,8 +618,8 @@ final class FaceTableCases {
                     final int y = rows[k];
                     String at = onServer(sv -> {
                         var s = sv.getOverworld().getBlockState(r.add(5, y, 5));
-                        return Registries.BLOCK.getId(s.getBlock()).getPath() + (s.contains(net.minecraft.state.property.Properties.HORIZONTAL_FACING)
-                            ? "/" + s.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).asString() : "");
+                        return Registries.BLOCK.getId(s.getBlock()).getPath() + (s.contains(Properties.HORIZONTAL_FACING)
+                            ? "/" + s.get(Properties.HORIZONTAL_FACING).asString() : "");
                     }, "?");
                     got.append(at).append(' ');
                     placed &= !facing.isEmpty() && at.endsWith("/" + facing);
@@ -613,19 +635,19 @@ final class FaceTableCases {
         List<FaceFeatures> faces = new ArrayList<>();
         for (String id : stops) {
             String bare = id.contains("[") ? id.substring(0, id.indexOf('[')) : id;
-            Block b = Registries.BLOCK.get(net.minecraft.util.Identifier.of(bare));
+            Block b = Registries.BLOCK.get(Identifier.of(bare));
             var state = b.getDefaultState();
             if (id.contains("[facing=")) {
                 String w = id.substring(id.indexOf("[facing=") + 8, id.indexOf(']'));
-                state = state.with(net.minecraft.state.property.Properties.HORIZONTAL_FACING, Direction.byName(w));
+                state = state.with(Properties.HORIZONTAL_FACING, Direction.byName(w));
             }
             faces.add(BlockFaceTable.face(state, shown));
         }
-        var back = dev.buildpali.core.logic.texture.FaceOrientation.opposite(toward);
+        var back = FaceOrientation.opposite(toward);
         double t = 0;
         for (int k = 0; k < faces.size(); k++) {
-            t += dev.buildpali.core.logic.texture.FaceOrientation.seam(faces.get(k), toward, faces.get(k), back);
-            if (k > 0) t += dev.buildpali.core.logic.texture.FaceOrientation.seam(faces.get(k - 1), toward, faces.get(k), back);
+            t += FaceOrientation.seam(faces.get(k), toward, faces.get(k), back);
+            if (k > 0) t += FaceOrientation.seam(faces.get(k - 1), toward, faces.get(k), back);
         }
         return t;
     }
@@ -660,14 +682,14 @@ final class FaceTableCases {
                     }
                     case 1 -> {
                         if (++sphereWait < 10) return false;   // the command is queued behind nothing: a few ticks
-                        sphereCountsBefore = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.counted();
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.analyze();
+                        sphereCountsBefore = PaletteReplaceView.counted();
+                        PaletteReplaceView.analyze();
                         sphereStep = 2;
                         return false;
                     }
                     case 2 -> {
-                        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.counted() <= sphereCountsBefore) return false;
-                        var rows = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.ROWS;
+                        if (PaletteReplaceView.counted() <= sphereCountsBefore) return false;
+                        var rows = PaletteReplaceView.ROWS;
                         sphereCounted = rows.size() == 1 && rows.get(0).id.equals("minecraft:stone") ? rows.get(0).count : -2;
                         runCommand("edit set gold_block");
                         sphereStep = 3;
@@ -734,30 +756,30 @@ final class FaceTableCases {
             () -> { },
             () -> { },
             () -> {
-                java.util.Map<String, List<Block>> pools = new java.util.HashMap<>();
+                Map<String, List<Block>> pools = new HashMap<>();
                 int tries = 0, terraHit = 0, terraName = 0, woolHit = 0, woolName = 0, glazedName = 0, glazedTries = 0;
                 StringBuilder glazedPassed = new StringBuilder();
                 for (String x : COLOURS) for (String y : COLOURS) {
                     if (x.equals(y)) continue;
                     Block from = block(x + "_concrete"), to = block(y + "_concrete");
                     tries++;
-                    var t = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.suggestFor(block(x + "_terracotta"), from, to, pools);
+                    var t = PaletteReplaceView.suggestFor(block(x + "_terracotta"), from, to, pools);
                     if (t != null && t.block() == block(y + "_terracotta")) terraHit++;
                     if (t != null && t.byName()) terraName++;
-                    var wl = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.suggestFor(block(x + "_wool"), from, to, pools);
+                    var wl = PaletteReplaceView.suggestFor(block(x + "_wool"), from, to, pools);
                     if (wl != null && wl.block() == block(y + "_wool")) woolHit++;
                     if (wl != null && wl.byName()) woolName++;
                     Block gx = block(x + "_glazed_terracotta");
                     if (gx == null) continue;
                     glazedTries++;
-                    var g = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.suggestFor(gx, from, to, pools);
+                    var g = PaletteReplaceView.suggestFor(gx, from, to, pools);
                     if (g != null && g.byName()) {
                         glazedName++;
                         if (glazedPassed.length() < 300) glazedPassed.append(String.format(Locale.ROOT, " %s>%s(%.1f/%.1f)", x, y,
-                            dev.buildpali.core.logic.texture.TextureSimilarity.distance(top(gx), top(block(y + "_glazed_terracotta")),
-                                dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE),
-                            dev.buildpali.core.logic.texture.TextureSimilarity.distance(top(from), top(to),
-                                dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE)));
+                            TextureSimilarity.distance(top(gx), top(block(y + "_glazed_terracotta")),
+                                TextureSimilarity.Mode.TEXTURE),
+                            TextureSimilarity.distance(top(from), top(to),
+                                TextureSimilarity.Mode.TEXTURE)));
                     }
                 }
                 // control: a change of family has no analogy
@@ -765,7 +787,7 @@ final class FaceTableCases {
                 for (String x : COLOURS) for (String fam : new String[]{"_terracotta", "_wool", "_glazed_terracotta"}) {
                     Block src = block(x + fam);
                     if (src == null) continue;
-                    var c = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.suggestFor(src,
+                    var c = PaletteReplaceView.suggestFor(src,
                         block("red_concrete"), block("oak_planks"), pools);
                     if (c != null && c.byName()) controlName++;
                 }
@@ -774,21 +796,21 @@ final class FaceTableCases {
                 int woodOk = 0;
                 String[] shapes = {"oak_stairs", "oak_slab", "oak_fence", "oak_log", "stripped_oak_log"};
                 for (String sh : shapes) {
-                    var c = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView.suggestFor(block(sh),
+                    var c = PaletteReplaceView.suggestFor(block(sh),
                         block("oak_planks"), block("spruce_planks"), pools);
                     String want = sh.replace("oak", "spruce");
                     boolean ok = c != null && c.byName() && c.block() == block(want);
                     if (ok) woodOk++;
                     else wood.append(' ').append(sh).append("->").append(c == null ? "none" : Registries.BLOCK.getId(c.block()).getPath()
                         + (c.byName() ? "(name)" : "(colour)")).append(String.format(Locale.ROOT, "(%.1f/%.1f)",
-                        dev.buildpali.core.logic.texture.TextureSimilarity.distance(top(block(sh)), top(block(want)),
-                            dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE),
-                        dev.buildpali.core.logic.texture.TextureSimilarity.distance(top(block("oak_planks")), top(block("spruce_planks")),
-                            dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE)));
+                        TextureSimilarity.distance(top(block(sh)), top(block(want)),
+                            TextureSimilarity.Mode.TEXTURE),
+                        TextureSimilarity.distance(top(block("oak_planks")), top(block("spruce_planks")),
+                            TextureSimilarity.Mode.TEXTURE)));
                 }
                 // design likeness inside families (the guard's measure to be): where same designs and glazed terracotta part
                 StringBuilder designs = new StringBuilder();
-                java.util.Map<String, String[]> fams = new java.util.LinkedHashMap<>();
+                Map<String, String[]> fams = new LinkedHashMap<>();
                 fams.put("concrete", suffixed(COLOURS, "_concrete"));
                 fams.put("wool", suffixed(COLOURS, "_wool"));
                 fams.put("terracotta", suffixed(COLOURS, "_terracotta"));
@@ -804,9 +826,9 @@ final class FaceTableCases {
                         String[] ids = e.getValue();
                         for (int i = 0; i < ids.length; i++) for (int j = i + 1; j < ids.length; j++) {
                             FaceFeatures fi = BlockFaceTable.face(block(ids[i]).getDefaultState(), face), fj = BlockFaceTable.face(block(ids[j]).getDefaultState(), face);
-                            if (fi != null && fj != null) ds.add(dev.buildpali.core.logic.texture.NameAnalogy.design(fi, fj));
+                            if (fi != null && fj != null) ds.add(NameAnalogy.design(fi, fj));
                         }
-                        java.util.Collections.sort(ds);
+                        Collections.sort(ds);
                         if (!ds.isEmpty()) designs.append(String.format(Locale.ROOT, " %s %.2f/%.2f/%.2f;", e.getKey(), ds.get(0), ds.get(ds.size() / 2), ds.get(ds.size() - 1)));
                     }
                 }
@@ -832,12 +854,12 @@ final class FaceTableCases {
             () -> { },
             () -> {
                 // surface: precision at 5 per family
-                java.util.Map<String, double[]> per = new java.util.TreeMap<>();
+                Map<String, double[]> per = new TreeMap<>();
                 for (Block b : BlockTextureColors.buildingBlocks()) {
                     String fam = family(Registries.BLOCK.getId(b).getPath());
                     if (fam == null) continue;
-                    var near = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.SimilarBlocks.of(b,
-                        dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE, 5);
+                    var near = SimilarBlocks.of(b,
+                        TextureSimilarity.Mode.TEXTURE, 5);
                     int same = 0;
                     for (Block n : near) if (fam.equals(family(Registries.BLOCK.getId(n).getPath()))) same++;
                     double[] acc = per.computeIfAbsent(fam, k -> new double[2]);
@@ -847,8 +869,8 @@ final class FaceTableCases {
                 // what the weakest families find
                 StringBuilder misses = new StringBuilder();
                 for (String probe : new String[]{"oak_log", "spruce_log", "stone_bricks", "nether_bricks", "mud_bricks"}) {
-                    var near = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.SimilarBlocks.of(block(probe),
-                        dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE, 5);
+                    var near = SimilarBlocks.of(block(probe),
+                        TextureSimilarity.Mode.TEXTURE, 5);
                     misses.append(' ').append(probe).append(ids(near));
                 }
                 double total = 0, n = 0;
@@ -860,12 +882,12 @@ final class FaceTableCases {
                 }
                 // palette: X concrete -> Y concrete moves X wool to Y wool, X terracotta to Y terracotta
                 int hitsWool = 0, hitsTerra = 0, tries = 0;
-                java.util.Map<String, Block> pool = new java.util.HashMap<>();
+                Map<String, Block> pool = new HashMap<>();
                 List<FaceFeatures> faces = new ArrayList<>();
                 List<Block> cubes = new ArrayList<>();
                 for (Block b : BlockTextureColors.buildingBlocks()) {
-                    if (dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.excluded(b,
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter.EXCLUDED)) continue;
+                    if (CandidateFilter.excluded(b,
+                        CandidateFilter.EXCLUDED)) continue;
                     cubes.add(b);
                     faces.add(top(b));
                 }
@@ -873,8 +895,8 @@ final class FaceTableCases {
                     for (String y : COLOURS) {
                         if (x.equals(y)) continue;
                         FaceFeatures ax = top(block(x + "_concrete")), ty = top(block(y + "_concrete"));
-                        int wi = dev.buildpali.core.logic.texture.PaletteShift.pick(top(block(x + "_wool")), ax, ty, faces);
-                        int ti = dev.buildpali.core.logic.texture.PaletteShift.pick(top(block(x + "_terracotta")), ax, ty, faces);
+                        int wi = PaletteShift.pick(top(block(x + "_wool")), ax, ty, faces);
+                        int ti = PaletteShift.pick(top(block(x + "_terracotta")), ax, ty, faces);
                         if (wi >= 0 && cubes.get(wi) == block(y + "_wool")) hitsWool++;
                         if (ti >= 0 && cubes.get(ti) == block(y + "_terracotta")) hitsTerra++;
                         tries++;
@@ -888,8 +910,8 @@ final class FaceTableCases {
                         for (String y : COLOURS) {
                             if (x.equals(y)) continue;
                             FaceFeatures ax = top(block(x + "_concrete")), ty = top(block(y + "_concrete"));
-                            int wi = dev.buildpali.core.logic.texture.PaletteShift.pick(top(block(x + "_wool")), ax, ty, faces, w);
-                            int ti = dev.buildpali.core.logic.texture.PaletteShift.pick(top(block(x + "_terracotta")), ax, ty, faces, w);
+                            int wi = PaletteShift.pick(top(block(x + "_wool")), ax, ty, faces, w);
+                            int ti = PaletteShift.pick(top(block(x + "_terracotta")), ax, ty, faces, w);
                             if (wi >= 0 && cubes.get(wi) == block(y + "_wool")) ww++;
                             if (ti >= 0 && cubes.get(ti) == block(y + "_terracotta")) tt++;
                         }
@@ -904,20 +926,20 @@ final class FaceTableCases {
                     for (String x : COLOURS) for (String y : COLOURS) {
                         if (x.compareTo(y) >= 0) continue;
                         FaceFeatures fx = top(block(x + "_" + fam)), fy = top(block(y + "_" + fam));
-                        if (fx != null && fy != null) ds.add(dev.buildpali.core.logic.texture.TextureSimilarity.distance(fx, fy,
-                            dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE));
+                        if (fx != null && fy != null) ds.add(TextureSimilarity.distance(fx, fy,
+                            TextureSimilarity.Mode.TEXTURE));
                     }
-                    java.util.Collections.sort(ds);
+                    Collections.sort(ds);
                     within.append(String.format(Locale.ROOT, " %s min %.1f med %.1f max %.1f;", fam, ds.get(0), ds.get(ds.size() / 2), ds.get(ds.size() - 1)));
                 }
                 List<Double> planks = new ArrayList<>();
                 String[] woods = {"oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo", "crimson", "warped"};
                 for (String x : woods) for (String y : woods) {
                     if (x.compareTo(y) >= 0) continue;
-                    planks.add(dev.buildpali.core.logic.texture.TextureSimilarity.distance(top(block(x + "_planks")), top(block(y + "_planks")),
-                        dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE));
+                    planks.add(TextureSimilarity.distance(top(block(x + "_planks")), top(block(y + "_planks")),
+                        TextureSimilarity.Mode.TEXTURE));
                 }
-                java.util.Collections.sort(planks);
+                Collections.sort(planks);
                 within.append(String.format(Locale.ROOT, " planks min %.1f med %.1f max %.1f;", planks.get(0), planks.get(planks.size() / 2), planks.get(planks.size() - 1)));
                 misses.append(" | within families:").append(within);
                 // the skew's weight: precision at 5 over the same blocks, family by family, for a few weights
@@ -930,19 +952,19 @@ final class FaceTableCases {
                         if (f == null) continue;
                         all.add(b);
                         af.add(f);
-                        as.add(dev.buildpali.core.logic.texture.TextureSimilarity.signature(f));
+                        as.add(TextureSimilarity.signature(f));
                     }
                     StringBuilder sweep = new StringBuilder();
                     for (double ws : new double[]{0, 1, 2, 3, 4, 6, 8}) {
-                        java.util.Map<String, double[]> pf = new java.util.TreeMap<>();
+                        Map<String, double[]> pf = new TreeMap<>();
                         for (int i = 0; i < all.size(); i++) {
                             String fam = family(Registries.BLOCK.getId(all.get(i)).getPath());
                             if (fam == null) continue;
                             List<double[]> sc = new ArrayList<>();
                             for (int j = 0; j < all.size(); j++) {
                                 if (j == i) continue;
-                                sc.add(new double[]{dev.buildpali.core.logic.texture.TextureSimilarity.distance(af.get(i), as.get(i), af.get(j), as.get(j),
-                                    dev.buildpali.core.logic.texture.TextureSimilarity.Mode.TEXTURE, ws), j});
+                                sc.add(new double[]{TextureSimilarity.distance(af.get(i), as.get(i), af.get(j), as.get(j),
+                                    TextureSimilarity.Mode.TEXTURE, ws), j});
                             }
                             sc.sort((x, y) -> Double.compare(x[0], y[0]));
                             int same = 0;
@@ -971,7 +993,7 @@ final class FaceTableCases {
     }
 
     private static Block block(String path) {
-        return Registries.BLOCK.get(net.minecraft.util.Identifier.ofVanilla(path));
+        return Registries.BLOCK.get(Identifier.ofVanilla(path));
     }
 
     static final Direction[] SIDES = BlockColorUpload.SIDES;
@@ -989,14 +1011,14 @@ final class FaceTableCases {
             () -> { },
             () -> { },
             () -> {
-                java.util.Map<SideKinds.Kind, List<String>> byKind = new java.util.EnumMap<>(SideKinds.Kind.class);
+                Map<SideKinds.Kind, List<String>> byKind = new EnumMap<>(SideKinds.Kind.class);
                 for (SideKinds.Kind k : SideKinds.Kind.values()) byKind.put(k, new ArrayList<>());
                 List<double[]> near = new ArrayList<>();   // {distance, block index}
                 List<String> names = new ArrayList<>();
-                for (Block b : net.minecraft.registry.Registries.BLOCK) {
+                for (Block b : Registries.BLOCK) {
                     BlockState st = b.getDefaultState();
                     try {
-                        if (!st.isOpaqueFullCube(net.minecraft.world.EmptyBlockView.INSTANCE, BlockPos.ORIGIN)) continue;
+                        if (!st.isOpaqueFullCube(EmptyBlockView.INSTANCE, BlockPos.ORIGIN)) continue;
                     } catch (RuntimeException e) {
                         continue;
                     }

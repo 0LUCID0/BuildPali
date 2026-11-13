@@ -14,6 +14,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import dev.buildpali.api.edit.pattern.PatternContext;
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Async edit session that buffers block changes and submits them
@@ -96,21 +99,21 @@ public class AsyncEditSession {
      * selection (union / intersection / difference of boxes), where commands still
      * iterate the bounding box. Null writes everywhere.
      */
-    public void setWriteFilter(java.util.function.Predicate<BlockPos3i> filter) {
+    public void setWriteFilter(Predicate<BlockPos3i> filter) {
         this.writeFilter = filter;
     }
 
-    private java.util.function.Predicate<BlockPos3i> writeFilter;
+    private Predicate<BlockPos3i> writeFilter;
 
     /**
      * FastAsyncWorldEdit's //gtransform: where each write really goes — none, one or several
      * places (an offset, a spread, a scale about a pivot). Null writes where asked.
      */
-    public void setWriteTransform(java.util.function.Function<BlockPos3i, java.util.List<BlockPos3i>> transform) {
+    public void setWriteTransform(Function<BlockPos3i, List<BlockPos3i>> transform) {
         this.writeTransform = transform;
     }
 
-    private java.util.function.Function<BlockPos3i, java.util.List<BlockPos3i>> writeTransform;
+    private Function<BlockPos3i, List<BlockPos3i>> writeTransform;
 
     /**
      * Queues a block change for async processing.
@@ -197,7 +200,7 @@ public class AsyncEditSession {
      * What patterns see when applied through {@link #setBlockWithPattern}: the block being
      * replaced and a context with the player. The platform sets this when it makes the session.
      */
-    public AsyncEditSession setPatternEnvironment(java.util.function.Function<BlockPos3i, Block> currentBlocks,
+    public AsyncEditSession setPatternEnvironment(Function<BlockPos3i, Block> currentBlocks,
                                                   PatternContext context) {
         patternApplier.setEnvironment(currentBlocks, context);
         return this;

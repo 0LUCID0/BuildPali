@@ -5,13 +5,14 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.List;
 
 /** The world panel's picture as data: the unit level, no game. */
 class SliceLayoutTest {
 
     @Test
     void thePictureHasNoProblems() {
-        assertEquals(java.util.List.of(), SliceLayout.problems());
+        assertEquals(List.of(), SliceLayout.problems());
     }
 
     @Test

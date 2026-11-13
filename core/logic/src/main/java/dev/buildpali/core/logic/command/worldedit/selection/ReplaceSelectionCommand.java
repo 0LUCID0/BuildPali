@@ -13,6 +13,7 @@ import dev.buildpali.core.logic.pos.PackedPos;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
+import java.util.function.Predicate;
 
 /**
  * Replace command - replaces blocks in the selection.
@@ -94,7 +95,7 @@ public class ReplaceSelectionCommand implements SelectionCommand {
         // the walk reads every block: the world copies its chunks ahead of it (a wait per chunk was most of a replace)
         context.getWorldAccess().prefetch(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ());
 
-        java.util.function.Predicate<BlockPos3i> region = context.getRegion();
+        Predicate<BlockPos3i> region = context.getRegion();
         // a section at a time (see PackedPos.forEachBySection): a section whose every block matches is replaced whole
         PackedPos.forEachBySection(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ(),
             (x, y, z) -> {
