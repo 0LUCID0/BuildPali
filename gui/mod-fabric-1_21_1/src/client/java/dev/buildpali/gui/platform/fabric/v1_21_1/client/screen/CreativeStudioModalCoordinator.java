@@ -160,6 +160,13 @@ public class CreativeStudioModalCoordinator {
         return null;
     }
 
+    public void collectActiveOverlays(java.util.List<FlowLayout> out) {
+        for (FlowLayout ov : new FlowLayout[]{actionStudioOverlay, multiGradientOverlay, deformStudioOverlay,
+                entityPoseOverlay, scatterStudioOverlay}) {
+            if (ov != null && ov.parent() != null) out.add(ov);
+        }
+    }
+
     public boolean isAnyOpen() {
         return isActionStudioModalOpen()
                 || isMultiGradientModalOpen()

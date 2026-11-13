@@ -51,7 +51,7 @@ public final class EditorRootLayout extends FlowLayout {
             hovered = hovered.parent();
         if (hovered == null) return;
         context.getMatrices().push();
-        context.getMatrices().translate(0, 0, 500);
+        context.getMatrices().translate(0, 0, 1000);
         ((DrawContextInvoker) context).owo$renderTooltipFromComponents(
             MinecraftClient.getInstance().textRenderer, hovered.tooltip(), mouseX, mouseY, INSIDE);
         context.getMatrices().pop();

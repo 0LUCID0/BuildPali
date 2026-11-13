@@ -23,6 +23,8 @@ import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
+import java.util.ArrayList;
+import java.util.List;
 import org.joml.Matrix4f;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,7 +61,12 @@ public class ScreenDimRenderer {
         var window = mc.getWindow();
         int fbw = window.getFramebufferWidth();
         int fbh = window.getFramebufferHeight();
-        var overlay = modalCoordinator != null ? modalCoordinator.getActiveDimModalOverlay() : null;
+        FlowLayout root = screen.getRootComponent();
+        List<FlowLayout> overlays = modalCoordinator != null
+                ? modalCoordinator.getActiveDimModalOverlays(root)
+                : List.of();
+        List<FlowLayout> detached = new ArrayList<>(overlays.size());
+        List<io.wispforest.owo.ui.core.ParentComponent> detachedParents = new ArrayList<>(overlays.size());
 
         try {
             if (settingsBgFbo == null) {
@@ -69,11 +76,13 @@ public class ScreenDimRenderer {
             }
 
             // 1) 에디터를 FBO에 렌더
-            // overlay(모달)가 포함되어 있으면 모달까지 FBO에 구워져 잔상이 남으므로 임시 분리
-            boolean overlayAttached = overlay != null && overlay.parent() != null;
-            var overlayParent = overlayAttached ? overlay.parent() : null;
-            if (overlayAttached) {
-                overlayParent.removeChild(overlay);
+            // 열린 모든 모달 오버레이를 원래 Z-순서대로 임시 분리해야 하위/상위 모달이 FBO에 구워지지 않음
+            for (FlowLayout ov : overlays) {
+                if (ov != null && ov.parent() != null) {
+                    detached.add(ov);
+                    detachedParents.add(ov.parent());
+                    ov.parent().removeChild(ov);
+                }
             }
 
             try {
@@ -100,12 +109,16 @@ public class ScreenDimRenderer {
                 screen.renderRootComponentDirect(context, mouseX, mouseY, delta);
                 context.draw(); // 배칭된 에디터 텍스트/버텍스를 FBO에 flush(텍스처로 구움)
             } finally {
-                // FBO 렌더 직후 overlay 즉시 재부착 (입력 이벤트 수신 보장)
-                if (overlayAttached && overlay.parent() == null) {
-                    if (overlayParent instanceof FlowLayout flowParent) {
-                        flowParent.child(overlay);
-                    } else if (screen.getRootComponent() != null) {
-                        screen.getRootComponent().child(overlay);
+                // FBO 렌더 직후 원래 순서 그대로 재부착하여 Z-order 및 클릭 히트테스트 순서 보존
+                for (int i = 0; i < detached.size(); i++) {
+                    FlowLayout ov = detached.get(i);
+                    var parent = detachedParents.get(i);
+                    if (ov.parent() == null) {
+                        if (parent instanceof FlowLayout flowParent) {
+                            flowParent.child(ov);
+                        } else if (root != null) {
+                            root.child(ov);
+                        }
                     }
                 }
             }
@@ -127,15 +140,24 @@ public class ScreenDimRenderer {
             context.fill(0, 0, screen.width, screen.height, 0x880A0A0F);
         }
 
-        // 4) 모달만 선명히 위에 그린다.
+        // 4) 모달 스택을 하위 -> 상위 순으로 각각 flush + Z-레이어 분리하여 선명히 그린다.
         try {
             RenderSystem.disableDepthTest();
-            if (overlay != null) {
-                GlStateManager._enableScissorTest();
-                GlStateManager._scissorBox(0, 0, window.getFramebufferWidth(), window.getFramebufferHeight());
+            if (!overlays.isEmpty()) {
                 var owoCtx = OwoUIDrawContext.of(context);
-                overlay.draw(owoCtx, mouseX, mouseY, delta, delta);
-                context.draw();
+                for (int i = 0; i < overlays.size(); i++) {
+                    FlowLayout ov = overlays.get(i);
+                    RenderSystem.disableDepthTest();
+                    RenderSystem.enableBlend();
+                    RenderSystem.defaultBlendFunc();
+                    GlStateManager._enableScissorTest();
+                    GlStateManager._scissorBox(0, 0, window.getFramebufferWidth(), window.getFramebufferHeight());
+                    context.getMatrices().push();
+                    context.getMatrices().translate(0, 0, i * 200f);
+                    ov.draw(owoCtx, mouseX, mouseY, delta, delta);
+                    context.draw();
+                    context.getMatrices().pop();
+                }
                 GlStateManager._disableScissorTest();
             } else {
                 context.draw();

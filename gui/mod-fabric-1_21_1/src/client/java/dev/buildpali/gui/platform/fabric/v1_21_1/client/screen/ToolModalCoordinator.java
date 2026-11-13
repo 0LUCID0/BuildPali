@@ -237,6 +237,13 @@ public class ToolModalCoordinator {
         return null;
     }
 
+    public void collectActiveOverlays(java.util.List<FlowLayout> out) {
+        for (FlowLayout ov : new FlowLayout[]{radialMenuOverlay, clipboardHistoryOverlay, jobMonitorOverlay,
+                colorPickerOverlay, nbtEditorOverlay, blockReplaceOverlay, exportOverlay}) {
+            if (ov != null && ov.parent() != null) out.add(ov);
+        }
+    }
+
     public boolean isAnyOpen() {
         return isRadialMenuModalOpen()
                 || isClipboardHistoryModalOpen()

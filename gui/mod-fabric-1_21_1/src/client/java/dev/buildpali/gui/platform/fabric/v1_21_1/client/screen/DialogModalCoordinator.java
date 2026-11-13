@@ -256,6 +256,13 @@ public final class DialogModalCoordinator {
         return null;
     }
 
+    public void collectActiveOverlays(List<FlowLayout> out) {
+        for (FlowLayout ov : new FlowLayout[]{decisionModalOverlay, gizmoMenuOverlay, pickerOverlay,
+                sectionOverlay, keybindCheatSheetOverlay, schematicBrowserOverlay, patternModalOverlay}) {
+            if (ov != null && ov.parent() != null) out.add(ov);
+        }
+    }
+
     public boolean isAnyOpen() {
         return isDecisionModalOpen()
                 || isGizmoMenuOpen()

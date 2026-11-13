@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Positioning;
 import net.minecraft.client.MinecraftClient;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -31,7 +33,23 @@ public final class BuildPaliSubModal {
         int sw = 854, sh = 480;
         var win = MinecraftClient.getInstance().getWindow();
         if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
-        subModalOverlay = AdaptiveContainer.screenOverlay();
+        subModalOverlay = AdaptiveContainer.track(
+                new FlowLayout(Sizing.fixed(sw), Sizing.fixed(sh), FlowLayout.Algorithm.VERTICAL) {
+                    @Override
+                    public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+                        context.draw();
+                        RenderSystem.disableDepthTest();
+                        context.getMatrices().push();
+                        context.getMatrices().translate(0, 0, 200);
+                        super.draw(context, mouseX, mouseY, partialTicks, delta);
+                        context.draw();
+                        context.getMatrices().pop();
+                    }
+                },
+                () -> {
+                    var w2 = MinecraftClient.getInstance().getWindow();
+                    if (w2 != null) subModalOverlay.sizing(Sizing.fixed(w2.getScaledWidth()), Sizing.fixed(w2.getScaledHeight()));
+                });
         subModalOverlay.positioning(Positioning.absolute(0, 0));
         subModalOverlay.surface(Surface.flat(0x99000000)); // 2차 서브 모달 75% 어두운 백드롭
         subModalOverlay.horizontalAlignment(HorizontalAlignment.CENTER);

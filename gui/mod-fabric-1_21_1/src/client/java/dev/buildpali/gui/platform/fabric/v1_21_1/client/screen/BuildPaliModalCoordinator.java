@@ -6,6 +6,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.container.FlowLayout;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -131,17 +134,40 @@ public class BuildPaliModalCoordinator {
     }
 
     /**
-     * The modal overlay to draw over the dimmed editor: only one still in the tree. A modal that took its overlay
+     * All currently attached modal overlays ordered bottom-to-top by their mount order in {@code rootComponent}.
+     * Keeping the full stack ensures stacked modals are all excluded from the dimmed background FBO and
+     * rendered sequentially in exact z-order without flipping child indices.
+     */
+    public List<FlowLayout> getActiveDimModalOverlays(FlowLayout rootComponent) {
+        List<FlowLayout> active = new ArrayList<>();
+        if (commandPaletteOverlay != null && commandPaletteOverlay.parent() != null) active.add(commandPaletteOverlay);
+        creative.collectActiveOverlays(active);
+        tools.collectActiveOverlays(active);
+        dialogs.collectActiveOverlays(active);
+        if (settingsModalOverlay != null && settingsModalOverlay.parent() != null) active.add(settingsModalOverlay);
+        if (active.size() > 1 && rootComponent != null) {
+            List<?> children = rootComponent.children();
+            active.sort(Comparator.comparingInt(children::indexOf));
+        }
+        return active;
+    }
+
+    /**
+     * The topmost modal overlay still in the tree (or null). A modal that took its overlay
      * off itself (or was closed another way) could leave its field set, and drawing a detached overlay crashed
      * ("focusHandler is null", found by the layout audit opening and closing every modal in turn).
      */
     public FlowLayout getActiveDimModalOverlay() {
-        // the command palette too: drawn in the editor's pass, the dock's batched text and icons came out over it
-        for (FlowLayout overlay : new FlowLayout[]{commandPaletteOverlay, creative.getActiveOverlay(), tools.getActiveOverlay(),
-                dialogs.getActiveOverlay(), settingsModalOverlay}) {
-            if (overlay != null && overlay.parent() != null) return overlay;
+        FlowLayout root = null;
+        for (FlowLayout candidate : new FlowLayout[]{commandPaletteOverlay, creative.getActiveOverlay(),
+                tools.getActiveOverlay(), dialogs.getActiveOverlay(), settingsModalOverlay}) {
+            if (candidate != null && candidate.parent() instanceof FlowLayout flow) {
+                root = flow;
+                break;
+            }
         }
-        return null;
+        List<FlowLayout> stack = getActiveDimModalOverlays(root);
+        return stack.isEmpty() ? null : stack.get(stack.size() - 1);
     }
 
     public boolean isModalDimActive() {
