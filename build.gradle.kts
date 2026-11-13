@@ -3,6 +3,7 @@
 plugins {
     base
     id("com.modrinth.minotaur") version "2.10.0"
+    id("org.openrewrite.rewrite") version "6.26.0" apply false
 }
 
 // Fix for Windows ReadOnly directory issue during clean task
@@ -109,6 +110,17 @@ subprojects {
         // UTF-8 인코딩은 모든 모듈에 적용 (Windows CP949 환경 대응)
         tasks.withType(JavaCompile::class.java).configureEach {
             options.encoding = "UTF-8"
+        }
+
+        // OpenRewrite: 컴파일러 AST 기반 안전한 FQDN 자동 축약 및 정적 분석
+        apply(plugin = "org.openrewrite.rewrite")
+        dependencies {
+            add("rewrite", "org.openrewrite.recipe:rewrite-static-analysis:1.16.0")
+        }
+        extensions.configure(org.openrewrite.gradle.RewriteExtension::class.java) {
+            activeRecipe("org.openrewrite.java.ShortenFullyQualifiedTypeReferences")
+            exclusion("**/build/**")
+            exclusion("**/.gradle/**")
         }
 
         if (isJava8Module) {
@@ -505,5 +517,20 @@ tasks.register("checkUiSymbols") {
         if (hits.isNotEmpty()) throw GradleException("Unicode-font symbols in GUI text (${hits.size}); use a Latin-font glyph "
             + "(bench/latin_font_symbols.txt) or an icon texture:\n" + hits.joinToString("\n"))
     }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FQDN Auto-Shortener & Cleaner Tasks (OpenRewrite LST-based)
+// ─────────────────────────────────────────────────────────────────────────────
+tasks.register("shortenFqdn") {
+    group = "formatting"
+    description = "Safely shortens fully-qualified class names to clean imports using compiler LST."
+    dependsOn(subprojects.mapNotNull { it.tasks.findByName("rewriteRun") })
+}
+
+tasks.register("checkFqdn") {
+    group = "verification"
+    description = "Checks for redundant fully-qualified class names without modifying files."
+    dependsOn(subprojects.mapNotNull { it.tasks.findByName("rewriteDryRun") })
 }
 tasks.named("check") { dependsOn("checkUiSymbols") }

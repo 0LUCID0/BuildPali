@@ -1,0 +1,5 @@
+# Git Blame Ignore Revisions
+# Ignore bulk formatting and mechanical refactoring commits
+
+# refactor: replace inline FQDNs with import statements across all modules
+2ef6bdf4868f0cb1436e2f6ae64c78111e1f893e
