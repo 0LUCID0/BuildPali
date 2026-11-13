@@ -11,30 +11,35 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
- * Axiom-style 1st-person Builder Context Menu opened while holding Left Alt.
- * Exposes CapabilityState toggles, 1st-person tool modes, mirror axes,
- * flight speed, gamemode quick switch, and hotbar palette preset swapping.
+ * Axiom-style 1st-person Builder Context Menu opened while holding the bound context key.
+ * Renders sharp dark cards without Minecraft's menu blur so the world remains clear behind it.
  */
 public class BuilderContextMenuScreen extends Screen {
 
-    private static final int CARD_BG = 0xD912151C;
+    private static final int CARD_BG = 0xE611141B;
     private static final int CARD_BORDER = 0xFF2B3242;
-    private static final int TITLE_COLOR = 0xFFE6ECF5;
-    private static final int MUTED_COLOR = 0xFF93A0B8;
+    private static final int TITLE_COLOR = 0xFFF1F5F9;
+    private static final int MUTED_COLOR = 0xFF94A3B8;
+    private static final int HINT_COLOR = 0xFFCBD5E1;
     private static final int ACCENT_COLOR = 0xFF4A9EFF;
 
-    private static final int PANEL_W = 548;
-    private static final int PANEL_H = 264;
-    private static final int COL_W = 172;
-    private static final int COL_GAP = 16;
+    private static final int BTN_BG = 0xFF1A1F2B;
+    private static final int BTN_HOVER_BG = 0xFF232A3A;
+    private static final int BTN_ACTIVE_BG = 0xFF173354;
+    private static final int BTN_BORDER = 0xFF2E374A;
+    private static final int BTN_TEXT = 0xFFDCE3F0;
+    private static final int BTN_ACTIVE_TEXT = 0xFFFFFFFF;
+
+    private static final int PANEL_W = 556;
+    private static final int PANEL_H = 236;
+    private static final int COL_W = 176;
+    private static final int COL_GAP = 14;
 
     private int leftX;
     private int centerX;
@@ -109,45 +114,43 @@ public class BuilderContextMenuScreen extends Screen {
             int bx = centerX + 6 + col * (btnW + 6);
             int by = y + row * rowGap;
             boolean active = FirstPersonToolMode.getActive() == mode;
-            Text label = formatToggleLabel(Text.translatable(mode.translationKey).getString(), active);
-            addDrawableChild(ButtonWidget.builder(label, b -> {
+            addDrawableChild(new ContextButton(bx, by, btnW, btnH, Text.translatable(mode.translationKey), active, b -> {
                 FirstPersonToolMode.setActive(mode);
                 init();
-            }).dimensions(bx, by, btnW, btnH).build());
+            }));
         }
 
         // Mirror X / Y / Z row
-        int mirrorY = topY + 148;
+        int mirrorY = topY + 144;
         int mW = (COL_W - 24) / 3;
         EditorState editor = EditorState.get();
-        addDrawableChild(ButtonWidget.builder(formatToggleLabel("X", editor.mirrorX), b -> {
+        addDrawableChild(new ContextButton(centerX + 6, mirrorY, mW, 20, Text.literal("X"), editor.mirrorX, b -> {
             MirrorModeManager.toggleX();
             init();
-        }).dimensions(centerX + 6, mirrorY, mW, 20).build());
-
-        addDrawableChild(ButtonWidget.builder(formatToggleLabel("Y", editor.mirrorY), b -> {
+        }));
+        addDrawableChild(new ContextButton(centerX + 12 + mW, mirrorY, mW, 20, Text.literal("Y"), editor.mirrorY, b -> {
             MirrorModeManager.toggleY();
             init();
-        }).dimensions(centerX + 12 + mW, mirrorY, mW, 20).build());
-
-        addDrawableChild(ButtonWidget.builder(formatToggleLabel("Z", editor.mirrorZ), b -> {
+        }));
+        addDrawableChild(new ContextButton(centerX + 18 + mW * 2, mirrorY, mW, 20, Text.literal("Z"), editor.mirrorZ, b -> {
             MirrorModeManager.toggleZ();
             init();
-        }).dimensions(centerX + 18 + mW * 2, mirrorY, mW, 20).build());
+        }));
 
         // Quick Studio / Radial buttons
-        int actionY = topY + 180;
-        addDrawableChild(ButtonWidget.builder(Text.translatable("gui.builder.action.open_studio"), b -> {
+        int actionY = topY + 178;
+        addDrawableChild(new ContextButton(centerX + 6, actionY, COL_W - 12, 20,
+                Text.translatable("gui.builder.action.open_studio"), false, b -> {
             close();
             GuiManager.getInstance().openMainGui();
-        }).dimensions(centerX + 6, actionY, COL_W - 12, 20).build());
-
-        addDrawableChild(ButtonWidget.builder(Text.translatable("gui.builder.action.open_radial"), b -> {
+        }));
+        addDrawableChild(new ContextButton(centerX + 6, actionY + 24, COL_W - 12, 20,
+                Text.translatable("gui.builder.action.open_radial"), false, b -> {
             EditorState.get().radialOpen = true;
             if (client != null) {
                 client.setScreen(new EditorRadialScreen(null));
             }
-        }).dimensions(centerX + 6, actionY + 24, COL_W - 12, 20).build());
+        }));
     }
 
     private void initFlightAndHotbarColumn() {
@@ -155,53 +158,45 @@ public class BuilderContextMenuScreen extends Screen {
         int halfW = (COL_W - 18) / 2;
 
         // Flight speed - / +
-        addDrawableChild(ButtonWidget.builder(Text.literal("-"), b -> {
+        addDrawableChild(new ContextButton(rightX + 6, y + 12, 32, 20, Text.literal("-"), false, b -> {
             FirstPersonToolMode.adjustFlightSpeed(-FirstPersonToolMode.FLIGHT_SPEED_STEP);
             init();
-        }).dimensions(rightX + 6, y + 14, 34, 20).build());
-
-        addDrawableChild(ButtonWidget.builder(Text.literal("+"), b -> {
+        }));
+        addDrawableChild(new ContextButton(rightX + COL_W - 38, y + 12, 32, 20, Text.literal("+"), false, b -> {
             FirstPersonToolMode.adjustFlightSpeed(FirstPersonToolMode.FLIGHT_SPEED_STEP);
             init();
-        }).dimensions(rightX + COL_W - 40, y + 14, 34, 20).build());
+        }));
 
         // Gamemode quick buttons
         int gmY = y + 54;
-        addDrawableChild(ButtonWidget.builder(Text.translatable("gui.builder.gm.creative"), b -> sendGamemode("creative"))
-                .dimensions(rightX + 6, gmY, halfW, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.translatable("gui.builder.gm.spectator"), b -> sendGamemode("spectator"))
-                .dimensions(rightX + 12 + halfW, gmY, halfW, 20).build());
+        addDrawableChild(new ContextButton(rightX + 6, gmY, halfW, 20,
+                Text.translatable("gui.builder.gm.creative"), false, b -> sendGamemode("creative")));
+        addDrawableChild(new ContextButton(rightX + 12 + halfW, gmY, halfW, 20,
+                Text.translatable("gui.builder.gm.spectator"), false, b -> sendGamemode("spectator")));
 
         // Hotbar preset swapper
-        int hbY = y + 104;
-        addDrawableChild(ButtonWidget.builder(Text.literal("<"), b -> {
+        int hbY = y + 106;
+        addDrawableChild(new ContextButton(rightX + 6, hbY + 16, 28, 20, Text.literal("<"), false, b -> {
             FirstPersonToolMode.cycleHotbarPreset(-1);
             init();
-        }).dimensions(rightX + 6, hbY + 16, 28, 20).build());
-
-        addDrawableChild(ButtonWidget.builder(Text.literal(">"), b -> {
+        }));
+        addDrawableChild(new ContextButton(rightX + COL_W - 34, hbY + 16, 28, 20, Text.literal(">"), false, b -> {
             FirstPersonToolMode.cycleHotbarPreset(1);
             init();
-        }).dimensions(rightX + COL_W - 34, hbY + 16, 28, 20).build());
-
-        addDrawableChild(ButtonWidget.builder(Text.translatable("gui.builder.hotbar.apply"), b -> {
+        }));
+        addDrawableChild(new ContextButton(rightX + 6, hbY + 44, COL_W - 12, 20,
+                Text.translatable("gui.builder.hotbar.apply"), false, b -> {
             int idx = Math.max(0, FirstPersonToolMode.getHotbarPresetIndex());
             FirstPersonToolMode.applyHotbarPreset(idx);
             init();
-        }).dimensions(rightX + 6, hbY + 42, COL_W - 12, 20).build());
+        }));
     }
 
     private void addCapToggle(int x, int y, int w, int h, String key, BooleanSupplier state, Runnable toggle) {
-        Text label = formatToggleLabel(Text.translatable(key).getString(), state.getAsBoolean());
-        addDrawableChild(ButtonWidget.builder(label, b -> {
+        addDrawableChild(new ContextButton(x, y, w, h, Text.translatable(key), state.getAsBoolean(), b -> {
             toggle.run();
             init();
-        }).dimensions(x, y, w, h).build());
-    }
-
-    private static Text formatToggleLabel(String base, boolean active) {
-        return active ? Text.literal("[*] " + base).styled(s -> s.withColor(ACCENT_COLOR))
-                      : Text.literal(base);
+        }));
     }
 
     private void sendGamemode(String mode) {
@@ -245,10 +240,15 @@ public class BuilderContextMenuScreen extends Screen {
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
+    /** Suppress Minecraft 1.21.1's Gaussian menu blur so the 1st-person world and cards stay sharp. */
+    @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        context.fill(0, 0, this.width, this.height, 0x45000000);
+    }
+
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // Semi-transparent backdrop without heavy blur so the 1st-person world stays readable
-        context.fill(0, 0, this.width, this.height, 0x55000000);
+        this.renderBackground(context, mouseX, mouseY, delta);
 
         drawCard(context, leftX, topY, COL_W, PANEL_H, Text.translatable("gui.builder.section.capabilities"));
         drawCard(context, centerX, topY, COL_W, PANEL_H, Text.translatable("gui.builder.section.tools"));
@@ -256,29 +256,29 @@ public class BuilderContextMenuScreen extends Screen {
 
         // Mirror sub-header
         context.drawTextWithShadow(this.textRenderer, Text.translatable("gui.builder.section.mirror"),
-                centerX + 8, topY + 134, MUTED_COLOR);
+                centerX + 8, topY + 130, MUTED_COLOR);
 
         // Flight speed readout
         String speedLabel = Text.translatable("gui.builder.flight_speed",
                 String.format("%.1fx", FirstPersonToolMode.getFlightSpeedMultiplier())).getString();
         context.drawCenteredTextWithShadow(this.textRenderer, Text.literal(speedLabel),
-                rightX + COL_W / 2, topY + 48, TITLE_COLOR);
+                rightX + COL_W / 2, topY + 46, TITLE_COLOR);
 
         // Gamemode sub-header
         context.drawTextWithShadow(this.textRenderer, Text.translatable("gui.builder.section.gamemode"),
-                rightX + 8, topY + 70, MUTED_COLOR);
+                rightX + 8, topY + 68, MUTED_COLOR);
 
         // Hotbar preset readout
         context.drawTextWithShadow(this.textRenderer, Text.translatable("gui.builder.section.hotbar"),
                 rightX + 8, topY + 120, MUTED_COLOR);
         String presetName = resolveActivePresetName();
         context.drawCenteredTextWithShadow(this.textRenderer, Text.literal(presetName),
-                rightX + COL_W / 2, topY + 154, TITLE_COLOR);
+                rightX + COL_W / 2, topY + 156, TITLE_COLOR);
 
         // Bottom hint
         context.drawCenteredTextWithShadow(this.textRenderer,
                 Text.translatable("gui.builder.context.hint", GuiEventHandler.getBuilderContextKeyName()),
-                this.width / 2, topY + PANEL_H + 8, MUTED_COLOR);
+                this.width / 2, topY + PANEL_H + 8, HINT_COLOR);
 
         super.render(context, mouseX, mouseY, delta);
     }
@@ -298,12 +298,35 @@ public class BuilderContextMenuScreen extends Screen {
     private void drawCard(DrawContext context, int x, int y, int w, int h, Text title) {
         context.fill(x, y, x + w, y + h, CARD_BG);
         context.drawBorder(x, y, w, h, CARD_BORDER);
-        context.drawTextWithShadow(this.textRenderer, title, x + 8, y + 8, TITLE_COLOR);
-        context.fill(x + 6, y + 20, x + w - 6, y + 21, CARD_BORDER);
+        context.drawTextWithShadow(this.textRenderer, title, x + 8, y + 7, TITLE_COLOR);
+        context.fill(x + 6, y + 19, x + w - 6, y + 20, CARD_BORDER);
     }
 
     @Override
     public boolean shouldPause() {
         return false;
+    }
+
+    /** Crisp dark-themed flat button matching BuildPali's studio palette. */
+    private final class ContextButton extends ButtonWidget {
+        private final boolean active;
+
+        ContextButton(int x, int y, int width, int height, Text message, boolean active, PressAction onPress) {
+            super(x, y, width, height, message, onPress, DEFAULT_NARRATION_SUPPLIER);
+            this.active = active;
+        }
+
+        @Override
+        protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
+            int bg = active ? BTN_ACTIVE_BG : (isHovered() ? BTN_HOVER_BG : BTN_BG);
+            int border = (active || isHovered()) ? ACCENT_COLOR : BTN_BORDER;
+            context.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), bg);
+            context.drawBorder(getX(), getY(), getWidth(), getHeight(), border);
+            if (active) {
+                context.fill(getX() + 1, getY() + 1, getX() + 3, getY() + getHeight() - 1, ACCENT_COLOR);
+            }
+            int textColor = active ? BTN_ACTIVE_TEXT : BTN_TEXT;
+            drawScrollableText(context, BuilderContextMenuScreen.this.textRenderer, 4, textColor);
+        }
     }
 }
