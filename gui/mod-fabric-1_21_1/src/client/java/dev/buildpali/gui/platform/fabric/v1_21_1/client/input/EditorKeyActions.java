@@ -76,10 +76,6 @@ public final class EditorKeyActions {
             case "paste":
                 ClipboardCommandHelper.sendPasteCommand();          // at the preview, like the button
                 return true;
-            case "noclip":
-                CapabilityState.setNoClip(
-                    !CapabilityState.noClip);
-                return true;
             case "pivot_focus":
                 return focusSelection();
             default:

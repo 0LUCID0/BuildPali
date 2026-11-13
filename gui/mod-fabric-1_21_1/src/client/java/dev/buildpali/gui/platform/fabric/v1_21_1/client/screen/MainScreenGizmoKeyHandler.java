@@ -4,7 +4,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelZone;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionOverlapPolicyManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.AiChatView;
@@ -45,15 +44,6 @@ public class MainScreenGizmoKeyHandler {
             String[] sizes = {"1", "0.5", "2", "4"};
             s.showToast(Text.translatable("gui.gizmo.toast.grid_snap",
                 Text.translatable("gui.gizmo.snap.blocks", sizes[s.selectedGridSnap])).getString(), false);
-            return true;
-        }
-
-        // Ctrl+O: Cycle overlap policy
-        if (keyCode == GLFW.GLFW_KEY_O && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
-            EditorState s = EditorState.get();
-            var nextPolicy = SelectionOverlapPolicyManager.next(s.overlapResolutionPolicy);
-            SelectionOverlapPolicyManager.persist(nextPolicy);
-            s.showToast(Text.translatable("gui.gizmo.toast.overlap_policy", SelectionOverlapPolicyManager.label(nextPolicy)).getString(), false);
             return true;
         }
 

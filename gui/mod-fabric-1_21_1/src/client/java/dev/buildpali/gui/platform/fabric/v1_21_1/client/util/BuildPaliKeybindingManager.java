@@ -103,7 +103,6 @@ public final class BuildPaliKeybindingManager {
         register("copy", "gui.key.copy", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_C);
         register("cut", "gui.key.cut", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_X);
         register("paste", "gui.key.paste", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_V);
-        register("noclip", "gui.key.noclip", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_N);
         register("precision_zoom", "gui.key.precision_zoom", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_C);
     }
 

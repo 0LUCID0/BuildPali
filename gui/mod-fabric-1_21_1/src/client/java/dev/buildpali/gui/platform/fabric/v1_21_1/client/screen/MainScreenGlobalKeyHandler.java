@@ -171,7 +171,9 @@ public class MainScreenGlobalKeyHandler {
 
         MinecraftClient mc = MinecraftClient.getInstance();
         if (EditorCameraManager.isActive() && !inputFocused && !modalCoordinator.isAnyModalOpen()) {
-            if (keyCode == GLFW.GLFW_KEY_T && (modifiers & GLFW.GLFW_MOD_CONTROL) == 0) {
+            if (keyCode == GLFW.GLFW_KEY_T
+                    && (modifiers & GLFW.GLFW_MOD_SHIFT) != 0
+                    && (modifiers & GLFW.GLFW_MOD_CONTROL) == 0) {
                 EditorCameraManager.teleportPlayerToCamera(mc);
                 return true;
             }
