@@ -28,7 +28,8 @@ public final class AiHistoryHandler {
             AiCommandHistory.BuildSessionRecord buildRecord = rt().getHistory().popBuildSession(player.getUuidAsString());
             if (buildRecord != null && !buildRecord.commands.isEmpty()) {
                 ctx.getSource().sendFeedback(() -> Text.literal(String.format("§6[BP] §eUndoing complete AI build session: §f'%s' §7(%d commands)", buildRecord.prompt, buildRecord.commands.size())), false);
-                return undoMultiple(ctx, Math.min(50, buildRecord.commands.size()));
+                ctx.getSource().getServer().getCommandManager().executeWithPrefix(ctx.getSource(), "/bp history rollback job");
+                return Command.SINGLE_SUCCESS;
             }
         }
         return undoMultiple(ctx, 1);
@@ -78,6 +79,17 @@ public final class AiHistoryHandler {
 
         final int finalCount = undoneCount;
         source.sendFeedback(() -> Text.translatable("ai.history.undo_done", finalCount), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    public static int rollback(CommandContext<ServerCommandSource> ctx) {
+        return rollbackWithTag(ctx, null);
+    }
+
+    public static int rollbackWithTag(CommandContext<ServerCommandSource> ctx, String tag) {
+        ServerCommandSource source = ctx.getSource();
+        String cmd = (tag != null && !tag.isBlank()) ? "/bp history rollback job " + tag : "/bp history rollback job";
+        source.getServer().getCommandManager().executeWithPrefix(source, cmd);
         return Command.SINGLE_SUCCESS;
     }
 

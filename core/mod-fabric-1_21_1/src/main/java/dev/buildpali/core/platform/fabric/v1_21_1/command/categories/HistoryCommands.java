@@ -4,6 +4,7 @@ import dev.buildpali.api.world.BlockPos3i;
 
 import net.minecraft.command.argument.BlockPosArgumentType;
 
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -339,7 +340,42 @@ public final class HistoryCommands {
         // /bp history rollback <player> [minutes] [radius] — FastAsyncWorldEdit's //history rollback: that player's
         //     edits from the last minutes (60), near you with a radius, put back as they were; yours to undo.
         //     Another player's edits need buildpali.history.rollback.others (level 3)
-        history.then(areaRestore("rollback", false));
+        // /bp history rollback job [tag] — Selectively rolls back a compound job without undoing newer human edits
+        var rollbackNode = areaRestore("rollback", false);
+        rollbackNode.then(CommandManager.literal("job")
+            .executes(ctx -> {
+                ServerPlayerEntity player = ctx.getSource().getPlayer();
+                if (player == null) return 0;
+                return HistoryRollback.rollbackJob(player, null) > 0 ? 1 : 0;
+            })
+            .then(CommandManager.argument("tag", StringArgumentType.greedyString())
+                .executes(ctx -> {
+                    ServerPlayerEntity player = ctx.getSource().getPlayer();
+                    if (player == null) return 0;
+                    String tag = StringArgumentType.getString(ctx, "tag");
+                    return HistoryRollback.rollbackJob(player, tag) > 0 ? 1 : 0;
+                })));
+        history.then(rollbackNode);
+
+        // /bp history compound start <name> | end
+        history.then(CommandManager.literal("compound")
+            .then(CommandManager.literal("start")
+                .then(CommandManager.argument("name", StringArgumentType.greedyString())
+                    .executes(ctx -> {
+                        ServerPlayerEntity player = ctx.getSource().getPlayer();
+                        if (player == null) return 0;
+                        String name = StringArgumentType.getString(ctx, "name");
+                        dev.buildpali.core.platform.fabric.v1_21_1.service.history.HistoryCompoundSession.begin(player, name);
+                        return Command.SINGLE_SUCCESS;
+                    })))
+            .then(CommandManager.literal("end")
+                .executes(ctx -> {
+                    ServerPlayerEntity player = ctx.getSource().getPlayer();
+                    if (player == null) return 0;
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.history.HistoryCompoundSession.end(player);
+                    return Command.SINGLE_SUCCESS;
+                })));
+
         // /bp history rerun <player> [minutes] [radius [x y z] | sel] — FastAsyncWorldEdit's //history rerun: the
         //     same area as that player's edits left it (what a rollback took back, put again); yours to undo
         history.then(areaRestore("rerun", true));

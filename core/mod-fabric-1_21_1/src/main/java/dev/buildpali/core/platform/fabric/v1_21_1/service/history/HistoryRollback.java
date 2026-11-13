@@ -113,4 +113,81 @@ public final class HistoryRollback {
             "player", targetName, "entries", String.valueOf(count), "blocks", String.valueOf(blocks)), false);
         return count;
     }
+
+    /**
+     * Selectively rolls back a specific Job/CompoundChangeSet (such as an AI build job)
+     * for the caller without rolling back any newer human edits that occurred afterwards.
+     * Interleaved human edits at the same coordinates are preserved.
+     *
+     * @param caller the player performing the rollback
+     * @param targetJobTag specific tag/jobId in description, or null/"latest" for latest AI job
+     * @return number of blocks restored (or 0 if not found / empty)
+     */
+    public static int rollbackJob(ServerPlayerEntity caller, String targetJobTag) {
+        var history = CommandServices.getHistoryService();
+        if (history == null || caller == null) return 0;
+        String playerId = caller.getUuidAsString();
+        List<ChangeSet> list = history.undoList(playerId, 100_000);   // newest first
+        if (list.isEmpty()) {
+            caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.rollback.job.none"), false);
+            return 0;
+        }
+
+        ChangeSet targetCs = null;
+        java.util.Set<BlockPos3i> newerPositions = new java.util.HashSet<>();
+
+        for (ChangeSet cs : list) {
+            String desc = cs.getDescription();
+            boolean matches = false;
+            if (targetJobTag == null || targetJobTag.isBlank() || "latest".equalsIgnoreCase(targetJobTag)) {
+                if (desc != null && (desc.startsWith("AI") || desc.contains("ai_job:") || desc.contains("AI Build") || desc.contains("AI Plan") || desc.contains("job_"))) {
+                    matches = true;
+                }
+            } else {
+                if (desc != null && desc.contains(targetJobTag)) {
+                    matches = true;
+                }
+            }
+
+            if (matches) {
+                targetCs = cs;
+                break;
+            } else {
+                // cs is newer than the target job -> human edit done after the AI job!
+                forEachChange(cs, (p, change) -> newerPositions.add(p));
+            }
+        }
+
+        if (targetCs == null) {
+            caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.rollback.job.not_found",
+                "tag", targetJobTag != null ? targetJobTag : "AI"), false);
+            return 0;
+        }
+
+        Block air = new FabricBlockImpl("minecraft:air");
+        Map<BlockPos3i, Block> put = new LinkedHashMap<>();
+        int[] preserved = {0};
+
+        forEachChange(targetCs, (p, change) -> {
+            if (newerPositions.contains(p)) {
+                // Human edit touched this coordinate after the AI job: preserve human work!
+                preserved[0]++;
+            } else {
+                Block before = change.getBefore();
+                put.put(p, before != null ? before : air);
+            }
+        });
+
+        if (put.isEmpty()) {
+            caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.rollback.job.overwritten",
+                "preserved", String.valueOf(preserved[0])), false);
+            return 0;
+        }
+
+        SessionEditRunner.apply(caller, session -> put.forEach(session::setBlock));
+        int blocks = put.size();
+        caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.rollback.job.done",
+            "blocks", String.valueOf(blocks), "preserved", String.valueOf(preserved[0])), false);
+        return blocks;
+    }
 }

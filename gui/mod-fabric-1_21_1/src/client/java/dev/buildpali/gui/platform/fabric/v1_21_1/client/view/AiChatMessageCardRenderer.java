@@ -422,9 +422,11 @@ public final class AiChatMessageCardRenderer {
         codeHeader.child(w(previewBtn));
 
         var runBtn = Components.button(Text.empty(), b -> {
+            CommandContextHelper.sendCommand("bp history compound start AI Plan: " + msg.jobId);
             for (String cmd : msg.commands) {
                 CommandContextHelper.sendCommand(cmd);
             }
+            CommandContextHelper.sendCommand("bp history compound end");
             dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview.clear();
             EditorState.get().showToast(Text.translatable("gui.ai.chat.executed_toast").getString(), false);
         });
@@ -474,9 +476,10 @@ public final class AiChatMessageCardRenderer {
         tooltip(shareChatBtn, Text.translatable("gui.ai.chat.share_to_chat"));
         codeHeader.child(w(shareChatBtn));
 
-        // AI 작업 되돌리기 (Undo/Rollback) 전용 테마 텍스처 아이콘 버튼 (텍스트 심볼 ↩ 대신 GuiIconResources.UNDO 사용)
+        // AI 작업 되돌리기 (Undo/Rollback) 전용 테마 텍스처 아이콘 버튼:
+        // 사람의 중간 작업을 파괴하지 않는 타깃 선택적 롤백(Selective Rollback) 실행
         var undoJobBtn = Components.button(Text.empty(), b -> {
-            CommandContextHelper.sendCommand("bp history undo");
+            CommandContextHelper.sendCommand("bp history rollback job " + msg.jobId);
             EditorState.get().showToast(Text.translatable("gui.ai.chat.job_undo_toast").getString(), false);
         });
         size(undoJobBtn, Sizing.fixed(16), Sizing.fixed(16));

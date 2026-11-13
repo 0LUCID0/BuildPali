@@ -88,8 +88,9 @@ public final class AiCommandRunner {
                 if (playerWorkQueue != null) {
                     playerWorkQueue.registerJob(jobId, "AI Building");
                 }
+                source.getServer().getCommandManager().executeWithPrefix(source, "/bp history compound start AI Build: " + jobId);
             } catch (Exception e) {
-                LOG.debug("Progress tracking unavailable (ignored): {}", e.getMessage());
+                LOG.debug("Progress tracking or compound start unavailable (ignored): {}", e.getMessage());
             }
         }
 
@@ -114,6 +115,9 @@ public final class AiCommandRunner {
             // (never Thread.sleep the server thread: schedule off-thread, hop back on with server.execute)
             SCHEDULER.schedule(() -> source.getServer().execute(() -> {
                 applyFinalUpdates(source, playerId);
+                try {
+                    source.getServer().getCommandManager().executeWithPrefix(source, "/bp history compound end");
+                } catch (Exception ignored) {}
                 source.sendFeedback(() -> Text.translatable("ai.run.update_done"), false);
                 commandExecutors.remove(playerId);
                 AiContextSupport.initialAnchorStrings.remove(playerId);

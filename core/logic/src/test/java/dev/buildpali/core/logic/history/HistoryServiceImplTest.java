@@ -84,6 +84,85 @@ class HistoryServiceImplTest {
         assertEquals(0, historyService.redo("player", 1, world));
     }
 
+    @Test
+    void testSelectiveJobRollbackWithInterleavedEdits() {
+        // 1. AI job executes 2 commands under a compound session
+        historyService.startCompound("player", "AI Build: ai_job_123");
+        ChangeSetImpl aiCs1 = new ChangeSetImpl("cmd1", "player");
+        aiCs1.recordBlockChange(new BlockPos3i(10, 64, 10), block("minecraft:air"), block("minecraft:stone"));
+        historyService.record("player", aiCs1);
+
+        ChangeSetImpl aiCs2 = new ChangeSetImpl("cmd2", "player");
+        aiCs2.recordBlockChange(new BlockPos3i(11, 64, 10), block("minecraft:air"), block("minecraft:stone"));
+        historyService.record("player", aiCs2);
+        historyService.endCompound("player");
+
+        // 2. Later, a human manually places a block overlapping one AI block, and an unrelated block
+        ChangeSetImpl humanCs = new ChangeSetImpl("Human edit", "player");
+        humanCs.recordBlockChange(new BlockPos3i(11, 64, 10), block("minecraft:stone"), block("minecraft:oak_planks"));
+        humanCs.recordBlockChange(new BlockPos3i(20, 64, 20), block("minecraft:air"), block("minecraft:torch"));
+        historyService.record("player", humanCs);
+
+        // 3. Inspect history stack: human edit is at top (index 0), AI compound is behind it (index 1)
+        java.util.List<ChangeSet> undoList = historyService.undoList("player", 10);
+        assertEquals(2, undoList.size());
+        assertEquals("Human edit", undoList.get(0).getDescription());
+        assertTrue(undoList.get(1).getDescription().contains("ai_job_123"));
+
+        // 4. Simulate selective rollback algorithm:
+        // Collect positions touched by edits newer than the target AI job
+        java.util.Set<BlockPos3i> newerPositions = new java.util.HashSet<>();
+        ChangeSet targetCs = null;
+        for (ChangeSet cs : undoList) {
+            if (cs.getDescription() != null && cs.getDescription().contains("ai_job_123")) {
+                targetCs = cs;
+                break;
+            } else {
+                if (cs instanceof ChangeSetImpl) {
+                    ChangeSetImpl impl = (ChangeSetImpl) cs;
+                    impl.getBlockChangesInternal().forEach((pos, ch) -> newerPositions.add(pos));
+                }
+            }
+        }
+
+        assertNotNull(targetCs);
+        assertEquals(2, newerPositions.size());
+        assertTrue(newerPositions.contains(new BlockPos3i(11, 64, 10)));
+        assertTrue(newerPositions.contains(new BlockPos3i(20, 64, 20)));
+
+        // 5. Calculate restoration map: restore AI blocks ONLY if newer edits haven't touched them
+        java.util.Map<BlockPos3i, Block> toRestore = new java.util.HashMap<>();
+        int[] preserved = {0};
+
+        java.util.List<ChangeSet> toProcess = new java.util.ArrayList<>();
+        if (targetCs instanceof CompoundChangeSet) {
+            toProcess.addAll(((CompoundChangeSet) targetCs).getChildren());
+        } else {
+            toProcess.add(targetCs);
+        }
+
+        for (ChangeSet cs : toProcess) {
+            if (cs instanceof ChangeSetImpl) {
+                ChangeSetImpl impl = (ChangeSetImpl) cs;
+                impl.getBlockChangesInternal().forEach((pos, ch) -> {
+                    if (newerPositions.contains(pos)) {
+                        preserved[0]++;
+                    } else {
+                        toRestore.put(pos, ch.getBefore());
+                    }
+                });
+            }
+        }
+
+        // Verify: (11, 64, 10) was modified by the human -> preserved!
+        // Only (10, 64, 10) is restored to air!
+        assertEquals(1, preserved[0], "Human edit at (11, 64, 10) must be preserved");
+        assertEquals(1, toRestore.size(), "Only uncorrupted AI block at (10, 64, 10) should be restored");
+        assertTrue(toRestore.containsKey(new BlockPos3i(10, 64, 10)));
+        assertEquals("minecraft:air", toRestore.get(new BlockPos3i(10, 64, 10)).getId());
+        assertFalse(toRestore.containsKey(new BlockPos3i(20, 64, 20)), "Human torch at (20, 64, 20) must never be touched");
+    }
+
     private static ChangeSet changeSet(String description) {
         ChangeSetImpl cs = new ChangeSetImpl(description, "src");
         cs.recordBlockChange(new BlockPos3i(0,0,0), block("before"), block("after"));

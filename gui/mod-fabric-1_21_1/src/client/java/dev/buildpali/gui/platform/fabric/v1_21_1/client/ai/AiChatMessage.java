@@ -24,14 +24,20 @@ public class AiChatMessage {
     public final String styleTag;
     public final List<String> commands;
     public final boolean isThinking;
+    public final String jobId;
 
-    public AiChatMessage(Role role, String content, String styleTag, List<String> commands, boolean isThinking) {
+    public AiChatMessage(Role role, String content, String styleTag, List<String> commands, boolean isThinking, String jobId) {
         this.role = role;
         this.content = content;
         this.styleTag = styleTag;
         this.commands = commands != null ? Collections.unmodifiableList(new ArrayList<>(commands)) : Collections.emptyList();
         this.isThinking = isThinking;
+        this.jobId = jobId != null ? jobId : ("job_" + System.currentTimeMillis() + "_" + Math.abs((content != null ? content : "").hashCode() % 10000));
         this.timestamp = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
+    }
+
+    public AiChatMessage(Role role, String content, String styleTag, List<String> commands, boolean isThinking) {
+        this(role, content, styleTag, commands, isThinking, null);
     }
 
     public AiChatMessage(Role role, String content, String styleTag) {
