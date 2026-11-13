@@ -326,15 +326,6 @@ final class KeyCases {
                 note("shiftR stays " + (moved < 0.3));
             });
         }, "rose true shiftR stays true");
-
-        // V opens the radial menu; Esc shuts it
-        keyCase(CASES, "row.keys.v_radial", () -> { }, 0, () -> {
-            step(5, () -> { });
-            key(GLFW.GLFW_KEY_V, 0);
-            step(4, () -> note("open " + (editor() != null && editor().getModalCoordinator().tools().isRadialMenuModalOpen())));
-            key(GLFW.GLFW_KEY_ESCAPE, 0);
-            step(4, () -> note("shut " + (editor() != null && !editor().getModalCoordinator().tools().isRadialMenuModalOpen())));
-        }, "open true shut true");
     }
 
     static Vec3d camAt;

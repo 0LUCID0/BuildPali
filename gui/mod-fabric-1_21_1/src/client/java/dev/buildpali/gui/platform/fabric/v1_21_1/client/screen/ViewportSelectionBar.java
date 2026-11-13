@@ -3,11 +3,14 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.integration.EditCommandHelper;
+import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.integration.SelectionCommandHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import net.minecraft.client.MinecraftClient;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -88,9 +91,39 @@ public final class ViewportSelectionBar {
             EditCommandHelper.sendSetCommand(state != null ? state.buildPatternExpr() : "stone");
         }));
         pill.child(barBtn("air", b -> EditCommandHelper.sendSetCommand("air")));
+        pill.child(barBtn(GuiIconResources.ROTATE, "rotate",
+            b -> GuiEditorPackets.op("rotate_sel", "90", 90, activeAxis(), "")));
+        pill.child(barBtn(GuiIconResources.FLIP, "flip",
+            b -> SelectionGrabHandler.flip(activeAxis())));
+        pill.child(barBtn(GuiIconResources.STACK, "stack",
+            b -> GuiEditorPackets.op("stack", 1, activeDir())));
+        pill.child(barBtn(GuiIconResources.EXTRUDE, "extrude",
+            b -> GuiEditorPackets.op("extrude_sel", 1, activeDir())));
+        pill.child(barBtn(GuiIconResources.MOVE, "move",
+            b -> GuiEditorPackets.op("move", 1, activeDir())));
         pill.child(barBtn("deselect", "clear", b -> SelectionCommandHelper.sendClearSelectionCommand()));
 
         centerViewportContainer.child(pill);
+    }
+
+    private static String activeAxis() {
+        String[] t = SelectionGrabHandler.handleTarget();
+        if (t != null && t.length >= 1 && t[0] != null && !t[0].isBlank()) return t[0];
+        var mc = MinecraftClient.getInstance();
+        if (mc != null && mc.player != null) {
+            return mc.player.getHorizontalFacing().getAxis().getName();
+        }
+        return "y";
+    }
+
+    private static String activeDir() {
+        String[] t = SelectionGrabHandler.handleTarget();
+        if (t != null && t.length >= 2 && t[1] != null && !t[1].isBlank()) return t[1];
+        var mc = MinecraftClient.getInstance();
+        if (mc != null && mc.player != null) {
+            return mc.player.getHorizontalFacing().getName();
+        }
+        return "north";
     }
 
     private static String formatSelectionBadge(EditorState st) {
@@ -112,7 +145,10 @@ public final class ViewportSelectionBar {
     }
 
     private static Component barBtn(String iconName, String actionKey, Consumer<ButtonComponent> press) {
-        Identifier icon = GuiIconResources.icon16(iconName);
+        return barBtn(GuiIconResources.icon16(iconName), actionKey, press);
+    }
+
+    private static Component barBtn(Identifier icon, String actionKey, Consumer<ButtonComponent> press) {
         var btn = Components.button(Text.empty(), press::accept);
         int sz = 18;
         size(btn, Sizing.fixed(sz), Sizing.fixed(sz));

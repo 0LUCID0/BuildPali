@@ -7,37 +7,9 @@ import java.util.function.Consumer;
 
 /**
  * Manages lifecycle and overlays for utility and tool studio modals:
- * Radial Menu, Clipboard History, Job Monitor, NBT Editor, Block Replace, and Export.
+ * Clipboard History, Job Monitor, NBT Editor, Block Replace, and Export.
  */
 public class ToolModalCoordinator {
-
-    // ── RadialMenuModal ──
-    private BuildPaliRadialMenuModal radialMenuModal;
-    private FlowLayout radialMenuOverlay;
-
-    public void openRadialMenuModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        if (rootComponent == null) return;
-        closeRadialMenuModal();
-
-        radialMenuModal = new BuildPaliRadialMenuModal(mainScreen, this::closeRadialMenuModal);
-        radialMenuOverlay = radialMenuModal.buildModal();
-        rootComponent.child(radialMenuOverlay);
-        UIButtonStyler.apply(rootComponent);
-    }
-
-    public void closeRadialMenuModal() {
-        radialMenuModal = null;
-        BuildPaliModalCoordinator.cleanupModalOverlay(radialMenuOverlay);
-        radialMenuOverlay = null;
-    }
-
-    public boolean isRadialMenuModalOpen() {
-        return radialMenuModal != null;
-    }
-
-    public FlowLayout getRadialMenuOverlay() {
-        return radialMenuOverlay;
-    }
 
     // ── ClipboardHistoryModal ──
     private BuildPaliClipboardHistoryModal clipboardHistoryModal;
@@ -187,7 +159,6 @@ public class ToolModalCoordinator {
     // ── Aggregate Helpers ──
 
     public FlowLayout getActiveOverlay() {
-        if (radialMenuOverlay != null) return radialMenuOverlay;
         if (clipboardHistoryOverlay != null) return clipboardHistoryOverlay;
         if (jobMonitorOverlay != null) return jobMonitorOverlay;
         if (nbtEditorOverlay != null) return nbtEditorOverlay;
@@ -197,15 +168,14 @@ public class ToolModalCoordinator {
     }
 
     public void collectActiveOverlays(java.util.List<FlowLayout> out) {
-        for (FlowLayout ov : new FlowLayout[]{radialMenuOverlay, clipboardHistoryOverlay, jobMonitorOverlay,
+        for (FlowLayout ov : new FlowLayout[]{clipboardHistoryOverlay, jobMonitorOverlay,
                 nbtEditorOverlay, blockReplaceOverlay, exportOverlay}) {
             if (ov != null && ov.parent() != null) out.add(ov);
         }
     }
 
     public boolean isAnyOpen() {
-        return isRadialMenuModalOpen()
-                || isClipboardHistoryModalOpen()
+        return isClipboardHistoryModalOpen()
                 || isJobMonitorModalOpen()
                 || isNbtEditorModalOpen()
                 || isBlockReplaceModalOpen()
@@ -213,10 +183,6 @@ public class ToolModalCoordinator {
     }
 
     public boolean closeTransient() {
-        if (radialMenuOverlay != null && radialMenuOverlay.parent() != null) {
-            closeRadialMenuModal();
-            return true;
-        }
         if (clipboardHistoryOverlay != null && clipboardHistoryOverlay.parent() != null) {
             closeClipboardHistoryModal();
             return true;

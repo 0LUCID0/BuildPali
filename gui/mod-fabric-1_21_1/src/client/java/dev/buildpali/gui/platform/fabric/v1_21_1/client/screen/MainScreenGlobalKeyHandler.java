@@ -169,13 +169,6 @@ public class MainScreenGlobalKeyHandler {
             }
         }
 
-        if (keyCode == GLFW.GLFW_KEY_V && modifiers == 0) {
-            if (!coordinator.textInputFocused() && !inputFocused && !modalCoordinator.isAnyModalOpen()) {
-                screen.modals().openRadialMenuModal();
-                return true;
-            }
-        }
-
         MinecraftClient mc = MinecraftClient.getInstance();
         if (EditorCameraManager.isActive() && !inputFocused && !modalCoordinator.isAnyModalOpen()) {
             if (keyCode == GLFW.GLFW_KEY_T && (modifiers & GLFW.GLFW_MOD_CONTROL) == 0) {

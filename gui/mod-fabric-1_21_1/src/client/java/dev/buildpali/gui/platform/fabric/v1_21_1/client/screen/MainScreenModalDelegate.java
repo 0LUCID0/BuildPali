@@ -5,7 +5,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.BuildPali
 import io.wispforest.owo.ui.container.FlowLayout;
 
 import java.util.function.Consumer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import java.util.List;
 import net.minecraft.text.Text;
 
@@ -111,12 +110,6 @@ public class MainScreenModalDelegate {
     }
 
     /** One section of the work on the selection (replace, fill, mask...) in a small window: {@link SectionModal}. */
-    /** The gizmo's menu at (x, y), acting along the handle right-clicked. */
-    public void openGizmoMenu(int x, int y) {
-        String[] t = SelectionGrabHandler.handleTarget();
-        openModal(root -> modalCoordinator.dialogs().openGizmoMenu(root, new GizmoMenu.Target(t[0], t[1]), x, y));
-    }
-
     public void openSection(String title) {
         openModal(root -> modalCoordinator.dialogs().openSectionModal(mainScreen, root, title, modalCoordinator::closeCommandPaletteModal));
     }
@@ -158,14 +151,6 @@ public class MainScreenModalDelegate {
 
     public void closeExportModal() {
         modalCoordinator.tools().closeExportModal();
-    }
-
-    public void openRadialMenuModal() {
-        openModal(root -> modalCoordinator.tools().openRadialMenuModal(mainScreen, root));
-    }
-
-    public void closeRadialMenuModal() {
-        modalCoordinator.tools().closeRadialMenuModal();
     }
 
     public void openClipboardHistoryModal() {

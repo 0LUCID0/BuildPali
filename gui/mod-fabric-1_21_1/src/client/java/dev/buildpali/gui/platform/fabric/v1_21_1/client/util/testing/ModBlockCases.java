@@ -167,14 +167,6 @@ final class ModBlockCases {
                     case 1 -> {
                         if (shotTicks < 10) return false;
                         HarnessUi.screenshot("symbol-ui-ai.png");
-                        scr.modals().openRadialMenuModal();
-                        shotStep = 2;
-                        shotTicks = 0;
-                    }
-                    case 2 -> {
-                        if (shotTicks < 10) return false;
-                        HarnessUi.screenshot("symbol-ui-radial.png");
-                        // the editor stays open for the cases after this one: close only the radial menu, by a fresh editor
                         mc.setScreen(new BuildPaliOwoMainScreen());
                         return true;
                     }
@@ -182,7 +174,7 @@ final class ModBlockCases {
                 }
                 return false;
             },
-            () -> "PASS shots: symbol-ui-ai.png, symbol-ui-radial.png", 0));
+            () -> "PASS shots: symbol-ui-ai.png", 0));
         CASES.add(new Case("bench.symbol_lab", 254,
             () -> { },
             () -> {

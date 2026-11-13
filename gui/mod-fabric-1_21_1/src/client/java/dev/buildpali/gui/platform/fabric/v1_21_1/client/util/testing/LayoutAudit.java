@@ -98,7 +98,6 @@ final class LayoutAudit {
         out.add(new Target("modal nbt editor", scr -> scr.modals().openNbtEditorModal("{display:{Name:'\"x\"'}}", s -> { })));
         out.add(new Target("modal block replace", scr -> scr.modals().openBlockReplaceModal()));
         out.add(new Target("modal export", scr -> scr.modals().openExportModal()));
-        out.add(new Target("modal radial menu", scr -> scr.modals().openRadialMenuModal()));
         out.add(new Target("modal clipboard history", scr -> scr.modals().openClipboardHistoryModal()));
         out.add(new Target("modal action studio", scr -> scr.modals().openActionStudioModal()));
         out.add(new Target("modal multi gradient", scr -> scr.modals().openMultiGradientModal()));

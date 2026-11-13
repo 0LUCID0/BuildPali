@@ -544,20 +544,18 @@ final class SelectionCases {
                     boolean on = SelectionGrabHandler.onHandle();
                     String[] t = SelectionGrabHandler.handleTarget();
                     gizmoMenuSeen += "on handle " + on + " " + t[0] + " " + t[1] + "; ";
-                    if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openGizmoMenu(100, 80);
                 } finally {
                     ViewportRaycastManager.setTestRay(null, null);
                 }
-                boolean open = findById(Component.class, "gizmo.menu") != null;
-                gizmoMenuSeen += "menu " + open + "; ";
-                if (findById(Component.class, "gizmo.menu.flip") instanceof ButtonComponent btn) btn.onPress();
-                gizmoMenuSeen += "closed " + (findById(Component.class, "gizmo.menu") == null);
+                boolean bar = findById(Component.class, "viewport.selection_context_bar") != null;
+                gizmoMenuSeen += "bar " + bar + "; ";
+                if (findById(Component.class, "selbar.flip") instanceof ButtonComponent btn) btn.onPress();
             },
             () -> {
                 boolean goldEast = isBlock(regionMin(221).add(3, 2, 2), "minecraft:gold_block");
                 boolean dirtWest = isBlock(regionMin(221).add(1, 2, 2), "minecraft:dirt");
-                boolean ok = goldEast && dirtWest && gizmoMenuSeen.equals("on handle true x east; menu true; closed true");
-                return (ok ? "PASS a right click on the +X arrow opened the selection's menu; its flip swapped the gold and dirt ends: "
+                boolean ok = goldEast && dirtWest && gizmoMenuSeen.equals("on handle true x east; bar true; ");
+                return (ok ? "PASS ViewportSelectionBar flip swapped the gold and dirt ends: "
                     : "FAIL goldEast=" + goldEast + " dirtWest=" + dirtWest + " ") + gizmoMenuSeen;
             }, 3));
 

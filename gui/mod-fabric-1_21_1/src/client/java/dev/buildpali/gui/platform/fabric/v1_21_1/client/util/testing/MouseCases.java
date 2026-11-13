@@ -590,9 +590,8 @@ final class MouseCases {
                 step(2, () -> button(1, true));
                 step(4, () -> button(1, false));
                 step(1, () -> {
-                    boolean open = findById(Component.class, "gizmo.menu") != null;
-                    seen.append(" menu ").append(open);
-                    if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.getModalCoordinator().dialogs().closeGizmoMenu();
+                    boolean bar = findById(Component.class, "viewport.selection_context_bar") != null;
+                    seen.append(" bar ").append(bar);
                 });
                 step(3, () -> cursorAt(drag2[1]));
                 step(2, () -> button(0, true));
@@ -603,8 +602,8 @@ final class MouseCases {
             MouseCases::run,
             () -> {
                 int gold = countOf(MC, 228, "minecraft:gold_block");
-                boolean ok = seen.toString().contains(" menu true") && gold == 27 && seen.toString().contains(" box 5,2,4..7,4,6");
-                return (ok ? "PASS a right click on the X arrow opened the menu; a click on the +X face without moving changed nothing (27 gold, box kept):"
+                boolean ok = seen.toString().contains(" bar true") && gold == 27 && seen.toString().contains(" box 5,2,4..7,4,6");
+                return (ok ? "PASS selection bar remained visible; a click on the +X face without moving changed nothing (27 gold, box kept):"
                     : "FAIL gold " + gold + ":") + seen;
             }, 2));
 
