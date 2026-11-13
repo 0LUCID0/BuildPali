@@ -137,19 +137,12 @@ public class BuilderContextMenuScreen extends Screen {
             init();
         }));
 
-        // Quick Studio / Radial buttons
-        int actionY = topY + 178;
-        addDrawableChild(new ContextButton(centerX + 6, actionY, COL_W - 12, 20,
+        // Quick Studio button
+        int actionY = topY + 184;
+        addDrawableChild(new ContextButton(centerX + 6, actionY, COL_W - 12, 24,
                 Text.translatable("gui.builder.action.open_studio"), false, b -> {
             close();
             GuiManager.getInstance().openMainGui();
-        }));
-        addDrawableChild(new ContextButton(centerX + 6, actionY + 24, COL_W - 12, 20,
-                Text.translatable("gui.builder.action.open_radial"), false, b -> {
-            EditorState.get().radialOpen = true;
-            if (client != null) {
-                client.setScreen(new EditorRadialScreen(null));
-            }
         }));
     }
 

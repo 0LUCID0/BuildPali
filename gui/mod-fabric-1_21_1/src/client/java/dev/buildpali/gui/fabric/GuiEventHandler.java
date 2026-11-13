@@ -1,7 +1,6 @@
 package dev.buildpali.gui.fabric;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuilderContextMenuScreen;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorRadialScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FirstPersonToolMode;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager;
@@ -80,7 +79,6 @@ public class GuiEventHandler {
     private static KeyBinding openGuiBinding;
 
     // ── 키 ───────────────────────────────────────
-    private static KeyBinding radialMenuBinding;
     private static KeyBinding mirrorXBinding;
     private static KeyBinding mirrorYBinding;
     private static KeyBinding mirrorZBinding;
@@ -112,15 +110,7 @@ public class GuiEventHandler {
                 KEY_CATEGORY
         ));
 
-        // 라디얼 메뉴 (R)
-        radialMenuBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.buildpali.radial_menu",
-                InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_R,
-                KEY_CATEGORY
-        ));
-
-        // 미러 X/Y/Z (기본 미할당: Left Alt 컨텍스트 메뉴에서 토글, 필요 시 조작 설정에서 직접 바인딩)
+        // 미러 X/Y/Z (기본 미할당: 빌더 컨텍스트 메뉴에서 토글, 필요 시 조작 설정에서 직접 바인딩)
         mirrorXBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.buildpali.mirror_x",
                 InputUtil.Type.KEYSYM,
@@ -290,13 +280,7 @@ public class GuiEventHandler {
                 }
             }
 
-            // 라디얼 메뉴 열기
-            if (radialMenuBinding.wasPressed()) {
-                EditorState.get().radialOpen = true;
-                client.setScreen(new EditorRadialScreen(null));
-            }
-
-        // 스포이드 토글/실행
+            // 스포이드 토글/실행
         if (eyedropperBinding.wasPressed()) {
             EditorState f = EditorState.get();
             if (f.eyedropperActive) {
