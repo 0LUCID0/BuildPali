@@ -88,7 +88,6 @@ public final class BuildPaliKeybindingManager {
 
     private BuildPaliKeybindingManager() {
         // Global:
-        register("toggle_gui", "gui.key.toggle_gui", KeyScope.GLOBAL, false, false, false, GLFW.GLFW_KEY_B);
         register("command_palette", "gui.key.command_palette", KeyScope.GLOBAL, true, false, false, GLFW.GLFW_KEY_P);
 
         // Editor:
@@ -125,6 +124,18 @@ public final class BuildPaliKeybindingManager {
 
     public KeyEntry getEntry(String id) {
         return keybindings.get(id);
+    }
+
+    public boolean matches(String id, int keyCode, int modifiers) {
+        KeyEntry entry = keybindings.get(id);
+        if (entry == null || entry.keyCode == GLFW.GLFW_KEY_UNKNOWN) return false;
+        boolean ctrl = (modifiers & GLFW.GLFW_MOD_CONTROL) != 0;
+        boolean shift = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
+        boolean alt = (modifiers & GLFW.GLFW_MOD_ALT) != 0;
+        return entry.keyCode == keyCode
+                && entry.useCtrl == ctrl
+                && entry.useShift == shift
+                && entry.useAlt == alt;
     }
 
     /**

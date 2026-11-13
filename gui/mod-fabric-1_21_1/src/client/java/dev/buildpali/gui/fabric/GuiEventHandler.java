@@ -53,6 +53,10 @@ public class GuiEventHandler {
 
     public static final String KEY_CATEGORY = "key.categories.buildpali";
 
+    public static boolean matchesEditorCameraKey(int keyCode, int scanCode) {
+        return editorCameraBinding != null && editorCameraBinding.matchesKey(keyCode, scanCode);
+    }
+
     // ── 기존 키 ──────────────────────────────────────────
     private static KeyBinding openGuiBinding;
 

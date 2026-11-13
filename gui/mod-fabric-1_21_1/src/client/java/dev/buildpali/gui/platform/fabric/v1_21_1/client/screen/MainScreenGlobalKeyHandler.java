@@ -1,7 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.fabric.GuiEventHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.BuildPaliCommandDropdownManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelZone;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager;
@@ -40,7 +42,7 @@ public class MainScreenGlobalKeyHandler {
     }
 
     public boolean handleGlobalKey(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == GLFW.GLFW_KEY_F4) {
+        if (GuiEventHandler.matchesEditorCameraKey(keyCode, scanCode)) {
             EditorCameraManager.toggle(MinecraftClient.getInstance());
             return true;
         }
@@ -87,12 +89,8 @@ public class MainScreenGlobalKeyHandler {
             return true;
         }
 
-        if (keyCode == GLFW.GLFW_KEY_P && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
-            screen.modals().openCommandPalette();
-            return true;
-        }
-
-        if (keyCode == GLFW.GLFW_KEY_K && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
+        if (BuildPaliKeybindingManager.get().matches("command_palette", keyCode, modifiers)
+                || (keyCode == GLFW.GLFW_KEY_K && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0)) {
             screen.modals().openCommandPalette();
             return true;
         }
