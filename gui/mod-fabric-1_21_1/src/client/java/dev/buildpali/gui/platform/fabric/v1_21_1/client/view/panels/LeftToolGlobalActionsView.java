@@ -87,6 +87,19 @@ public final class LeftToolGlobalActionsView {
         }
     }
 
+    /** Activates the last used selection tool and opens the unified Selection panel in the Left Tools dock. */
+    public static void activateSelectionTool(BuildPaliOwoMainScreen screen) {
+        EditorState st = EditorState.get();
+        switch (lastSelectionTool) {
+            case "magic_select" -> st.activateMagicSelectTool();
+            case "freehand_select" -> st.activateFreehandSelectTool();
+            case "lasso_select" -> st.activateLassoTool();
+            case "ruler" -> st.activateRulerTool();
+            default -> st.activateBoxSelectTool();
+        }
+        if (screen != null) screen.selectLeftToolMenu(LeftToolMenu.SELECTION);
+    }
+
     public static void rememberLineMode(String mode) {
         if ("line".equals(mode) || "catenary".equals(mode) || "gradient".equals(mode) || "sweep".equals(mode)) {
             lastLineTool = mode;
@@ -136,16 +149,7 @@ public final class LeftToolGlobalActionsView {
             // Row 1: Core Geometry & Volume (Select, Shape, Line/Vector, Sculpt)
             new Tool("quick.tool.select", "selection", "gui.tools.select",
                 st -> SelectionPanelView.isSelectionTool(st.activeTool),
-                c -> {
-                    switch (lastSelectionTool) {
-                        case "magic_select" -> c.st().activateMagicSelectTool();
-                        case "freehand_select" -> c.st().activateFreehandSelectTool();
-                        case "lasso_select" -> c.st().activateLassoTool();
-                        case "ruler" -> c.st().activateRulerTool();
-                        default -> c.st().activateBoxSelectTool();
-                    }
-                    c.menu(LeftToolMenu.SELECTION);
-                },
+                c -> activateSelectionTool(c.screen()),
                 c -> c.st().deactivateActiveTool()),
 
             new Tool("quick.tool.shape", "shapes", "gui.tools.shape",

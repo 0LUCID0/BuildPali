@@ -284,7 +284,13 @@ final class WorldTelemetryCanvases {
         private record Tile(String icon, String labelKey, boolean studio, Consumer<BuildPaliOwoMainScreen> action) {}
 
         private static final Tile[] TILES = {
-            new Tile("marquee", "gui.work.selection", false, s -> s.modals().openSection(Text.translatable("gui.work.selection").getString())),
+            new Tile("marquee", "gui.work.selection", false, s -> {
+                if (LeftToolPanelView.isCompactHeight(s)) {
+                    s.modals().openSection(Text.translatable("gui.work.selection").getString());
+                } else {
+                    LeftToolGlobalActionsView.activateSelectionTool(s);
+                }
+            }),
             new Tile("fill", "gui.work.fill", false, s -> s.modals().openSection(Text.translatable("gui.work.fill").getString())),
             new Tile("lock", "gui.work.mask", false, s -> s.modals().openSection(Text.translatable("gui.work.mask").getString())),
             new Tile("swap", "gui.work.palette_replace", false, s -> s.modals().openSection(Text.translatable("gui.work.palette_replace").getString())),

@@ -29,32 +29,29 @@ import net.minecraft.util.Identifier;
 public class SelectionPanelView {
 
     public static void buildSelectionView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        EditorState est = EditorState.get();
-        if ("ruler".equals(est.activeTool)) rulerSection(content, est, onRebuild);
-        else sizeLine(content, est);
-
-        booleanRow(content);
-        modeSection(content);
-        freehandSection(content, est);
-        filterSection(content);
-
+        buildSelectionToolOptions(content, onRebuild);
         content.child(buildClearSettingsRow("panel.sel"));
     }
 
     /**
-     * What you do to the selection with no tool on: its size, booleans, mode, clear,
-     * filter / trim and the update and snow buttons. Region scaling and rotation are handled directly in the 3D viewport.
+     * Unified selection work view (used by {@link dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.SectionModal}
+     * on compact viewports or command palette): includes selection tool modes and region operations.
      */
     public static void buildSelectionWork(FlowLayout content, Runnable onRebuild) {
         EditorState est = EditorState.get();
         content.child(sectionHeader(Text.translatable("gui.work.selection").getString()));
         sizeLine(content, est);
+        selectionModeBar(content, est, onRebuild);
+        buildSelectionAreaOperations(content, "work.sel");
+    }
+
+    private static void buildSelectionAreaOperations(FlowLayout content, String clearPrefix) {
         booleanRow(content);
         modeSection(content);
-        FlowLayout workClear = iconRow(3);
-        workClear.child(w(squareIconBtn(GuiIconResources.CLEAR, 22, "work.sel.clear",
+        FlowLayout clearRow = iconRow(3);
+        clearRow.child(w(squareIconBtn(GuiIconResources.CLEAR, 22, clearPrefix + ".clear",
             Text.translatable("gui.panel.sel.clear"), b -> SelectionCommandHelper.sendClearSelectionCommand())));
-        content.child(workClear);
+        content.child(clearRow);
         filterSection(content);
     }
 
@@ -130,48 +127,7 @@ public class SelectionPanelView {
         EditorState est = EditorState.get();
         LeftToolGlobalActionsView.rememberSelectionTool(est.activeTool);
         if (!"ruler".equals(est.activeTool)) sizeLine(content, est);
-        FlowLayout modeBar = iconRow(3);
-        modeBar.child(w(squareToggleBtn(GuiIconResources.icon16("selection"), 20, "panel.sel.mode.box",
-            Text.translatable("gui.panel.tools.box"), () -> "box_select".equals(est.activeTool), b -> {
-                est.activateBoxSelectTool();
-                LeftToolGlobalActionsView.rememberSelectionTool("box_select");
-                if (onRebuild != null) onRebuild.run();
-            })));
-        modeBar.child(w(squareToggleBtn(GuiIconResources.icon16("magic"), 20, "panel.sel.mode.magic",
-            Text.translatable("gui.panel.tools.magic"), () -> "magic_select".equals(est.activeTool), b -> {
-                est.activateMagicSelectTool();
-                LeftToolGlobalActionsView.rememberSelectionTool("magic_select");
-                if (onRebuild != null) onRebuild.run();
-            })));
-        modeBar.child(w(squareToggleBtn(GuiIconResources.icon16("freehand"), 20, "panel.sel.mode.free",
-            Text.translatable("gui.panel.tools.free"), () -> "freehand_select".equals(est.activeTool), b -> {
-                est.activateFreehandSelectTool();
-                LeftToolGlobalActionsView.rememberSelectionTool("freehand_select");
-                if (onRebuild != null) onRebuild.run();
-            })));
-        modeBar.child(w(squareToggleBtn(GuiIconResources.icon16("lasso"), 20, "panel.sel.mode.lasso",
-            Text.translatable("gui.panel.quick.lasso"), () -> "lasso_select".equals(est.activeTool), b -> {
-                est.activateLassoTool();
-                LeftToolGlobalActionsView.rememberSelectionTool("lasso_select");
-                if (onRebuild != null) onRebuild.run();
-            })));
-        modeBar.child(w(squareToggleBtn(GuiIconResources.icon16("ruler"), 20, "panel.sel.mode.ruler",
-            Text.translatable("gui.panel.tools.ruler"), () -> "ruler".equals(est.activeTool), b -> {
-                est.activateRulerTool();
-                LeftToolGlobalActionsView.rememberSelectionTool("ruler");
-                if (onRebuild != null) onRebuild.run();
-            })));
-        modeBar.child(w(squareIconBtn(GuiIconResources.SEARCH, 20, "panel.sel.mode.object_scan",
-            Text.translatable("gui.panel.object.scan"), b -> {
-                GuiEditorPackets.bpCommand("object scan 32");
-                if (onRebuild != null) onRebuild.run();
-            })));
-        modeBar.child(w(squareIconBtn(GuiIconResources.CENTER, 20, "panel.sel.mode.object_target",
-            Text.translatable("gui.panel.object.target"), b -> {
-                GuiEditorPackets.bpCommand("object target");
-                if (onRebuild != null) onRebuild.run();
-            })));
-        content.child(modeBar);
+        selectionModeBar(content, est, onRebuild);
         String tool = est.activeTool == null ? "" : est.activeTool;
         String builder = est.builderTool == null ? "" : est.builderTool;
         if ("ruler".equals(tool)) {
@@ -227,6 +183,54 @@ public class SelectionPanelView {
             }
             default -> { }
         }
+        // Unified selection area operations directly inside the active Selection Tool panel
+        content.child(sectionHeader(Text.translatable("gui.work.selection").getString()));
+        buildSelectionAreaOperations(content, "panel.sel");
+    }
+
+    private static void selectionModeBar(FlowLayout content, EditorState est, Runnable onRebuild) {
+        FlowLayout modeBar = iconRow(3);
+        modeBar.child(w(squareToggleBtn(GuiIconResources.icon16("selection"), 20, "panel.sel.mode.box",
+            Text.translatable("gui.panel.tools.box"), () -> "box_select".equals(est.activeTool), b -> {
+                est.activateBoxSelectTool();
+                LeftToolGlobalActionsView.rememberSelectionTool("box_select");
+                if (onRebuild != null) onRebuild.run();
+            })));
+        modeBar.child(w(squareToggleBtn(GuiIconResources.icon16("magic"), 20, "panel.sel.mode.magic",
+            Text.translatable("gui.panel.tools.magic"), () -> "magic_select".equals(est.activeTool), b -> {
+                est.activateMagicSelectTool();
+                LeftToolGlobalActionsView.rememberSelectionTool("magic_select");
+                if (onRebuild != null) onRebuild.run();
+            })));
+        modeBar.child(w(squareToggleBtn(GuiIconResources.icon16("freehand"), 20, "panel.sel.mode.free",
+            Text.translatable("gui.panel.tools.free"), () -> "freehand_select".equals(est.activeTool), b -> {
+                est.activateFreehandSelectTool();
+                LeftToolGlobalActionsView.rememberSelectionTool("freehand_select");
+                if (onRebuild != null) onRebuild.run();
+            })));
+        modeBar.child(w(squareToggleBtn(GuiIconResources.icon16("lasso"), 20, "panel.sel.mode.lasso",
+            Text.translatable("gui.panel.quick.lasso"), () -> "lasso_select".equals(est.activeTool), b -> {
+                est.activateLassoTool();
+                LeftToolGlobalActionsView.rememberSelectionTool("lasso_select");
+                if (onRebuild != null) onRebuild.run();
+            })));
+        modeBar.child(w(squareToggleBtn(GuiIconResources.icon16("ruler"), 20, "panel.sel.mode.ruler",
+            Text.translatable("gui.panel.tools.ruler"), () -> "ruler".equals(est.activeTool), b -> {
+                est.activateRulerTool();
+                LeftToolGlobalActionsView.rememberSelectionTool("ruler");
+                if (onRebuild != null) onRebuild.run();
+            })));
+        modeBar.child(w(squareIconBtn(GuiIconResources.SEARCH, 20, "panel.sel.mode.object_scan",
+            Text.translatable("gui.panel.object.scan"), b -> {
+                GuiEditorPackets.bpCommand("object scan 32");
+                if (onRebuild != null) onRebuild.run();
+            })));
+        modeBar.child(w(squareIconBtn(GuiIconResources.CENTER, 20, "panel.sel.mode.object_target",
+            Text.translatable("gui.panel.object.target"), b -> {
+                GuiEditorPackets.bpCommand("object target");
+                if (onRebuild != null) onRebuild.run();
+            })));
+        content.child(modeBar);
     }
 
     /** New / add / subtract: what the tool's result does to the selection there is. */

@@ -53,11 +53,7 @@ public class LeftToolPanelView {
                     launcherWrap, col, "tools.launcher", Set.of(), onRebuild);
             return;
         }
-        var mc = MinecraftClient.getInstance();
-        int scaledH = mainScreen != null && mainScreen.height > 0
-            ? mainScreen.height
-            : (mc != null && mc.getWindow() != null ? mc.getWindow().getScaledHeight() : 480);
-        if (scaledH < COMPACT_HEIGHT_THRESHOLD && mainScreen != null) {
+        if (isCompactHeight(mainScreen) && mainScreen != null) {
             col.child(activeToolBadge(mainScreen.getLeftToolMenu()));
             var openBtn = Components.button(
                     Text.translatable("gui.tools.open_options"),
@@ -69,6 +65,15 @@ public class LeftToolPanelView {
             return;
         }
         buildActiveToolOptions(col, mainScreen, onRebuild);
+    }
+
+    /** Returns true when viewport height is too small to expand inline tool options in the dock. */
+    public static boolean isCompactHeight(BuildPaliOwoMainScreen mainScreen) {
+        var mc = MinecraftClient.getInstance();
+        int scaledH = mainScreen != null && mainScreen.height > 0
+            ? mainScreen.height
+            : (mc != null && mc.getWindow() != null ? mc.getWindow().getScaledHeight() : 480);
+        return scaledH < COMPACT_HEIGHT_THRESHOLD;
     }
 
     /** Returns true when a tool or builder gizmo mode is currently armed in {@link EditorState}. */
