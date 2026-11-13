@@ -1,0 +1,76 @@
+package dev.buildpali.gui;
+
+import dev.buildpali.gui.fabric.GuiEventHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FirstPersonToolMode;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class FirstPersonBuilderModeTest {
+
+    @BeforeEach
+    @AfterEach
+    void resetState() {
+        FirstPersonToolMode.resetForTests();
+        CapabilityState.noClip = false;
+        CapabilityState.infiniteReach = false;
+        CapabilityState.angelPlacement = false;
+        CapabilityState.fastPlace = false;
+        CapabilityState.bulldozer = false;
+        CapabilityState.replaceMode = false;
+        CapabilityState.forcePlace = false;
+        CapabilityState.tinker = false;
+        CapabilityState.noUpdates = false;
+        CapabilityState.phantom = false;
+    }
+
+    @Test
+    void toolModeCycleWrapsAround() {
+        assertEquals(FirstPersonToolMode.Mode.NONE, FirstPersonToolMode.getActive());
+        assertEquals(FirstPersonToolMode.Mode.ERASE, FirstPersonToolMode.cycle(-1));
+        assertEquals(FirstPersonToolMode.Mode.NONE, FirstPersonToolMode.cycle(1));
+        assertEquals(FirstPersonToolMode.Mode.GRAB, FirstPersonToolMode.cycle(2));
+    }
+
+    @Test
+    void flightSpeedClampsToBounds() {
+        FirstPersonToolMode.setFlightSpeedMultiplier(0.1f);
+        assertEquals(FirstPersonToolMode.MIN_FLIGHT_SPEED, FirstPersonToolMode.getFlightSpeedMultiplier(), 0.001f);
+
+        FirstPersonToolMode.setFlightSpeedMultiplier(99.0f);
+        assertEquals(FirstPersonToolMode.MAX_FLIGHT_SPEED, FirstPersonToolMode.getFlightSpeedMultiplier(), 0.001f);
+
+        FirstPersonToolMode.setFlightSpeedMultiplier(2.0f);
+        FirstPersonToolMode.adjustFlightSpeed(0.5f);
+        assertEquals(2.5f, FirstPersonToolMode.getFlightSpeedMultiplier(), 0.001f);
+    }
+
+    @Test
+    void activeCapabilityTagsIncludeFlagsAndSymmetry() {
+        assertTrue(FirstPersonToolMode.getActiveCapabilityTags(false, false, false).isEmpty());
+
+        CapabilityState.noClip = true;
+        CapabilityState.angelPlacement = true;
+        CapabilityState.forcePlace = true;
+
+        List<String> tags = FirstPersonToolMode.getActiveCapabilityTags(true, false, true);
+        assertEquals(List.of("NoClip", "Angel", "Force", "Sym:XZ"), tags);
+    }
+
+    @Test
+    void guiEventHandlerAvoidsVanillaKeyConflicts() throws Exception {
+        assertEquals("key.categories.buildpali", GuiEventHandler.KEY_CATEGORY);
+        Path handler = Path.of("src/client/java/dev/buildpali/gui/fabric/GuiEventHandler.java");
+        String src = Files.readString(handler);
+        assertFalse(src.contains("GLFW.GLFW_KEY_E"), "Eyedropper must not conflict with vanilla Inventory E");
+        assertFalse(src.contains("addSelectionBinding = KeyBindingHelper.registerKeyBinding"),
+                "Ctrl+A must not register bare GLFW_KEY_A KeyBinding");
+    }
+}

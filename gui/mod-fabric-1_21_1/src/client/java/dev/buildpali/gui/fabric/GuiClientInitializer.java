@@ -15,6 +15,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.MinecraftTestHarnessRunner;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGizmoRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.FirstPersonBuilderHud;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressTracker;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ClickInteractionHandler;
@@ -69,6 +70,7 @@ public class GuiClientInitializer implements ClientModInitializer {
         VerificationRenderer.register();
         VlmCritiqueOverlayRenderer.register();
         SchematicProgressHud.register();
+        FirstPersonBuilderHud.register();
         SculptPreviewRenderer.register();
         ToolHotbarBinding.register();
         ClickInteractionHandler.register();

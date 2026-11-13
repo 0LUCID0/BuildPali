@@ -1,6 +1,8 @@
 package dev.buildpali.gui.fabric;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuilderContextMenuScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorRadialScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FirstPersonToolMode;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
@@ -49,6 +51,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.PrecisionZoom;
 @Environment(EnvType.CLIENT)
 public class GuiEventHandler {
 
+    public static final String KEY_CATEGORY = "key.categories.buildpali";
+
     // ── 기존 키 ──────────────────────────────────────────
     private static KeyBinding openGuiBinding;
 
@@ -60,12 +64,13 @@ public class GuiEventHandler {
     private static KeyBinding eyedropperBinding;
     /** G — Face Grab, Shift+G — Object Grab */
     private static KeyBinding grabBinding;
-    /** Ctrl+A — 현재 선택을 Multi-Selection에 추가 */
-    private static KeyBinding addSelectionBinding;
     /** V — Sculpt 모드 토글 (과거 BuildPaliGuiClientMod 의 B 바인딩을 대체) */
     private static KeyBinding sculptBinding;
     /** F4 — 에디터 카메라 (Freecam / 6DOF Flight) 토글 */
     private static KeyBinding editorCameraBinding;
+
+    private static boolean leftAltWasDown = false;
+    private static boolean addSelectionWasDown = false;
 
     /** Numpad 4 / 6 / 8 / 2 / + / -: the selection's west, east, north, south, up and down faces. */
     private static final int[] SEL_RESIZE_KEYS = {GLFW.GLFW_KEY_KP_4, GLFW.GLFW_KEY_KP_6, GLFW.GLFW_KEY_KP_8,
@@ -80,7 +85,7 @@ public class GuiEventHandler {
                 "key.buildpali.open_gui",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_B,
-                "key.categories.misc"
+                KEY_CATEGORY
         ));
 
         // 라디얼 메뉴 (R)
@@ -88,39 +93,37 @@ public class GuiEventHandler {
                 "key.buildpali.radial_menu",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_R,
-                "key.categories.misc"
+                KEY_CATEGORY
         ));
 
-        // 미러 X (Alt+X)
+        // 미러 X/Y/Z (기본 미할당: Left Alt 컨텍스트 메뉴에서 토글, 필요 시 조작 설정에서 직접 바인딩)
         mirrorXBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.buildpali.mirror_x",
                 InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_X,
-                "key.categories.misc"
+                GLFW.GLFW_KEY_UNKNOWN,
+                KEY_CATEGORY
         ));
 
-        // 미러 Y (Alt+Y)
         mirrorYBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.buildpali.mirror_y",
                 InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_Y,
-                "key.categories.misc"
+                GLFW.GLFW_KEY_UNKNOWN,
+                KEY_CATEGORY
         ));
 
-        // 미러 Z (Alt+Z)
         mirrorZBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.buildpali.mirror_z",
                 InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_Z,
-                "key.categories.misc"
+                GLFW.GLFW_KEY_UNKNOWN,
+                KEY_CATEGORY
         ));
 
-        // 스포이드 (E)
+        // 스포이드 (기본 미할당: 바닐라 E 인벤토리 충돌 방지, 바닐라 휠클릭 Pick Block 유지)
         eyedropperBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.buildpali.eyedropper",
                 InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_E,
-                "key.categories.misc"
+                GLFW.GLFW_KEY_UNKNOWN,
+                KEY_CATEGORY
         ));
 
         // Face Grab (G)
@@ -128,15 +131,7 @@ public class GuiEventHandler {
                 "key.buildpali.grab",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_G,
-                "key.categories.misc"
-        ));
-
-        // Multi-Selection 추가 (Ctrl+A)
-        addSelectionBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.buildpali.add_selection",
-                InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_A,
-                "key.categories.misc"
+                KEY_CATEGORY
         ));
 
         // Sculpt 모드 토글 (V)
@@ -144,7 +139,7 @@ public class GuiEventHandler {
                 "key.buildpali.sculpt_mode",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_V,
-                "key.categories.misc"
+                KEY_CATEGORY
         ));
 
         // 에디터 카메라 토글 (F4)
@@ -152,7 +147,7 @@ public class GuiEventHandler {
                 "key.buildpali.editor_camera",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_F4,
-                "key.categories.misc"
+                KEY_CATEGORY
         ));
 
         // 틱 이벤트 등록
@@ -193,7 +188,8 @@ public class GuiEventHandler {
                 boolean boost = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_CONTROL);
 
                 if (fwd || bwd || left || right || up || down) {
-                    EditorCameraManager.moveFlight(fwd, bwd, left, right, up, down, boost, 0.05f);
+                    EditorCameraManager.moveFlight(fwd, bwd, left, right, up, down, boost,
+                            0.05f * FirstPersonToolMode.getFlightSpeedMultiplier());
                 }
 
                 if (InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_T)) {
@@ -236,8 +232,19 @@ public class GuiEventHandler {
                 }
             }
 
-            // Ctrl+A = 현재 선택을 Multi-Selection에 추가
-            if (addSelectionBinding.wasPressed() && ctrl) {
+            boolean leftAltDown = InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_LEFT_ALT);
+            if (leftAltDown && !leftAltWasDown) {
+                leftAltWasDown = true;
+                client.setScreen(new BuilderContextMenuScreen());
+                return;
+            }
+            leftAltWasDown = leftAltDown;
+
+            // Ctrl+A = 현재 선택을 Multi-Selection에 추가 (A 단독 바인딩으로 인한 이동 충돌 방지)
+            boolean aDown = InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_A);
+            boolean addSelectionTriggered = ctrl && aDown && !addSelectionWasDown;
+            addSelectionWasDown = ctrl && aDown;
+            if (addSelectionTriggered) {
                 EditorState f = EditorState.get();
                 if (f.hasSelection && f.selectionPos1 != null && f.selectionPos2 != null) {
                     f.addExtraSelection(f.selectionPos1, f.selectionPos2);
@@ -291,12 +298,10 @@ public class GuiEventHandler {
             }
         }
 
-        // 미러 모드 (Alt 누른 상태) — alt already declared above, reuse it
-            if (alt) {
-                if (mirrorXBinding.wasPressed()) MirrorModeManager.toggleX();
-                if (mirrorYBinding.wasPressed()) MirrorModeManager.toggleY();
-                if (mirrorZBinding.wasPressed()) MirrorModeManager.toggleZ();
-            }
+        // 미러 모드 (조작 설정에서 사용자가 직접 바인딩한 경우 즉시 토글)
+        if (mirrorXBinding.wasPressed()) MirrorModeManager.toggleX();
+        if (mirrorYBinding.wasPressed()) MirrorModeManager.toggleY();
+        if (mirrorZBinding.wasPressed()) MirrorModeManager.toggleZ();
 
             // V = Sculpt 모드 토글 / Shift+V = 브러시 모드 순환
             if (sculptBinding.wasPressed()) {
@@ -306,6 +311,9 @@ public class GuiEventHandler {
                     SculptModeHandler.toggle();
                 }
             }
+        } else {
+            leftAltWasDown = InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_LEFT_ALT);
+            addSelectionWasDown = false;
         }
     }
 }
