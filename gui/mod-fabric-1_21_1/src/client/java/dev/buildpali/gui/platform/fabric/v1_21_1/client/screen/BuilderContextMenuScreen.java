@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.GuiManager;
+import dev.buildpali.gui.fabric.GuiEventHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.PalettePresetManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -215,14 +216,14 @@ public class BuilderContextMenuScreen extends Screen {
         super.tick();
         if (this.client == null) return;
         long window = this.client.getWindow().getHandle();
-        if (!InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_ALT)) {
+        if (!GuiEventHandler.isBuilderContextKeyHeld(window)) {
             this.close();
         }
     }
 
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == GLFW.GLFW_KEY_LEFT_ALT) {
+        if (GuiEventHandler.matchesBuilderContextKey(keyCode, scanCode)) {
             this.close();
             return true;
         }
@@ -275,7 +276,8 @@ public class BuilderContextMenuScreen extends Screen {
                 rightX + COL_W / 2, topY + 154, TITLE_COLOR);
 
         // Bottom hint
-        context.drawCenteredTextWithShadow(this.textRenderer, Text.translatable("gui.builder.context.hint"),
+        context.drawCenteredTextWithShadow(this.textRenderer,
+                Text.translatable("gui.builder.context.hint", GuiEventHandler.getBuilderContextKeyName()),
                 this.width / 2, topY + PANEL_H + 8, MUTED_COLOR);
 
         super.render(context, mouseX, mouseY, delta);

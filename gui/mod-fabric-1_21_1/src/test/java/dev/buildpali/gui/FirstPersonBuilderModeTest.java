@@ -70,6 +70,8 @@ class FirstPersonBuilderModeTest {
         Path handler = Path.of("src/client/java/dev/buildpali/gui/fabric/GuiEventHandler.java");
         String src = Files.readString(handler);
         assertFalse(src.contains("GLFW.GLFW_KEY_E"), "Eyedropper must not conflict with vanilla Inventory E");
+        assertTrue(src.contains("key.buildpali.builder_context"), "Builder context menu must be a rebindable KeyBinding");
+        assertTrue(src.contains("GLFW.GLFW_KEY_GRAVE_ACCENT"), "Builder context menu must default to Grave Accent (~) to avoid Axiom Left Alt conflict");
         assertFalse(src.contains("addSelectionBinding = KeyBindingHelper.registerKeyBinding"),
                 "Ctrl+A must not register bare GLFW_KEY_A KeyBinding");
     }

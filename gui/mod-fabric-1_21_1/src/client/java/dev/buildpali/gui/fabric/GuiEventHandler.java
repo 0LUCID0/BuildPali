@@ -57,6 +57,24 @@ public class GuiEventHandler {
         return editorCameraBinding != null && editorCameraBinding.matchesKey(keyCode, scanCode);
     }
 
+    public static boolean matchesBuilderContextKey(int keyCode, int scanCode) {
+        return builderContextBinding != null && builderContextBinding.matchesKey(keyCode, scanCode);
+    }
+
+    public static boolean isBuilderContextKeyHeld(long windowHandle) {
+        if (builderContextBinding == null) return false;
+        InputUtil.Key key = KeyBindingHelper.getBoundKeyOf(builderContextBinding);
+        return key.getCategory() == InputUtil.Type.KEYSYM
+                && key.getCode() != GLFW.GLFW_KEY_UNKNOWN
+                && InputUtil.isKeyPressed(windowHandle, key.getCode());
+    }
+
+    public static String getBuilderContextKeyName() {
+        return builderContextBinding != null
+                ? builderContextBinding.getBoundKeyLocalizedText().getString()
+                : "~";
+    }
+
     // ── 기존 키 ──────────────────────────────────────────
     private static KeyBinding openGuiBinding;
 
@@ -72,8 +90,10 @@ public class GuiEventHandler {
     private static KeyBinding sculptBinding;
     /** F4 — 에디터 카메라 (Freecam / 6DOF Flight) 토글 */
     private static KeyBinding editorCameraBinding;
+    /** ` (~) — 1인칭 빌더 컨텍스트 메뉴 (홀드) */
+    private static KeyBinding builderContextBinding;
 
-    private static boolean leftAltWasDown = false;
+    private static boolean builderContextWasDown = false;
     private static boolean addSelectionWasDown = false;
 
     /** Numpad 4 / 6 / 8 / 2 / + / -: the selection's west, east, north, south, up and down faces. */
@@ -151,6 +171,14 @@ public class GuiEventHandler {
                 "key.buildpali.editor_camera",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_F4,
+                KEY_CATEGORY
+        ));
+
+        // 1인칭 빌더 컨텍스트 메뉴 (` / ~ — Axiom Left Alt 충돌 방지, 조작 설정에서 변경 가능)
+        builderContextBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.buildpali.builder_context",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_GRAVE_ACCENT,
                 KEY_CATEGORY
         ));
 
@@ -236,13 +264,13 @@ public class GuiEventHandler {
                 }
             }
 
-            boolean leftAltDown = InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_LEFT_ALT);
-            if (leftAltDown && !leftAltWasDown) {
-                leftAltWasDown = true;
+            boolean contextHeld = isBuilderContextKeyHeld(client.getWindow().getHandle());
+            if (contextHeld && !builderContextWasDown) {
+                builderContextWasDown = true;
                 client.setScreen(new BuilderContextMenuScreen());
                 return;
             }
-            leftAltWasDown = leftAltDown;
+            builderContextWasDown = contextHeld;
 
             // Ctrl+A = 현재 선택을 Multi-Selection에 추가 (A 단독 바인딩으로 인한 이동 충돌 방지)
             boolean aDown = InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_A);
@@ -316,7 +344,7 @@ public class GuiEventHandler {
                 }
             }
         } else {
-            leftAltWasDown = InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_LEFT_ALT);
+            builderContextWasDown = isBuilderContextKeyHeld(client.getWindow().getHandle());
             addSelectionWasDown = false;
         }
     }
