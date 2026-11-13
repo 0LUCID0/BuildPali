@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FirstPersonToolMode;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.util.ActionResult;
@@ -26,6 +27,7 @@ public final class ToolClickGuard {
     public static boolean clickToolOn() {
         EditorState f = EditorState.get();
         return SculptModeHandler.isActive() || f.eyedropperActive || f.clickReplaceActive
-            || f.biomeToolActive || f.treePlantToolActive;
+            || f.biomeToolActive || f.treePlantToolActive
+            || FirstPersonToolMode.isActionClickMode();
     }
 }

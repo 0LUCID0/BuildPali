@@ -94,6 +94,11 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         headerLbl.horizontalSizing(Sizing.fill(100));   // wraps
         panel.child(headerLbl);
 
+        var controlsHint = Components.label(Text.translatable("gui.settings.keys.vanilla_controls_hint"));
+        controlsHint.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+        controlsHint.horizontalSizing(Sizing.fill(100));
+        panel.child(controlsHint);
+
         // ── 필터 토글 바 (전체 보기 vs 충돌 키만 보기) ──
         FlowLayout filterBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         filterBar.gap(6);

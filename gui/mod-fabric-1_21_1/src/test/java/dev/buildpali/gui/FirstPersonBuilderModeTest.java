@@ -36,9 +36,13 @@ class FirstPersonBuilderModeTest {
     @Test
     void toolModeCycleWrapsAround() {
         assertEquals(FirstPersonToolMode.Mode.NONE, FirstPersonToolMode.getActive());
+        assertFalse(FirstPersonToolMode.isActionClickMode());
         assertEquals(FirstPersonToolMode.Mode.ERASE, FirstPersonToolMode.cycle(-1));
+        assertTrue(FirstPersonToolMode.isActionClickMode());
         assertEquals(FirstPersonToolMode.Mode.NONE, FirstPersonToolMode.cycle(1));
         assertEquals(FirstPersonToolMode.Mode.GRAB, FirstPersonToolMode.cycle(2));
+        assertTrue(FirstPersonToolMode.isActionClickMode());
+        FirstPersonToolMode.resetForTests();
     }
 
     @Test

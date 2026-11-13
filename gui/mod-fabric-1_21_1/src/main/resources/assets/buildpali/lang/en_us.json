@@ -1942,6 +1942,7 @@
   "gui.settings.keys.filter.no_conflicts": "No Conflicts",
   "gui.settings.keys.filter.no_conflicts_tooltip": "No shortcut conflicts found.",
   "gui.settings.keys.mapping_header": "Key Mappings (Click then press new combo · Red on conflict)",
+  "gui.settings.keys.vanilla_controls_hint": "In-game single keys (Studio B, Builder Context `, Radial R, Sculpt V, Grab G, Camera F4) are in Minecraft Options > Controls > Key Binds.",
   "gui.settings.keys.preset_switcher": "Keymap presets",
   "gui.settings.keys.press_key": "> Press Key <",
   "gui.settings.keys.rebind_tooltip": "Click to reassign with Ctrl/Shift/Alt + Key combo",

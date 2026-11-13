@@ -48,6 +48,10 @@ public final class FirstPersonToolMode {
         return activeMode;
     }
 
+    public static boolean isActionClickMode() {
+        return activeMode != Mode.NONE && activeMode != Mode.SCULPT;
+    }
+
     public static void setActive(Mode mode) {
         Mode next = mode == null ? Mode.NONE : mode;
         if (activeMode == next) return;

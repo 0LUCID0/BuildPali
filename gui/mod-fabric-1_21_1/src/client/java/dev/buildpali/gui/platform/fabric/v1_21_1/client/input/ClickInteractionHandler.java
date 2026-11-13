@@ -9,6 +9,7 @@ import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.integration.GenCommandHelper;
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FirstPersonToolMode;
 import net.minecraft.text.Text;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -56,7 +57,18 @@ public final class ClickInteractionHandler {
         EditorState f = EditorState.get();
         if (!f.eyedropperActive && !f.clickReplaceActive
                 && !f.biomeToolActive && !f.treePlantToolActive) {
-            wasAttack = wasUse = false;
+            if (FirstPersonToolMode.isActionClickMode()) {
+                boolean useDown = mc.options.useKey.isPressed();
+                if (useDown && !wasUse && useCooldown == 0) {
+                    if (FirstPersonToolMode.executeActiveModeAction(mc)) {
+                        useCooldown = COOLDOWN;
+                    }
+                }
+                wasAttack = false;
+                wasUse = useDown;
+            } else {
+                wasAttack = wasUse = false;
+            }
             return;
         }
 
