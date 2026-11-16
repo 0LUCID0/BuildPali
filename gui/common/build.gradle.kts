@@ -9,7 +9,6 @@ dependencies {
 
     testImplementation("org.junit.jupiter:junit-jupiter-api:${rootProject.property("junit_version")}")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${rootProject.property("junit_version")}")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 tasks.test {

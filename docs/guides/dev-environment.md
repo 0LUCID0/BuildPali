@@ -2,9 +2,10 @@
 
 ## 환경 요구사항
 
-- JDK 21 (Eclipse Adoptium 권장)
+- JDK 8, 21, 25 (Eclipse Adoptium 권장). Gradle 자체는 25로 돕니다(`gradle/gradle-daemon-jvm.properties`, Fabric Loom 1.19+ 요구). 모드는 21(Minecraft 1.21.1), `:api`와 `*:logic`은 8로 컴파일합니다(툴체인).
 - IntelliJ IDEA
-- Gradle 8.x (wrapper 사용)
+- Gradle은 wrapper가 정합니다(`gradle/wrapper/gradle-wrapper.properties`). 플러그인과 라이브러리 버전은 `gradle.properties`가 원본입니다.
+- **`.gradle`·`build`가 junction이면**(예: ASCII 경로의 `dev-out`으로 연결): Gradle 버전을 올린 첫 실행이 `buildOutputCleanup.lock`을 지우지 못하고 실패합니다. 한 번만 `./gradlew help --project-cache-dir <junction의 실제 경로>`로 실행하면 그 뒤로는 junction으로도 됩니다.
 - Windows: 시스템 로케일 무관 (UTF-8 설정 자동 처리)
 
 ---

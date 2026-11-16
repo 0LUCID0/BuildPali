@@ -1,6 +1,5 @@
 plugins {
-    // Pin fabric-loom to a specific major version for reproducible builds
-    id("fabric-loom") version "1.9.+"
+    id("fabric-loom")
     id("maven-publish")
 }
 
@@ -88,8 +87,10 @@ loom {
             val ssc = modProject.extensions.getByType<SourceSetContainer>()
             val modId = "buildpali-${modName.removePrefix(":")}"
             mods.create(modId) {
-                sourceSet(ssc.getByName("main"), modProject)
-                ssc.findByName("client")?.let { sourceSet(it, modProject) }
+                // the other modules' output folders directly: Loom 1.19's cross-project form (sourceSet(name, path))
+                // loses some of the projects when it resolves their exported classpaths, and the tests then fail
+                modFiles.from(ssc.getByName("main").output)
+                ssc.findByName("client")?.let { modFiles.from(it.output) }
             }
         }
     }

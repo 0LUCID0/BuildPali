@@ -1,6 +1,8 @@
 plugins {
-    // pinned: Forge's maven no longer serves the version list (maven-metadata.xml is 404), so '6.0.+' cannot resolve
-    id 'net.minecraftforge.gradle' version '6.0.54'
+    id 'java'
+    // version: gradle.properties forge_gradle_version (settings.gradle.kts pluginManagement). ForgeGradle 7 is the
+    // first to run on Gradle 9; this setup follows Forge's own 1.21.1 MDK.
+    id 'net.minecraftforge.gradle'
     id 'maven-publish'
 }
 
@@ -17,46 +19,37 @@ base {
     archivesName = 'buildpali-core-forge-1_21_1'
 }
 
-// 통합 Minecraft 게임 디렉토리 (상대 경로 사용)
-def minecraftGameDir = '../../../.gradle/mc-run'
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
+    withSourcesJar()
+}
 
 minecraft {
-    // Use version-specific SSOT
     mappings channel: 'official', version: mcVersion
 
     runs {
-        client {
-            workingDirectory minecraftGameDir
-            args '--username', 'Player'
-            mods {
-                buildpali_core {
-                    source sourceSets.main
-                }
-            }
+        configureEach {
+            // 통합 Minecraft 게임 디렉토리
+            workingDir = rootProject.layout.projectDirectory.dir('.gradle/mc-run')
         }
-
-        server {
-            workingDirectory minecraftGameDir
-            mods {
-                buildpali_core {
-                    source sourceSets.main
-                }
-            }
+        register('client') {
+            args '--username', 'Player'
+        }
+        register('server') {
+            args '--nogui'
         }
     }
 }
 
 repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
     mavenCentral()
-    maven {
-        name = 'MinecraftForge'
-        url = 'https://maven.minecraftforge.net/'
-    }
 }
 
 dependencies {
-    // Use version-specific SSOT
-    minecraft "net.minecraftforge:forge:${mcVersion}-${forgeVersion}"
+    implementation minecraft.dependency("net.minecraftforge:forge:${mcVersion}-${forgeVersion}")
     implementation project(':core:logic')
 }
 
@@ -64,24 +57,10 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(javaVersion)
-    }
-    withSourcesJar()
-}
-
 publishing {
     publications {
         mavenJava(MavenPublication) {
-            artifact jar
+            from components.java
         }
-    }
-}
-subprojects {
-    repositories {
-        maven("https://maven.fabricmc.net/")
-        mavenCentral()
-        mavenLocal()
     }
 }

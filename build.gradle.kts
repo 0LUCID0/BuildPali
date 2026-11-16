@@ -2,6 +2,8 @@
 
 plugins {
     base
+    // Loom on the root classloader: mod-fabric modules pull other projects' source sets into their mods (Loom 1.19 applies its companion plugin there)
+    id("fabric-loom") apply false
     id("com.modrinth.minotaur") version "2.10.0"
     id("org.openrewrite.rewrite") version "6.26.0" apply false
 }
@@ -95,6 +97,13 @@ subprojects {
         // UTF-8 인코딩은 모든 모듈에 적용 (Windows CP949 환경 대응)
         tasks.withType(JavaCompile::class.java).configureEach {
             options.encoding = "UTF-8"
+        }
+
+        // Gradle 9 no longer puts the JUnit Platform launcher on the test runtime itself: every module gets it here,
+        // its version from the JUnit BOM of junit_version (gradle.properties)
+        dependencies {
+            "testRuntimeOnly"(platform("org.junit:junit-bom:${rootProject.property("junit_version")}"))
+            "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
         }
 
         // OpenRewrite: 컴파일러 AST 기반 안전한 FQDN 자동 축약 및 정적 분석

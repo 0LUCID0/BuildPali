@@ -6,7 +6,7 @@ import java.io.ByteArrayInputStream
 import java.io.FileOutputStream
 
 plugins {
-    id("fabric-loom") version "1.9.+"
+    id("fabric-loom")
     `java-library`
     id("maven-publish")
 }

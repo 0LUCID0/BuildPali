@@ -1,6 +1,6 @@
 // terrain 전체 빌드 파일 - 3dio 기반 (Loom 1.8+)
 plugins {
-    id("fabric-loom") version "1.9.+"
+    id("fabric-loom")
     id("maven-publish")
 }
 

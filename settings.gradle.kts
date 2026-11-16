@@ -6,6 +6,13 @@ pluginManagement {
         maven("https://maven.fabricmc.net/")
         maven("https://maven.minecraftforge.net/")
     }
+    // plugin versions live in gradle.properties: fabric_loom_version (mod-fabric), forge_gradle_version (mod-forge)
+    val fabricLoomVersion = settings.providers.gradleProperty("fabric_loom_version").get()
+    val forgeGradleVersion = settings.providers.gradleProperty("forge_gradle_version").get()
+    plugins {
+        id("fabric-loom") version fabricLoomVersion
+        id("net.minecraftforge.gradle") version forgeGradleVersion
+    }
 }
 
 // (선택) 라이브러리 의존성 공통 리포지토리
