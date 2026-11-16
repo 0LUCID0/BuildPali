@@ -206,14 +206,6 @@ A: `/bp ai history undo`로 마지막 명령어를 되돌릴 수 있습니다.
 
 ---
 
-## ️ 7계층 AI 아키텍처 파이프라인 (`:ai:logic` & `:ai:mod-fabric-1_21_1`)
+## 내부 구조 (개발자용)
 
-`:ai:logic`은 오직 `:api`에만 의존하며 다음 7계층 파이프라인으로 동작합니다:
-
-1. **Context & Memory (`context/`, `memory/`)**: 월드 컨텍스트 수집(`FabricWorldVoxelReader`, 메인 스레드 스냅샷 + 로드된 청크 가드) 및 `SemanticMemoryStore` 기반 스타일/사용자 선호도 검색.
-2. **Intent & Spatial Planning (`agent/MasterSubagentOrchestrator`, `spatial/`)**: 프롬프트를 분석해 지형(`TerrainSubagent`), 구조(`StructureSubagent`), 디테일(`DetailSubagent`), 레드스톤(`RedstoneSubagent`) 서브에이전트 작업 그래프로 분해.
-3. **Procedural Grammar & Terrain (`grammar/`, `terrain/`)**: `SplitGrammarEngine`과 `:api`의 노이즈/지형 계약(`NoiseGenerator`, `ProceduralTerrainGenerator`)을 결합해 구조물 뼈대와 지형 적응형 기초(`FoundationAdapter`) 생성.
-4. **Constraint Solving (`wfc/`, `solver/`)**: Wave Function Collapse(`WaveFunctionCollapseSolver`)와 아키텍처 제약 해결기로 모듈 타일링 및 인테리어 배치(`InteriorRoomPlanner`).
-5. **Physics & Redstone Verification (`physics/`, `redstone/`)**: `StructuralIntegrityAnalyzer`로 중력/지지력 검증 및 `VirtualRedstoneSimulator`로 회로 상태 시뮬레이션.
-6. **VLM Critique & Anti-Bias Evaluation (`critique/`)**: `MultiAngleCritiquePipeline` 및 `AntiBiasBuildEvaluator`로 대칭성·재질 다양성·비율을 채점하고 결함 영역(`BoundingBox`)을 도출하여 클라이언트 `VlmCritiqueOverlayRenderer`에 3D 와이어프레임으로 표시. (`AiService`는 `PNG`/`JPEG`/`WEBP`/`GIF` 매직 바이트를 자동 판별하여 VLM에 전송)
-7. **Preview & Transactional Execution (`ExecutionBridge`, `AiStructureGhostPreview`)**: `BuildProposal`을 인게임 3D 고스트 프리뷰(`preview3d`)와 단계별(`stepPlay`) 트랜잭션(`EditSession` 연동 Undo/Redo 지원)으로 안전하게 실행.
+`:ai:logic`의 패키지 구성은 [`ai/README.md`](../../../ai/README.md)의 패키지 지도를, 각 패키지의 책임은 그 패키지의 `package-info.java`를 보세요. 이 가이드는 사용법만 다룹니다.

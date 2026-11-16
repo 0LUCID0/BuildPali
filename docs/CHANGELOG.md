@@ -95,7 +95,7 @@
 
 ## 2026-10-07 (색과 그라데이션)
 
-블록을 색과 질감으로 고르는 기능을 새로 만들었습니다. 사용법은 [색과 그라데이션 가이드](guides/user-guides/COLOR_AND_GRADIENT_GUIDE.md), 측정 방법은 [텍스처 특징 명세](guides/TEXTURE_FEATURES.md)에 있습니다.
+블록을 색과 질감으로 고르는 기능을 새로 만들었습니다. 사용법은 색과 그라데이션 가이드(2026-11-13 삭제), 측정 방법은 [텍스처 특징 명세](guides/TEXTURE_FEATURES.md)에 있습니다.
 
 ### 색 모델과 측정
 - **하나의 색 모델(Oklab):** 블록을 색으로 고르는 모든 곳이 같은 기준을 씁니다(`#color`, 이미지를 블록으로, `#darken` 계열, GUI 색 필터·그라데이션). 블록 고르기는 색상을 명도보다 중시합니다. (`5a15b888`)
@@ -190,7 +190,7 @@
 - AI 모드의 단위 테스트가 이제 실행됩니다(`useJUnitPlatform`). `ModuleCommandsTreeTest` 4개.
 
 ### 문서
-- 새 문서: [런타임 구조](guides/ARCHITECTURE_RUNTIME.md), [모드 호환성](guides/MOD_COMPATIBILITY.md), [개발자 함정 모음](guides/DEVELOPER_PITFALLS.md), [편집이 동작하는 방식](guides/user-guides/HOW_EDITS_WORK.md).
+- 새 문서: [런타임 구조](guides/ARCHITECTURE_RUNTIME.md), [모드 호환성](guides/MOD_COMPATIBILITY.md), [개발자 함정 모음](guides/DEVELOPER_PITFALLS.md), 편집이 동작하는 방식(2026-11-13 삭제).
 - 명령 문서를 서버의 실제 명령 트리(`docs.command_tree_dump`)와 대조해 고쳤습니다. 도형은 `/bp shape`, 없는 명령(`sel all`, `sel poly`, `brush material` 등)은 지웠습니다.
 - 지금 코드와 맞지 않는 GUI 문서 두 개(떠 있는 패널, 패널 크기 조절 계획)를 `docs/archive/gui-history/`로 옮겼습니다.
 

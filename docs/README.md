@@ -4,6 +4,12 @@
 
 빌드빨리(BuildPali) 문서는 **단일 책임 원칙(SRP)**에 따라 각 주제별 단 하나의 권위 있는(SSOT) 문서만 유지합니다.
 
+원본 규칙:
+- **패키지의 책임과 클래스 구성:** 그 패키지의 `package-info.java`가 원본입니다. 모듈 README는 패키지 지도만 두고 클래스를 나열하지 않습니다.
+- **버전과 고정 이유:** `gradle.properties`(주석 포함)가 원본입니다. 문서에 버전 숫자를 다시 적지 않습니다.
+- **변경 이력:** `docs/CHANGELOG.md`와 git이 원본입니다. 다른 문서에 "이번에 바뀐 것"을 쓰지 않습니다.
+- **새 문서:** 만들거나 지우면 이 색인도 같이 고칩니다.
+
 ## 1. 아키텍처 & 개발 표준
 
 | 문서 | 책임 범위 (Responsibility) |
@@ -22,7 +28,7 @@
 | [`docs/guides/gui-development/RENDERING_CLIPPING_GUIDE.md`](guides/gui-development/RENDERING_CLIPPING_GUIDE.md) | owo-lib UI 시저 클리핑(Scissor), HUD 도킹 오버레이, 커스텀 렌더링 규약 |
 | [`docs/guides/TEXTURE_FEATURES.md`](guides/TEXTURE_FEATURES.md) | 절차적 텍스처, 팔레트 그라디언트, 표면 페인팅 명세 |
 | [`docs/guides/networking/PACKET_SPECIFICATION.md`](guides/networking/PACKET_SPECIFICATION.md) | 클라이언트-서버 CustomPayload 패킷 규격, 청크 분할 전송, Netty 버퍼 한도 |
-| [`docs/guides/ai/AI_AGENT_GUIDE.md`](guides/ai/AI_AGENT_GUIDE.md) | `/bp ai` 사용법 및 7계층 AI 아키텍처 파이프라인(컨텍스트·서브에이전트·문법/WFC·물리/레드스톤·VLM 비평·3D 고스트 프리뷰) |
+| [`docs/guides/ai/AI_AGENT_GUIDE.md`](guides/ai/AI_AGENT_GUIDE.md) | `/bp ai` 명령 사용법(내부 구조는 `ai/README.md`) |
 | [`docs/guides/ai/LOCAL_LLM_GUIDE.md`](guides/ai/LOCAL_LLM_GUIDE.md) | Ollama / 로컬 LLM 및 VLM 엔드포인트 연동 설정 |
 
 ## 3. 사용자 가이드 및 모듈 README
@@ -34,4 +40,16 @@
 | [`docs/guides/user-guides/BRUSH_GUIDE.md`](guides/user-guides/BRUSH_GUIDE.md) | 지형 브러시, 스무딩, 침식, 식생 브러시 사용 가이드 |
 | [`docs/guides/user-guides/CLIPBOARD_GUIDE.md`](guides/user-guides/CLIPBOARD_GUIDE.md) | 클립보드 복사/붙여넣기, 회전/반전, 다중 슬롯, 스키매틱 입출력 가이드 |
 | [`docs/guides/user-guides/SERVER_ADMIN_GUIDE.md`](guides/user-guides/SERVER_ADMIN_GUIDE.md) | 서버 권한, 작업량 제한, 안티 그리핑 및 성능 튜닝 가이드 |
-| [`api/README.md`](../api/README.md) · [`core/README.md`](../core/README.md) · [`gui/README.md`](../gui/README.md) · [`terrain/README.md`](../terrain/README.md) · [`3dio/README.md`](../3dio/README.md) · [`ai/README.md`](../ai/README.md) | 각 Gradle 모듈의 패키지 구성과 모듈 경계 요약 |
+| [`api/README.md`](../api/README.md) · [`core/README.md`](../core/README.md) · [`gui/README.md`](../gui/README.md) · [`terrain/README.md`](../terrain/README.md) · [`3dio/README.md`](../3dio/README.md) · [`ai/README.md`](../ai/README.md) | 각 Gradle 모듈의 패키지 지도와 모듈 경계 |
+
+## 4. 그 밖의 문서
+
+| 문서 | 책임 범위 (Responsibility) |
+|------|---------------------------|
+| [`gui/mod-fabric-1_21_1/README.md`](../gui/mod-fabric-1_21_1/README.md) | GUI 클라이언트의 설계 원칙(owo-lib 위 에디터 UI) |
+| [`core/mod-fabric-1_21_1/README.md`](../core/mod-fabric-1_21_1/README.md) | Core Fabric 모듈 진입점과 아이콘 위치 |
+| [`ai/logic/README.md`](../ai/logic/README.md) | AI 빌드 평가기(점수 편향 완화) |
+| [`ai/logic/src/main/resources/ai/prompts/README.md`](../ai/logic/src/main/resources/ai/prompts/README.md) | AI 프롬프트 리소스 폴더 |
+| [`ml/README.md`](../ml/README.md) | Minecraft 없이 모델을 만드는 오프라인 ML 작업 공간 |
+| [`tools/scripts/README.md`](../tools/scripts/README.md) | 자동화 스크립트 목록과 사용법 |
+| [`AGENT.md`](../AGENT.md) · [`.agents/`](../.agents/) | AI 에이전트 작업 규칙과 스킬(빌드·테스트, GUI 점검, 번역 점검) |

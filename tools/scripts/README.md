@@ -58,7 +58,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\scripts\register_doc
 
 - 프로젝트 문서 허브: `docs/README.md`
 - 구조 안내: `docs/STRUCTURE.md`
-- 가이드 인덱스: `docs/guides/README.md`
+- 가이드 인덱스: `docs/README.md`
 
 ## 주의
 

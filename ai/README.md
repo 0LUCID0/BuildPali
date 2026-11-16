@@ -25,9 +25,8 @@
 | :--- | :--- | :--- |
 | **파이프라인 코어**| [`logic.pipeline`](logic/src/main/java/dev/buildpali/ai/logic/pipeline/package-info.java) | `BuildPipeline`, `ModuleRegistry`, `PipelinePresets`, 다단계 건축 모듈 실행 |
 | **계획 합성** | [`logic.synthesis`](logic/src/main/java/dev/buildpali/ai/logic/synthesis/package-info.java) | 구조물 레이아웃 및 복셀 배치 시퀀스 생성 |
-| **프롬프트 템플릿**| [`logic.prompt`](logic/src/main/java/dev/buildpali/ai/logic/prompt/package-info.java) | 시스템 프롬프트 조립, 컨텍스트 주입 |
 | **구조물 분석** | [`logic.analysis`](logic/src/main/java/dev/buildpali/ai/logic/analysis/package-info.java) | 기존 건물 구조 및 레드스톤 로직 정적 분석 |
-| **실행 및 시뮬** | [`logic.execution`](logic/src/main/java/dev/buildpali/ai/logic/execution/package-info.java)<br>[`logic.simulation`](logic/src/main/java/dev/buildpali/ai/logic/simulation/package-info.java) | 가상 월드 배치 시뮬레이션 및 충돌 감지 |
+| **실행 및 시뮬** | [`logic.simulation`](logic/src/main/java/dev/buildpali/ai/logic/simulation/package-info.java) | 가상 월드 배치 시뮬레이션 및 충돌 감지 |
 
 ### 2. `ai:mod-fabric-1_21_1` (Fabric 런타임 통합)
 | 도메인 영역 | 2단계 `package-info.java` | 주요 역할 및 컴포넌트 |

@@ -1,16 +1,17 @@
 # 빌드빨리 (BuildPali) Terrain Module (`:terrain`)
 
-지형 브러시, 침식 시뮬레이션, 식생 생성을 담당하는 모듈입니다. 공유 노이즈(`NoiseGenerator`, `PerlinNoise`, `SimplexNoise`, `VoronoiNoise`), 절차적 지형/하이트맵 계약(`ProceduralTerrainGenerator`, `GenerativeHeightmap`, `StrataRule`), 브러시 계약(`TerrainBrush`)은 모듈 간 공유를 위해 `:api` 모듈에 위치하며 `:terrain:logic`은 이를 구현·확장합니다.
+지형 브러시 모듈입니다. 노이즈, 하이트맵·지층 생성, 브러시 계약(`TerrainBrush`)은 `:api`의 `terrain/*` 패키지에 있고, 이 모듈은 그것을 구현합니다. 각 패키지의 책임은 그 패키지의 `package-info.java`가 원본입니다.
 
-## 서브프로젝트 구성
+## 서브프로젝트
 
 ### `:terrain:logic` (`dev.buildpali.terrain.logic`)
-순수 Java 지형 알고리즘 (Minecraft 의존성 없음, `:api`에만 의존):
-- `brush/` — 구형, 실린더, 스무딩, 침식, 레이즈/로워 등 지형 브러시 구현체 (`SphereBrush`, `CylinderBrush`, `SmoothBrush`, `RaiseLowerBrush`, `FlattenBrush`, `LineBrush`)
-- `erosion/` — 수력/열 침식 시뮬레이션 (`HydraulicErosion`, `ThermalErosion`)
-- `flora/` — L-System 수목 및 식생 배치 알고리즘 (`TreeGenerator`, `ScatterBrush`)
+순수 Java, `:api`에만 의존합니다.
+- `brush/`: 지형 브러시(`RaiseBrush`, `LowerBrush`, `SmoothBrush`, `ErodeBrush`)와, 이들을 `:api` 브러시 계약에 잇는 `TerrainBrushAdapter`
+- `analysis/`: 하이트맵에서 노이즈 매개변수를 추정(`InverseNoiseEstimator`)
+- `BuildPaliTerrainExtension`: 확장 등록 진입점
 
-### `:terrain:mod-fabric-1_21_1` (`dev.buildpali.terrain.platform.fabric`)
-Fabric 1.21.1 플랫폼 어댑터:
-- `command/` — `/bp brush`, `/bp terrain` 명령어 핸들러
-- 브러시 아이템 바인딩 및 레이캐스트 지형 편집 연동
+### `:terrain:mod-fabric-1_21_1` (`dev.buildpali.terrain.platform.fabric.v1_21_1`)
+Fabric 1.21.1 어댑터: 모드 진입점(`BuildPaliTerrainFabricMod`, `client/BuildPaliTerrainModClient`)과 명령 등록(`TerrainCommands`)
+
+### `:terrain:mod-forge-1_21_1`
+Forge 1.21.1 어댑터 자리(아직 빌드 파일만 있음)

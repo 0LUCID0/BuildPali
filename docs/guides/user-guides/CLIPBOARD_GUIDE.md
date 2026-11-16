@@ -373,7 +373,6 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 ## 관련 가이드
 
 - [COMMAND_GUIDE.md](COMMAND_GUIDE.md) - 전체 명령어 레퍼런스
-- [SHAPE_GUIDE.md](SHAPE_GUIDE.md) - 도형 생성 가이드
 - 스케매틱 가이드 (준비 중)
 
 ---
