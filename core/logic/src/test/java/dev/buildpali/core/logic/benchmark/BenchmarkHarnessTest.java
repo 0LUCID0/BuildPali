@@ -3,6 +3,7 @@ package dev.buildpali.core.logic.benchmark;
 import dev.buildpali.core.logic.command.alias.CommandAliasRegistry;
 import dev.buildpali.core.logic.shape.maze.RecursiveBacktrackerMazeGenerator;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -12,8 +13,8 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Tag("benchmark")
 class BenchmarkHarnessTest {
 
     private static final int WARMUP_RUNS = 3;
@@ -39,7 +40,6 @@ class BenchmarkHarnessTest {
         System.out.println("\n================================================================================");
         System.out.println("[OK] All benchmark scenarios successfully completed without error.");
         System.out.println("================================================================================");
-        assertTrue(true);
     }
 
     private void benchmarkPositionHashing() {

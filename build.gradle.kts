@@ -410,6 +410,9 @@ gradle.projectsEvaluated {
     }
 }
 
+// Static checks (doc links, tests JUnit never runs, hard-coded JUnit versions): gradle/conventions/static-audit.gradle.kts
+apply(from = rootProject.file("gradle/conventions/static-audit.gradle.kts"))
+
 // Test levels. unitTest: every module's JUnit suite, run without the game. The in-game harness has the levels above
 // it (EditorInteractionTestHarness.Level): :gui:mod-fabric-1_21_1:runClient -PeditorTest -PeditorTestLevel=contract,
 // integration or e2e (comma-separated; none given runs all three, level by level).

@@ -95,6 +95,19 @@ tasks.register<Test>("packedTest") {
     inputs.dir("../mod-fabric-1_21_1/src/main/resources/assets/buildpali-core/lang")
 }
 
+// Benchmarks (@Tag("benchmark")) only print measurements: kept out of the unit suite, run on their own
+tasks.named<Test>("test") {
+    useJUnitPlatform { excludeTags("benchmark") }
+}
+tasks.register<Test>("benchmarkTest") {
+    description = "Runs the benchmarks (@Tag(\"benchmark\")): measurements, not pass/fail checks"
+    group = "verification"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform { includeTags("benchmark") }
+    testLogging { showStandardStreams = true }
+}
+
 // Make sure the created packedTest task runs as part of 'check'
 // Disabled to avoid potential circular task dependency during multi-project builds
 //tasks.named("check").configure {

@@ -1,5 +1,6 @@
 plugins {
-    id 'net.minecraftforge.gradle' version '6.0.+'
+    // pinned: Forge's maven no longer serves the version list (maven-metadata.xml is 404), so '6.0.+' cannot resolve
+    id 'net.minecraftforge.gradle' version '6.0.54'
     id 'maven-publish'
 }
 

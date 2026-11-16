@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.texture;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -27,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * </ul>
  * The report goes to build/texture-benchmark.txt.
  */
+@Tag("benchmark")
 class TextureBenchmarkTest {
 
     static final int PER_KIND = 12;

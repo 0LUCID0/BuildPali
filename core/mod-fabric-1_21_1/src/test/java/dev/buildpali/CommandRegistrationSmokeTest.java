@@ -1,15 +1,18 @@
 package dev.buildpali;
 
 import com.mojang.brigadier.CommandDispatcher;
-import net.minecraft.server.command.ServerCommandSource;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.ModCommandRegister;
+import net.minecraft.server.command.ServerCommandSource;
+import org.junit.jupiter.api.Test;
 
-public class CommandRegistrationSmokeTest {
-    public static void main(String[] args) {
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+/** Registering the command tree needs no game: it must not throw and must add root commands. */
+class CommandRegistrationSmokeTest {
+    @Test
+    void registersRootCommands() {
         CommandDispatcher<ServerCommandSource> dispatcher = new CommandDispatcher<>();
-        // This should register commands without throwing
         ModCommandRegister.register(dispatcher);
-        System.out.println("Registered root commands: " + dispatcher.getRoot().getChildren().size());
+        assertFalse(dispatcher.getRoot().getChildren().isEmpty(), "no root commands registered");
     }
 }
-

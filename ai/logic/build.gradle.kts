@@ -31,10 +31,8 @@ dependencies {
     implementation("com.google.code.gson:gson:${rootProject.property("gson_version")}")
 
     // Test dependencies
-    testImplementation("org.junit.jupiter:junit-jupiter-api:5.10.0")
-    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.10.0")
-    // Required by Gradle 8.3+ for JUnit Platform test execution
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.0")
+    testImplementation("org.junit.jupiter:junit-jupiter-api:${rootProject.property("junit_version")}")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${rootProject.property("junit_version")}")
 }
 
 tasks.test {
