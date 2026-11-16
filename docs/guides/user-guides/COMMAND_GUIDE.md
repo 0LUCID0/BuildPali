@@ -156,7 +156,6 @@
 # 예: /bp edit deform "y+=sin(x/5)*3"            # 사인파 지형 왜곡
 # 예: /bp edit deform "x^2+y^2+z^2 < 200"        # 구형 절삭
 ```
-```
 
 #### 마스크 (Mask) — 편집 필터 (유틸리티)
 ```bash

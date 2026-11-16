@@ -7,7 +7,7 @@
 원본 규칙:
 - **패키지의 책임과 클래스 구성:** 그 패키지의 `package-info.java`가 원본입니다. 모듈 README는 패키지 지도만 두고 클래스를 나열하지 않습니다.
 - **버전과 고정 이유:** `gradle.properties`(주석 포함)가 원본입니다. 문서에 버전 숫자를 다시 적지 않습니다.
-- **변경 이력:** `docs/CHANGELOG.md`와 git이 원본입니다. 다른 문서에 "이번에 바뀐 것"을 쓰지 않습니다.
+- **변경 이력:** 사용자에게 보이는 변화의 요약은 `docs/CHANGELOG.md`, 어떻게 고쳤는지는 git이 원본입니다. 다른 문서에 "이번에 바뀐 것"을 쓰지 않습니다.
 - **새 문서:** 만들거나 지우면 이 색인도 같이 고칩니다.
 
 ## 1. 아키텍처 & 개발 표준
@@ -19,7 +19,9 @@
 | [`docs/guides/dev-environment.md`](guides/dev-environment.md) | JDK 21 / UTF-8 / Windows 클래스패스 설정, 멀티모드 실행 태스크, `-P`/`-D` 실행 옵션 및 GUI 하네스 플래그 |
 | [`docs/guides/DEVELOPER_PITFALLS.md`](guides/DEVELOPER_PITFALLS.md) | owo-lib, Mixin, Fabric 런타임에서 실제 발생했던 함정과 재발 방지 규칙 |
 | [`docs/guides/MOD_COMPATIBILITY.md`](guides/MOD_COMPATIBILITY.md) | 외부 모드(Sodium, Iris, WorldEdit, Axiom 등) 호환성 및 충돌 방지 지침 |
-| [`docs/CHANGELOG.md`](CHANGELOG.md) | 릴리스 및 주요 아키텍처 변경 이력 |
+| [`docs/CHANGELOG.md`](CHANGELOG.md) | 버전별 사용자에게 보이는 변화 요약(Unreleased → 배포 시 버전), 0.1.0 이전 개발 기록 |
+| [`docs/ROADMAP.md`](ROADMAP.md) | 목표, 현재 상태, 장기 방향(MCP 도구 서버, 기록·평가 세트, 파인튜닝, 다버전) |
+| [`docs/AUDITS.md`](AUDITS.md) | 판단이 필요한 점검의 이력(범위, 발견, 보지 않은 것). 기계적 검사는 `./gradlew staticAudit` |
 
 ## 2. 서브시스템 기술 명세
 
