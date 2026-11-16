@@ -32,6 +32,7 @@
 | [`docs/guides/networking/PACKET_SPECIFICATION.md`](guides/networking/PACKET_SPECIFICATION.md) | 클라이언트-서버 CustomPayload 패킷 규격, 청크 분할 전송, Netty 버퍼 한도 |
 | [`docs/guides/ai/AI_AGENT_GUIDE.md`](guides/ai/AI_AGENT_GUIDE.md) | `/bp ai` 명령 사용법(내부 구조는 `ai/README.md`) |
 | [`docs/guides/ai/LOCAL_LLM_GUIDE.md`](guides/ai/LOCAL_LLM_GUIDE.md) | Ollama / 로컬 LLM 및 VLM 엔드포인트 연동 설정 |
+| [`docs/guides/ai/MCP_SERVER_DESIGN.md`](guides/ai/MCP_SERVER_DESIGN.md) | (설계 제안) BP를 MCP 도구 서버로: 도구 목록, 권한·승인, 전송·인증, 스키마 버전 |
 
 ## 3. 사용자 가이드 및 모듈 README
 
