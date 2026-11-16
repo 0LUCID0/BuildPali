@@ -20,6 +20,7 @@
 | [`docs/guides/DEVELOPER_PITFALLS.md`](guides/DEVELOPER_PITFALLS.md) | owo-lib, Mixin, Fabric 런타임에서 실제 발생했던 함정과 재발 방지 규칙 |
 | [`docs/guides/MOD_COMPATIBILITY.md`](guides/MOD_COMPATIBILITY.md) | 외부 모드(Sodium, Iris, WorldEdit, Axiom 등) 호환성 및 충돌 방지 지침 |
 | [`docs/CHANGELOG.md`](CHANGELOG.md) | 버전별 사용자에게 보이는 변화 요약(Unreleased → 배포 시 버전), 0.1.0 이전 개발 기록 |
+| [`docs/FEATURES.md`](FEATURES.md) | 기능 명세와 진행도(기준 제품 대비 구현·검증 상태와 증거). `staticAudit`이 증거를 확인 |
 | [`docs/ROADMAP.md`](ROADMAP.md) | 목표, 현재 상태, 장기 방향(MCP 도구 서버, 기록·평가 세트, 파인튜닝, 다버전) |
 | [`docs/AUDITS.md`](AUDITS.md) | 판단이 필요한 점검의 이력(범위, 발견, 보지 않은 것). 기계적 검사는 `./gradlew staticAudit` |
 
