@@ -35,6 +35,9 @@ public final class SelectionBoxRenderer {
     private static final float SEL_A = PreviewPalette.A_OUTLINE;
     private static final float CLB_A = PreviewPalette.A_OUTLINE;
 
+    /** The selection box's edges where blocks hide them. */
+    private static final float OCCLUDED_A = 0.28f;
+
     private SelectionBoxRenderer() {}
 
     public static void register() {
@@ -63,8 +66,13 @@ public final class SelectionBoxRenderer {
                 BlockPos renderPos1 = SelectionGrabHandler.getRenderPos1(f);
                 BlockPos renderPos2 = SelectionGrabHandler.getRenderPos2(f);
                 if (renderPos1 != null && renderPos2 != null) {
-                    VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                     boolean grabbing = SelectionGrabHandler.isGrabbing();
+                    if (!hasComplexShape) {
+                        // the edges behind terrain, faint: the box stays readable when it goes into a hill or a wall
+                        SelectionHandleRenderer.renderBox(matrices, consumers.getBuffer(SeeThroughLines.get()), renderPos1, renderPos2,
+                                PreviewPalette.selectionR(), PreviewPalette.selectionG(), PreviewPalette.selectionB(), OCCLUDED_A);
+                    }
+                    VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                     float boxA = hasComplexShape ? 0.12f : (grabbing ? 1.0f : SEL_A);
                     SelectionHandleRenderer.renderBox(matrices, lines, renderPos1, renderPos2,
                             PreviewPalette.selectionR(), PreviewPalette.selectionG(), PreviewPalette.selectionB(), boxA);
