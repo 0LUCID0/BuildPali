@@ -42,8 +42,20 @@ public final class AiCommands {
         LiteralArgumentBuilder<ServerCommandSource> ai = CommandManager.literal("ai")
                 .requires(source -> PermissionUtil.hasPermission(source, "buildpali.ai", 2))
                 .executes(ctx -> {
-                    ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.root_usage"), false);
-                    return Command.SINGLE_SUCCESS;
+                    try {
+                        Class<?> helpCommands = Class.forName(
+                                "dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands");
+                        Object result = helpCommands
+                                .getMethod("showCategoryPage", ServerCommandSource.class, String.class)
+                                .invoke(null, ctx.getSource(), "ai");
+                        if (result instanceof Integer) {
+                            return (Integer) result;
+                        }
+                        return Command.SINGLE_SUCCESS;
+                    } catch (Throwable ignored) {
+                        ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.root_usage"), false);
+                        return Command.SINGLE_SUCCESS;
+                    }
                 });
 
         ai.then(CommandManager.literal("status")

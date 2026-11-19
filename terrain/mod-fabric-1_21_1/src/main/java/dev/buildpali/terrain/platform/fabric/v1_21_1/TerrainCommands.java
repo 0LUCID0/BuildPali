@@ -71,6 +71,18 @@ public class TerrainCommands {
             CommandManager.literal("bp")
                 .then(CommandManager.literal("terrain")
                     .requires(source -> PermissionUtil.hasPermission(source, "buildpali.terrain", 2))
+                    .executes(ctx -> {
+                        try {
+                            Class<?> helpCommands = Class.forName(
+                                    "dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands");
+                            Object result = helpCommands
+                                    .getMethod("showCategoryPage", ServerCommandSource.class, String.class)
+                                    .invoke(null, ctx.getSource(), "terrain");
+                            return result instanceof Integer ? (Integer) result : 1;
+                        } catch (Throwable ignored) {
+                            return 1;
+                        }
+                    })
                      // /bp terrain brush <type> [radius] [intensity]
                     .then(CommandManager.literal("brush")
                         .then(CommandManager.argument("type", StringArgumentType.word())

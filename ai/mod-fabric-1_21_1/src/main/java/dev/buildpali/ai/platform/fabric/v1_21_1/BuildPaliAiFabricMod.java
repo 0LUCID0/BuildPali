@@ -226,7 +226,8 @@ public class BuildPaliAiFabricMod implements ModInitializer {
                     {"mcp proposals", "help.cmd.ai.mcp.proposals"},
                     {"mcp approve <id>", "help.cmd.ai.mcp.approve"},
                     {"mcp apply <id>", "help.cmd.ai.mcp.apply"},
-                    {"mcp reject <id>", "help.cmd.ai.mcp.reject"}},
+                    {"mcp reject <id>", "help.cmd.ai.mcp.reject"},
+                    {"mcp trace [on|off]", "help.cmd.ai.mcp.trace"}},
             };
             for (String[][] sub : subs) {
                 Object subBuilder = chClass.getMethod("builder").invoke(null);
@@ -244,6 +245,9 @@ public class BuildPaliAiFabricMod implements ModInitializer {
             // HelpRegistry.registerCategory("ai", categoryHelp, true)
             hrClass.getMethod("registerCategory", String.class, chClass, boolean.class)
                 .invoke(null, "ai", categoryHelp, true);
+            Object aiFlow = hrClass.getMethod("flow", String.class).invoke(null, "ai");
+            aiFlow.getClass().getMethod("related", String[].class)
+                .invoke(aiFlow, (Object) new String[]{"sel", "edit"});
 
         } catch (Throwable t) {
             LOG.debug("AI help not registered (core not available): {}", t.toString());

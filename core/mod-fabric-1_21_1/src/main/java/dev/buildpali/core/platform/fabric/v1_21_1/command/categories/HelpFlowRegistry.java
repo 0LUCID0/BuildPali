@@ -292,5 +292,9 @@ final class HelpFlowRegistry {
         flow("sys alias clear").related("sys alias remove");
         flow("sys alias export").next("sys alias import").related("sys alias list");
         flow("sys alias import").next("sys alias list").related("sys alias export");
+
+        // ---- compound history & object archives
+        flow("history compound").prev("edit").next("history undo");
+        flow("object").related("sel", "clip");
     }
 }

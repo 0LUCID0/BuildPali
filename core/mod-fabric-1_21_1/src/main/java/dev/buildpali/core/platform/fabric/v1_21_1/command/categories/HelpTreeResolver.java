@@ -45,13 +45,23 @@ final class HelpTreeResolver {
 
     private static final Set<String> SWITCHES = Set.of("on", "off", "all", "confirm", "reset", "unlimited");
 
+    private static CommandNode<ServerCommandSource> childIgnoreCase(CommandNode<ServerCommandSource> node, String word) {
+        if (node == null || word == null) return null;
+        CommandNode<ServerCommandSource> exact = node.getChild(word);
+        if (exact != null) return exact;
+        for (CommandNode<ServerCommandSource> child : node.getChildren()) {
+            if (child.getName().equalsIgnoreCase(word)) return child;
+        }
+        return null;
+    }
+
     static CommandNode<ServerCommandSource> treeNode(ServerCommandSource source, String... path) {
         if (source.getServer() == null) return null;
         CommandNode<ServerCommandSource> node = source.getServer().getCommandManager().getDispatcher().getRoot().getChild("bp");
         for (String p : path) {
             for (String w : p.split(" ")) {
                 if (node == null) return null;
-                node = node.getChild(w.toLowerCase(Locale.ROOT));
+                node = childIgnoreCase(node, w);
             }
         }
         return node;
@@ -116,10 +126,9 @@ final class HelpTreeResolver {
         List<String> out = new ArrayList<>();
         CommandNode<ServerCommandSource> node = treeNode(source);
         for (String w : (full.startsWith("/bp ") ? full.substring(4) : full).split(" ")) {
-            String word = w.toLowerCase(Locale.ROOT);
-            node = node == null ? null : node.getChild(word);
+            node = childIgnoreCase(node, w);
             if (!(node instanceof LiteralCommandNode)) break;
-            out.add(word);
+            out.add(node.getName());
         }
         return out;
     }
@@ -174,6 +183,7 @@ final class HelpTreeResolver {
 
     static List<String> words(String s) {
         List<String> out = new ArrayList<>();
+        if (s == null) return out;
         for (String w : s.trim().toLowerCase(Locale.ROOT).split("\\s+")) if (!w.isEmpty()) out.add(w);
         return out;
     }
@@ -203,13 +213,17 @@ final class HelpTreeResolver {
         if (i == w.size()) return new Target(groups.isEmpty() ? Kind.CATEGORY : Kind.GROUP, cat, groups, node, treePath(source, cat, groups));
         List<String> path = treePath(source, cat, groups);
         path.addAll(w.subList(i, w.size()));
+        List<String> resolvedPath = new ArrayList<>(path.size());
         CommandNode<ServerCommandSource> n = treeNode(source);
         for (String s : path) {
-            n = n == null ? null : n.getChild(s);
+            n = childIgnoreCase(n, s);
             if (!(n instanceof LiteralCommandNode) || !n.canUse(source)) return null;
+            resolvedPath.add(n.getName());
         }
-        while (path.size() > 2 && isOptionWord(path.size() - 1, path.get(path.size() - 1))) path.remove(path.size() - 1);
-        return new Target(Kind.COMMAND, cat, List.of(), CATEGORY_HELP.get(cat), path);
+        while (resolvedPath.size() > 2 && isOptionWord(resolvedPath.size() - 1, resolvedPath.get(resolvedPath.size() - 1))) {
+            resolvedPath.remove(resolvedPath.size() - 1);
+        }
+        return new Target(Kind.COMMAND, cat, List.of(), CATEGORY_HELP.get(cat), resolvedPath);
     }
 
     static String address(Target t) {
@@ -380,8 +394,11 @@ final class HelpTreeResolver {
     }
 
     static String pathDescKey(List<String> path) {
-        String key = "help.cmd." + String.join(".", path);
-        return BuildPaliCoreFabricMod.getLocalizedString(key).equals(key) ? null : key;
+        String joined = String.join(".", path);
+        String key = "help.cmd." + joined;
+        if (!BuildPaliCoreFabricMod.getLocalizedString(key).equals(key)) return key;
+        String lowerKey = "help.cmd." + joined.toLowerCase(Locale.ROOT);
+        return BuildPaliCoreFabricMod.getLocalizedString(lowerKey).equals(lowerKey) ? null : lowerKey;
     }
 
     static String descKey(ServerCommandSource source, String category, List<String> path) {

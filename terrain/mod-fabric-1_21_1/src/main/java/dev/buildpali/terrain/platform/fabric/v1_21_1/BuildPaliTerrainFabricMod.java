@@ -56,6 +56,9 @@ public class BuildPaliTerrainFabricMod implements ModInitializer {
 
             hrClass.getMethod("registerCategory", String.class, chClass, boolean.class)
                 .invoke(null, "terrain", categoryHelp, true);
+            Object terrainFlow = hrClass.getMethod("flow", String.class).invoke(null, "terrain");
+            terrainFlow.getClass().getMethod("related", String[].class)
+                .invoke(terrainFlow, (Object) new String[]{"brush", "gen"});
 
             LOGGER.debug("[BuildPali Terrain] Help category registered.");
         } catch (Throwable t) {
