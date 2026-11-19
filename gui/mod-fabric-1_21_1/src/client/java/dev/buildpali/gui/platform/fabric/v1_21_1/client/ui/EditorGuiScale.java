@@ -21,6 +21,7 @@ import net.minecraft.client.util.Window;
 public final class EditorGuiScale {
 
     public static final int MIN_W = 640, MIN_H = 360;
+    public static final int DESKTOP_W = 960, DESKTOP_H = 540;
 
     private EditorGuiScale() {}
 
@@ -33,15 +34,17 @@ public final class EditorGuiScale {
     }
 
     /**
-     * Auto's pick for a framebuffer of {@code fbW}x{@code fbH} with the game's largest scale {@code max}: the largest whole
-     * scale that leaves at least {@link #MIN_W}x{@link #MIN_H}; with the unicode font ({@code unicode}) never 1 and only
-     * even scales, so its glyphs keep their strokes. A window too small for that gets the least scale it takes.
+     * Auto's pick for a framebuffer of {@code fbW}x{@code fbH} with the game's largest scale {@code max}:
+     * on 1080p+ desktops keeps at least {@link #DESKTOP_W}x{@link #DESKTOP_H} logical space so panels don't look chunky,
+     * and keeps at least scale 2 on smaller windows (when allowed by {@code max}) so TTF/Unicode strokes stay crisp.
      */
     public static int auto(int max, int fbW, int fbH, boolean unicode) {
-        int least = Math.min(max, unicode ? 2 : 1);
+        int least = Math.min(max, 2);
+        int minW = (fbW >= 1920 && fbH >= 1080) ? DESKTOP_W : MIN_W;
+        int minH = (fbW >= 1920 && fbH >= 1080) ? DESKTOP_H : MIN_H;
         for (int s = max; s > least; s--) {
             if (unicode && s % 2 == 1) continue;
-            if (fbW / s >= MIN_W && fbH / s >= MIN_H) return s;
+            if (fbW / s >= minW && fbH / s >= minH) return s;
         }
         return least;
     }

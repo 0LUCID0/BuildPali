@@ -314,6 +314,12 @@ public final class GuiEditorPackets {
         send("op", "cap_reach", "", "", 1, on ? 1 : 0, BlockPos.ORIGIN, "");
     }
 
+    /** Synchronizes player flight and walk speed multiplier (encoded as percentage, e.g. 100 = 1.0x) to server abilities. */
+    public static void capSpeed(float multiplier) {
+        int pct = Math.max(10, Math.min(1600, Math.round(multiplier * 100f)));
+        send("op", "cap_speed", "", "", 1, pct, BlockPos.ORIGIN, "");
+    }
+
     /** Replace Mode: the block at {@code pos} (clicked on {@code side}) becomes the held block. */
     public static void capReplace(BlockPos pos, Direction side) {
         send("op", "cap_replace", side == null ? "up" : side.asString(), "", 1, 1, pos, "");

@@ -202,7 +202,7 @@ final class BlueprintLibraryCanvases {
             var st = EditorState.get();
             if (st.verifyActive) {
                 String vStats = VerificationRenderer.getStatsSummary();
-                ctx.drawText(font, font.trimToWidth("✓ " + (vStats.isEmpty() ? Text.translatable("gui.panel.io.verifying").getString() : vStats), rw), rx, by + 40, 0xFF4ADE80, false);
+                ctx.drawText(font, font.trimToWidth("● " + (vStats.isEmpty() ? Text.translatable("gui.panel.io.verifying").getString() : vStats), rw), rx, by + 40, 0xFF4ADE80, false);
             } else {
                 String statusTxt = st.clipboardPreviewActive
                         ? "● " + Text.translatable("gui.panel.io.preview_active").getString()

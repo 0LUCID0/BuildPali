@@ -125,13 +125,13 @@ public final class ModuleAvailabilityRegistry {
 
     /**
      * 선택적 모듈 로드 상태 요약 문자열 (설정 패널용).
-     * Core는 항상 ✓이므로 표시 생략 가능하지만 현황 파악용으로 포함.
+     * Core는 항상 +로 표시하여 현황 파악용으로 포함.
      */
     public static String getSummary() {
-        return "Core✓(" + Text.translatable("gui.module.required").getString() + ")" +
-               " Terrain" + (isTerrainLoaded() ? "✓" : "✗") +
-               " 3DIO"    + (is3dioLoaded()    ? "✓" : "✗") +
-               " AI"      + (isAiLoaded()      ? "✓" : "✗");
+        return "Core+(" + Text.translatable("gui.module.required").getString() + ")" +
+               " Terrain" + (isTerrainLoaded() ? "+" : "×") +
+               " 3DIO"    + (is3dioLoaded()    ? "+" : "×") +
+               " AI"      + (isAiLoaded()      ? "+" : "×");
     }
 }
 

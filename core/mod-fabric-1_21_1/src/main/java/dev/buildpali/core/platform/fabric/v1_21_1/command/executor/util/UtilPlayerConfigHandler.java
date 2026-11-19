@@ -120,16 +120,15 @@ public final class UtilPlayerConfigHandler {
             double multiplier = DoubleArgumentType.getDouble(ctx, "multiplier");
             boolean isFlying = player.getAbilities().flying;
 
+            float flySpeed = (float) (0.05 * multiplier);
+            float walkSpeed = (float) (0.1 * multiplier);
+            player.getAbilities().setFlySpeed(flySpeed);
+            player.getAbilities().setWalkSpeed(walkSpeed);
+            player.sendAbilitiesUpdate();
             if (isFlying) {
-                float flySpeed = (float) (0.05 * multiplier);
-                player.getAbilities().setFlySpeed(flySpeed);
-                player.sendAbilitiesUpdate();
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.speed.set.fly",
                     "speed", String.format("%.1f", multiplier)), false);
             } else {
-                float walkSpeed = (float) (0.1 * multiplier);
-                player.getAbilities().setWalkSpeed(walkSpeed);
-                player.sendAbilitiesUpdate();
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.speed.set.walk",
                     "speed", String.format("%.1f", multiplier)), false);
             }

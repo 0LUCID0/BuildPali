@@ -50,10 +50,11 @@ public final class Capabilities {
     /** How far in front of the eye an angel block may be placed. */
     public static final double ANGEL_RANGE = 8;
 
-    /** Players with No Clip, Phantom or No Updates on (the World panel's toggles). */
+    /** Players with No Clip, Phantom, No Updates or Infinite Reach on. */
     private static final Set<UUID> NO_CLIP = ConcurrentHashMap.newKeySet();
     private static final Set<UUID> PHANTOM = ConcurrentHashMap.newKeySet();
     private static final Set<UUID> NO_UPDATES = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> INFINITE_REACH = ConcurrentHashMap.newKeySet();
     /** Depth of the player placements/breaks running under No Updates, on this thread. */
     private static final ThreadLocal<int[]> QUIET = ThreadLocal.withInitial(() -> new int[1]);
 
@@ -65,6 +66,7 @@ public final class Capabilities {
             NO_CLIP.remove(id);
             PHANTOM.remove(id);
             NO_UPDATES.remove(id);
+            INFINITE_REACH.remove(id);
             EditorCameraChunks.forget(handler.getPlayer());
         });
         // another dimension, or a respawn: the camera recorded was in the world left (its chunks were sent there, and
@@ -72,7 +74,15 @@ public final class Capabilities {
         net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register(
             (player, from, to) -> EditorCameraChunks.forget(player));
         net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register(
-            (oldPlayer, newPlayer, alive) -> EditorCameraChunks.forget(oldPlayer));
+            (oldPlayer, newPlayer, alive) -> {
+                EditorCameraChunks.forget(oldPlayer);
+                newPlayer.getAbilities().setFlySpeed(oldPlayer.getAbilities().getFlySpeed());
+                newPlayer.getAbilities().setWalkSpeed(oldPlayer.getAbilities().getWalkSpeed());
+                newPlayer.sendAbilitiesUpdate();
+                if (INFINITE_REACH.contains(newPlayer.getUuid())) {
+                    setInfiniteReach(newPlayer, true);
+                }
+            });
         // the player's own chunk kept loaded where the player is, while their camera is away
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(EditorCameraChunks::followPlayers);
         // a scope an exception left open ends with the tick
@@ -128,6 +138,8 @@ public final class Capabilities {
     }
 
     public static void setInfiniteReach(ServerPlayerEntity player, boolean on) {
+        if (on) INFINITE_REACH.add(player.getUuid());
+        else INFINITE_REACH.remove(player.getUuid());
         for (var attr : List.of(EntityAttributes.PLAYER_BLOCK_INTERACTION_RANGE, EntityAttributes.PLAYER_ENTITY_INTERACTION_RANGE)) {
             EntityAttributeInstance inst = player.getAttributeInstance(attr);
             if (inst == null) continue;

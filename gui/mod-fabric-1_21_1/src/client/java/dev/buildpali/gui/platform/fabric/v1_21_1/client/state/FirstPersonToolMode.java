@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 
 import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.PalettePresetManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
@@ -40,6 +41,8 @@ public final class FirstPersonToolMode {
 
     private static Mode activeMode = Mode.NONE;
     private static float flightSpeedMultiplier = 1.0f;
+    private static int lastSyncedSpeedPct = 100;
+    private static float lastObservedFlySpeed = -1f;
     private static int hotbarPresetIndex = -1;
 
     private FirstPersonToolMode() {}
@@ -79,12 +82,63 @@ public final class FirstPersonToolMode {
     }
 
     public static void setFlightSpeedMultiplier(float multiplier) {
+        applySpeedMultiplier(multiplier, true);
+    }
+
+    /** Called by EditorCameraManager so camera scroll speed also syncs 1st-person and server player speed. */
+    public static void syncSpeedFromCamera(float cameraSpeed) {
+        applySpeedMultiplier(cameraSpeed, false);
+    }
+
+    private static void applySpeedMultiplier(float multiplier, boolean syncCamera) {
         float clamped = Math.max(MIN_FLIGHT_SPEED, Math.min(MAX_FLIGHT_SPEED, multiplier));
         flightSpeedMultiplier = Math.round(clamped * 10f) / 10f;
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client != null && client.player != null) {
-            client.player.getAbilities().setFlySpeed(0.05f * flightSpeedMultiplier);
+        if (client == null) {
+            return;
         }
+        EditorState.get().flightSpeed = flightSpeedMultiplier;
+        if (syncCamera) {
+            EditorCameraManager.setFlightSpeed(flightSpeedMultiplier);
+        }
+        if (client.player != null) {
+            float targetFly = 0.05f * flightSpeedMultiplier;
+            client.player.getAbilities().setFlySpeed(targetFly);
+            client.player.getAbilities().setWalkSpeed(0.1f * flightSpeedMultiplier);
+            lastObservedFlySpeed = targetFly;
+            int pct = Math.round(flightSpeedMultiplier * 100f);
+            if (pct != lastSyncedSpeedPct) {
+                lastSyncedSpeedPct = pct;
+                GuiEditorPackets.capSpeed(flightSpeedMultiplier);
+            }
+        }
+    }
+
+    /**
+     * Reverse-syncs speed from vanilla PlayerAbilities.flySpeed when changed externally
+     * (e.g. by another mod, server plugin, /bp speed, or gamemode switch) without echoing back.
+     */
+    public static void syncFromPlayerAbilities(MinecraftClient client) {
+        if (client == null || client.player == null) {
+            return;
+        }
+        float flySpeed = client.player.getAbilities().getFlySpeed();
+        if (lastObservedFlySpeed >= 0f && Math.abs(flySpeed - lastObservedFlySpeed) <= 0.001f) {
+            return;
+        }
+        lastObservedFlySpeed = flySpeed;
+        float clamped = Math.max(MIN_FLIGHT_SPEED, Math.min(MAX_FLIGHT_SPEED, flySpeed / 0.05f));
+        flightSpeedMultiplier = Math.round(clamped * 10f) / 10f;
+        lastSyncedSpeedPct = Math.round(flightSpeedMultiplier * 100f);
+        EditorState.get().flightSpeed = flightSpeedMultiplier;
+        EditorCameraManager.setFlightSpeed(flightSpeedMultiplier);
+    }
+
+    /** Resets connection-scoped observation state on server disconnect. */
+    public static void resetConnectionState() {
+        activeMode = Mode.NONE;
+        lastObservedFlySpeed = -1f;
+        lastSyncedSpeedPct = 100;
     }
 
     public static void adjustFlightSpeed(float delta) {
@@ -223,6 +277,8 @@ public final class FirstPersonToolMode {
     public static void resetForTests() {
         activeMode = Mode.NONE;
         flightSpeedMultiplier = 1.0f;
+        lastSyncedSpeedPct = 100;
+        lastObservedFlySpeed = -1f;
         hotbarPresetIndex = -1;
     }
 }

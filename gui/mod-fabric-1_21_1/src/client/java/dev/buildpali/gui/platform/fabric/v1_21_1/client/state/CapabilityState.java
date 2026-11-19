@@ -59,6 +59,20 @@ public final class CapabilityState {
         GuiEditorPackets.capReach(on);
     }
 
+    /** Resets all client-side capability flags (e.g. on server disconnect). */
+    public static void resetAll() {
+        infiniteReach = false;
+        bulldozer = false;
+        fastPlace = false;
+        angelPlacement = false;
+        replaceMode = false;
+        tinker = false;
+        forcePlace = false;
+        noClip = false;
+        phantom = false;
+        noUpdates = false;
+    }
+
     /** Where Angel Placement would put a block now, or null (not on, not holding a block, or aiming at a block). */
     public static BlockPos angelTarget() {
         MinecraftClient mc = MinecraftClient.getInstance();

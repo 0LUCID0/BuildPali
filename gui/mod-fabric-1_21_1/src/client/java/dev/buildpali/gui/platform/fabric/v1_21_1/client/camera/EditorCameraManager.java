@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.camera;
 
 import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FirstPersonToolMode;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
@@ -125,6 +126,7 @@ public final class EditorCameraManager {
 
         float factor = scrollDelta > 0 ? 1.2f : 0.833f;
         flightSpeed = Math.max(MIN_FLIGHT_SPEED, Math.min(MAX_FLIGHT_SPEED, flightSpeed * factor));
+        FirstPersonToolMode.syncSpeedFromCamera(flightSpeed);
         EditorState.get().flightSpeed = flightSpeed;
 
         if (client != null) {

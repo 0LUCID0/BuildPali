@@ -76,8 +76,8 @@ public final class SchematicProgressHud {
         y += 10;
 
         // Stats
-        MutableText statsText = Text.literal("✓ " + p.correct).styled(s -> s.withColor(Semantic.SUCCESS_TEXT_BRIGHT))
-                .append(Text.literal("  ✗ " + p.wrong).styled(s -> s.withColor(Semantic.DANGER)))
+        MutableText statsText = Text.literal("● " + p.correct).styled(s -> s.withColor(Semantic.SUCCESS_TEXT_BRIGHT))
+                .append(Text.literal("  × " + p.wrong).styled(s -> s.withColor(Semantic.DANGER)))
                 .append(Text.literal("  ○ " + p.missing).styled(s -> s.withColor(Canvas.GAUGE_AMBER)));
         ctx.drawText(tr, statsText, panelX + pad, y, Semantic.ICON_WHITE, true);
         y += lineH + 4;

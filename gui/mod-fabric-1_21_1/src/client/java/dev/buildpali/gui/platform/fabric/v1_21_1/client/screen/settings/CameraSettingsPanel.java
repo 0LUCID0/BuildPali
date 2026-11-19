@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildScaledSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FirstPersonToolMode;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -28,7 +29,10 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         AccordionSection accFlight = new AccordionSection(Text.translatable("gui.settings.cam.sec.flight").getString(), true);
         FlowLayout bodyFlight = accFlight.getBody();
 
-        var flightSpeedRow = buildScaledSliderRow(Text.translatable("gui.settings.cam.flight_speed.label").getString(), 1, 160, (int) Math.round(state.flightSpeed * 10.0), 0.1, 1, Text.translatable("gui.settings.cam.flight_speed.unit").getString(), v -> state.flightSpeed = v / 10.0);
+        var flightSpeedRow = buildScaledSliderRow(Text.translatable("gui.settings.cam.flight_speed.label").getString(), 1, 160, (int) Math.round(state.flightSpeed * 10.0), 0.1, 1, Text.translatable("gui.settings.cam.flight_speed.unit").getString(), v -> {
+            state.flightSpeed = v / 10.0;
+            FirstPersonToolMode.setFlightSpeedMultiplier((float) state.flightSpeed);
+        });
         tooltip(flightSpeedRow, Text.translatable("gui.settings.cam.flight_speed.tip"));
         bodyFlight.child(flightSpeedRow);
 

@@ -184,6 +184,8 @@ public class GuiEventHandler {
         EditorCameraManager.tick();
         // the chunks the server sends follow the camera while it is away from the player
         CameraChunkSync.tick(client);
+        // keep BuildPali speed state synchronized with external PlayerAbilities changes
+        FirstPersonToolMode.syncFromPlayerAbilities(client);
         // precision zoom: held, the view narrows toward the cursor
         PrecisionZoom.tick(client);
 
@@ -210,8 +212,7 @@ public class GuiEventHandler {
                 boolean boost = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_CONTROL);
 
                 if (fwd || bwd || left || right || up || down) {
-                    EditorCameraManager.moveFlight(fwd, bwd, left, right, up, down, boost,
-                            0.05f * FirstPersonToolMode.getFlightSpeedMultiplier());
+                    EditorCameraManager.moveFlight(fwd, bwd, left, right, up, down, boost, 0.05f);
                 }
 
                 if (BuildPaliKeybindingManager.get().wasPressed("camera_teleport", window)) {

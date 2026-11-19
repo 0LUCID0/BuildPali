@@ -39,7 +39,9 @@ public final class UserFontManager {
     private static final String BUNDLED_SUIT_RESOURCE = "/assets/buildpali/font/suit_medium.ttf";
 
     private static String loadedFontName = "";
+    private static int loadedGuiScale = -1;
     private static FontStorage cachedStorage = null;
+    private static final List<TrueTypeFont> ownedFonts = new ArrayList<>();
 
     private UserFontManager() {}
 
@@ -99,11 +101,19 @@ public final class UserFontManager {
         return dot > 0 ? fileName.substring(0, dot) : fileName;
     }
 
-    /** Invalidates and closes the cached custom UI {@link FontStorage}. */
+    /** Invalidates and closes the cached custom UI {@link FontStorage} and owned TTF providers (leaving shared fallbacks untouched). */
     public static synchronized void invalidateCache() {
         loadedFontName = "";
+        loadedGuiScale = -1;
+        for (TrueTypeFont owned : ownedFonts) {
+            try {
+                owned.close();
+            } catch (Exception ignored) {}
+        }
+        ownedFonts.clear();
         if (cachedStorage != null) {
             try {
+                cachedStorage.setFonts(List.of(), Set.of());
                 cachedStorage.close();
             } catch (Exception ignored) {}
             cachedStorage = null;
@@ -119,53 +129,83 @@ public final class UserFontManager {
             invalidateCache();
             return null;
         }
-        if (fileName.equals(loadedFontName) && cachedStorage != null) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        int scale = mc != null && mc.getWindow() != null ? Math.max(1, (int) mc.getWindow().getScaleFactor()) : 2;
+        return getOrLoadEditorStorage(fileName, scale, List.of());
+    }
+
+    /**
+     * Returns a crisp runtime {@link FontStorage} matched to {@code guiScale} (oversample = clamp(guiScale, 2, 4), shiftY = 0)
+     * for either the bundled SUIT font (when {@code fileName} is blank) or a user TTF/OTF with bundled SUIT + vanilla fallbacks.
+     */
+    public static synchronized FontStorage getOrLoadEditorStorage(String fileName, int guiScale,
+                                                                  List<Font.FontFilterPair> fallbackProviders) {
+        String key = fileName == null ? "" : fileName.trim();
+        int targetScale = Math.max(2, Math.min(4, guiScale));
+        if (key.equals(loadedFontName) && targetScale == loadedGuiScale && cachedStorage != null) {
             return cachedStorage;
-        }
-        Path path = resolveFontFile(fileName);
-        if (path == null) {
-            invalidateCache();
-            return null;
         }
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null || mc.getTextureManager() == null) return null;
 
+        List<TrueTypeFont> created = new ArrayList<>(2);
         try {
-            byte[] primaryBytes = Files.readAllBytes(path);
-            TrueTypeFont primary = createTrueTypeFont(primaryBytes, path.getFileName().toString());
-            if (primary == null) return null;
+            List<Font.FontFilterPair> providers = new ArrayList<>(4);
+            float oversample = (float) targetScale;
 
-            List<Font.FontFilterPair> providers = new ArrayList<>(2);
-            providers.add(new Font.FontFilterPair(primary, FontFilterType.FilterMap.NO_FILTER));
+            if (!key.isEmpty()) {
+                Path path = resolveFontFile(key);
+                if (path == null) {
+                    invalidateCache();
+                    return null;
+                }
+                TrueTypeFont primary = createTrueTypeFont(Files.readAllBytes(path), path.getFileName().toString(), oversample);
+                if (primary == null) return null;
+                created.add(primary);
+                providers.add(new Font.FontFilterPair(primary, FontFilterType.FilterMap.NO_FILTER));
+            }
 
-            // Fallback to bundled SUIT so missing glyphs (e.g., Hangul in an English-only TTF) still render cleanly.
-            TrueTypeFont fallback = loadBundledSuitTrueType();
-            if (fallback != null) {
-                providers.add(new Font.FontFilterPair(fallback, FontFilterType.FilterMap.NO_FILTER));
+            TrueTypeFont suit = loadBundledSuitTrueType(oversample);
+            if (suit != null) {
+                created.add(suit);
+                providers.add(new Font.FontFilterPair(suit, FontFilterType.FilterMap.NO_FILTER));
+            }
+            if (providers.isEmpty()) {
+                return null;
+            }
+            if (fallbackProviders != null) {
+                providers.addAll(fallbackProviders);
             }
 
             invalidateCache();
+            ownedFonts.addAll(created);
             FontStorage storage = new FontStorage(mc.getTextureManager(), CUSTOM_USER_FONT_ID);
             storage.setFonts(providers, Set.of());
             cachedStorage = storage;
-            loadedFontName = fileName;
+            loadedFontName = key;
+            loadedGuiScale = targetScale;
             return cachedStorage;
         } catch (Exception e) {
-            LOGGER.warn("Failed to load user font {}", path, e);
+            for (TrueTypeFont f : created) {
+                try {
+                    f.close();
+                } catch (Exception ignored) {}
+            }
+            LOGGER.warn("Failed to load editor font '{}' at scale {}", key, targetScale, e);
             return null;
         }
     }
 
-    private static TrueTypeFont loadBundledSuitTrueType() {
+    private static TrueTypeFont loadBundledSuitTrueType(float oversample) {
         try (InputStream in = UserFontManager.class.getResourceAsStream(BUNDLED_SUIT_RESOURCE)) {
             if (in == null) return null;
-            return createTrueTypeFont(in.readAllBytes(), "suit_medium.ttf");
+            return createTrueTypeFont(in.readAllBytes(), "suit_medium.ttf", oversample);
         } catch (IOException e) {
             return null;
         }
     }
 
-    private static TrueTypeFont createTrueTypeFont(byte[] bytes, String debugName) {
+    private static TrueTypeFont createTrueTypeFont(byte[] bytes, String debugName, float oversample) {
         if (bytes == null || bytes.length == 0) return null;
         ByteBuffer buf = null;
         try {
@@ -187,7 +227,7 @@ public final class UserFontManager {
                     MemoryUtil.memFree(ptr);
                 }
             }
-            return new TrueTypeFont(buf, face, 10.0f, 4.0f, 0.0f, 0.5f, "");
+            return new TrueTypeFont(buf, face, 10.0f, oversample, 0.0f, 0.0f, "");
         } catch (Throwable t) {
             if (buf != null) MemoryUtil.memFree(buf);
             LOGGER.warn("FreeType failed for font {}", debugName, t);

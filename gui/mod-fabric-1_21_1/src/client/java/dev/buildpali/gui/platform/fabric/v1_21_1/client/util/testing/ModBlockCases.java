@@ -90,12 +90,12 @@ final class ModBlockCases {
             () -> { },
             () -> { },
             () -> {
-                // auto's pick: {max, framebuffer w, h, unicode} -> expected; the unicode font keeps to even scales
+                // auto's pick: {max, framebuffer w, h, unicode} -> expected; 1080p+ targets 960x540, small windows keep >= 2
                 int[][] cases = {
-                    {4, 1920, 1080, 1, 2}, {4, 1920, 1080, 0, 3},   // 1080p: Korean 2 (3 stretched its strokes), English 3
+                    {4, 1920, 1080, 1, 2}, {4, 1920, 1080, 0, 2},
                     {4, 3840, 2160, 1, 4}, {4, 3840, 2160, 0, 4},
-                    {6, 3840, 2160, 1, 6}, {3, 1280, 720, 1, 2}, {3, 1280, 720, 0, 2},
-                    {2, 854, 480, 1, 2}, {2, 854, 480, 0, 1}, {1, 640, 480, 1, 1}};
+                    {6, 3840, 2160, 1, 4}, {3, 1280, 720, 1, 2}, {3, 1280, 720, 0, 2},
+                    {2, 854, 480, 1, 2}, {2, 854, 480, 0, 2}, {1, 640, 480, 1, 1}};
                 List<String> wrong = new ArrayList<>();
                 for (int[] c : cases) {
                     int got = EditorGuiScale.auto(c[0], c[1], c[2], c[3] == 1);
@@ -595,7 +595,7 @@ final class ModBlockCases {
         rows.add(new LabRow("latin", "Build tool 0123 gjpqy", 4, y, 1, false, 0)); y += 14;
         rows.add(new LabRow("hangul", "건축 도구 뷁쀏 한글", 4, y, 1, false, 0)); y += 14;
         rows.add(new LabRow("mixed", "건축 tool 도구 Ag", 4, y, 1, false, 0)); y += 14;
-        rows.add(new LabRow("symbols", "★ ⚔ ✎ ◈ ◆ ▲ ▼ ➜ ✓ ✗ ◎", 4, y, 1, false, 0)); y += 14;
+        rows.add(new LabRow("symbols", "★ ● ✎ ◈ ◆ ▲ ▼ ➜ ✓ ✗ ◎", 4, y, 1, false, 0)); y += 14;
         rows.add(new LabRow("hangul_shadow", "건축 도구 뷁쀏", 4, y, 1, true, 0)); y += 14;
         rows.add(new LabRow("latin_shadow", "Build tool gjpqy", 4, y, 1, true, 0)); y += 14;
         rows.add(new LabRow("hangul_075", "1시간 30분 건축", 4, y, 0.75f, false, 0)); y += 12;

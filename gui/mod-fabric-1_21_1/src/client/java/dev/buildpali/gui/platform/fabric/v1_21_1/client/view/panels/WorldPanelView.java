@@ -193,9 +193,9 @@ public class WorldPanelView {
                 b -> BuildPaliOwoMainScreen.openSettings(BuildPaliSettingsModal.CAT_CAMERA))));
     }
 
-    /** A building aid's tile: id {@code name}, icon cap_{@code name}, named by gui.panel.cap.{@code name}. */
-    private static RuleTileGrid.Tile capTile(String name, Supplier<Boolean> on, Consumer<Boolean> set) {
-        return new RuleTileGrid.Tile(name, GuiIconResources.icon16("cap_" + name), "gui.panel.cap." + name, on, set);
+    /** A building aid's tile: id {@code name}, icon by shape {@code iconName}, named by gui.panel.cap.{@code name}. */
+    private static RuleTileGrid.Tile capTile(String name, String iconName, Supplier<Boolean> on, Consumer<Boolean> set) {
+        return new RuleTileGrid.Tile(name, GuiIconResources.icon16(iconName), "gui.panel.cap." + name, on, set);
     }
 
     /** The random tick speed the farmland turns back on to: the last one it was switched off from (the game's 3 at first). */
@@ -283,18 +283,18 @@ public class WorldPanelView {
     private static RuleTileGrid capsGrid() {
         var caps = new RuleTileGrid(List.of(
             new RuleTileGrid.Group("gui.panel.cap.group.place", List.of(
-                capTile("angel", () -> CapabilityState.angelPlacement, v -> CapabilityState.angelPlacement = v),
-                capTile("replace", () -> CapabilityState.replaceMode, v -> CapabilityState.replaceMode = v),
-                capTile("force", () -> CapabilityState.forcePlace, v -> CapabilityState.forcePlace = v),
-                capTile("fast_place", () -> CapabilityState.fastPlace, v -> CapabilityState.fastPlace = v))),
+                capTile("angel", "winged_block", () -> CapabilityState.angelPlacement, v -> CapabilityState.angelPlacement = v),
+                capTile("replace", "block_to_block", () -> CapabilityState.replaceMode, v -> CapabilityState.replaceMode = v),
+                capTile("force", "alert_block", () -> CapabilityState.forcePlace, v -> CapabilityState.forcePlace = v),
+                capTile("fast_place", "speed_block", () -> CapabilityState.fastPlace, v -> CapabilityState.fastPlace = v))),
             new RuleTileGrid.Group("gui.panel.cap.group.hand", List.of(
-                capTile("reach", () -> CapabilityState.infiniteReach, CapabilityState::setInfiniteReach),
-                capTile("bulldozer", () -> CapabilityState.bulldozer, v -> CapabilityState.bulldozer = v),
-                capTile("tinker", () -> CapabilityState.tinker, v -> CapabilityState.tinker = v))),
+                capTile("reach", "target_ray", () -> CapabilityState.infiniteReach, CapabilityState::setInfiniteReach),
+                capTile("bulldozer", "cracked_block", () -> CapabilityState.bulldozer, v -> CapabilityState.bulldozer = v),
+                capTile("tinker", "curved_arrow_block", () -> CapabilityState.tinker, v -> CapabilityState.tinker = v))),
             new RuleTileGrid.Group("gui.panel.cap.group.body", List.of(
-                capTile("no_clip", () -> CapabilityState.noClip, CapabilityState::setNoClip),
-                capTile("phantom", () -> CapabilityState.phantom, CapabilityState::setPhantom),
-                capTile("no_updates", () -> CapabilityState.noUpdates, CapabilityState::setNoUpdates)))));
+                capTile("no_clip", "wall_pass_arrow", () -> CapabilityState.noClip, CapabilityState::setNoClip),
+                capTile("phantom", "ghost", () -> CapabilityState.phantom, CapabilityState::setPhantom),
+                capTile("no_updates", "block_pause", () -> CapabilityState.noUpdates, CapabilityState::setNoUpdates)))));
         caps.id(CAP_GRID_ID);
         return caps;
     }

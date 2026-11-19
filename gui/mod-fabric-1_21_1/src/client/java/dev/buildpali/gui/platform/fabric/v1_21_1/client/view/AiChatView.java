@@ -732,7 +732,7 @@ public final class AiChatView {
 
     private static Text formatModelPillLabel(String modelText, int maxTextPx) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        String suffix = " ▾";
+        String suffix = " ▼";
         if (mc == null || mc.textRenderer == null) {
             return Text.literal(modelText + suffix);
         }

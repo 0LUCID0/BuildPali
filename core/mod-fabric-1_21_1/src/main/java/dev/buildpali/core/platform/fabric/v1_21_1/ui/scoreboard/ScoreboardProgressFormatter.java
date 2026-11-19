@@ -82,7 +82,7 @@ public final class ScoreboardProgressFormatter {
             }
         } catch (Throwable ignored) {}
 
-        String pauseIndicator = job.isPaused() ? "§6⏸" : "";
+        String pauseIndicator = job.isPaused() ? " §6[PAUSED]" : "";
         return String.format("§f%-8s %s §f%3.0f%%%s",
             name, bar, job.getProgress(), pauseIndicator) + etaSuffix + extra;
     }

@@ -1,11 +1,16 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.accessor.FontStorageAccessor;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.accessor.TextRendererAccessor;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.Font;
 import net.minecraft.client.font.FontStorage;
 import net.minecraft.text.Style;
 import net.minecraft.util.Identifier;
+
+import java.util.List;
 
 /**
  * Resolves the BuildPali editor's bundled modern UI font ({@code buildpali:editor}) or a user-loaded
@@ -14,17 +19,35 @@ import net.minecraft.util.Identifier;
 public final class EditorFont {
 
     public static final Identifier EDITOR_FONT_ID = Identifier.of("buildpali", "editor");
+    private static boolean resolvingFallback = false;
 
     private EditorFont() {}
 
-    /** Returns a runtime custom {@link FontStorage} when a user font is selected and active, else {@code null}. */
+    /** Returns a scale-matched {@link FontStorage} for bundled SUIT or a user font when active, else {@code null}. */
     public static FontStorage resolveCustomStorage(Identifier requested) {
-        if (!isEditorFontActive(requested)) return null;
+        if (resolvingFallback || !isEditorFontActive(requested)) return null;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null) return null;
         EditorState st = EditorState.get();
-        if (st == null || st.editorCustomFont == null || st.editorCustomFont.isBlank()) {
-            return null;
+        String customFont = st != null && st.editorCustomFont != null ? st.editorCustomFont : "";
+        int scale = mc.getWindow() != null ? Math.max(1, (int) mc.getWindow().getScaleFactor()) : 2;
+
+        List<Font.FontFilterPair> fallbacks = List.of();
+        if (mc.textRenderer != null) {
+            resolvingFallback = true;
+            try {
+                FontStorage base = ((TextRendererAccessor) mc.textRenderer).buildpali$invokeGetFontStorage(EDITOR_FONT_ID);
+                if (base != null) {
+                    List<Font.FontFilterPair> all = ((FontStorageAccessor) base).buildpali$getAllFonts();
+                    if (all != null && all.size() > 1) {
+                        fallbacks = all.subList(1, all.size());
+                    }
+                }
+            } finally {
+                resolvingFallback = false;
+            }
         }
-        return UserFontManager.getOrLoadCustomStorage(st.editorCustomFont);
+        return UserFontManager.getOrLoadEditorStorage(customFont, scale, fallbacks);
     }
 
     /** Substitutes {@link #EDITOR_FONT_ID} for vanilla's default font while the editor screen is active. */

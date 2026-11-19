@@ -175,6 +175,13 @@ final class EditorOpActionDispatcher {
             Capabilities.setInfiniteReach(player, p.amount() == 1);
             return;
         }
+        if ("cap_speed".equals(action)) {
+            float mult = Math.clamp(p.amount() / 100f, 0.1f, 16.0f);
+            player.getAbilities().setFlySpeed(0.05f * mult);
+            player.getAbilities().setWalkSpeed(0.1f * mult);
+            player.sendAbilitiesUpdate();
+            return;
+        }
         if ("cap_flag".equals(action)) {
             Capabilities.setFlag(player, p.brushType(), p.amount() == 1);
             return;
@@ -477,7 +484,7 @@ final class EditorOpActionDispatcher {
         return switch (op) {
             case "rotate_sel", "rotate_display", "extrude_sel", "flip_sel", "state_flip", "sign_text", "autoshade",
                  "palette_replace", "palette_count", "distort", "shatter", "display_spawn", "display_edit", "display_delete",
-                 "cap_reach", "cap_replace", "cap_angel", "cap_tinker", "cap_force", "cap_flag",
+                 "cap_reach", "cap_speed", "cap_replace", "cap_angel", "cap_tinker", "cap_force", "cap_flag",
                  "entity_count", "entity_remove", "entity_summon" -> "buildpali.edit";
             case "clentaminate" -> "buildpali.brush";
             case "paste_at" -> "buildpali.clip";

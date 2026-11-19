@@ -199,9 +199,9 @@ public final class VerificationRenderer {
     /** Returns a quick stats summary string for the HUD. */
     public static String getStatsSummary() {
         if (!VerificationStore.isActive()) return "";
-        return "✗ " + wrongPositions.size()
+        return "× " + wrongPositions.size()
              + "  ○ " + missingPositions.size()
-             + "  ✓ " + correctPositions.size();
+             + "  ● " + correctPositions.size();
     }
 }
 
