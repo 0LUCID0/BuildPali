@@ -90,20 +90,22 @@ public final class GradientToolView {
         col.child(leverRow(Text.translatable("gui.panel.gradient_tool.fill").getString(), () -> st.gradientFill, v -> st.gradientFill = v));
 
         col.child(separator());
-        col.child(infoLabel(Text.translatable("gui.panel.gradient_tool.from").getString()));
-        var from = Components.textBox(Sizing.fill(100), st.gradientFrom);
-        from.onChanged().subscribe(s -> {
-            st.gradientFrom = s.trim();
-            st.gradientStops = null;
-        });
-        col.child(w(from));
-        col.child(infoLabel(Text.translatable("gui.panel.gradient_tool.to").getString()));
-        var to = Components.textBox(Sizing.fill(100), st.gradientTo);
-        to.onChanged().subscribe(s -> {
-            st.gradientTo = s.trim();
-            st.gradientStops = null;
-        });
-        col.child(w(to));
+        col.child(MaterialFieldView.createBound(
+            Text.translatable("gui.panel.gradient_tool.from").getString(),
+            "gradient.from",
+            () -> st.gradientFrom,
+            s -> {
+                st.gradientFrom = s;
+                st.gradientStops = null;
+            }));
+        col.child(MaterialFieldView.createBound(
+            Text.translatable("gui.panel.gradient_tool.to").getString(),
+            "gradient.to",
+            () -> st.gradientTo,
+            s -> {
+                st.gradientTo = s;
+                st.gradientStops = null;
+            }));
         col.child(buildSliderRow(Text.translatable("gui.panel.gradient_tool.steps").getString(), 2, 16, st.gradientSteps, v -> {
             st.gradientSteps = v;
             st.gradientStops = null;

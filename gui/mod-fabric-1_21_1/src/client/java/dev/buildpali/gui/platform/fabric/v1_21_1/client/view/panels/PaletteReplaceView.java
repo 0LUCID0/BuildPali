@@ -117,13 +117,13 @@ public final class PaletteReplaceView {
             OwoCompat.tooltip(how, Text.translatable("gui.palette_replace.by_" + r.how + "_tip"));
             row.child(w(how));
         }
-        var box = Components.textBox(Sizing.expand(), r.target);
-        box.onChanged().subscribe(s -> {
-            String t = s.trim();
-            if (!t.equals(r.target)) r.how = "";
-            r.target = t;
-        });
-        row.child(w(box));
+        FlowLayout targetField = MaterialFieldView.createBound(null, "palette_replace." + shortId(r.id),
+            () -> r.target, s -> {
+                if (!s.equals(r.target)) r.how = "";
+                r.target = s;
+            });
+        targetField.horizontalSizing(Sizing.expand());
+        row.child(targetField);
         var anchor = Components.button(Text.empty(), b -> {
             suggest(r);
             if (onRebuild != null) onRebuild.run();

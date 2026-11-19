@@ -86,16 +86,11 @@ public class LinePanelView {
                     st.lineStart.getX(), st.lineStart.getY(), st.lineStart.getZ()).getString()));
             content.child(startRow);
         }
-        content.child(infoLabel(Text.translatable("gui.panel.line.pattern").getString()));
-        var patBox = Components.textBox(Sizing.fill(100), st.linePattern != null ? st.linePattern : "stone");
-        patBox.onChanged().subscribe(val -> st.linePattern = val.trim());
-        content.child(w(patBox));
-        FlowLayout patActions = iconRow(3);
-        patActions.child(w(squareIconBtn(GuiIconResources.PALETTE, 22, "panel.line.pattern_editor",
-            Text.translatable("gui.pattern.btn.open_editor"), b -> {
-                if (mainScreen != null) mainScreen.modals().openPatternModal();
-            })));
-        content.child(patActions);
+        content.child(MaterialFieldView.createBound(
+            Text.translatable("gui.panel.line.pattern").getString(),
+            "line.pattern",
+            () -> st.linePattern != null && !st.linePattern.isBlank() ? st.linePattern : "stone",
+            val -> st.linePattern = val));
     }
 
     public static void buildCatenaryView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
@@ -116,10 +111,11 @@ public class LinePanelView {
                     st.catenaryStart.getX(), st.catenaryStart.getY(), st.catenaryStart.getZ()).getString()));
             content.child(catRow);
         }
-        content.child(infoLabel(Text.translatable("gui.panel.catenary.pattern").getString()));
-        var patBox = Components.textBox(Sizing.fill(100), st.catenaryPattern != null ? st.catenaryPattern : "chain");
-        patBox.onChanged().subscribe(val -> st.catenaryPattern = val.trim());
-        content.child(w(patBox));
+        content.child(MaterialFieldView.createBound(
+            Text.translatable("gui.panel.catenary.pattern").getString(),
+            "catenary.pattern",
+            () -> st.catenaryPattern != null && !st.catenaryPattern.isBlank() ? st.catenaryPattern : "chain",
+            val -> st.catenaryPattern = val));
 
         // 처짐 (Slack): 1.0 ~ 5.0 (슬라이더 및 휠 연동)
         content.child(buildSliderRow(Text.translatable("gui.panel.catenary.slack").getString(), 10, 50, (int) Math.round(st.catenarySlack * 10), v -> {

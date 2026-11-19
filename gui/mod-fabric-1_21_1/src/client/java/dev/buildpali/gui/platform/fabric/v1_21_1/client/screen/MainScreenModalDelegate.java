@@ -66,7 +66,11 @@ public class MainScreenModalDelegate {
     }
 
     public void openPatternModal() {
-        openModal(root -> modalCoordinator.dialogs().openPatternModal(mainScreen, root, () -> {
+        openPatternModal(null, null);
+    }
+
+    public void openPatternModal(String initialPattern, Consumer<String> onApply) {
+        openModal(root -> modalCoordinator.dialogs().openPatternModal(mainScreen, root, initialPattern, onApply, () -> {
             modalCoordinator.closeCommandPaletteModal();
             modalCoordinator.closeSettingsModal();
         }));

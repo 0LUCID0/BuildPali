@@ -20,6 +20,11 @@ public final class DialogModalCoordinator {
     private FlowLayout patternModalOverlay;
 
     public void openPatternModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent, Runnable onBeforeOpen) {
+        openPatternModal(mainScreen, rootComponent, null, null, onBeforeOpen);
+    }
+
+    public void openPatternModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent,
+                                 String initialPattern, Consumer<String> onApply, Runnable onBeforeOpen) {
         if (rootComponent == null) return;
         if (patternModal != null && patternModalOverlay != null && patternModalOverlay.parent() != null) {
             return;
@@ -27,7 +32,7 @@ public final class DialogModalCoordinator {
         if (onBeforeOpen != null) onBeforeOpen.run();
         closePatternModal();
 
-        patternModal = new BuildPaliBlockPatternModal(mainScreen, this::closePatternModal);
+        patternModal = new BuildPaliBlockPatternModal(mainScreen, this::closePatternModal, initialPattern, onApply);
         patternModalOverlay = patternModal.buildModal();
         rootComponent.child(patternModalOverlay);
         UIButtonStyler.apply(rootComponent);

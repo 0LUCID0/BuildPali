@@ -295,29 +295,12 @@ public class SelectionPanelView {
     }
 
     public static void buildPatternView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        content.child(infoLabel(Text.translatable("gui.pattern.panel_header").getString()));
-
-        var model = new BlockPatternModel();
-        var state = WorldEditorPanelState.get();
-        if (state != null) {
-            String expr = state.buildPatternExpr();
-            if (expr != null && !expr.isBlank()) {
-                model.loadFromPatternString(expr);
-            }
-        }
-
-        content.child(PatternDistributionBarComponent.create(model, 14));
-
-        var patBox = Components.textBox(Sizing.fill(100), model.toPatternString());
-        content.child(w(patBox));
+        content.child(MaterialFieldView.create(Text.translatable("gui.pattern.panel_header").getString()));
 
         FlowLayout patRow = iconRow(3);
-        patRow.child(w(squareIconBtn(GuiIconResources.PALETTE, 22, "panel.pattern.open_editor",
-            Text.translatable("gui.pattern.btn.open_editor"), b -> {
-                if (mainScreen != null) mainScreen.modals().openPatternModal();
-            })));
         patRow.child(w(squareIconBtn(GuiIconResources.CHECK, 22, "panel.pattern.set",
-            Text.translatable("gui.pattern.btn.set_pattern"), b -> EditCommandHelper.sendSetCommand(patBox.getText()))));
+            Text.translatable("gui.pattern.btn.set_pattern"),
+            b -> EditCommandHelper.sendSetCommand(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get()))));
         patRow.child(w(squareIconBtn(GuiIconResources.SETTINGS, 22, "panel.pattern.settings",
             Text.translatable("gui.panel.edit.settings_btn"), b -> BuildPaliOwoMainScreen.openSettings(
                 BuildPaliSettingsModal.CAT_BUILD,

@@ -28,15 +28,15 @@ class EditorGuiScaleTest {
     }
 
     @Test
-    void autoFractionalModernFontKeepsComfortableLogicalWorkspaceAcrossResolutions() {
-        // 854x480 -> 1.15x (743x418 logical: unlocks dual-dock + 50% 3D viewport)
-        assertEquals(1.15, EditorGuiScale.resolve(0.0, 854, 480, true, true), 1e-9);
-        // 1024x576 -> 1.40x (732x412)
-        assertEquals(1.4, EditorGuiScale.resolve(0.0, 1024, 576, true, true), 1e-9);
-        // 1280x720 -> 1.60x (800x450)
-        assertEquals(1.6, EditorGuiScale.resolve(0.0, 1280, 720, true, true), 1e-9);
-        // 1600x900 -> 2.00x (800x450)
-        assertEquals(2.0, EditorGuiScale.resolve(0.0, 1600, 900, true, true), 1e-9);
+    void autoFractionalModernFontTargetsUniform960x540AcrossResolutions() {
+        // 854x480 -> floored at 1.0x (854x480)
+        assertEquals(1.0, EditorGuiScale.resolve(0.0, 854, 480, true, true), 1e-9);
+        // 1024x576 -> 1.05x (976x549)
+        assertEquals(1.05, EditorGuiScale.resolve(0.0, 1024, 576, true, true), 1e-9);
+        // 1280x720 -> 1.30x (985x554)
+        assertEquals(1.3, EditorGuiScale.resolve(0.0, 1280, 720, true, true), 1e-9);
+        // 1600x900 -> 1.65x (970x546)
+        assertEquals(1.65, EditorGuiScale.resolve(0.0, 1600, 900, true, true), 1e-9);
         // 1920x1080 -> 2.00x (960x540)
         assertEquals(2.0, EditorGuiScale.resolve(0.0, 1920, 1080, true, true), 1e-9);
         // 2560x1440 -> 2.65x (967x544)

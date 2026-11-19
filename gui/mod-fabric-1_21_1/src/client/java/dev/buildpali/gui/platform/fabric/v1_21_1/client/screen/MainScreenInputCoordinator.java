@@ -56,12 +56,24 @@ public final class MainScreenInputCoordinator {
         );
     }
 
+    public boolean handleMouseClickedPreSuper(double mouseX, double mouseY, int button, int screenWidth) {
+        return mouseHandler.handleMouseClickedPreSuper(mouseX, mouseY, button, screenWidth);
+    }
+
     public boolean handleMouseClicked(double mouseX, double mouseY, int button, int screenWidth, boolean superResult) {
         return mouseHandler.handleMouseClicked(mouseX, mouseY, button, screenWidth, superResult);
     }
 
+    public boolean handleMouseDraggedPreSuper(double mouseX, double mouseY, int button, int screenWidth) {
+        return mouseHandler.handleMouseDraggedPreSuper(mouseX, mouseY, button, screenWidth);
+    }
+
     public boolean handleMouseDragged(double mouseX, double mouseY, int button, double dx, double dy, int screenWidth, boolean superResult) {
         return mouseHandler.handleMouseDragged(mouseX, mouseY, button, dx, dy, screenWidth, superResult);
+    }
+
+    public boolean handleMouseReleasedPreSuper(int button) {
+        return mouseHandler.handleMouseReleasedPreSuper(button);
     }
 
     public boolean handleMouseReleased(double mouseX, double mouseY, int button, boolean superResult) {

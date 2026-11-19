@@ -157,6 +157,8 @@ public class BuildPaliActivitySidebar {
     }
 
     public boolean isLeftDockCollapsed() { return isLeftSidebarCollapsed || isLeftDockCollapsed || autoLeftDock || autoLeftBar; }
+    /** True only when the layout auto-hid the left dock because the viewport is too narrow for dual-dock. */
+    public boolean isLeftDockAutoHidden() { return autoLeftDock || autoLeftBar; }
     public boolean isRightDockCollapsed() { return isRightSidebarCollapsed || isRightDockCollapsed || autoRightDock || autoRightBar; }
     public boolean isLeftSidebarCollapsed() { return isLeftSidebarCollapsed; }
     public boolean isRightSidebarCollapsed() { return isRightSidebarCollapsed; }

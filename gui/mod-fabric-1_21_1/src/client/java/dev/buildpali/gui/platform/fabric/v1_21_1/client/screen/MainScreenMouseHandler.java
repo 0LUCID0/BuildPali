@@ -46,6 +46,31 @@ public class MainScreenMouseHandler {
         this.tabManagersSupplier = tabManagersSupplier;
     }
 
+    /** Runs before super.mouseClicked so dock splitter drags never click widgets or steal focus at the dock edge. */
+    public boolean handleMouseClickedPreSuper(double mouseX, double mouseY, int button, int screenWidth) {
+        if (modalCoordinator.isAnyModalOpen()) return false;
+        return splitterHandler.handleMouseClick(mouseX, mouseY, button, screenWidth, sidebarSupplier.get());
+    }
+
+    /** Runs before super.mouseDragged so dragging a dock splitter never drags sliders or text selection underneath. */
+    public boolean handleMouseDraggedPreSuper(double mouseX, double mouseY, int button, int screenWidth) {
+        if (modalCoordinator.isAnyModalOpen()) return false;
+        if (splitterHandler.handleMouseDrag(mouseX, mouseY, button, screenWidth, sidebarSupplier.get())) {
+            screen.updateBodyLayoutWidths();
+            return true;
+        }
+        return false;
+    }
+
+    /** Runs before super.mouseReleased so ending a dock splitter drag finishes cleanly without firing child release handlers. */
+    public boolean handleMouseReleasedPreSuper(int button) {
+        if (splitterHandler.handleMouseRelease(button)) {
+            screen.rebuildAllDockTabs();
+            return true;
+        }
+        return false;
+    }
+
     public boolean handleMouseClicked(double mouseX, double mouseY, int button, int screenWidth, boolean superResult) {
         PanelZone zone = DockZoneManager.resolveZoneAt(
             mouseX, mouseY, screenWidth,

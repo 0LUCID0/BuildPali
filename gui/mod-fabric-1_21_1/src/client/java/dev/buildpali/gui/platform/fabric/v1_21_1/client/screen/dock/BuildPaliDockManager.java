@@ -56,6 +56,34 @@ public class BuildPaliDockManager {
         this.mainScreen = mainScreen;
     }
 
+    /** Snapshot of a focused component inside a container so rebuilds/resizes can restore typing focus. */
+    public record SavedFocus(String id, int cursor) {}
+
+    public static SavedFocus captureFocusIn(ParentComponent container) {
+        var focus = container == null ? null : container.focusHandler();
+        var focused = focus == null ? null : focus.focused();
+        if (focused == null || focused.id() == null || focused.id().isEmpty()) return null;
+        for (Component c = focused; c != null; c = c.parent()) {
+            if (c == container) {
+                int cursor = focused instanceof net.minecraft.client.gui.widget.TextFieldWidget tf ? tf.getCursor() : -1;
+                return new SavedFocus(focused.id(), cursor);
+            }
+        }
+        return null;
+    }
+
+    public static void restoreFocusIn(ParentComponent container, SavedFocus saved) {
+        if (container == null || saved == null || saved.id() == null || saved.id().isEmpty()) return;
+        var focus = container.focusHandler();
+        if (focus == null) return;
+        Component target = container.childById(Component.class, saved.id());
+        if (target == null) return;
+        focus.focus(target, Component.FocusSource.MOUSE_CLICK);
+        if (saved.cursor() >= 0 && target instanceof net.minecraft.client.gui.widget.TextFieldWidget tf) {
+            tf.setCursor(Math.min(saved.cursor(), tf.getText().length()), false);
+        }
+    }
+
     /**
      * Drops the keyboard's focus if it's in {@code container}, before that is rebuilt: a text box focused there kept the
      * focus after it was gone, and the editor took the keyboard for typing (Ctrl+Z, R, Ctrl+C/V did nothing).
@@ -115,6 +143,8 @@ public class BuildPaliDockManager {
 
         double prevLeftScroll = findScrollOffset(leftDockContainer);
         double prevRightScroll = findScrollOffset(rightDockContainer);
+        SavedFocus savedLeftFocus = captureFocusIn(leftDockContainer);
+        SavedFocus savedRightFocus = captureFocusIn(rightDockContainer);
 
         TabManager left = tabStateManager.getTabManager("left");
         TabManager right = tabStateManager.getTabManager("right");
@@ -141,6 +171,8 @@ public class BuildPaliDockManager {
                 LOGGER.error("Failed to render left dock panel {}", leftType, e);
             }
             buildRightDock(tabStateManager, left, right, leftDockContainer, rightDockContainer, prevRightScroll);
+            restoreFocusIn(leftDockContainer, savedLeftFocus);
+            restoreFocusIn(rightDockContainer, savedRightFocus);
             return;
         }
 
@@ -193,6 +225,8 @@ public class BuildPaliDockManager {
         UIButtonStyler.apply(pinnedLeftControls);
         UIButtonStyler.apply(leftContentArea);
         buildRightDock(tabStateManager, left, right, leftDockContainer, rightDockContainer, prevRightScroll);
+        restoreFocusIn(leftDockContainer, savedLeftFocus);
+        restoreFocusIn(rightDockContainer, savedRightFocus);
     }
 
     private void buildRightDock(TabStateManager tabStateManager, TabManager left, TabManager right,
@@ -263,10 +297,11 @@ public class BuildPaliDockManager {
             if ("left".equals(dockName)) {
                 LeftToolPanelView.buildLeftToolView(contentArea, mainScreen, onRebuild);
             } else {
-                // Mode A fallback: when the left dock is hidden (compact width or collapsed), host active tool options at top of right dock
-                boolean leftHidden = mainScreen != null && mainScreen.getActivitySidebarManager() != null
-                        && mainScreen.getActivitySidebarManager().isLeftDockCollapsed();
-                if (leftHidden && LeftToolPanelView.hasActiveTool(EditorState.get())) {
+                // Mode A fallback: ONLY when the left dock is auto-hidden by a narrow viewport (< 720px),
+                // NOT when the user deliberately closed the left dock on a dual-dock resolution
+                boolean leftAutoHidden = mainScreen != null && mainScreen.getActivitySidebarManager() != null
+                        && mainScreen.getActivitySidebarManager().isLeftDockAutoHidden();
+                if (leftAutoHidden && LeftToolPanelView.hasActiveTool(EditorState.get())) {
                     FlowLayout toolContextCard = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
                     toolContextCard.surface((ctx, c) -> {
                         ctx.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(),

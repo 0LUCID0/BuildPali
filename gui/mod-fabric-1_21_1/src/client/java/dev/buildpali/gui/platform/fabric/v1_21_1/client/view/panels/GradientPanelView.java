@@ -61,23 +61,17 @@ public class GradientPanelView {
         content.child(openRow);
         content.child(infoLabel(Text.translatable("gui.panel.gradient.desc").getString()));
 
-        FlowLayout startRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
-        startRow.gap(4);
-        startRow.verticalAlignment(VerticalAlignment.CENTER);
-        startRow.child(Components.label(Text.translatable("gui.panel.gradient.start_label")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))));
-        var startBox = Components.textBox(Sizing.expand(), gradientStartBlock);
-        startBox.onChanged().subscribe(s -> gradientStartBlock = s.trim());
-        startRow.child(w(startBox));
-        content.child(startRow);
+        content.child(MaterialFieldView.createBound(
+            Text.translatable("gui.panel.gradient.start_label").getString(),
+            "gradient_panel.start",
+            () -> gradientStartBlock,
+            s -> gradientStartBlock = s));
 
-        FlowLayout endRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
-        endRow.gap(4);
-        endRow.verticalAlignment(VerticalAlignment.CENTER);
-        endRow.child(Components.label(Text.translatable("gui.panel.gradient.end_label")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))));
-        var endBox = Components.textBox(Sizing.expand(), gradientEndBlock);
-        endBox.onChanged().subscribe(s -> gradientEndBlock = s.trim());
-        endRow.child(w(endBox));
-        content.child(endRow);
+        content.child(MaterialFieldView.createBound(
+            Text.translatable("gui.panel.gradient.end_label").getString(),
+            "gradient_panel.end",
+            () -> gradientEndBlock,
+            s -> gradientEndBlock = s));
 
         content.child(infoLabel(Text.translatable("gui.panel.gradient.axis_label").getString()));
         FlowLayout axisRow = iconRow(3);
@@ -113,8 +107,6 @@ public class GradientPanelView {
             String toBlock = (String) p[4];
             String tip = (String) p[5];
             var pBtn = Components.button(Text.empty(), b -> {
-                startBox.setText(fromBlock);
-                endBox.setText(toBlock);
                 gradientStartBlock = fromBlock;
                 gradientEndBlock = toBlock;
             });
@@ -156,13 +148,14 @@ public class GradientPanelView {
 
         for (int i = 0; i < 5; i++) {
             final int stopIdx = i;
-            FlowLayout stopRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+            FlowLayout stopRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
             stopRow.gap(4);
             stopRow.verticalAlignment(VerticalAlignment.CENTER);
             stopRow.child(Components.label(GuiText.tr("gui.panel.palette.stop_n", stopIdx + 1)).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
-            var stopBox = Components.textBox(Sizing.expand(), multiStops[stopIdx]);
-            stopBox.onChanged().subscribe(s -> multiStops[stopIdx] = s.trim());
-            stopRow.child(w(stopBox));
+            FlowLayout stopField = MaterialFieldView.createBound(null, "gradient_panel.stop_" + stopIdx,
+                () -> multiStops[stopIdx], s -> multiStops[stopIdx] = s);
+            stopField.horizontalSizing(Sizing.expand());
+            stopRow.child(stopField);
             content.child(stopRow);
         }
 

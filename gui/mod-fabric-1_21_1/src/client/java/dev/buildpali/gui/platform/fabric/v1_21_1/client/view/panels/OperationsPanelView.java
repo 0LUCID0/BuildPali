@@ -68,36 +68,41 @@ public class OperationsPanelView {
 
         // ── 치환 및 리맵 (Replace / Swap / Remap) ──
         content.child(sectionHeader(Text.translatable("gui.panel.edit.replace").getString()));
+        final String[] replaceFrom = { "stone" };
+        final String[] replaceTo = { "dirt" };
+
         content.child(infoLabel(Text.translatable("gui.panel.edit.replace_from").getString()));
-        var fromBox = Components.textBox(Sizing.expand(), "stone");
-        FlowLayout fromRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        FlowLayout fromRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         fromRow.gap(3);
         fromRow.verticalAlignment(VerticalAlignment.CENTER);
-        fromRow.child(w(fromBox));
-        fromRow.child(w(squareIconBtn(GuiIconResources.EYEDROPPER, 20, "panel.edit.pick_from",
+        FlowLayout fromField = MaterialFieldView.createBound(null, "edit.replace_from",
+            () -> replaceFrom[0], v -> replaceFrom[0] = v);
+        fromField.horizontalSizing(Sizing.expand());
+        fromRow.child(fromField);
+        fromRow.child(w(squareIconBtn(GuiIconResources.EYEDROPPER, 18, "panel.edit.pick_from",
             Text.translatable("gui.panel.edit.pick_from_crosshair"), b -> {
                 BlockPos target = CommandContextHelper.getCrosshairTarget();
                 var mc = MinecraftClient.getInstance();
                 if (target != null && mc.world != null) {
-                    String id = Registries.BLOCK.getId(mc.world.getBlockState(target).getBlock()).toString();
-                    fromBox.setText(id);
+                    replaceFrom[0] = Registries.BLOCK.getId(mc.world.getBlockState(target).getBlock()).toString();
                 }
             })));
         content.child(fromRow);
 
         content.child(infoLabel(Text.translatable("gui.panel.edit.replace_to").getString()));
-        var toBox = Components.textBox(Sizing.expand(), "dirt");
-        FlowLayout toRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        FlowLayout toRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         toRow.gap(3);
         toRow.verticalAlignment(VerticalAlignment.CENTER);
-        toRow.child(w(toBox));
-        toRow.child(w(squareIconBtn(GuiIconResources.EYEDROPPER, 20, "panel.edit.pick_to",
+        FlowLayout toField = MaterialFieldView.createBound(null, "edit.replace_to",
+            () -> replaceTo[0], v -> replaceTo[0] = v);
+        toField.horizontalSizing(Sizing.expand());
+        toRow.child(toField);
+        toRow.child(w(squareIconBtn(GuiIconResources.EYEDROPPER, 18, "panel.edit.pick_to",
             Text.translatable("gui.panel.edit.pick_to_crosshair"), b -> {
                 BlockPos target = CommandContextHelper.getCrosshairTarget();
                 var mc = MinecraftClient.getInstance();
                 if (target != null && mc.world != null) {
-                    String id = Registries.BLOCK.getId(mc.world.getBlockState(target).getBlock()).toString();
-                    toBox.setText(id);
+                    replaceTo[0] = Registries.BLOCK.getId(mc.world.getBlockState(target).getBlock()).toString();
                 }
             })));
         content.child(toRow);
@@ -117,8 +122,8 @@ public class OperationsPanelView {
             String tId = (String) rp[4];
             String tip = (String) rp[5];
             var rpBtn = Components.button(Text.empty(), b -> {
-                fromBox.setText(fId);
-                toBox.setText(tId);
+                replaceFrom[0] = fId;
+                replaceTo[0] = tId;
             });
             size(rpBtn, Sizing.fixed(22), Sizing.fixed(22));
             GuiIconResources.styleDualItemSquareButton(rpBtn, new ItemStack(iFrom), new ItemStack(iTo));
@@ -134,8 +139,8 @@ public class OperationsPanelView {
         FlowLayout replaceOps = iconRow(3);
         replaceOps.child(w(squareIconBtn(GuiIconResources.REPLACE, 22, "panel.edit.replace",
             Text.translatable("gui.panel.edit.btn_replace"), b -> {
-                String from = fromBox.getText().trim();
-                String to = toBox.getText().trim();
+                String from = replaceFrom[0].trim();
+                String to = replaceTo[0].trim();
                 if (replaceRadius[0] > 0) {
                     EditCommandHelper.sendReplaceNearCommand(replaceRadius[0], from, to, CommandContextHelper.getCrosshairTarget());
                 } else {
@@ -144,18 +149,18 @@ public class OperationsPanelView {
             })));
         replaceOps.child(w(squareIconBtn(GuiIconResources.TAG, 22, "panel.edit.type_replace",
             Text.translatable("gui.panel.edit.btn_type_replace"), b -> {
-                String to = toBox.getText().trim();
+                String to = replaceTo[0].trim();
                 String typeTo = to.startsWith("^") ? to : "^" + to;
                 if (replaceRadius[0] > 0) {
-                    EditCommandHelper.sendReplaceNearCommand(replaceRadius[0], fromBox.getText().trim(), typeTo, CommandContextHelper.getCrosshairTarget());
+                    EditCommandHelper.sendReplaceNearCommand(replaceRadius[0], replaceFrom[0].trim(), typeTo, CommandContextHelper.getCrosshairTarget());
                 } else {
-                    EditCommandHelper.sendReplaceCommand(fromBox.getText().trim(), typeTo);
+                    EditCommandHelper.sendReplaceCommand(replaceFrom[0].trim(), typeTo);
                 }
             })));
         replaceOps.child(w(squareIconBtn(GuiIconResources.SWAP, 22, "panel.edit.swap",
-            Text.translatable("gui.panel.edit.btn_swap"), b -> EditCommandHelper.sendSwapCommand(fromBox.getText().trim(), toBox.getText().trim()))));
+            Text.translatable("gui.panel.edit.btn_swap"), b -> EditCommandHelper.sendSwapCommand(replaceFrom[0].trim(), replaceTo[0].trim()))));
         replaceOps.child(w(squareIconBtn(GuiIconResources.EQUALIZE, 22, "panel.edit.remap",
-            Text.translatable("gui.panel.edit.btn_remap"), b -> EditCommandHelper.sendRemapCommand(fromBox.getText().trim(), toBox.getText().trim()))));
+            Text.translatable("gui.panel.edit.btn_remap"), b -> EditCommandHelper.sendRemapCommand(replaceFrom[0].trim(), replaceTo[0].trim()))));
         content.child(replaceOps);
 
         // ── 환경 및 생태계 (Environment & Nature) ──
@@ -221,20 +226,22 @@ public class OperationsPanelView {
 
         // Autoshade
         content.child(sectionHeader(Text.translatable("gui.panel.edit.autoshade").getString()));
-        content.child(infoLabel(Text.translatable("gui.panel.edit.autoshade.palette").getString()));
-        var shadeBox = Components.textBox(Sizing.fill(100), "deepslate,cobblestone,stone,andesite,diorite");
-        shadeBox.setMaxLength(240);
-        content.child(w(shadeBox));
+        final String[] shadePalette = { "deepslate,cobblestone,stone,andesite,diorite" };
+        content.child(MaterialFieldView.createBound(
+            Text.translatable("gui.panel.edit.autoshade.palette").getString(),
+            "edit.autoshade",
+            () -> shadePalette[0],
+            v -> shadePalette[0] = v));
         String[] lights = { "up", "north", "east", "south", "west" };
         String[] compassShort = { "", "N", "E", "S", "W" };
         FlowLayout shadeRow = iconRow(3);
         shadeRow.child(w(squareIconBtn(GuiIconResources.ARROW_UP, 22, "panel.edit.autoshade.up",
             Text.translatable("gui.panel.edit.autoshade.up"),
-            b -> GuiEditorPackets.autoshade(shadeBox.getText().trim(), "up"))));
+            b -> GuiEditorPackets.autoshade(shadePalette[0].trim(), "up"))));
         for (int i = 1; i < lights.length; i++) {
             final String dir = lights[i];
             var dirBtn = Components.button(Text.literal(compassShort[i]),
-                b -> GuiEditorPackets.autoshade(shadeBox.getText().trim(), dir));
+                b -> GuiEditorPackets.autoshade(shadePalette[0].trim(), dir));
             size(dirBtn, Sizing.fixed(22), Sizing.fixed(22));
             w(dirBtn).id("panel.edit.autoshade." + dir);
             tooltip(dirBtn, Text.translatable("gui.panel.edit.autoshade." + dir));

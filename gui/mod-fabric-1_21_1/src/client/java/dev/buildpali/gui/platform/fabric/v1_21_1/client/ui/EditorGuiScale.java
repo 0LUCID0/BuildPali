@@ -20,8 +20,7 @@ import net.minecraft.client.util.Window;
  */
 public final class EditorGuiScale {
 
-    public static final int MIN_W = 720, MIN_H = 405;
-    public static final int MEDIUM_W = 800, MEDIUM_H = 450;
+    public static final int MIN_W = 640, MIN_H = 360;
     public static final int DESKTOP_W = 960, DESKTOP_H = 540;
     public static final int FLOOR_W = 320, FLOOR_H = 240;
 
@@ -100,28 +99,16 @@ public final class EditorGuiScale {
     }
 
     /**
-     * Auto fractional pick in {@code 0.25x} steps:
-     * keeps comfortable logical workspace across all window sizes
-     * ({@code 640x360} on small windows, {@code 800x450} on 720p-900p, {@code 960x540} on 1080p+).
+     * Auto fractional pick in {@code 0.05x} steps targeting a uniform {@link #DESKTOP_W}x{@link #DESKTOP_H}
+     * ({@code 960x540}) logical workspace across all window sizes (floored at {@link #AUTO_MIN_SCALE} = 1.0x),
+     * so every resolution keeps consistent proportions with no stepped jump when resizing.
      */
     public static double autoFractional(double max, int fbW, int fbH) {
-        int targetW;
-        int targetH;
-        if (fbW >= 1920 && fbH >= 1080) {
-            targetW = DESKTOP_W;
-            targetH = DESKTOP_H;
-        } else if (fbW >= 1280 && fbH >= 720) {
-            targetW = MEDIUM_W;
-            targetH = MEDIUM_H;
-        } else {
-            targetW = MIN_W;
-            targetH = MIN_H;
-        }
         int minAutoSteps = (int) Math.round(AUTO_MIN_SCALE / STEP);
         int maxSteps = Math.max(minAutoSteps, (int) Math.floor(max / STEP + 1e-6));
         for (int steps = maxSteps; steps >= minAutoSteps; steps--) {
             double s = steps * STEP;
-            if (fbW / s >= targetW - 1e-6 && fbH / s >= targetH - 1e-6) {
+            if (fbW / s >= DESKTOP_W - 1e-6 && fbH / s >= DESKTOP_H - 1e-6) {
                 return s;
             }
         }

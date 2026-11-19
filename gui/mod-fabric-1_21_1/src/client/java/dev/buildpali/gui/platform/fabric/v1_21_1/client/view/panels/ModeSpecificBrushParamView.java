@@ -33,14 +33,14 @@ public final class ModeSpecificBrushParamView {
         });
 
         if (isReplace) {
-            content.child(infoLabel(Text.translatable("gui.panel.brush.replace_from").getString()));
-            var fromBox = Components.textBox(Sizing.fill(100),
-                    st.brushMask == null || st.brushMask.isBlank() ? "grass_block" : st.brushMask);
-            fromBox.onChanged().subscribe(v -> {
-                st.brushMask = (v == null || v.isBlank()) ? "" : v.trim();
-                if ("left_brush".equals(st.activeTool)) BrushPanelView.reconfigureBrush(st);
-            });
-            content.child(w(fromBox));
+            content.child(MaterialFieldView.createBound(
+                Text.translatable("gui.panel.brush.replace_from").getString(),
+                "brush.replace_from",
+                () -> st.brushMask == null || st.brushMask.isBlank() ? "grass_block" : st.brushMask,
+                v -> {
+                    st.brushMask = v;
+                    if ("left_brush".equals(st.activeTool)) BrushPanelView.reconfigureBrush(st);
+                }));
             content.child(infoLabel(Text.translatable("gui.panel.brush.replace_to").getString()));
             content.child(w(matBox));
         } else if ("pattern".equals(st.brushType)) {

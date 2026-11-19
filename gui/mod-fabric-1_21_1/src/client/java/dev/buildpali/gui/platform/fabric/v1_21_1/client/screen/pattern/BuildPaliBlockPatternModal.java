@@ -25,6 +25,7 @@ import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
@@ -51,6 +52,7 @@ public final class BuildPaliBlockPatternModal {
 
     private final BuildPaliOwoMainScreen mainScreen;
     private final Runnable onClose;
+    private final Consumer<String> onApplyCallback;
     private final BlockPatternModel model = new BlockPatternModel();
 
     private final BlockCatalogFilterBar filterBar;
@@ -66,8 +68,14 @@ public final class BuildPaliBlockPatternModal {
     private boolean ignoreFirstBackdropClick = true;
 
     public BuildPaliBlockPatternModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
+        this(mainScreen, onClose, null, null);
+    }
+
+    public BuildPaliBlockPatternModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose,
+                                      String initialPattern, Consumer<String> onApplyCallback) {
         this.mainScreen = mainScreen;
         this.onClose = onClose;
+        this.onApplyCallback = onApplyCallback;
 
         this.filterBar = new BlockCatalogFilterBar(
                 cat -> rebuildCatalogGrid(),
@@ -85,8 +93,8 @@ public final class BuildPaliBlockPatternModal {
                 this::rebuildEntriesList
         );
 
-        // the material the tools build with
-        model.loadFromPatternString(CurrentMaterial.get());
+        String seed = (initialPattern != null && !initialPattern.isBlank()) ? initialPattern : CurrentMaterial.get();
+        model.loadFromPatternString(seed);
         PatternBar.selected = 0;
         // one block: a click in the catalog picks another (as a palette does); several: it adds one
         catalogReplace = model.getEntries().size() == 1;
@@ -383,27 +391,31 @@ public final class BuildPaliBlockPatternModal {
 
     private void applyPattern() {
         String patternStr = model.toPatternString();
-        CurrentMaterial.set(patternStr);
+        EditorState est = EditorState.get();
+        if (onApplyCallback != null) {
+            onApplyCallback.accept(patternStr);
+        } else {
+            CurrentMaterial.set(patternStr);
 
-        WorldEditorPanelState state = WorldEditorPanelState.get();
-        if (state != null) {
-            List<BlockPatternModel.PatternEntry> entries = model.getEntries();
-            for (int i = 0; i < 9; i++) {
-                if (i < entries.size()) {
-                    state.patternSlots[i] = entries.get(i).getBlockId();
-                    state.patternWeights[i] = entries.get(i).getWeight();
-                } else {
-                    state.patternSlots[i] = "";
-                    state.patternWeights[i] = 0;
+            WorldEditorPanelState state = WorldEditorPanelState.get();
+            if (state != null) {
+                List<BlockPatternModel.PatternEntry> entries = model.getEntries();
+                for (int i = 0; i < 9; i++) {
+                    if (i < entries.size()) {
+                        state.patternSlots[i] = entries.get(i).getBlockId();
+                        state.patternWeights[i] = entries.get(i).getWeight();
+                    } else {
+                        state.patternSlots[i] = "";
+                        state.patternWeights[i] = 0;
+                    }
                 }
             }
-        }
 
-        EditorState est = EditorState.get();
-        if ("line".equals(est.activeTool)) {
-            est.linePattern = patternStr;
-        } else if ("catenary".equals(est.activeTool)) {
-            est.catenaryPattern = patternStr;
+            if ("line".equals(est.activeTool)) {
+                est.linePattern = patternStr;
+            } else if ("catenary".equals(est.activeTool)) {
+                est.catenaryPattern = patternStr;
+            }
         }
 
         est.showToast(Text.translatable("gui.pattern.toast.applied", patternStr).getString(), false);

@@ -173,10 +173,11 @@ public class ShapePanelView {
         content.child(separator());
         switch (currentGenType) {
             case "ore" -> {
-                content.child(infoLabel(Text.translatable("gui.panel.gen.ore_material").getString()));
-                var oreBox = Components.textBox(Sizing.fill(100), currentGenOreMaterial);
-                oreBox.onChanged().subscribe(v -> currentGenOreMaterial = (v == null || v.isBlank()) ? "iron_ore" : v.trim());
-                content.child(w(oreBox));
+                content.child(MaterialFieldView.createBound(
+                    Text.translatable("gui.panel.gen.ore_material").getString(),
+                    "gen.ore",
+                    () -> currentGenOreMaterial,
+                    v -> currentGenOreMaterial = (v == null || v.isBlank()) ? "iron_ore" : v.trim()));
                 content.child(buildSliderRow(Text.translatable("gui.panel.gen.ore_size").getString(), 1, 32, currentGenOreSize, v -> currentGenOreSize = v));
                 content.child(buildSliderRow(Text.translatable("gui.panel.gen.ore_count").getString(), 1, 64, currentGenOreCount, v -> currentGenOreCount = v));
                 FlowLayout oreRow = iconRow(3);
@@ -428,17 +429,23 @@ public class ShapePanelView {
         // 5. 재질 치환 (Replace Material)
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.object.replace_header").getString()));
-        var fromBox = Components.textBox(Sizing.fill(100), s != null ? s.objReplaceFrom : "stone");
-        fromBox.onChanged().subscribe(val -> { if (s != null) s.objReplaceFrom = val.trim(); });
-        var toBox = Components.textBox(Sizing.fill(100), s != null ? s.objReplaceTo : "deepslate");
-        toBox.onChanged().subscribe(val -> { if (s != null) s.objReplaceTo = val.trim(); });
-        content.child(w(fromBox));
-        content.child(w(toBox));
+        final String[] objFromFallback = { "stone" };
+        final String[] objToFallback = { "deepslate" };
+        content.child(MaterialFieldView.createBound(
+            Text.translatable("gui.panel.edit.replace_from").getString(),
+            "object.replace_from",
+            () -> s != null ? s.objReplaceFrom : objFromFallback[0],
+            val -> { if (s != null) s.objReplaceFrom = val; else objFromFallback[0] = val; }));
+        content.child(MaterialFieldView.createBound(
+            Text.translatable("gui.panel.edit.replace_to").getString(),
+            "object.replace_to",
+            () -> s != null ? s.objReplaceTo : objToFallback[0],
+            val -> { if (s != null) s.objReplaceTo = val; else objToFallback[0] = val; }));
         FlowLayout replaceRow = iconRow(3);
         replaceRow.child(w(squareIconBtn(GuiIconResources.REPLACE, 22, "panel.object.replace_btn",
             Text.translatable("gui.panel.object.replace_btn"), b -> {
-                String from = s != null ? s.objReplaceFrom : fromBox.getText().trim();
-                String to = s != null ? s.objReplaceTo : toBox.getText().trim();
+                String from = s != null ? s.objReplaceFrom : objFromFallback[0];
+                String to = s != null ? s.objReplaceTo : objToFallback[0];
                 SystemCommandHelper.sendObjectReplaceCommand(from, to);
             })));
         content.child(replaceRow);

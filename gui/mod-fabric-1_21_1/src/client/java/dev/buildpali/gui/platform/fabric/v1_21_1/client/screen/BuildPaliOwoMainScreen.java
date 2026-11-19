@@ -206,6 +206,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     protected void init() {
+        var prevFocus = BuildPaliDockManager.captureFocusIn(getRootComponent());
+        UiFrameCache.markDirty();
         super.init();
         // at the editor's own scale: if the window has another, lay out again (once: then they agree)
         if (this.client != null && Math.abs(this.client.getWindow().getScaleFactor()
@@ -220,6 +222,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
                 openSettingsOnInit,
                 () -> openSettingsOnInit = false
         );
+        if (!modalCoordinator.isAnyModalOpen()) {
+            BuildPaliDockManager.restoreFocusIn(getRootComponent(), prevFocus);
+        }
     }
 
     public void applyInitResult(MainScreenLifecycleCoordinator.InitResult initResult) {
@@ -237,16 +242,19 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         UiFrameCache.markDirty();
+        if (getInputCoordinator().handleMouseClickedPreSuper(mouseX, mouseY, button, this.width)) return true;
         return getInputCoordinator().handleMouseClicked(mouseX, mouseY, button, this.width, super.mouseClicked(mouseX, mouseY, button));
     }
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
         UiFrameCache.markDirty();
+        if (getInputCoordinator().handleMouseDraggedPreSuper(mouseX, mouseY, button, this.width)) return true;
         return getInputCoordinator().handleMouseDragged(mouseX, mouseY, button, dx, dy, this.width, super.mouseDragged(mouseX, mouseY, button, dx, dy));
     }
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         UiFrameCache.markDirty();
+        if (getInputCoordinator().handleMouseReleasedPreSuper(button)) return true;
         return getInputCoordinator().handleMouseReleased(mouseX, mouseY, button, super.mouseReleased(mouseX, mouseY, button));
     }
     @Override
