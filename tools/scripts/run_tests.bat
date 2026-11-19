@@ -20,7 +20,7 @@ echo.
 if !ERRORLEVEL! EQU 0 (
     echo.
     echo ================================
-    echo ✅ Tests passed!
+    echo [OK] Tests passed!
     echo ================================
     echo.
     echo Test report: core/logic/build/reports/tests/test/index.html
@@ -28,7 +28,7 @@ if !ERRORLEVEL! EQU 0 (
 ) else (
     echo.
     echo ================================
-    echo ❌ Tests failed!
+    echo [FAIL] Tests failed!
     echo ================================
     echo.
     echo Run with --info for details:

@@ -31,7 +31,7 @@ def clean_file(filepath):
 
 def main():
     root = Path('.').resolve()
-    print(f"🔍 BuildPali 불필요한 형변환 탐색 시작: {root}")
+    print(f"[INFO] BuildPali 불필요한 형변환 탐색 시작: {root}")
 
     modified_count = 0
     scanned_count = 0
@@ -44,9 +44,9 @@ def main():
         scanned_count += 1
         if clean_file(java_file):
             modified_count += 1
-            print(f"  ✨ 불필요한 형변환 정제 완료: {java_file.relative_to(root)}")
+            print(f"  [OK] 불필요한 형변환 정제 완료: {java_file.relative_to(root)}")
 
-    print(f"\n🎉 탐색 완료! 총 {scanned_count}개 파일 스캔 중 {modified_count}개 파일 정제 완료.")
+    print(f"\n[OK] 탐색 완료! 총 {scanned_count}개 파일 스캔 중 {modified_count}개 파일 정제 완료.")
 
 if __name__ == '__main__':
     main()

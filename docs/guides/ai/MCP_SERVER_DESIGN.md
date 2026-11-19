@@ -1,6 +1,6 @@
 # BuildPali MCP 서버 설계 (제안)
 
-> 상태: 설계만 했고 구현은 없습니다(2026-11-17). 방향은 [ROADMAP](../../ROADMAP.md) 1단계입니다.
+> 상태: `ai:logic` v1 어댑터·스키마·HTTP/Bearer 전송·제안/승인, `ai:mod-fabric-1_21_1` 런타임 배선(`/bp ai mcp status|start|stop|proposals|approve|apply|reject`, `FabricMcpService`, `FabricMcpWorldAccess`, `FabricMcpCoreServices`), S2C 고스트 블록 미리보기(`FabricMcpGhostBridge`), 인게임 종단 하네스(`mcp.propose_ghost_apply_and_reject`) 구현 및 실게임 검증 완료(2026-11-19). 방향은 [ROADMAP](../../ROADMAP.md) 1단계입니다.
 
 ## 목적
 

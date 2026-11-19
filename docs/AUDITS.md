@@ -6,6 +6,62 @@
 
 ---
 
+## 2026-11-19 (2차): MCP Fabric 런타임 배선, 미검증 10개 기능 검증, 스텁·버그·가이드 정리
+
+**범위:**
+- MCP v1 서버의 `ai:mod-fabric-1_21_1` 런타임 배선 및 `/bp ai mcp` 명령군
+- [FEATURES](FEATURES.md) 미검증·미확인 10개 항목(`SEL-04`, `SEL-05`, `REG-03`, `HIS-02`, `UT-05`, `UT-07`, `UT-09`, `UT-10`, `TER-02`, `TL-05` + `//clearclipboard`)
+- 메인 소스 잔여 스텁 정리, `RealtimeRetrainingEngine` 버그 수정, 사용자 가이드 대조
+
+**발견하고 고친 것**
+- **MCP Fabric 런타임 배선·고스트 미리보기·인게임 하네스 (`ai:mod-fabric-1_21_1`, `gui:mod-fabric-1_21_1`)**: `FabricMcpWorldAccess`, `FabricMcpCoreServices`(코어 리플렉션 브리지 + 독립 메모리 폴백), `FabricMcpGhostBridge`(`VisualizerNetworkHandler.sendGhostBlockMap(..., false)` 리플렉션 연동), `FabricMcpService`, `AiMcpHandler`(`/bp ai mcp status|start|stop|proposals|approve|apply|reject`), `AiRuntime`/`BuildPaliAiFabricMod` 생명주기·도움말·한/영 lang 키 26종, `McpProposalStore.listAll()`·변경 리스너, `FabricMcpServiceTest` 및 인게임 하네스 `McpCases`(`mcp.propose_ghost_apply_and_reject` 실게임 PASS) 추가
+- **`ThawSelectionCommand` 버그 수정**: 기존 `session.remapBlocks(...)`가 `RemapPendingChange(pos, remapTable)`에 `block=null`을 넣어 `ChunkBatcher`가 선택 영역 전체를 팔레트 ID 0으로 덮어쓰던 문제를 수정하여, 눈/얼음 블록만 `air`/`water`로 치환하고 나머지 블록은 보존하도록 변경(`SelectionAndEnvCommandsTest`로 회귀 검증)
+- **스텁 구현·삭제**: `ExpressionEvaluator.evaluate`를 `ExpressionParser`에 위임(`//calc` 실제 계산 동작), `BatchProcessor.processBatch` 블록 적용 및 취소 처리 구현, 미사용 `GenerateTreeCommand` 스텁 삭제
+- **미검증 기능 단위 테스트 보강 및 `UT-10` 구현**: `SelectionAndEnvCommandsTest`(`SEL-04`, `REG-03`, `HIS-02`, `UT-05`, `UT-07`, `BatchProcessor`), `ChunkAndToolCommandsTest`(`SEL-04`, `SEL-05`, `UT-09`, `UT-10` `/bp util searchitem`, `TL-05` `/bp tool flood`, `//clearclipboard` `/bp clip clear`), `TerrainCommands` 선택적 `<seed>` 인자 추가 + `TerrainGenerationNoiseTest`(`TER-02`). `UtilSearchItemHandler` 구현 및 `we_compat.json` `"searchitem"` 별칭 등록으로 전체 검증률 125/125(100%), JUnit 기준 66/125(53%) 달성
+- **미사용 편집 경로·i18n 부채 정리**: 프로덕션 호출자가 없던 `AsyncEditSession.remapBlocks`/`swapBlocks`·`EditSessionBoxIterator`·`EditSessionPendingChanges`의 `RemapPendingChange`/`SwapPendingChange` 제거, `BrushBindingHelpers`·`UtilSubcommandExecutors` 동적 키 조합을 명시 리터럴로 정리, `gui` 미사용 lang 키 51종 삭제 및 `audit_mc_i18n.py` 검증 통과
+- **`RealtimeRetrainingEngine` 인덱싱 버그 수정**: `BuildComplexity.values()[Math.max(0, level - 1)]`의 1-based 오프셋을 `ordinal() - 1`로 고쳐 `MEDIUM`에서 `EASY`로 정상 강등되도록 수정(`FeedbackLoopTest` 기대값 갱신)
+- **사용자 가이드 대조·수정**: `SELECTION_GUIDE.md`(다각형 `/bp sel lasso`/`lasso3d` 명령, `/bp sel sphere` 4인자, `~`/`^` 미지원 명시)와 `COMMAND_GUIDE.md`(`util count <블록>` 필수 인자, 깨진 UTF-8 문자 복구, 미존재 `/bp util speed auto`를 `/bp util fast`·`/bp util perf`로 교체, `/bp ai mcp` 절 추가) 갱신
+
+**남은 위험(고치지 않음)**
+- GitHub CI 원격 실행 확인(main 병합 후 확인 필요)
+- Loom 1.19의 `modFiles.from(sourceSet.output)` 우회(`core/mod-fabric-1_21_1/build.gradle.kts`)
+- 기존 `help.covers_every_command`에서 `ai` 모듈의 기존 camelCase 서브커맨드(`ai analyzeTree`, `ai config apiKey` 등) 9건의 대소문자 매칭 불일치
+
+**보지 않은 것**
+- 전체 하네스(`runAllModsClient -PeditorTest` 무필터 전체 스위트) 및 `mod-fabric-1_21_1` 기존 워킹 트리 UI 변경의 시각·마우스 동작
+
+---
+
+## 2026-11-19: 감사 잔여 항목, 품질 기반, MCP 1단계 어댑터, GUI 심볼 복원
+
+**범위:**
+- `AUDITS` 미결 항목(`BlockEntityTransformer`, `libs.versions.toml`, Forge `.launch`, `:api` 계약 테스트, JaCoCo, 아키텍처 경계)
+- [FEATURES](FEATURES.md)의 미검증 항목(`AI-05`, `SC-03`) 및 MCP 1단계([MCP 서버 설계](guides/ai/MCP_SERVER_DESIGN.md))
+- `checkUiSymbols` 실패 5개 파일 복원 및 기존 워킹 트리 변경 검증
+
+**발견하고 고친 것**
+- `checkUiSymbols`: 이전 커밋(`c22729ff`) 및 유니코드 이모지 금지 기준에 맞춰 `SchematicProgressHud`, `VerificationRenderer`, `ModuleAvailabilityRegistry`, `AiChatView`, `BlueprintLibraryCanvases`의 상태·드롭다운 기호를 비이모지 라틴/도형 기호(`●`, `×`, `▼`, `+`)로 정리하고 `bench/latin_font_symbols.txt` 및 `checkUiSymbols`/`detect_emojis.py`에서 이모지를 차단
+- `BlockEntityTransformer`: 빈 구현을 순수 Java 8 회전 로직(상자 180° 슬롯 반전, 표지판 회전·내장 텍스트 컴포넌트 좌표, `Pos` 배열·NBT 스트림 왕복)으로 구현하고 `:core:logic:packedTest`를 root `unitTest`에 연결
+- `:api` 계약·경계 테스트 추가: `BlockEntityTransformerTest`, `NbtCompatTest`, `CommandModelContractTest`, `ArchitectureBoundaryTest` (`:api` 및 `*:logic`의 금지 의존성·플랫폼 import 검사)
+- 미검증 기능 단위 테스트 추가: `AI-05` `FeedbackLoopTest`, `SC-03` `CommandSpecValidationTest`
+- JaCoCo 플러그인 및 루트 `jacocoRootReport` 추가 (Windows 비ASCII 경로에서의 JDK 8 `-javaagent` Native 로딩 오류를 피하기 위해 해당 환경에서는 컴파일 툴체인은 Java 8로 유지하되 `Test` 실행 런처만 Java 21 사용)
+- 미사용 `gradle/libs.versions.toml` 및 ForgeGradle 6 `.launch`(`runClient.launch`, `runServer.launch`) 삭제
+- MCP 1단계 순수 Java 8 어댑터 구현(`ai:logic` `dev.buildpali.ai.logic.mcp`): 8개 도구 그룹(13개 도구), 권한 검사, 영역·제안 크기 한도, 승인 게이트(`edit.apply`/`discard`), `mcp:<session>` 히스토리 격리, `127.0.0.1` HTTP+Bearer 토큰 인증, 옵트인 로컬 기록, `mcp-tools-v1.schema.json` 고정 스키마 + 계약·통합 단위 테스트(`McpSchemaContractTest`, `McpToolServerTest`)
+
+**남은 위험(고치지 않음)**
+- GitHub CI 원격 실행 확인(main 병합 후 확인 필요)
+- Loom 1.19의 `modFiles.from(sourceSet.output)` 우회(`core/mod-fabric-1_21_1/build.gradle.kts`)
+- MCP 서버의 `mod-fabric-1_21_1` 실게임 서버 부트스트랩 배선·고스트 블록 미리보기 연동·게임 내 하네스 시나리오(`mcp.*`)
+- `RealtimeRetrainingEngine.updateUserProfile`의 `BuildComplexity.values()[level - 1]` 인덱싱은 `level`이 1-based라 `MEDIUM`에서 한 단계 내려가지 않는 기존 로직 동작을 그대로 둠
+- 기존 미검증 항목 중 `SEL-04`·`SEL-05`·`REG-03`·`HIS-02`·`UT-05`·`UT-07`·`UT-09`·`TER-02` 등은 아직 단위/통합 증거 없음
+
+**보지 않은 것**
+- 게임 클라이언트 실행(`runAllModsClient`) 및 인게임 테스트 하네스(`runEditorTest`, `client/util/testing`)
+- `mod-fabric-1_21_1` 내 워킹 트리 UI 변경(`BuilderContextMenuScreen`, `FirstPersonToolMode`, `EditorFont` 등)의 실게임 시각·마우스 동작
+- 사용자 가이드 문서와 실제 명령어 출력 일대일 대조
+
+---
+
 ## 2026-11-17: 문서·테스트 구조, 목표 대비 성숙도
 
 **범위:** 추적되는 Markdown 39개(약 6천 줄), 테스트 190개 파일(약 2만 줄)과 11-13 실행 결과(807개 통과), 빌드와 CI 설정

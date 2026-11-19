@@ -17,7 +17,7 @@
 
 ---
 
-##  명령어 목록
+## 명령어 목록
 
 ### 도움말
 ```bash
@@ -178,13 +178,16 @@
 
 #### 통계 (유틸리티)
 ```bash
-/bp util count [블록]                 # 선택 영역 블록 수 (전체 또는 특정 블록)
-/bp util distr                        # 블록 종류별 분포 통계 (상위 10종)
+/bp util count <블록>                 # 선택 영역 내 특정 블록/패턴 수
+/bp util distr [-d]                   # 블록 종류별 분포 통계 (-d: 블록 상태 포함)
+/bp util searchitem <검색어> [페이지]  # 블록/아이템 ID·이름 검색
 
 # 예시
-/bp util count                        # 전체 비-공기 블록 수
 /bp util count stone                  # stone 블록 수
-/bp util distr                        # 선택 영역 모든 블록 분포
+/bp util distr                        # 선택 영역 블록 분포
+/bp util distr -d                     # 블록 상태 포함 분포
+/bp util searchitem stone             # stone 포함 블록/아이템 검색
+/bp util searchitem stone 2           # 검색 결과 2페이지
 ```
 
 ---
@@ -307,27 +310,27 @@
 # 벽 패턴: 블록 하나(stone) 또는 섞임(50%stone,50%andesite), 상태 포함(oak_leaves[persistent=true])
 
 # 옵션 (순서 자유)
-#   -a <알고리즘>   dfs(기본), prim, kruskal, grow, div, eller, bsp
-#                   원형·선택 모양·여러 층에서는 dfs/prim/kruskal/grow (div·eller·bsp는 dfs로)
-#   -s <모양>       rect(기본: 선택 영역 모양), circle, half, quarter
-#   -e <입구>       개수(3, 0은 닫힘) 또는 위치 목록: n ne e se s sw w nw, 45d(북쪽 기준 시계 방향 각도),
-#                   X/Z(그 블록 자리에), in(반원·사분원의 중심 방에서 평평한 변/모서리로)
-#                   여러 층이면 층을 앞에: 3:n(아래부터 1), top:n. 없으면 1층 무작위 1개
-#   -l <층 수>      선택 높이를 나눠 쌓은 입체 미로(층마다 높이 3 이상), 층 사이는 비계
-#   -v <퍼센트>     층마다 위층으로 가는 방의 비율 (기본 2 — 층 사이 길은 지름길이라 많으면 쉬워짐)
-#   -c <방식>       층 사이: scaffolding(기본, 비계) 또는 ladder(서쪽 벽에 붙은 사다리; 원형은 비계)
-#   -w <너비>       문·통로 너비 (기본 2, 방보다 넓지 않게, 곡선에서는 2 이상)
-#   -r <시드>       같은 시드면 같은 미로 (결과 메시지에 쓴 시드가 나옴)
-#   -b <퍼센트>     막다른 곳을 그 비율만큼 옆 방과 뚫어 순환 길을 만듦 (기본 0: 길이 하나뿐인 미로)
-#   -g <블록>       입구에서 가장 먼 방(길을 따라)에 그 블록을 놓음 (목표)
-#   -p <블록>       그 방에서 가장 가까운 출구까지의 길(정답)에 블록을 깜. 걷는 층에 놓이니 카펫 같은
-#                   얇은 블록이면 그대로 걸을 수 있음(0.2칸보다 높은 블록이면 결과에 경고). 입구가 없으면(-e 0) 깔지 않음
-#                   -p <블록>,first: 가장 가까운 출구 대신 첫 입구까지
-#   -m <재질/재질/...> 층마다 벽 재질(아래층부터, 모자라면 처음부터 다시). 각 재질은 패턴: 50%stone,50%andesite
-#   -d <난이도>     easy(prim, 순환 25%, 위층 길 10%) / normal(kruskal, 3%)
-#                   hard(1%, div·grow·dfs 중 이 미로에서 가장 어려운 것을 재서 고름)
-#                   직접 쓴 옵션이 우선, 나머지만 채움
-#   x y z           반원·사분원이 향할 지점 (GUI는 조준한 블록을 보냄)
+# -a <알고리즘>   dfs(기본), prim, kruskal, grow, div, eller, bsp
+# 원형·선택 모양·여러 층에서는 dfs/prim/kruskal/grow (div·eller·bsp는 dfs로)
+# -s <모양>       rect(기본: 선택 영역 모양), circle, half, quarter
+# -e <입구>       개수(3, 0은 닫힘) 또는 위치 목록: n ne e se s sw w nw, 45d(북쪽 기준 시계 방향 각도),
+# X/Z(그 블록 자리에), in(반원·사분원의 중심 방에서 평평한 변/모서리로)
+# 여러 층이면 층을 앞에: 3:n(아래부터 1), top:n. 없으면 1층 무작위 1개
+# -l <층 수>      선택 높이를 나눠 쌓은 입체 미로(층마다 높이 3 이상), 층 사이는 비계
+# -v <퍼센트>     층마다 위층으로 가는 방의 비율 (기본 2 — 층 사이 길은 지름길이라 많으면 쉬워짐)
+# -c <방식>       층 사이: scaffolding(기본, 비계) 또는 ladder(서쪽 벽에 붙은 사다리; 원형은 비계)
+# -w <너비>       문·통로 너비 (기본 2, 방보다 넓지 않게, 곡선에서는 2 이상)
+# -r <시드>       같은 시드면 같은 미로 (결과 메시지에 쓴 시드가 나옴)
+# -b <퍼센트>     막다른 곳을 그 비율만큼 옆 방과 뚫어 순환 길을 만듦 (기본 0: 길이 하나뿐인 미로)
+# -g <블록>       입구에서 가장 먼 방(길을 따라)에 그 블록을 놓음 (목표)
+# -p <블록>       그 방에서 가장 가까운 출구까지의 길(정답)에 블록을 깜. 걷는 층에 놓이니 카펫 같은
+# 얇은 블록이면 그대로 걸을 수 있음(0.2칸보다 높은 블록이면 결과에 경고). 입구가 없으면(-e 0) 깔지 않음
+# -p <블록>,first: 가장 가까운 출구 대신 첫 입구까지
+# -m <재질/재질/...> 층마다 벽 재질(아래층부터, 모자라면 처음부터 다시). 각 재질은 패턴: 50%stone,50%andesite
+# -d <난이도>     easy(prim, 순환 25%, 위층 길 10%) / normal(kruskal, 3%)
+# hard(1%, div·grow·dfs 중 이 미로에서 가장 어려운 것을 재서 고름)
+# 직접 쓴 옵션이 우선, 나머지만 채움
+# x y z           반원·사분원이 향할 지점 (GUI는 조준한 블록을 보냄)
 
 # 예시
 /bp gen maze stone 3 1                          # 상자 미로, 입구 무작위 1개
@@ -364,7 +367,7 @@
 
 #### 레이어 적용 (Layers) — 선택 영역 필요
 ```bash
-/bp gen layers <레이어���의>
+/bp gen layers <레이어정의>
 
 # 레이어정의: y=start-end:block,y=start-end:block,...  (Y 좌표 범위로 블록 지정)
 # 예시
@@ -400,7 +403,7 @@
 /bp gen ore <블록> <크기> [개수]
 
 # 크기: 광맥 반지름 (1~64)
-# 개수: ���성할 광맥 수 (기본=1)
+# 개수: 생성할 광맥 수 (기본=1)
 # 예시
 /bp gen ore diamond_ore 3 10           # 반지름 3의 다이아 광맥 10개
 /bp gen ore iron_ore 5 20              # 반지름 5의 철 광맥 20개
@@ -422,7 +425,7 @@
 /bp gen tree <타입> [x y z]
 
 # 타입: oak, birch, spruce, jungle, acacia, dark_oak, cherry, mangrove, bamboo, azalea
-#       big_oak, mega_spruce, mega_jungle
+# big_oak, mega_spruce, mega_jungle
 # 예시
 /bp gen tree oak
 /bp gen tree mega_spruce 100 64 200    # 좌표 지정
@@ -529,7 +532,7 @@
 
 ---
 
-##  팁
+## 팁
 
 ### 탭 자동완성
 ```bash
@@ -551,7 +554,7 @@
 
 ---
 
-## ️ 주의사항
+## 주의사항
 
 1. `/bp edit set`은 선택 영역 필요 (`pos1`, `pos2`)
 2. 도형은 플레이어 위치 기준이며, 필요하면 `<x> <y> <z>` 좌표를 명시
@@ -560,7 +563,7 @@
 
 ---
 
-##  추가된 기능 (v0.5 ~ v0.7)
+## 추가된 기능 (v0.5 ~ v0.7)
 
 ### 마스크 (유틸리티)
 ```bash
@@ -652,7 +655,7 @@
 
 ---
 
-##  문제 해결
+## 문제 해결
 
 | 오류 | 해결 |
 |------|------|
@@ -716,13 +719,14 @@
 
 ---
 
-### 성능 자동 조정
+### 성능 및 부작용 제어
 
-#### 자동 모드 활성화
+#### 고속 모드 및 부작용 설정
 ```bash
-/bp util speed auto
+/bp util fast [on|off]                # 고속 배치 모드 토글/설정
+/bp util perf [effect] [state]        # 조명/이웃 갱신 등 배치 부작용 제어
 ```
-- 서버 상태(TPS, 메모리)에 따라 속도를 자동으로 조정합니다.
+- 대규모 편집 시 불필요한 블록 갱신/조명 계산을 줄여 처리 속도를 높입니다.
 
 ---
 
@@ -847,4 +851,15 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 /bp ai colorvariance                   # 블록 색상 대비 및 분산도 분석
 /bp ai analyzeTree                     # 구조물/나무 프랙탈 분석
 /bp ai strategy status                 # 전략별 성능 및 성공률 모니터링
+```
+
+#### 7. MCP 도구 서버 (`/bp ai mcp`)
+```bash
+/bp ai mcp status                      # 로컬 MCP v1 HTTP 서버 상태 및 토큰 파일 경로 확인
+/bp ai mcp start [port]                # 로컬 루프백(127.0.0.1) MCP 서버 시작 (기본 포트 25580)
+/bp ai mcp stop                        # MCP 서버 중지
+/bp ai mcp proposals                   # 외부 에이전트가 제출한 대기 중 편집 제안 목록 조회
+/bp ai mcp approve <id>                # 대기 중인 MCP 편집 제안 승인
+/bp ai mcp apply <id>                  # 대기 또는 승인된 MCP 편집 제안을 월드에 적용
+/bp ai mcp reject <id>                 # MCP 편집 제안 거절(폐기)
 ```

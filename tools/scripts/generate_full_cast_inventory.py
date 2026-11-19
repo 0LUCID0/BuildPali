@@ -41,7 +41,7 @@ def extract_casts_from_file(filepath, root):
 
 def main():
     root = Path('.').resolve()
-    print(f"🔍 BuildPali 모든 캐스팅(Type Cast) 구문 전수 정밀 추출 시작: {root}\n")
+    print(f"[INFO] BuildPali 모든 캐스팅(Type Cast) 구문 전수 정밀 추출 시작: {root}\n")
 
     all_casts = []
     scanned_files = 0
@@ -78,22 +78,22 @@ def main():
         else:
             by_category["Java Standard & Collections (표준 컬렉션/String/JSON)"].append(item)
 
-    print(f"📊 [전수 캐스팅 감사 결과 요약]")
-    print(f" • 총 검사 자바 파일 수: {scanned_files}개")
-    print(f" • 총 추출된 캐스팅(Type Cast) 구문: {len(all_casts)}개\n")
+    print(f"[INFO] [전수 캐스팅 감사 결과 요약]")
+    print(f" * 총 검사 자바 파일 수: {scanned_files}개")
+    print(f" * 총 추출된 캐스팅(Type Cast) 구문: {len(all_casts)}개\n")
 
-    print(f"📦 [카테고리별 캐스팅 통계]")
+    print(f"[INFO] [카테고리별 캐스팅 통계]")
     for cat_name, items in by_category.items():
         print(f"  - {cat_name}: {len(items)}개 구문")
 
-    print(f"\n📁 [모듈별 캐스팅 통계]")
+    print(f"\n[INFO] [모듈별 캐스팅 통계]")
     for mod_name, items in sorted(by_module.items()):
         print(f"  - {mod_name}: {len(items)}개 구문")
 
     # 대표 캐스팅 샘플 출력
-    print("\n🔍 [대표 모듈별 주요 캐스팅 구문 전수 샘플 (상위 10개)]")
+    print("\n[INFO] [대표 모듈별 주요 캐스팅 구문 전수 샘플 (상위 10개)]")
     for item in all_casts[:10]:
-        print(f"  [{item['file']}:{item['line']}] ({item['target_type']}) {item['expression']} ➔ {item['code_snippet']}")
+        print(f"  [{item['file']}:{item['line']}] ({item['target_type']}) {item['expression']} -> {item['code_snippet']}")
 
 if __name__ == '__main__':
     main()

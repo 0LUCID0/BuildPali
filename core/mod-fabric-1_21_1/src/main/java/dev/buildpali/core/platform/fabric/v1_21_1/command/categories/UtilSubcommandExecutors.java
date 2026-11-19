@@ -95,7 +95,9 @@ final class UtilSubcommandExecutors {
                 "msg.error", "message", e));
             return 0;
         }
-        String key = (source ? "msg.util.gsmask" : "msg.util.gtransform") + (off ? ".cleared" : ".set");
+        String key = source
+            ? (off ? "msg.util.gsmask.cleared" : "msg.util.gsmask.set")
+            : (off ? "msg.util.gtransform.cleared" : "msg.util.gtransform.set");
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(key, "value", v), false);
         return 1;
     }

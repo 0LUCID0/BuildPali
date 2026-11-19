@@ -1,24 +1,24 @@
-# ️ 빌드빨리 (BuildPali) Core Module (`:core`)
+# 빌드빨리 (BuildPali) Core Module (`:core`)
 
 빌드빨리(BuildPali) 편집 엔진의 중심 모듈로, 순수 알고리즘(`logic`)과 Minecraft Fabric 런타임 구현(`mod-fabric-1_21_1`)으로 분리되어 있습니다.
 
 ---
 
-##  3단계 정보 탐색 (Progressive Navigation)
+## 3단계 정보 탐색 (Progressive Navigation)
 - **1단계 (현재 마크다운)**: Core 아키텍처 개요, 서브 프로젝트 역할 분담, 패키지 맵
 - **2단계 (하위 `package-info.java`)**: 각 패키지의 책임, 클래스 목록, 핵심 상태(`Key State`) 및 주요 메서드(`Key Methods`)
 - **3단계 (클래스/메서드 Javadoc)**: 개별 소스 파일의 `@param`, `@return`, 알고리즘 및 락킹 구조
 
 ---
 
-## ️ 하위 모듈 구성
+## 하위 모듈 구성
 
 - `core/logic` (`:core:logic`): 순수 편집/히스토리/배치 큐/수학 연산 (Java 8, 플랫폼 독립)
 - `core/mod-fabric-1_21_1` (`:core:mod-fabric-1_21_1`): Minecraft 1.21.1 Fabric API 통합 및 명령어/이벤트/런타임
 
 ---
 
-## ️ 2단계 핵심 패키지 네비게이션 맵
+## 2단계 핵심 패키지 네비게이션 맵
 
 ### 1. `core:logic` (순수 비즈니스 로직)
 | 도메인 영역 | 2단계 `package-info.java` | 주요 역할 및 컴포넌트 |

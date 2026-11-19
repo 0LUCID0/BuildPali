@@ -43,7 +43,7 @@ run {
                                 patched = patched.replace(",\n    \"$mixin\"", "").replace("\"$mixin\",\n    ", "").replace("\"$mixin\"", "")
                             }
                             zipOut.write(patched.toByteArray(Charsets.UTF_8))
-                            logger.lifecycle("✅ gui: owo-lib patched")
+                            logger.lifecycle("[gui] owo-lib patched")
                         } else {
                             zipOut.write(bytes)
                         }
@@ -52,7 +52,7 @@ run {
                     }
                 } finally { zipIn.close(); zipOut.finish(); zipOut.close() }
             }
-        } catch (e: Exception) { logger.warn("⚠️ gui: owo-lib patch failed: ${e.message}") }
+        } catch (e: Exception) { logger.warn("[gui] owo-lib patch failed: ${e.message}") }
     }
 }
 
@@ -159,12 +159,12 @@ tasks.register("prepareModsFolder") {
 
         latestJar(rootProject.file("core/mod-fabric-${MC_VER_UNDERSCORE}/build/libs"))
             ?.copyTo(modsDir.resolve("buildpali-core.jar"), overwrite = true)
-            ?.also { println("✅ Copied buildpali-core.jar") }
-            ?: println("⚠️ buildpali-core.jar not found")
+            ?.also { println("[OK] Copied buildpali-core.jar") }
+            ?: println("[WARN] buildpali-core.jar not found")
 
         if (patchedOwoLibOutputFile.exists()) {
             patchedOwoLibOutputFile.copyTo(modsDir.resolve("owo-lib-patched.jar"), overwrite = true)
-            println("✅ Copied patched owo-lib")
+            println("[OK] Copied patched owo-lib")
         }
     }
 }

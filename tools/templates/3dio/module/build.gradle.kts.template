@@ -111,8 +111,8 @@ tasks.register("prepareModsFolder") {
 
         latestJar(rootProject.file("core/mod-fabric-${MC_VER_UNDERSCORE}/build/libs"))
             ?.copyTo(modsDir.resolve("buildpali-core.jar"), overwrite = true)
-            ?.also { println("✅ Copied buildpali-core.jar") }
-            ?: println("⚠️ buildpali-core.jar not found")
+            ?.also { println("[OK] Copied buildpali-core.jar") }
+            ?: println("[WARN] buildpali-core.jar not found")
     }
 }
 

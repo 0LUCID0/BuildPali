@@ -3,7 +3,7 @@
   "_version": "2.0.0",
   "actionbar.clear": "",
   "actionbar.complete": "§e{job} §a100% §7done",
-  "actionbar.paused": "§6⏸ {job} §a{progress}%",
+  "actionbar.paused": "§6[PAUSED] {job} §a{progress}%",
   "actionbar.progress": "§e{job} §a{progress}% §7{completed}/{total} {speed}/s",
   "actionbar.resumed": "§e{job} §aresumed",
   "actionbar.start": "§e{job} §astarted",
@@ -1481,6 +1481,14 @@
   "msg.wand.added": "{prefix} §aWand added: §f{item}",
   "msg.wand.drop": "{prefix} §eInventory full: dropped at your feet",
   "msg.wand.fail": "{prefix} §cCould not give wand",
+  "help.cmd.util.searchitem": "Search blocks and items by ID or name",
+  "msg.searchitem.empty": "{prefix} §eNo blocks or items matched '{query}'.",
+  "msg.searchitem.entry": " §7- §f{id} §8[{kind}]",
+  "msg.searchitem.header": "{prefix} §aSearch '{query}' §7({total} results, page {page}/{pages}):",
+  "msg.searchitem.kind.block": "block",
+  "msg.searchitem.kind.block_item": "block/item",
+  "msg.searchitem.kind.item": "item",
+  "msg.searchitem.next": " §7Next page: §f/bp util searchitem {query} {next}",
   "usage.alias.root": "{prefix} §eUsage: /bp alias root <name>",
   "usage.alias.unroot": "{prefix} §eUsage: /bp alias unroot <name>"
 }

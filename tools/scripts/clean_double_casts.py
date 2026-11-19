@@ -32,7 +32,7 @@ def clean_file(filepath):
 
 def main():
     root = Path('.').resolve()
-    print(f"🧹 BuildPali (Screen)(Object) 불필요 이중 형변환 정제 시작: {root}\n")
+    print(f"[INFO] BuildPali (Screen)(Object) 불필요 이중 형변환 정제 시작: {root}\n")
 
     cleaned = 0
     scanned = 0
@@ -45,9 +45,9 @@ def main():
         scanned += 1
         if clean_file(java_file):
             cleaned += 1
-            print(f"  ✨ 이중 형변환 정제 완료: {java_file.relative_to(root)}")
+            print(f"  [OK] 이중 형변환 정제 완료: {java_file.relative_to(root)}")
 
-    print(f"\n🎉 전수 정제 완료! 총 {scanned}개 파일 중 {cleaned}개 파일 정제 완료.")
+    print(f"\n[OK] 전수 정제 완료! 총 {scanned}개 파일 중 {cleaned}개 파일 정제 완료.")
 
 if __name__ == '__main__':
     main()

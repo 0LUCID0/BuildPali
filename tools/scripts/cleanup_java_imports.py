@@ -201,7 +201,7 @@ def process_file(file_path, wildcard_threshold=4, dry_run=False):
             if not dry_run:
                 with open(file_path, "w", encoding="utf-8") as f:
                     f.write(new_content)
-            print(f"\n📝 {filename} ({len(changes)} changes)")
+            print(f"\n[FILE] {filename} ({len(changes)} changes)")
             for c in changes:
                 print(c)
             return 1
@@ -222,7 +222,7 @@ def main():
     print("=" * 80)
 
     if args.dry_run:
-        print("\n⚠️  DRY RUN MODE\n")
+        print("\n[WARN] DRY RUN MODE\n")
 
     java_files = []
     for root, dirs, files in os.walk(GUI_PATH):

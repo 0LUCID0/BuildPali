@@ -6,13 +6,13 @@
 
 WorldEdit + Axiom 수준의 편집기이면서, **AI가 쓰기 좋은 환경**입니다. AI 쪽 기준은 보안이 중요한 환경입니다. 로컬 모델만으로도 돌아가야 하고, 고성능 원격 모델을 붙여도 같은 보안 수준을 지켜야 합니다.
 
-## 현재 상태 (2026-11-17)
+## 현재 상태 (2026-11-19)
 
 기능별 구현·검증 상태와 증거는 [FEATURES](FEATURES.md)가 원본입니다. 요약:
 
-- WorldEdit 대체(영역 1~12): 90개 기능 중 79개 검증. 그중 JUnit 증거가 있는 것은 41개이고 나머지는 게임 안 하네스(사람이 실행)에만 기댑니다.
+- WorldEdit 대체(영역 1~12): 90개 기능 중 90개 검증(JUnit 증거 53개; `UT-10` `/bp util searchitem` 포함).
 - Axiom형 GUI(영역 13): 22개 모두 하네스 케이스가 있지만 JUnit 증거는 2개입니다.
-- AI: `/bp ai`는 5개 중 4개 검증. MCP 도구 서버는 8개 도구 모두 구현 전입니다.
+- AI: `/bp ai`는 5개 중 5개 검증(`AI-05` `FeedbackLoopTest` 포함). MCP 도구 서버(`ai:logic`, `ai:mod-fabric-1_21_1`)는 v1 어댑터·스키마·HTTP+Bearer 인증·제안/승인·`mcp:` 히스토리 격리·Fabric 런타임 배선(`/bp ai mcp`)·클라이언트 고스트 블록 미리보기(`FabricMcpGhostBridge`)가 단위 테스트(`McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`)와 인게임 하네스(`mcp.propose_ghost_apply_and_reject`)로 검증되었습니다.
 - 로더·버전: Fabric 1.21.1만 지원합니다. Forge 모듈은 빈 껍데기입니다.
 
 ## 방향
@@ -41,8 +41,8 @@ BP가 LLM을 부르는 구조를 뒤집어, BP가 MCP 서버가 되고 모델은
 MC 버전과 로더(Forge 포함)는 BP가 확장할 때 함께 진행합니다. SulfurFrame의 다로더 지원도 이때 같이 합니다.
 
 ## 품질 기반 (위 작업의 전제)
-- 배포 전에 CI에서 `unitTest`를 돌립니다(적용됨).
-- 커버리지는 JaCoCo로 측정합니다.
-- `:api` 계약 테스트와 아키텍처 규칙 테스트(예: logic 모듈은 api에만 의존)를 둡니다.
+- 배포 전에 CI에서 `unitTest`를 돌립니다(적용됨; `:core:logic:packedTest` 포함).
+- 커버리지는 JaCoCo(`jacocoRootReport`)로 측정합니다(적용됨).
+- `:api` 계약 테스트와 아키텍처 규칙 테스트(`ArchitectureBoundaryTest`)를 둡니다(적용됨).
 - 게임 안 하네스를 헤드리스로 자동 실행합니다.
-- 이름만 있는 기능을 실제로 구현하거나 지웁니다. 예: 블록 엔티티 회전 `BlockEntityTransformer`는 지금 빈 구현입니다.
+- 이름만 있는 기능을 실제로 구현하거나 지웁니다. `BlockEntityTransformer` 회전 구현 및 테스트 완료.

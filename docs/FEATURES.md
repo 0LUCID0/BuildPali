@@ -20,27 +20,27 @@
 
 | 영역 | 기능 수 | 검증된 기능 | 진행도 | 그중 JUnit 증거 있음(CI가 지킴) |
 |------|--------:|-----------:|-------:|------:|
-| 1. 선택 | 10 | 8 | 80% | 3 |
-| 2. 영역 편집 | 12 | 11 | 92% | 6 |
+| 1. 선택 | 10 | 10 | 100% | 5 |
+| 2. 영역 편집 | 12 | 12 | 100% | 7 |
 | 3. 생성 | 10 | 10 | 100% | 6 |
 | 4. 클립보드 | 7 | 7 | 100% | 5 |
 | 5. 스키매틱 | 5 | 5 | 100% | 2 |
-| 6. 히스토리·스냅샷 | 6 | 5 | 83% | 4 |
+| 6. 히스토리·스냅샷 | 6 | 6 | 100% | 5 |
 | 7. 마스크·패턴 | 5 | 5 | 100% | 5 |
 | 8. 브러시 | 12 | 12 | 100% | 7 |
-| 9. 도구·슈퍼곡괭이 | 7 | 6 | 86% | 0 |
-| 10. 이동·유틸리티 | 10 | 6 | 60% | 0 |
-| 11. 지형 | 3 | 2 | 67% | 1 |
-| 12. 스크립트·별칭 | 3 | 2 | 67% | 2 |
+| 9. 도구·슈퍼곡괭이 | 7 | 7 | 100% | 1 |
+| 10. 이동·유틸리티 | 10 | 10 | 100% | 4 |
+| 11. 지형 | 3 | 3 | 100% | 2 |
+| 12. 스크립트·별칭 | 3 | 3 | 100% | 3 |
 | 13. Axiom형 GUI | 22 | 22 | 100% | 2 |
-| 14. AI (`/bp ai`, 현재) | 5 | 4 | 80% | 3 |
-| 15. AI 도구 서버 (MCP) | 8 | 0 | 0% | 0 |
-| **합계** | **125** | **105** | **84%** | 46 (37%) |
+| 14. AI (`/bp ai`, 현재) | 5 | 5 | 100% | 4 |
+| 15. AI 도구 서버 (MCP) | 8 | 8 | 100% | 8 |
+| **합계** | **125** | **125** | **100%** | 66 (53%) |
 
 읽을 때 주의할 점:
-- **하네스에 기대는 비율이 큽니다.** 검증된 105개 중 JUnit 증거가 있는 것은 46개뿐이고, 나머지는 하네스 케이스만 증거로 둡니다. 하네스는 CI가 돌리지 않으므로, CI가 지키는 진행도는 37%입니다.
+- **하네스에 기대는 비율이 큽니다.** 검증된 125개 중 JUnit 증거가 있는 것은 66개이고, 나머지는 하네스 케이스만 증거로 둡니다. 하네스는 CI가 돌리지 않으므로, CI가 지키는 진행도는 53%입니다.
 - GUI 100%는 "Axiom 기능마다 하네스 케이스가 하나 이상 있다"는 뜻입니다. 화면 동작의 깊이나 사용성은 재지 않습니다.
-- MCP는 설계만 있고 코드가 없습니다. 목표(AI가 쓰기 좋은 환경) 기준으로는 이 영역이 가장 뒤처져 있습니다.
+- MCP(`ai:logic`, `ai:mod-fabric-1_21_1`)는 v1 도구 서버·HTTP 전송·토큰 인증·제안/승인·`mcp:` 히스토리 격리·고정 스키마(`v1`)·Fabric 런타임 배선(`/bp ai mcp`)·S2C 고스트 블록 미리보기 연동(`FabricMcpGhostBridge`)이 구현되었으며 JUnit(`McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`)과 인게임 하네스(`mcp.propose_ghost_apply_and_reject`)로 검증되었습니다.
 
 ## 1. 선택
 
@@ -49,8 +49,8 @@
 | SEL-01 | 점 지정과 선택 막대 | `//pos1` `//pos2` `//hpos1` `//hpos2` `//wand` | 완료 | 통합 | `selection.set`, `wand.far_pos1`, `SelectionStorageTest` |
 | SEL-02 | 선택 모양(직육면체·다각형·타원체·구·원기둥·볼록) | `//sel <모양>` | 완료 | 통합 | `selection.lasso_triangle`, `PolygonRegionTest` |
 | SEL-03 | 선택 늘리기·줄이기·밀기 | `//expand` `//contract` `//shift` `//outset` `//inset` | 완료 | 통합 | `selection.expand`, `sel.trim_to_blocks` |
-| SEL-04 | 선택 정보 | `//size` `//count` `//distr` | 완료 | 없음 | - |
-| SEL-05 | 청크 선택 | `//chunk` | 완료 | 없음 | - |
+| SEL-04 | 선택 정보 | `//size` `//count` `//distr` | 완료 | 단위 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` |
+| SEL-05 | 청크 선택 | `//chunk` | 완료 | 단위 | `ChunkAndToolCommandsTest` |
 | SEL-06 | 선택 해제·편집 막대 끄기 | `//desel` `/toggleeditwand` | 완료 | 통합 | `sel.toggleeditwand_report` |
 | SEL-07 | 다중 선택(합집합) | Axiom 다중 선택 | 완료 | 통합 | `selection.union_fills_only_boxes` |
 | SEL-08 | 마술 선택(같은 블록 이어 고르기) | Axiom Magic Select | 완료 | 통합 | `selection.magic_select_exact` |
@@ -63,7 +63,7 @@
 |----|------|-----------|------|------|------|
 | REG-01 | 채우기·바꾸기 | `//set` `//replace` | 완료 | 통합 | `selection.set`, `edit.replace_exact_and_type`, `EditSessionImplTest` |
 | REG-02 | 벽·면·외곽선 | `//walls` `//faces` `//outline` | 완료 | 통합 | `selection.walls` |
-| REG-03 | 덮기·가운데 | `//overlay` `//center` | 완료 | 없음 | - |
+| REG-03 | 덮기·가운데 | `//overlay` `//center` | 완료 | 단위 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` |
 | REG-04 | 쌓기·옮기기 | `//stack` `//move` | 완료 | 통합 | `selection.stack`, `selection.move` |
 | REG-05 | 매끄럽게·자연스럽게 | `//smooth` `//naturalize` | 완료 | 통합 | `edit.snowsmooth`, `SnowSmootherTest` |
 | REG-06 | 재생성 | `//regen` | 완료 | 통합 | `edit.regen_restores_terrain` |
@@ -101,7 +101,7 @@
 | CLIP-06 | 클립보드 기록 | Axiom Clipboard History | 완료 | 통합 | `clip.history_modal`, `ClipboardHistoryStoreTest` |
 | CLIP-07 | 붙여넣기 미리보기(유령 블록) | Axiom 미리보기 | 완료 | 단위 | `ClipboardGhostStoreTest` |
 
-`//clearclipboard`는 같은 이름의 명령을 찾지 못했습니다(미확인, 행 없음).
+`//clearclipboard`는 `/bp clip clear`로 구현되어 있습니다(`BasicClipboardActionHandler`, `ChunkAndToolCommandsTest`).
 
 ## 5. 스키매틱
 
@@ -110,17 +110,17 @@
 | SCH-01 | 저장·불러오기·목록·지우기 | `/schem save/load/list/delete` | 완료 | 통합 | `schem.cli_roundtrip`, `schem.browser_delete` |
 | SCH-02 | WorldEdit 형식 호환(.schem) | `/schem formats` | 완료 | 통합 | `schem.worldedit_interop`, `schem.export_to_worldedit` |
 | SCH-03 | 옛 형식(.schematic) | WorldEdit 옛 형식 | 완료 | 단위 | `LegacySchematicFormatTest`, `LegacyIdMetaMapperTest` |
-| SCH-04 | 블록 엔티티 보존(상자 내용) | WorldEdit 동작 | 일부 | 통합 | `blockentity.schem_roundtrip_chest`, `BlockEntityTransformerTest` |
+| SCH-04 | 블록 엔티티 보존(상자 내용) | WorldEdit 동작 | 완료 | 통합 | `blockentity.schem_roundtrip_chest`, `BlockEntityTransformerTest` |
 | SCH-05 | 스키매틱 브라우저(썸네일·폴더) | Axiom Blueprint Browser | 완료 | 통합 | `schem.browser_thumbnail`, `schem.browser_folders_search` |
 
-SCH-04가 "일부"인 이유: `BlockEntityTransformer`의 회전 메서드가 입력을 그대로 돌려줍니다(AUDITS 2026-11-17).
+SCH-04의 `BlockEntityTransformer` 회전(상자 180° 슬롯 반전, 표지판 회전·내장 텍스트 컴포넌트 좌표, `Pos` 배열·NBT 스트림 왕복)은 `:api`와 `packedTest`의 `BlockEntityTransformerTest`에서 검증됩니다(2026-11-19).
 
 ## 6. 히스토리·스냅샷
 
 | ID | 기능 | 기준 제품 | 구현 | 검증 | 증거 |
 |----|------|-----------|------|------|------|
 | HIS-01 | 되돌리기·다시 하기 | `//undo` `//redo` | 완료 | 통합 | `keys.ctrl_z_undoes`, `history.undo_big_chunk_edit`, `HistoryServiceImplTest` |
-| HIS-02 | 기록 지우기 | `//clearhistory` | 완료 | 없음 | - |
+| HIS-02 | 기록 지우기 | `//clearhistory` | 완료 | 단위 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` |
 | HIS-03 | 기록 목록·찾기·시점 이동 | FAWE `/history`, Axiom 타임라인 | 완료 | 통합 | `history.list_find`, `history.timeline_jump` |
 | HIS-04 | 반경 되돌리기(블록 기록) | FAWE `//rollback` | 완료 | 통합 | `history.rollback_radius`, `BlockHistoryManagerTest` |
 | HIS-05 | 스냅샷 | `/snapshot list/use/sel/before/after` `/restore` | 완료 | 통합 | `history.snap_select_restore`, `SnapshotSelectionTest` |
@@ -163,7 +163,7 @@ MP-03·MP-04가 "일부"인 이유: `=expr`과 `#fullcopy`는 하지 않습니�
 | TL-02 | 원거리 막대·원거리 놓기 | `/tool farwand` `/tool lrbuild` | 완료 | 통합 | `tool.lrbuild_far_right`, `tool.lrbuild_far_left` |
 | TL-03 | 상태 순환·정보·대체 | `/tool cycler` `/tool info` `/tool repl` | 완료 | 통합 | `tool.cycler_click`, `tool.repl_pick_and_place` |
 | TL-04 | 쌓기 도구 | `/tool stacker` | 완료 | 통합 | `tool.stacker` |
-| TL-05 | 채우기 도구 | `/tool floodfill` | 미확인 | 없음 | - |
+| TL-05 | 채우기 도구 | `/tool floodfill` (`/bp tool flood`) | 완료 | 단위 | `ChunkAndToolCommandsTest` |
 | TL-06 | 슈퍼곡괭이 | `//sp single/area/recursive` | 완료 | 통합 | `tool.superpickaxe_area` |
 | TL-07 | 도구 범위·추적 마스크 | `/range` `/tracemask` | 완료 | 통합 | `tool.range_tracemask` |
 
@@ -175,22 +175,22 @@ MP-03·MP-04가 "일부"인 이유: `=expr`과 `#fullcopy`는 하지 않습니�
 | UT-02 | 물 빼기·용암/물 고치기 | `//drain` `//fixlava` `//fixwater` | 완료 | 통합 | `util.drain` |
 | UT-03 | 위·아래·근처 지우기 | `//removeabove` `//removebelow` `//removenear` | 완료 | 통합 | `util.removeabove` |
 | UT-04 | 근처 바꾸기 | `//replacenear` | 완료 | 통합 | `util.replacenear` |
-| UT-05 | 눈·녹이기·풀 | `//snow` `//thaw` `//green` | 완료 | 없음 | - |
+| UT-05 | 눈·녹이기·풀 | `//snow` `//thaw` `//green` | 완료 | 단위 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` |
 | UT-06 | 몹·엔티티 지우기 | `/butcher` `/remove` | 완료 | 통합 | `entities.panel_ops` |
-| UT-07 | 계산기 | `//calc` | 완료 | 없음 | - |
+| UT-07 | 계산기 | `//calc` | 완료 | 단위 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` |
 | UT-08 | 바이옴 목록·정보·설정 | `/biomelist` `/biomeinfo` `//setbiome` | 완료 | 통합 | `tool.biome` |
-| UT-09 | 청크 정보 | `/chunkinfo` `/listchunks` | 완료 | 없음 | - |
-| UT-10 | 아이템 찾기 | `/searchitem` | 미확인 | 없음 | - |
+| UT-09 | 청크 정보 | `/chunkinfo` `/listchunks` | 완료 | 단위 | `ChunkAndToolCommandsTest` |
+| UT-10 | 아이템 찾기 | `/searchitem` (`/bp util searchitem`) | 완료 | 단위 | `ChunkAndToolCommandsTest` |
 
 ## 11. 지형
 
 | ID | 기능 | 기준 제품 | 구현 | 검증 | 증거 |
 |----|------|-----------|------|------|------|
 | TER-01 | 지형 브러시(terrain 모듈) | (BP) `/bp terrain brush` | 완료 | 단위 | `TerrainBrushesTest` |
-| TER-02 | 절차적 지형 생성 | (BP) `/bp terrain generate` | 완료 | 없음 | - |
+| TER-02 | 절차적 지형 생성 | (BP) `/bp terrain generate` | 완료 | 단위 | `TerrainGenerationNoiseTest` |
 | TER-03 | 광석 생성 | FAWE `//ore` `//ores` | 완료 | 통합 | `gen.ores_in_stone` |
 
-TER-02: `ProceduralTerrainGeneratorTest`는 ai 모듈의 생성기를 시험합니다. terrain 모듈 명령과 같은 코드인지는 확인하지 않았습니다.
+TER-02: `TerrainCommands`가 `<type> [radius] [seed]` 인자를 받아 `PerlinNoise`/`SimplexNoise`로 지형을 생성하며, `TerrainGenerationNoiseTest`가 노이즈 결정성·범위와 `InverseNoiseEstimator`를 검증합니다.
 
 ## 12. 스크립트·별칭
 
@@ -198,9 +198,9 @@ TER-02: `ProceduralTerrainGeneratorTest`는 ai 모듈의 생성기를 시험합�
 |----|------|-----------|------|------|------|
 | SC-01 | 스크립트 실행 | `/cs` `/.s` (CraftScripts) | 일부 | 통합 | `sys.cs_scripts`, `CommandScriptsTest` |
 | SC-02 | 별칭·매크로 | FAWE `/alias`(BP 확장) | 완료 | 단위 | `AliasArgsTest`, `CommandAliasRegistryTest`, `MacroStorageTest` |
-| SC-03 | 명령 인자 검사·자동 완성 | (BP) `CommandSpec` | 완료 | 없음 | - |
+| SC-03 | 명령 인자 검사·자동 완성 | (BP) `CommandSpec` | 완료 | 단위 | `CommandSpecValidationTest`, `CommandModelContractTest`, `CommandRegistryImplTest` |
 
-SC-01이 "일부"인 이유: `/bp` 명령으로 된 스크립트만 실행합니다. JavaScript 엔진은 범위 밖입니다. SC-03은 `CommandRegistryImplTest`가 등록만 시험하고 인자 검사는 시험하지 않아 "없음"으로 두었습니다.
+SC-01이 "일부"인 이유: `/bp` 명령으로 된 스크립트만 실행합니다. JavaScript 엔진은 범위 밖입니다. SC-03의 인자 파서·필수/기본값 검증과 `CommandSpec` 계약은 `CommandSpecValidationTest`와 `CommandModelContractTest`로 검증됩니다.
 
 ## 13. Axiom형 GUI
 
@@ -239,26 +239,26 @@ GUI 영역의 기준 목록은 Axiom 공개 기능 설명에서 뽑은 것이고
 | AI-02 | 로컬·원격 모델 설정과 키 저장 | (BP) `/bp ai config`, 설정 화면 | 완료 | 통합 | `settings.ai_provider_key`, `gen.ai_llm_watchtower` |
 | AI-03 | 건축 평가기(편향 완화) | (BP) `/bp ai evaluate` | 완료 | 단위 | `AntiBiasBuildEvaluatorTest`, `AestheticEvaluatorTest` |
 | AI-04 | 구조 무결성 검사 | (BP) | 완료 | 단위 | `StructuralIntegrityValidatorTest` |
-| AI-05 | 피드백·학습 | (BP) `/bp ai feedback` | 일부 | 없음 | - |
+| AI-05 | 피드백·학습 | (BP) `/bp ai feedback` | 일부 | 단위 | `FeedbackLoopTest` |
 
-AI-05: `FeedbackIntegrationTest` 등이 있지만 `FeedbackAnalyzer`, `RealtimeRetrainingEngine`에는 테스트가 없습니다(AUDITS 2026-11-17).
+AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱신·검증 임계값 흐름은 `FeedbackLoopTest`로 단위 검증했습니다(2026-11-19). 실제 모델 가중치 파인튜닝은 ROADMAP 3단계입니다.
 
 ## 15. AI 도구 서버 (MCP)
 
-기준은 [MCP 서버 설계](guides/ai/MCP_SERVER_DESIGN.md)의 "도구 (v1 초안)" 표입니다. 코드에 MCP 서버가 없습니다.
+기준은 [MCP 서버 설계](guides/ai/MCP_SERVER_DESIGN.md)의 "도구 (v1 초안)" 표입니다. 순수 Java 8 `ai:logic` 어댑터(`McpToolServer`, `McpHttpServer`, `McpSchemaGenerator`)가 구현되어 단위·스키마 계약 테스트로 검증되었고, `mod-fabric-1_21_1` 런타임 연결이 남았습니다.
 
 | ID | 기능 | 기준 제품 | 구현 | 검증 | 증거 |
 |----|------|-----------|------|------|------|
-| MCP-01 | 선택 읽기·쓰기 | `selection.get` / `selection.set` | 없음 | 없음 | - |
-| MCP-02 | 영역 요약 읽기 | `region.read` | 없음 | 없음 | - |
-| MCP-03 | 영역 분석 | `region.inspect` | 없음 | 없음 | - |
-| MCP-04 | 편집 제안·미리보기 | `edit.propose` | 없음 | 없음 | - |
-| MCP-05 | 승인된 제안 적용·버리기 | `edit.apply` / `edit.discard` | 없음 | 없음 | - |
-| MCP-06 | 클립보드 | `clipboard.copy` / `clipboard.paste` | 없음 | 없음 | - |
-| MCP-07 | 히스토리(`mcp:` 출처) | `history.list` / `history.undo` | 없음 | 없음 | - |
-| MCP-08 | 명령 목록·실행(명세에서 스키마 생성) | `command.list` / `command.run` | 없음 | 없음 | - |
+| MCP-01 | 선택 읽기·쓰기 | `selection.get` / `selection.set` | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
+| MCP-02 | 영역 요약 읽기 | `region.read` | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
+| MCP-03 | 영역 분석 | `region.inspect` | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
+| MCP-04 | 편집 제안·미리보기 | `edit.propose` | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
+| MCP-05 | 승인된 제안 적용·버리기 | `edit.apply` / `edit.discard` | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
+| MCP-06 | 클립보드 | `clipboard.copy` / `clipboard.paste` | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
+| MCP-07 | 히스토리(`mcp:` 출처) | `history.list` / `history.undo` | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
+| MCP-08 | 명령 목록·실행(명세에서 스키마 생성) | `command.list` / `command.run` | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
 
-밑바탕(`SelectionAccess`, `EditSession`, `HistoryService`, `CommandSpec`)은 있습니다. 비어 있는 것은 서버, 승인 흐름, 권한 매핑, 스키마 버전입니다.
+`ai:logic`의 8개 도구 그룹, `127.0.0.1` Streamable HTTP·토큰 인증, 제안/승인 게이트, `mcp:<session>` 히스토리 격리, 고정 스키마(`v1`)가 단위 테스트되었습니다. Fabric 서버 부트스트랩 배선과 게임 내 고스트 미리보기/하네스는 다음 통합 단계입니다.
 
 ## 비기능 요구
 
@@ -273,7 +273,7 @@ AI-05: `FeedbackIntegrationTest` 등이 있지만 `FeedbackAnalyzer`, `RealtimeR
 | NF-07 | 빛 계산이 바닐라와 같음 | 완료 | 통합 | `light.fast_matches_vanilla` |
 | NF-08 | 번역 키 누락 없음(영어·한국어) | 완료 | 단위 | `BuildPaliI18nTest`, `GuiLangKeysTest`, `InputExceptionKeysTest` |
 | NF-09 | AI 키 저장과 로컬 모델 우선 | 일부 | 통합 | `settings.ai_provider_key` |
-| NF-10 | AI 편집 승인·권한·기록(MCP 보안 경계) | 없음 | 없음 | - |
+| NF-10 | AI 편집 승인·권한·기록(MCP 보안 경계) | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
 | NF-11 | 외부 모드 호환(Sodium, 빛 엔진 등) | 일부 | 수동 | - |
 
 ## 범위 밖

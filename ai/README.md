@@ -1,24 +1,24 @@
-#  빌드빨리 (BuildPali) AI Module (`:ai`)
+# 빌드빨리 (BuildPali) AI Module (`:ai`)
 
 빌드빨리(BuildPali) 자연어 기반 건축 계획/실행 및 LLM 연동 파이프라인 모듈입니다.
 
 ---
 
-##  3단계 정보 탐색 (Progressive Navigation)
+## 3단계 정보 탐색 (Progressive Navigation)
 - **1단계 (현재 마크다운)**: AI 계획 파이프라인 개요, 프롬프트 엔지니어링 흐름, 패키지 맵
 - **2단계 (하위 `package-info.java`)**: 각 서브패키지 책임, 클래스 목록, 핵심 상태(`Key State`) 및 주요 메서드(`Key Methods`)
 - **3단계 (클래스/메서드 Javadoc)**: 프롬프트 템플릿, 스키마 검증, 비동기 LLM 클라이언트 호출 상세
 
 ---
 
-## ️ 하위 모듈 구성
+## 하위 모듈 구성
 
 - `ai/logic` (`:ai:logic`): 순수 프롬프트 생성, 계획 합성(Synthesis), 파이프라인 오케스트레이션 (Java 8)
 - `ai/mod-fabric-1_21_1` (`:ai:mod-fabric-1_21_1`): 인게임 명령어(`/bp ai`), 플레이어 피드백 HUD, 월드 빌딩 실행기
 
 ---
 
-## ️ 2단계 핵심 패키지 네비게이션 맵
+## 2단계 핵심 패키지 네비게이션 맵
 
 ### 1. `ai:logic` (순수 AI 파이프라인 로직)
 | 도메인 영역 | 2단계 `package-info.java` | 주요 역할 및 컴포넌트 |

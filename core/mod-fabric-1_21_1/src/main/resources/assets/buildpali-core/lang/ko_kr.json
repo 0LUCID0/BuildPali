@@ -3,7 +3,7 @@
   "_version": "2.0.0",
   "actionbar.clear": "",
   "actionbar.complete": "§e{job} §a100% §7완료",
-  "actionbar.paused": "§6⏸ {job} §a{progress}%",
+  "actionbar.paused": "§6[일시정지] {job} §a{progress}%",
   "actionbar.progress": "§e{job} §a{progress}% §7{completed}/{total} {speed}/s",
   "actionbar.resumed": "§e{job} §a재개",
   "actionbar.start": "§e{job} §a시작",
@@ -1481,6 +1481,14 @@
   "msg.wand.added": "{prefix} §a도구를 추가했습니다: §f{item}",
   "msg.wand.drop": "{prefix} §e인벤토리가 가득 차서 발밑에 떨어뜨렸습니다",
   "msg.wand.fail": "{prefix} §c선택 도구를 주지 못했습니다",
+  "help.cmd.util.searchitem": "ID 또는 이름으로 블록과 아이템 검색",
+  "msg.searchitem.empty": "{prefix} §e'{query}'와 일치하는 블록이나 아이템이 없습니다.",
+  "msg.searchitem.entry": " §7- §f{id} §8[{kind}]",
+  "msg.searchitem.header": "{prefix} §a'{query}' 검색 결과 §7(총 {total}개, {page}/{pages}쪽):",
+  "msg.searchitem.kind.block": "블록",
+  "msg.searchitem.kind.block_item": "블록/아이템",
+  "msg.searchitem.kind.item": "아이템",
+  "msg.searchitem.next": " §7다음 쪽: §f/bp util searchitem {query} {next}",
   "usage.alias.root": "{prefix} §e사용법: /bp alias root <이름>",
   "usage.alias.unroot": "{prefix} §e사용법: /bp alias unroot <이름>"
 }

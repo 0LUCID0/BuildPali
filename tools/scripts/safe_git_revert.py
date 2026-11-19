@@ -22,7 +22,7 @@ from datetime import datetime
 def run_cmd(cmd, cwd=None, check=True):
     res = subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=cwd)
     if check and res.returncode != 0:
-        print(f"❌ Command failed: {cmd}\n{res.stderr.strip()}")
+        print(f"[FAIL] Command failed: {cmd}\n{res.stderr.strip()}")
         sys.exit(res.returncode)
     return res.stdout.strip(), res.returncode
 
@@ -40,7 +40,7 @@ def main():
     backup_branch = f"backup-revert-{timestamp}"
 
     print("=" * 80)
-    print("🛡️  SAFE GIT REVERT UTILITY")
+    print("SAFE GIT REVERT UTILITY")
     print("=" * 80)
     print(f"Repo Root: {repo_root}")
     print(f"Target:    {args.target}")
@@ -49,16 +49,16 @@ def main():
     # Check for uncommitted / untracked changes
     status_out, _ = run_cmd("git status --porcelain")
     if not status_out:
-        print("\n✅ Working tree is clean. No uncommitted changes to back up.")
+        print("\n[OK] Working tree is clean. No uncommitted changes to back up.")
         if args.target != "HEAD":
             print(f"\nChecking out target: {args.target}")
             if not args.dry_run:
                 run_cmd(f"git checkout {args.target} -- {args.path}")
-            print("✅ Checkout complete.")
+            print("[OK] Checkout complete.")
         return
 
-    print(f"\n📋 Uncommitted/untracked changes detected ({len(status_out.splitlines())} files).")
-    print(f"📦 Creating backup branch: {backup_branch}")
+    print(f"\n[INFO] Uncommitted/untracked changes detected ({len(status_out.splitlines())} files).")
+    print(f"[INFO] Creating backup branch: {backup_branch}")
 
     if not args.dry_run:
         # 1. Stage all untracked and modified files into a temporary stash
@@ -68,23 +68,23 @@ def main():
         if stash_sha:
             # Create backup branch pointing to stash commit
             run_cmd(f"git branch {backup_branch} {stash_sha}")
-            print(f"✅ Backup branch created successfully: {backup_branch} (commit: {stash_sha[:8]})")
+            print(f"[OK] Backup branch created successfully: {backup_branch} (commit: {stash_sha[:8]})")
         else:
             # Fallback branch creation from HEAD
             run_cmd(f"git stash push --include-untracked -m \"Backup before revert at {timestamp}\"")
             run_cmd(f"git branch {backup_branch}")
-            print(f"✅ Backup branch created via stash: {backup_branch}")
+            print(f"[OK] Backup branch created via stash: {backup_branch}")
         
         # Unstage files to leave clean state before revert
         run_cmd("git reset")
 
         # Perform safe revert
-        print(f"\n🔄 Reverting path '{args.path}' to target '{args.target}'...")
+        print(f"\n[INFO] Reverting path '{args.path}' to target '{args.target}'...")
         run_cmd(f"git checkout {args.target} -- {args.path}")
         run_cmd(f"git clean -fd {args.path}")
 
         print("\n" + "=" * 80)
-        print("✅ SAFE REVERT COMPLETE!")
+        print("[OK] SAFE REVERT COMPLETE!")
         print("=" * 80)
         print(f"If you ever need to restore your pre-revert changes, run:")
         print(f"  git checkout {backup_branch}")

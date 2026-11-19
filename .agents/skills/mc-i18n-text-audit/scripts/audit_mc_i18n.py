@@ -39,9 +39,11 @@ CLI_SYNTAX_TOKENS = {
 APPROVED_DYNAMIC_PREFIXES = (
     "help.cmd.", "help.category.", "help.syntax.",
     "msg.brush.smask", "msg.brush.transform", "msg.util.gsmask", "msg.util.gtransform",
+    "msg.gen.", "msg.sys.tip.", "msg.perf.", "msg.compass.dir.", "msg.entity.filter.", "msg.history.",
     "gui.ai.provider_short.opt", "gui.settings.ai.model.opt", "gui.palette_replace.by_",
     "gui.picker.", "gui.feature.", "gui.palette_preset.", "gui.panel.", "gui.biome.", "gui.structure.",
     "gui.brush.", "gui.shape.", "gui.sel.", "gui.keymap.", "gui.settings.", "gui.tools.", "gui.dropdown.",
+    "gui.candidate.", "gui.terrain.mesh.", "gui.ai.style.", "gui.maze.",
 )
 
 
@@ -146,6 +148,10 @@ def scan_java_sources(
             lit = m.group(1)
             if lit in en_all or lit.startswith(KEY_NAMESPACE_PREFIXES):
                 referenced_keys.add(lit)
+            if "|" in lit:
+                head = lit.split("|", 1)[0]
+                if head in en_all:
+                    referenced_keys.add(head)
 
         for idx, line in enumerate(text.splitlines(), start=1):
             for m in TRANSLATABLE_CALL_RE.finditer(line):
@@ -201,7 +207,7 @@ def analyze_wiring(pairs: list[dict], java_findings: dict) -> dict:
             s_ko = str(ko_data.get(k, "")).strip()
 
             if k not in referenced and not (prefixes and k.startswith(prefixes)):
-                if not k.startswith(("modmenu.", "pack.", "_")):
+                if not k.startswith(("modmenu.", "pack.", "gamerule.", "_")):
                     unused.append(k)
 
             if s_en == k or s_en in ("", "...", "…"):

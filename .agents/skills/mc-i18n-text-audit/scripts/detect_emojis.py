@@ -35,15 +35,11 @@ ZERO_WIDTH_JOINER = 0x200D
 
 ALLOWED_BMP_SYMBOLS = {
     0x2713,  # CHECK MARK (✓)
-    0x2714,  # HEAVY CHECK MARK (✔)
     0x2715,  # MULTIPLICATION X (✕)
     0x2717,  # BALLOT X (✗)
     0x279C,  # HEAVY ROUNDED-TIPPED RIGHTWARDS ARROW (➜)
-    0x2600,  # BLACK SUN WITH RAYS (☀)
     0x2605,  # BLACK STAR (★)
-    0x2694,  # CROSSED SWORDS (⚔)
     0x270E,  # LOWER RIGHT PENCIL (✎)
-    0x23F8,  # PAUSE BUTTON (⏸)
 }
 
 
@@ -57,10 +53,10 @@ def is_emoji_codepoint(cp: int) -> bool:
     # Emoticons, Dingbats pictographs, Transport & Map, Supplemental Symbols, Extended-A
     if 0x1F000 <= cp <= 0x1FAFF:
         return True
-    # Miscellaneous Symbols & Dingbats (e.g. ☀, ⚙, ⚠, ⚡, ✅, ✨, ❌, ❓, ❗, ❤)
+    # Miscellaneous Symbols & Dingbats (U+2600..U+27BF, e.g. U+2600, U+2699, U+26A0, U+26A1, U+2705, U+2728, U+274C, U+2753, U+2757, U+2764)
     if 0x2600 <= cp <= 0x27BF:
         return True
-    # Clocks / timers / media controls (⌚⌛⏩..⏺)
+    # Clocks / timers / media controls (U+231A, U+231B, U+2328, U+23CF, U+23E9..U+23FA)
     if cp in (0x231A, 0x231B, 0x2328, 0x23CF) or (0x23E9 <= cp <= 0x23FA):
         return True
     # Enclosed characters / circled ideographs / mahjong / etc.
@@ -288,7 +284,7 @@ def main() -> int:
     parser.add_argument("--root", default=".", help="Repository root directory")
     parser.add_argument("--module", default=None, help="Filter by module (gui, core, ai, 3dio, terrain)")
     parser.add_argument("--include-comments", action="store_true", help="Also scan Java comments/Javadocs")
-    parser.add_argument("--include-ui-symbols", action="store_true", help="Also flag geometric/arrow UI glyphs (▶, ▾, →, ✕, ✔)")
+    parser.add_argument("--include-ui-symbols", action="store_true", help="Also flag geometric/arrow UI glyphs (▶, ▾, →, ✕, ✓)")
     parser.add_argument("--include-tests", action="store_true", help="Also scan test sources (test, tests, packedTest)")
     parser.add_argument("--include-package-info", action="store_true", help="Also scan package-info.java files")
     parser.add_argument("--strict", action="store_true", help="Exit with code 1 if any finding exists in runtime scopes")

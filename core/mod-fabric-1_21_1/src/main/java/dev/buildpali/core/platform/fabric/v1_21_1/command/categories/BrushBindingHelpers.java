@@ -153,7 +153,9 @@ final class BrushBindingHelpers {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
-        String key = (source ? "msg.brush.smask" : "msg.brush.transform") + (off ? ".cleared" : ".set");
+        String key = source
+            ? (off ? "msg.brush.smask.cleared" : "msg.brush.smask.set")
+            : (off ? "msg.brush.transform.cleared" : "msg.brush.transform.set");
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(key, "value", v, "item", item), false);
         return 1;
     }

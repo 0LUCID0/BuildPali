@@ -41,7 +41,7 @@ def clean_file(filepath):
 
 def main():
     root = Path('.').resolve()
-    print(f"🧹 BuildPali 불필요한 모든 형변환(Redundant Casts) 전수 제거 시작: {root}\n")
+    print(f"[INFO] BuildPali 불필요한 모든 형변환(Redundant Casts) 전수 제거 시작: {root}\n")
 
     scanned = 0
     cleaned = 0
@@ -54,9 +54,9 @@ def main():
         scanned += 1
         if clean_file(java_file):
             cleaned += 1
-            print(f"  ✨ 불필요 형변환 제거 완료: {java_file.relative_to(root)}")
+            print(f"  [OK] 불필요 형변환 제거 완료: {java_file.relative_to(root)}")
 
-    print(f"\n🎉 전수 정제 완료! 총 {scanned}개 파일 스캔 중 {cleaned}개 파일 정제 완료.")
+    print(f"\n[OK] 전수 정제 완료! 총 {scanned}개 파일 스캔 중 {cleaned}개 파일 정제 완료.")
 
 if __name__ == '__main__':
     main()

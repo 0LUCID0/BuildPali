@@ -40,7 +40,7 @@ $env:PYTHONUTF8="1"
 Optional flags:
 - `--module gui` (or `core`, `ai`, `3dio`, `terrain`) — focus on one module
 - `--include-comments` — also scan Java comments and Javadocs
-- `--include-ui-symbols` — also flag geometric/arrow glyphs (`▶`, `▾`, `→`, `✕`, `✔`)
+- `--include-ui-symbols` — also flag geometric/arrow glyphs (`▶`, `▾`, `→`, `✕`, `✓`)
 - `--strict` — exit with code 1 when any match is found in runtime strings (`lang/*.json` + Java literals)
 - `--json` — emit structured JSON output
 
