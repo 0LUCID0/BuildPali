@@ -40,18 +40,12 @@ import net.minecraft.item.Item;
  */
 public class GradientPanelView {
 
-    private static String gradientStartBlock = "minecraft:stone";
-    private static String gradientEndBlock = "minecraft:deepslate";
-    private static String gradientAxis = "y";
-    private static int gradientSteps = 5;
-    private static String[] multiStops = {"deepslate_tiles", "deepslate", "tuff", "stone", "smooth_stone"};
-    private static boolean multiGradientDither = true;
-
     public record UserGradient(String id, String name, String[] stops) {}
     private static final List<UserGradient> USER_GRADIENTS = new ArrayList<>();
 
 
     public static void buildGradientView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        EditorState st = EditorState.get();
         content.child(sectionHeader(Text.translatable("gui.panel.gradient.header").getString()));
         FlowLayout openRow = iconRow(3);
         openRow.child(w(squareIconBtn(GuiIconResources.EDIT, 22, "panel.gradient.open_modal",
@@ -64,14 +58,14 @@ public class GradientPanelView {
         content.child(MaterialFieldView.createBound(
             Text.translatable("gui.panel.gradient.start_label").getString(),
             "gradient_panel.start",
-            () -> gradientStartBlock,
-            s -> gradientStartBlock = s));
+            () -> st.gradientFrom,
+            s -> { st.gradientFrom = s; st.gradientStops = null; }));
 
         content.child(MaterialFieldView.createBound(
             Text.translatable("gui.panel.gradient.end_label").getString(),
             "gradient_panel.end",
-            () -> gradientEndBlock,
-            s -> gradientEndBlock = s));
+            () -> st.gradientTo,
+            s -> { st.gradientTo = s; st.gradientStops = null; }));
 
         content.child(infoLabel(Text.translatable("gui.panel.gradient.axis_label").getString()));
         FlowLayout axisRow = iconRow(3);
@@ -80,14 +74,17 @@ public class GradientPanelView {
         for (int i = 0; i < 3; i++) {
             final String ax = axisSpecs[i][0];
             axisRow.child(w(squareToggleBtn(axisIcons[i], 22, "panel.gradient.axis." + ax,
-                Text.translatable(axisSpecs[i][1]), () -> ax.equals(gradientAxis), b -> {
-                    gradientAxis = ax;
+                Text.translatable(axisSpecs[i][1]), () -> ax.equals(st.gradientAxis), b -> {
+                    st.gradientAxis = ax;
                     if (onRebuild != null) onRebuild.run();
                 })));
         }
         content.child(axisRow);
 
-        content.child(buildSliderRow(Text.translatable("gui.panel.gradient.steps").getString(), 2, 16, gradientSteps, v -> gradientSteps = v));
+        content.child(buildSliderRow(Text.translatable("gui.panel.gradient.steps").getString(), 2, 16, st.gradientSteps, v -> {
+            st.gradientSteps = v;
+            st.gradientStops = null;
+        }));
         content.child(CandidateFilter.chips(onRebuild));
 
         content.child(separator());
@@ -107,8 +104,9 @@ public class GradientPanelView {
             String toBlock = (String) p[4];
             String tip = (String) p[5];
             var pBtn = Components.button(Text.empty(), b -> {
-                gradientStartBlock = fromBlock;
-                gradientEndBlock = toBlock;
+                st.gradientFrom = fromBlock;
+                st.gradientTo = toBlock;
+                st.gradientStops = null;
             });
             size(pBtn, Sizing.fixed(22), Sizing.fixed(22));
             GuiIconResources.styleDualItemSquareButton(pBtn, new ItemStack(fromItem), new ItemStack(toItem));
@@ -122,10 +120,10 @@ public class GradientPanelView {
         FlowLayout twoStopActions = iconRow(3);
         twoStopActions.child(w(squareIconBtn(GuiIconResources.CHECK, 22, "panel.gradient.apply",
             Text.translatable("gui.panel.gradient.apply_btn"),
-            b -> EditCommandHelper.sendGradientCommand(gradientAxis, builderStops(), false, false))));
+            b -> EditCommandHelper.sendGradientCommand(st.gradientAxis, builderStops(st), false, false))));
         twoStopActions.child(w(squareIconBtn(GuiIconResources.PALETTE, 22, "panel.gradient.set_pattern",
             Text.translatable("gui.panel.gradient.set_pattern_btn"),
-            b -> EditCommandHelper.sendGradientCommand(gradientAxis, builderStops(), false, true))));
+            b -> EditCommandHelper.sendGradientCommand(st.gradientAxis, builderStops(st), false, true))));
         content.child(twoStopActions);
 
         // Inline Multi-Stop Ramp
@@ -139,7 +137,7 @@ public class GradientPanelView {
             for (int i = 0; i < 5; i++) {
                 int startX = x + i * segW;
                 int endX = (i == 4) ? x + w : startX + segW;
-                context.fill(startX, y, endX, y + h, BlockColorHelper.getColor(multiStops[i]));
+                context.fill(startX, y, endX, y + h, BlockColorHelper.getColor(st.gradientMultiStops[i]));
             }
             context.fill(x, y, x + w, y + 1, 0xFF555566);
             context.fill(x, y + h - 1, x + w, y + h, 0xFF555566);
@@ -153,7 +151,7 @@ public class GradientPanelView {
             stopRow.verticalAlignment(VerticalAlignment.CENTER);
             stopRow.child(Components.label(GuiText.tr("gui.panel.palette.stop_n", stopIdx + 1)).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
             FlowLayout stopField = MaterialFieldView.createBound(null, "gradient_panel.stop_" + stopIdx,
-                () -> multiStops[stopIdx], s -> multiStops[stopIdx] = s);
+                () -> st.gradientMultiStops[stopIdx], s -> st.gradientMultiStops[stopIdx] = s);
             stopField.horizontalSizing(Sizing.expand());
             stopRow.child(stopField);
             content.child(stopRow);
@@ -164,15 +162,15 @@ public class GradientPanelView {
         multiToolsRow.child(w(squareIconBtn(GuiIconResources.SWAP, 22, "panel.gradient.reverse",
             Text.translatable("gui.panel.gradient.reverse"), b -> {
                 for (int j = 0; j < 2; j++) {
-                    String tmp = multiStops[j];
-                    multiStops[j] = multiStops[4 - j];
-                    multiStops[4 - j] = tmp;
+                    String tmp = st.gradientMultiStops[j];
+                    st.gradientMultiStops[j] = st.gradientMultiStops[4 - j];
+                    st.gradientMultiStops[4 - j] = tmp;
                 }
                 if (onRebuild != null) onRebuild.run();
             })));
         multiToolsRow.child(w(squareIconBtn(GuiIconResources.CLEAR, 22, "panel.gradient.clear",
             Text.translatable("gui.panel.gradient.clear"), b -> {
-                for (int j = 0; j < 5; j++) multiStops[j] = "stone";
+                for (int j = 0; j < 5; j++) st.gradientMultiStops[j] = "stone";
                 if (onRebuild != null) onRebuild.run();
             })));
         content.child(multiToolsRow);
@@ -188,8 +186,8 @@ public class GradientPanelView {
             Text.translatable("gui.panel.gradient.save_tip"), b -> {
                 String gName = gradNameBox.getText().trim();
                 if (gName.isEmpty()) gName = "Gradient #" + (USER_GRADIENTS.size() + 1);
-                USER_GRADIENTS.add(new UserGradient(UUID.randomUUID().toString(), gName, multiStops.clone()));
-                EditorState.get().showToast(Text.translatable("gui.panel.gradient.saved_toast", gName).getString(), false);
+                USER_GRADIENTS.add(new UserGradient(UUID.randomUUID().toString(), gName, st.gradientMultiStops.clone()));
+                st.showToast(Text.translatable("gui.panel.gradient.saved_toast", gName).getString(), false);
                 gradNameBox.setText("");
                 if (onRebuild != null) onRebuild.run();
             });
@@ -202,7 +200,7 @@ public class GradientPanelView {
             ugRow.gap(2);
             ugRow.verticalAlignment(VerticalAlignment.CENTER);
             var loadBtn = Components.button(Text.literal(ug.name() + " (" + ug.stops()[0] + "\u2192" + ug.stops()[4] + ")"), b -> {
-                System.arraycopy(ug.stops(), 0, multiStops, 0, 5);
+                System.arraycopy(ug.stops(), 0, st.gradientMultiStops, 0, 5);
                 if (onRebuild != null) onRebuild.run();
             });
             size(loadBtn, Sizing.expand(), Sizing.fixed(16));
@@ -218,25 +216,25 @@ public class GradientPanelView {
 
 
         content.child(leverRow(Text.translatable("gui.panel.palette.dither").getString(),
-            () -> multiGradientDither, v -> multiGradientDither = v));
+            () -> st.gradientMultiDither, v -> st.gradientMultiDither = v));
         FlowLayout applyMultiRow = iconRow(3);
         applyMultiRow.child(w(squareIconBtn(GuiIconResources.CHECK, 22, "panel.gradient.apply_multi",
             Text.translatable("gui.panel.palette.apply_gradient"),
-            b -> EditCommandHelper.sendGradientCommand(gradientAxis, Arrays.asList(multiStops), multiGradientDither, false))));
+            b -> EditCommandHelper.sendGradientCommand(st.gradientAxis, Arrays.asList(st.gradientMultiStops), st.gradientMultiDither, false))));
         content.child(applyMultiRow);
     }
 
-    private static List<String> builderStops() {
-        Block a = blockOf(gradientStartBlock), b = blockOf(gradientEndBlock);
+    private static List<String> builderStops(EditorState st) {
+        Block a = blockOf(st.gradientFrom), b = blockOf(st.gradientTo);
         List<String> out = new ArrayList<>();
         if (a == null || b == null) {
-            out.add(gradientStartBlock);
-            out.add(gradientEndBlock);
+            out.add(st.gradientFrom);
+            out.add(st.gradientTo);
             return out;
         }
         // up the y axis the gradient climbs a wall or a pillar, whose sides show; along x or z it lies on the floor
-        GradientBuilder.Surface surface = "y".equals(gradientAxis) ? GradientBuilder.Surface.WALL : GradientBuilder.Surface.FLOOR;
-        for (Block blk : GradientBuilder.buildGradient(a, b, gradientSteps, null, surface).blocks) {
+        GradientBuilder.Surface surface = "y".equals(st.gradientAxis) ? GradientBuilder.Surface.WALL : GradientBuilder.Surface.FLOOR;
+        for (Block blk : GradientBuilder.buildGradient(a, b, st.gradientSteps, null, surface).blocks) {
             out.add(Registries.BLOCK.getId(blk).toString());
         }
         return out;

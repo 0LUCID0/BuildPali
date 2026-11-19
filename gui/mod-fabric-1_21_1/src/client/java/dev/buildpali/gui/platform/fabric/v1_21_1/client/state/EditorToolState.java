@@ -303,8 +303,25 @@ public class EditorToolState extends EditorToolInteractionState {
     public String gradientFrom = "minecraft:stone";
     public String gradientTo = "minecraft:deepslate";
     public int gradientSteps = 5;
+    public String gradientAxis = "y";
+    public final String[] gradientMultiStops = {"deepslate_tiles", "deepslate", "tuff", "stone", "smooth_stone"};
+    public boolean gradientMultiDither = true;
     /** The blocks the gradient runs through; null: a ladder from gradientFrom to gradientTo, picked at the second click. */
     public List<String> gradientStops = null;
+
+    // ── 편집 작업(OperationsPanelView) SSOT 상태 (리사이즈/탭 전환 시 값 유지) ──
+    public int editHollowThickness = 1;
+    public String editReplaceFrom = "stone";
+    public String editReplaceTo = "dirt";
+    public int editReplaceRadius = 0;
+    public int editFloraDensity = 50;
+    public int editSmoothIterations = 2;
+    public int editDistortStrength = 2;
+    public int editDistortScale = 8;
+    public int editShatterPieces = 12;
+    public int editShatterCrack = 1;
+    public String editAutoshadePalette = "deepslate,cobblestone,stone,andesite,diorite";
+    public int editButcherRadius = 30;
 
     /** The maze tool: its options in the tool column, its preview on the selection, a click makes it. */
     public void activateMazeTool() {
