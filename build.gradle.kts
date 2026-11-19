@@ -2,6 +2,7 @@
 
 plugins {
     base
+    jacoco
     // Loom on the root classloader: mod-fabric modules pull other projects' source sets into their mods (Loom 1.19 applies its companion plugin there)
     id("fabric-loom") apply false
     id("com.modrinth.minotaur") version "2.10.0"
@@ -106,6 +107,16 @@ subprojects {
             "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
         }
 
+        // JaCoCo coverage per Java module
+        apply(plugin = "jacoco")
+        tasks.withType(org.gradle.testing.jacoco.tasks.JacocoReport::class.java).configureEach {
+            dependsOn(tasks.matching { it.name == "test" })
+            reports {
+                xml.required.set(true)
+                html.required.set(true)
+            }
+        }
+
         // OpenRewrite: 컴파일러 AST 기반 안전한 FQDN 자동 축약 및 정적 분석
         apply(plugin = "org.openrewrite.rewrite")
         dependencies {
@@ -117,8 +128,23 @@ subprojects {
             exclusion("**/.gradle/**")
         }
 
+        val winNonAsciiPath = System.getProperty("os.name").lowercase().contains("win") &&
+            rootDir.absolutePath.any { it.code > 127 }
+        val java8ModuleTestJvmVersion = if (winNonAsciiPath) 21 else 8
+        val projectToolchainService = project.extensions.findByType(JavaToolchainService::class.java)
+
         if (isJava8Module) {
             logger.lifecycle("Skipping global Java 21 toolchain for project ${project.path} (module targets Java 8 for cross-version MC compatibility)")
+            tasks.withType(Test::class.java).configureEach {
+                if (projectToolchainService != null) {
+                    javaLauncher.set(
+                        projectToolchainService.launcherFor {
+                            languageVersion.set(JavaLanguageVersion.of(java8ModuleTestJvmVersion))
+                        }
+                    )
+                }
+                systemProperty("file.encoding", "UTF-8")
+            }
         } else {
             extensions.configure(JavaPluginExtension::class.java) {
                 toolchain.languageVersion.set(JavaLanguageVersion.of(21))
@@ -126,10 +152,9 @@ subprojects {
 
             // Default Test launcher for Java projects -> 21
             tasks.withType(Test::class.java).configureEach {
-                val toolchainService = extensions.findByType(JavaToolchainService::class.java)
-                if (toolchainService != null) {
+                if (projectToolchainService != null) {
                     javaLauncher.set(
-                        toolchainService.launcherFor {
+                        projectToolchainService.launcherFor {
                             languageVersion.set(JavaLanguageVersion.of(21))
                         }
                     )
@@ -163,13 +188,15 @@ subprojects {
                 toolchain.languageVersion.set(JavaLanguageVersion.of(8))
             }
 
-            // Tests for logic modules should run under Java 8 launcher
+            // Tests for logic modules run under Java 8 on ASCII/Linux paths and Java 21 on Windows non-ASCII paths (JDK 8 -javaagent limitation)
+            val logicTestJvmVersion = if (System.getProperty("os.name").lowercase().contains("win") &&
+                rootDir.absolutePath.any { it.code > 127 }) 21 else 8
+            val logicToolchainService = project.extensions.findByType(JavaToolchainService::class.java)
             tasks.withType(Test::class.java).configureEach {
-                val toolchainService = extensions.findByType(JavaToolchainService::class.java)
-                if (toolchainService != null) {
+                if (logicToolchainService != null) {
                     javaLauncher.set(
-                        toolchainService.launcherFor {
-                            languageVersion.set(JavaLanguageVersion.of(8))
+                        logicToolchainService.launcherFor {
+                            languageVersion.set(JavaLanguageVersion.of(logicTestJvmVersion))
                         }
                     )
                 } else {
@@ -429,15 +456,61 @@ tasks.register("unitTest") {
     group = "verification"
     description = "Runs every module's JUnit tests: the unit level, no game"
     dependsOn(provider {
-        rootProject.subprojects.sortedWith(compareBy({ moduleRank(it.path) }, { it.path })).mapNotNull { it.tasks.findByName("test") }
+        rootProject.subprojects.sortedWith(compareBy({ moduleRank(it.path) }, { it.path }))
+            .flatMap { listOfNotNull(it.tasks.findByName("test"), it.tasks.findByName("packedTest")) }
     })
+}
+
+tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoRootReport") {
+    group = "verification"
+    description = "Generates aggregate JaCoCo XML and HTML coverage reports across all Java subprojects"
+    dependsOn("unitTest")
+    dependsOn(provider {
+        rootProject.subprojects.mapNotNull { it.tasks.findByName("jacocoTestReport") }
+    })
+    additionalSourceDirs.from(provider {
+        rootProject.subprojects
+            .filter { it.plugins.hasPlugin(JavaPlugin::class.java) }
+            .flatMap { it.extensions.getByType(org.gradle.api.tasks.SourceSetContainer::class.java).getByName("main").allSource.srcDirs }
+    })
+    sourceDirectories.from(provider {
+        rootProject.subprojects
+            .filter { it.plugins.hasPlugin(JavaPlugin::class.java) }
+            .flatMap { it.extensions.getByType(org.gradle.api.tasks.SourceSetContainer::class.java).getByName("main").allSource.srcDirs }
+    })
+    classDirectories.from(provider {
+        rootProject.subprojects
+            .filter { it.plugins.hasPlugin(JavaPlugin::class.java) }
+            .flatMap { sub ->
+                sub.extensions.getByType(org.gradle.api.tasks.SourceSetContainer::class.java)
+                    .getByName("main").output.classesDirs.files.map { dir ->
+                        fileTree(dir) {
+                            if (sub.path != ":ai:logic") {
+                                exclude("dev/buildpali/ai/logic/**")
+                            }
+                            if (sub.path != ":core:mod-fabric-1_21_1") {
+                                exclude("dev/buildpali/core/platform/fabric/LauncherWrapper*")
+                            }
+                        }
+                    }
+            }
+    })
+    executionData.from(provider {
+        fileTree(layout.projectDirectory) {
+            include("**/build/jacoco/*.exec")
+        }
+    })
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+    }
 }
 
 // Gradle runs tasks that don't depend on each other in path order (3dio, ai, core...): the test tasks are put in the
 // modules' order instead (only an order, no dependency).
 gradle.projectsEvaluated {
     rootProject.subprojects.sortedWith(compareBy({ moduleRank(it.path) }, { it.path }))
-        .mapNotNull { it.tasks.findByName("test") }
+        .flatMap { listOfNotNull(it.tasks.findByName("test"), it.tasks.findByName("packedTest")) }
         .zipWithNext { before, after -> after.mustRunAfter(before) }
 }
 
@@ -481,14 +554,28 @@ tasks.register("checkUiSymbols") {
     val allowedFile = gui.resolve("src/main/resources/assets/buildpali/bench/latin_font_symbols.txt")
     inputs.files(javaRoots.map { fileTree(it) { include("**/*.java") } }, langs, allowedFile)
     doLast {
-        val allowed = allowedFile.readText().trim().codePoints().toArray().toSet()
+        val allowedNonEmojiText = allowedFile.readText(Charsets.UTF_8).trim()
+        val allowed = allowedNonEmojiText.codePoints().toArray().toSet()
         // OmniChatManager's regexes match servers' chat formats; the harness (client/util/testing, nothing but harness
         // code since the util split) draws these glyphs on purpose to measure them
         val exempt = setOf("OmniChatManager.java")
         fun harness(f: File) = f.parentFile.name == "testing" && f.parentFile.parentFile.name == "util"
         fun hangul(c: Int) = c in 0xAC00..0xD7A3 || c in 0x3130..0x318F || c in 0x1100..0x11FF
-        fun bad(s: String) = s.codePoints().toArray().filter { it >= 0x250 && !hangul(it) && it !in allowed && it != 0xFEFF }
+        val allowedBmpSymbols = setOf(0x2605, 0x2606, 0x270E)
+        fun isEmoji(c: Int): Boolean =
+            c in 0x1F000..0x1FAFF ||
+            c == 0xFE0F || c == 0x20E3 || c == 0x200D ||
+            c in 0x231A..0x231B || c == 0x2328 || c == 0x23CF || c in 0x23E9..0x23FA ||
+            c in setOf(0x24C2, 0x2B50, 0x2B55, 0x3030, 0x303D, 0x3297, 0x3299, 0x2139) ||
+            (c in 0x2600..0x27BF && c !in allowedBmpSymbols)
+        val allowlistEmojis = allowedNonEmojiText.codePoints().toArray().filter { isEmoji(it) }
             .joinToString("") { String(Character.toChars(it)) }
+        if (allowlistEmojis.isNotEmpty()) {
+            throw GradleException("bench/latin_font_symbols.txt contains disallowed Unicode emojis: $allowlistEmojis")
+        }
+        fun bad(s: String) = s.codePoints().toArray().filter {
+            isEmoji(it) || (it >= 0x250 && !hangul(it) && it !in allowed && it != 0xFEFF)
+        }.joinToString("") { String(Character.toChars(it)) }
         val hits = mutableListOf<String>()
         val literal = Regex("\"((?:[^\"\\\\]|\\\\.)*)\"")
         for (root in javaRoots) {

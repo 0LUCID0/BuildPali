@@ -14,7 +14,7 @@
  *
  * <h2> Components, Key State & Methods</h2>
  * <ul>
- *   <li><strong>{@link BlockEntityTransformer}</strong> - API-level BlockEntityTransformer (minimal, compilation-safe version). Note: rotation logic is intentionally left as no-op here to resolve compilation issues ...
+ *   <li><strong>{@link BlockEntityTransformer}</strong> - Transforms schematic/clipboard block-entity NBT and JSON metadata during Y-axis rotations.
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>readBlockEntitiesFromNbtStream()</code>, <code>rotateBlockEntitiesFromNbtStream()</code>, <code>writeBlockEntitiesListToNbtBytes()</code>, <code>writeBlockEntitiesListToNbtStream()</code></li>
  *     </ul>

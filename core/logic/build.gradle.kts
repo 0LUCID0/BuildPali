@@ -65,6 +65,8 @@ packedTestSourceSet.runtimeClasspath += sourceSets["main"].output
 dependencies {
     add("packedTestImplementation", "org.junit.jupiter:junit-jupiter-api:${rootProject.property("junit_version")}")
     add("packedTestRuntimeOnly", "org.junit.jupiter:junit-jupiter-engine:${rootProject.property("junit_version")}")
+    add("packedTestRuntimeOnly", platform("org.junit:junit-bom:${rootProject.property("junit_version")}"))
+    add("packedTestRuntimeOnly", "org.junit.platform:junit-platform-launcher")
     add("packedTestImplementation", "org.junit.jupiter:junit-jupiter-params:${rootProject.property("junit_version")}")
 
 

@@ -145,7 +145,7 @@ public class RealtimeRetrainingEngine {
             if (feedback.getSatisfactionScore() < 2.5) {
                 profile.setPreferredComplexity(
                     UserProfile.BuildComplexity.values()[
-                        Math.max(0, profile.getPreferredComplexity().level - 1)
+                        Math.max(0, profile.getPreferredComplexity().ordinal() - 1)
                     ]
                 );
             }
