@@ -12,6 +12,16 @@ val otherMods: List<String> = (rootProject.extra["moduleOrder"] as List<String>)
 // allModsClient run config이 다른 모듈의 source set을 참조하므로 먼저 evaluate 필요
 otherMods.forEach { evaluationDependsOn("$it:mod-fabric-1_21_1") }
 
+// Collect internal project dependencies (e.g. :gui:common, *:logic, :api) without resolving foreign configurations
+val otherModDepProjects: Set<String> = otherMods.flatMap { modName ->
+    project("$modName:mod-fabric-1_21_1")
+        .configurations.getByName("runtimeClasspath")
+        .allDependencies
+        .withType<ProjectDependency>()
+        .map { it.path }
+}.toCollection(LinkedHashSet())
+otherModDepProjects.forEach { evaluationDependsOn(it) }
+
 // ===== SSOT: Version-specific properties for 1.21.1 =====
 val mcVersion = rootProject.property("mc_1_21_1_version").toString()
 val yarnMappings = rootProject.property("mc_1_21_1_fabric_yarn").toString()
@@ -99,10 +109,14 @@ loom {
 tasks.named<JavaExec>("runAllModsClient") {
     otherMods.forEach { modName ->
         val modProject = project("$modName:mod-fabric-1_21_1")
-        classpath(modProject.configurations.named("runtimeClasspath"))
         val ssc = modProject.extensions.getByType<SourceSetContainer>()
         classpath(ssc.getByName("main").output)
         ssc.findByName("client")?.let { classpath(it.output) }
+    }
+    otherModDepProjects.forEach { depPath ->
+        project(depPath).extensions.findByType<SourceSetContainer>()
+            ?.findByName("main")
+            ?.let { classpath(it.output) }
     }
 }
 
