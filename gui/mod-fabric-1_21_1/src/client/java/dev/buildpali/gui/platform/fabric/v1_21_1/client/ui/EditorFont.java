@@ -30,7 +30,7 @@ public final class EditorFont {
         if (mc == null) return null;
         EditorState st = EditorState.get();
         String customFont = st != null && st.editorCustomFont != null ? st.editorCustomFont : "";
-        int scale = mc.getWindow() != null ? Math.max(1, (int) mc.getWindow().getScaleFactor()) : 2;
+        double scale = mc.getWindow() != null ? Math.max(EditorGuiScale.MIN_SCALE, mc.getWindow().getScaleFactor()) : 2.0;
 
         List<Font.FontFilterPair> fallbacks = List.of();
         if (mc.textRenderer != null) {
@@ -47,7 +47,7 @@ public final class EditorFont {
                 resolvingFallback = false;
             }
         }
-        return UserFontManager.getOrLoadEditorStorage(customFont, scale, fallbacks);
+        return UserFontManager.getOrLoadEditorStorage(customFont, (float) scale, fallbacks);
     }
 
     /** Substitutes {@link #EDITOR_FONT_ID} for vanilla's default font while the editor screen is active. */

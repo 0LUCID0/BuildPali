@@ -109,20 +109,26 @@ public final class EditorStyle {
             component.x() + component.width(), component.y() + component.height(), get(t));
     }
 
-    /** Current window GUI scale factor (>= 1), returning 1 in headless test runs. */
-    public static int guiScale() {
+    /** Current window GUI scale factor as an exact double (>= 0.5), returning 1.0 in headless test runs. */
+    public static double guiScaleExact() {
         var mc = MinecraftClient.getInstance();
-        return mc == null || mc.getWindow() == null ? 1 : Math.max(1, (int) mc.getWindow().getScaleFactor());
+        return mc == null || mc.getWindow() == null ? 1.0 : Math.max(EditorGuiScale.MIN_SCALE, mc.getWindow().getScaleFactor());
     }
 
-    /** Executes {@code physicalDraw} in physical-pixel coordinates (1 unit = 1 screen pixel) for crisp 1px hairlines. */
+    /** Current window GUI scale factor floored to int (>= 1), returning 1 in headless test runs. */
+    public static int guiScale() {
+        return Math.max(1, (int) Math.floor(guiScaleExact()));
+    }
+
+    /** Executes {@code physicalDraw} in physical-pixel coordinates (1 unit = 1 screen pixel) on integer scales > 1, or logical pixels at 1x/fractional scales. */
     public static void withPhysicalPixels(DrawContext ctx,
                                           IntConsumer physicalDraw) {
-        int s = guiScale();
-        if (s <= 1) {
+        double exact = guiScaleExact();
+        if (exact <= 1.0 || Math.abs(exact - Math.rint(exact)) > 1e-4) {
             physicalDraw.accept(1);
             return;
         }
+        int s = (int) Math.rint(exact);
         var m = ctx.getMatrices();
         m.push();
         m.scale(1f / s, 1f / s, 1f);

@@ -39,7 +39,7 @@ public final class UserFontManager {
     private static final String BUNDLED_SUIT_RESOURCE = "/assets/buildpali/font/suit_medium.ttf";
 
     private static String loadedFontName = "";
-    private static int loadedGuiScale = -1;
+    private static int loadedQuarterScale = -1;
     private static FontStorage cachedStorage = null;
     private static final List<TrueTypeFont> ownedFonts = new ArrayList<>();
 
@@ -104,7 +104,7 @@ public final class UserFontManager {
     /** Invalidates and closes the cached custom UI {@link FontStorage} and owned TTF providers (leaving shared fallbacks untouched). */
     public static synchronized void invalidateCache() {
         loadedFontName = "";
-        loadedGuiScale = -1;
+        loadedQuarterScale = -1;
         for (TrueTypeFont owned : ownedFonts) {
             try {
                 owned.close();
@@ -130,19 +130,26 @@ public final class UserFontManager {
             return null;
         }
         MinecraftClient mc = MinecraftClient.getInstance();
-        int scale = mc != null && mc.getWindow() != null ? Math.max(1, (int) mc.getWindow().getScaleFactor()) : 2;
+        float scale = mc != null && mc.getWindow() != null ? (float) Math.max(EditorGuiScale.MIN_SCALE, mc.getWindow().getScaleFactor()) : 2.0f;
         return getOrLoadEditorStorage(fileName, scale, List.of());
     }
 
-    /**
-     * Returns a crisp runtime {@link FontStorage} matched to {@code guiScale} (oversample = clamp(guiScale, 2, 4), shiftY = 0)
-     * for either the bundled SUIT font (when {@code fileName} is blank) or a user TTF/OTF with bundled SUIT + vanilla fallbacks.
-     */
+    /** Integer-scale overload delegating to {@link #getOrLoadEditorStorage(String, float, List)}. */
     public static synchronized FontStorage getOrLoadEditorStorage(String fileName, int guiScale,
                                                                   List<Font.FontFilterPair> fallbackProviders) {
+        return getOrLoadEditorStorage(fileName, (float) guiScale, fallbackProviders);
+    }
+
+    /**
+     * Returns a crisp runtime {@link FontStorage} matched to {@code guiScale} (quantized in {@code 0.05x} steps
+     * within {@code [0.5, 4.0]}, with oversample floored at {@code 1.0} so sub-1x scales stay readable)
+     * for either the bundled SUIT font (when {@code fileName} is blank) or a user TTF/OTF with bundled SUIT + vanilla fallbacks.
+     */
+    public static synchronized FontStorage getOrLoadEditorStorage(String fileName, float guiScale,
+                                                                  List<Font.FontFilterPair> fallbackProviders) {
         String key = fileName == null ? "" : fileName.trim();
-        int targetScale = Math.max(2, Math.min(4, guiScale));
-        if (key.equals(loadedFontName) && targetScale == loadedGuiScale && cachedStorage != null) {
+        int scaleStep = Math.max(10, Math.min(80, Math.round(guiScale * 20.0f)));
+        if (key.equals(loadedFontName) && scaleStep == loadedQuarterScale && cachedStorage != null) {
             return cachedStorage;
         }
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -151,7 +158,7 @@ public final class UserFontManager {
         List<TrueTypeFont> created = new ArrayList<>(2);
         try {
             List<Font.FontFilterPair> providers = new ArrayList<>(4);
-            float oversample = (float) targetScale;
+            float oversample = Math.max(1.0f, scaleStep / 20.0f);
 
             if (!key.isEmpty()) {
                 Path path = resolveFontFile(key);
@@ -183,7 +190,7 @@ public final class UserFontManager {
             storage.setFonts(providers, Set.of());
             cachedStorage = storage;
             loadedFontName = key;
-            loadedGuiScale = targetScale;
+            loadedQuarterScale = scaleStep;
             return cachedStorage;
         } catch (Exception e) {
             for (TrueTypeFont f : created) {
@@ -191,7 +198,7 @@ public final class UserFontManager {
                     f.close();
                 } catch (Exception ignored) {}
             }
-            LOGGER.warn("Failed to load editor font '{}' at scale {}", key, targetScale, e);
+            LOGGER.warn("Failed to load editor font '{}' at scale {}", key, scaleStep / 20.0f, e);
             return null;
         }
     }

@@ -51,7 +51,8 @@ public class EditorSettingsState {
     // Building
     public int selectedGridSnap = 0;
     /** The editor's own GUI scale: 0 auto (the largest leaving at least 640x360), else 1..4. See EditorGuiScale. */
-    public int editorGuiScale = 0;
+    /** Editor GUI scale: 0.0 = Auto (adaptive 0.25x steps), or explicit 1.0..4.0 in 0.25x steps. */
+    public double editorGuiScale = 0.0;
     /** Uses the bundled SUIT TTF UI font inside the editor screen when true, falling back to vanilla default when false. */
     public boolean editorModernFont = true;
     /** Optional user TTF/OTF filename in config/buildpali/fonts ("" = bundled SUIT-Medium). */

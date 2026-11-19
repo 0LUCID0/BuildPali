@@ -151,7 +151,7 @@ public final class UiCases {
 
     public static String sideSeen = "";
     public static String dockTabSeen = "";
-    public static int sideScaleWas;
+    public static double sideScaleWas;
 
     /** "left shown/hidden, right shown/hidden; buttons match/wrong (id id)". */
     public static String sideState(BuildPaliActivitySidebar side) {
@@ -173,7 +173,7 @@ public final class UiCases {
     public static final List<String> openProblems = new ArrayList<>();
 
     /** ui.palette_fits_small_screen: the GUI scale to put back. */
-    public static int paletteScaleWas;
+    public static double paletteScaleWas;
 
     public static List<Component> descendants(Component root) {
         List<Component> out = new ArrayList<>();
@@ -402,8 +402,9 @@ public final class UiCases {
     }
 
     public static Object modalOverlayBefore;
-    public static int modalScaleWas;
-    public static int rvTicks, rvPhase, rvScaleWas;
+    public static double modalScaleWas;
+    public static int rvTicks, rvPhase;
+    public static double rvScaleWas;
     public static String rvSeen = "";
 
     /** The export modal's backdrop on the editor screen, or null. */
@@ -472,7 +473,8 @@ public final class UiCases {
     }
 
     /** ui.statusbar_fits_small_screen: the GUI scale and tool before it, its ticks. */
-    public static int barScaleWas, barTicks;
+    public static double barScaleWas;
+    public static int barTicks;
     public static String barToolWas;
 
     /** display.rotate_selection: its ticks, the displays it found. */
@@ -615,7 +617,8 @@ public final class UiCases {
     public static String mtSeen = "";
 
     /** ui.splitter_keeps_right_bar: ticks, the left dock's width and the right bar's right edge before, what it saw. */
-    public static int spTicks, spLeftWas, spBarRightWas, spScaleWas;
+    public static int spTicks, spLeftWas, spBarRightWas;
+    public static double spScaleWas;
     public static String spSeen = "";
 
     public static void add(List<Case> CASES) {

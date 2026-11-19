@@ -208,8 +208,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     protected void init() {
         super.init();
         // at the editor's own scale: if the window has another, lay out again (once: then they agree)
-        if (this.client != null && this.client.getWindow().getScaleFactor()
-                != EditorGuiScale.forWindow(this.client.getWindow(), this.client.forcesUnicodeFont())) {
+        if (this.client != null && Math.abs(this.client.getWindow().getScaleFactor()
+                - EditorGuiScale.forWindow(this.client.getWindow(), this.client.forcesUnicodeFont())) > 1e-4) {
             EditorGuiScale.apply();
         }
         MainScreenInitCoordinator.initializeScreen(

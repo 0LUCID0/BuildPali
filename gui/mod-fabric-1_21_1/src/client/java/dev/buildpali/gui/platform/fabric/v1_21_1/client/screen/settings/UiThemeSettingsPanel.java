@@ -78,17 +78,52 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         tooltip(opacitySlider, Text.translatable("gui.settings.theme.opacity.tip"));
         body2D.child(opacitySlider);
 
-        // 1-2a. the editor's own GUI scale (auto keeps it at least 640x360 whatever the game's scale)
+        // 1-2a. the editor's own GUI scale (supports 0.25x fractional steps with TrueType font, or Auto)
         var guiScaleLbl = Components.label(Text.translatable("gui.settings.theme.gui_scale.label")).color(Color.ofArgb(0xFFCCCCCC));
         tooltip(guiScaleLbl, Text.translatable("gui.settings.theme.gui_scale.tip"));
         body2D.child(guiScaleLbl);
-        String[] scaleLabels = {Text.translatable("gui.settings.theme.gui_scale.auto").getString(), "1", "2", "3", "4"};
-        body2D.child(BPViewBuilder.liveChips(scaleLabels,
-            () -> Math.max(0, Math.min(4, state.editorGuiScale)), i -> {
-                state.editorGuiScale = i;
-                EditorConfigPersistenceManager.autoSaveSettings();
-                EditorGuiScale.apply();
-            }));
+
+        FlowLayout scaleRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        scaleRow.gap(3);
+        scaleRow.verticalAlignment(VerticalAlignment.CENTER);
+        String autoTxt = Text.translatable("gui.settings.theme.gui_scale.auto").getString();
+        var valueBtn = Components.button(Text.literal(formatScaleChip(state, autoTxt)), b -> {});
+        var autoBtn = Components.button(Text.literal(autoTxt), b -> {
+            state.editorGuiScale = 0.0;
+            valueBtn.setMessage(Text.literal(formatScaleChip(state, autoTxt)));
+            b.renderer(EditorStyle.chip(true));
+            EditorConfigPersistenceManager.autoSaveSettings();
+            EditorGuiScale.apply();
+        });
+        autoBtn.renderer(EditorStyle.chip(state.editorGuiScale <= 0.0));
+        size(autoBtn, Sizing.fixed(40), Sizing.fixed(20));
+        var decBtn = Components.button(Text.literal("-"), b -> {
+            double base = state.editorGuiScale > 0.0 ? state.editorGuiScale : EditorStyle.guiScaleExact();
+            state.editorGuiScale = EditorGuiScale.quantize(Math.max(EditorGuiScale.MIN_SCALE, base - EditorGuiScale.STEP));
+            valueBtn.setMessage(Text.literal(formatScaleChip(state, autoTxt)));
+            autoBtn.renderer(EditorStyle.chip(false));
+            EditorConfigPersistenceManager.autoSaveSettings();
+            EditorGuiScale.apply();
+        });
+        decBtn.renderer(EditorStyle.chip(false));
+        size(decBtn, Sizing.fixed(20), Sizing.fixed(20));
+        valueBtn.renderer(EditorStyle.chip(false));
+        size(valueBtn, Sizing.expand(), Sizing.fixed(20));
+        var incBtn = Components.button(Text.literal("+"), b -> {
+            double base = state.editorGuiScale > 0.0 ? state.editorGuiScale : EditorStyle.guiScaleExact();
+            state.editorGuiScale = EditorGuiScale.quantize(Math.min(EditorGuiScale.MAX_SCALE, base + EditorGuiScale.STEP));
+            valueBtn.setMessage(Text.literal(formatScaleChip(state, autoTxt)));
+            autoBtn.renderer(EditorStyle.chip(false));
+            EditorConfigPersistenceManager.autoSaveSettings();
+            EditorGuiScale.apply();
+        });
+        incBtn.renderer(EditorStyle.chip(false));
+        size(incBtn, Sizing.fixed(20), Sizing.fixed(20));
+        scaleRow.child(w(autoBtn));
+        scaleRow.child(w(decBtn));
+        scaleRow.child(w(valueBtn));
+        scaleRow.child(w(incBtn));
+        body2D.child(scaleRow);
 
         body2D.child(ModernUiKit.pillSwitchRow(
             Text.translatable("gui.settings.theme.modern_font.label").getString(),
@@ -291,6 +326,13 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
             }
         }
         return EditorStyle.presetColor(EditorStyle.Token.WINDOW_BG);
+    }
+
+    private static String formatScaleChip(EditorState state, String autoTxt) {
+        if (state.editorGuiScale <= 0.0) {
+            return autoTxt + " (" + EditorGuiScale.formatScale(EditorStyle.guiScaleExact()) + ")";
+        }
+        return EditorGuiScale.formatScale(state.editorGuiScale);
     }
 
     private static String customFontButtonLabel(String fileName) {

@@ -50,14 +50,19 @@ public final class LayoutAudit {
     private static final boolean SHOTS = Boolean.getBoolean("buildpali.editorTest.layoutShots");
 
     /** Window size and the editor's GUI scale (0: auto); the scaled size (what the GUI lays out in) is reported. */
-    private record Size(int w, int h, int scale) {}
+    private record Size(int w, int h, double scale) {}
 
     /** Auto on three windows (what users get), then forced scales down to the smallest the windows allow. */
     private static final Size[] SIZES = (!LAYOUT && SHOTS)
-        ? new Size[] { new Size(1920, 1080, 2), new Size(854, 480, 2) }
+        ? new Size[] {
+            new Size(854, 480, 0.0),
+            new Size(854, 480, 2.0),
+            new Size(1280, 720, 0.0),
+            new Size(1920, 1080, 2.0)
+        }
         : new Size[] {
-            new Size(854, 480, 0), new Size(1280, 720, 0), new Size(1920, 1080, 0),
-            new Size(854, 480, 2), new Size(1280, 720, 3), new Size(1920, 1080, 4), new Size(1920, 1080, 2),
+            new Size(854, 480, 0.0), new Size(1280, 720, 0.0), new Size(1920, 1080, 0.0),
+            new Size(854, 480, 2.0), new Size(1280, 720, 3.0), new Size(1920, 1080, 4.0), new Size(1920, 1080, 2.0),
         };
 
     public record Target(String name, Consumer<BuildPaliOwoMainScreen> open) {}
@@ -136,7 +141,8 @@ public final class LayoutAudit {
     private static volatile String pendingShotPath;
     private static volatile int framesRemaining;
     private static List<Target> targets;
-    private static int scaleWas = -1, widthWas, heightWas;
+    private static double scaleWas = -1.0;
+    private static int widthWas, heightWas;
     private static boolean rightOpened;
     /** Per screen size, per target: its issues, not counting the bare editor's. */
     private static final Map<String, Map<String, List<String>>> REPORT = new LinkedHashMap<>();
@@ -199,7 +205,8 @@ public final class LayoutAudit {
                 mc.onResolutionChanged();   // the window's new size has come through by now
                 var win = mc.getWindow();
                 sizeLabel = win.getScaledWidth() + "x" + win.getScaledHeight() + " (window " + win.getWidth() + "x"
-                    + win.getHeight() + ", scale " + (int) win.getScaleFactor() + (EditorState.get().editorGuiScale == 0 ? " auto" : "") + ")";
+                    + win.getHeight() + ", scale " + dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale.formatScale(win.getScaleFactor())
+                    + (EditorState.get().editorGuiScale == 0.0 ? " auto" : "") + ")";
                 if (REPORT.containsKey(sizeLabel)) {   // the same scaled size as one already done (the window was capped)
                     sizeIndex++;
                     step = Step.SIZE;

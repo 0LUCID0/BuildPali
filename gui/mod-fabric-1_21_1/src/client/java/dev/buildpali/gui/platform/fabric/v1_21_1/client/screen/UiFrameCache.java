@@ -127,11 +127,16 @@ public final class UiFrameCache {
             com.mojang.blaze3d.platform.GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.disableDepthTest();
         Matrix4f mat = context.getMatrices().peek().getPositionMatrix();
+        // Exact logical extent of the FBO (fboPx / scale) so fractional GUI scales blit 1:1 texel-to-pixel without 1px ceil stretch
+        MinecraftClient mc = MinecraftClient.getInstance();
+        double scale = mc != null && mc.getWindow() != null ? mc.getWindow().getScaleFactor() : 1.0;
+        float blitW = scale > 0.0 ? (float) (fbo.textureWidth / scale) : (float) width;
+        float blitH = scale > 0.0 ? (float) (fbo.textureHeight / scale) : (float) height;
         var bb = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
         bb.vertex(mat, 0, 0, 0).texture(0f, 1f);
-        bb.vertex(mat, 0, height, 0).texture(0f, 0f);
-        bb.vertex(mat, width, height, 0).texture(1f, 0f);
-        bb.vertex(mat, width, 0, 0).texture(1f, 1f);
+        bb.vertex(mat, 0, blitH, 0).texture(0f, 0f);
+        bb.vertex(mat, blitW, blitH, 0).texture(1f, 0f);
+        bb.vertex(mat, blitW, 0, 0).texture(1f, 1f);
         BufferRenderer.drawWithGlobalProgram(bb.end());
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableDepthTest();
