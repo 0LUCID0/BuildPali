@@ -373,19 +373,21 @@ public final class SchemCases {
         //     되돌리기로 원래대로.
         CASES.add(new Case("object.move_keeps_state_and_undoes", 107,
             () -> {
-                GuiEditorPackets.selectPos(1, regionMin(107).add(4, 5, 5));   // 3x3: the segmenter skips objects under 8
-                GuiEditorPackets.selectPos(2, regionMin(107).add(6, 5, 7));
+                BlockPos r = regionMin(107);
+                GuiEditorPackets.selectPos(1, r.add(4, 5, 5));   // 3x3: the segmenter skips objects under 8
+                GuiEditorPackets.selectPos(2, r.add(6, 5, 7));
                 GuiEditorPackets.op("set", "oak_stairs[facing=east]");
             },
-            () -> teleportLooking(regionMin(107).add(5, 5, 1), 0f, 0f),
+            () -> teleportLooking(regionMin(107).add(5, 5, 6), 0f, 0f),
             () -> {
-                runCommand("object scan 6");
+                // Scan radius 5 (minimum allowed) from (5,5,6) stays strictly inside region 107 (0..10, 0..10, 1..11).
+                runCommand("object scan 5");
                 runCommand("object move 0 0 3");
             },
             () -> {   // scan only once the stairs are there and the player stands by them
                 BlockPos r = regionMin(107);
                 for (int x = 4; x <= 6; x++) for (int z = 5; z <= 7; z++) if (!serverHas(r.add(x, 5, z), "minecraft:oak_stairs")) return false;
-                return MC.player.getBlockPos().isWithinDistance(r.add(5, 5, 1), 1.5);
+                return MC.player.getBlockPos().isWithinDistance(r.add(5, 5, 6), 1.5);
             },
             () -> {
                 BlockPos r = regionMin(107);

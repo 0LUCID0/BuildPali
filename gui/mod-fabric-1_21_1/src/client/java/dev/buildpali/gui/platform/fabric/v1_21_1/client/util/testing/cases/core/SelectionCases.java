@@ -551,12 +551,12 @@ public final class SelectionCases {
                     boolean on = SelectionGrabHandler.onHandle();
                     String[] t = SelectionGrabHandler.handleTarget();
                     gizmoMenuSeen += "on handle " + on + " " + t[0] + " " + t[1] + "; ";
+                    boolean bar = findById(Component.class, "viewport.selection_context_bar") != null;
+                    gizmoMenuSeen += "bar " + bar + "; ";
+                    if (findById(Component.class, "vp.sel.flip") instanceof ButtonComponent btn) btn.onPress();
                 } finally {
                     ViewportRaycastManager.setTestRay(null, null);
                 }
-                boolean bar = findById(Component.class, "viewport.selection_context_bar") != null;
-                gizmoMenuSeen += "bar " + bar + "; ";
-                if (findById(Component.class, "selbar.flip") instanceof ButtonComponent btn) btn.onPress();
             },
             () -> {
                 boolean goldEast = isBlock(regionMin(221).add(3, 2, 2), "minecraft:gold_block");

@@ -18,7 +18,7 @@ public final class DetailHeader extends BaseComponent {
     public DetailHeader(String titleKey, Runnable onBack) {
         this.titleKey = titleKey;
         this.onBack = onBack;
-        this.sizing(Sizing.fixed(DetailScreen.W), Sizing.fixed(DetailScreen.HEADER));
+        this.sizing(Sizing.fill(100), Sizing.fixed(DetailScreen.HEADER));
     }
 
     /** The middle of ←, relative to the header (for the harness). */

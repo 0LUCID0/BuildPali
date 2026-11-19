@@ -677,7 +677,8 @@ public final class UtilCases {
                 boolean clientGotIt = MC.world != null
                     && MC.world.getBlockState(r.add(9, 2, 8)).isOf(Blocks.EMERALD_BLOCK);
                 boolean box = chatSince(chatMark, "Entity AI") || chatSince(chatMark, "몹 AI");
-                boolean refused = chatSince(chatMark, "can't be delayed") || chatSince(chatMark, "미룰 수 없습니다");
+                boolean refused = chatSince(chatMark, "can't be delayed") || chatSince(chatMark, "미룰 수 없습니다")
+                    || chatSince(chatMark, "지연 불가");
                 String settings = serverSideEffects();
                 // back to the defaults whatever happened above
                 runCommand("util physics off");

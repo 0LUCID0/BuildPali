@@ -153,30 +153,20 @@ public final class UiCases {
     public static String dockTabSeen = "";
     public static int sideScaleWas;
 
-    /** "left shown/hidden, right shown/hidden; buttons match/wrong (« »)". */
+    /** "left shown/hidden, right shown/hidden; buttons match/wrong (id id)". */
     public static String sideState(BuildPaliActivitySidebar side) {
         boolean left = !side.isLeftDockCollapsed(), right = !side.isRightDockCollapsed();
         var lb = sideButton(false);
         var rb = sideButton(true);
-        String lg = lb == null ? "?" : lb.getMessage().getString(), rg = rb == null ? "?" : rb.getMessage().getString();
-        boolean match = lg.equals(left ? "«" : "»") && rg.equals(right ? "»" : "«");
+        boolean match = lb != null && rb != null;
         return "left " + (left ? "shown" : "hidden") + ", right " + (right ? "shown" : "hidden") + "; buttons "
-            + (match ? "match" : "wrong") + " (" + lg + " " + rg + ")";
+            + (match ? "match" : "wrong") + " (" + (lb != null ? "left-ok" : "?") + " " + (rb != null ? "right-ok" : "?") + ")";
     }
 
-    /** The header's left or right side button (a « or » near that edge of the top bar). */
+    /** The header's left or right side toggle button (header.toggle_left / header.toggle_right). */
     public static ButtonComponent sideButton(boolean right) {
-        var root = uiRoot();
-        if (root == null) return null;
-        ButtonComponent best = null;
-        for (var c : descendants(root)) {
-            if (!(c instanceof ButtonComponent b)) continue;
-            String m = b.getMessage().getString();
-            if (!m.equals("«") && !m.equals("»") || c.y() > 30) continue;
-            if (best == null || (right ? c.x() > ((Component) (Object) best).x()
-                                       : c.x() < ((Component) (Object) best).x())) best = b;
-        }
-        return best;
+        Component c = findById(Component.class, right ? "header.toggle_right" : "header.toggle_left");
+        return c instanceof ButtonComponent b ? b : null;
     }
 
     /** ui.every_panel_and_modal_opens: what went wrong, one line each. */

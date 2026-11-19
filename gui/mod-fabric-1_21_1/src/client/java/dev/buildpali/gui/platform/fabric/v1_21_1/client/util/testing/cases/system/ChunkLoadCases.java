@@ -436,8 +436,11 @@ public final class ChunkLoadCases {
                     hookFrames();
                     FPS_OPEN.clear(); FPS_SHUT.clear(); GAME_OPEN.clear(); GAME_SHUT.clear();
                     MC.setScreen(null);
-                    HarnessPlayer.teleportLooking(regionMin(243).add(6, 40, -8), 0, 0);
+                    t0 = System.currentTimeMillis();
                 });
+                // wait for any async /tp sent by closing the editor screen before teleporting to the test site
+                stepUntil(1, 10000, () -> System.currentTimeMillis() - t0 >= 500);
+                step(2, () -> HarnessPlayer.teleportLooking(regionMin(243).add(6, 40, -8), 0, 0));
                 stepUntil(2, 100000, () -> MC.player.getBlockPos().isWithinDistance(regionMin(243).add(6, 40, -8), 8) && clientHas(regionMin(243)));
                 step(2, () -> {
                     // 20 above the ground, looking 25 down: terrain fills the view (from high up, looking level, the

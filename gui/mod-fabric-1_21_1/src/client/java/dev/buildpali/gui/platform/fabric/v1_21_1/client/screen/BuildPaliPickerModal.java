@@ -144,6 +144,7 @@ public final class BuildPaliPickerModal {
 
         // the search box: typing filters the grid at once
         searchBox = Components.textBox(Sizing.fill(100), "");
+        ((Component) (Object) searchBox).id("picker.search");
         size(searchBox, Sizing.fill(100), Sizing.fixed(18));
         searchBox.setSuggestion(Text.translatable("gui.picker.search").getString());
         searchBox.onChanged().subscribe(v -> {

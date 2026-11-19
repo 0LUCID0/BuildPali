@@ -173,15 +173,6 @@ public final class KeyCases {
             step(15, () -> note("after " + EditorState.get().hasSelection));
         }, "selected true after false");
 
-        // N: no-clip on, N again: off
-        keyCase(CASES, "row.keys.n_noclip", () -> CapabilityState.setNoClip(false), 0, () -> {
-            step(5, () -> { });
-            key(GLFW.GLFW_KEY_N, 0);
-            step(5, () -> note("on " + CapabilityState.noClip));
-            key(GLFW.GLFW_KEY_N, 0);
-            step(5, () -> note("off " + !CapabilityState.noClip));
-        }, "on true off true");
-
         // ".": the free camera frames the selection: it looks at the box's centre from far enough to hold it
         keyCase(CASES, "row.keys.period_frames_selection", () -> {
             BlockPos r = regionMin(C);

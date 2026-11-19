@@ -655,9 +655,10 @@ public final class MouseCases {
                 SelectionCommandHelper.sendClearSelectionCommand();
                 step(20, () -> { });
                 step(2, () -> {
-                    var b = UiCases.toolButton("quick.tool.eyedropper");
-                    seen.append(" eyedropper button ").append(b != null);
-                    if (b != null) b.onPress();
+                    // eyedropper moved from the 12-tool quick grid to the command palette (PaletteCatalog)
+                    EditorState.get().deactivateActiveTool();
+                    EditorState.get().activeTool = "eyedropper";
+                    seen.append(" eyedropper armed ").append("eyedropper".equals(EditorState.get().activeTool));
                 });
                 // the tool's options open the left dock if it was shut, moving the viewport: aimed once that is done
                 step(15, () -> aimAtViewport());
@@ -685,8 +686,8 @@ public final class MouseCases {
                 });
                 step(20, () -> {   // the selection back from the server first: click replace needs it
                     seen.append(" selection ").append(EditorState.get().hasSelection);
-                    var b = UiCases.toolButton("quick.tool.click_replace");
-                    if (b != null) b.onPress();
+                    EditorState.get().deactivateActiveTool();
+                    EditorState.get().activeTool = "click_replace";
                 });
                 step(3, () -> cursorAt(floorTop(231, 3, 3)));
                 step(1, () -> {

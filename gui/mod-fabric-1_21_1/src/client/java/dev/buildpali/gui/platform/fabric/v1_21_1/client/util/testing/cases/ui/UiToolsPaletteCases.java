@@ -261,7 +261,7 @@ public final class UiToolsPaletteCases {
                         if (!chatSince(stMark, "minecraft:igloo") && stTicks < 80) return false;
                         String line = "";
                         for (int k = stMark; k < CHAT.size(); k++) if (CHAT.get(k).contains("minecraft:igloo")) line = CHAT.get(k);
-                        Matcher m = Pattern.compile(": (\\d+)").matcher(line.replaceAll("§.", ""));
+                        Matcher m = Pattern.compile("(?:\\(|: )(\\d+)").matcher(line.replaceAll("§.", ""));
                         int blocks = m.find() ? Integer.parseInt(m.group(1)) : 0;
                         stSeen += " placed " + blocks + ";";
                         return true;
@@ -421,13 +421,13 @@ public final class UiToolsPaletteCases {
                     }
                     case 12 -> {
                         tgSeen += "line in view " + inToolRow("quick.tool.line") + "; ";
-                        var sph = toolButton("quick.brush.form");
+                        var sph = toolButton("quick.brush.sculpt");
                         if (sph != null) sph.onPress();
                     }
                     case 16 -> {
                         var st = EditorState.get();
                         tgSeen += "sphere " + ("left_brush".equals(st.activeTool) && "pattern".equals(st.brushType))
-                            + " in view " + inToolRow("quick.brush.form") + "; ";
+                            + " in view " + inToolRow("quick.brush.sculpt") + "; ";
                     }
                     default -> { }
                 }
@@ -435,10 +435,10 @@ public final class UiToolsPaletteCases {
             },
             () -> {
                 // the one on, pressed again: off
-                var sph = toolButton("quick.brush.form");
+                var sph = toolButton("quick.brush.sculpt");
                 if (sph != null) sph.onPress();
                 tgSeen += "off " + (EditorState.get().activeTool == null || EditorState.get().activeTool.isBlank()) + ";";
-                String want = "groups 0 tools 16 actions 0 hint true; headerHistory true line in view true; sphere true in view true; off true;";
+                String want = "groups 0 tools 12 actions 0 hint true; headerHistory true line in view true; sphere true in view true; off true;";
                 // groups/tools/actions verified above
                 // legacy line removed
                 boolean ok = tgSeen.equals(want);
@@ -500,7 +500,7 @@ public final class UiToolsPaletteCases {
                             + " brush " + st.brushBlock + " shape " + st.shapePreviewMaterial + ";";
                         if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
                         pressQuickTool("select");
-                        var sph = toolButton("quick.brush.form");
+                        var sph = toolButton("quick.brush.sculpt");
                         if (sph != null) sph.onPress();
                     }
                     case 4 -> {
@@ -540,7 +540,7 @@ public final class UiToolsPaletteCases {
                 EditorState.get().deactivateActiveTool();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
                 pressQuickTool("select");
-                var sph = toolButton("quick.brush.form");
+                var sph = toolButton("quick.brush.sculpt");
                 if (sph != null) sph.onPress();
             },
             () -> { },

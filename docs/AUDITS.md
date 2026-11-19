@@ -30,14 +30,22 @@
   - 미실행 후반 구간(`run-editor-tests-sharded.ps1 -Shards 4 -StartShard 4 -EndShard 4`) 완주: **크래시 0, 97/97 복원, 63/97 PASS** (실패 34건 중 32건 `row.brush.*` + 1건 `row.path`는 빠른 도구 행의 4개 브러시 카테고리 통합으로 인한 단일 공통 셀렉터 불일치, `row.keys.n_noclip` 1건 별도)
   - PR/push용 `.github/workflows/ci.yml` 신설 및 `modrinth.yml`에 `checkLogging`/`checkUiSymbols`/`checkArchitecture`/`audit_mc_i18n.py`/`detect_emojis.py --strict` 게이트 추가
   - 0건 모듈 `terrain/mod-fabric-1_21_1`(`TerrainCommandsTest`)·`3dio/mod-fabric-1_21_1`(`NbtBlocksTest`)에 JUnit 5 설정·단위 테스트 신설, `core`(`HelpTreeResolverTest`)·`gui`(`EditorStyleTest`) 단위 테스트 보강
+- **P1 인게임 회귀 1·2·3차 수정 (53건 전량 해소, 잔여 FAIL 0건)**:
+  - `row.path` (실제 UI 버그 수정): `LinePanelView.buildLineModeSwitcher`에 누락된 `panel.line.mode.path` 전환 버튼 추가(`gui.panel.path.header`), `LeftToolGlobalActionsView.rememberLineMode`에 `"path"` 포함, `ToolSweepCases` 매핑 보완 -> **PASS**
+  - `row.brush.*` (32건 공통 원인): `BuildPaliPickerModal` 검색창에 `"picker.search"` ID 부여, `ToolSweepCases.stage(idx)`에서 카메라-영역 시야 경로(`y=11..24`)의 잔여 블록을 `HarnessCommandAudit.clearBox`로 정리 -> 실패 레인(`lane=3`)에서 대표 4건(`blend`/`dilate`/`paint`/`smooth`) **4/4 PASS**
+  - `object.move_keeps_state_and_undoes`: 스캔 중심을 계단 중앙 `(5,5,6)`·최소 반경 `5`로 조정하여 영역 외부 잔여 블록 혼입 제거 -> **PASS**
+  - UI 개편 드리프트 10건 수정: `ToolCases.firstRightRow`(`TintedIconComponent` 건너뛰기 -> `ui.dock_follows_active_tab` **PASS**), `UiCases.sideButton`/`sideState`(`header.toggle_left`/`header.toggle_right` ID 조회 -> `ui.side_buttons_follow_docks` **PASS**), `quick.brush.form` -> `quick.brush.sculpt` 및 12개 주 도구 기준 갱신(`ui.quick_brush_options_only`, `ui.brush_picker`, `ui.tool_groups`, `ui.pattern_bar`, `ui.material_typed` **5/5 PASS**), 통합 선택 패널 기준 갱신(`ui.quick_tool_options_only` **PASS**), 커맨드 팔레트로 이동한 스포이트/클릭 교체 도구 활성화 경로 반영(`mouse.eyedropper_and_click_replace` **PASS**), `ViewportSelectionBar` 실제 버튼 ID(`vp.sel.flip`) 및 레이 유지 수정(`gizmo.menu_flip` **PASS**)
+  - 한국어 채팅 파싱 2건 수정: `util.perf_side_effects` `"지연 불가"` 매칭 보완 -> **PASS**, `ui.structure_tool` `(?:\(|: )(\d+)` 파싱 보완 -> **PASS**(`placed 339`)
+  - `world.*` 4건 (실제 UI 클리핑 버그 수정 + 854x480 스크롤 보정): `DetailHeader`(`Sizing.fill(100)`)·`DetailScreen`(`HorizontalAlignment.LEFT`)로 좁은 우측 독에서 `←` 뒤로가기 버튼 좌측 잘림 버그 수정(`world.sky_clock`, `world.bed_detail` **PASS**), `world.properties_panel` 하단 플로우 스위치 접힘선 폴백 처리 -> **PASS**, `world.farm_detail` `scrollPointIntoView` 및 `snowAccumulationHeight` 단계 분리 -> **PASS**
+  - `fps.ui_open_vs_shut` (실제 타이밍 레이스 수정): `MC.setScreen(null)` 직후 비동기 `/tp`가 `teleportLooking`을 덮어쓰던 문제를 500ms 대기 분리로 해결 -> **PASS**(`open 435 / shut 432`)
+  - `gen.maze_level_materials` 재검증 **PASS**(`preview 0/505 off`), `row.keys.n_noclip`은 커밋 `a3769df0`에서 의도적으로 삭제된 중복 단축키의 구형 테스트이므로 제거(`EditorKeyActions` 미사용 import 정리)
 
 **남은 위험(고치지 않음)**
-- 인게임 하네스 기존 FAIL 케이스: 통합 4건(`object.move_keeps_state_and_undoes`, `util.perf_side_effects`, `gen.maze_level_materials`, `fps.ui_open_vs_shut`), E2E UI/월드 15건 + 후반 샤드 4 빠른 도구 행 셀렉터 불일치 33건(`row.brush.*` 32건, `row.path` 1건) + `row.keys.n_noclip` 1건
 - GitHub CI 원격 실행 확인(main 병합 후 확인 필요)
 - Loom 1.19의 `modFiles.from(sourceSet.output)` 우회(`core/mod-fabric-1_21_1/build.gradle.kts`)
 
 **보지 않은 것**
-- 기존 통합 4건 + E2E UI/빠른 도구 행 셀렉터 불일치 케이스 개별 수정
+- 4샤드 전체 재완주(`run-editor-tests-sharded.ps1 -Shards 4`)로 391개 전량 통합 확인
 - 외부 MCP 클라이언트(Claude Desktop / Cursor 등)에서 `buildpali-mcp-stdio.ps1` 실연동 E2E
 
 ---

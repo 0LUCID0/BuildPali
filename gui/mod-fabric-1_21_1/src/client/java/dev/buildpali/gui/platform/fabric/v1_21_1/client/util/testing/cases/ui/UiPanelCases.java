@@ -402,8 +402,8 @@ public final class UiPanelCases {
             () -> {
                 EditorState.get().deactivateActiveTool();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
-                // the pattern brush (a sphere is the shape tool's now)
-                var btn = toolButton("quick.brush.form");
+                // the pattern brush (form brushes live under quick.brush.sculpt)
+                var btn = toolButton("quick.brush.sculpt");
                 if (btn == null) quickBrushSeen = "no sphere button in the quick tools";
                 else btn.onPress();
             },
@@ -483,8 +483,8 @@ public final class UiPanelCases {
                     // no shape to pick in the options: each shape is its own button in the row
                     { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.brush.type").getString(),
                         Text.translatable("gui.panel.shape.dome").getString() },
-                    { Text.translatable("gui.panel.sel.boolean_header").getString(), Text.translatable("gui.panel.sel.mode").getString(),
-                        Text.translatable("gui.panel.sel.filter").getString() },
+                    { Text.translatable("gui.panel.brush.type").getString(), Text.translatable("gui.panel.shape.dome").getString(),
+                        Text.translatable("gui.panel.shape.hollow_toggle").getString() },
                     { Text.translatable("gui.panel.shape.hollow_toggle").getString() } };
                 StringBuilder bad = new StringBuilder();
                 for (int i = 0; i < QT_STEPS.length; i++) {
@@ -513,8 +513,8 @@ public final class UiPanelCases {
                 EditorState.get().deactivateActiveTool();
                 EditorState.get().builderTool = "";
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateLeftPanel(null);
-                pressQuickTool("select");   // anything but a brush first, then the sphere brush
-                var sph = toolButton("quick.brush.form");
+                pressQuickTool("select");   // anything but a brush first, then the sculpt brush tile
+                var sph = toolButton("quick.brush.sculpt");
                 if (sph == null) bpSeen += " no sphere button";
                 else sph.onPress();
             },

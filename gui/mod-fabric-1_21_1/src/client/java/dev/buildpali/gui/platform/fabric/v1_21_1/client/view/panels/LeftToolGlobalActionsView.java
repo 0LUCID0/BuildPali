@@ -101,7 +101,7 @@ public final class LeftToolGlobalActionsView {
     }
 
     public static void rememberLineMode(String mode) {
-        if ("line".equals(mode) || "catenary".equals(mode) || "gradient".equals(mode) || "sweep".equals(mode)) {
+        if ("line".equals(mode) || "catenary".equals(mode) || "gradient".equals(mode) || "sweep".equals(mode) || "path".equals(mode)) {
             lastLineTool = mode;
         }
     }

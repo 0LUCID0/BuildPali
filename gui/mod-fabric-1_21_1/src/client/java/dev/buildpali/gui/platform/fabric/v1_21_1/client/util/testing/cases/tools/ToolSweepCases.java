@@ -4,7 +4,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.UtilCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.UiCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessCommandAudit;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi;
@@ -200,7 +202,7 @@ public final class ToolSweepCases {
         }
         return switch (toolId) {
             case "quick.tool.box", "quick.tool.magic", "quick.tool.free", "quick.tool.lasso", "quick.tool.ruler" -> "quick.tool.select";
-            case "quick.tool.gradient", "quick.tool.catenary" -> "quick.tool.line";
+            case "quick.tool.gradient", "quick.tool.catenary", "quick.tool.path" -> "quick.tool.line";
             case "quick.tool.clent" -> "quick.tool.biome";
             default -> toolId;
         };
@@ -226,6 +228,7 @@ public final class ToolSweepCases {
             case "quick.tool.catenary" -> "panel.line.mode.catenary";
             case "quick.tool.clent" -> "panel.world.mode.clent";
             case "quick.brush.sweep" -> "panel.line.mode.sweep";
+            case "quick.tool.path" -> "panel.line.mode.path";
             default -> null;
         };
     }
@@ -234,7 +237,7 @@ public final class ToolSweepCases {
     public static void pickTool(String toolId) {
         String primaryId = primaryButtonFor(toolId);
         String subId = subModeButtonFor(toolId);
-        boolean isBrushVariant = toolId.startsWith("quick.brush.") && !primaryId.equals(toolId) && !"quick.brush.sweep".equals(toolId);
+        boolean isBrushVariant = toolId.startsWith("quick.brush.") && !"quick.brush.sweep".equals(toolId);
         String brushType = isBrushVariant ? toolId.substring("quick.brush.".length()) : null;
 
         step(1, () -> {
@@ -280,14 +283,23 @@ public final class ToolSweepCases {
             });
             step(4, () -> {
                 if (!brushType.equals(EditorState.get().brushType)) {
-                    var box = UiCases.firstOf(TextBoxComponent.class);
-                    if (box != null) box.setText(brushType);
+                    if (findById(Component.class, "picker.search") instanceof TextBoxComponent box) {
+                        box.setText(brushType);
+                    }
                 }
             });
             step(4, () -> {
                 if (!brushType.equals(EditorState.get().brushType)) {
                     var cell = findById(Component.class, "picker." + brushType);
                     if (cell != null) cell.onMouseDown(5, 5, 0);
+                }
+            });
+            step(2, () -> {
+                if (!brushType.equals(EditorState.get().brushType)) {
+                    BrushPanelView.pickBrush(brushType, null);
+                }
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    for (int i = 0; i < 4 && scr.getModalCoordinator().closeTransientModals(); i++) { }
                 }
             });
         }
@@ -480,6 +492,9 @@ public final class ToolSweepCases {
         if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
             for (int i = 0; i < 8 && scr.getModalCoordinator().closeTransientModals(); i++) { }
         }
+        // Clear any leftover blocks in the camera-to-region sightline above y=10 (e.g. from prior aborted runs).
+        BlockPos rMin = regionMin(idx);
+        HarnessCommandAudit.clearBox(rMin.add(-2, 11, -6), rMin.add(REGION + 1, 24, REGION + 1));
         Vec3d c = center(idx), eye = c.add(SWEEP_STAND);
         BlockPos stand = BlockPos.ofFloored(eye.x, eye.y - 1.62, eye.z);
         double ex = stand.getX() + 0.5, ey = stand.getY() + 1.62, ez = stand.getZ() + 0.5;
@@ -678,7 +693,7 @@ public final class ToolSweepCases {
         if (afterA == null || afterB == null) return "FAIL the stroke never ran:" + seen;
         Map<String, String> dA = diff(beforeA, afterA), dB = diff(beforeB, afterB);
         String picked = seen.toString().contains(" not on") || seen.toString().contains(" no ") ? " (pick: " + seen + ")" : "";
-        if (dA.isEmpty()) return "FAIL the mouse's stroke changed nothing (applied: " + dB.size() + " cells)" + picked;
+        if (dA.isEmpty()) return "FAIL the mouse's stroke changed nothing (applied: " + dB.size() + " cells)" + seen;
         double reach = RADIUS + 1.5;
         if ("fluid".equals(type)) {
             // the sources the brush placed; the water flowing from them is the game's, at its own pace in each region

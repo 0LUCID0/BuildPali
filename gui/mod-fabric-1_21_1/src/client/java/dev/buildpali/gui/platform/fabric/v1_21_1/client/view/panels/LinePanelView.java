@@ -58,6 +58,13 @@ public class LinePanelView {
                 BrushPanelView.pickBrush("sweep", onRebuild);
                 LeftToolGlobalActionsView.rememberLineMode("sweep");
             })));
+        modeRow.child(w(squareToggleBtn(GuiIconResources.icon16("path"), 20, "panel.line.mode.path",
+            Text.translatable("gui.panel.path.header"), () -> "path".equals(st.activeTool), b -> {
+                st.deactivateActiveTool();
+                st.activatePathTool();
+                LeftToolGlobalActionsView.rememberLineMode("path");
+                if (onRebuild != null) onRebuild.run();
+            })));
         content.child(modeRow);
     }
 

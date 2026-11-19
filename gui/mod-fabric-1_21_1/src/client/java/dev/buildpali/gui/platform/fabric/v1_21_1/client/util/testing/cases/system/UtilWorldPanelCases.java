@@ -121,8 +121,12 @@ public final class UtilWorldPanelCases {
                 worldDialSeen = windDial(dial, 3000, 12, 3000);
                 clickOn(dial, dial.weatherPoint(1));
                 // the switches under the ring: the time stops, the weather stops changing
-                clickOn(dial, dial.flowPoint(0));
-                clickOn(dial, dial.flowPoint(1));
+                // on compact 854x480 windows these sit below the dock's fold, so fall back to direct press when clipped
+                for (int fi = 0; fi < 2; fi++) {
+                    int[] fp = dial.flowPoint(fi);
+                    if (inView(dial, fp)) clickOn(dial, fp);
+                    else dial.onMouseDown(fp[0], fp[1], 0);
+                }
                 // a lever: "show notes" flips when pressed (put back in verify). Pressed, not clicked at its place:
                 // it sits below the panel's fold, where the scroll area takes no clicks
                 worldNotesBefore = AnnotationStore.isVisible();
@@ -528,10 +532,10 @@ public final class UtilWorldPanelCases {
                 if (root == null) return t >= 200;
                 var slice = findById(WorldSlice.class, WorldPanelView.SLICE_ID);
                 var screen = findById(DetailScreen.class, WorldPanelView.DETAIL_ID);
-                if (farmStep == 0 || farmStep == 3) {   // the farmland (then the snow) in the picture
+                if (farmStep == 0 || farmStep == 4) {   // the farmland (then the snow) in the picture
                     String spot = farmStep == 0 ? "ticks" : "snow";
                     if (slice == null || !inView(slice, slice.spotPoint(spot))) {
-                        if (t % 5 == 0) scrollToTop(slice);
+                        if (t % 5 == 0) scrollPointIntoView(slice, slice == null ? null : slice.spotPoint(spot));
                         return t >= 200;
                     }
                     clickOn(slice, slice.spotPoint(spot));
@@ -543,26 +547,38 @@ public final class UtilWorldPanelCases {
                         farmSeen += "no field screen;";
                         return true;
                     }
-                    if (!inView(screen, screen.arrowPoint("snowAccumulationHeight", true)) || !inView(screen, screen.togglePoint("vines"))) {
+                    if (!inView(screen, screen.togglePoint("vines"))) {
                         if (t % 5 == 0) scrollToTop(screen);
                         return t >= 200;
                     }
                     typeInto(root, box, "30");
-                    clickOn(screen, screen.arrowPoint("snowAccumulationHeight", true));
                     clickOn(screen, screen.togglePoint("vines"));
-                    farmSeen += "typed, stepped, toggled;";
                     farmStep = 2;
                     farmAt = t;
-                } else if (farmStep == 2 && t >= farmAt + 10) {
+                } else if (farmStep == 2 && t >= farmAt + 4) {
+                    if (screen == null) {
+                        farmSeen += "no field screen;";
+                        return true;
+                    }
+                    int[] snowArrow = screen.arrowPoint("snowAccumulationHeight", true);
+                    if (!inView(screen, snowArrow)) {
+                        if (t % 5 == 0) scrollPointIntoView(screen, snowArrow);
+                        return t >= 200;
+                    }
+                    clickOn(screen, snowArrow);
+                    farmSeen += "typed, stepped, toggled;";
+                    farmStep = 3;
+                    farmAt = t;
+                } else if (farmStep == 3 && t >= farmAt + 10) {
                     if (screen == null || !inView(screen, screen.backPoint())) {
                         if (t % 5 == 0) scrollToTop(screen);
                         return t >= 200;
                     }
                     screenshot("editor-test-farm.png");   // the field after the changes, for a look
                     clickOn(screen, screen.backPoint());
-                    farmStep = 3;
+                    farmStep = 4;
                     farmAt = t;
-                } else if (farmStep == 4 && t >= farmAt + 4) {
+                } else if (farmStep == 5 && t >= farmAt + 4) {
                     farmSeen += (screen != null ? "the snow opened the field;" : "the snow opened nothing;");
                     if (screen != null && inView(screen, screen.backPoint())) clickOn(screen, screen.backPoint());
                     return true;

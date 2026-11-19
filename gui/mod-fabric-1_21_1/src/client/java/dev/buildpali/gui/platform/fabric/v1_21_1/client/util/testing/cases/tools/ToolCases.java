@@ -70,9 +70,13 @@ public final class ToolCases {
         if (dock == null) return "no dock";
         for (var child : dock.children()) {
             if (!(child instanceof ScrollContainer<?> sc) || sc.children().isEmpty()) continue;
-            Component leaf = sc.children().get(0);
-            while (leaf instanceof ParentComponent lp && !lp.children().isEmpty()) leaf = lp.children().get(0);
-            return "dock shows '" + (leaf instanceof LabelComponent l ? l.text().getString() : leaf.getClass().getSimpleName()) + "'";
+            Component first = sc.children().get(0);
+            for (var c : UiCases.descendants(first)) {
+                if (c instanceof LabelComponent l && !l.text().getString().isBlank()) {
+                    return "dock shows '" + l.text().getString() + "'";
+                }
+            }
+            return "dock shows '" + first.getClass().getSimpleName() + "'";
         }
         return "no scroll";
     }

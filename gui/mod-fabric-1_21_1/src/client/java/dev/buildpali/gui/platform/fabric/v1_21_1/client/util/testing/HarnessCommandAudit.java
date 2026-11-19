@@ -25,7 +25,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
  * Runs every {@code /bp} command family once in an isolated spot west of the case grid
  * and clears its blocks afterwards.
  */
-final class HarnessCommandAudit {
+public final class HarnessCommandAudit {
     private HarnessCommandAudit() {}
 
     static final String[] AUDIT_COMMANDS = {
@@ -74,7 +74,7 @@ final class HarnessCommandAudit {
     }
 
     /** Sets every non-air cell in a box to air on the server (no drops, no neighbour updates); how many there were. */
-    static int clearBox(BlockPos min, BlockPos max) {
+    public static int clearBox(BlockPos min, BlockPos max) {
         return onServer(sv -> {
             var w = sv.getOverworld();
             int n = 0;

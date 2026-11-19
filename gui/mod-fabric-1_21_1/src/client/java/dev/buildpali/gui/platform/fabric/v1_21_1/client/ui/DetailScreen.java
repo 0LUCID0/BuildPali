@@ -143,7 +143,7 @@ public abstract class DetailScreen extends BaseComponent {
             boxes.put(p.id(), box);
         }
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        row.horizontalAlignment(HorizontalAlignment.CENTER);
+        row.horizontalAlignment(HorizontalAlignment.LEFT);
         row.child(canvas);
         if (leverRules().isEmpty() && extras().isEmpty()) return row;
         FlowLayout all = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
