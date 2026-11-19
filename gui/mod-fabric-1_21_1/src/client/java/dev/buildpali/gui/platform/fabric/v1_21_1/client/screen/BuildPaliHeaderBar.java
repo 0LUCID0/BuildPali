@@ -190,7 +190,7 @@ public class BuildPaliHeaderBar {
         center.child(commandCenterPill);
         container.child(center);
 
-        // 3. 우측 영역: 퀵 액션 도구 3종(모니터, 도움말, 설정) + 우측 접기(») 버튼
+        // 3. 우측 영역: 퀵 액션 도구 2종(도움말, 전역 설정) + 우측 접기(») 버튼
         FlowLayout rightGroup = Containers.horizontalFlow(Sizing.fixed(122), Sizing.fill());
         rightGroup.verticalAlignment(VerticalAlignment.CENTER);
         rightGroup.horizontalAlignment(HorizontalAlignment.RIGHT);
@@ -200,17 +200,12 @@ public class BuildPaliHeaderBar {
         actionGroup.verticalAlignment(VerticalAlignment.CENTER);
         actionGroup.gap(2);
 
-        // 3-1. 작업 모니터
-        actionGroup.child(actionIconBtn(GuiIconResources.MONITORING,
-                Text.translatable("gui.header.jobs_tooltip"),
-                b -> { if (mainScreen != null) mainScreen.modals().openJobMonitorModal(); }));
-
-        // 3-2. 단축키 치트시트 & 가이드
+        // 3-1. 단축키 치트시트 & 가이드
         actionGroup.child(actionIconBtn(GuiIconResources.HELP,
                 Text.translatable("gui.header.help_tooltip"),
                 b -> { if (mainScreen != null) mainScreen.modals().openKeybindCheatSheetModal(); }));
 
-        // 3-3. 환경설정
+        // 3-2. 전역 환경설정
         actionGroup.child(actionIconBtn(GuiIconResources.SETTINGS,
                 Text.translatable("gui.header.settings_tooltip"),
                 b -> { if (mainScreen != null) mainScreen.modals().openSettingsModal(); }));

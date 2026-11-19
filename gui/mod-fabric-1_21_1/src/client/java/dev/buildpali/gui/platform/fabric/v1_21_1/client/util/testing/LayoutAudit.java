@@ -27,6 +27,7 @@ import java.util.function.Consumer;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.LOGGER;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.RightActivity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView;
 
 /**
  * -PeditorTestFlag=layout: every dock panel and modal at several window sizes and GUI scales, each laid out and
@@ -84,7 +85,25 @@ public final class LayoutAudit {
             return out;
         }
         for (DockablePanel.PanelType type : DockablePanel.PanelType.values()) {
-            out.add(new Target("panel " + type.name(), scr -> scr.activateRightPanel(type)));
+            out.add(new Target("panel " + type.name(), scr -> {
+                if (type == DockablePanel.PanelType.WORLD) {
+                    WorldPanelView.setDialOpen(false);
+                    WorldPanelView.setDetail(null);
+                }
+                scr.activateRightPanel(type);
+            }));
+        }
+        out.add(new Target("world sub: clock", scr -> {
+            WorldPanelView.setDetail(null);
+            WorldPanelView.setDialOpen(true);
+            scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+        }));
+        for (String sub : new String[]{"bed", "farm", "mobs", "server", "steve"}) {
+            out.add(new Target("world sub: " + sub, scr -> {
+                WorldPanelView.setDialOpen(false);
+                WorldPanelView.setDetail(sub);
+                scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+            }));
         }
         out.add(new Target("modal command palette", scr -> scr.modals().openCommandPalette()));
         out.add(new Target("modal settings", scr -> scr.modals().openSettingsModal()));
@@ -248,6 +267,8 @@ public final class LayoutAudit {
                 wait = 2;
             }
             case FINISH -> {
+                WorldPanelView.setDialOpen(false);
+                WorldPanelView.setDetail(null);
                 BuildPaliOwoMainScreen.setAfterRenderHook(null);
                 mc.getWindow().setWindowedSize(widthWas, heightWas);
                 EditorState.get().editorGuiScale = scaleWas;

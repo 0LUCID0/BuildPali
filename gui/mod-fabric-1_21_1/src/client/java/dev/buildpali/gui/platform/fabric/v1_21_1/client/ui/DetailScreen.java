@@ -128,11 +128,11 @@ public abstract class DetailScreen extends BaseComponent {
         return n == null ? fallback : n;
     }
 
-    /** The screen as a centred canvas: the scene (this) at the back, the boxes over it at their places. */
+    /** The screen as a responsive canvas: scales down proportionally on narrow docks so nothing clips. */
     public FlowLayout build(String idPrefix) {
-        this.sizing(Sizing.fixed(W), Sizing.fixed(sceneHeight() + CAPTION));
+        this.sizing(Sizing.fill(100), Sizing.fixed(sceneHeight() + CAPTION));
         this.positioning(Positioning.absolute(0, 0));
-        FlowLayout canvas = Containers.verticalFlow(Sizing.fixed(W), Sizing.fixed(sceneHeight() + CAPTION));
+        FlowLayout canvas = Containers.verticalFlow(Sizing.fill(100), Sizing.fixed(sceneHeight() + CAPTION));
         canvas.child(this);
         for (Plate p : plates()) {
             TextBoxComponent box = box(p);
@@ -213,6 +213,17 @@ public abstract class DetailScreen extends BaseComponent {
 
     // ── where things are (relative to the screen) ──
 
+    private int scaledBoxesW = -1;
+
+    private float scale() {
+        return width > 0 && width < W ? width / (float) W : 1f;
+    }
+
+    private int[] scaled(int px, int py) {
+        float sc = scale();
+        return new int[]{Math.round(px * sc), Math.round(py * sc)};
+    }
+
     private Plate plate(String id) {
         for (Plate p : plates()) if (p.id().equals(id)) return p;
         return null;
@@ -221,24 +232,26 @@ public abstract class DetailScreen extends BaseComponent {
     /** The middle of box {@code id}'s ▲ or ▼, relative to the screen (for the harness), or null. */
     public int[] arrowPoint(String id, boolean up) {
         Plate p = plate(id);
-        return p == null ? null : p.arrow(up);
+        if (p == null) return null;
+        int[] a = p.arrow(up);
+        return scaled(a[0], a[1]);
     }
 
     /** The middle of thing {@code id}, relative to the screen (for the harness), or null. */
     public int[] togglePoint(String id) {
-        for (Toggle t : toggles()) if (t.id().equals(id)) return new int[]{t.x() + t.sw() / 2, t.y() + t.sh() / 2};
+        for (Toggle t : toggles()) if (t.id().equals(id)) return scaled(t.x() + t.sw() / 2, t.y() + t.sh() / 2);
         return null;
     }
 
     /** The middle of box {@code id} itself, relative to the screen (for the harness), or null. */
     public int[] platePoint(String id) {
         Plate p = plate(id);
-        return p == null ? null : new int[]{p.x() + p.w() / 2, p.y() + 5};
+        return p == null ? null : scaled(p.x() + p.w() / 2, p.y() + 5);
     }
 
     /** The middle of ← back, relative to the screen (for the harness). */
     public int[] backPoint() {
-        return new int[]{6, HEADER / 2};
+        return scaled(6, HEADER / 2);
     }
 
     /** What is at a point relative to the screen: "back", "up:<plate>", "down:<plate>", "toggle:<id>", or null. */
@@ -260,7 +273,8 @@ public abstract class DetailScreen extends BaseComponent {
     public boolean onMouseDown(double mouseX, double mouseY, int button) {
         super.onMouseDown(mouseX, mouseY, button);
         if (button != 0) return false;
-        String hit = at(mouseX, mouseY);
+        float sc = scale();
+        String hit = at(mouseX / sc, mouseY / sc);
         if (hit == null) return false;
         if (hit.equals("back")) {
             onBack.run();
@@ -280,36 +294,51 @@ public abstract class DetailScreen extends BaseComponent {
     @Override
     public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
         var font = MinecraftClient.getInstance().textRenderer;
-        paintScene(ctx, x, y, partialTicks);
-        String hit = isInBoundingBox(mouseX, mouseY) ? at(mouseX - x, mouseY - y) : null;
+        float sc = scale();
+        if (width > 0 && width != scaledBoxesW) {
+            scaledBoxesW = width;
+            for (Plate p : plates()) {
+                TextBoxComponent box = boxes.get(p.id());
+                if (box != null) {
+                    Component c = (Component) (Object) box;
+                    c.positioning(Positioning.absolute(Math.round(p.x() * sc), Math.round(p.y() * sc)));
+                }
+            }
+        }
+        String hit = isInBoundingBox(mouseX, mouseY) ? at((mouseX - x) / sc, (mouseY - y) / sc) : null;
+        var matrices = ctx.getMatrices();
+        matrices.push();
+        matrices.translate(x, y, 0);
+        if (sc < 1f) matrices.scale(sc, sc, 1f);
+        paintScene(ctx, 0, 0, partialTicks);
         // the header
-        ctx.fill(x, y, x + W, y + HEADER, 0xFF18181E);
-        ctx.drawText(font, "←", x + 3, y + 3, "back".equals(hit) ? 0xFFFFD84A : 0xFFFFFFFF, false);
-        ctx.drawText(font, font.trimToWidth(Text.translatable(titleKey()).getString(), W - 18), x + 14, y + 3, 0xFFE0E0EA, false);
+        ctx.fill(0, 0, W, HEADER, 0xFF18181E);
+        ctx.drawText(font, "←", 3, 3, "back".equals(hit) ? 0xFFFFD84A : 0xFFFFFFFF, false);
+        ctx.drawText(font, font.trimToWidth(Text.translatable(titleKey()).getString(), W - 18), 14, 3, 0xFFE0E0EA, false);
         // the things
         for (Toggle t : toggles()) {
             boolean on = Boolean.TRUE.equals(ruleOn.apply(t.rule()));
-            var m = ctx.getMatrices();
-            m.push();
-            m.translate(x + t.x(), y + t.y(), 0);
-            m.scale(t.scale(), t.scale(), 1);
+            matrices.push();
+            matrices.translate(t.x(), t.y(), 0);
+            matrices.scale(t.scale(), t.scale(), 1);
             t.art().draw(ctx, 0, 0, GameArt.tint(on));
-            m.pop();
-            if (("toggle:" + t.id()).equals(hit)) outline(ctx, x + t.x() - 2, y + t.y() - 2, x + t.x() + t.sw() + 1, y + t.y() + t.sh() + 1);
+            matrices.pop();
+            if (("toggle:" + t.id()).equals(hit)) outline(ctx, t.x() - 2, t.y() - 2, t.x() + t.sw() + 1, t.y() + t.sh() + 1);
         }
         // the plates and their arrows (the boxes are drawn over the plates)
         for (Plate p : plates()) {
             TextBoxComponent box = boxes.get(p.id());
             boolean typing = box != null && box.isFocused();
             boolean over = box != null && ((Component) (Object) box).isInBoundingBox(mouseX, mouseY);
-            int x0 = x + p.x() - 2, y0 = y + p.y() - 1, x1 = x + p.x() + p.w() + 1, y1 = y + p.y() + 11;
+            int x0 = p.x() - 2, y0 = p.y() - 1, x1 = p.x() + p.w() + 1, y1 = p.y() + 11;
             ctx.fill(x0, y0, x1, y1, typing || over ? 0xFF2C2C38 : 0xFF1E1E26);
             ctx.fill(x0, y1 - 1, x1, y1, typing ? 0xFFFFD84A : over ? 0xFF6A6A7A : 0xFF3A3A46);
-            if (!p.suffix().isEmpty()) ctx.drawText(font, p.suffix(), x1 + 2, y + p.y() + 1, 0xFFC8C8D2, false);
+            if (!p.suffix().isEmpty()) ctx.drawText(font, p.suffix(), x1 + 2, p.y() + 1, 0xFFC8C8D2, false);
             int[] up = p.arrow(true), down = p.arrow(false);
-            arrow(ctx, x + up[0], y + up[1], true, ("up:" + p.id()).equals(hit));
-            arrow(ctx, x + down[0], y + down[1], false, ("down:" + p.id()).equals(hit));
+            arrow(ctx, up[0], up[1], true, ("up:" + p.id()).equals(hit));
+            arrow(ctx, down[0], down[1], false, ("down:" + p.id()).equals(hit));
         }
+        matrices.pop();
         // the caption: what's under the mouse
         String line = null;
         if (hit != null && hit.startsWith("toggle:")) {
@@ -331,7 +360,7 @@ public abstract class DetailScreen extends BaseComponent {
                 }
             }
         }
-        if (line != null) ctx.drawText(font, font.trimToWidth(line, W), x, y + sceneHeight() + 2, 0xFFFFFFFF, false);
+        if (line != null) ctx.drawText(font, font.trimToWidth(line, width), x, y + Math.round(sceneHeight() * sc) + 2, 0xFFFFFFFF, false);
     }
 
     private static void outline(OwoUIDrawContext ctx, int x0, int y0, int x1, int y1) {

@@ -50,8 +50,9 @@ public final class ViewportSelectionBar {
         if (centerViewportContainer == null) return;
         EditorState st = EditorState.get();
         boolean visible = st.hasSelection && !modalOpen;
-        String dimText = visible ? formatSelectionBadge(st) : "";
-        String sig = visible ? ("1|" + dimText) : "0";
+        int availW = centerViewportContainer.width();
+        boolean compact = availW > 0 && availW < 246;
+        String sig = visible ? (compact ? "C" : "W") : "0";
         if (sig.equals(lastSignature)) return;
         lastSignature = sig;
         UiFrameCache.markDirty();
@@ -63,11 +64,14 @@ public final class ViewportSelectionBar {
         centerViewportContainer.horizontalAlignment(HorizontalAlignment.CENTER);
         centerViewportContainer.padding(Insets.of(0, 8, 4, 4));
 
-        FlowLayout pill = Containers.horizontalFlow(Sizing.content(), Sizing.fixed(26));
+        FlowLayout pill = compact
+            ? Containers.verticalFlow(Sizing.content(), Sizing.content())
+            : Containers.horizontalFlow(Sizing.content(), Sizing.fixed(26));
         pill.id(BAR_ID);
         pill.padding(Insets.of(3, 3, 6, 6));
-        pill.gap(3);
+        pill.gap(compact ? 2 : 3);
         pill.verticalAlignment(VerticalAlignment.CENTER);
+        if (compact) pill.horizontalAlignment(HorizontalAlignment.CENTER);
         pill.surface((ctx, comp) -> {
             int x = comp.x(), y = comp.y(), wd = comp.width(), h = comp.height();
             int bg = (0xE6 << 24) | (EditorStyle.get(EditorStyle.Token.POPUP_BG) & 0x00FFFFFF);
@@ -75,33 +79,42 @@ public final class ViewportSelectionBar {
             ctx.drawBorder(x, y, wd, h, EditorStyle.get(EditorStyle.Token.BORDER));
         });
 
-        var dimLabel = Components.label(Text.literal(dimText));
-        dimLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
-        dimLabel.margins(Insets.right(4));
-        pill.child(w(dimLabel));
+        FlowLayout row1 = compact ? Containers.horizontalFlow(Sizing.content(), Sizing.fixed(18)) : pill;
+        FlowLayout row2 = compact ? Containers.horizontalFlow(Sizing.content(), Sizing.fixed(18)) : pill;
+        if (compact) {
+            row1.gap(3);
+            row1.verticalAlignment(VerticalAlignment.CENTER);
+            row2.gap(3);
+            row2.verticalAlignment(VerticalAlignment.CENTER);
+        }
 
-        pill.child(barBtn("cut", b -> {
+        row1.child(barBtn("cut", b -> {
             CommandContextHelper.sendCommand("clip cut");
             EditorState.get().showToast(Text.translatable("gui.toast.clip_cut").getString(), false);
         }));
-        pill.child(barBtn("copy", b -> ClipboardCommandHelper.sendCopyCommandWithTracking()));
-        pill.child(barBtn("paste", b -> ClipboardCommandHelper.sendPasteCommand()));
-        pill.child(barBtn("fill", b -> {
+        row1.child(barBtn("copy", b -> ClipboardCommandHelper.sendCopyCommandWithTracking()));
+        row1.child(barBtn("paste", b -> ClipboardCommandHelper.sendPasteCommand()));
+        row1.child(barBtn("fill", b -> {
             var state = WorldEditorPanelState.get();
             EditCommandHelper.sendSetCommand(state != null ? state.buildPatternExpr() : "stone");
         }));
-        pill.child(barBtn("air", b -> EditCommandHelper.sendSetCommand("air")));
-        pill.child(barBtn(GuiIconResources.ROTATE, "rotate",
+        row1.child(barBtn("air", b -> EditCommandHelper.sendSetCommand("air")));
+        row2.child(barBtn(GuiIconResources.ROTATE, "rotate",
             b -> GuiEditorPackets.op("rotate_sel", "90", 90, activeAxis(), "")));
-        pill.child(barBtn(GuiIconResources.FLIP, "flip",
+        row2.child(barBtn(GuiIconResources.FLIP, "flip",
             b -> SelectionGrabHandler.flip(activeAxis())));
-        pill.child(barBtn(GuiIconResources.STACK, "stack",
+        row2.child(barBtn(GuiIconResources.STACK, "stack",
             b -> GuiEditorPackets.op("stack", 1, activeDir())));
-        pill.child(barBtn(GuiIconResources.EXTRUDE, "extrude",
+        row2.child(barBtn(GuiIconResources.EXTRUDE, "extrude",
             b -> GuiEditorPackets.op("extrude_sel", 1, activeDir())));
-        pill.child(barBtn(GuiIconResources.MOVE, "move",
+        row2.child(barBtn(GuiIconResources.MOVE, "move",
             b -> GuiEditorPackets.op("move", 1, activeDir())));
-        pill.child(barBtn("deselect", "clear", b -> SelectionCommandHelper.sendClearSelectionCommand()));
+        row2.child(barBtn("deselect", "clear", b -> SelectionCommandHelper.sendClearSelectionCommand()));
+
+        if (compact) {
+            pill.child(row1);
+            pill.child(row2);
+        }
 
         centerViewportContainer.child(pill);
     }
@@ -124,20 +137,6 @@ public final class ViewportSelectionBar {
             return mc.player.getHorizontalFacing().getName();
         }
         return "north";
-    }
-
-    private static String formatSelectionBadge(EditorState st) {
-        int count = SelectionShapeStore.size();
-        if (count > 0) {
-            return count + " BLK";
-        }
-        if (st.selectionPos1 != null && st.selectionPos2 != null) {
-            int dx = Math.abs(st.selectionPos2.getX() - st.selectionPos1.getX()) + 1;
-            int dy = Math.abs(st.selectionPos2.getY() - st.selectionPos1.getY()) + 1;
-            int dz = Math.abs(st.selectionPos2.getZ() - st.selectionPos1.getZ()) + 1;
-            return dx + "×" + dy + "×" + dz;
-        }
-        return "SEL";
     }
 
     private static Component barBtn(String actionKey, Consumer<ButtonComponent> press) {

@@ -5,6 +5,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.OrderedText;
+import net.minecraft.text.Text;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -179,24 +181,33 @@ public final class ToastNotificationManager {
         int baseTop = (hasViewport ? viewport.y : 32) + 10;
 
         int maxWidth = Math.min(340, Math.max(140, (hasViewport ? viewport.width : screenWidth) - 24));
-        int height = 24;
         int gap = 5;
+        int curY = baseTop;
 
-        int index = 0;
         for (ToastQueue.ToastItem toast : active) {
             float alpha = toast.calculateAlpha(now);
             if (alpha <= 0.01f) continue;
 
             String msg = toast.message();
-            int textW = textRenderer != null ? textRenderer.getWidth(msg) : msg.length() * 6;
-            int width = Math.min(maxWidth, Math.max(130, textW + 36));
-            if (textRenderer != null && textW > width - 36) {
-                msg = textRenderer.trimToWidth(msg, Math.max(24, width - 44)) + "…";
+            int maxTextW = Math.max(80, maxWidth - 32);
+            List<OrderedText> lines = textRenderer != null
+                ? textRenderer.wrapLines(Text.literal(msg), maxTextW)
+                : List.of();
+            int widestLine = 0;
+            if (textRenderer != null) {
+                for (OrderedText line : lines) {
+                    widestLine = Math.max(widestLine, textRenderer.getWidth(line));
+                }
+            } else {
+                widestLine = msg.length() * 6;
             }
+            int width = Math.min(maxWidth, Math.max(130, widestLine + 32));
+            int lineH = 10;
+            int height = Math.max(24, Math.max(1, lines.size()) * lineH + 10);
 
             // 우측 상단 정렬 (우측 독 또는 화면 경계에서 12px 안쪽으로 안정적 안착)
             int x = areaRight - width - 12;
-            int y = baseTop + index * (height + gap);
+            int y = curY;
 
             int bgAlphaInt = (int) (alpha * 238);
             int bgColor = (bgAlphaInt << 24) | (EditorStyle.get(EditorStyle.Token.POPUP_BG) & 0x00FFFFFF);
@@ -219,7 +230,7 @@ public final class ToastNotificationManager {
             // 좌측 액센트 바 (3px)
             context.fill(x, y, x + 3, y + height, borderColor);
 
-            // 상태 아이콘 + 메시지
+            // 상태 아이콘 + 줄바꿈 메시지 (말줄임표 없이 전체 표시)
             var icon = switch (toastType) {
                 case SUCCESS -> GuiIconResources.CHECK;
                 case WARNING -> GuiIconResources.WARNING;
@@ -228,11 +239,14 @@ public final class ToastNotificationManager {
             };
             GuiIconResources.draw(context, icon, x + 5, y + (height - 16) / 2, borderColor);
             if (textRenderer != null) {
-                int textY = y + (height - 8) / 2;
-                context.drawTextWithShadow(textRenderer, msg, x + 22, textY, textColor);
+                int totalTextH = lines.size() * lineH - 2;
+                int textY = y + (height - totalTextH) / 2;
+                for (int li = 0; li < lines.size(); li++) {
+                    context.drawTextWithShadow(textRenderer, lines.get(li), x + 22, textY + li * lineH, textColor);
+                }
             }
 
-            index++;
+            curY += height + gap;
         }
     }
 }

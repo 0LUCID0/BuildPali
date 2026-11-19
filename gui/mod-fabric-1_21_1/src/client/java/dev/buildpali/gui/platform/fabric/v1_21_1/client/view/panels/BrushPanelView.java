@@ -165,12 +165,12 @@ public class BrushPanelView {
             String family = LeftToolGlobalActionsView.brushFamily(st.brushType);
             String[] presets = familyPresets(family);
             if (presets.length > 0) {
-                FlowLayout pRow = iconRow(3);
+                FlowLayout pRow = iconRow(2);
                 for (String p : presets) {
                     pRow.child(w(squareToggleBtn(
                             GuiIconResources.icon16(
                                     LeftToolGlobalActionsView.brushIcon(p)),
-                            20, "panel.brush.preset." + p, brushName(p),
+                            18, "panel.brush.preset." + p, brushName(p),
                             () -> p.equals(st.brushType),
                             b -> pickBrush(p, onRebuild))));
                 }

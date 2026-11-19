@@ -90,6 +90,17 @@ public final class WorldSlice extends BaseComponent {
         this.sizing(Sizing.fill(100), Sizing.fixed(H + CAPTION));
     }
 
+    /** Responsive scale factor when the dock is narrower than {@link #W} (1.0 on wider docks). */
+    private float scale() {
+        return width > 0 && width < W ? width / (float) W : 1f;
+    }
+
+    /** Converts picture-space coordinates to component-relative coordinates (accounting for responsive scale). */
+    private int[] toComponent(int px, int py) {
+        float s = scale();
+        return new int[]{left() + Math.round(px * s), Math.round(py * s)};
+    }
+
     /** The picture's left edge, relative to the component (it's centred). */
     private int left() {
         return Math.max(0, (width - W) / 2);
@@ -115,7 +126,7 @@ public final class WorldSlice extends BaseComponent {
     /** The middle of thing {@code id}, relative to the component (for the harness), or null. */
     public int[] spotPoint(String id) {
         Spot s = spot(id);
-        return s == null ? null : new int[]{left() + s.x() + s.w() / 2, s.y() + s.h() / 2};
+        return s == null ? null : toComponent(s.x() + s.w() / 2, s.y() + s.h() / 2);
     }
 
     /** Where the rule thing {@code id} flips stands (null: not known, or a screen). */
@@ -167,13 +178,13 @@ public final class WorldSlice extends BaseComponent {
     /** The sun's middle now, relative to the component (for the harness). */
     public int[] sunPoint() {
         int[] p = onArc(Math.floorMod(shownTime(), DAY));
-        return new int[]{left() + p[0], p[1]};
+        return toComponent(p[0], p[1]);
     }
 
     /** Where the sun is at time of day {@code tod}, relative to the component (for the harness). */
     public int[] sunPointAt(int tod) {
         int[] p = onArc(tod);
-        return new int[]{left() + p[0], p[1]};
+        return toComponent(p[0], p[1]);
     }
 
     /** The sky's bottom at x (relative to the picture): the plateau's or the lowland's grass. */
@@ -199,13 +210,13 @@ public final class WorldSlice extends BaseComponent {
     /** Weather icon {@code i}'s middle, relative to the component (for the harness). */
     public int[] weatherPoint(int i) {
         int[] p = weatherAt(i);
-        return new int[]{left() + p[0], p[1]};
+        return toComponent(p[0], p[1]);
     }
 
     /** Switch {@code i}'s middle, relative to the component (for the harness). */
     public int[] flowPoint(int i) {
         int[] p = flowAt(i);
-        return new int[]{left() + p[0], p[1]};
+        return toComponent(p[0], p[1]);
     }
 
     private static boolean near(double px, double py, int[] p, double r) {
@@ -229,14 +240,14 @@ public final class WorldSlice extends BaseComponent {
     public int[] skyPoint() {
         for (int py = 4; py < 60; py += 3) {
             for (int px = 30; px < 110; px += 3) {
-                if ("sky".equals(skyAt(px, py)) && spotAt(left() + px, py) == null
+                if ("sky".equals(skyAt(px, py)) && spotAtPic(px, py) == null
                         && !near(px, py, onArc(Math.floorMod(shownTime(), DAY)), 11)
                         && !near(px, py, onArc(Math.floorMod(shownTime() + DAY / 2, DAY)), 11)) {
-                    return new int[]{left() + px, py};
+                    return toComponent(px, py);
                 }
             }
         }
-        return new int[]{left() + W / 2, 4};
+        return toComponent(W / 2, 4);
     }
 
     /** Focus on click brings the drag and the release here (owo sends those to the focused component). */
@@ -245,9 +256,8 @@ public final class WorldSlice extends BaseComponent {
         return source == FocusSource.MOUSE_CLICK;
     }
 
-    /** The thing at a point relative to the component, or null: the last listed wins. */
-    private Spot spotAt(double mx, double my) {
-        double px = mx - left(), py = my;
+    /** The thing at a point in picture-space (0..W, 0..H), or null: the last listed wins. */
+    private Spot spotAtPic(double px, double py) {
         Spot hit = null;
         for (Spot s : SPOTS) {
             if (px >= s.x() && px < s.x() + s.w() && py >= s.y() && py < s.y() + s.h()) hit = s;
@@ -255,14 +265,22 @@ public final class WorldSlice extends BaseComponent {
         return hit;
     }
 
+    /** The thing at a point relative to the component, or null: the last listed wins. */
+    private Spot spotAt(double mx, double my) {
+        float s = scale();
+        return spotAtPic((mx - left()) / s, my / s);
+    }
+
     @Override
     public boolean onMouseDown(double mouseX, double mouseY, int button) {
         super.onMouseDown(mouseX, mouseY, button);
         if (button != 0) return false;
-        String sky = skyAt(mouseX - left(), mouseY);
+        float sc = scale();
+        double px = (mouseX - left()) / sc, py = mouseY / sc;
+        String sky = skyAt(px, py);
         // the sky's icons and its sun and moon come first (a thing can sit in the sky's cells too)
         boolean skyThing = sky != null && !sky.equals("sky");
-        Spot s = skyThing ? null : spotAt(mouseX, mouseY);
+        Spot s = skyThing ? null : spotAtPic(px, py);
         if (s == null && sky == null) return false;
         if (s == null) {
             switch (sky) {
@@ -290,7 +308,8 @@ public final class WorldSlice extends BaseComponent {
     public boolean onMouseDrag(double mouseX, double mouseY, double deltaX, double deltaY, int button) {
         super.onMouseDrag(mouseX, mouseY, deltaX, deltaY, button);
         if (dragging < 0) return false;
-        int raw = todAt(mouseX - left(), mouseY);
+        float sc = scale();
+        int raw = todAt((mouseX - left()) / sc, mouseY / sc);
         double eff = dragging == 0 ? raw : Math.floorMod(raw + DAY / 2, DAY);   // the moon is half a day from the sun
         double step = eff - dragLastTod;   // wind the whole world time, the short way round, clamped so it never falls below 0
         if (step > DAY / 2.0) step -= DAY;
@@ -320,29 +339,35 @@ public final class WorldSlice extends BaseComponent {
 
     @Override
     public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
+        float sc = scale();
         int bx = x + left(), by = y;
         long tod = Math.floorMod(shownTime(), DAY);
-        // an opaque base under the whole picture: translucent blocks (water) must blend with this, never the live world behind the GUI
-        ctx.fill(bx, by, bx + W, by + H, 0xFF0E1433);
-        drawSky(ctx, bx, by, partialTicks);
-        drawBodies(ctx, bx, by, tod);
-        drawGround(ctx, bx, by);
-        drawThings(ctx, bx, by);
         Spot hovered = null;
         String skyHover = null;
         if (isInBoundingBox(mouseX, mouseY)) {
-            skyHover = skyAt(mouseX - bx, mouseY - by);
-            if (skyHover == null || skyHover.equals("sky")) hovered = spotAt(mouseX - x, mouseY - y);
+            double px = (mouseX - bx) / sc, py = (mouseY - by) / sc;
+            skyHover = skyAt(px, py);
+            if (skyHover == null || skyHover.equals("sky")) hovered = spotAtPic(px, py);
             if (hovered != null) skyHover = null;
         }
         if (dragging >= 0) {
             skyHover = dragging == 0 ? "sun" : "moon";
             hovered = null;
         }
+        var matrices = ctx.getMatrices();
+        matrices.push();
+        matrices.translate(bx, by, 0);
+        if (sc < 1f) matrices.scale(sc, sc, 1f);
+        // an opaque base under the whole picture: translucent blocks (water) must blend with this, never the live world behind the GUI
+        ctx.fill(0, 0, W, H, 0xFF0E1433);
+        drawSky(ctx, 0, 0, partialTicks);
+        drawBodies(ctx, 0, 0, tod);
+        drawGround(ctx, 0, 0);
+        drawThings(ctx, 0, 0);
         String open = openDrawer.get();
         for (Spot s : SPOTS) {   // a screen's mark: a small ▾ by its top right (the mob mark is one itself)
             if (!s.drawer() || s.id().equals("mobs") || s.id().equals("snow")) continue;
-            int mx = bx + s.x() + s.w() - 3, my = by + s.y() + 1;
+            int mx = s.x() + s.w() - 3, my = s.y() + 1;
             ctx.fill(mx - 2, my, mx + 3, my + 1, 0xFFE8E8F0);
             ctx.fill(mx - 1, my + 1, mx + 2, my + 2, 0xFFE8E8F0);
             ctx.fill(mx, my + 2, mx + 1, my + 3, 0xFFE8E8F0);
@@ -352,20 +377,21 @@ public final class WorldSlice extends BaseComponent {
             int now = world == null ? 0 : world.isThundering() ? 2 : world.isRaining() ? 1 : 0;
             for (int i = 0; i < 3; i++) {
                 int[] p = weatherAt(i);
-                TimeDial.weatherIcon(ctx, i, bx + p[0], by + p[1], i == now, ("w" + i).equals(skyHover));
+                TimeDial.weatherIcon(ctx, i, p[0], p[1], i == now, ("w" + i).equals(skyHover));
             }
             for (int i = 0; i < 2; i++) {
                 int[] p = flowAt(i);
-                TimeDial.flowIcon(ctx, i, bx + p[0], by + p[1], !Boolean.FALSE.equals(ruleOn.apply(TimeDial.FLOW[i])), ("f" + i).equals(skyHover));
+                TimeDial.flowIcon(ctx, i, p[0], p[1], !Boolean.FALSE.equals(ruleOn.apply(TimeDial.FLOW[i])), ("f" + i).equals(skyHover));
             }
         }
         if (hovered != null) {   // a white outline round its cells
-            int x0 = bx + hovered.x() - 1, y0 = by + hovered.y() - 1, x1 = bx + hovered.x() + hovered.w(), y1 = by + hovered.y() + hovered.h();
+            int x0 = hovered.x() - 1, y0 = hovered.y() - 1, x1 = hovered.x() + hovered.w(), y1 = hovered.y() + hovered.h();
             ctx.fill(x0, y0, x1 + 1, y0 + 1, 0xFFFFFFFF);
             ctx.fill(x0, y1, x1 + 1, y1 + 1, 0xFFFFFFFF);
             ctx.fill(x0, y0, x0 + 1, y1, 0xFFFFFFFF);
             ctx.fill(x1, y0, x1 + 1, y1, 0xFFFFFFFF);
         }
+        matrices.pop();
         var font = MinecraftClient.getInstance().textRenderer;
         String line;
         int color = 0xFFFFFFFF;
@@ -403,7 +429,7 @@ public final class WorldSlice extends BaseComponent {
             ctx.fill(tx - 2, ty - 2, tx + tw + 2, ty + 10, 0xD0000000);
             ctx.drawText(font, shown, tx, ty, color, false);
         } else {
-            ctx.drawText(font, shown, x + left(), by + H + 2, color, false);
+            ctx.drawText(font, shown, x + left(), by + Math.round(H * sc) + 2, color, false);
         }
     }
 

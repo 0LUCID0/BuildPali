@@ -39,6 +39,9 @@
   - `world.*` 4건 (실제 UI 클리핑 버그 수정 + 854x480 스크롤 보정): `DetailHeader`(`Sizing.fill(100)`)·`DetailScreen`(`HorizontalAlignment.LEFT`)로 좁은 우측 독에서 `←` 뒤로가기 버튼 좌측 잘림 버그 수정(`world.sky_clock`, `world.bed_detail` **PASS**), `world.properties_panel` 하단 플로우 스위치 접힘선 폴백 처리 -> **PASS**, `world.farm_detail` `scrollPointIntoView` 및 `snowAccumulationHeight` 단계 분리 -> **PASS**
   - `fps.ui_open_vs_shut` (실제 타이밍 레이스 수정): `MC.setScreen(null)` 직후 비동기 `/tp`가 `teleportLooking`을 덮어쓰던 문제를 500ms 대기 분리로 해결 -> **PASS**(`open 435 / shut 432`)
   - `gen.maze_level_materials` 재검증 **PASS**(`preview 0/505 off`), `row.keys.n_noclip`은 커밋 `a3769df0`에서 의도적으로 삭제된 중복 단축키의 구형 테스트이므로 제거(`EditorKeyActions` 미사용 import 정리)
+- **UI 크기·잘림 방지 정적 검사 및 인게임 `LayoutAudit` 61 -> 0건 해소**:
+  - `static-audit.gradle.kts` 6번 규칙(독 내부 가로 `Sizing.fixed(>120)`, 고정 `DetailScreen.W`/`WorldSlice.W`, `CENTER` 정렬 고정 캔버스 차단) 및 `ActivitySidebarLayoutCalculatorTest` 추가, `LayoutAudit`에 `WorldPanelView` 서브 화면 6종(`clock`/`bed`/`farm`/`mobs`/`server`/`steve`) 타겟 추가
+  - 7개 해상도×스케일 `LayoutAudit` 실측 61건(`overflow=42, trimmed=7, overlap=12`)을 말줄임(`...`) 없이 5개 구조 수정으로 전량 해소: `ModuleInfoSettingsPanel` 중복 `jumpBtn` 제거(36건), `BrushPanelView` 프리셋 행 `18px`/`gap 2` 조정(10건), `AiChatView` 프로젝트/스레드 2단 스택 분리(7건), `DetailScreen`·`WorldSlice` 가용 폭 비례 스케일링(5건), `ViewportSelectionBar` 좁은 뷰포트(`<290px`) 2행 컴팩트 전환(3건) -> 재실행 **`layout audit: 0 issues {}`** 및 `world.*`/`gizmo.menu_flip` **5/5 PASS**
 
 **남은 위험(고치지 않음)**
 - GitHub CI 원격 실행 확인(main 병합 후 확인 필요)

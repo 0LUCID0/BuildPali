@@ -190,18 +190,18 @@ public final class AiChatView {
     }
 
     private static FlowLayout buildProjectSessionBar(Runnable onRebuild) {
-        FlowLayout bar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
+        // Two-row stack so project and thread names never trim on 130px default docks
+        FlowLayout bar = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         bar.surface(EditorStyle.surface(Token.TOOLBAR_BG));
-        bar.padding(Insets.of(1, 2, 1, 2));
+        bar.padding(Insets.of(2, 2, 2, 2));
         bar.gap(2);
-        bar.verticalAlignment(VerticalAlignment.CENTER);
 
         AiProjectManager pMgr =
                 AiProjectManager.getInstance();
         AiProject activeProject = pMgr.getActiveProject();
         AiSession activeSession = pMgr.getActiveSession();
 
-        // 1. Project Selector Button (아이콘 + 이름 형태)
+        // 1. Project Selector Button (full width row)
         String projName = activeProject != null ? activeProject.getName() : "Project";
         var projBtn = compactChip(Text.literal(projName), false, 16, b -> {
             List<AiProject> all = pMgr.getProjects();
@@ -215,10 +215,13 @@ public final class AiChatView {
             if (onRebuild != null) onRebuild.run();
         });
         tooltip(projBtn, Text.translatable("gui.ai.project.switch_tip", projName));
-        size(projBtn, Sizing.expand(50), Sizing.fixed(16));
+        size(projBtn, Sizing.fill(100), Sizing.fixed(16));
         bar.child(w(projBtn));
 
-        // 2. Session / Thread Selector Button
+        // 2. Session / Thread Selector + New Thread (+) row
+        FlowLayout sessRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+        sessRow.gap(2);
+        sessRow.verticalAlignment(VerticalAlignment.CENTER);
         String sessTitle = activeSession != null ? activeSession.getTitle() : "Thread";
         var sessBtn = compactChip(Text.literal(sessTitle), false, 16, b -> {
             if (activeProject != null) {
@@ -234,8 +237,8 @@ public final class AiChatView {
             }
         });
         tooltip(sessBtn, Text.translatable("gui.ai.session.switch_tip", sessTitle));
-        size(sessBtn, Sizing.expand(50), Sizing.fixed(16));
-        bar.child(w(sessBtn));
+        size(sessBtn, Sizing.expand(), Sizing.fixed(16));
+        sessRow.child(w(sessBtn));
 
         // 3. New Thread Quick Button (+)
         var newThreadBtn = BPViewBuilder.squareIconBtn(GuiIconResources.PLUS, 16, "ai.new_thread",
@@ -243,7 +246,8 @@ public final class AiChatView {
             pMgr.createSession("Thread");
             if (onRebuild != null) onRebuild.run();
         });
-        bar.child(w(newThreadBtn));
+        sessRow.child(w(newThreadBtn));
+        bar.child(sessRow);
 
         return bar;
     }

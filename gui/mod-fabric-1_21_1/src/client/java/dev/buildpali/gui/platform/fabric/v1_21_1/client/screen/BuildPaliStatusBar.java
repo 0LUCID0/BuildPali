@@ -176,11 +176,13 @@ public class BuildPaliStatusBar {
         Item material = materialItem(state);
         Item snap = snapItem(state, this::rebuild);
         boolean aiBusy = state.hasActiveJob() && state.activeJob.toLowerCase().contains("ai");
-        Item ai = new Item(List.of(Part.icon("sparkles", aiBusy ? EditorStyle.get(EditorStyle.Token.ACCENT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED))),
-            Text.translatable(aiBusy ? "gui.statusbar.ai_busy" : "gui.statusbar.ai_idle").append("\n").append(Text.translatable(
-                "gui.statusbar.ai_status_tooltip", Text.translatable(aiBusy ? "gui.statusbar.ai_busy_desc" : "gui.statusbar.ai_idle_desc").getString())),
-            () -> withMainScreen(scr -> scr.activateRightPanel(DockablePanel.PanelType.AI)),
-            () -> BuildPaliOwoMainScreen.openSettings(BuildPaliSettingsModal.CAT_AI));
+        Item ai = aiBusy
+            ? new Item(List.of(Part.icon("sparkles", EditorStyle.get(EditorStyle.Token.ACCENT))),
+                Text.translatable("gui.statusbar.ai_busy").append("\n").append(Text.translatable(
+                    "gui.statusbar.ai_status_tooltip", Text.translatable("gui.statusbar.ai_busy_desc").getString())),
+                () -> withMainScreen(scr -> scr.activateRightPanel(DockablePanel.PanelType.AI)),
+                () -> BuildPaliOwoMainScreen.openSettings(BuildPaliSettingsModal.CAT_AI))
+            : null;
         Item guide = buildGuideItem(state);
 
         int width = statusBar.width() > 0 ? statusBar.width() : client.getWindow().getScaledWidth();

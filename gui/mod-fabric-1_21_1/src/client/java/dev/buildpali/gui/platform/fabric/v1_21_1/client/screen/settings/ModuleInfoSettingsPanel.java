@@ -173,7 +173,6 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
                     sectionNavigator.accept(target, section);
                 }
             });
-            header.child(w(jumpBtn));
             jumpBtn.textShadow(false);
             header.child(w(jumpBtn));
         }

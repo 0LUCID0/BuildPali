@@ -9,6 +9,7 @@ import org.gradle.api.GradleException
  *   3. Tests that assert nothing (assertTrue(true))
  *   4. JUnit versions written in a build file instead of gradle.properties (junit_version)
  *   5. docs/FEATURES.md evidence that does not exist (a `...Test` class, or a harness case missing from RUN_ORDER)
+ *   6. GUI dock sizing/clipping guard: wide horizontal Sizing.fixed(>120) or CENTER-aligned wide canvas in dock panels/ui
  * Judgement calls (do the docs describe what the code does, are the expected values right) stay in docs/AUDITS.md.
  */
 
@@ -81,6 +82,31 @@ tasks.register("staticAudit") {
                             problems += "docs/FEATURES.md $id: harness case $e not in RUN_ORDER"
                     }
                 }
+            }
+        }
+
+        // 6. GUI dock sizing/clipping guard (MIN_DOCK_WIDTH=130 -> ~120px safe inner width)
+        val dockMinInnerW = 120
+        val wideFixedWidth = Regex("""(?:sizing|verticalFlow|horizontalFlow|stack|size|button|textBox)\s*\([^;\n]*?Sizing\.fixed\(\s*(\d+)\s*\)\s*,""")
+        val wideNamedWidth = Regex("""Sizing\.fixed\(\s*(?:DetailScreen|WorldSlice)\.W\s*\)\s*,""")
+        val centerFixedCanvas = Regex("""HorizontalAlignment\.CENTER\)\s*;\s*(?:\r?\n\s*){1,3}\w+\.child\(\s*canvas\s*\)""")
+        fileTree(root) {
+            include("gui/mod-fabric-1_21_1/src/client/java/**/client/view/panels/**/*.java")
+            include("gui/mod-fabric-1_21_1/src/client/java/**/client/ui/**/*.java")
+            exclude(auditExcludes)
+        }.forEach { f ->
+            val text = f.readText()
+            wideFixedWidth.findAll(text).forEach { m ->
+                val w = m.groupValues[1].toIntOrNull() ?: 0
+                if (w > dockMinInnerW) {
+                    problems += "${rel(f)}: horizontal Sizing.fixed($w) exceeds dock inner budget ($dockMinInnerW px); use Sizing.fill(100) or responsive scaling"
+                }
+            }
+            if (wideNamedWidth.containsMatchIn(text)) {
+                problems += "${rel(f)}: fixed canvas width (DetailScreen.W/WorldSlice.W) clips on 130px default docks; use Sizing.fill(100)"
+            }
+            if (centerFixedCanvas.containsMatchIn(text)) {
+                problems += "${rel(f)}: HorizontalAlignment.CENTER with fixed canvas clips left edge on narrow docks; use HorizontalAlignment.LEFT or responsive scaling"
             }
         }
 

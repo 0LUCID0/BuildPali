@@ -183,24 +183,9 @@ public final class BuildPaliPanelDropdownHeader {
         labelContainer.child(w(label));
         headerBar.child(w(labelContainer));
 
-        // (3) 우측 스페이서, 1-클릭 AI↔인스펙터 전환, 독 접기 [ x ] 버튼
+        // (3) 우측 스페이서, 패널 설정, 독 접기 [ x ] 버튼 (우측 액티비티 바와 중복되던 AI 전환 버튼 제거)
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
         headerBar.child(spacer);
-
-        if (!left && dockWidth >= 120) {
-            DockablePanel.PanelType swapTarget = currentType == DockablePanel.PanelType.AI
-                    ? DockablePanel.PanelType.PROPERTIES : DockablePanel.PanelType.AI;
-            String swapTipKey = currentType == DockablePanel.PanelType.AI
-                    ? "gui.activity.inspector" : "gui.activity.ai";
-            Identifier swapIcon = currentType == DockablePanel.PanelType.AI
-                    ? PanelIcons.of(DockablePanel.PanelType.PROPERTIES) : GuiIconResources.CHAT_AGENT;
-            ButtonComponent swapBtn = subPanelIconButton(swapIcon, Text.translatable(swapTipKey), false, () -> {
-                if (mainScreen != null) mainScreen.activateRightPanel(swapTarget);
-                if (onRebuild != null) onRebuild.run();
-            });
-            w(swapBtn).margins(Insets.right(isTightRight ? 1 : 2));
-            headerBar.child(w(swapBtn).id("header.right.quick_swap"));
-        }
 
         if (currentType != DockablePanel.PanelType.SETTINGS) {
             int settingsCat = settingsCategoryFor(currentType);
