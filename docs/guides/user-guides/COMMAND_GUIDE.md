@@ -862,4 +862,5 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 /bp ai mcp approve <id>                # 대기 중인 MCP 편집 제안 승인
 /bp ai mcp apply <id>                  # 대기 또는 승인된 MCP 편집 제안을 월드에 적용
 /bp ai mcp reject <id>                 # MCP 편집 제안 거절(폐기)
+/bp ai mcp trace [on|off]              # 옵트인 로컬 MCP 트레이스 기록 확인 및 전환
 ```

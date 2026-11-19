@@ -90,6 +90,10 @@ public final class McpToolServer {
         return config;
     }
 
+    public McpTraceRecorder getTraceRecorder() {
+        return traceRecorder;
+    }
+
     /**
      * Handles an incoming JSON-RPC 2.0 MCP request.
      */

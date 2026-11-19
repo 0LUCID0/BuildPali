@@ -92,6 +92,22 @@ public class FabricMcpService {
         return tokenFile;
     }
 
+    public Path getTraceFile() {
+        return traceFile;
+    }
+
+    public boolean isTraceEnabled() {
+        return toolServer.getTraceRecorder().isEnabled();
+    }
+
+    public void setTraceEnabled(boolean enabled) {
+        toolServer.getTraceRecorder().setEnabled(enabled);
+    }
+
+    public int getTraceEntryCount() {
+        return toolServer.getTraceRecorder().readEntries().size();
+    }
+
     public synchronized boolean isRunning() {
         return httpServer != null;
     }

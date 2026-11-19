@@ -59,7 +59,11 @@ public final class AiMcpHandler {
                                     return b.buildFuture();
                                 })
                                 .executes(ctx -> executeReject(
-                                        ctx, StringArgumentType.getString(ctx, "id"))))));
+                                        ctx, StringArgumentType.getString(ctx, "id")))))
+                .then(CommandManager.literal("trace")
+                        .executes(AiMcpHandler::executeTraceStatus)
+                        .then(CommandManager.literal("on").executes(ctx -> executeTraceSet(ctx, true)))
+                        .then(CommandManager.literal("off").executes(ctx -> executeTraceSet(ctx, false)))));
     }
 
     private static FabricMcpService getService() {
@@ -188,6 +192,34 @@ public final class AiMcpHandler {
         }
         ProposalActionResult res = svc.discardProposal(id);
         return reportProposalOutcome(src, res, "ai.mcp.rejected");
+    }
+
+    public static int executeTraceStatus(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource src = ctx.getSource();
+        FabricMcpService svc = getService();
+        if (svc == null) {
+            src.sendError(Text.translatable("ai.mcp.unavailable"));
+            return 0;
+        }
+        String stateKey = svc.isTraceEnabled() ? "ai.mcp.trace.on" : "ai.mcp.trace.off";
+        src.sendFeedback(() -> Text.translatable("ai.mcp.trace.status",
+                Text.translatable(stateKey),
+                String.valueOf(svc.getTraceEntryCount()),
+                svc.getTraceFile().toString()), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    public static int executeTraceSet(CommandContext<ServerCommandSource> ctx, boolean enabled) {
+        ServerCommandSource src = ctx.getSource();
+        FabricMcpService svc = getService();
+        if (svc == null) {
+            src.sendError(Text.translatable("ai.mcp.unavailable"));
+            return 0;
+        }
+        svc.setTraceEnabled(enabled);
+        String key = enabled ? "ai.mcp.trace.enabled" : "ai.mcp.trace.disabled";
+        src.sendFeedback(() -> Text.translatable(key, svc.getTraceFile().toString()), true);
+        return Command.SINGLE_SUCCESS;
     }
 
     private static int reportProposalOutcome(

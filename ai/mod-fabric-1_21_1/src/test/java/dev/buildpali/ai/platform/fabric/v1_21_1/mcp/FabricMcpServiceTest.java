@@ -141,6 +141,29 @@ class FabricMcpServiceTest {
         assertNotNull(mcp.getChild("approve").getChild("id"));
         assertNotNull(mcp.getChild("apply").getChild("id"));
         assertNotNull(mcp.getChild("reject").getChild("id"));
+        assertNotNull(mcp.getChild("trace"));
+        assertNotNull(mcp.getChild("trace").getChild("on"));
+        assertNotNull(mcp.getChild("trace").getChild("off"));
+    }
+
+    @Test
+    void traceOptInTogglesRecordingAndReadsLocalEntries() {
+        FabricMcpService service = new FabricMcpService(tempDir);
+        assertFalse(service.isTraceEnabled());
+        assertEquals(0, service.getTraceEntryCount());
+
+        service.setTraceEnabled(true);
+        assertTrue(service.isTraceEnabled());
+
+        JsonObject args = new JsonObject();
+        args.add("pos1", pos(0, 64, 0));
+        args.add("pos2", pos(1, 64, 1));
+        service.getToolServer().callTool("selection.set", args, McpCallerContext.operator("p1", "s1"));
+        assertEquals(1, service.getTraceEntryCount());
+
+        service.setTraceEnabled(false);
+        service.getToolServer().callTool("selection.get", new JsonObject(), McpCallerContext.operator("p1", "s1"));
+        assertEquals(1, service.getTraceEntryCount(), "disabled trace must not append new entries");
     }
 
     @Test
