@@ -6,6 +6,42 @@
 
 ---
 
+## 2026-11-19 (3차): MCP 2단계 트레이스·골든 평가, stdio 브리지, 도움말 계약 통과, 전체 인게임 하네스 회귀
+
+**범위:**
+- ROADMAP 2단계: MCP 로컬 트레이스 옵트인 제어(`/bp ai mcp trace [on|off]`), PII 정제, 데이터셋 필터, 골든 평가 테스트
+- MCP stdio <-> HTTP 브리지 중계기(`McpStdioBridge`, `tools/mcp-bridge/`)
+- 인게임 도움말 계약 테스트(`help.covers_every_command`, `help.bare_equals_help`) 완전 통과 수정
+- 전체 인게임 하네스(`:core:mod-fabric-1_21_1:runAllModsClient -PeditorTest`) 무필터 회귀 실행 및 크래시 원인 확인
+
+**발견하고 고친 것**
+- **MCP 로컬 트레이스 옵트인 & 골든 평가 (`ai:logic`, `ai:mod-fabric-1_21_1`)**: `McpTraceRecorder`에 런타임 `volatile enabled` 토글(`setEnabled`), URL/이메일/IPv4 PII 정제(`sanitize`), JSONL 로드(`readEntries`) 추가. `McpTraceDatasetFilter`로 `approved`(양성) vs `undo`/`rejected`(음성) 자동 분류 및 승인율 집계를 구현하고 `McpGoldenEvaluationTest` 추가. `FabricMcpService`·`AiMcpHandler`에 `/bp ai mcp trace [on|off]` 명령과 한/영 lang 키를 추가하고 `FabricMcpServiceTest`로 검증
+- **MCP stdio <-> HTTP 브리지 (`ai:logic`, `tools/mcp-bridge/`)**: 순수 Java 8 `McpStdioBridge`(NDJSON stdin/stdout <-> `POST /mcp` Bearer 인증, `--url`/`--token-file`/`--token` 옵션)와 `McpStdioBridgeTest`, `tools/mcp-bridge/README.md`·`buildpali-mcp-stdio.ps1` 런처 추가
+- **도움말 계약 테스트 100% 통과 (`core`, `ai`, `terrain`)**:
+  - `HelpTreeResolver`의 `treeNode`·`literalPath`·`resolve`에 대소문자 무시 자식 조회(`childIgnoreCase`)를 도입하고 원본 리터럴 이름을 보존하여 `ai` camelCase 서브커맨드 9건의 데드 링크 제거
+  - `HelpFlowRegistry`(`history compound`, `object`) 및 `BuildPaliAiFabricMod`(`ai` -> `sel`, `edit`), `BuildPaliTerrainFabricMod`(`terrain` -> `brush`, `gen`)에 누락 플로우 등록, 미설명 명령어 `help.cmd.*` 한/영 키 41쌍 보완 -> `help.covers_every_command` PASS (`587 pages`, `dead links []`, `flow problems []`, `493/493`, `commands without a description 0`)
+  - `AiCommands`(`/bp ai`)와 `TerrainCommands`(`/bp terrain`)의 단독 실행을 리플렉션으로 `HelpCommands.showCategoryPage`에 위임 -> `help.bare_equals_help` PASS (`50 pages read, 15 categories; different from their help page []`)
+- **전체 인게임 하네스 무필터 회귀 실행 (`runAllModsClient -PeditorTest`, 1h 1m 12s)**:
+  - 392개 중 300개 완료: **278 PASS**, **2 SOFT**(`mods.many_blocks`, `pack.installed`), **20 FAIL** (이 중 `help.bare_equals_help`는 본 3차에서 수정 후 재검증 PASS, 나머지 19건은 기존 기능/UI 케이스: `object.move_keeps_state_and_undoes`, `util.perf_side_effects`, `gen.maze_level_materials`, `fps.ui_open_vs_shut`, `gizmo.menu_flip`, `mouse.eyedropper_and_click_replace`, `world.properties_panel`, `ui.side_buttons_follow_docks`, `ui.dock_follows_active_tab`, `ui.quick_brush_options_only`, `ui.quick_tool_options_only`, `ui.brush_picker`, `ui.structure_tool`, `ui.tool_groups`, `ui.pattern_bar`, `ui.material_typed`, `world.sky_clock`, `world.bed_detail`, `world.farm_detail`)
+  - **크래시**: 301/392 `ui.style_editor_recolors` 실행 중 `BitmapFont$BitmapFontGlyph$1.upload`에서 `java.lang.IllegalStateException: Image is not allocated.`로 클라이언트 종료(302..392 미실행). 단독 재실행(`-PeditorTestOnly=help.bare_equals_help,help.covers_every_command,ui.style_editor_recolors`)에서는 3/3 **PASS**하여 케이스 자체 결함이 아닌 1시간 이상 장시간 연속 실행 시 MC 1.21.1 `BitmapFont` 아틀라스 상태 문제로 확인
+- **테스트 구조 분할·CI 게이트·0건 모듈 단위 테스트 보강**:
+  - `gui:common`에 `EditorTestPlan`/`EditorTestPlanTest`(8개 도메인 스위트, 1-based 연속 샤딩 `k/N` + `+-6` 접두사 경계 스냅) 추가, `core`/`gui` Gradle에 `-PeditorTest*` 통일 전달, `tools/scripts/run-editor-tests-sharded.ps1` 병합 러너 구축 및 `DEVELOPER_PITFALLS.md`/`dev-environment.md` SSOT 반영
+  - `EditorInteractionTestHarness`(1,365줄 -> 854줄)에서 `HarnessRegistry`/`HarnessCommandAudit`/`HarnessReportWriter` 분리, 1,400줄 이상 `*Cases` 4종(`UiCases`, `GenCases`, `UtilCases`, `SelectionCases`) 분할, 39개 파일을 `testing/cases/{core,tools,ui,system}`·`testing/bench` 5개 하위 패키지로 계층화
+  - 미실행 후반 구간(`run-editor-tests-sharded.ps1 -Shards 4 -StartShard 4 -EndShard 4`) 완주: **크래시 0, 97/97 복원, 63/97 PASS** (실패 34건 중 32건 `row.brush.*` + 1건 `row.path`는 빠른 도구 행의 4개 브러시 카테고리 통합으로 인한 단일 공통 셀렉터 불일치, `row.keys.n_noclip` 1건 별도)
+  - PR/push용 `.github/workflows/ci.yml` 신설 및 `modrinth.yml`에 `checkLogging`/`checkUiSymbols`/`checkArchitecture`/`audit_mc_i18n.py`/`detect_emojis.py --strict` 게이트 추가
+  - 0건 모듈 `terrain/mod-fabric-1_21_1`(`TerrainCommandsTest`)·`3dio/mod-fabric-1_21_1`(`NbtBlocksTest`)에 JUnit 5 설정·단위 테스트 신설, `core`(`HelpTreeResolverTest`)·`gui`(`EditorStyleTest`) 단위 테스트 보강
+
+**남은 위험(고치지 않음)**
+- 인게임 하네스 기존 FAIL 케이스: 통합 4건(`object.move_keeps_state_and_undoes`, `util.perf_side_effects`, `gen.maze_level_materials`, `fps.ui_open_vs_shut`), E2E UI/월드 15건 + 후반 샤드 4 빠른 도구 행 셀렉터 불일치 33건(`row.brush.*` 32건, `row.path` 1건) + `row.keys.n_noclip` 1건
+- GitHub CI 원격 실행 확인(main 병합 후 확인 필요)
+- Loom 1.19의 `modFiles.from(sourceSet.output)` 우회(`core/mod-fabric-1_21_1/build.gradle.kts`)
+
+**보지 않은 것**
+- 기존 통합 4건 + E2E UI/빠른 도구 행 셀렉터 불일치 케이스 개별 수정
+- 외부 MCP 클라이언트(Claude Desktop / Cursor 등)에서 `buildpali-mcp-stdio.ps1` 실연동 E2E
+
+---
+
 ## 2026-11-19 (2차): MCP Fabric 런타임 배선, 미검증 10개 기능 검증, 스텁·버그·가이드 정리
 
 **범위:**

@@ -55,9 +55,25 @@ loom {
             if (project.hasProperty("editorTestLevel")) {
                 vmArg("-Dbuildpali.editorTest.level=" + project.property("editorTestLevel"))
             }
+            // -PeditorTestSuite=contract,ai-mcp runs logical domain suites (see EditorTestPlan.Suite)
+            if (project.hasProperty("editorTestSuite")) {
+                vmArg("-Dbuildpali.editorTest.suite=" + project.property("editorTestSuite"))
+            }
+            // -PeditorTestShard=k/N runs a deterministic contiguous shard in a fresh client session
+            if (project.hasProperty("editorTestShard")) {
+                vmArg("-Dbuildpali.editorTest.shard=" + project.property("editorTestShard"))
+            }
             // -PeditorTestLane=N runs on that lane of the case grid instead of one picked by the clock (0-7)
             if (project.hasProperty("editorTestLane")) {
                 vmArg("-Dbuildpali.editorTest.lane=" + project.property("editorTestLane"))
+            }
+            // -PeditorTestReport=name.txt overrides the output report file name
+            if (project.hasProperty("editorTestReport")) {
+                vmArg("-Dbuildpali.editorTest.report=" + project.property("editorTestReport"))
+            }
+            // -PeditorTestAudit=true|false overrides whether the command audit runs after the cases
+            if (project.hasProperty("editorTestAudit")) {
+                vmArg("-Dbuildpali.editorTest.audit=" + project.property("editorTestAudit"))
             }
             // -PeditorTestFlag=name sets -Dbuildpali.editorTest.name=true (a case's negative control)
             if (project.hasProperty("editorTestFlag")) {
@@ -231,6 +247,8 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // Expose remapped client compile-only deps (e.g. owo-lib) to headless JUnit tests such as EditorStyleTest
+    classpath += sourceSets.getByName("client").compileClasspath
 }
 
 tasks.withType<JavaCompile>().configureEach {

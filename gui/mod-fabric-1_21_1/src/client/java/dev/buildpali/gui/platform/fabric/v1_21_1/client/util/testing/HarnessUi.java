@@ -28,21 +28,21 @@ import net.minecraft.text.OrderedText;
 import org.joml.Matrix4f;
 
 /** Editor harness helpers. Finding and reading the editor's owo UI: buttons, what is under a point, screenshots and pixels, chat. */
-final class HarnessUi {
+public final class HarnessUi {
 
     private HarnessUi() {}
 
     /** Game messages the client got, oldest first. */
-    static final List<String> CHAT = Collections.synchronizedList(new ArrayList<>());
+    public static final List<String> CHAT = Collections.synchronizedList(new ArrayList<>());
     /** Action-bar messages the client got, oldest first. */
-    static final List<String> OVERLAY = Collections.synchronizedList(new ArrayList<>());
+    public static final List<String> OVERLAY = Collections.synchronizedList(new ArrayList<>());
     /** A clickable or hoverable part of a game message: what it says, "run_command:/bp help sel", and its hover text. */
-    record ChatLink(String text, String click, String hover) {}
+    public record ChatLink(String text, String click, String hover) {}
     /** Each game message's links, at the same index as {@link #CHAT} (added under its lock). */
-    static final List<List<ChatLink>> CHAT_LINKS = Collections.synchronizedList(new ArrayList<>());
+    public static final List<List<ChatLink>> CHAT_LINKS = Collections.synchronizedList(new ArrayList<>());
 
     /** The parts of a message that do something on click or hover. */
-    static List<ChatLink> linksOf(Text message) {
+    public static List<ChatLink> linksOf(Text message) {
         List<ChatLink> links = new ArrayList<>();
         message.visit((style, str) -> {
             var click = style.getClickEvent();
@@ -57,15 +57,15 @@ final class HarnessUi {
         return links;
     }
     /** cmd.refusals_and_sys_answers: how many messages there were when it started. */
-    static int chatMark = 0;
+    public static int chatMark = 0;
 
     /** Whether a game message after the first {@code mark} contains {@code text}. */
-    static boolean chatSince(int mark, String text) {
+    public static boolean chatSince(int mark, String text) {
         return chatIndex(mark, text) >= 0;
     }
 
     /** The first game message after the first {@code mark} that contains {@code text}; -1 for none. */
-    static int chatIndex(int mark, String text) {
+    public static int chatIndex(int mark, String text) {
         synchronized (CHAT) {
             for (int i = mark; i < CHAT.size(); i++) {
                 if (CHAT.get(i).contains(text)) return i;
@@ -75,10 +75,10 @@ final class HarnessUi {
     }
 
     /** Projection and view matrices of the last world frame, and how many frames have been drawn. */
-    static final Matrix4f worldProj = new Matrix4f(), worldView = new Matrix4f();
-    static int worldFrames = 0, rayFramesAt = 0;
+    public static final Matrix4f worldProj = new Matrix4f(), worldView = new Matrix4f();
+    public static int worldFrames = 0, rayFramesAt = 0;
 
-    static ButtonComponent findButton(String label) {
+    public static ButtonComponent findButton(String label) {
         try {
             var f = BaseOwoScreen.class.getDeclaredField("uiAdapter");
             f.setAccessible(true);
@@ -98,7 +98,7 @@ final class HarnessUi {
     }
 
     /** Joined plain text of any tooltip components attached to {@code c}. */
-    static String tooltipTextOf(Component c) {
+    public static String tooltipTextOf(Component c) {
         if (c == null || c.tooltip() == null || c.tooltip().isEmpty()) return "";
         StringBuilder sb = new StringBuilder();
         try {
@@ -121,7 +121,7 @@ final class HarnessUi {
     }
 
     /** The open screen's owo root, or null. */
-    static ParentComponent uiRoot() {
+    public static ParentComponent uiRoot() {
         try {
             var f = BaseOwoScreen.class.getDeclaredField("uiAdapter");
             f.setAccessible(true);
@@ -132,18 +132,18 @@ final class HarnessUi {
     }
 
     /** The first component of {@code type} with id {@code id} on the open screen, or null. */
-    static <T extends Component> T findById(Class<T> type, String id) {
+    public static <T extends Component> T findById(Class<T> type, String id) {
         var root = uiRoot();
         return root == null ? null : root.childById(type, id);
     }
 
     /** The first button with id {@code id} on the open screen, or null. */
-    static ButtonComponent findButtonById(String id) {
+    public static ButtonComponent findButtonById(String id) {
         return findById(Component.class, id) instanceof ButtonComponent b ? b : null;
     }
 
     /** Saves the current frame to {@code name} in the run directory. */
-    static void screenshot(String name) {
+    public static void screenshot(String name) {
         try {
             NativeImage img = ScreenshotRecorder.takeScreenshot(MC.getFramebuffer());
             File shot = new File(name);
@@ -157,3 +157,4 @@ final class HarnessUi {
         }
     }
 }
+

@@ -10,12 +10,12 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import javax.imageio.ImageIO;
 
 /** Editor harness helpers. Files cases write or read: schematics, reports, PNGs, region files, config backups. */
-final class HarnessFiles {
+public final class HarnessFiles {
 
     private HarnessFiles() {}
 
     /** A 4x1 PNG, 25/50/75/100% grey from west to east, as buildpali/heightmaps/bp_test_grad.png. */
-    static void writeGradientPng() {
+    public static void writeGradientPng() {
         try {
             var img = new java.awt.image.BufferedImage(4, 1, java.awt.image.BufferedImage.TYPE_INT_ARGB);
             int[] v = {64, 128, 191, 255};
@@ -29,7 +29,7 @@ final class HarnessFiles {
     }
 
     /** gen.image_in_blocks: a 2×2 picture — red, blue / white, see-through. */
-    static void writeColourPng() {
+    public static void writeColourPng() {
         try {
             var img = new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_ARGB);
             img.setRGB(0, 0, 0xFFFF0000);
@@ -44,3 +44,4 @@ final class HarnessFiles {
         }
     }
 }
+

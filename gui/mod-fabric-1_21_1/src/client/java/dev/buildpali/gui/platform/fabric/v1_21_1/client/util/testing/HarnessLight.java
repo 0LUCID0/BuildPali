@@ -15,12 +15,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /** Editor harness helpers. Light checks: when light has settled, light fields around fills, deferred lighting. */
-final class HarnessLight {
+public final class HarnessLight {
 
     private HarnessLight() {}
 
     /** light.fast_matches_vanilla: its step, and each region's light before, built and undone. */
-    static int lightStep = 0, lightWait = 0, lightQuiet = 0;
+    public static int lightStep = 0, lightWait = 0, lightQuiet = 0;
 
     /**
      * No light work left for 10 ticks in a row. {@code hasUpdates()} alone wasn't enough: a cell checked is first a
@@ -28,7 +28,7 @@ final class HarnessLight {
      * edits hold their cells in DeferredLighting until the tick after the last write. Light read between the two
      * looked settled and wasn't (edit.section_fill's two sites then differed by a few hundred cells).
      */
-    static boolean lightSettled() {
+    public static boolean lightSettled() {
         String why = onServer(sv -> {
             ServerWorld w = sv.getOverworld();
             var light = w.getChunkManager().getLightingProvider();
@@ -47,7 +47,7 @@ final class HarnessLight {
         return lightQuiet >= 10;
     }
 
-    static int lightBusyCalls;
+    public static int lightBusyCalls;
 
     private static int[] lastReading;
     private static long lastReadingTick = -1;
@@ -57,7 +57,7 @@ final class HarnessLight {
      * engine that takes its work out of its queue before doing it (Moonrise) looks idle while the work runs, and a
      * region read then was half lit (edit.section_fill's vanilla site read the sky above its new roof).
      */
-    static boolean lightStable(int[] reading) {
+    public static boolean lightStable(int[] reading) {
         long tick = onServer(sv -> (long) sv.getTicks(), -1L);
         if (lastReading != null && Arrays.equals(lastReading, reading)) {
             if (tick - lastReadingTick >= 10) {
@@ -70,10 +70,10 @@ final class HarnessLight {
         lastReadingTick = tick;
         return false;
     }
-    static final Logger LIGHT_LOG = LoggerFactory.getLogger("buildpali-editor-test");
+    public static final Logger LIGHT_LOG = LoggerFactory.getLogger("buildpali-editor-test");
 
     /** Light tasks the server's light provider has taken but not run yet. On the server thread. */
-    static boolean lightTasksQueued(LightingProvider light) {
+    public static boolean lightTasksQueued(LightingProvider light) {
         if (!(light instanceof ServerLightingProvider)) return false;
         try {
             var f = ServerLightingProvider.class.getDeclaredField("pendingTasks");
@@ -85,7 +85,7 @@ final class HarnessLight {
     }
 
     /** Cells BuildPali's edits have left for the light engine (DeferredLighting). On the server thread. */
-    static int deferredLightCells(ServerWorld w) {
+    public static int deferredLightCells(ServerWorld w) {
         try {
             return (int) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting")
                 .getMethod("pending", ServerWorld.class).invoke(null, w);
@@ -94,3 +94,4 @@ final class HarnessLight {
         }
     }
 }
+

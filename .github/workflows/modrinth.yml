@@ -54,9 +54,16 @@ jobs:
             exit 1
           fi
 
-      # 검사나 테스트가 깨지면 올리지 않는다 (staticAudit: 문서 링크·테스트 구조, unitTest: 게임 없이 도는 모든 모듈의 JUnit)
+      # 검사나 테스트가 깨지면 올리지 않는다 (정적 감사·로깅·UI 심볼·아키텍처 경계·JUnit·i18n·이모지 금지)
       - name: Static audit and unit tests
-        run: ./gradlew -Dorg.gradle.java.home="$JAVA_HOME" -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64 staticAudit unitTest
+        run: ./gradlew -Dorg.gradle.java.home="$JAVA_HOME" -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64 staticAudit checkLogging checkUiSymbols checkArchitecture unitTest --console=plain
+
+      - name: i18n parity and emoji policy audit
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          python3 .agents/skills/mc-i18n-text-audit/scripts/audit_mc_i18n.py
+          python3 .agents/skills/mc-i18n-text-audit/scripts/detect_emojis.py --include-comments --include-tests --include-package-info --strict
 
       # Gradle은 러너의 기본 JDK(25)로 돈다 (gradle/gradle-daemon-jvm.properties와 같은 버전)
       - name: Build the Fabric jars

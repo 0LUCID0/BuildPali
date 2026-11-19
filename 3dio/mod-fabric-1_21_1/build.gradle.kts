@@ -69,6 +69,13 @@ dependencies {
     })
     modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
+
+    testImplementation("org.junit.jupiter:junit-jupiter:${rootProject.property("junit_version")}")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 tasks.processResources {

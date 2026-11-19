@@ -559,7 +559,7 @@ tasks.register("checkUiSymbols") {
         // OmniChatManager's regexes match servers' chat formats; the harness (client/util/testing, nothing but harness
         // code since the util split) draws these glyphs on purpose to measure them
         val exempt = setOf("OmniChatManager.java")
-        fun harness(f: File) = f.parentFile.name == "testing" && f.parentFile.parentFile.name == "util"
+        fun harness(f: File) = f.invariantSeparatorsPath.contains("/client/util/testing/")
         fun hangul(c: Int) = c in 0xAC00..0xD7A3 || c in 0x3130..0x318F || c in 0x1100..0x11FF
         val allowedBmpSymbols = setOf(0x2605, 0x2606, 0x270E)
         fun isEmoji(c: Int): Boolean =

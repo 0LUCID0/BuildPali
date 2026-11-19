@@ -8,12 +8,13 @@
  *
  * <h2> Component Groups</h2>
  * <ul>
- *   <li><strong>Runner / harness:</strong> {@code MinecraftTestHarnessRunner},
- *       {@code EditorInteractionTestHarness}, {@code Harness*} — bootstrap and shared fixtures.</li>
- *   <li><strong>Case suites:</strong> {@code *Cases} — individual scenario checks
- *       (selection, clipboard, brush, command, UI, etc.).</li>
- *   <li><strong>Benchmarks:</strong> {@code EditSpeedBenchmark}, {@code EditSpeedBenchmarkReport},
- *       {@code Benchmark*} — edit-throughput measurement and reporting.</li>
+ *   <li><strong>Runner / harness (root package):</strong> {@code MinecraftTestHarnessRunner},
+ *       {@code EditorInteractionTestHarness}, {@code HarnessRegistry}, {@code HarnessCommandAudit},
+ *       {@code HarnessReportWriter}, {@code Harness*} — bootstrap, execution loop, reporting, and shared fixtures.</li>
+ *   <li><strong>Case suites (subpackages):</strong> {@code cases.core}, {@code cases.tools},
+ *       {@code cases.ui}, {@code cases.system} — domain-grouped {@code *Cases} scenarios.</li>
+ *   <li><strong>Benchmarks ({@code bench}):</strong> {@code EditSpeedBenchmark},
+ *       {@code EditSpeedBenchmarkReport}, {@code Benchmark*} — edit-throughput measurement and reporting.</li>
  *   <li><strong>Diagnostics:</strong> {@code LayoutAudit} — dock/modal layout auditing
  *       ({@code -PeditorTestFlag=layout}).</li>
  * </ul>

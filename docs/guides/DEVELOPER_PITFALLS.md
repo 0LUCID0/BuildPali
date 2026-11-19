@@ -149,10 +149,12 @@
 - **실패할 수 있는 테스트만 의미가 있습니다.** 고친 것을 한 번 되돌려 새 케이스가 실패하는지 봅니다(`-PeditorTestFlag=` 음성 대조).
 - **상태가 있는 블록을 씁니다.** 예: `oak_stairs[facing=east,half=top]`. 상태 없는 블록만 쓴 케이스들은 모든 쓰기가 속성을 잃는 버그를 숨겼습니다.
 - **케이스를 추가할 때:**
-  - 영역 `*Cases.java`에 정의합니다.
-  - `EditorInteractionTestHarness.RUN_ORDER`에 이름을 넣습니다.
+  - 영역 `*Cases.java`(`client/util/testing/cases/<core|tools|ui|system>/`)에 정의합니다.
+  - `HarnessRegistry.RUN_ORDER`에 이름을 넣습니다.
   - 필요하면 레벨 목록에도 넣습니다.
-- **고친 영역의 묶음만 돌립니다:** `-PeditorTestOnly=a.*,b.c`. 전체 실행은 넓은 변경에만 합니다.
+- **고친 영역의 묶음만 돌립니다:** `-PeditorTestOnly=a.*,b.c` 또는 도메인 스위트 `-PeditorTestSuite=contract,ai-mcp`. 전체 실행은 넓은 변경에만 합니다.
+- **전체 392+ 케이스를 단일 클라이언트로 1시간 이상 연속 실행하지 않습니다.** 장시간 단일 세션에서는 MC 1.21.1 `BitmapFont$BitmapFontGlyph$1.upload`가 `IllegalStateException: Image is not allocated.`로 크래시할 수 있습니다(단독 실행 시 정상 통과). 전체 회귀는 `-PeditorTestShard=k/N`과 `-PeditorTestLane=(k-1)%8`, 또는 `tools/scripts/run-editor-tests-sharded.ps1 -Shards 4`로 새 JVM과 독립 레인으로 분할 실행합니다.
+- **샤드 경계는 접두사 묶음을 쪼개지 않습니다.** `EditorTestPlan`은 `+-6` 범위 내의 접두사 경계로 분할점을 스냅해 `schem.*` 같은 상태 의존 인접 케이스가 같은 샤드에 남도록 유지합니다.
 - **하네스가 도는 동안 컴파일하지 않습니다.** GUI 모드는 build/classes에서 돕니다.
 - **빛 비교는 빛이 멈춘 뒤에 합니다(`HarnessLight.lightStable`).** Moonrise에서는 대기열이 비어도 계산 중일 수 있습니다.
-- 실행 옵션 전체는 [개발 환경 가이드 8절](dev-environment.md#8-실행-옵션-및-gui-하네스-플래그--p--d)에 있습니다.
+- 실행 옵션·도메인 스위트·샤드 분할 전체는 [개발 환경 가이드 8절](dev-environment.md#8-실행-옵션-및-gui-하네스-플래그--p--d)에 있습니다.

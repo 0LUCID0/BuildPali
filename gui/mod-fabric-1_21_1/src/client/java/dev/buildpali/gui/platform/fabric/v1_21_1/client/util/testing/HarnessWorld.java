@@ -19,11 +19,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
 /** Editor harness helpers. Reading and writing the integrated server's world for cases: block checks, counts, block entities, jobs. */
-final class HarnessWorld {
+public final class HarnessWorld {
 
     private HarnessWorld() {}
 
-    static int countIn(BlockPos[] box, String id) {
+    public static int countIn(BlockPos[] box, String id) {
         return onServer(server -> {
             var world = server.getOverworld();
             int n = 0;
@@ -35,7 +35,7 @@ final class HarnessWorld {
     }
 
     /** BuildPali's running and waiting jobs, server-wide. */
-    static int bpJobs() {
+    public static int bpJobs() {
         try {
             Class<?> q = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue");
             int active = ((AtomicInteger) q.getMethod("getServerActiveJobs").invoke(null)).get();
@@ -47,7 +47,7 @@ final class HarnessWorld {
     }
 
     /** 영역 내 특정 블록 id 를 가진 블록 수. */
-    static int countOf(MinecraftClient client, int idx, String blockId) {
+    public static int countOf(MinecraftClient client, int idx, String blockId) {
         BlockPos min = regionMin(idx);
         int n = 0;
         for (int dx = 0; dx < REGION; dx++)
@@ -62,33 +62,33 @@ final class HarnessWorld {
     }
 
     /** Whether the block at {@code pos} has the given id. */
-    static boolean isBlock(BlockPos pos, String blockId) {
+    public static boolean isBlock(BlockPos pos, String blockId) {
         if (MC == null || MC.world == null) return false;
         var id = Registries.BLOCK.getId(MC.world.getBlockState(pos).getBlock());
         return id.toString().equals(blockId);
     }
 
     /** Item entities lying within 4 blocks of {@code pos} on the server (spilled container contents). */
-    static int droppedItems(BlockPos pos) {
+    public static int droppedItems(BlockPos pos) {
         return onServer(server -> server.getOverworld().getEntitiesByClass(ItemEntity.class,
                 new Box(pos).expand(4), e -> true).size(), -1);
     }
 
     /** Whether the integrated server's world has {@code blockId} at {@code pos}. */
-    static boolean serverHas(BlockPos pos, String blockId) {
+    public static boolean serverHas(BlockPos pos, String blockId) {
         return onServer(server -> Registries.BLOCK.getId(
                 server.getOverworld().getBlockState(pos).getBlock()).toString().equals(blockId), false);
     }
 
     /** One cell set through /bp, as its own edit (one history entry). */
-    static void setOne(BlockPos p, String block) {
+    public static void setOne(BlockPos p, String block) {
         runCommand("sel pos1 " + p.getX() + " " + p.getY() + " " + p.getZ());
         runCommand("sel pos2 " + p.getX() + " " + p.getY() + " " + p.getZ());
         runCommand("edit set " + block);
     }
 
     /** Evaluates {@code query} on the integrated server's thread and waits (up to 2 s) for it. */
-    static <T> T onServer(Function<MinecraftServer, T> query, T fallback) {
+    public static <T> T onServer(Function<MinecraftServer, T> query, T fallback) {
         MinecraftServer server = MC.getServer();
         if (server == null) return fallback;
         try {
@@ -100,7 +100,7 @@ final class HarnessWorld {
     }
 
     /** "facing/half" of the stair at {@code pos}, or what's there instead. */
-    static String stairState(BlockPos pos) {
+    public static String stairState(BlockPos pos) {
         var st = MC.world.getBlockState(pos);
         if (!(st.getBlock() instanceof StairsBlock)) {
             return Registries.BLOCK.getId(st.getBlock()).toString();
@@ -109,3 +109,4 @@ final class HarnessWorld {
                 + st.get(StairsBlock.HALF).asString();
     }
 }
+

@@ -41,7 +41,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
  * </ul>
  * The report is mc-run/editor-layout-report.txt.
  */
-final class LayoutAudit {
+public final class LayoutAudit {
 
     private LayoutAudit() {}
 
@@ -59,9 +59,9 @@ final class LayoutAudit {
             new Size(854, 480, 2), new Size(1280, 720, 3), new Size(1920, 1080, 4), new Size(1920, 1080, 2),
         };
 
-    record Target(String name, Consumer<BuildPaliOwoMainScreen> open) {}
+    public record Target(String name, Consumer<BuildPaliOwoMainScreen> open) {}
 
-    static List<Target> targets() {
+    public static List<Target> targets() {
         List<Target> out = new ArrayList<>();
         if (!LAYOUT && SHOTS) {
             for (var act : RightActivity.values()) {
@@ -127,7 +127,7 @@ final class LayoutAudit {
     private static String sizeLabel = "";
 
     /** One tick of the audit; true when it's done and the report is written. */
-    static boolean tick(MinecraftClient mc) {
+    public static boolean tick(MinecraftClient mc) {
         if (wait > 0) {
             wait--;
             return false;
@@ -266,7 +266,7 @@ final class LayoutAudit {
     private static BuildPaliOwoMainScreen lastScreen;
     private static boolean broken;
 
-    static boolean brokenParents(ParentComponent p) {
+    public static boolean brokenParents(ParentComponent p) {
         for (Component k : p.children()) {
             if (k.parent() != p) return true;
             if (k instanceof ParentComponent kp && brokenParents(kp)) return true;
@@ -449,3 +449,4 @@ final class LayoutAudit {
         LOGGER.info("[EditorTest] layout audit: {} issues {} -> {}", total, byKind, file.toAbsolutePath());
     }
 }
+

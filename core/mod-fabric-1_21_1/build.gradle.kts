@@ -69,10 +69,33 @@ loom {
         }
         if (System.getProperty("buildpali.editorTest") == "true" || project.hasProperty("editorTest")) {
             vmArg("-Dbuildpali.editorTest=true")
-            programArg("--quickPlaySingleplayer")
             if (project.hasProperty("editorTestOnly")) {
                 vmArg("-Dbuildpali.editorTest.only=" + project.property("editorTestOnly"))
             }
+            if (project.hasProperty("editorTestLevel")) {
+                vmArg("-Dbuildpali.editorTest.level=" + project.property("editorTestLevel"))
+            }
+            if (project.hasProperty("editorTestSuite")) {
+                vmArg("-Dbuildpali.editorTest.suite=" + project.property("editorTestSuite"))
+            }
+            if (project.hasProperty("editorTestShard")) {
+                vmArg("-Dbuildpali.editorTest.shard=" + project.property("editorTestShard"))
+            }
+            if (project.hasProperty("editorTestLane")) {
+                vmArg("-Dbuildpali.editorTest.lane=" + project.property("editorTestLane"))
+            }
+            if (project.hasProperty("editorTestReport")) {
+                vmArg("-Dbuildpali.editorTest.report=" + project.property("editorTestReport"))
+            }
+            if (project.hasProperty("editorTestAudit")) {
+                vmArg("-Dbuildpali.editorTest.audit=" + project.property("editorTestAudit"))
+            }
+            if (project.hasProperty("editorTestFlag")) {
+                vmArg("-Dbuildpali.editorTest." + project.property("editorTestFlag") + "=true")
+            }
+            programArg("--username")
+            programArg("BuildPaliTest")
+            programArg("--quickPlaySingleplayer")
             programArg("새로운 세계")
         }
         val w = if (project.hasProperty("mcWidth")) project.property("mcWidth").toString() else (if (project.hasProperty("largeScreen")) "1920" else null)

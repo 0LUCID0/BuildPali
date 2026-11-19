@@ -7,6 +7,7 @@
 | 분류 | 파일 | 설명 |
 |---|---|---|
 | 테스트 | `run_tests.bat` | 모듈 테스트 실행 (Windows 더블클릭용) |
+| 인게임 회귀 | `run-editor-tests-sharded.ps1` | 인게임 에디터 회귀 하네스를 N개 샤드(독립 JVM·레인)로 분할 실행하고 리포트 병합 (`docs/guides/dev-environment.md`) |
 | 게임 실행 | `test_minecraft.bat` | Fabric 개발 클라이언트 실행 (Windows 더블클릭용) |
 | 설치 | `install_mod.bat` | 빌드 산출물을 로컬 Minecraft mods 폴더에 복사 (Windows 더블클릭용) |
 | 문서 커밋 | `commit_docs_changes.ps1` | 문서 변경 커밋 보조 |

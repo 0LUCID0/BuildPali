@@ -1,0 +1,131 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing;
+
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.BlockPos;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.LOGGER;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.REGION;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.anchor;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.phase;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.waitTicks;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.runCommand;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.teleportTo;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.xyz;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.bpJobs;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.onServer;
+
+/**
+ * Runs every {@code /bp} command family once in an isolated spot west of the case grid
+ * and clears its blocks afterwards.
+ */
+final class HarnessCommandAudit {
+    private HarnessCommandAudit() {}
+
+    static final String[] AUDIT_COMMANDS = {
+        // clipboard family
+        "clip copy", "clip cut", "clip paste", "clip clear", "clip info",
+        "clip rotate 90", "clip flip x",
+        // util / fluid
+        "util drain 4", "util fixwater 4", "util fixlava 4",
+        "util removeabove 4", "util removebelow 4", "util removenear stone 4",
+        "util fillr stone 4", "util setbiome plains",
+        // edit
+        "edit regen", "edit light", "edit naturalize", "edit smooth 1", "edit update",
+        "tool stacker 3 air", "tool none", "tool range 256", "tool tracemask", "sel chunkinfo", "sel listchunks",
+        "util placement", "util toggleplace", "util toggleplace", "history snap list", "history tz",
+        "sys trace", "sys trace", "sys report", "sel toggleeditwand", "sel toggleeditwand", "sys reload", "util ex 3",
+        "util timeout", "util timeout 0", "edit fixblocks", "tool featureplacer minecraft:oak", "tool none",
+        "tool target block 0", "sys threads", "history distr",
+        // history / selection
+        "history undo all 1", "sel expand 1 up", "sel contract 1 up",
+        // families the full-tree scan surfaced after the first 22-command sample
+        "util replacenear 4 stone dirt",
+        "clip apply hollow 1", "clip history list",
+        "sys job status", "sys job list", "sys info", "tool info",
+        // routed to engine commands that never existed (cliphistory, queue, sys, flora)
+        "history clip list", "history clip undo", "sys job pause 1", "sys config", "sys config includeFluids",
+        "sys limit", "sys help edit", "edit flora 5", "shape flora 3 5",
+        "brush catenary stone 1.3 1 -hs", "brush surfacespline stone 1 0.5", "brush sweep 5", "brush cliff 4", "brush image bp_test_colour 3", "brush none",
+        // were "requires 3DIO" stubs in dev runs; save/load are driven by schem.cli_roundtrip
+        "schem list", "schem formats", "schem loadall bp_no_such_folder", "schem unload",
+        "util physics off",
+        "util perf", "util perf lighting",
+        "history list", "history find 3",
+        "brush saved",
+    };
+
+    static int auditIndex = 0;
+    static final List<String> AUDIT_RESULTS = new ArrayList<>();
+    static int auditWait = 0;
+
+    /** How far around the audit's spot its commands can reach (radius-4 fills, a 64-block paste, radius-5 brushes). */
+    static final int AUDIT_CLEAR = 16;
+
+    /** Where the command audit runs: in the lane, 48 blocks west of the case grid, clear of every region. */
+    static BlockPos auditSpot() {
+        return anchor.add(-48, 0, REGION);
+    }
+
+    /** Sets every non-air cell in a box to air on the server (no drops, no neighbour updates); how many there were. */
+    static int clearBox(BlockPos min, BlockPos max) {
+        return onServer(sv -> {
+            var w = sv.getOverworld();
+            int n = 0;
+            for (BlockPos p : BlockPos.iterate(min, max)) {
+                if (!w.getBlockState(p).isAir()) {
+                    w.setBlockState(p, Blocks.AIR.getDefaultState(),
+                        Block.NOTIFY_LISTENERS | Block.FORCE_STATE | Block.SKIP_DROPS);
+                    n++;
+                }
+            }
+            return n;
+        }, 0);
+    }
+
+    static void run(MinecraftClient client) {
+        if (auditIndex == 0 && auditWait == 0) {
+            LOGGER.info("[EditorTest] === command audit: {} commands ===", AUDIT_COMMANDS.length);
+            BlockPos spot = auditSpot();
+            teleportTo(spot.add(2, 6, 2));
+            runCommand("sel pos1 " + xyz(spot.add(1, 1, 1)).replace(',', ' '));
+            runCommand("sel pos2 " + xyz(spot.add(3, 3, 3)).replace(',', ' '));
+            auditWait = 1;
+            waitTicks = 40;
+            return;
+        }
+        if (auditIndex >= AUDIT_COMMANDS.length) {
+            if (++auditWait < 40 || (bpJobs() > 0 && auditWait < 400)) {
+                waitTicks = 1;
+                return;
+            }
+            int cleared = clearBox(
+                auditSpot().add(-AUDIT_CLEAR, -AUDIT_CLEAR, -AUDIT_CLEAR),
+                auditSpot().add(AUDIT_CLEAR, AUDIT_CLEAR, AUDIT_CLEAR));
+            LOGGER.info("[EditorTest] command audit done: cleared {} blocks its commands left at its spot", cleared);
+            phase = EditorInteractionTestHarness.Phase.REPORT;
+            return;
+        }
+        String cmd = AUDIT_COMMANDS[auditIndex++];
+        MinecraftServer server = client.getServer();
+        if (server != null) {
+            server.execute(() -> {
+                try {
+                    ServerPlayerEntity sp = server.getPlayerManager().getPlayer(client.player.getUuid());
+                    var src = sp != null ? sp.getCommandSource() : server.getCommandSource();
+                    LOGGER.info("[EditorTest] [AUDIT] >>> /bp {}", cmd);
+                    server.getCommandManager().executeWithPrefix(src, "/bp " + cmd);
+                } catch (Throwable t) {
+                    LOGGER.warn("[EditorTest] [AUDIT] {} threw {}", cmd, t.toString());
+                }
+            });
+        }
+        waitTicks = 12;
+    }
+}

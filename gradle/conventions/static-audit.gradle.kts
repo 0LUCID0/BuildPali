@@ -65,7 +65,7 @@ tasks.register("staticAudit") {
         if (features.exists()) {
             val testClasses = fileTree(root) { include("**/src/*est*/**/*.java"); exclude(auditExcludes) }
                 .map { it.nameWithoutExtension }.toSet()
-            val harness = File(root, "gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/util/testing/EditorInteractionTestHarness.java")
+            val harness = File(root, "gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/util/testing/HarnessRegistry.java")
             val runOrder = Regex("""static final String\[] RUN_ORDER = \{(.*?)};""", RegexOption.DOT_MATCHES_ALL)
                 .find(harness.readText())?.groupValues?.get(1).orEmpty()
             val cases = Regex(""""([a-z0-9_.]+)"""").findAll(runOrder).map { it.groupValues[1] }.toSet()

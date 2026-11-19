@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.bench.EditSpeedBenchmark;
+
 import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.integration.SystemCommandHelper;
 import dev.buildpali.gui.integration.ShapeCommandHelper;
@@ -9,6 +11,7 @@ import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.BrushCommandHelper;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.testing.EditorTestPlan;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
@@ -151,41 +154,41 @@ import net.minecraft.world.level.LevelInfo;
  */
 public final class EditorInteractionTestHarness {
 
-    static final Logger LOGGER = LoggerFactory.getLogger("buildpali-editor-test");
+    public static final Logger LOGGER = LoggerFactory.getLogger("buildpali-editor-test");
 
     private EditorInteractionTestHarness() {}
 
     // ------------------------------------------------------------------ state
-    enum Phase { WAIT_WORLD, SETTLE, READY, OPEN_EDITOR, RUN, AUDIT, REPORT, QUIT, BENCH, LAYOUT, DONE }
+    public enum Phase { WAIT_WORLD, SETTLE, READY, OPEN_EDITOR, RUN, AUDIT, REPORT, QUIT, BENCH, LAYOUT, DONE }
 
-    static Phase phase = Phase.WAIT_WORLD;
-    static int timer = 0;
+    public static Phase phase = Phase.WAIT_WORLD;
+    public static int timer = 0;
     /** The case grid sits in one of LANES lanes around the world spawn, each LANE_DEPTH deep (the grid needs ~630). */
-    static final int LANES = 8;
-    static final int LANE_DEPTH = 768;
+    public static final int LANES = 8;
+    public static final int LANE_DEPTH = 768;
 
     /** Ticks waited in READY for the world's own light to settle, and the most worth waiting (~30 s). */
-    static int readyTicks = 0;
-    static final int READY_TIMEOUT_TICKS = 600;
-    static int waitTicks = 0;
+    public static int readyTicks = 0;
+    public static final int READY_TIMEOUT_TICKS = 600;
+    public static int waitTicks = 0;
     /** Why the run stopped early, if it did (shown in the report). */
-    static String harnessError = null;
+    public static String harnessError = null;
 
     /** brush.transform_and_smask, util.gsmask_gtransform: the stepper. */
-    static int extraStep = 0;
-    static int perfWait = 0;
+    public static int extraStep = 0;
+    public static int perfWait = 0;
     /** The last click-to-copy value a chat line carried. */
-    static String copiedCode = "";
+    public static String copiedCode = "";
 
-    static BlockPos anchor;           // 첫 테스트 영역의 기준점
-    static final int REGION = 12;     // 영역 한 변 (블록)
-    static final int SPACING = 18;    // 케이스별 간격
-    static final int PER_ROW = 6;     // 한 줄에 놓는 케이스 수 (렌더 거리 내로 제한)
+    public static BlockPos anchor;           // 첫 테스트 영역의 기준점
+    public static final int REGION = 12;     // 영역 한 변 (블록)
+    public static final int SPACING = 18;    // 케이스별 간격
+    public static final int PER_ROW = 6;     // 한 줄에 놓는 케이스 수 (렌더 거리 내로 제한)
 
-    static final List<Case> CASES = new ArrayList<>();
-    static int caseIndex = 0;
-    static int step = 0;              // 케이스 내부 서브스텝
-    static final List<Result> RESULTS = new ArrayList<>();
+    public static final List<Case> CASES = new ArrayList<>();
+    public static int caseIndex = 0;
+    public static int step = 0;              // 케이스 내부 서브스텝
+    public static final List<Result> RESULTS = new ArrayList<>();
 
     // --------------------------------------------------------------- registration
     public static void register() {
@@ -229,21 +232,21 @@ public final class EditorInteractionTestHarness {
     }
 
     // ---------------------------------------------------------------- main loop
-    static boolean windowHeld;
+    public static boolean windowHeld;
 
     /**
      * The window's size held for the run: not resizable (no border to drag, no maximize). A size changed mid-run lays
      * the editor out again, and every case aims and clicks by that layout. Moving it, covering it with other windows
      * and minimizing it stay free (minimized, the game draws fewer frames: the run is slower, not different).
      */
-    static void holdWindow(MinecraftClient c) {
+    public static void holdWindow(MinecraftClient c) {
         if (windowHeld || c.getWindow() == null) return;
         org.lwjgl.glfw.GLFW.glfwSetWindowAttrib(c.getWindow().getHandle(), org.lwjgl.glfw.GLFW.GLFW_RESIZABLE,
             org.lwjgl.glfw.GLFW.GLFW_FALSE);
         windowHeld = true;
     }
 
-    static void markFocused(MinecraftClient c) {
+    public static void markFocused(MinecraftClient c) {
         try {
             var f = MinecraftClient.class.getDeclaredField("windowFocused");
             f.setAccessible(true);
@@ -251,7 +254,7 @@ public final class EditorInteractionTestHarness {
         } catch (ReflectiveOperationException ignored) { }
     }
 
-    static void tick(MinecraftClient client) {
+    public static void tick(MinecraftClient client) {
         // minimized: paused until it is up again (its size goes to nothing and back, laying the editor out each time;
         // a case running then aimed and clicked by the wrong layout)
         if (client.getWindow() != null && org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(client.getWindow().getHandle(),
@@ -304,10 +307,10 @@ public final class EditorInteractionTestHarness {
     }
 
     /** The world runClient's --quickPlaySingleplayer names (gui/mod-fabric-1_21_1/build.gradle.kts). */
-    static final String WORLD = "새로운 세계";
+    public static final String WORLD = "새로운 세계";
     /** Seed of a world the harness makes itself: the same terrain every time it has to. */
-    static final long WORLD_SEED = 20260927L;
-    static boolean worldStarted = false;
+    public static final long WORLD_SEED = 20260927L;
+    public static boolean worldStarted = false;
 
     /**
      * Quick play only opens a world that exists (a missing one ends on the "disconnected" screen), and on a fresh run
@@ -315,7 +318,7 @@ public final class EditorInteractionTestHarness {
      * on one of those screens after 5 s: dismiss the onboarding for good, then open the world, making it first if it's
      * gone (creative, cheats on, peaceful, fixed seed).
      */
-    static void openOrCreateWorld(MinecraftClient client) {
+    public static void openOrCreateWorld(MinecraftClient client) {
         if (worldStarted) return;
         var screen = client.currentScreen;
         if (!(screen instanceof TitleScreen
@@ -341,7 +344,7 @@ public final class EditorInteractionTestHarness {
     }
 
     // ------------------------------------------------------------------- setup
-    static void setup(MinecraftClient client) {
+    public static void setup(MinecraftClient client) {
         MC = client;
         if (client.player == null || client.world == null) {
             harnessError = "the quick-play world never loaded (waited " + timer / 20 + " s)";
@@ -421,7 +424,41 @@ public final class EditorInteractionTestHarness {
             CASES.removeIf(c -> !keep.contains(levelOf(c.name()).key()));
             if (keep.size() < Level.values().length) filtered = true;
         }
-        LOGGER.info("[EditorTest] anchor={} , {} cases queued{}", anchor, CASES.size(), filtered ? " (filtered)" : "");
+        // -PeditorTestSuite=contract,ai-mcp: logical domain suites
+        String suiteProp = System.getProperty("buildpali.editorTest.suite", "").trim();
+        if (!suiteProp.isEmpty()) {
+            try {
+                Set<EditorTestPlan.Suite> suites = EditorTestPlan.parseSuites(suiteProp);
+                CASES.removeIf(c -> !EditorTestPlan.matchesAnySuite(c.name(), suites));
+                filtered = true;
+            } catch (IllegalArgumentException e) {
+                harnessError = e.getMessage();
+            }
+        }
+        // -PeditorTestShard=k/N: deterministic contiguous shard (1-based)
+        String shardProp = System.getProperty("buildpali.editorTest.shard", "").trim();
+        int totalBeforeShard = CASES.size();
+        activeShard = null;
+        if (!shardProp.isEmpty()) {
+            try {
+                activeShard = EditorTestPlan.parseShard(shardProp);
+                List<Case> sliced = EditorTestPlan.selectShard(CASES, activeShard, Case::name);
+                CASES.clear();
+                CASES.addAll(sliced);
+                filtered = true;
+            } catch (IllegalArgumentException e) {
+                harnessError = e.getMessage();
+            }
+        }
+        String auditProp = System.getProperty("buildpali.editorTest.audit", "").trim();
+        runAudit = auditProp.isEmpty() ? !filtered : Boolean.parseBoolean(auditProp);
+        if (activeShard != null) {
+            LOGGER.info("[EditorTest] anchor={} , shard {} -> {} of {} cases queued (audit={})",
+                anchor, activeShard, CASES.size(), totalBeforeShard, runAudit);
+        } else {
+            LOGGER.info("[EditorTest] anchor={} , {} cases queued{} (audit={})",
+                anchor, CASES.size(), filtered ? " (filtered)" : "", runAudit);
+        }
         phase = Phase.READY;
         waitTicks = 20;
     }
@@ -434,16 +471,16 @@ public final class EditorInteractionTestHarness {
      * from the hardcoded region numbers as cases were inserted — 27 of 36 restore
      * checks were looking at the wrong region.)
      */
-    record Case(String name, int region, Runnable prep, Runnable act, Runnable act2,
+    public record Case(String name, int region, Runnable prep, Runnable act, Runnable act2,
                         BooleanSupplier act2Ready,
                         Supplier<String> verify, int undoTimes) {
         /** Most cases need no second step. */
-        Case(String name, int region, Runnable prep, Runnable act, Supplier<String> verify, int undoTimes) {
+        public Case(String name, int region, Runnable prep, Runnable act, Supplier<String> verify, int undoTimes) {
             this(name, region, prep, act, null, null, verify, undoTimes);
         }
 
         /** act2 after a fixed delay — enough when the gap is our own work queue. */
-        Case(String name, int region, Runnable prep, Runnable act, Runnable act2, Supplier<String> verify, int undoTimes) {
+        public Case(String name, int region, Runnable prep, Runnable act, Runnable act2, Supplier<String> verify, int undoTimes) {
             this(name, region, prep, act, act2, null, verify, undoTimes);
         }
     }
@@ -452,24 +489,24 @@ public final class EditorInteractionTestHarness {
      * Max ticks step 2 waits on {@code act2Ready} (work on threads we don't own, e.g. WorldEdit's). It covers a whole
      * gate, and the fill cases' waits for the light engine (four of them, 10 quiet ticks each) run inside one.
      */
-    static final int ACT2_GATE_TIMEOUT = 6000;   // the tool sweep waits up to 20 s for a job, more than once a case
-    static int gateTicks = 0;
+    public static final int ACT2_GATE_TIMEOUT = 6000;   // the tool sweep waits up to 20 s for a job, more than once a case
+    public static int gateTicks = 0;
     /** Polls of the undo check (2 ticks apart) before a region counts as not restored: ~5 s. */
-    static final int RESTORE_TIMEOUT_TICKS = 50;
-    static int restoreWaitTicks = 0;
+    public static final int RESTORE_TIMEOUT_TICKS = 50;
+    public static int restoreWaitTicks = 0;
 
-    record Result(String name, boolean applied, boolean restored, String detail) {}
+    public record Result(String name, boolean applied, boolean restored, String detail) {}
 
-    static BlockPos regionMin(int idx) {
+    public static BlockPos regionMin(int idx) {
         return anchor.add((idx % PER_ROW) * SPACING, 0, (idx / PER_ROW) * SPACING);
     }
 
-    static BlockPos regionCenter(int idx) {
+    public static BlockPos regionCenter(int idx) {
         return regionMin(idx).add(REGION / 2, REGION / 2, REGION / 2);
     }
 
     /** 영역 내 non-air 블록 수. */
-    static int solidCount(MinecraftClient client, int idx) {
+    public static int solidCount(MinecraftClient client, int idx) {
         BlockPos min = regionMin(idx);
         int n = 0;
         for (int dx = 0; dx < REGION; dx++)
@@ -481,14 +518,14 @@ public final class EditorInteractionTestHarness {
         return n;
     }
 
-    static MinecraftClient MC;
+    public static MinecraftClient MC;
 
     /** Polls spent waiting for a case region's chunks to load on the client (5 ticks apart). */
-    static int chunkWaitTicks = 0;
-    static final int CHUNK_WAIT_TIMEOUT_TICKS = 40;   // ~10 s
+    public static int chunkWaitTicks = 0;
+    public static final int CHUNK_WAIT_TIMEOUT_TICKS = 40;   // ~10 s
 
     /** Whether every chunk the region spans is loaded in the client world. */
-    static boolean regionLoaded(MinecraftClient client, int idx) {
+    public static boolean regionLoaded(MinecraftClient client, int idx) {
         if (client.world == null) return false;
         BlockPos min = regionMin(idx), max = min.add(REGION - 1, 0, REGION - 1);
         for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++)
@@ -496,10 +533,12 @@ public final class EditorInteractionTestHarness {
                 if (!client.world.getChunkManager().isChunkLoaded(cx, cz)) return false;
         return true;
     }
-    static boolean worldSidebarOpened = false;
+    public static boolean worldSidebarOpened = false;
 
-    /** Only some cases were asked for (-PeditorTestOnly): the command audit is skipped. */
-    static boolean filtered = false;
+    /** Only some cases were asked for (-PeditorTestOnly / level / suite / shard): the command audit is skipped unless overridden. */
+    public static boolean filtered = false;
+    public static EditorTestPlan.ShardSpec activeShard = null;
+    public static boolean runAudit = true;
 
 
     /**
@@ -520,366 +559,28 @@ public final class EditorInteractionTestHarness {
      * sort pulls them apart: schem.browser_folder_pick opens a panel but stays INTEGRATION, between the case that
      * saves its file and the one that uses its copy.
      */
-    enum Level {
+    public enum Level {
         CONTRACT, INTEGRATION, E2E;
 
-        String key() {
+        public String key() {
             return name().toLowerCase(Locale.ROOT);
         }
     }
 
-    /** The contract checks (see {@link Level}). */
-    static final String[] CONTRACT_CASES = {
-        "commands.documented_paths_parse", "ui.icons_load", "ui.activities_cover_panels", "commands.gui_buttons_parse",
-        "help.covers_every_command", "help.bare_equals_help"
-    };
 
-    /** The cases that drive the UI (see {@link Level}). */
-    static final String[] E2E_CASES = {
-        "gizmo.extrude_carve", "gizmo.drag_move_negative", "gizmo.drag_face_contract", "gizmo.drag_extrude", "gizmo.no_tool_drag_moves", "gizmo.no_tool_face_extrudes", "gizmo.alt_drag_stacks", "gizmo.menu_flip", "mouse.box_select_drag", "mouse.box_select_second", "mouse.box_face_resize", "mouse.face_extrudes", "mouse.arrow_moves", "mouse.arrow_moves_up_over_itself", "mouse.ring_turns", "mouse.ring_turn_keeps_round_it", "mouse.undo_puts_selection_back", "mouse.handle_menu_and_click", "mouse.brush_stroke", "mouse.shape_click", "mouse.eyedropper_and_click_replace",
-        "clipboard.paste_at_preview", "camera.editor_cam_moves_view", "selection.magic_select_exact",
-        "world.properties_panel", "world.time_field", "world.tick_box_steady", "ui.every_panel_and_modal_opens",
-        "ui.side_buttons_follow_docks", "ui.dock_follows_active_tab", "ui.quick_brush_options_only", "ui.quick_tool_options_only", "ui.brush_picker", "ui.feature_tool", "ui.structure_tool", "ui.text_tool", "ui.palette_hub", "ui.tool_groups", "ui.pattern_bar", "ui.material_typed", "ui.splitter_keeps_right_bar", "camera.t_teleports_player",
-        "biome.panel_picks_biome", "annotations.pin_and_draw", "palette.pick_block", "world.block_rules",
-        "world.capability_tiles", "world.slice_rules", "world.sky_clock", "world.bed_detail", "world.farm_detail",
-        "world.mob_detail", "tool.clentaminator", "window.animated_rebuild", "tool.superpickaxe_area",
-        "ui.style_editor_recolors", "keys.ctrl_z_undoes", "keys.r_rotates_clipboard", "keys.ctrl_c_ctrl_v",
-        "schem.browser_thumbnail", "schem.rich_thumbnail", "tool.paste_place_click", "clip.history_modal",
-        "settings.ai_provider_key", "settings.pages_apply", "creative.hotbar_history", "tools.click_replace",
-        "tools.sculpt_mode", "settings.survives_resize", "ui.modals_follow_resize", "ui.responsive_and_viewport_bar", "ui.palette_fits_small_screen", "ui.statusbar_fits_small_screen",
-        "brush.stroke_follows_ground", "gizmo.ring_rotate", "viewport.cursor_ray_on_cursor", "jobs.monitor_live"
-    };
-
-    /** A case's level. */
-    static Level levelOf(String name) {
-        if (Arrays.asList(CONTRACT_CASES).contains(name)) return Level.CONTRACT;
-        if (Arrays.asList(E2E_CASES).contains(name) || name.startsWith("row.")) return Level.E2E;
-        return Level.INTEGRATION;
+    public static Level levelOf(String name) {
+        return HarnessRegistry.levelOf(name);
     }
 
-    /** Every case, in the order the harness runs them (cases are defined in the *Cases files by domain). */
-    static final String[] RUN_ORDER = {
-        "brush.sphere",
-        "shape.sphere",
-        "shape.cylinder",
-        "selection.set",
-        "selection.walls",
-        "brush.replace_mask",
-        "selection.stack",
-        "selection.move",
-        "tool.tree",
-        "brush.raise",
-        "selection.expand",
-        "selection.clone",
-        "brush.flatten",
-        "brush.paint",
-        "brush.scatter",
-        "shape.hollow_sphere",
-        "shape.torus",
-        "sync.selection_s2c",
-        "clipboard.copy_paste",
-        "clipboard.rotate",
-        "util.drain",
-        "util.replacenear",
-        "util.removeabove",
-        "gizmo.rotate_inplace",
-        "gizmo.flip_inplace",
-        "clipboard.apply_hollow",
-        "clipboard.history_undo",
-        "clipboard.apply_center",
-        "gizmo.extrude_out",
-        "gizmo.extrude_carve",
-        "gizmo.drag_move_negative",
-        "gizmo.drag_face_contract",
-        "gizmo.drag_extrude", "gizmo.no_tool_drag_moves", "gizmo.no_tool_face_extrudes", "gizmo.alt_drag_stacks", "gizmo.menu_flip", "mouse.box_select_drag", "mouse.box_select_second", "mouse.box_face_resize", "mouse.face_extrudes", "mouse.arrow_moves", "mouse.arrow_moves_up_over_itself", "mouse.ring_turns", "mouse.ring_turn_keeps_round_it", "mouse.undo_puts_selection_back", "mouse.handle_menu_and_click", "mouse.brush_stroke", "mouse.shape_click", "mouse.eyedropper_and_click_replace",
-        "schem.worldedit_interop",
-        "state.paste_keeps_facing",
-        "state.undo_restores_facing",
-        "state.rotate_turns_facing",
-        "state.rotate_all_properties",
-        "state.flip_all_properties",
-        "state.flip_y_slab",
-        "history.snapshot_keeps_state",
-        "clipboard.preview_follows_load",
-        "clipboard.paste_at_preview",
-        "schem.export_to_worldedit",
-        "blockentity.undo_keeps_chest",
-        "blockentity.copy_paste_chest",
-        "blockentity.rotate_keeps_chest",
-        "blockentity.nbt_keeps_chest",
-        "blockentity.schem_roundtrip_chest",
-        "blockentity.worldedit_reads_chest",
-        "physics.off_by_default",
-        "physics.toggle_on_falls",
-        "physics.off_keeps_supports",
-        "commands.documented_paths_parse",
-        "tool.deltree_click",
-        "tool.cycler_click",
-        "tool.repl_pick_and_place",
-        "edit.jobs_apply_in_order",
-        "edit.bad_biome_frees_slot",
-        "tool.lrbuild_far_right",
-        "tool.lrbuild_far_left",
-        "tool.compass_far_jump",
-        "wand.far_pos1",
-        "edit.paste_waits_for_set",
-        "camera.editor_cam_moves_view",
-        "camera.chunks_follow_camera",
-        "viewport.reach_and_zoom",
-        "selection.magic_select_exact",
-        "world.properties_panel",
-        "world.time_field",
-        "world.tick_box_steady",
-        "ui.every_panel_and_modal_opens",
-        "ui.icons_load",
-        "ui.activities_cover_panels",
-        "ui.side_buttons_follow_docks",
-        "ui.dock_follows_active_tab",
-        "ui.quick_brush_options_only",
-        "ui.quick_tool_options_only",
-        "ui.brush_picker",
-        "ui.feature_tool",
-        "ui.structure_tool",
-        "ui.text_tool",
-        "ui.palette_hub", "ui.tool_groups",
-        "ui.pattern_bar",
-        "ui.material_typed",
-        "ui.splitter_keeps_right_bar",
-        "commands.gui_buttons_parse",
-        "gui.mask_panel_via_packet",
-        "block.state_flip_and_sign",
-        "tool.symmetry_mirrors_shape",
-        "camera.t_teleports_player",
-        "views.saved_view_round_trip",
-        "tool.text_places_letters",
-        "tool.biome_paint_undo",
-        "biome.panel_picks_biome",
-        "edit.replace_exact_and_type",
-        "selection.lasso_triangle",
-        "selection.filter_mask",
-        "history.timeline_jump",
-        "annotations.pin_and_draw",
-        "palette.pick_block",
-        "brush.script_disc",
-        "brush.blend_seam",
-        "selection.freehand_paint",
-        "clipboard.scale_up",
-        "edit.autoshade_cube",
-        "edit.palette_replace",
-        "brush.weld_holes",
-        "edit.distort_wall",
-        "tool.path_curve",
-        "object.move_keeps_state_and_undoes",
-        "edit.shatter_block",
-        "display.place_remove_undo",
-        "display.rotate_selection",
-        "tool.symmetry_rotate4",
-        "capabilities.reach_replace_angel_tinker",
-        "capabilities.force_place",
-        "world.block_rules",
-        "world.capability_tiles",
-        "world.slice_rules",
-        "world.sky_clock",
-        "world.bed_detail",
-        "world.farm_detail",
-        "world.mob_detail",
-        "tool.clentaminator",
-        "window.animated_rebuild",
-        "capabilities.bulldozer_fastplace",
-        "capabilities.no_clip",
-        "capabilities.phantom",
-        "capabilities.no_updates",
-        "mask.we_offset_gmask",
-        "mask.we_space_and_surface",
-        "pattern.we_state_random_tag",
-        "mask.we_biome_expr_state",
-        "brush.melt_rounds_cube",
-        "brush.roughen_remove_add",
-        "brush.fluid_ball",
-        "brush.freehand_draw_joins",
-        "sel.trim_to_blocks",
-        "gen.vanilla_feature",
-        "gen.vanilla_structure",
-        "brush.feature_forest",
-        "tool.stacker",
-        "edit.snowsmooth",
-        "tool.range_tracemask",
-        "fawe.lay_and_recursive",
-        "fawe.target_stencil_pull",
-        "brush.gravity_clipboard_fall",
-        "gen.flora_and_forest",
-        "gen.pumpkins",
-        "brush.catenary_hangs",
-        "brush.surfacespline_on_ground",
-        "gen.image_in_blocks",
-        "brush.sweep_clipboard",
-        "brush.image_paints_ground",
-        "brush.shatter_cracks",
-        "util.confirm_over_limit",
-        "schem.loadall_random_paste",
-        "clip.lazycopy_reads_at_paste",
-        "brush.secondary_left_click",
-        "brush.item_hoe_tills",
-        "schem.code_install",
-        "brush.scroll_size",
-        "brush.transform_and_smask",
-        "util.gsmask_gtransform",
-        "history.rollback_radius",
-        "util.gtexture_color",
-        "sys.cs_scripts",
-        "util.perf_side_effects",
-        "history.list_find",
-        "brush.save_load",
-        "mask.fawe_adjacent_angle_yaxis",
-        "pattern.fawe_linear_offset_typeswap",
-        "pattern.fawe_shade_biome_radius",
-        "pattern.biome_pattern_hotbar_mask",
-        "brush.spline_joins_shapes",
-        "util.setlight_undo",
-        "help.covers_every_command",
-        "help.bare_equals_help",
-        "history.undo_big_chunk_edit",
-        "light.fast_matches_vanilla",
-        "edit.section_fill",
-        "edit.section_fill_undo",
-        "edit.gradient_and_scatter",
-        "chat.number_grouping",
-        "chat.pos_feedback_order",
-        "cmd.refusals_and_sys_answers",
-        "schem.move_to_folder",
-        "tool.modelling_surfaces",
-        "fawe.blob_surface_command",
-        "gen.ores_in_stone",
-        "fawe.featureplacer",
-        "util.timeout_stops_generate",
-        "gen.heightmap_image_and_brush",
-        "edit.deform_moves_blocks",
-        "util.extinguish",
-        "sel.toggleeditwand_report",
-        "history.snap_select_restore",
-        "brush.dilate_fills_inside_corner",
-        "brush.stroke_follows_ground",
-        "ghost.matches_placed",
-        "builder.ghosts_match",
-        "gizmo.ring_rotate",
-        "tool.superpickaxe_area",
-        "util.placement_pos1",
-        "edit.update_shapes",
-        "ui.style_editor_recolors",
-        "keys.ctrl_z_undoes",
-        "keys.r_rotates_clipboard",
-        "keys.ctrl_c_ctrl_v",
-        "physics.gui_op_toggles",
-        "selection.union_fills_only_boxes",
-        "edit.regen_restores_terrain",
-        "mask.gmask_limits_set",
-        "schem.browser_thumbnail",
-        "schem.rich_thumbnail",
-        "tool.paste_place_click",
-        "schem.browser_folders_search",
-        "schem.browser_folder_pick",
-        "schem.browser_spaced_name",
-        "schem.browser_roundtrip",
-        "schem.browser_delete",
-        "schem.cli_roundtrip",
-        "tool.biome",
-        "entities.panel_ops",
-        "nbt.editor_roundtrip",
-        "clip.history_modal",
-        "history.block_rollback_rerun",
-        "gen.recipe_pillar_spiral",
-        "gen.recipe_arch_wall",
-        "gen.maze_quarters_round_pond",
-        "gen.maze_in_cylinder_selection",
-        "gen.maze_three_levels",
-        "gen.maze_seed_and_doors",
-        "gen.maze_under_mask",
-        "gen.maze_preview_is_the_maze",
-        "gen.maze_hard_ladders_goal",
-        "bench.maze_panel_shot",
-        "gen.maze_pattern_walls",
-        "gen.maze_round_cut_by_mask",
-        "gen.maze_preview_cut_shape",
-        "gen.maze_solution_path",
-        "gen.maze_solution_path_levels",
-        "gen.maze_preview_off_thread",
-        "gen.maze_big_server_ticks",
-        "gen.maze_pick_way",
-        "gen.maze_level_materials",
-        "gen.ai_llm_watchtower",
-        "settings.ai_provider_key",
-        "settings.pages_apply",
-        "creative.hotbar_history",
-        "tools.click_replace",
-        "tools.sculpt_mode",
-        "settings.survives_resize",
-        "ui.modals_follow_resize",
-        "ui.responsive_and_viewport_bar",
-        "ui.palette_fits_small_screen",
-        "ui.statusbar_fits_small_screen",
-        "viewport.cursor_ray_on_cursor",
-        "util.pregen",
-        "jobs.monitor_live",
-    };
-
-    static void buildCases() {
-        CASES.clear();
-        List<Case> defined = new ArrayList<>();
-        BrushCases.add(defined);
-        ToolCases.add(defined);
-        EditCases.add(defined);
-        LightFillCases.add(defined);
-        SchemCases.add(defined);
-        ClipboardCases.add(defined);
-        SelectionCases.add(defined);
-        PatternMaskCases.add(defined);
-        GenCases.add(defined);
-        HistoryCases.add(defined);
-        UtilCases.add(defined);
-        UiCases.add(defined);
-        CommandCases.add(defined);
-        ClientStateCases.add(defined);
-        MouseCases.add(defined);
-        // every tool of the tools row, with the mouse: named from the row itself ("row.brush.smooth"), so they run after
-        // RUN_ORDER in the order they are defined
-        List<Case> sweep = new ArrayList<>();
-        ToolSweepCases.add(sweep);
-        KeyCases.add(sweep);
-        ChunkLoadCases.add(sweep);
-        CommandRootCases.add(sweep);
-        AliasArgCases.add(sweep);
-        PermissionCases.add(sweep);
-        DocTreeCases.add(sweep);
-        FormatCases.add(sweep);
-        FaceTableCases.add(sweep);
-        AxiomCompareCases.add(sweep);
-        ResourcePackCases.add(sweep);
-        ModBlockCases.add(sweep);
-        McpCases.add(sweep);
-        defined.addAll(sweep);
-        Map<String, Case> byName = new HashMap<>();
-        for (Case c : defined) {
-            if (byName.put(c.name(), c) != null) throw new IllegalStateException("case defined twice: " + c.name());
-        }
-        for (String n : RUN_ORDER) {
-            Case c = byName.remove(n);
-            if (c == null) throw new IllegalStateException("RUN_ORDER names a case nobody defines: " + n);
-            CASES.add(c);
-        }
-        for (Case c : sweep) CASES.add(byName.remove(c.name()));
-        if (!byName.isEmpty()) throw new IllegalStateException("cases missing from RUN_ORDER: " + byName.keySet());
-        for (String[] list : new String[][]{CONTRACT_CASES, E2E_CASES}) {
-            for (String n : list) {
-                if (!Arrays.asList(RUN_ORDER).contains(n)) throw new IllegalStateException("a level lists a case RUN_ORDER doesn't: " + n);
-            }
-        }
-        CASES.sort(Comparator.comparing(c -> levelOf(c.name())));   // level by level, RUN_ORDER inside (a stable sort)
+    public static void buildCases() {
+        HarnessRegistry.buildCases();
     }
+
 
     // -------------------------------------------------------------- run cases
-    static void runCases(MinecraftClient client) {
+    public static void runCases(MinecraftClient client) {
         if (caseIndex >= CASES.size()) {
-            phase = filtered ? Phase.REPORT : Phase.AUDIT;
+            phase = runAudit ? Phase.AUDIT : Phase.REPORT;
             waitTicks = 20;
             return;
         }
@@ -1004,13 +705,13 @@ public final class EditorInteractionTestHarness {
     }
 
     /** Regions a case has run in during this run. */
-    static final Set<Integer> USED_REGIONS = new HashSet<>();
+    public static final Set<Integer> USED_REGIONS = new HashSet<>();
 
     /** What the last clearLeftovers found (block@y offset -> count), for its log line. */
-    static final Map<String, Integer> LEFTOVER_KINDS = new TreeMap<>();
+    public static final Map<String, Integer> LEFTOVER_KINDS = new TreeMap<>();
 
     /** Sets every non-air cell of a region to air on the server (no drops, no neighbour updates); how many there were. */
-    static int clearLeftovers(MinecraftClient client, int idx) {
+    public static int clearLeftovers(MinecraftClient client, int idx) {
         BlockPos min = regionMin(idx);
         return onServer(sv -> {
             var w = sv.getOverworld();
@@ -1032,18 +733,18 @@ public final class EditorInteractionTestHarness {
     }
 
     /** Solid blocks already present before a case ran (terrain, not our edits). */
-    static int pendingBaseline = 0;
+    public static int pendingBaseline = 0;
     /** Every block state in the case's region before it ran — the exact-restore baseline. */
-    static BlockState[] pendingSnapshot = null;
+    public static BlockState[] pendingSnapshot = null;
 
-    static boolean hasVoidAir(BlockState[] cells) {
+    public static boolean hasVoidAir(BlockState[] cells) {
         for (BlockState s : cells) {
             if (s == null || s.isOf(Blocks.VOID_AIR)) return true;
         }
         return false;
     }
 
-    static BlockState[] snapshot(MinecraftClient client, int idx) {
+    public static BlockState[] snapshot(MinecraftClient client, int idx) {
         BlockPos min = regionMin(idx);
         BlockState[] out = new BlockState[REGION * REGION * REGION];
         int i = 0;
@@ -1055,7 +756,7 @@ public final class EditorInteractionTestHarness {
     }
 
     /** "x,y,z before -> after" for each cell whose state differs from {@code before}. */
-    static List<String> diffCells(MinecraftClient client, int idx, BlockState[] before) {
+    public static List<String> diffCells(MinecraftClient client, int idx, BlockState[] before) {
         List<String> out = new ArrayList<>();
         if (before == null) return out;
         BlockState[] now = snapshot(client, idx);
@@ -1070,10 +771,10 @@ public final class EditorInteractionTestHarness {
                     }
         return out;
     }
-    static String pendingDetail = "";
-    static boolean pendingApplied = false;
+    public static String pendingDetail = "";
+    public static boolean pendingApplied = false;
 
-    static void runUndo(MinecraftServer server, MinecraftClient client, int times) {
+    public static void runUndo(MinecraftServer server, MinecraftClient client, int times) {
         try {
             ServerPlayerEntity sp = server.getPlayerManager().getPlayer(client.player.getUuid());
             var source = sp != null ? sp.getCommandSource() : server.getCommandSource();
@@ -1083,7 +784,7 @@ public final class EditorInteractionTestHarness {
         }
     }
 
-    static void safe(Runnable r, String label) {
+    public static void safe(Runnable r, String label) {
         try {
             if (r != null) r.run();
         } catch (Throwable t) {
@@ -1091,7 +792,7 @@ public final class EditorInteractionTestHarness {
         }
     }
 
-    static boolean safeReady(Case c) {
+    public static boolean safeReady(Case c) {
         try {
             return c.act2Ready().getAsBoolean();
         } catch (Throwable t) {
@@ -1101,191 +802,23 @@ public final class EditorInteractionTestHarness {
 
 
     // ------------------------------------------------------- command audit
-    /**
-     * Runs every {@code /bp} command family once and records whether it actually
-     * reaches an implementation. Several commands are registered in the brigadier
-     * tree but route to {@code executeShapeCommand("<name>")}, and if no selection
-     * command with that id is registered the engine answers
-     * "Unknown command or invalid syntax" — a registered command that silently
-     * does nothing. Static reading can only produce suspects; this executes them.
-     */
-    static final String[] AUDIT_COMMANDS = {
-        // clipboard family
-        "clip copy", "clip cut", "clip paste", "clip clear", "clip info",
-        "clip rotate 90", "clip flip x",
-        // util / fluid
-        "util drain 4", "util fixwater 4", "util fixlava 4",
-        "util removeabove 4", "util removebelow 4", "util removenear stone 4",
-        "util fillr stone 4", "util setbiome plains",
-        // edit
-        "edit regen", "edit light", "edit naturalize", "edit smooth 1", "edit update",
-        "tool stacker 3 air", "tool none", "tool range 256", "tool tracemask", "sel chunkinfo", "sel listchunks",
-        "util placement", "util toggleplace", "util toggleplace", "history snap list", "history tz",
-        "sys trace", "sys trace", "sys report", "sel toggleeditwand", "sel toggleeditwand", "sys reload", "util ex 3",
-        "util timeout", "util timeout 0", "edit fixblocks", "tool featureplacer minecraft:oak", "tool none",
-        "tool target block 0", "sys threads", "history distr",
-        // history / selection
-        "history undo all 1", "sel expand 1 up", "sel contract 1 up",
-        // families the full-tree scan surfaced after the first 22-command sample
-        "util replacenear 4 stone dirt",
-        "clip apply hollow 1", "clip history list",
-        "sys job status", "sys job list", "sys info", "tool info",
-        // routed to engine commands that never existed (cliphistory, queue, sys, flora)
-        "history clip list", "history clip undo", "sys job pause 1", "sys config", "sys config includeFluids",
-        "sys limit", "sys help edit", "edit flora 5", "shape flora 3 5",
-        "brush catenary stone 1.3 1 -hs", "brush surfacespline stone 1 0.5", "brush sweep 5", "brush cliff 4", "brush image bp_test_colour 3", "brush none",
-        // were "requires 3DIO" stubs in dev runs; save/load are driven by schem.cli_roundtrip
-        "schem list", "schem formats", "schem loadall bp_no_such_folder", "schem unload",
-        "util physics off",
-        "util perf", "util perf lighting",
-        "history list", "history find 3",
-        "brush saved",
-    };
 
-    static int auditIndex = 0;
-    static final List<String> AUDIT_RESULTS = new ArrayList<>();
+    public static final List<String> AUDIT_RESULTS = HarnessCommandAudit.AUDIT_RESULTS;
 
-    static int auditWait = 0;
-    /** How far around the audit's spot its commands can reach (radius-4 fills, a 64-block paste, radius-5 brushes). */
-    static final int AUDIT_CLEAR = 16;
-
-    /** Where the command audit runs: in the lane, 48 blocks west of the case grid, clear of every region. */
-    static BlockPos auditSpot() {
-        return anchor.add(-48, 0, REGION);
-    }
-
-    /** Sets every non-air cell in a box to air on the server (no drops, no neighbour updates); how many there were. */
-    static int clearBox(BlockPos min, BlockPos max) {
-        return onServer(sv -> {
-            var w = sv.getOverworld();
-            int n = 0;
-            for (BlockPos p : BlockPos.iterate(min, max)) {
-                if (!w.getBlockState(p).isAir()) {
-                    w.setBlockState(p, Blocks.AIR.getDefaultState(),
-                        Block.NOTIFY_LISTENERS | Block.FORCE_STATE | Block.SKIP_DROPS);
-                    n++;
-                }
-            }
-            return n;
-        }, 0);
-    }
-
-    static void runCommandAudit(MinecraftClient client) {
-        if (auditIndex == 0 && auditWait == 0) {
-            LOGGER.info("[EditorTest] === command audit: {} commands ===", AUDIT_COMMANDS.length);
-            // The audit's commands edit where the player stands and in the selection, and nothing undoes them. It ran
-            // wherever the last case left the player (tools.sculpt_mode, region 203: util fillr/replacenear left ~256
-            // blocks there) with its selection in region 21 (schem.browser_delete's: 16 more), and the next run on
-            // the lane started with them. It now runs at its own spot beside the grid, cleared when it is done.
-            BlockPos spot = auditSpot();
-            teleportTo(spot.add(2, 6, 2));
-            // a valid selection, so selection-dependent commands fail for the right reason (missing impl), not input
-            runCommand("sel pos1 " + xyz(spot.add(1, 1, 1)).replace(',', ' '));
-            runCommand("sel pos2 " + xyz(spot.add(3, 3, 3)).replace(',', ' '));
-            auditWait = 1;
-            waitTicks = 40;   // the spot's chunks load before the first command
-            return;
-        }
-        if (auditIndex >= AUDIT_COMMANDS.length) {
-            // the last commands' jobs finish before the spot is cleared
-            if (++auditWait < 40 || (bpJobs() > 0 && auditWait < 400)) {
-                waitTicks = 1;
-                return;
-            }
-            int cleared = clearBox(auditSpot().add(-AUDIT_CLEAR, -AUDIT_CLEAR, -AUDIT_CLEAR), auditSpot().add(AUDIT_CLEAR, AUDIT_CLEAR, AUDIT_CLEAR));
-            LOGGER.info("[EditorTest] command audit done: cleared {} blocks its commands left at its spot", cleared);
-            phase = Phase.REPORT;
-            return;
-        }
-        String cmd = AUDIT_COMMANDS[auditIndex++];
-        MinecraftServer server = client.getServer();
-        if (server != null) {
-            server.execute(() -> {
-                try {
-                    ServerPlayerEntity sp = server.getPlayerManager().getPlayer(client.player.getUuid());
-                    var src = sp != null ? sp.getCommandSource() : server.getCommandSource();
-                    // Marker line so the log can be correlated with the command.
-                    LOGGER.info("[EditorTest] [AUDIT] >>> /bp {}", cmd);
-                    server.getCommandManager().executeWithPrefix(src, "/bp " + cmd);
-                } catch (Throwable t) {
-                    LOGGER.warn("[EditorTest] [AUDIT] {} threw {}", cmd, t.toString());
-                }
-            });
-        }
-        waitTicks = 12;
+    public static void runCommandAudit(MinecraftClient client) {
+        HarnessCommandAudit.run(client);
     }
 
     // -------------------------------------------------------------- reporting
     /** The day cycle and time before the run pinned them (setup), put back when it ends. */
-    static boolean runCycleWas = true;
-    static long runTimeWas = -1;
+    public static boolean runCycleWas = true;
+    public static long runTimeWas = -1;
 
-    static void report(MinecraftClient client) {
-        MinecraftServer timeServer = client.getServer();
-        if (timeServer != null && runTimeWas >= 0) {
-            timeServer.execute(() -> {
-                timeServer.getOverworld().getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(runCycleWas, timeServer);
-                timeServer.getOverworld().setTimeOfDay(runTimeWas);
-            });
-        }
-        StringBuilder sb = new StringBuilder();
-        sb.append("BuildPali Editor Interaction Regression Report\n");
-        sb.append("=============================================\n");
-        int pass = 0, restoredCount = 0;
-        Map<Level, int[]> perLevel = new EnumMap<>(Level.class);   // passed, ran
-        Level shown = null;
-        for (Result r : RESULTS) {
-            Level level = levelOf(r.name());
-            if (level != shown) {
-                sb.append("[").append(level.key()).append("]\n");
-                shown = level;
-            }
-            int[] n = perLevel.computeIfAbsent(level, l -> new int[2]);
-            n[1]++;
-            if (r.applied()) {
-                pass++;
-                n[0]++;
-            }
-            if (r.restored()) restoredCount++;
-            sb.append(String.format("  %-22s apply=%-5s undo=%-5s  %s%n",
-                r.name(), r.applied(), r.restored(), r.detail()));
-        }
-        sb.append("---------------------------------------------\n");
-        for (var e : perLevel.entrySet()) {
-            sb.append(String.format("  %-9s: %d / %d%n", e.getKey().key(), e.getValue()[0], e.getValue()[1]));
-        }
-        sb.append(String.format("  applied  : %d / %d%n", pass, RESULTS.size()));
-        sb.append(String.format("  restored : %d / %d (non-destructive)%n", restoredCount, RESULTS.size()));
-        // a run that never got going must not read like a clean one
-        if (harnessError != null) sb.append("  HARNESS ERROR: ").append(harnessError).append('\n');
-        if (RESULTS.isEmpty()) sb.append("  NO CASES RAN\n");
-
-        String text = sb.toString();
-        for (String line : text.split("\n")) LOGGER.info("[EditorTest] {}", line);
-
-        try {
-            File out = new File("editor-test-report.txt");
-            Files.write(out.toPath(), text.getBytes(StandardCharsets.UTF_8));
-            LOGGER.info("[EditorTest] report written: {}", out.getAbsolutePath());
-        } catch (Throwable t) {
-            LOGGER.warn("[EditorTest] could not write report file: {}", t.toString());
-        }
-
-        try {
-            NativeImage img = ScreenshotRecorder.takeScreenshot(client.getFramebuffer());
-            File shot = new File("editor-test-screenshot.png");
-            img.writeTo(shot);
-            img.close();
-            LOGGER.info("[EditorTest] screenshot: {}", shot.getAbsolutePath());
-        } catch (Throwable t) {
-            LOGGER.warn("[EditorTest] screenshot failed: {}", t.toString());
-        }
-
-        phase = Phase.QUIT;
-        waitTicks = 20;
+    public static void report(MinecraftClient client) {
+        HarnessReportWriter.writeReport(client);
     }
 
-    static int quitWait = 0, quitQuiet = 0;
+    public static int quitWait = 0, quitQuiet = 0;
 
     /**
      * Quits once no chunk is being generated. Quitting while one was (a case had just teleported the player far off)
@@ -1293,7 +826,7 @@ public final class EditorInteractionTestHarness {
      * unload in one loop with no time limit, and the generation step still holding references on that chunk waits for
      * work on the server thread that the loop never lets run (reference count stuck at 5, workers idle).
      */
-    static void quitWhenSettled(MinecraftClient client) {
+    public static void quitWhenSettled(MinecraftClient client) {
         int busy = onServer(sv -> {
             int n = 0;
             for (var world : sv.getWorlds()) {
@@ -1321,3 +854,4 @@ public final class EditorInteractionTestHarness {
         client.scheduleStop();
     }
 }
+

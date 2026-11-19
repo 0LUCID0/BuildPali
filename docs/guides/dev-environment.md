@@ -390,6 +390,30 @@ configurations.named("runtimeClasspath") {
 | `-PguiTestScreenshots=true` | `false` | 시나리오별 PNG 스크린샷 저장 (`.gradle/mc-run/screenshots/gui_tests/`) |
 | `-PguiTestKeepOpen=true` | `false` | 하네스 완료 후 클라이언트를 종료하지 않고 유지 |
 
+### 인게임 에디터 회귀 하네스 (`-PeditorTest`, `runAllModsClient` / `runClient` 공통)
+
+| 플래그 | 시스템 프로퍼티 | 설명 |
+|--------|----------------|------|
+| `-PeditorTest` | `-Dbuildpali.editorTest=true` | 에디터 인터랙션 회귀 하네스 활성화 |
+| `-PeditorTestOnly=a,b,mcp.*` | `-Dbuildpali.editorTest.only=...` | 지정 케이스/접두사 와일드카드만 실행 |
+| `-PeditorTestLevel=contract,integration,e2e` | `-Dbuildpali.editorTest.level=...` | 테스트 레벨 필터링 (`CONTRACT`, `INTEGRATION`, `E2E`) |
+| `-PeditorTestSuite=contract,ai-mcp` | `-Dbuildpali.editorTest.suite=...` | 논리적 도메인 스위트 필터링 (`EditorTestPlan.Suite`) |
+| `-PeditorTestShard=k/N` | `-Dbuildpali.editorTest.shard=k/N` | 1-based 연속 샤드 슬라이스 실행 (접두사 경계 스냅 적용) |
+| `-PeditorTestLane=0..7` | `-Dbuildpali.editorTest.lane=N` | 월드 테스트 격자 레인 고정 (샤드 간 영역 충돌 방지) |
+| `-PeditorTestReport=name.txt` | `-Dbuildpali.editorTest.report=...` | 리포트 파일명 지정 (샤드 기본값: `editor-test-report-shard-kofN.txt`) |
+| `-PeditorTestAudit=true\|false` | `-Dbuildpali.editorTest.audit=...` | 케이스 종료 후 커맨드 감사(`Phase.AUDIT`) 실행 여부 강제 |
+| `-PeditorTestFlag=bench\|layout` | `-Dbuildpali.editorTest.<flag>=true` | 벤치마크, 레이아웃 감사 또는 케이스 음성 대조 플래그 |
+
+도메인 스위트(`-PeditorTestSuite`):
+- `contract`: `commands.*`, `help.*`, `ui.icons_load`, `ui.activities_cover_panels`
+- `core-edit`: `edit.*`, `selection.*`, `sel.*`, `history.*`, `mask.*`, `pattern.*`, `state.*`, `blockentity.*`, `physics.*`, `light.*`, `sync.*`, `object.*`, `ghost.*`, `builder.*`
+- `gen-brush`: `brush.*`, `shape.*`, `gen.*`, `tool.*`, `tools.*`, `fawe.*`, `biome.*`, `bench.*`
+- `schem-clip`: `schem.*`, `clipboard.*`, `clip.*`, `format.*`, `nbt.*`, `entities.*`
+- `world-util`: `util.*`, `world.*`, `chat.*`, `cmd.*`, `alias.*`, `perm.*`, `chunk.*`, `mods.*`, `pack.*`, `axiom.*`, `face.*`, `fps.*`, `jobs.*`, `doc.*`
+- `ai-mcp`: `mcp.*`, `gen.ai_*`, `settings.ai_*`
+- `ui-interaction`: `ui.*`, `gizmo.*`, `mouse.*`, `camera.*`, `keys.*`, `viewport.*`, `window.*`, `palette.*`, `annotations.*`, `settings.*`, `creative.*`
+- `tool-sweep`: `row.*`
+
 ### 자주 쓰는 조합
 
 ```powershell
@@ -398,6 +422,15 @@ configurations.named("runtimeClasspath") {
 
 # 특정 시나리오만 필터링 + 트리 덤프 + 스크린샷
 .\gradlew.bat :gui:mod-fabric-1_21_1:runClient -PguiTest=true -PguiTestFilter=Dock -PguiTestDump=true -PguiTestScreenshots=true
+
+# 빠른 계약 + MCP 검증 (~2분)
+.\gradlew.bat :core:mod-fabric-1_21_1:runAllModsClient -PeditorTest "-PeditorTestSuite=contract,ai-mcp" --console=plain
+
+# 전체 392+ 케이스를 4개 샤드(새 JVM + 독립 레인)로 순차 실행 후 리포트 병합
+.\tools\scripts\run-editor-tests-sharded.ps1 -Shards 4
+
+# 특정 샤드 구간만 재개 (예: 3~4번 샤드)
+.\tools\scripts\run-editor-tests-sharded.ps1 -Shards 4 -StartShard 3 -EndShard 4
 ```
 
 로깅 규칙: main 코드는 SLF4J(`buildpali-<영역>` 로거)만 씁니다. `./gradlew checkLogging`(`check`에 포함)이 `System.out/err`, `printStackTrace`, `java.util.logging`을 막습니다.
