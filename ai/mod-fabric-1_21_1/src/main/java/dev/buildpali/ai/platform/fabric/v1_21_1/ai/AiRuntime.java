@@ -5,6 +5,8 @@ import dev.buildpali.ai.logic.strategy.AiStrategyLearningOrchestrator;
 import dev.buildpali.ai.logic.strategy.AiPerformanceAnomalyDetector;
 import dev.buildpali.ai.logic.strategy.AiStrategyCircuitBreaker;
 import dev.buildpali.ai.logic.strategy.PolicyBanditOptimizer;
+import dev.buildpali.ai.platform.fabric.v1_21_1.mcp.FabricMcpService;
+import net.minecraft.server.world.ServerWorld;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -46,6 +48,7 @@ public final class AiRuntime {
     private final AiPerformanceAnomalyDetector anomalyDetector = new AiPerformanceAnomalyDetector();
     private AiPerformanceAnomalyDetector.SnapshotPoint lastSnapshotBaseline = null;
     private long strategyOutcomeCounter = 0L;
+    private final FabricMcpService mcpService;
 
     public AiRuntime(Path configRoot) {
         this.loader = new AiConfigLoader(configRoot);
@@ -62,6 +65,20 @@ public final class AiRuntime {
                 .resolve(STRATEGY_SNAPSHOT_FILE_NAME);
         this.snapshotWriter = new AiStrategySnapshotWriter(snapshotPath);
         LOG.debug("[Strategy] Snapshot sink initialized: {}", snapshotPath);
+        this.mcpService = new FabricMcpService(configRoot);
+    }
+
+    public FabricMcpService getMcpService() {
+        return mcpService;
+    }
+
+    public void setActiveWorld(ServerWorld world) {
+        mcpService.setActiveWorld(world);
+    }
+
+    public void shutdown() {
+        mcpService.stop();
+        mcpService.setActiveWorld(null);
     }
 
     public AiConfig getConfig() {

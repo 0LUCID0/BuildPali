@@ -3,6 +3,7 @@ import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiAgentHandler;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiAnalysisHandler;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiConfigHandler;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiHistoryHandler;
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiMcpHandler;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiPlanHandler;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiStatusHandler;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiStrategyHandler;
@@ -271,6 +272,7 @@ public final class AiCommands {
 
         // module, pipeline and prompts: their handlers existed but were never attached ("unknown command")
         ModuleCommands.attach(ai);
+        AiMcpHandler.attach(ai);
 
         CommandNode<ServerCommandSource> bpNode = dispatcher.getRoot().getChild("bp");
         if (bpNode != null) {

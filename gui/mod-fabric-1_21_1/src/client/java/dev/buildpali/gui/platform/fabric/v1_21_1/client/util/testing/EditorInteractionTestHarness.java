@@ -855,6 +855,7 @@ public final class EditorInteractionTestHarness {
         AxiomCompareCases.add(sweep);
         ResourcePackCases.add(sweep);
         ModBlockCases.add(sweep);
+        McpCases.add(sweep);
         defined.addAll(sweep);
         Map<String, Case> byName = new HashMap<>();
         for (Case c : defined) {

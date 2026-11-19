@@ -76,8 +76,11 @@ public class BuildPaliAiFabricMod implements ModInitializer {
 
             // Learn the real `bp` subcommand set once the full tree is built (start + after /reload),
             // so AI output is validated against actual commands instead of a hard-coded list.
-            ServerLifecycleEvents.SERVER_STARTED.register(server ->
-                    BpCommandSet.learnFrom(server.getCommandManager().getDispatcher()));
+            ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+                BpCommandSet.learnFrom(server.getCommandManager().getDispatcher());
+                aiRuntime.setActiveWorld(server.getOverworld());
+            });
+            ServerLifecycleEvents.SERVER_STOPPING.register(server -> aiRuntime.shutdown());
             ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) ->
                     BpCommandSet.learnFrom(server.getCommandManager().getDispatcher()));
 
@@ -216,6 +219,14 @@ public class BuildPaliAiFabricMod implements ModInitializer {
                     {"prompts reload", "help.cmd.ai.prompts.reload"},
                     {"prompts show <id>", "help.cmd.ai.prompts.show"},
                     {"prompts reset <id>", "help.cmd.ai.prompts.reset"}},
+                {{"mcp", "help.category.ai.mcp.desc", "/bp ai mcp status", "/bp ai mcp start"},
+                    {"mcp status", "help.cmd.ai.mcp.status"},
+                    {"mcp start [port]", "help.cmd.ai.mcp.start"},
+                    {"mcp stop", "help.cmd.ai.mcp.stop"},
+                    {"mcp proposals", "help.cmd.ai.mcp.proposals"},
+                    {"mcp approve <id>", "help.cmd.ai.mcp.approve"},
+                    {"mcp apply <id>", "help.cmd.ai.mcp.apply"},
+                    {"mcp reject <id>", "help.cmd.ai.mcp.reject"}},
             };
             for (String[][] sub : subs) {
                 Object subBuilder = chClass.getMethod("builder").invoke(null);

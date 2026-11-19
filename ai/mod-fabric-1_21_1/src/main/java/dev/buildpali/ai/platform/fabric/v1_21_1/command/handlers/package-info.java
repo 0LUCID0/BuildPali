@@ -34,6 +34,11 @@
  *       <li><strong>Key Methods:</strong> <code>undo()</code>, <code>undoMultiple()</code>, <code>redo()</code>, <code>redoMultiple()</code></li>
  *     </ul>
  *   </li>
+ *   <li><strong>{@link AiMcpHandler}</strong> - /bp ai mcp ... command handler.
+ *     <ul>
+ *       <li><strong>Key Methods:</strong> <code>attach()</code>, <code>executeStatus()</code>, <code>executeStart()</code>, <code>executeStop()</code>, <code>executeProposals()</code>, <code>executeApprove()</code>, <code>executeApply()</code>, <code>executeReject()</code></li>
+ *     </ul>
+ *   </li>
  *   <li><strong>{@link AiPlanHandler}</strong> - /bp ai plan ... command handler.
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>start()</code>, <code>refine()</code>, <code>finalize_()</code>, <code>large()</code></li>

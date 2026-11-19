@@ -1,0 +1,547 @@
+{
+  "schemaVersion": "v1",
+  "tools": [
+    {
+      "name": "selection.get",
+      "description": "Read the caller\u0027s current cuboid selection points, bounds, and block volume.",
+      "permission": "buildpali.selection",
+      "approvalRequired": false,
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "selection.set",
+      "description": "Update pos1/pos2 or clear the caller\u0027s selection without altering world blocks.",
+      "permission": "buildpali.selection",
+      "approvalRequired": false,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "pos1": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "description": "X block coordinate"
+              },
+              "y": {
+                "type": "integer",
+                "description": "Y block coordinate"
+              },
+              "z": {
+                "type": "integer",
+                "description": "Z block coordinate"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "additionalProperties": false,
+            "description": "First corner position {x, y, z}."
+          },
+          "pos2": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "description": "X block coordinate"
+              },
+              "y": {
+                "type": "integer",
+                "description": "Y block coordinate"
+              },
+              "z": {
+                "type": "integer",
+                "description": "Z block coordinate"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "additionalProperties": false,
+            "description": "Second corner position {x, y, z}."
+          },
+          "clear": {
+            "type": "boolean",
+            "description": "When true, clears the current selection instead of setting positions."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "region.read",
+      "description": "Read block palette, counts, and bounded YZX block array for a region.",
+      "permission": "buildpali.region.read",
+      "approvalRequired": false,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "description": "X block coordinate"
+              },
+              "y": {
+                "type": "integer",
+                "description": "Y block coordinate"
+              },
+              "z": {
+                "type": "integer",
+                "description": "Z block coordinate"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "additionalProperties": false,
+            "description": "Minimum corner {x, y, z}; defaults to current selection min."
+          },
+          "max": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "description": "X block coordinate"
+              },
+              "y": {
+                "type": "integer",
+                "description": "Y block coordinate"
+              },
+              "z": {
+                "type": "integer",
+                "description": "Z block coordinate"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "additionalProperties": false,
+            "description": "Maximum corner {x, y, z}; defaults to current selection max."
+          },
+          "includeBlocks": {
+            "type": "boolean",
+            "description": "Include YZX palette index array (default true)."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "region.inspect",
+      "description": "Summarize structural metrics, non-air ratio, height range, and block distribution for a region.",
+      "permission": "buildpali.region.read",
+      "approvalRequired": false,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "description": "X block coordinate"
+              },
+              "y": {
+                "type": "integer",
+                "description": "Y block coordinate"
+              },
+              "z": {
+                "type": "integer",
+                "description": "Z block coordinate"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "additionalProperties": false,
+            "description": "Minimum corner {x, y, z}; defaults to current selection min."
+          },
+          "max": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "description": "X block coordinate"
+              },
+              "y": {
+                "type": "integer",
+                "description": "Y block coordinate"
+              },
+              "z": {
+                "type": "integer",
+                "description": "Z block coordinate"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "additionalProperties": false,
+            "description": "Maximum corner {x, y, z}; defaults to current selection max."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "edit.propose",
+      "description": "Stage block modifications or a region fill as a previewable edit proposal without modifying the world.",
+      "permission": "buildpali.edit",
+      "approvalRequired": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "Human-readable summary of the proposed edit."
+          },
+          "changes": {
+            "type": "array",
+            "description": "Explicit list of per-block edits.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "description": "X block coordinate"
+                },
+                "y": {
+                  "type": "integer",
+                  "description": "Y block coordinate"
+                },
+                "z": {
+                  "type": "integer",
+                  "description": "Z block coordinate"
+                },
+                "block": {
+                  "type": "string",
+                  "description": "Target block ID"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "z",
+                "block"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "min": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "description": "X block coordinate"
+              },
+              "y": {
+                "type": "integer",
+                "description": "Y block coordinate"
+              },
+              "z": {
+                "type": "integer",
+                "description": "Z block coordinate"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "additionalProperties": false,
+            "description": "Region fill minimum corner {x, y, z}; defaults to selection min."
+          },
+          "max": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "description": "X block coordinate"
+              },
+              "y": {
+                "type": "integer",
+                "description": "Y block coordinate"
+              },
+              "z": {
+                "type": "integer",
+                "description": "Z block coordinate"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "additionalProperties": false,
+            "description": "Region fill maximum corner {x, y, z}; defaults to selection max."
+          },
+          "block": {
+            "type": "string",
+            "description": "Target block ID for region fill."
+          },
+          "replaceOnlyBlock": {
+            "type": "string",
+            "description": "Optional filter block ID to replace within the region."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "edit.apply",
+      "description": "Apply an approved edit proposal to the world and record an undoable mcp:\u003csession\u003e history entry.",
+      "permission": "buildpali.edit",
+      "approvalRequired": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "proposalId": {
+            "type": "string",
+            "description": "Identifier returned by edit.propose or clipboard.paste."
+          }
+        },
+        "required": [
+          "proposalId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "edit.discard",
+      "description": "Discard a staged or approved edit proposal before application.",
+      "permission": "buildpali.edit",
+      "approvalRequired": false,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "proposalId": {
+            "type": "string",
+            "description": "Identifier of the proposal to discard."
+          }
+        },
+        "required": [
+          "proposalId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "clipboard.copy",
+      "description": "Copy blocks from the bounded region or current selection into the caller\u0027s clipboard.",
+      "permission": "buildpali.clipboard",
+      "approvalRequired": false,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "description": "X block coordinate"
+              },
+              "y": {
+                "type": "integer",
+                "description": "Y block coordinate"
+              },
+              "z": {
+                "type": "integer",
+                "description": "Z block coordinate"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "additionalProperties": false,
+            "description": "Minimum corner {x, y, z}; defaults to selection min."
+          },
+          "max": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "description": "X block coordinate"
+              },
+              "y": {
+                "type": "integer",
+                "description": "Y block coordinate"
+              },
+              "z": {
+                "type": "integer",
+                "description": "Z block coordinate"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "additionalProperties": false,
+            "description": "Maximum corner {x, y, z}; defaults to selection max."
+          },
+          "origin": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "description": "X block coordinate"
+              },
+              "y": {
+                "type": "integer",
+                "description": "Y block coordinate"
+              },
+              "z": {
+                "type": "integer",
+                "description": "Z block coordinate"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "additionalProperties": false,
+            "description": "Clipboard origin {x, y, z}; defaults to min."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "clipboard.paste",
+      "description": "Stage pasting the caller\u0027s clipboard at a target position as an approval-gated edit proposal.",
+      "permission": "buildpali.clipboard",
+      "approvalRequired": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "description": "X block coordinate"
+              },
+              "y": {
+                "type": "integer",
+                "description": "Y block coordinate"
+              },
+              "z": {
+                "type": "integer",
+                "description": "Z block coordinate"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "additionalProperties": false,
+            "description": "World anchor position {x, y, z} where clipboard origin is placed."
+          },
+          "description": {
+            "type": "string",
+            "description": "Optional label for the staged paste proposal."
+          }
+        },
+        "required": [
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "history.list",
+      "description": "List recent undoable history entries recorded by the active MCP session.",
+      "permission": "buildpali.history",
+      "approvalRequired": false,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "max": {
+            "type": "integer",
+            "description": "Maximum number of mcp:\u003csession\u003e history entries to list (default 20)."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "history.undo",
+      "description": "Undo recent edits created by the caller\u0027s MCP session.",
+      "permission": "buildpali.history",
+      "approvalRequired": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "times": {
+            "type": "integer",
+            "description": "Number of mcp:\u003csession\u003e edits to undo (default 1)."
+          },
+          "sourceId": {
+            "type": "string",
+            "description": "Must match mcp:\u003csession\u003e; non-MCP sources are rejected."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "command.list",
+      "description": "List registered BuildPali commands and their generated JSON input schemas.",
+      "permission": "buildpali.command",
+      "approvalRequired": false,
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "command.run",
+      "description": "Execute a registered BuildPali command after verifying command-level permissions and required arguments.",
+      "permission": "buildpali.command",
+      "approvalRequired": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Command name registered in CommandRegistry."
+          },
+          "arguments": {
+            "type": "object",
+            "description": "Named arguments matching the command\u0027s ArgumentSpec entries."
+          },
+          "rawCommand": {
+            "type": "string",
+            "description": "Raw command line string passed through CommandContext."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,494 @@
+package dev.buildpali.ai.logic.mcp;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.buildpali.api.clipboard.Clipboard;
+import dev.buildpali.api.command.model.ArgumentSpec;
+import dev.buildpali.api.command.model.CommandMeta;
+import dev.buildpali.api.command.model.CommandRegistry;
+import dev.buildpali.api.command.model.CommandSpec;
+import dev.buildpali.api.command.spi.CommandHandler;
+import dev.buildpali.api.command.syntax.ArgType;
+import dev.buildpali.api.concurrency.Scheduler;
+import dev.buildpali.api.edit.operation.BatchQueue;
+import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.api.history.HistoryService;
+import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.api.shape.ShapeRegistry;
+import dev.buildpali.api.spi.BrushRegistry;
+import dev.buildpali.api.spi.ClipboardAccess;
+import dev.buildpali.api.spi.ConfigAccess;
+import dev.buildpali.api.spi.CoreServices;
+import dev.buildpali.api.spi.SelectionAccess;
+import dev.buildpali.api.world.BlockPos3i;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Unit tests covering MCP-01..MCP-08 and NF-10 security/approval/undo boundaries.
+ */
+public class McpToolServerTest {
+
+    private static final String PLAYER_ID = UUID.nameUUIDFromBytes("builder-one".getBytes(StandardCharsets.UTF_8)).toString();
+    private static final String SESSION_ID = "sess-alpha";
+
+    private InMemoryMcpWorldAccess world;
+    private InMemoryCoreServices services;
+    private McpServerConfig config;
+    private McpToolServer server;
+    private McpCallerContext fullCaller;
+
+    @BeforeEach
+    public void setUp(@TempDir Path tempDir) {
+        world = new InMemoryMcpWorldAccess();
+        services = new InMemoryCoreServices();
+        config = McpServerConfig.builder()
+                .bindAddress("127.0.0.1")
+                .port(0)
+                .tokenFile(tempDir.resolve("mcp-token"))
+                .maxRegionReadBlocks(256)
+                .maxProposalBlocks(128)
+                .autoApprove(false)
+                .traceOptIn(true)
+                .traceFile(tempDir.resolve("mcp-traces.jsonl"))
+                .build();
+        server = new McpToolServer(services, world, config);
+        fullCaller = McpCallerContext.withPermissions(PLAYER_ID, SESSION_ID, Arrays.asList(
+                "buildpali.selection",
+                "buildpali.region.read",
+                "buildpali.edit",
+                "buildpali.clipboard",
+                "buildpali.history",
+                "buildpali.command"
+        ));
+    }
+
+    @Test
+    public void selectionRegionAndInspectToolsWorkAndRespectVolumeLimits() {
+        world.setBlockId(BlockPos3i.of(0, 64, 0), "minecraft:stone");
+        world.setBlockId(BlockPos3i.of(1, 64, 0), "minecraft:stone");
+        world.setBlockId(BlockPos3i.of(1, 65, 1), "minecraft:oak_planks");
+
+        JsonObject setArgs = new JsonObject();
+        setArgs.add("pos1", pos(0, 64, 0));
+        setArgs.add("pos2", pos(1, 65, 1));
+        JsonObject selSet = server.callTool("selection.set", setArgs, fullCaller);
+        assertTrue(selSet.get("complete").getAsBoolean());
+        assertEquals(8L, selSet.get("volume").getAsLong());
+
+        JsonObject selGet = server.callTool("selection.get", new JsonObject(), fullCaller);
+        assertEquals(8L, selGet.get("volume").getAsLong());
+
+        JsonObject read = server.callTool("region.read", new JsonObject(), fullCaller);
+        assertEquals(8L, read.get("volume").getAsLong());
+        assertEquals(3, read.get("nonAirCount").getAsInt());
+        assertEquals(8, read.getAsJsonArray("blocks").size());
+        assertTrue(read.getAsJsonArray("palette").size() >= 3);
+
+        JsonObject inspect = server.callTool("region.inspect", new JsonObject(), fullCaller);
+        assertEquals(8L, inspect.get("volume").getAsLong());
+        assertEquals(3, inspect.get("nonAirBlocks").getAsInt());
+        assertEquals(5L, inspect.get("airBlocks").getAsLong());
+        assertEquals(64, inspect.get("minSolidY").getAsInt());
+        assertEquals(65, inspect.get("maxSolidY").getAsInt());
+
+        JsonObject hugeRead = new JsonObject();
+        hugeRead.add("min", pos(0, 60, 0));
+        hugeRead.add("max", pos(20, 70, 20)); // volume > 256 limit
+        McpToolServer.McpToolException limitEx = assertThrows(
+                McpToolServer.McpToolException.class,
+                () -> server.callTool("region.read", hugeRead, fullCaller));
+        assertEquals("LIMIT_EXCEEDED", limitEx.getErrorCode());
+    }
+
+    @Test
+    public void editProposalRequiresApprovalThenAppliesAndSessionUndoReverts() {
+        world.setBlockId(BlockPos3i.of(2, 64, 2), "minecraft:grass_block");
+
+        // Record an unrelated manual edit outside MCP session so we verify undo isolation
+        services.getHistoryService().record("manual-player", new DummyChangeSet("manual-player", "manual build"));
+
+        JsonObject proposeArgs = new JsonObject();
+        proposeArgs.addProperty("description", "Place stone pad");
+        JsonArray changes = new JsonArray();
+        changes.add(change(2, 64, 2, "minecraft:stone"));
+        changes.add(change(3, 64, 2, "minecraft:stone_bricks"));
+        proposeArgs.add("changes", changes);
+
+        JsonObject proposed = server.callTool("edit.propose", proposeArgs, fullCaller);
+        String proposalId = proposed.get("proposalId").getAsString();
+        assertEquals("PENDING", proposed.get("status").getAsString());
+        assertEquals("mcp:" + SESSION_ID, proposed.get("historySourceId").getAsString());
+
+        // World must remain untouched until approved + applied
+        assertEquals("minecraft:grass_block", world.getBlockId(BlockPos3i.of(2, 64, 2)));
+        assertEquals("minecraft:air", world.getBlockId(BlockPos3i.of(3, 64, 2)));
+
+        JsonObject applyArgs = new JsonObject();
+        applyArgs.addProperty("proposalId", proposalId);
+        McpToolServer.McpToolException approvalEx = assertThrows(
+                McpToolServer.McpToolException.class,
+                () -> server.callTool("edit.apply", applyArgs, fullCaller));
+        assertEquals("APPROVAL_REQUIRED", approvalEx.getErrorCode());
+
+        // Approve proposal and apply
+        assertTrue(server.getProposalStore().approve(proposalId));
+        JsonObject applied = server.callTool("edit.apply", applyArgs, fullCaller);
+        assertEquals("APPLIED", applied.get("status").getAsString());
+        assertEquals(2, applied.get("appliedBlocks").getAsInt());
+        assertEquals("minecraft:stone", world.getBlockId(BlockPos3i.of(2, 64, 2)));
+        assertEquals("minecraft:stone_bricks", world.getBlockId(BlockPos3i.of(3, 64, 2)));
+
+        JsonObject histList = server.callTool("history.list", new JsonObject(), fullCaller);
+        assertEquals(1, histList.getAsJsonArray("entries").size());
+
+        // Attempting to undo non-MCP source must be rejected
+        JsonObject crossSourceUndo = new JsonObject();
+        crossSourceUndo.addProperty("sourceId", "manual-player");
+        McpToolServer.McpToolException crossEx = assertThrows(
+                McpToolServer.McpToolException.class,
+                () -> server.callTool("history.undo", crossSourceUndo, fullCaller));
+        assertEquals("PERMISSION_DENIED", crossEx.getErrorCode());
+
+        // Valid MCP session undo reverts blocks
+        JsonObject undo = server.callTool("history.undo", new JsonObject(), fullCaller);
+        assertEquals(1, undo.get("undoneCount").getAsInt());
+        assertEquals("minecraft:grass_block", world.getBlockId(BlockPos3i.of(2, 64, 2)));
+        assertEquals("minecraft:air", world.getBlockId(BlockPos3i.of(3, 64, 2)));
+    }
+
+    @Test
+    public void editDiscardCancelsProposalAndClipboardCopyPasteStagesProposal() {
+        world.setBlockId(BlockPos3i.of(0, 64, 0), "minecraft:oak_log");
+        world.setBlockId(BlockPos3i.of(1, 64, 0), "minecraft:glass");
+
+        JsonObject copyArgs = new JsonObject();
+        copyArgs.add("min", pos(0, 64, 0));
+        copyArgs.add("max", pos(1, 64, 0));
+        JsonObject copied = server.callTool("clipboard.copy", copyArgs, fullCaller);
+        assertEquals(2, copied.get("copiedBlocks").getAsInt());
+
+        JsonObject pasteArgs = new JsonObject();
+        pasteArgs.add("at", pos(10, 64, 10));
+        JsonObject pasteProposal = server.callTool("clipboard.paste", pasteArgs, fullCaller);
+        String propId = pasteProposal.get("proposalId").getAsString();
+        assertEquals("PENDING", pasteProposal.get("status").getAsString());
+        assertEquals(2, pasteProposal.get("changeCount").getAsInt());
+
+        JsonObject discardArgs = new JsonObject();
+        discardArgs.addProperty("proposalId", propId);
+        JsonObject discarded = server.callTool("edit.discard", discardArgs, fullCaller);
+        assertEquals("DISCARDED", discarded.get("status").getAsString());
+        assertEquals("minecraft:air", world.getBlockId(BlockPos3i.of(10, 64, 10)));
+    }
+
+    @Test
+    public void permissionsEnforcedOnToolsAndCommands() {
+        McpCallerContext readOnly = McpCallerContext.withPermissions(
+                PLAYER_ID, "readonly-sess", Collections.singletonList("buildpali.region.read"));
+
+        JsonObject proposeArgs = new JsonObject();
+        proposeArgs.add("min", pos(0, 64, 0));
+        proposeArgs.add("max", pos(0, 64, 0));
+        proposeArgs.addProperty("block", "stone");
+
+        McpToolServer.McpToolException denied = assertThrows(
+                McpToolServer.McpToolException.class,
+                () -> server.callTool("edit.propose", proposeArgs, readOnly));
+        assertEquals("PERMISSION_DENIED", denied.getErrorCode());
+
+        // Command execution respects CommandMeta.permission()
+        CommandSpec buildCmd = new CommandSpec(
+                new CommandMeta("setstone", Collections.<String>emptyList(), "Set stone", "buildpali.admin.setstone", "/bp setstone <count>"),
+                Collections.singletonList(new ArgumentSpec("count", ArgType.INT, true, null)),
+                Collections.<dev.buildpali.api.command.model.SuggestionProvider>emptyList());
+        services.getCommandRegistry().register(buildCmd, ctx -> {
+            int count = ctx.getArgument("count", Integer.class);
+            ctx.getPlayer().sendMessage("Placed " + count);
+            return 1;
+        });
+        server.exposeCommands(Collections.singletonList(buildCmd));
+
+        JsonObject list = server.callTool("command.list", new JsonObject(), fullCaller);
+        assertEquals(1, list.getAsJsonArray("commands").size());
+
+        JsonObject cmdRunArgs = new JsonObject();
+        cmdRunArgs.addProperty("name", "setstone");
+        JsonObject cmdArgs = new JsonObject();
+        cmdArgs.addProperty("count", 5);
+        cmdRunArgs.add("arguments", cmdArgs);
+
+        // fullCaller lacks buildpali.admin.setstone
+        McpToolServer.McpToolException cmdDenied = assertThrows(
+                McpToolServer.McpToolException.class,
+                () -> server.callTool("command.run", cmdRunArgs, fullCaller));
+        assertEquals("PERMISSION_DENIED", cmdDenied.getErrorCode());
+
+        // Operator caller succeeds
+        McpCallerContext opCaller = McpCallerContext.operator(PLAYER_ID, "op-sess");
+        JsonObject cmdResult = server.callTool("command.run", cmdRunArgs, opCaller);
+        assertEquals(1, cmdResult.get("exitCode").getAsInt());
+        assertEquals("Placed 5", cmdResult.getAsJsonArray("messages").get(0).getAsString());
+    }
+
+    @Test
+    public void configRejectsNonLoopbackAndHttpTransportRequiresBearerToken() throws IOException {
+        assertThrows(IllegalArgumentException.class, () -> McpServerConfig.builder().bindAddress("0.0.0.0").build());
+
+        McpTokenManager tokenManager = McpTokenManager.loadOrCreate(config.getTokenFile());
+        assertTrue(Files.exists(config.getTokenFile()));
+        assertEquals(64, tokenManager.getToken().length());
+
+        try (McpHttpServer httpServer = new McpHttpServer(config, server, tokenManager, ex -> fullCaller)) {
+            httpServer.start();
+            URL url = new URL(httpServer.getEndpointUrl());
+
+            // Missing token -> 401
+            HttpURLConnection unauth = (HttpURLConnection) url.openConnection();
+            unauth.setRequestMethod("POST");
+            unauth.setDoOutput(true);
+            try (OutputStream os = unauth.getOutputStream()) {
+                os.write("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}".getBytes(StandardCharsets.UTF_8));
+            }
+            assertEquals(401, unauth.getResponseCode());
+
+            // Valid Bearer token -> 200 JSON-RPC result + trace recorded
+            HttpURLConnection auth = (HttpURLConnection) url.openConnection();
+            auth.setRequestMethod("POST");
+            auth.setRequestProperty("Authorization", "Bearer " + tokenManager.getToken());
+            auth.setRequestProperty("Content-Type", "application/json");
+            auth.setDoOutput(true);
+            String rpcBody = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"selection.get\",\"arguments\":{}}}";
+            try (OutputStream os = auth.getOutputStream()) {
+                os.write(rpcBody.getBytes(StandardCharsets.UTF_8));
+            }
+            assertEquals(200, auth.getResponseCode());
+            String respBody = readAll(auth.getInputStream());
+            JsonObject rpcResp = JsonParser.parseString(respBody).getAsJsonObject();
+            assertEquals(2, rpcResp.get("id").getAsInt());
+            assertTrue(rpcResp.has("result"));
+
+            List<String> traces = Files.readAllLines(config.getTraceFile(), StandardCharsets.UTF_8);
+            assertFalse(traces.isEmpty(), "Expected opt-in trace entry on disk");
+            assertTrue(traces.get(0).contains("selection.get"));
+        }
+    }
+
+    private static JsonObject pos(int x, int y, int z) {
+        JsonObject o = new JsonObject();
+        o.addProperty("x", x);
+        o.addProperty("y", y);
+        o.addProperty("z", z);
+        return o;
+    }
+
+    private static JsonObject change(int x, int y, int z, String block) {
+        JsonObject o = pos(x, y, z);
+        o.addProperty("block", block);
+        return o;
+    }
+
+    private static String readAll(InputStream is) throws IOException {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        byte[] buf = new byte[1024];
+        int n;
+        while ((n = is.read(buf)) >= 0) {
+            baos.write(buf, 0, n);
+        }
+        return new String(baos.toByteArray(), StandardCharsets.UTF_8);
+    }
+
+    private static final class InMemoryCoreServices implements CoreServices {
+        private final Map<String, SelectionAccess> selections = new LinkedHashMap<>();
+        private final Map<String, ClipboardAccess> clipboards = new LinkedHashMap<>();
+        private final InMemoryHistoryService historyService = new InMemoryHistoryService();
+        private final InMemoryCommandRegistry commandRegistry = new InMemoryCommandRegistry();
+
+        @Override
+        public SelectionAccess getSelection(String playerId) {
+            return selections.computeIfAbsent(playerId, k -> new InMemorySelectionAccess());
+        }
+
+        @Override
+        public ClipboardAccess getClipboard(String playerId) {
+            return clipboards.computeIfAbsent(playerId, k -> new InMemoryClipboardAccess());
+        }
+
+        @Override public HistoryService getHistoryService() { return historyService; }
+        @Override public BatchQueue createBatchQueue(WorldAccess worldAccess) { return null; }
+        @Override public CommandRegistry getCommandRegistry() { return commandRegistry; }
+        @Override public BrushRegistry getBrushRegistry() { return null; }
+        @Override public Scheduler getScheduler() { return null; }
+        @Override public ConfigAccess getConfig() { return null; }
+        @Override public ShapeRegistry getShapeRegistry() { return null; }
+    }
+
+    private static final class InMemorySelectionAccess implements SelectionAccess {
+        private BlockPos3i pos1;
+        private BlockPos3i pos2;
+
+        @Override public BlockPos3i getPos1() { return pos1; }
+        @Override public BlockPos3i getPos2() { return pos2; }
+        @Override public void setPos1(BlockPos3i pos) { this.pos1 = pos; }
+        @Override public void setPos2(BlockPos3i pos) { this.pos2 = pos; }
+        @Override public boolean isComplete() { return pos1 != null && pos2 != null; }
+        @Override
+        public BlockPos3i getMin() {
+            if (!isComplete()) return null;
+            return BlockPos3i.of(
+                    Math.min(pos1.getX(), pos2.getX()),
+                    Math.min(pos1.getY(), pos2.getY()),
+                    Math.min(pos1.getZ(), pos2.getZ()));
+        }
+        @Override
+        public BlockPos3i getMax() {
+            if (!isComplete()) return null;
+            return BlockPos3i.of(
+                    Math.max(pos1.getX(), pos2.getX()),
+                    Math.max(pos1.getY(), pos2.getY()),
+                    Math.max(pos1.getZ(), pos2.getZ()));
+        }
+        @Override public void clear() { pos1 = null; pos2 = null; }
+    }
+
+    private static final class InMemoryClipboardAccess implements ClipboardAccess {
+        private Map<BlockPos3i, String> data = Collections.emptyMap();
+        private BlockPos3i origin = BlockPos3i.ORIGIN;
+
+        @Override public Map<BlockPos3i, String> getData() { return data; }
+        @Override public BlockPos3i getOrigin() { return origin; }
+        @Override
+        public int setData(Map<BlockPos3i, String> data, BlockPos3i origin) {
+            this.data = new LinkedHashMap<>(data);
+            this.origin = origin;
+            return this.data.size();
+        }
+        @Override public int getSize() { return data.size(); }
+        @Override public void rotate(int angleDegrees) {}
+        @Override public void flip(String axis) {}
+        @Override public void clear() { data = Collections.emptyMap(); }
+        @Override public Clipboard toClipboard() { return null; }
+        @Override public void fromClipboard(Clipboard clipboard) {}
+    }
+
+    private static final class InMemoryHistoryService implements HistoryService {
+        private final Map<String, Deque<ChangeSet>> undoStacks = new LinkedHashMap<>();
+        private final Map<String, Deque<ChangeSet>> redoStacks = new LinkedHashMap<>();
+
+        @Override
+        public void record(String sourceId, ChangeSet changeSet) {
+            undoStacks.computeIfAbsent(sourceId, k -> new ArrayDeque<>()).push(changeSet);
+            redoStacks.computeIfAbsent(sourceId, k -> new ArrayDeque<>()).clear();
+        }
+
+        @Override
+        public int undo(String sourceId, int times, WorldAccess world) {
+            Deque<ChangeSet> stack = undoStacks.get(sourceId);
+            if (stack == null) return 0;
+            int count = 0;
+            while (count < times && !stack.isEmpty()) {
+                ChangeSet cs = stack.pop();
+                cs.revert(world);
+                redoStacks.computeIfAbsent(sourceId, k -> new ArrayDeque<>()).push(cs);
+                count++;
+            }
+            return count;
+        }
+
+        @Override
+        public int redo(String sourceId, int times, WorldAccess world) {
+            Deque<ChangeSet> stack = redoStacks.get(sourceId);
+            if (stack == null) return 0;
+            int count = 0;
+            while (count < times && !stack.isEmpty()) {
+                ChangeSet cs = stack.pop();
+                cs.apply(world);
+                undoStacks.computeIfAbsent(sourceId, k -> new ArrayDeque<>()).push(cs);
+                count++;
+            }
+            return count;
+        }
+
+        @Override
+        public void clearHistory(String sourceId) {
+            undoStacks.remove(sourceId);
+            redoStacks.remove(sourceId);
+        }
+
+        @Override
+        public List<ChangeSet> undoList(String sourceId, int max) {
+            Deque<ChangeSet> stack = undoStacks.get(sourceId);
+            if (stack == null) return Collections.emptyList();
+            List<ChangeSet> list = new ArrayList<>();
+            for (ChangeSet cs : stack) {
+                list.add(cs);
+                if (list.size() >= max) break;
+            }
+            return list;
+        }
+
+        @Override
+        public Set<String> sources() {
+            return new LinkedHashSet<>(undoStacks.keySet());
+        }
+    }
+
+    private static final class InMemoryCommandRegistry implements CommandRegistry {
+        private final Map<String, CommandSpec> specs = new LinkedHashMap<>();
+        private final Map<String, CommandHandler> handlers = new LinkedHashMap<>();
+
+        @Override
+        public void register(CommandSpec spec, CommandHandler handler) {
+            String name = spec.getMeta().getName();
+            specs.put(name, spec);
+            if (handler != null) handlers.put(name, handler);
+        }
+
+        @Override public CommandSpec getCommand(String name) { return specs.get(name); }
+        @Override public CommandHandler getHandler(String name) { return handlers.get(name); }
+        @Override public boolean hasCommand(String name) { return specs.containsKey(name); }
+        @Override public void unregister(String name) { specs.remove(name); handlers.remove(name); }
+    }
+
+    private static final class DummyChangeSet implements ChangeSet {
+        private final String sourceId;
+        private final String description;
+
+        private DummyChangeSet(String sourceId, String description) {
+            this.sourceId = sourceId;
+            this.description = description;
+        }
+
+        @Override public int size() { return 1; }
+        @Override public void apply(WorldAccess world) {}
+        @Override public void revert(WorldAccess world) {}
+        @Override public long getTimestampMillis() { return 0L; }
+        @Override public String getDescription() { return description; }
+        @Override public String getSourceId() { return sourceId; }
+    }
+}
