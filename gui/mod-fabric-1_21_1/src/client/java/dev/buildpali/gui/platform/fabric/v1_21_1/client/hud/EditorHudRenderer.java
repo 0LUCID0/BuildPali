@@ -4,10 +4,12 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.registry.Registries;
+import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
@@ -53,7 +55,7 @@ public final class EditorHudRenderer {
 
         // ── 토스트 알림 (화면 상단 중앙) ──────────────
         if (f.toastActive()) {
-            renderToast(context, tr, screenW, f);
+            renderToast(context, tr, screenW, screenH, f);
         }
 
         // ── 히스토리 타임라인 (화면 좌하단) ──────────────
@@ -193,19 +195,43 @@ public final class EditorHudRenderer {
         };
     }
 
-    private static void renderToast(DrawContext context, TextRenderer tr, int screenW,
+    private static void renderToast(DrawContext context, TextRenderer tr, int screenW, int screenH,
                                      EditorState f) {
-        int tw  = tr.getWidth(f.toastMessage) + 20;
-        int tx  = screenW / 2 - tw / 2;
-        int ty  = 12;
-        int th  = 18;
+        ToastNotificationManager.ToastLayout layout = ToastNotificationManager.computeLayout(screenW, screenH);
+        int width = layout.cardWidth();
+        float scale = layout.scale();
+        int maxTextW = Math.max(72, width - 16);
+        List<OrderedText> lines = tr.wrapLines(Text.literal(f.toastMessage == null ? "" : f.toastMessage), maxTextW);
+        int lineH = 10;
+        int height = Math.max(20, Math.max(1, lines.size()) * lineH + 8);
+        int scaledW = Math.round(width * scale);
+        int tx = (screenW - scaledW) / 2;
+        int ty = layout.margin();
+
         int bgColor = f.toastIsError ? Canvas.HUD_TOAST_ERR_BG : Canvas.HUD_TOAST_OK_BG;
         int bdColor = f.toastIsError ? Canvas.HUD_TOAST_ERR_BORDER : Canvas.HUD_TOAST_OK_BORDER;
+        int txtColor = f.toastIsError ? Canvas.HUD_TOAST_ERR_TEXT : Canvas.HUD_TOAST_OK_TEXT;
 
-        context.fill(tx - 1, ty - 1, tx + tw + 1, ty + th + 1, bdColor);
-        context.fill(tx, ty, tx + tw, ty + th, bgColor);
-        context.drawCenteredTextWithShadow(tr, f.toastMessage, screenW / 2, ty + 5,
-                f.toastIsError ? Canvas.HUD_TOAST_ERR_TEXT : Canvas.HUD_TOAST_OK_TEXT);
+        var matrices = context.getMatrices();
+        matrices.push();
+        matrices.translate(tx, ty, 0);
+        if (scale != 1.0f) {
+            matrices.scale(scale, scale, 1.0f);
+        }
+
+        context.fill(-1, -1, width + 1, height + 1, bdColor);
+        context.fill(0, 0, width, height, bgColor);
+        context.fill(0, 0, 3, height, bdColor);
+
+        int totalTextH = lines.size() * lineH - 2;
+        int textY = (height - totalTextH) / 2;
+        for (int i = 0; i < lines.size(); i++) {
+            OrderedText line = lines.get(i);
+            int lx = (width - tr.getWidth(line)) / 2;
+            context.drawTextWithShadow(tr, line, lx, textY + i * lineH, txtColor);
+        }
+
+        matrices.pop();
     }
 
     // ── HUD 추가: 활성 모드 뱃지 (2026-07-02 데드 스텁 제거) ──────────────────

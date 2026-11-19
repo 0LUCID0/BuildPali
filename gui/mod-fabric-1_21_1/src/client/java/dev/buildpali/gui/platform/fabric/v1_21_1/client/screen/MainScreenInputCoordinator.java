@@ -68,6 +68,10 @@ public final class MainScreenInputCoordinator {
         return mouseHandler.handleMouseReleased(mouseX, mouseY, button, superResult);
     }
 
+    public boolean handleMouseScrolledPreSuper(double mx, double my, double h, double v) {
+        return mouseHandler.handleMouseScrolledPreSuper(mx, my, h, v);
+    }
+
     public boolean handleMouseScrolled(double mx, double my, double h, double v, boolean superResult) {
         return mouseHandler.handleMouseScrolled(mx, my, h, v, superResult);
     }

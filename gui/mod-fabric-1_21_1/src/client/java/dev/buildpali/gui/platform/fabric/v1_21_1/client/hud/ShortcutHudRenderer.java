@@ -1,11 +1,13 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.hud;
 
+import dev.buildpali.gui.fabric.GuiEventHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -35,23 +37,30 @@ public final class ShortcutHudRenderer {
 
         EditorState f = EditorState.get();
 
+        BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
+        String grabKey = GuiEventHandler.getGrabKeyName();
+        String objectGrabKey = "-".equals(grabKey) ? "-" : "Shift+" + grabKey;
+
         record Shortcut(String key, String desc, boolean active) {}
 
         Shortcut[] shortcuts = {
-            new Shortcut("B",          Text.translatable("gui.shortcut.open_gui").getString(),      false),
-            new Shortcut("F4",         Text.translatable("gui.shortcut.editor_cam").getString(),    EditorCameraManager.isActive()),
-            new Shortcut("G",          Text.translatable("gui.shortcut.face_grab").getString(),     SelectionGrabHandler.isGrabbing()),
-            new Shortcut("Shift+G",    Text.translatable("gui.shortcut.object_grab").getString(),   SelectionGrabHandler.isObjectGrabbing()),
-            new Shortcut("R",          Text.translatable("gui.shortcut.radial_menu").getString(),   f.radialOpen),
-            new Shortcut("E",          Text.translatable("gui.shortcut.eyedropper").getString(),    f.eyedropperActive),
-            new Shortcut("Ctrl+A",     Text.translatable("gui.shortcut.add_selection").getString(), false),
-            new Shortcut("Alt+1~5",    Text.translatable("gui.shortcut.tool_preset").getString(),   false),
+            new Shortcut(GuiEventHandler.getOpenGuiKeyName(),                      Text.translatable("gui.shortcut.open_gui").getString(),      false),
+            new Shortcut(GuiEventHandler.getEditorCameraKeyName(),                 Text.translatable("gui.shortcut.editor_cam").getString(),    EditorCameraManager.isActive()),
+            new Shortcut(grabKey,                                                  Text.translatable("gui.shortcut.face_grab").getString(),     SelectionGrabHandler.isGrabbing()),
+            new Shortcut(objectGrabKey,                                            Text.translatable("gui.shortcut.object_grab").getString(),   SelectionGrabHandler.isObjectGrabbing()),
+            new Shortcut(GuiEventHandler.getBuilderContextKeyName(),               Text.translatable("gui.shortcut.radial_menu").getString(),   f.radialOpen),
+            new Shortcut(GuiEventHandler.getEyedropperKeyName(),                   Text.translatable("gui.shortcut.eyedropper").getString(),    f.eyedropperActive),
+            new Shortcut(km.getCompactDisplay("add_selection"),                    Text.translatable("gui.shortcut.add_selection").getString(), false),
+            new Shortcut(km.getPresetRangeDisplay("tool_preset_1", "tool_preset_5"), Text.translatable("gui.shortcut.tool_preset").getString(), false),
         };
 
-        // 패널 크기 계산
+        // 패널 크기 계산 (사용자 커스텀 키 길이에 맞춰 열 너비 자동 확장)
         int lineH  = 11;
         int padX   = 5, padY = 4;
-        int colW   = 120;  // 단축키 열 너비
+        int colW   = 120;
+        for (Shortcut s : shortcuts) {
+            colW = Math.max(colW, tr.getWidth(s.key()) + 3 + tr.getWidth(s.desc()) + 8);
+        }
         int panelW = colW * 2 + padX * 2;
         int panelH = padY * 2 + lineH * ((shortcuts.length + 1) / 2) + 2;
         int px = 6;

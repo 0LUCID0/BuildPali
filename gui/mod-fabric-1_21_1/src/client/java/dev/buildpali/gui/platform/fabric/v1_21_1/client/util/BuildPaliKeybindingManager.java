@@ -77,6 +77,18 @@ public final class BuildPaliKeybindingManager {
             return sb.toString();
         }
 
+        /** HUD/헤더 등 좁은 영역용 공백 없는 단축키 표기 (예: Ctrl+P, 미할당 시 "-"). */
+        public String getCompactDisplay() {
+            if (keyCode == GLFW.GLFW_KEY_UNKNOWN) return "-";
+            StringBuilder sb = new StringBuilder();
+            if (useCtrl) sb.append("Ctrl+");
+            if (useAlt) sb.append("Alt+");
+            if (useShift) sb.append("Shift+");
+            String keyName = InputUtil.fromKeyCode(keyCode, 0).getLocalizedText().getString();
+            sb.append(keyName.toUpperCase());
+            return sb.toString();
+        }
+
         /** 조합(수정자 + 키)이 동일한지. */
         public boolean sameCombo(KeyEntry other) {
             return this.useCtrl == other.useCtrl
@@ -148,6 +160,38 @@ public final class BuildPaliKeybindingManager {
 
     public KeyEntry getEntry(String id) {
         return keybindings.get(id);
+    }
+
+    /** 지정한 ID의 현재 바인딩 표기 (예: "Ctrl + Z", 미할당 시 "-"). */
+    public String getDisplay(String id) {
+        KeyEntry entry = keybindings.get(id);
+        if (entry == null || entry.keyCode == GLFW.GLFW_KEY_UNKNOWN) return "-";
+        return entry.getKeyDisplay();
+    }
+
+    /** 지정한 ID의 공백 없는 현재 바인딩 표기 (예: "Ctrl+Z", 미할당 시 "-"). */
+    public String getCompactDisplay(String id) {
+        KeyEntry entry = keybindings.get(id);
+        return entry != null ? entry.getCompactDisplay() : "-";
+    }
+
+    /**
+     * 연속 프리셋 범위 표기 (예: tool_preset_1..5 가 Alt+1..Alt+5 이면 "Alt+1~5",
+     * 사용자가 개별 변경했으면 "첫키~끝키").
+     */
+    public String getPresetRangeDisplay(String firstId, String lastId) {
+        KeyEntry first = keybindings.get(firstId);
+        KeyEntry last = keybindings.get(lastId);
+        if (first == null || last == null) return "-";
+        if (first.keyCode == GLFW.GLFW_KEY_UNKNOWN && last.keyCode == GLFW.GLFW_KEY_UNKNOWN) return "-";
+        boolean sameMods = first.useCtrl == last.useCtrl
+                && first.useShift == last.useShift
+                && first.useAlt == last.useAlt;
+        if (sameMods && first.keyCode != GLFW.GLFW_KEY_UNKNOWN && last.keyCode != GLFW.GLFW_KEY_UNKNOWN) {
+            String lastKey = InputUtil.fromKeyCode(last.keyCode, 0).getLocalizedText().getString().toUpperCase();
+            return first.getCompactDisplay() + "~" + lastKey;
+        }
+        return first.getCompactDisplay() + "~" + last.getCompactDisplay();
     }
 
     public boolean matches(String id, int keyCode, int modifiers) {

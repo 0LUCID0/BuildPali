@@ -128,9 +128,13 @@ public class MainScreenMouseHandler {
         return superResult || (inputDispatcher != null && inputDispatcher.handleMouseRelease(mouseX, mouseY, button, tabList));
     }
 
-    public boolean handleMouseScrolled(double mx, double my, double h, double v, boolean superResult) {
+    /**
+     * Runs before owo's {@code super.mouseScrolled} so open dropdowns and active viewport scroll modes
+     * do not double-scroll underlying dock scroll containers.
+     */
+    public boolean handleMouseScrolledPreSuper(double mx, double my, double h, double v) {
         if (modalCoordinator.isAnyModalOpen()) {
-            return superResult;
+            return false;
         }
 
         if (dropdownManager.isOpen()) {
@@ -146,9 +150,24 @@ public class MainScreenMouseHandler {
         if (EditorCameraManager.isActive()) {
             var bounds = screen.getViewportBounds();
             if (bounds != null && mx >= bounds.x && mx < bounds.x + bounds.width && my >= bounds.y && my < bounds.y + bounds.height) {
+                var est = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                // Yield scroll to catenary slack adjustment or Ctrl+wheel radius when active
+                if (("catenary".equals(est.activeTool) && est.catenaryStart != null)
+                        || (net.minecraft.client.gui.screen.Screen.hasControlDown()
+                            && ("left_brush".equals(est.activeTool) || "shape".equals(est.activeTool)))) {
+                    return false;
+                }
                 EditorCameraManager.handleScrollSpeed(v, MinecraftClient.getInstance());
                 return true;
             }
+        }
+
+        return false;
+    }
+
+    public boolean handleMouseScrolled(double mx, double my, double h, double v, boolean superResult) {
+        if (modalCoordinator.isAnyModalOpen()) {
+            return superResult;
         }
 
         GuiInputDispatcher inputDispatcher = inputDispatcherSupplier.get();

@@ -67,6 +67,16 @@ public class MouseGizmoMixin {
      */
     @Inject(method = "onMouseScroll", at = @At("HEAD"), cancellable = true)
     private void bp$onMouseScroll(long window, double horizontal, double vertical, CallbackInfo ci) {
+        // When both free-cam (F4) and Sculpt (V) are active, Ctrl/Shift+wheel belongs to sculpt radius/strength
+        if (SculptModeHandler.isActive() && this.client.currentScreen == null
+                && (net.minecraft.client.gui.screen.Screen.hasControlDown()
+                    || net.minecraft.client.gui.screen.Screen.hasShiftDown())) {
+            if (SculptModeHandler.handleMouseScroll(vertical)) {
+                ci.cancel();
+                return;
+            }
+        }
+
         if (EditorCameraManager.isActive() && this.client.currentScreen == null) {
             EditorCameraManager.handleScrollSpeed(vertical, this.client);
             ci.cancel();

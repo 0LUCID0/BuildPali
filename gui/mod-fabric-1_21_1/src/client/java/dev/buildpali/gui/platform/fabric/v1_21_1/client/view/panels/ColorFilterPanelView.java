@@ -66,6 +66,7 @@ public class ColorFilterPanelView {
         selCard.padding(Insets.of(4));
         selCard.gap(2);
         var activeLbl = Components.label(Text.translatable("gui.panel.color.active_label", curColor));
+        activeLbl.horizontalSizing(Sizing.fill(100));
         activeLbl.color(Color.ofArgb(EditorFixedColors.Canvas.GAUGE_AMBER));
         selCard.child(activeLbl);
         content.child(selCard);

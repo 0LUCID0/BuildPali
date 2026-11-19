@@ -90,9 +90,25 @@ public final class WorldSlice extends BaseComponent {
         this.sizing(Sizing.fill(100), Sizing.fixed(H + CAPTION));
     }
 
-    /** Responsive scale factor when the dock is narrower than {@link #W} (1.0 on wider docks). */
+    private int lastSizedH = H + CAPTION;
+
+    /** Integer pixel size of one block cell (snapped in [8..CELL] to avoid fractional-scale atlas seam lines). */
+    private int cellPx() {
+        if (width <= 0 || width >= W) return CELL;
+        return Math.max(8, Math.min(CELL, width / COLS));
+    }
+
+    /** Responsive scale factor: exact {@code cellPx() / 16f} so every block lands on integer pixels. */
     private float scale() {
-        return width > 0 && width < W ? width / (float) W : 1f;
+        return cellPx() / (float) CELL;
+    }
+
+    private int drawnW() {
+        return COLS * cellPx();
+    }
+
+    private int drawnH() {
+        return ROWS * cellPx();
     }
 
     /** Converts picture-space coordinates to component-relative coordinates (accounting for responsive scale). */
@@ -101,9 +117,9 @@ public final class WorldSlice extends BaseComponent {
         return new int[]{left() + Math.round(px * s), Math.round(py * s)};
     }
 
-    /** The picture's left edge, relative to the component (it's centred). */
+    /** The picture's left edge, relative to the component (centred for the actual drawn width). */
     private int left() {
-        return Math.max(0, (width - W) / 2);
+        return Math.max(0, (width - drawnW()) / 2);
     }
 
     /** The name a rule or a screen goes by on the caption line. */
@@ -339,6 +355,11 @@ public final class WorldSlice extends BaseComponent {
 
     @Override
     public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
+        int targetH = drawnH() + CAPTION;
+        if (width > 0 && targetH != lastSizedH) {
+            lastSizedH = targetH;
+            this.verticalSizing(Sizing.fixed(targetH));
+        }
         float sc = scale();
         int bx = x + left(), by = y;
         long tod = Math.floorMod(shownTime(), DAY);
@@ -391,6 +412,8 @@ public final class WorldSlice extends BaseComponent {
             ctx.fill(x0, y0, x0 + 1, y1, 0xFFFFFFFF);
             ctx.fill(x1, y0, x1 + 1, y1, 0xFFFFFFFF);
         }
+        // Seal FBO alpha to 1.0 so translucent sprites (water_still) and shadow fills never let the live world bleed through
+        sealOpaqueAlpha(ctx, 0, 0, W, H);
         matrices.pop();
         var font = MinecraftClient.getInstance().textRenderer;
         String line;
@@ -429,7 +452,7 @@ public final class WorldSlice extends BaseComponent {
             ctx.fill(tx - 2, ty - 2, tx + tw + 2, ty + 10, 0xD0000000);
             ctx.drawText(font, shown, tx, ty, color, false);
         } else {
-            ctx.drawText(font, shown, x + left(), by + Math.round(H * sc) + 2, color, false);
+            ctx.drawText(font, shown, x + left(), by + drawnH() + 2, color, false);
         }
     }
 
@@ -442,10 +465,7 @@ public final class WorldSlice extends BaseComponent {
         float flash = world != null && world.getLightningTicksLeft() > 0 ? 1 : 0;
         int horizon = TimeDial.skyColorAt(time, rain, thunder, flash);
         int skyH = LOW * B;
-        for (int r = 0; r < skyH; r++) {
-            double t = r / (double) (skyH - 1);
-            ctx.fill(bx, by + r, bx + W, by + r + 1, 0xFF000000 | mix(darker(horizon), horizon, t));
-        }
+        ctx.fillGradient(bx, by, bx + W, by + skyH, 0xFF000000 | darker(horizon), 0xFF000000 | horizon);
     }
 
     /**

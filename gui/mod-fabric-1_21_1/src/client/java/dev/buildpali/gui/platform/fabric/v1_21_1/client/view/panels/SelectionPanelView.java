@@ -68,7 +68,7 @@ public class SelectionPanelView {
 
     private static void booleanRow(FlowLayout content) {
         content.child(infoLabel(Text.translatable("gui.panel.sel.boolean_header").getString()));
-        FlowLayout boolRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
+        FlowLayout boolRow = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         boolRow.gap(2);
         boolRow.padding(Insets.of(1, 0, 1, 0));
         boolRow.child(w(MicroIconButton.icon(GuiIconResources.icon16("union"), Text.translatable("gui.panel.sel.union").getString(), Text.translatable("gui.panel.sel.union.tip").getString(), false, b -> SelectionCommandHelper.sendSelUnionCommand())));
@@ -102,7 +102,7 @@ public class SelectionPanelView {
         content.child(sectionHeader(Text.translatable("gui.panel.sel.filter").getString()));
         var filterBox = Components.textBox(Sizing.fill(100), "#solid");
         content.child(w(filterBox));
-        FlowLayout filterOps = iconRow(3);
+        FlowLayout filterOps = iconGrid(3);
         filterOps.child(w(squareIconBtn(GuiIconResources.FILTER, 22, "panel.sel.filter.apply",
             Text.translatable("gui.panel.sel.filter.apply"), b -> GuiEditorPackets.selFilter(filterBox.getText()))));
         filterOps.child(w(squareIconBtn(GuiIconResources.CUT, 22, "panel.sel.trim",
@@ -189,7 +189,7 @@ public class SelectionPanelView {
     }
 
     private static void selectionModeBar(FlowLayout content, EditorState est, Runnable onRebuild) {
-        FlowLayout modeBar = iconRow(3);
+        FlowLayout modeBar = iconGrid(3);
         modeBar.child(w(squareToggleBtn(GuiIconResources.icon16("selection"), 20, "panel.sel.mode.box",
             Text.translatable("gui.panel.tools.box"), () -> "box_select".equals(est.activeTool), b -> {
                 est.activateBoxSelectTool();

@@ -36,9 +36,10 @@ public final class KeymapPresetManager {
 
         switch (preset) {
             case BLENDER -> {
-                km.rebind("command_palette", false, false, false, GLFW.GLFW_KEY_F3); // F3
+                km.rebind("command_palette", true, false, false, GLFW.GLFW_KEY_K);  // Ctrl + K (avoid vanilla F3 debug)
                 km.rebind("undo", true, false, false, GLFW.GLFW_KEY_Z);             // Ctrl + Z
                 km.rebind("redo", true, true, false, GLFW.GLFW_KEY_Z);              // Ctrl + Shift + Z
+                km.rebind("redo_alt", true, false, false, GLFW.GLFW_KEY_Y);         // Ctrl + Y (no conflict with redo)
                 km.rebind("rotate", false, false, false, GLFW.GLFW_KEY_R);          // R
                 km.rebind("flip", false, false, false, GLFW.GLFW_KEY_M);            // M (Mirror)
                 km.rebind("pivot_focus", false, false, false, GLFW.GLFW_KEY_PERIOD); // .
@@ -48,27 +49,30 @@ public final class KeymapPresetManager {
                 km.rebind("command_palette", true, false, false, GLFW.GLFW_KEY_P);  // Ctrl + P
                 km.rebind("undo", true, false, false, GLFW.GLFW_KEY_Z);             // Ctrl + Z
                 km.rebind("redo", true, false, false, GLFW.GLFW_KEY_Y);             // Ctrl + Y
+                km.rebind("redo_alt", true, true, false, GLFW.GLFW_KEY_Z);          // Ctrl + Shift + Z
                 km.rebind("rotate", false, false, false, GLFW.GLFW_KEY_R);          // R
                 km.rebind("flip", false, false, false, GLFW.GLFW_KEY_F);            // F
-                km.rebind("pivot_focus", false, false, false, GLFW.GLFW_KEY_PERIOD);     // G
+                km.rebind("pivot_focus", false, false, false, GLFW.GLFW_KEY_PERIOD);
                 km.rebind("deselect", true, false, false, GLFW.GLFW_KEY_D);         // Ctrl + D
             }
             case VS_CODE -> {
                 km.rebind("command_palette", true, true, false, GLFW.GLFW_KEY_P);   // Ctrl + Shift + P
                 km.rebind("undo", true, false, false, GLFW.GLFW_KEY_Z);             // Ctrl + Z
                 km.rebind("redo", true, true, false, GLFW.GLFW_KEY_Z);              // Ctrl + Shift + Z
+                km.rebind("redo_alt", true, false, false, GLFW.GLFW_KEY_Y);         // Ctrl + Y (no conflict with redo)
                 km.rebind("rotate", false, false, false, GLFW.GLFW_KEY_R);          // R
                 km.rebind("flip", false, false, false, GLFW.GLFW_KEY_F);            // F
-                km.rebind("pivot_focus", false, false, false, GLFW.GLFW_KEY_PERIOD);     // G
+                km.rebind("pivot_focus", false, false, false, GLFW.GLFW_KEY_PERIOD);
                 km.rebind("deselect", true, false, false, GLFW.GLFW_KEY_D);         // Ctrl + D
             }
             default -> { // BUILDPALI
                 km.rebind("command_palette", true, false, false, GLFW.GLFW_KEY_P);  // Ctrl + P
                 km.rebind("undo", true, false, false, GLFW.GLFW_KEY_Z);             // Ctrl + Z
                 km.rebind("redo", true, false, false, GLFW.GLFW_KEY_Y);             // Ctrl + Y
+                km.rebind("redo_alt", true, true, false, GLFW.GLFW_KEY_Z);          // Ctrl + Shift + Z
                 km.rebind("rotate", false, false, false, GLFW.GLFW_KEY_R);          // R
                 km.rebind("flip", false, false, false, GLFW.GLFW_KEY_F);            // F
-                km.rebind("pivot_focus", false, false, false, GLFW.GLFW_KEY_PERIOD);     // G
+                km.rebind("pivot_focus", false, false, false, GLFW.GLFW_KEY_PERIOD);
                 km.rebind("deselect", true, false, false, GLFW.GLFW_KEY_D);         // Ctrl + D
             }
         }

@@ -252,6 +252,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
         UiFrameCache.markDirty();
+        if (getInputCoordinator().handleMouseScrolledPreSuper(mx, my, h, v)) return true;
         return getInputCoordinator().handleMouseScrolled(mx, my, h, v, super.mouseScrolled(mx, my, h, v));
     }
     @Override

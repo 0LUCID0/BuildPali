@@ -140,6 +140,16 @@ public final class ViewportMouseInteractionHandler {
                 est.showToast(GuiText.tr("gui.toast.catenary_wheel", est.catenarySlack).getString(), false);
                 return true;
             }
+            if (net.minecraft.client.gui.screen.Screen.hasControlDown()
+                    && ("left_brush".equals(est.activeTool) || "shape".equals(est.activeTool))) {
+                int delta = vertical > 0 ? 1 : -1;
+                if ("left_brush".equals(est.activeTool)) {
+                    est.brushRadius = Math.clamp(est.brushRadius + delta, 1, 20);
+                } else {
+                    est.shapePreviewRadius = Math.clamp(est.shapePreviewRadius + delta, 1, 20);
+                }
+                return true;
+            }
             cameraController.handleDolly(client, -vertical);
             return true;
         }

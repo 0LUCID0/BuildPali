@@ -1,8 +1,10 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.fabric.GuiEventHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -41,48 +43,55 @@ public final class BuildPaliKeybindCheatSheetModal {
 
     public record ShortcutItem(String category, String actionName, String keyCombo) {}
 
-    private static final List<ShortcutItem> SHORTCUTS = new ArrayList<>();
+    /** 현재 적용된 키맵 프리셋 및 사용자 커스텀 바인딩(Fabric + BuildPaliKeybindingManager)을 실시간 조회한다. */
+    private static List<ShortcutItem> collectLiveShortcuts() {
+        BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
+        List<ShortcutItem> items = new ArrayList<>();
 
-    static {
         // 1. 카메라 및 3D 뷰포트
-        SHORTCUTS.add(new ShortcutItem("camera", "Toggle Detached 3D Camera", "F4"));
-        SHORTCUTS.add(new ShortcutItem("camera", "Look / Rotate Viewport", "Right Drag"));
-        SHORTCUTS.add(new ShortcutItem("camera", "Orbit Around Target / Pivot", "Alt + Left Drag"));
-        SHORTCUTS.add(new ShortcutItem("camera", "Pan Camera View", "Shift + Middle Drag"));
-        SHORTCUTS.add(new ShortcutItem("camera", "Adjust Flying Speed", "Scroll Wheel"));
-        SHORTCUTS.add(new ShortcutItem("camera", "Teleport Player to Camera", "T"));
-        SHORTCUTS.add(new ShortcutItem("camera", "Return Camera to Player", "Backspace / Home"));
+        items.add(new ShortcutItem("camera", "Toggle Detached 3D Camera", GuiEventHandler.getEditorCameraKeyName()));
+        items.add(new ShortcutItem("camera", "Look / Rotate Viewport", "Right Drag"));
+        items.add(new ShortcutItem("camera", "Orbit Around Target / Pivot", "Alt + Left Drag"));
+        items.add(new ShortcutItem("camera", "Pan Camera View", "Shift + Middle Drag"));
+        items.add(new ShortcutItem("camera", "Adjust Flying Speed", "Scroll Wheel"));
+        items.add(new ShortcutItem("camera", "Teleport Player to Camera", km.getDisplay("camera_teleport")));
+        items.add(new ShortcutItem("camera", "Return Camera to Player", km.getDisplay("camera_return")));
+        items.add(new ShortcutItem("camera", "Precision Zoom", km.getDisplay("precision_zoom")));
 
         // 2. 편집 및 선택 도구
-        SHORTCUTS.add(new ShortcutItem("edit", "Undo Last Action", "Ctrl + Z"));
-        SHORTCUTS.add(new ShortcutItem("edit", "Redo Action", "Ctrl + Y"));
-        SHORTCUTS.add(new ShortcutItem("edit", "Redo (Alternative)", "Ctrl + Shift + Z"));
-        SHORTCUTS.add(new ShortcutItem("edit", "Copy Selection to Clipboard", "Ctrl + C"));
-        SHORTCUTS.add(new ShortcutItem("edit", "Cut Selection", "Ctrl + X"));
-        SHORTCUTS.add(new ShortcutItem("edit", "Paste at Crosshair Anchor", "Ctrl + V"));
-        SHORTCUTS.add(new ShortcutItem("edit", "Rotate Selection Clockwise", "R"));
-        SHORTCUTS.add(new ShortcutItem("edit", "Rotate Counter-Clockwise", "Shift + R"));
-        SHORTCUTS.add(new ShortcutItem("edit", "Flip Selection on Facing Axis", "F"));
-        SHORTCUTS.add(new ShortcutItem("edit", "Focus Selection Pivot Center", "G"));
-        SHORTCUTS.add(new ShortcutItem("edit", "Deselect Selection Box", "Ctrl + D"));
-        SHORTCUTS.add(new ShortcutItem("edit", "Cycle 3D Grid Snap Unit", "Ctrl + G"));
-        SHORTCUTS.add(new ShortcutItem("edit", "Cycle Overlap Resolution Policy", "Ctrl + O"));
+        items.add(new ShortcutItem("edit", "Undo Last Action", km.getDisplay("undo")));
+        items.add(new ShortcutItem("edit", "Redo Action", km.getDisplay("redo")));
+        items.add(new ShortcutItem("edit", "Redo (Alternative)", km.getDisplay("redo_alt")));
+        items.add(new ShortcutItem("edit", "Copy Selection to Clipboard", km.getDisplay("copy")));
+        items.add(new ShortcutItem("edit", "Cut Selection", km.getDisplay("cut")));
+        items.add(new ShortcutItem("edit", "Paste at Crosshair Anchor", km.getDisplay("paste")));
+        items.add(new ShortcutItem("edit", "Rotate Selection Clockwise", km.getDisplay("rotate")));
+        items.add(new ShortcutItem("edit", "Rotate Counter-Clockwise", km.getDisplay("rotate_rev")));
+        items.add(new ShortcutItem("edit", "Flip Selection on Facing Axis", km.getDisplay("flip")));
+        items.add(new ShortcutItem("edit", "Focus Selection Pivot Center", km.getDisplay("pivot_focus")));
+        items.add(new ShortcutItem("edit", "Gizmo Grab / Extrude", km.getDisplay("gizmo_grab") + " / " + km.getDisplay("gizmo_extrude")));
+        items.add(new ShortcutItem("edit", "Deselect Selection Box", km.getDisplay("deselect")));
+        items.add(new ShortcutItem("edit", "Cycle 3D Grid Snap Unit", km.getDisplay("grid_snap")));
+        items.add(new ShortcutItem("edit", "Adjust Brush / Shape Radius", "Ctrl + Wheel"));
 
         // 3. 전역 및 인터페이스
-        SHORTCUTS.add(new ShortcutItem("system", "Cycle Active Panel Focus", "F6"));
-        SHORTCUTS.add(new ShortcutItem("system", "Cycle Panel Focus Backward", "Shift + F6"));
-        SHORTCUTS.add(new ShortcutItem("system", "Cycle Widgets Inside Panel", "Tab / Shift + Tab"));
-        SHORTCUTS.add(new ShortcutItem("system", "Focus Header Menu Bar", "Ctrl + 0"));
-        SHORTCUTS.add(new ShortcutItem("system", "Focus Left Dock Panel", "Ctrl + 1"));
-        SHORTCUTS.add(new ShortcutItem("system", "Focus Central Viewport", "Ctrl + 2"));
-        SHORTCUTS.add(new ShortcutItem("system", "Focus Right Dock Panel", "Ctrl + 3"));
-        SHORTCUTS.add(new ShortcutItem("system", "Toggle Editor Main Screen", "B"));
-        SHORTCUTS.add(new ShortcutItem("system", "Open Command Palette / Search", "Ctrl + P"));
-        SHORTCUTS.add(new ShortcutItem("system", "Command Palette (Alternative)", "Ctrl + K"));
-        SHORTCUTS.add(new ShortcutItem("system", "In-Screen Radial Pie Menu", "V"));
-        SHORTCUTS.add(new ShortcutItem("system", "Shortcuts Cheat-Sheet", "F1 / ?"));
-        SHORTCUTS.add(new ShortcutItem("system", "Toggle NoClip Mode", "N"));
-        SHORTCUTS.add(new ShortcutItem("system", "Close Active Modal / Deselect Tool", "Esc"));
+        items.add(new ShortcutItem("system", "Cycle Active Panel Focus", km.getDisplay("focus_next_zone")));
+        items.add(new ShortcutItem("system", "Cycle Panel Focus Backward", km.getDisplay("focus_prev_zone")));
+        items.add(new ShortcutItem("system", "Cycle Widgets Inside Panel", "Tab / Shift + Tab"));
+        items.add(new ShortcutItem("system", "Focus Header Menu Bar", km.getDisplay("focus_zone_0")));
+        items.add(new ShortcutItem("system", "Focus Left Dock Panel", km.getDisplay("focus_zone_1")));
+        items.add(new ShortcutItem("system", "Focus Central Viewport", km.getDisplay("focus_zone_2")));
+        items.add(new ShortcutItem("system", "Focus Right Dock Panel", km.getDisplay("focus_zone_3")));
+        items.add(new ShortcutItem("system", "Toggle Editor Main Screen", GuiEventHandler.getOpenGuiKeyName()));
+        items.add(new ShortcutItem("system", "Open Command Palette / Search", km.getDisplay("command_palette")));
+        items.add(new ShortcutItem("system", "Add Multi-Selection", km.getDisplay("add_selection")));
+        items.add(new ShortcutItem("system", "Tool Presets (1-5)", km.getPresetRangeDisplay("tool_preset_1", "tool_preset_5")));
+        items.add(new ShortcutItem("system", "Builder Context Menu", GuiEventHandler.getBuilderContextKeyName()));
+        items.add(new ShortcutItem("system", "Toggle Sculpt Mode", GuiEventHandler.getSculptKeyName()));
+        items.add(new ShortcutItem("system", "Block Eyedropper", GuiEventHandler.getEyedropperKeyName()));
+        items.add(new ShortcutItem("system", "Shortcuts Cheat-Sheet", km.getDisplay("cheat_sheet")));
+        items.add(new ShortcutItem("system", "Close Active Modal / Deselect Tool", "Esc"));
+        return items;
     }
 
     public BuildPaliKeybindCheatSheetModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
@@ -193,17 +202,18 @@ public final class BuildPaliKeybindCheatSheetModal {
         if (contentGrid == null) return;
         contentGrid.clearChildren();
 
+        List<ShortcutItem> liveShortcuts = collectLiveShortcuts();
         // 3개 카테고리별 섹션 렌더링
-        renderCategorySection("3D Camera & Viewport Navigation", "camera");
-        renderCategorySection("Editor Tools & Selection", "edit");
-        renderCategorySection("Global & Interface Hotkeys", "system");
+        renderCategorySection(liveShortcuts, "3D Camera & Viewport Navigation", "camera");
+        renderCategorySection(liveShortcuts, "Editor Tools & Selection", "edit");
+        renderCategorySection(liveShortcuts, "Global & Interface Hotkeys", "system");
 
         UIButtonStyler.apply(contentGrid);
     }
 
-    private void renderCategorySection(String sectionTitle, String categoryKey) {
+    private void renderCategorySection(List<ShortcutItem> allShortcuts, String sectionTitle, String categoryKey) {
         List<ShortcutItem> matched = new ArrayList<>();
-        for (var item : SHORTCUTS) {
+        for (var item : allShortcuts) {
             if (!item.category.equals(categoryKey)) continue;
             if (!filterText.isEmpty()) {
                 boolean matchAction = item.actionName.toLowerCase(Locale.ROOT).contains(filterText);

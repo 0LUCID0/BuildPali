@@ -133,6 +133,7 @@ public abstract class DetailScreen extends BaseComponent {
         this.sizing(Sizing.fill(100), Sizing.fixed(sceneHeight() + CAPTION));
         this.positioning(Positioning.absolute(0, 0));
         FlowLayout canvas = Containers.verticalFlow(Sizing.fill(100), Sizing.fixed(sceneHeight() + CAPTION));
+        this.canvasContainer = canvas;
         canvas.child(this);
         for (Plate p : plates()) {
             TextBoxComponent box = box(p);
@@ -214,14 +215,26 @@ public abstract class DetailScreen extends BaseComponent {
     // ── where things are (relative to the screen) ──
 
     private int scaledBoxesW = -1;
+    private FlowLayout canvasContainer;
 
+    /** Quantized scale in 1/16 steps so 16px block textures map onto exact integer pixels without seams. */
     private float scale() {
-        return width > 0 && width < W ? width / (float) W : 1f;
+        if (width <= 0 || width >= W) return 1f;
+        int steps = Math.max(8, (int) Math.floor(width * 16.0 / W));
+        return Math.min(1f, steps / 16f);
+    }
+
+    private int drawnW() {
+        return Math.round(W * scale());
+    }
+
+    private int left() {
+        return Math.max(0, (width - drawnW()) / 2);
     }
 
     private int[] scaled(int px, int py) {
         float sc = scale();
-        return new int[]{Math.round(px * sc), Math.round(py * sc)};
+        return new int[]{left() + Math.round(px * sc), Math.round(py * sc)};
     }
 
     private Plate plate(String id) {
@@ -274,7 +287,7 @@ public abstract class DetailScreen extends BaseComponent {
         super.onMouseDown(mouseX, mouseY, button);
         if (button != 0) return false;
         float sc = scale();
-        String hit = at(mouseX / sc, mouseY / sc);
+        String hit = at((mouseX - left()) / sc, mouseY / sc);
         if (hit == null) return false;
         if (hit.equals("back")) {
             onBack.run();
@@ -295,20 +308,27 @@ public abstract class DetailScreen extends BaseComponent {
     public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
         var font = MinecraftClient.getInstance().textRenderer;
         float sc = scale();
+        int ox = left();
         if (width > 0 && width != scaledBoxesW) {
             scaledBoxesW = width;
+            int scaledH = Math.round(sceneHeight() * sc) + CAPTION;
+            this.verticalSizing(Sizing.fixed(scaledH));
+            if (canvasContainer != null) {
+                canvasContainer.verticalSizing(Sizing.fixed(scaledH));
+            }
             for (Plate p : plates()) {
                 TextBoxComponent box = boxes.get(p.id());
                 if (box != null) {
                     Component c = (Component) (Object) box;
-                    c.positioning(Positioning.absolute(Math.round(p.x() * sc), Math.round(p.y() * sc)));
+                    c.positioning(Positioning.absolute(ox + Math.round(p.x() * sc), Math.round(p.y() * sc)));
+                    c.sizing(Sizing.fixed(Math.max(16, Math.round(p.w() * sc))), Sizing.fixed(Math.max(9, Math.round(10 * sc))));
                 }
             }
         }
-        String hit = isInBoundingBox(mouseX, mouseY) ? at((mouseX - x) / sc, (mouseY - y) / sc) : null;
+        String hit = isInBoundingBox(mouseX, mouseY) ? at((mouseX - (x + ox)) / sc, (mouseY - y) / sc) : null;
         var matrices = ctx.getMatrices();
         matrices.push();
-        matrices.translate(x, y, 0);
+        matrices.translate(x + ox, y, 0);
         if (sc < 1f) matrices.scale(sc, sc, 1f);
         paintScene(ctx, 0, 0, partialTicks);
         // the header
@@ -338,6 +358,7 @@ public abstract class DetailScreen extends BaseComponent {
             arrow(ctx, up[0], up[1], true, ("up:" + p.id()).equals(hit));
             arrow(ctx, down[0], down[1], false, ("down:" + p.id()).equals(hit));
         }
+        GameArt.sealOpaqueAlpha(ctx, 0, 0, W, sceneHeight());
         matrices.pop();
         // the caption: what's under the mouse
         String line = null;
@@ -360,7 +381,7 @@ public abstract class DetailScreen extends BaseComponent {
                 }
             }
         }
-        if (line != null) ctx.drawText(font, font.trimToWidth(line, width), x, y + Math.round(sceneHeight() * sc) + 2, 0xFFFFFFFF, false);
+        if (line != null) ctx.drawText(font, font.trimToWidth(line, width), x + ox, y + Math.round(sceneHeight() * sc) + 2, 0xFFFFFFFF, false);
     }
 
     private static void outline(OwoUIDrawContext ctx, int x0, int y0, int x1, int y1) {

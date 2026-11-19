@@ -20,7 +20,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import io.wispforest.owo.ui.base.BaseComponent;
+import io.wispforest.owo.ui.component.LabelComponent;
 import java.util.function.Supplier;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.MutableText;
@@ -39,6 +41,8 @@ public class BuildPaliHeaderBar {
 
     private final BuildPaliOwoMainScreen mainScreen;
     private FlowLayout container;
+    private LabelComponent commandShortcutHint;
+    private String lastCommandShortcutText = "";
 
     public BuildPaliHeaderBar(BuildPaliOwoMainScreen mainScreen) {
         this.mainScreen = mainScreen;
@@ -84,11 +88,11 @@ public class BuildPaliHeaderBar {
         container.verticalAlignment(VerticalAlignment.CENTER);
         container.gap(4);
 
-        // 1. 좌측 영역: 사이드바 접기 + 전역 실행 취소/다시 실행 + 서브모듈 인디케이터 3종 + 브릿지 점
-        FlowLayout leftGroup = Containers.horizontalFlow(Sizing.fixed(122), Sizing.fill());
+        // 1. 좌측 영역: 사이드바 접기 + 전역 실행 취소/다시 실행 (우측 3아이콘과 3:3 완전 대칭)
+        FlowLayout leftGroup = Containers.horizontalFlow(Sizing.fixed(72), Sizing.fill());
         leftGroup.verticalAlignment(VerticalAlignment.CENTER);
         leftGroup.horizontalAlignment(HorizontalAlignment.LEFT);
-        leftGroup.gap(4);
+        leftGroup.gap(6);
         // « shuts the left side, » opens it: from what shows now (the user's choice or the layout's)
         leftGroup.child(sideBtn(() -> leftShown() ? GuiIconResources.CHEVRONS_LEFT : GuiIconResources.CHEVRONS_RIGHT,
                 "header.toggle_left", Text.translatable("gui.header.toggle_left_sidebar"),
@@ -105,30 +109,6 @@ public class BuildPaliHeaderBar {
                 Text.translatable("gui.panel.actions.redo.tip"),
                 b -> ClipboardCommandHelper.sendRedoCommand()).id("header.redo"));
         leftGroup.child(historyGroup);
-
-        // Optional sub-module icons in the modules' order (api → core → gui → terrain → 3dio → ai) + bridge status dot
-        FlowLayout moduleGroup = Containers.horizontalFlow(Sizing.content(), Sizing.content());
-        moduleGroup.verticalAlignment(VerticalAlignment.CENTER);
-        moduleGroup.gap(2);
-
-        moduleGroup.child(moduleIcon("terrain", "gui.header.mod.terrain", "buildpali-terrain"));
-        moduleGroup.child(moduleIcon("3dio", "gui.header.mod.3dio", "buildpali-3dio"));
-        moduleGroup.child(moduleIcon("ai", "gui.header.mod.ai", "buildpali-ai"));
-
-        // Bridge connection status indicator (integer-grid 6x6 pixel dot)
-        boolean bridgeOn = isBridgeConnected();
-        var dot = new BaseComponent() {
-            { sizing(Sizing.fixed(6), Sizing.fixed(6)); }
-            @Override
-            public void draw(OwoUIDrawContext ctx, int mx, int my, float pt, float d) {
-                int col = bridgeOn ? EditorFixedColors.Semantic.SUCCESS_HOVER : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
-                ctx.fill(this.x + 1, this.y + 1, this.x + 5, this.y + 5, col);
-            }
-        };
-        tooltip(dot, Text.translatable(bridgeOn ? "gui.header.bridge.on" : "gui.header.bridge.off"));
-        moduleGroup.child(dot);
-
-        leftGroup.child(moduleGroup);
         container.child(leftGroup);
 
         // 2. 중앙 영역: VS Code 스타일 Command Center (클릭 시 커맨드 팔레트 모달 열기)
@@ -140,9 +120,14 @@ public class BuildPaliHeaderBar {
         FlowLayout commandCenterPill = Containers.horizontalFlow(Sizing.fixed(280), Sizing.fixed(20));
         AdaptiveContainer.track(commandCenterPill, () ->
             commandCenterPill.sizing(Sizing.fixed(Math.max(100, Math.min(280,
-                MinecraftClient.getInstance().getWindow().getScaledWidth() - 268))),
+                MinecraftClient.getInstance().getWindow().getScaledWidth() - 168))),
                 Sizing.fixed(20)));
         commandCenterPill.surface((context, component) -> {
+            String curKey = BuildPaliKeybindingManager.get().getCompactDisplay("command_palette");
+            if (commandShortcutHint != null && !curKey.equals(lastCommandShortcutText)) {
+                lastCommandShortcutText = curKey;
+                commandShortcutHint.text(Text.literal(curKey));
+            }
             int bg = EditorStyle.get(EditorStyle.Token.PILL_BG);
             int x = component.x();
             int y = component.y();
@@ -176,10 +161,11 @@ public class BuildPaliHeaderBar {
         // 우측 스페이서
         commandCenterPill.child(w(Containers.horizontalFlow(Sizing.expand(), Sizing.fill())));
 
-        // 단축키 힌트 라벨
-        var shortcutHint = Components.label(Text.literal("Ctrl+P"));
-        shortcutHint.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
-        commandCenterPill.child(w(shortcutHint));
+        // 단축키 힌트 라벨 (BuildPaliKeybindingManager 의 실제 바인딩을 실시간 반영)
+        lastCommandShortcutText = BuildPaliKeybindingManager.get().getCompactDisplay("command_palette");
+        commandShortcutHint = Components.label(Text.literal(lastCommandShortcutText));
+        commandShortcutHint.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+        commandCenterPill.child(w(commandShortcutHint));
 
         commandCenterPill.mouseDown().subscribe((mouseX, mouseY, button) -> {
             openCommandPalette();
@@ -190,8 +176,8 @@ public class BuildPaliHeaderBar {
         center.child(commandCenterPill);
         container.child(center);
 
-        // 3. 우측 영역: 퀵 액션 도구 2종(도움말, 전역 설정) + 우측 접기(») 버튼
-        FlowLayout rightGroup = Containers.horizontalFlow(Sizing.fixed(122), Sizing.fill());
+        // 3. 우측 영역: 퀵 액션 도구 2종(도움말, 전역 설정) + 우측 접기(») 버튼 (좌측 3아이콘과 3:3 완전 대칭)
+        FlowLayout rightGroup = Containers.horizontalFlow(Sizing.fixed(72), Sizing.fill());
         rightGroup.verticalAlignment(VerticalAlignment.CENTER);
         rightGroup.horizontalAlignment(HorizontalAlignment.RIGHT);
         rightGroup.gap(6);
@@ -273,38 +259,7 @@ public class BuildPaliHeaderBar {
         return w(btn);
     }
 
-    /** Small module icon (16×16) rendered from bundled module textures with version tooltip. */
-    private Component moduleIcon(String moduleKey, String langKey, String modId) {
-        boolean loaded = isModLoaded(modId);
-        String ver = loaded ? getModVersion(modId) : "—";
-        MutableText tipText = Text.translatable(langKey)
-            .append(Text.literal(" v" + ver));
-        if (!loaded) {
-            tipText.append(Text.translatable("gui.header.module.not_loaded").styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
-        }
-
-        // Bundled within buildpali-gui assets: always loads safely even if module mod is absent!
-        Identifier icon = Identifier.of(
-            "buildpali", "textures/gui/modules/" + moduleKey + (loaded ? ".png" : "_gray.png"));
-
-        var btn = Components.button(Text.empty(), b -> {});
-        int sz = 16;
-        size(btn, Sizing.fixed(sz), Sizing.fixed(sz));
-        btn.textShadow(false);
-        btn.renderer((context, button, delta) -> {
-            int x = button.getX();
-            int y = button.getY();
-            if (button.isHovered()) {
-                context.fill(x, y, x + sz, y + sz, EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED));
-            }
-            context.drawTexture(icon, x + 1, y + 1, 0, 0, sz - 2, sz - 2, sz - 2, sz - 2);
-        });
-        tooltip(btn, tipText);
-        btn.active(true);
-        return w(btn);
-    }
-
-    /** Small action icon button (16×16) matching the module icons for perfect visual symmetry. */
+    /** Small action icon button (16×16) matching the left/right header controls. */
     private Component actionIconBtn(Identifier icon, Text tipText, Consumer<ButtonComponent> onPress) {
         var btn = Components.button(Text.empty(), onPress::accept);
         int sz = 16;
@@ -320,33 +275,5 @@ public class BuildPaliHeaderBar {
         });
         tooltip(btn, tipText);
         return w(btn);
-    }
-
-    private static boolean isModLoaded(String modId) {
-        try {
-            return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded(modId);
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    private static String getModVersion(String modId) {
-        try {
-            return net.fabricmc.loader.api.FabricLoader.getInstance()
-                .getModContainer(modId)
-                .map(c -> c.getMetadata().getVersion().getFriendlyString())
-                .orElse("?");
-        } catch (Throwable t) {
-            return "?";
-        }
-    }
-
-    private static boolean isBridgeConnected() {
-        try {
-            Class<?> c = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
-            return Boolean.TRUE.equals(c.getMethod("isBridgeConnected").invoke(null));
-        } catch (Throwable t) {
-            return false;
-        }
     }
 }

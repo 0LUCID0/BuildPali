@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DisplayName("ToastNotificationManager Queue & Lifecycle Tests")
+@DisplayName("ToastNotificationManager Queue, Lifecycle & Layout Tests")
 class ToastNotificationManagerTest {
 
     private ToastNotificationManager manager;
@@ -66,5 +66,31 @@ class ToastNotificationManagerTest {
 
         // 페이드 아웃 구간 (2750ms ~ 3000ms)
         assertTrue(item.getAlpha(baseTime + 2900L) < 1.0f);
+    }
+
+    @Test
+    @DisplayName("computeLayout: 소형 해상도 축소 배율 및 화면 점유 상한 검증")
+    void smallResolutionUsesCompactScaleAndBoundedScreenRatio() {
+        // 854x480 @ GUI scale 2 -> 427x240, viewport ~240x188
+        var small = ToastNotificationManager.computeLayout(240, 188);
+        assertTrue(small.scale() < 1.0f, "small viewport should scale down toasts");
+        assertEquals(2, small.maxVisible(), "small height should cap visible toasts to 2");
+
+        int renderedW = Math.round(small.cardWidth() * small.scale());
+        assertTrue(renderedW <= 120, "small viewport toast width should stay compact, got " + renderedW);
+        assertTrue(renderedW <= 240 - small.margin() * 2, "must fit inside viewport margins");
+    }
+
+    @Test
+    @DisplayName("computeLayout: 표준 및 대형 해상도 고정 폭 상한 검증")
+    void standardAndLargeResolutionsUseFullScaleAndFixedCap() {
+        var medium = ToastNotificationManager.computeLayout(480, 360);
+        assertEquals(1.0f, medium.scale());
+        assertEquals(ToastNotificationManager.MAX_CONCURRENT_TOASTS, medium.maxVisible());
+        assertTrue(medium.cardWidth() >= 150 && medium.cardWidth() <= 200, "got " + medium.cardWidth());
+
+        var large = ToastNotificationManager.computeLayout(960, 540);
+        assertEquals(1.0f, large.scale());
+        assertEquals(220, large.cardWidth(), "large viewport toast width should cap at 220px");
     }
 }

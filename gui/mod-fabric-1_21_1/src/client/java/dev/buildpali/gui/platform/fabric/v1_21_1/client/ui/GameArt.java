@@ -71,6 +71,20 @@ final class GameArt {
         sprite(ctx, "block/" + name, x, y, B, B, c);
     }
 
+    /**
+     * Forces the destination framebuffer's alpha channel to 1.0 over an opaque picture rectangle without modifying RGB.
+     * Prevents translucent sprites (e.g. {@code water_still}) and semi-transparent shadow fills from punching alpha
+     * holes into {@link dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache}'s offscreen FBO and
+     * letting the live 3D world bleed through the GUI.
+     */
+    static void sealOpaqueAlpha(OwoUIDrawContext ctx, int x0, int y0, int x1, int y1) {
+        ctx.draw();
+        RenderSystem.colorMask(false, false, false, true);
+        ctx.fill(x0, y0, x1, y1, 0xFF000000);
+        ctx.draw();
+        RenderSystem.colorMask(true, true, true, true);
+    }
+
     /** A part of a texture file (path under textures/, no .png), tinted. */
     static void texture(OwoUIDrawContext ctx, String path, int x, int y, int w, int h, float u, float v,
                                 int rw, int rh, int tw, int th, float[] c) {

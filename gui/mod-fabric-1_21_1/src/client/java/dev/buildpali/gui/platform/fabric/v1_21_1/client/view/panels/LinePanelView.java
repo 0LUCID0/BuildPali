@@ -29,7 +29,7 @@ public class LinePanelView {
         EditorState st = EditorState.get();
         String cur = ("left_brush".equals(st.activeTool) && "sweep".equals(st.brushType)) ? "sweep" : st.activeTool;
         LeftToolGlobalActionsView.rememberLineMode(cur);
-        FlowLayout modeRow = iconRow(3);
+        FlowLayout modeRow = iconGrid(3);
         modeRow.child(w(squareToggleBtn(GuiIconResources.icon16("line"), 20, "panel.line.mode.line",
             Text.translatable("gui.panel.tools.line"), () -> "line".equals(st.activeTool), b -> {
                 st.deactivateActiveTool();

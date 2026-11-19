@@ -79,7 +79,7 @@ public class GuiClientInitializer implements ClientModInitializer {
         SchematicProgressHud.register();
         FirstPersonBuilderHud.register();
         SculptPreviewRenderer.register();
-        ToolHotbarBinding.register();
+        // ToolHotbarBinding(Alt+1..9)은 GuiEventHandler의 tool_preset_1..5(Alt+1..5)와 이중 발화하므로 등록 제거 (SSOT: BuildPaliKeybindingManager)
         ClickInteractionHandler.register();
         // a click tool's clicks aren't also a vanilla break or place
         ToolClickGuard.register();

@@ -199,7 +199,27 @@ public class BuildPaliStatusBar {
         }
         boolean showGuide = used + guide.width(font) + 2 * ITEM_GAP <= room;
 
-        FlowLayout leftGroup = group(HorizontalAlignment.LEFT, Sizing.content());
+        int leftW = groupWidth(font, sel, kept.contains(material) ? material : null,
+            snap != null && kept.contains(snap) ? snap : null, tool);
+        int rightW = groupWidth(font, coords != null && kept.contains(coords) ? coords : null,
+            fpsItem, ai != null && kept.contains(ai) ? ai : null);
+        Sizing leftSizing = Sizing.content();
+        Sizing rightSizing = Sizing.content();
+        if (showGuide) {
+            int slack = room - (leftW + rightW + guide.width(font) + 2 * ITEM_GAP);
+            if (slack > 0 && leftW != rightW) {
+                int pad = Math.min(Math.abs(leftW - rightW), slack);
+                if (leftW < rightW) {
+                    leftSizing = Sizing.fixed(leftW + pad);
+                    rightSizing = Sizing.fixed(rightW);
+                } else {
+                    leftSizing = Sizing.fixed(leftW);
+                    rightSizing = Sizing.fixed(rightW + pad);
+                }
+            }
+        }
+
+        FlowLayout leftGroup = group(HorizontalAlignment.LEFT, leftSizing);
         leftGroup.child(itemLayout(sel));
         if (kept.contains(material)) leftGroup.child(itemLayout(material));
         if (snap != null && kept.contains(snap)) leftGroup.child(itemLayout(snap));
@@ -210,11 +230,21 @@ public class BuildPaliStatusBar {
         if (showGuide) centerGroup.child(itemLayout(guide));
         statusBar.child(centerGroup);
 
-        FlowLayout rightGroup = group(HorizontalAlignment.RIGHT, Sizing.content());
+        FlowLayout rightGroup = group(HorizontalAlignment.RIGHT, rightSizing);
         if (coords != null && kept.contains(coords)) rightGroup.child(itemLayout(coords));
         rightGroup.child(itemLayout(fpsItem));
-        if (kept.contains(ai)) rightGroup.child(itemLayout(ai));
+        if (ai != null && kept.contains(ai)) rightGroup.child(itemLayout(ai));
         statusBar.child(rightGroup);
+    }
+
+    private static int groupWidth(TextRenderer font, Item... items) {
+        int total = 0, count = 0;
+        for (Item it : items) {
+            if (it == null) continue;
+            total += it.width(font);
+            count++;
+        }
+        return total + ITEM_GAP * Math.max(0, count - 1);
     }
 
     private static Item buildGuideItem(EditorState state) {

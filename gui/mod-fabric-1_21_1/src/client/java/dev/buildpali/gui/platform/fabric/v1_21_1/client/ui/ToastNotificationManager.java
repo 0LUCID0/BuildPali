@@ -167,9 +167,32 @@ public final class ToastNotificationManager {
     }
 
     /**
+     * 해상도/뷰포트 크기에 맞춘 일관된 토스트 카드 레이아웃 규격.
+     * 스택 내 모든 토스트가 동일한 폭을 공유해 크기가 제각각이지 않도록 보장하며,
+     * 소형 해상도에서는 축소 배율과 최대 표시 개수를 줄여 화면 점유 비율을 억제한다.
+     */
+    public record ToastLayout(int cardWidth, float scale, int maxVisible, int margin, int gap) {}
+
+    public static ToastLayout computeLayout(int availW, int availH) {
+        int safeW = Math.max(120, availW);
+        int safeH = Math.max(120, availH);
+        boolean compact = safeW < 340 || safeH < 280;
+        float scale = compact ? 0.82f : 1.0f;
+        int margin = compact ? 6 : 10;
+        int gap = compact ? 3 : 5;
+        int maxVisible = safeH < 260 ? 2 : MAX_CONCURRENT_TOASTS;
+
+        // 화면상 실제 점유 폭을 가용 영역의 최대 ~36% (최대 220px, 최소 110px)로 고정해 일관성 유지
+        int targetScreenW = Math.min(220, Math.max(110, Math.round(safeW * 0.36f)));
+        targetScreenW = Math.min(targetScreenW, Math.max(96, safeW - margin * 2));
+        int cardWidth = Math.max(116, Math.round(targetScreenW / scale));
+        return new ToastLayout(cardWidth, scale, maxVisible, margin, gap);
+    }
+
+    /**
      * 메인 화면에서 토스트 알림을 렌더링합니다.
-     * <p>기존의 좁은 중앙 상단 '호리병' 고정 형태를 개선하여, 3D 뷰포트 우측 상단(또는 화면 우측 상단)에
-     * 안정적인 모던 알림 스택(우측 마진 12px, 여유 있는 최대 폭 340px)으로 자연스럽게 배치합니다.</p>
+     * <p>스택 내 모든 토스트는 동일한 고정 폭을 사용하며, 3D 뷰포트 우측 상단에 배치됩니다.
+     * 소형 해상도에서는 비율을 축소하고 표시 개수를 제한해 시야를 가리지 않도록 합니다.</p>
      */
     public void render(DrawContext context, TextRenderer textRenderer, int screenWidth, int screenHeight, ViewportBounds viewport) {
         long now = System.currentTimeMillis();
@@ -177,37 +200,39 @@ public final class ToastNotificationManager {
         if (active.isEmpty()) return;
 
         boolean hasViewport = viewport != null && viewport.width >= 120;
+        int availW = hasViewport ? viewport.width : screenWidth;
+        int availH = hasViewport ? viewport.height : Math.max(120, screenHeight - 52);
         int areaRight = hasViewport ? (viewport.x + viewport.width) : screenWidth;
-        int baseTop = (hasViewport ? viewport.y : 32) + 10;
+        int baseTop = hasViewport ? viewport.y : 32;
+        int areaBottom = baseTop + availH;
 
-        int maxWidth = Math.min(340, Math.max(140, (hasViewport ? viewport.width : screenWidth) - 24));
-        int gap = 5;
-        int curY = baseTop;
+        ToastLayout layout = computeLayout(availW, availH);
+        int width = layout.cardWidth();
+        float scale = layout.scale();
+        int margin = layout.margin();
+        int curY = baseTop + margin;
 
-        for (ToastQueue.ToastItem toast : active) {
+        // 최신 토스트 우선으로 최대 maxVisible개만 표시
+        int startIdx = Math.max(0, active.size() - layout.maxVisible());
+        for (int idx = startIdx; idx < active.size(); idx++) {
+            ToastQueue.ToastItem toast = active.get(idx);
             float alpha = toast.calculateAlpha(now);
             if (alpha <= 0.01f) continue;
 
             String msg = toast.message();
-            int maxTextW = Math.max(80, maxWidth - 32);
+            int maxTextW = Math.max(72, width - 30);
             List<OrderedText> lines = textRenderer != null
                 ? textRenderer.wrapLines(Text.literal(msg), maxTextW)
                 : List.of();
-            int widestLine = 0;
-            if (textRenderer != null) {
-                for (OrderedText line : lines) {
-                    widestLine = Math.max(widestLine, textRenderer.getWidth(line));
-                }
-            } else {
-                widestLine = msg.length() * 6;
-            }
-            int width = Math.min(maxWidth, Math.max(130, widestLine + 32));
             int lineH = 10;
-            int height = Math.max(24, Math.max(1, lines.size()) * lineH + 10);
+            int height = Math.max(22, Math.max(1, lines.size()) * lineH + 10);
+            int scaledW = Math.round(width * scale);
+            int scaledH = Math.round(height * scale);
 
-            // 우측 상단 정렬 (우측 독 또는 화면 경계에서 12px 안쪽으로 안정적 안착)
-            int x = areaRight - width - 12;
-            int y = curY;
+            if (curY + scaledH > areaBottom - margin) break;
+
+            int screenX = areaRight - scaledW - margin;
+            int screenY = curY;
 
             int bgAlphaInt = (int) (alpha * 238);
             int bgColor = (bgAlphaInt << 24) | (EditorStyle.get(EditorStyle.Token.POPUP_BG) & 0x00FFFFFF);
@@ -223,12 +248,19 @@ public final class ToastNotificationManager {
             int outlineColor = ((int) (alpha * 180) << 24) | (EditorStyle.get(EditorStyle.Token.BORDER) & 0x00FFFFFF);
             int textColor = ((int) (alpha * 255) << 24) | (EditorStyle.get(EditorStyle.Token.TEXT) & 0x00FFFFFF);
 
+            var matrices = context.getMatrices();
+            matrices.push();
+            matrices.translate(screenX, screenY, 0);
+            if (scale != 1.0f) {
+                matrices.scale(scale, scale, 1.0f);
+            }
+
             // 배경 및 외곽선
-            context.fill(x - 1, y - 1, x + width + 1, y + height + 1, outlineColor);
-            context.fill(x, y, x + width, y + height, bgColor);
+            context.fill(-1, -1, width + 1, height + 1, outlineColor);
+            context.fill(0, 0, width, height, bgColor);
 
             // 좌측 액센트 바 (3px)
-            context.fill(x, y, x + 3, y + height, borderColor);
+            context.fill(0, 0, 3, height, borderColor);
 
             // 상태 아이콘 + 줄바꿈 메시지 (말줄임표 없이 전체 표시)
             var icon = switch (toastType) {
@@ -237,16 +269,18 @@ public final class ToastNotificationManager {
                 case ERROR -> GuiIconResources.CLOSE;
                 default -> GuiIconResources.INFO;
             };
-            GuiIconResources.draw(context, icon, x + 5, y + (height - 16) / 2, borderColor);
+            GuiIconResources.draw(context, icon, 5, (height - 16) / 2, borderColor);
             if (textRenderer != null) {
                 int totalTextH = lines.size() * lineH - 2;
-                int textY = y + (height - totalTextH) / 2;
+                int textY = (height - totalTextH) / 2;
                 for (int li = 0; li < lines.size(); li++) {
-                    context.drawTextWithShadow(textRenderer, lines.get(li), x + 22, textY + li * lineH, textColor);
+                    context.drawTextWithShadow(textRenderer, lines.get(li), 22, textY + li * lineH, textColor);
                 }
             }
 
-            curY += height + gap;
+            matrices.pop();
+
+            curY += scaledH + layout.gap();
         }
     }
 }

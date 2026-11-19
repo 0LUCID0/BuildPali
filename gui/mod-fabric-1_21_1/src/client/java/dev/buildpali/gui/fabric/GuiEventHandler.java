@@ -69,10 +69,34 @@ public class GuiEventHandler {
                 && InputUtil.isKeyPressed(windowHandle, key.getCode());
     }
 
+    private static String keyName(KeyBinding binding, String fallback) {
+        if (binding == null) return fallback;
+        if (binding.isUnbound()) return "-";
+        return binding.getBoundKeyLocalizedText().getString();
+    }
+
+    public static String getOpenGuiKeyName() {
+        return keyName(openGuiBinding, "B");
+    }
+
+    public static String getEditorCameraKeyName() {
+        return keyName(editorCameraBinding, "F4");
+    }
+
+    public static String getGrabKeyName() {
+        return keyName(grabBinding, "G");
+    }
+
+    public static String getSculptKeyName() {
+        return keyName(sculptBinding, "V");
+    }
+
+    public static String getEyedropperKeyName() {
+        return keyName(eyedropperBinding, "-");
+    }
+
     public static String getBuilderContextKeyName() {
-        return builderContextBinding != null
-                ? builderContextBinding.getBoundKeyLocalizedText().getString()
-                : "~";
+        return keyName(builderContextBinding, "`");
     }
 
     // ── 기존 키 ──────────────────────────────────────────
