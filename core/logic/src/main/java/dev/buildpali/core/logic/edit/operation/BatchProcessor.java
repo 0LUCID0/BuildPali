@@ -24,8 +24,34 @@ public class BatchProcessor {
     }
 
     public CompletableFuture<Void> processBatch(BatchOperation batch) {
-        // 배치 처리 로직 구현
-        return CompletableFuture.completedFuture(null);
+        if (batch == null || batch.isCancelled()) {
+            return CompletableFuture.completedFuture(null);
+        }
+        Runnable task = () -> {
+            for (BatchOperation.BlockChange change : batch.getBlockChanges()) {
+                if (batch.isCancelled()) {
+                    break;
+                }
+                if (change == null || change.getPosition() == null || change.getBlock() == null) {
+                    continue;
+                }
+                BlockPos3i pos = change.getPosition();
+                Block before = worldAccess != null ? worldAccess.getBlock(pos) : null;
+                Block after = change.getBlock();
+                if (worldAccess != null) {
+                    worldAccess.setBlock(pos, after);
+                }
+                onBlockChange(batch.getBatchId(), pos, before, after);
+            }
+            if (worldAccess != null) {
+                worldAccess.flush();
+            }
+        };
+        if (scheduler != null) {
+            CompletableFuture<Void> scheduled = scheduler.runAsync(task);
+            return scheduled != null ? scheduled : CompletableFuture.completedFuture(null);
+        }
+        return CompletableFuture.runAsync(task);
     }
 
     protected void onBlockChange(String batchId, BlockPos3i pos, Block before, Block after) {

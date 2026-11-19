@@ -232,6 +232,7 @@ final class HelpFlowRegistry {
         flow("util count").prev("sel").related("util distr", "mask");
         flow("util distr").prev("sel").related("schem materials");
         flow("util calc").related("gen generate");
+        flow("util searchitem").related("edit set", "util count", "util distr");
         flow("util pregen").prev("sel").next("util pregen status").related("edit set", "util pregen stop");
         flow("util pregen status").related("util pregen stop", "edit set");
         flow("util pregen stop").related("util pregen status", "util cancel");

@@ -5,6 +5,7 @@ import net.minecraft.block.BlockState;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
@@ -106,6 +107,10 @@ public class TerrainCommands {
                                 .executes(ctx -> executeGenerate(ctx,
                                     IntegerArgumentType.getInteger(ctx, "radius"),
                                     System.currentTimeMillis()))
+                                .then(CommandManager.argument("seed", LongArgumentType.longArg())
+                                    .executes(ctx -> executeGenerate(ctx,
+                                        IntegerArgumentType.getInteger(ctx, "radius"),
+                                        LongArgumentType.getLong(ctx, "seed"))))
                             )
                         )
                     )

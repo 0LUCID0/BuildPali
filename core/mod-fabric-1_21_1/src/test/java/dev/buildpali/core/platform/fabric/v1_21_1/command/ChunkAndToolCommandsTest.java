@@ -1,0 +1,130 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.command;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.tree.CommandNode;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.ModCommandRegister;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilSearchItemHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilSearchItemHandler.SearchEntry;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilSearchItemHandler.SearchPage;
+import dev.buildpali.core.platform.fabric.v1_21_1.event.ToolEventHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.event.ToolEventHandler.ClickType;
+import dev.buildpali.core.platform.fabric.v1_21_1.event.ToolEventHandler.ToolType;
+import net.minecraft.server.command.ServerCommandSource;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Command-tree coverage for selection info (SEL-04), chunk selection (SEL-05), chunk info (UT-09),
+ * flood tool (TL-05), clipboard clear (CLIP-01) and the edit/history commands behind REG-03, UT-05, HIS-02, UT-07.
+ */
+class ChunkAndToolCommandsTest {
+
+    private static CommandNode<ServerCommandSource> bp;
+
+    @BeforeAll
+    static void registerTree() {
+        CommandDispatcher<ServerCommandSource> dispatcher = new CommandDispatcher<>();
+        ModCommandRegister.register(dispatcher);
+        bp = dispatcher.getRoot().getChild("bp");
+        assertNotNull(bp, "/bp root not registered");
+    }
+
+    private static CommandNode<ServerCommandSource> node(String... path) {
+        CommandNode<ServerCommandSource> at = bp;
+        StringBuilder seen = new StringBuilder("bp");
+        for (String p : path) {
+            seen.append(' ').append(p);
+            at = at.getChild(p);
+            assertNotNull(at, "missing command node: /" + seen);
+        }
+        return at;
+    }
+
+    @Test
+    void selectionSizeAndChunkCommandsAreRegistered() {
+        assertNotNull(node("sel", "size").getCommand(), "/bp sel size must execute");
+        assertNotNull(node("sel", "chunk").getCommand(), "/bp sel chunk must execute");
+        assertNotNull(node("sel", "chunk", "-s").getCommand(), "/bp sel chunk -s must execute");
+        assertNotNull(node("sel", "chunkinfo").getCommand(), "/bp sel chunkinfo must execute");
+        assertNotNull(node("sel", "listchunks").getCommand(), "/bp sel listchunks must execute");
+    }
+
+    @Test
+    void utilCountDistrAndCalcAreRegistered() {
+        assertNotNull(node("util", "count", "pattern").getCommand(), "/bp util count <pattern> must execute");
+        assertNotNull(node("util", "distr").getCommand(), "/bp util distr must execute");
+        assertNotNull(node("util", "distr", "-d").getCommand(), "/bp util distr -d must execute");
+        assertNotNull(node("util", "calc", "expression").getCommand(), "/bp util calc <expression> must execute");
+        assertNotNull(node("util", "searchitem", "query").getCommand(), "/bp util searchitem <query> must execute");
+        assertNotNull(node("util", "searchitem", "query", "page").getCommand(), "/bp util searchitem <query> <page> must execute");
+    }
+
+    @Test
+    void searchItemRanksExactMatchesFiltersByKindAndPaginates() {
+        List<SearchEntry> catalog = List.of(
+            new SearchEntry("minecraft:cobblestone", true, true),
+            new SearchEntry("minecraft:stone", true, true),
+            new SearchEntry("minecraft:stone_bricks", true, true),
+            new SearchEntry("minecraft:stone_sword", false, true),
+            new SearchEntry("minecraft:water", true, false)
+        );
+
+        List<SearchEntry> allStone = UtilSearchItemHandler.search(catalog, "stone");
+        assertEquals(4, allStone.size());
+        assertEquals("minecraft:stone", allStone.get(0).id(), "exact match ranks first");
+        assertEquals("minecraft:stone_bricks", allStone.get(1).id(), "prefix match ranks before substring");
+
+        List<SearchEntry> blocksOnly = UtilSearchItemHandler.search(catalog, "-b stone");
+        assertEquals(3, blocksOnly.size());
+        assertTrue(blocksOnly.stream().allMatch(SearchEntry::block));
+
+        List<SearchEntry> itemsOnly = UtilSearchItemHandler.search(catalog, "-i water");
+        assertTrue(itemsOnly.isEmpty());
+
+        SearchPage page2 = UtilSearchItemHandler.paginate(allStone, "stone", 2, 2);
+        assertEquals(2, page2.page());
+        assertEquals(2, page2.totalPages());
+        assertEquals(2, page2.entries().size());
+        assertEquals("minecraft:stone_sword", page2.entries().get(0).id());
+    }
+
+    @Test
+    void editRegionEnvironmentAndHistoryCommandsAreRegistered() {
+        node("edit", "overlay");
+        node("edit", "center");
+        assertNotNull(node("edit", "snow").getCommand());
+        assertNotNull(node("edit", "thaw").getCommand());
+        assertNotNull(node("edit", "green").getCommand());
+        assertNotNull(node("history", "clear").getCommand(), "/bp history clear must execute");
+    }
+
+    @Test
+    void floodToolAndClipboardClearAreRegistered() {
+        assertNotNull(node("tool", "flood", "block").getCommand(), "/bp tool flood <block> must execute");
+        assertNotNull(node("tool", "flood", "block", "range").getCommand(), "/bp tool flood <block> <range> must execute");
+        assertNotNull(node("clip", "clear").getCommand(), "/bp clip clear must execute");
+    }
+
+    @Test
+    void floodToolBindsToRightClickWithPatternAndRange() {
+        assertEquals(ClickType.RIGHT, ToolEventHandler.getDefaultClickType(ToolType.FLOOD));
+
+        String player = "test-player-flood";
+        String item = "minecraft:wooden_shovel";
+        ToolEventHandler.bindTool(player, item, ToolType.FLOOD, ClickType.RIGHT, "stone 7");
+        ToolEventHandler.ToolBinding binding = ToolEventHandler.getToolBinding(player, item);
+        assertNotNull(binding);
+        assertEquals(ToolType.FLOOD, binding.rightClick);
+        assertEquals("stone 7", binding.rightArg);
+
+        ToolEventHandler.unbindTool(player, item);
+        assertNull(ToolEventHandler.getToolBinding(player, item));
+    }
+}

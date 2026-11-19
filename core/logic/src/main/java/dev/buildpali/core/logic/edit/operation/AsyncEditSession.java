@@ -319,20 +319,6 @@ public class AsyncEditSession {
         public Block getBlock() { return block; }
     }
 
-    /**
-     * Swaps two block types in the selection region.
-     */
-    public void swapBlocks(Block block1, Block block2, BlockPos3i pos1, BlockPos3i pos2) {
-        EditSessionBoxIterator.swapBlocks(block1, block2, pos1, pos2, buffer, bufferSize, this::flushInternal);
-    }
-
-    /**
-     * Remaps blocks based on material mapping.
-     */
-    public void remapBlocks(Map<String, String> remapTable, BlockPos3i pos1, BlockPos3i pos2) {
-        EditSessionBoxIterator.remapBlocks(remapTable, pos1, pos2, buffer, bufferSize, this::flushInternal);
-    }
-
     private CompletableFuture<Void> flushInternal() {
         if (buffer.isEmpty()) {
             return CompletableFuture.completedFuture(null);

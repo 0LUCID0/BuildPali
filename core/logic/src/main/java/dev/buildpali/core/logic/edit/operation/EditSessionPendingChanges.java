@@ -31,15 +31,4 @@ class EditSessionPendingChanges {
         }
     }
 
-    static class SwapPendingChange extends PendingChange {
-        SwapPendingChange(BlockPos3i position, Block block1, Block block2) {
-            super(position, block1);
-        }
-    }
-
-    static class RemapPendingChange extends PendingChange {
-        RemapPendingChange(BlockPos3i position, Map<String, String> remapTable) {
-            super(position, null);
-        }
-    }
 }

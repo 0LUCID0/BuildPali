@@ -52,32 +52,4 @@ class EditSessionBoxIterator {
         }
     }
 
-    /**
-     * Queues swap changes for all positions in the bounding box.
-     */
-    static void swapBlocks(Block block1, Block block2, BlockPos3i pos1, BlockPos3i pos2,
-                           List<EditSessionPendingChanges.PendingChange> buffer,
-                           int bufferSize,
-                           Runnable flushInternalAction) {
-        Objects.requireNonNull(block1, "block1");
-        Objects.requireNonNull(block2, "block2");
-        Objects.requireNonNull(pos1, "pos1");
-        Objects.requireNonNull(pos2, "pos2");
-        iterateBox(pos1, pos2, buffer, bufferSize, flushInternalAction,
-            pos -> buffer.add(new EditSessionPendingChanges.SwapPendingChange(pos, block1, block2)));
-    }
-
-    /**
-     * Queues remap changes for all positions in the bounding box.
-     */
-    static void remapBlocks(Map<String, String> remapTable, BlockPos3i pos1, BlockPos3i pos2,
-                            List<EditSessionPendingChanges.PendingChange> buffer,
-                            int bufferSize,
-                            Runnable flushInternalAction) {
-        Objects.requireNonNull(remapTable, "remapTable");
-        Objects.requireNonNull(pos1, "pos1");
-        Objects.requireNonNull(pos2, "pos2");
-        iterateBox(pos1, pos2, buffer, bufferSize, flushInternalAction,
-            pos -> buffer.add(new EditSessionPendingChanges.RemapPendingChange(pos, remapTable)));
-    }
 }

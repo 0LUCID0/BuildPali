@@ -19,11 +19,6 @@
  *       <li><strong>Key Methods:</strong> <code>getInstance()</code>, <code>createArgTypeRegistry()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link GenerateTreeCommand}</strong> - Lightweight stub for terrain generate tree command to satisfy platform modules during build. Real implementation may live elsewhere; this stub simply throws ...
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>execute()</code></li>
- *     </ul>
- *   </li>
  * </ul>
  */
 package dev.buildpali.core.logic.command;

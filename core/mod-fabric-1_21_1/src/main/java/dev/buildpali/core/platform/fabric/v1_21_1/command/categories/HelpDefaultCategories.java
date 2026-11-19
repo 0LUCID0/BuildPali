@@ -259,6 +259,7 @@ final class HelpDefaultCategories {
                 .cmd(CommandHelp.builder("count <pattern>").desc("help.cmd.util.count").build())
                 .cmd(CommandHelp.builder("distr [-c]").desc("help.cmd.util.distr").build())
                 .cmd(CommandHelp.builder("calc <expression>").desc("help.cmd.util.calc").build())
+                .cmd(CommandHelp.builder("searchitem <query> [page]").desc("help.cmd.util.searchitem").build())
                 .cmd(CommandHelp.builder("pregen [radius]").desc("help.cmd.util.pregen").build())
                 .cmd(CommandHelp.builder("pregen status").desc("help.cmd.util.pregen.status").build())
                 .cmd(CommandHelp.builder("pregen stop").desc("help.cmd.util.pregen.stop").build())

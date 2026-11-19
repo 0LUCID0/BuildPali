@@ -65,6 +65,7 @@
   "replacenear": "bp util replacenear",
   "setbiome": "bp util setbiome",
   "biomelist": "bp util biomelist",
+  "searchitem": "bp util searchitem",
 
   "jumpto": "bp nav jumpto",
   "thru": "bp nav thru",

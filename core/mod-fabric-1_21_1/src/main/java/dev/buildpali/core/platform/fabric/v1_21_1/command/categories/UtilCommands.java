@@ -261,6 +261,18 @@ public final class UtilCommands {
             .then(CommandManager.argument("expression", StringArgumentType.greedyString())
                 .executes(UtilCommandExecutor::executeCalc)));
 
+        // ========== SEARCH ITEM ==========
+        util.then(CommandManager.literal("searchitem")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "searchitem"))
+            .then(CommandManager.argument("query", StringArgumentType.word())
+                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilSearchItemHandler
+                    .executeSearchItem(ctx, StringArgumentType.getString(ctx, "query"), 1))
+                .then(CommandManager.argument("page", IntegerArgumentType.integer(1))
+                    .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilSearchItemHandler
+                        .executeSearchItem(ctx,
+                            StringArgumentType.getString(ctx, "query"),
+                            IntegerArgumentType.getInteger(ctx, "page"))))));
+
         // ========== LIMIT ==========
         // /bp util gsmask <mask|none> — FastAsyncWorldEdit's //gsmask: what every brush of yours sees, and what a
         //     copy or cut takes (the rest of the box is left out)
