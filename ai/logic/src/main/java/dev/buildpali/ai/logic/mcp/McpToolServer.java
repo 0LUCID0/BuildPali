@@ -862,6 +862,7 @@ public final class McpToolServer {
         out.addProperty("historySourceId", p.getHistorySourceId());
         if (p.getMin() != null) out.add("min", posToJson(p.getMin()));
         if (p.getMax() != null) out.add("max", posToJson(p.getMax()));
+        out.add("structureIntegrity", McpStructureIntegrityValidator.validate(p).toJson());
         return out;
     }
 

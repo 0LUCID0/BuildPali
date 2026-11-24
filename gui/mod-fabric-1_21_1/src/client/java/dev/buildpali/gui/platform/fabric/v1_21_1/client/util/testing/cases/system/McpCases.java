@@ -86,7 +86,8 @@ public final class McpCases {
                     }, null);
                     runCommand("ai mcp start " + TEST_PORT);
                 });
-                step(6, () -> {
+                stepUntil(4, 100, McpCases::isMcpServerListening);
+                step(4, () -> {
                     try {
                         token = readMcpToken();
                         if (token == null || token.isBlank()) {
@@ -98,9 +99,9 @@ public final class McpCases {
                         errorNote = "propose1: " + e;
                     }
                 });
-                stepUntil(2, 40, () -> errorNote != null
+                stepUntil(4, 100, () -> errorNote != null
                     || (targetPos != null && ClipboardGhostStore.getDragBlocks().containsKey(targetPos)));
-                step(2, () -> {
+                step(4, () -> {
                     ghostSeenBeforeApply = targetPos != null && ClipboardGhostStore.getDragBlocks().containsKey(targetPos);
                     String cur = blockIdAt(targetPos);
                     worldUnchangedBeforeApply = "minecraft:stone".equals(cur);
@@ -108,9 +109,9 @@ public final class McpCases {
                         runCommand("ai mcp apply " + propApplyId);
                     }
                 });
-                stepUntil(2, 40, () -> errorNote != null
+                stepUntil(4, 100, () -> errorNote != null
                     || ("minecraft:gold_block".equals(blockIdAt(targetPos)) && ClipboardGhostStore.getDragBlocks().isEmpty()));
-                step(2, () -> {
+                step(4, () -> {
                     blockAfterApply = blockIdAt(targetPos);
                     ghostClearedAfterApply = ClipboardGhostStore.getDragBlocks().isEmpty();
                     if (errorNote == null && token != null) {
@@ -121,15 +122,15 @@ public final class McpCases {
                         }
                     }
                 });
-                stepUntil(2, 40, () -> errorNote != null
+                stepUntil(4, 100, () -> errorNote != null
                     || (targetPos != null && ClipboardGhostStore.getDragBlocks().containsKey(targetPos)));
-                step(2, () -> {
+                step(4, () -> {
                     ghostSeenBeforeReject = targetPos != null && ClipboardGhostStore.getDragBlocks().containsKey(targetPos);
                     if (propRejectId != null) {
                         runCommand("ai mcp reject " + propRejectId);
                     }
                 });
-                stepUntil(2, 40, () -> errorNote != null || ClipboardGhostStore.getDragBlocks().isEmpty());
+                stepUntil(4, 100, () -> errorNote != null || ClipboardGhostStore.getDragBlocks().isEmpty());
                 step(2, () -> {
                     blockAfterReject = blockIdAt(targetPos);
                     ghostClearedAfterReject = ClipboardGhostStore.getDragBlocks().isEmpty();
@@ -166,6 +167,22 @@ public final class McpCases {
     private static String blockIdAt(BlockPos pos) {
         if (pos == null) return "null";
         return onServer(s -> Registries.BLOCK.getId(s.getOverworld().getBlockState(pos).getBlock()).toString(), "err");
+    }
+
+    private static boolean isMcpServerListening() {
+        try {
+            Class<?> aiMod = Class.forName("dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod");
+            Object runtime = aiMod.getMethod("getRuntime").invoke(null);
+            if (runtime == null) return false;
+            Object svc = runtime.getClass().getMethod("getMcpService").invoke(runtime);
+            if (svc == null) return false;
+            boolean running = Boolean.TRUE.equals(svc.getClass().getMethod("isRunning").invoke(svc));
+            int port = (Integer) svc.getClass().getMethod("getPort").invoke(svc);
+            String tok = readMcpToken();
+            return running && port == TEST_PORT && tok != null && !tok.isBlank();
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private static String readMcpToken() throws Exception {
