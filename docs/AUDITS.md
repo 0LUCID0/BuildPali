@@ -6,6 +6,45 @@
 
 ---
 
+## 2026-11-24: 에디터 독 이동·분할·플로팅 결함 및 레이아웃·MCP 하네스 점검
+
+**범위와 방법** — 2026-11-23 점검에서 확인된 독 이동 중복·분할 하단 스크롤 초기화 결함 2건과 경량 플로팅 패널 상호작용, `screen/dock` 디자인 토큰·복잡도 감사, 인게임 E2E·MCP 회귀 하네스 5건 및 7개 해상도×스케일 `LayoutAudit` 전수 측정을 수행했습니다.
+
+**발견하고 고친 것**
+
+- **독 슬롯 간 중복 표시 및 소형 화면 가시성 보호 (`DockLayoutState`, `DockNavigationCoordinator`, `BuildPaliOwoMainScreen`, `BuildPaliPanelDropdownHeader`, `PaletteCatalog`)**:
+  - 우측 기본 패널을 좌측으로 고정(`pinPanelToLeft`)하거나 플로팅 창으로 분리(`toggleFloatRightPanel`)할 때, 상하 분할 하단 패널 승격 또는 다른 활성 우측 탭/비충돌 동반 패널로 우측 기본 탭을 전환하고 동일 패널이 좌·우·분할·플로팅 슬롯에 중복 열리지 않도록 정리했습니다. `switchRightTabSilently`는 `ensureRightDockVisible()`를 호출하지 않아 `< 720px` 화면의 `preferRight` 우선권이 뒤집히지 않습니다.
+  - 상하 분할 토글·순환(`toggleRightSplit`, `cycleRightSplitBottom`)이 우측 기본 패널뿐 아니라 좌측 고정 패널 및 플로팅 패널도 제외하도록 수정했습니다.
+- **상하 분할 하단 및 플로팅 창 스크롤·포커스·좌표·휠 정합성 (`BuildPaliRightSplitHelper`, `BuildPaliDockManager`, `BuildPaliFloatingPanelOverlay`, `MainScreenMouseHandler`)**:
+  - `BuildPaliDockManager`에서 `BuildPaliRightSplitHelper`를 분리(450줄 이하 유지)하고, 상하 분할 상/하단 및 플로팅 창의 `DockScrollContainer` 오프셋(`lastBuiltRightBottomType`, `lastBuiltFloatingType`)과 텍스트 입력 포커스를 각각 보존하며 패널 교체·분할 해제 시 안전하게 초기화·해제하도록 수정했습니다.
+  - `BuildPaliFloatingPanelOverlay` Y 좌표를 실제 헤더 높이(`DockLayoutState.SCREEN_TOP_RESERVE`, 28px)로 정렬하고, `MainScreenMouseHandler.handleMouseScrolledPreSuper`에서 `isFloatingHit` 영역의 마우스 휠을 카메라 속도 조절로 가로채지 않도록 차단했으며, `POPUP_BG`·`EditorFixedColors.Semantic.ICON_WHITE` 토큰 적용으로 `screen/dock` 미토큰 색상 리터럴 2건을 `0`으로 해소했습니다.
+- **다중 해상도 `LayoutAudit` 잔여 19건 해소 (`AiChatView`, `BuildPaliClipboardHistoryModal`)**:
+  - 첫 `LayoutAudit` 재실행에서 발견된 `AiChatView` 채널 탭(`Global`/`Groups`/`Feed`) 130~160px 도크 잘림 17건을 `< 200px` 도크 2×2 배치 전환으로 해결하고, `BuildPaliClipboardHistoryModal` 빈 목록 안내 문구의 `427x240` 넘침 2건을 `Sizing.fill(100)` 줄바꿈으로 수정했습니다.
+- **고프레임 환경 `McpCases` 타이밍 레이스 수정 (`McpCases`)**:
+  - `mcp.propose_ghost_apply_and_reject`에서 `ai mcp start 25589` 직후 `step(2)`(400+ FPS 기준 ~5ms) 만에 HTTP 요청을 보내 `ConnectException`으로 실패하던 문제를 `isMcpServerListening` `stepUntil` 대기로 수정했습니다.
+
+**검증** — `staticAudit`·`checkLogging`·`checkUiSymbols`·`unitTest`(`DockLayoutStateTest` 신규 3케이스 포함, Gradle 종료 코드 0), Python 감사 4종(`audit_mc_i18n.py` 5모듈 PASS·누락 0, `detect_emojis.py --strict` 0건, `detect_gradle_cycles.py` 순환 없음, `audit_gui_design.py --path screen/dock/` WCAG 4프리셋 PASS·미토큰 리터럴 0건), 인게임 하네스 5/5 PASS(`mcp.propose_ghost_apply_and_reject`, `ui.every_panel_and_modal_opens` 65타겟, `ui.side_buttons_follow_docks`, `ui.dock_follows_active_tab`, `ui.dock_split_move_float`), 7개 해상도×스케일 `LayoutAudit`(신규 독 분할·이동·플로팅 3타겟 포함) **`0 issues {}`**.
+
+**보지 않은 것** — 4샤드 전체 392개 인게임 하네스 일괄 완주(`run-editor-tests-sharded.ps1 -Shards 4`), 외부 MCP 클라이언트(Claude Desktop / Cursor) stdio 실연동, `main` 병합 후 원격 GitHub Actions CI 실행, Forge 1.21.1 빈 껍데기 모듈([ROADMAP](ROADMAP.md) 5단계).
+
+---
+
+## 2026-11-23: 프로젝트 구조 및 에디터 독 변경 검토
+
+**범위와 방법** — 모듈 구성과 CI·로드맵을 확인하고, 작업 트리의 독 이동, 오른쪽 상하 분할, 워크스페이스 프리셋, 패널 라우팅 및 단위 테스트를 대조했습니다. 모듈 순환 의존성, 한영 번역 키·포맷, GUI 테마 대비도 검사했습니다.
+
+**발견**
+
+- 오른쪽 패널의 왼쪽 이동 버튼은 왼쪽 패널만 지정합니다. 기존 오른쪽 탭이 그대로 유지되어 같은 패널이 두 독에 열립니다.
+- 오른쪽 분할 하단의 스크롤 위치는 패널을 다시 구성할 때 0으로 초기화됩니다. 속성 패널에서 접힌 섹션을 열어 다시 구성하면 스크롤이 위로 돌아갑니다.
+- 분할 상태 단위 테스트는 패널 선택 및 비율 계산을 확인합니다. 위 두 동작은 화면에서 버튼을 눌렀을 때의 동작이므로 현재 단위 테스트의 검증 범위 밖입니다.
+
+**검증** — `staticAudit` 통과, `unitTest`는 기존 결과가 최신이라는 Gradle 판정으로 완료했습니다. `runAllModsClient`에서 독 표시 버튼, 활성 탭 연동, 가로 폭 조절 인게임 회귀 3건을 통과했습니다.
+
+**보지 않은 것** — 전체 인게임 하네스, 새 패널 이동·상하 분할·프리셋의 인게임 직접 검증, 분할 화면의 해상도별 시각 확인, 원격 CI 실행 이력, 월드 편집·MCP 처리 경로의 상세 구현.
+
+---
+
 ## 2026-11-19 (3차): MCP 2단계 트레이스·골든 평가, stdio 브리지, 도움말 계약 통과, 전체 인게임 하네스 회귀
 
 **범위:**

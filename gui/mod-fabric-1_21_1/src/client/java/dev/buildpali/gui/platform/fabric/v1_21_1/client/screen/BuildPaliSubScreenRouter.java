@@ -84,7 +84,7 @@ public class BuildPaliSubScreenRouter {
         keys("ai").open(p -> p.activateRightPanel(DockablePanel.PanelType.AI));
         keys("clip", "clipboard").open(p -> p.activateRightPanel(DockablePanel.PanelType.CLIPBOARD));
         keys("hist", "history").open(p -> p.activateRightPanel(DockablePanel.PanelType.HISTORY));
-        keys("nbt", "prop", "properties").open(p -> p.activateRightPanel(DockablePanel.PanelType.NBT_EDITOR));
+        keys("nbt", "prop", "properties").open(p -> p.activateRightPanel(DockablePanel.PanelType.PROPERTIES));
         keys("inv", "inventory").open(p -> p.activateRightPanel(DockablePanel.PanelType.INVENTORY));
         keys("creative").open(p -> p.activateRightPanel(DockablePanel.PanelType.CREATIVE));
         keys("mask").open(p -> p.activateRightPanel(DockablePanel.PanelType.MASK));
@@ -100,7 +100,7 @@ public class BuildPaliSubScreenRouter {
         keys("fav", "favorites", "collection").open(p -> p.activateRightPanel(DockablePanel.PanelType.CUSTOM_COLLECTION));
         keys("palettes", "palette_manager").open(p -> p.activateRightPanel(DockablePanel.PanelType.PALETTE_MANAGER));
         keys("blockhist", "block_history").open(p -> p.activateRightPanel(DockablePanel.PanelType.BLOCK_HISTORY));
-        keys("inspect3d", "viewport3d", "block_viewport").open(p -> p.activateRightPanel(DockablePanel.PanelType.BLOCK_VIEWPORT_3D));
+        keys("inspect3d", "viewport3d", "block_viewport").open(p -> p.activateRightPanel(DockablePanel.PanelType.BLOCK_STATE_INSPECTOR));
         keys("recipe", "recipes").open(p -> p.activateRightPanel(DockablePanel.PanelType.RECIPE_VIEWER));
         keys("state", "blockstate").open(p -> p.activateRightPanel(DockablePanel.PanelType.BLOCK_STATE_INSPECTOR));
         keys("set", "settings", "settings_modal").open(p -> p.modals().openSettingsModal());

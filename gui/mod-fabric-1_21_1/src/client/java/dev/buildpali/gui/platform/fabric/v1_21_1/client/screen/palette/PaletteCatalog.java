@@ -203,6 +203,53 @@ public final class PaletteCatalog {
             out.add(new PaletteEntry(x[0].startsWith("tool:") ? PaletteEntry.Kind.TOOL : PaletteEntry.Kind.PANEL, x[0], label,
                 x[2].substring(x[2].indexOf(':') + 1), "", GuiIconResources.icon16(x[3]), null, () -> CommandCenterRouter.run(screen, route)));
         }
+        // Workspace layout presets & vertical right-dock split
+        for (var preset : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.DockLayoutState.WorkspacePreset.values()) {
+            out.add(new PaletteEntry(
+                PaletteEntry.Kind.PANEL,
+                "workspace:" + preset.name().toLowerCase(Locale.ROOT),
+                Text.translatable(preset.titleKey).getString(),
+                "workspace preset layout " + preset.name().toLowerCase(Locale.ROOT),
+                Text.translatable(preset.descKey).getString(),
+                GuiIconResources.LAYERS,
+                null,
+                () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliDockManager.applyWorkspacePreset(screen, preset)
+            ));
+        }
+        out.add(new PaletteEntry(
+            PaletteEntry.Kind.PANEL,
+            "workspace:toggle_split",
+            Text.translatable("gui.workspace.action.toggle_split").getString(),
+            "workspace split dock right vertical",
+            Text.translatable("gui.workspace.action.toggle_split.desc").getString(),
+            GuiIconResources.LAYERS,
+            null,
+            () -> {
+                if (screen == null) return;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.DockLayoutState.get()
+                        .toggleRightSplit(screen.getActiveRightPanelType(), screen.getActiveLeftPanelType());
+                screen.refreshLayoutAndDocks();
+            }
+        ));
+        out.add(new PaletteEntry(
+            PaletteEntry.Kind.PANEL,
+            "workspace:toggle_float",
+            Text.translatable("gui.workspace.action.toggle_float").getString(),
+            "workspace float detach undock panel window",
+            Text.translatable("gui.workspace.action.toggle_float.desc").getString(),
+            GuiIconResources.EXPAND,
+            null,
+            () -> {
+                if (screen == null) return;
+                var layout = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.DockLayoutState.get();
+                if (layout.isFloatingPanelOpen()) {
+                    layout.setFloatingPanel(null);
+                    screen.refreshLayoutAndDocks();
+                } else {
+                    screen.toggleFloatRightPanel(screen.getActiveRightPanelType());
+                }
+            }
+        ));
     }
 
     // ── the commands ──

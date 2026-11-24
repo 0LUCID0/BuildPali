@@ -83,8 +83,23 @@ public class NbtPanelView {
         content.child(openRow1);
 
         FlowLayout folded = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        signBoardSection(folded);
         displaySection(folded, onRebuild);
         foldSections(folded, content, "inspector.properties", Set.of(), onRebuild);
+    }
+
+    private static void signBoardSection(FlowLayout content) {
+        content.child(sectionHeader(Text.translatable("gui.panel.nbt.sign_editor").getString()));
+        var l1 = Components.textBox(Sizing.fill(100), "BuildPali");
+        var l2 = Components.textBox(Sizing.fill(100), "Studio 2.0");
+        content.child(new InspectorCanvases.LiveSignBoardCanvas(l1::getText, l2::getText));
+        content.child(w(l1));
+        content.child(w(l2));
+        FlowLayout signRow = iconRow(3);
+        signRow.child(w(squareIconBtn(GuiIconResources.SIGN, 22, "panel.nbt.apply_sign",
+            Text.translatable("gui.panel.nbt.apply_sign"),
+            b -> EditCommandHelper.sendSignTextUpdateCommand(l1.getText(), l2.getText(), "", ""))));
+        content.child(signRow);
     }
 
     /**

@@ -67,12 +67,16 @@ public final class ViewportRaycastManager {
             return;
         }
 
-        // 뷰포트 바운즈 검사
+        // 뷰포트 바운즈 검사 + 플로팅(분리) 패널 가림 판정
         if (bounds != null) {
             cursorInViewport = mouseX >= bounds.x && mouseX < bounds.x + bounds.width &&
                                mouseY >= bounds.y && mouseY < bounds.y + bounds.height;
         } else {
             cursorInViewport = true;
+        }
+        if (cursorInViewport && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.DockLayoutState.get()
+                .isFloatingHit(mouseX, mouseY, screenWidth, screenHeight)) {
+            cursorInViewport = false;
         }
 
         Camera camera = client.gameRenderer != null ? client.gameRenderer.getCamera() : null;

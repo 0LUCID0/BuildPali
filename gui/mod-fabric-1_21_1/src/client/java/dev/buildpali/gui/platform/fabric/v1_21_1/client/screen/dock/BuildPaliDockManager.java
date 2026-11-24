@@ -19,7 +19,6 @@ import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.VerticalAlignment;
-import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.minecraft.text.Text;
@@ -51,6 +50,7 @@ public class BuildPaliDockManager {
     private TabManager.Tab builtRightTab;
     private DockablePanel.PanelType lastBuiltLeftType;
     private DockablePanel.PanelType lastBuiltRightType;
+    private DockablePanel.PanelType lastBuiltRightBottomType;
 
     public BuildPaliDockManager(BuildPaliOwoMainScreen mainScreen) {
         this.mainScreen = mainScreen;
@@ -113,7 +113,7 @@ public class BuildPaliDockManager {
         return null;
     }
 
-    private static double findScrollOffset(FlowLayout container) {
+    static double findScrollOffset(ParentComponent container) {
         var sc = findScrollContainer(container);
         return sc != null ? sc.getScrollOffset() : 0.0;
     }
@@ -142,9 +142,24 @@ public class BuildPaliDockManager {
         UiFrameCache.markDirty();
 
         double prevLeftScroll = findScrollOffset(leftDockContainer);
-        double prevRightScroll = findScrollOffset(rightDockContainer);
+        ParentComponent existingRightTop = rightDockContainer.childById(
+                ParentComponent.class, BuildPaliRightSplitHelper.RIGHT_SPLIT_TOP_ID);
+        ParentComponent existingRightBottom = rightDockContainer.childById(
+                ParentComponent.class, BuildPaliRightSplitHelper.RIGHT_SPLIT_BOTTOM_ID);
+        double prevRightTopScroll = existingRightTop != null
+                ? findScrollOffset(existingRightTop)
+                : (existingRightBottom != null ? 0.0 : findScrollOffset(rightDockContainer));
+        double prevRightBottomScroll = existingRightBottom != null
+                ? findScrollOffset(existingRightBottom)
+                : 0.0;
+
         SavedFocus savedLeftFocus = captureFocusIn(leftDockContainer);
-        SavedFocus savedRightFocus = captureFocusIn(rightDockContainer);
+        SavedFocus savedRightTopFocus = existingRightTop != null
+                ? captureFocusIn(existingRightTop)
+                : captureFocusIn(rightDockContainer);
+        SavedFocus savedRightBottomFocus = existingRightBottom != null
+                ? captureFocusIn(existingRightBottom)
+                : null;
 
         TabManager left = tabStateManager.getTabManager("left");
         TabManager right = tabStateManager.getTabManager("right");
@@ -162,7 +177,14 @@ public class BuildPaliDockManager {
                 () -> {
                     if (mainScreen != null) mainScreen.toggleLeftDock();
                 }, onRebuildLeft));
-            FlowLayout area = attachDockScrollArea(leftDockContainer, restoreLeftScroll);
+            FlowLayout area;
+            if (leftType == DockablePanel.PanelType.AI) {
+                area = Containers.verticalFlow(Sizing.fill(100), Sizing.expand());
+                area.padding(Insets.of(4, 4, 4, 4));
+                leftDockContainer.child(area);
+            } else {
+                area = attachDockScrollArea(leftDockContainer, restoreLeftScroll);
+            }
             try {
                 BPPanelView view = PanelViews.getPanelView(leftType);
                 if (view != null) view.build(area, mainScreen, onRebuildLeft);
@@ -170,9 +192,10 @@ public class BuildPaliDockManager {
             } catch (Exception e) {
                 LOGGER.error("Failed to render left dock panel {}", leftType, e);
             }
-            buildRightDock(tabStateManager, left, right, leftDockContainer, rightDockContainer, prevRightScroll);
+            buildRightDock(tabStateManager, left, right, leftDockContainer, rightDockContainer,
+                    prevRightTopScroll, prevRightBottomScroll);
             restoreFocusIn(leftDockContainer, savedLeftFocus);
-            restoreFocusIn(rightDockContainer, savedRightFocus);
+            restoreRightFocus(rightDockContainer, savedRightTopFocus, savedRightBottomFocus);
             return;
         }
 
@@ -224,13 +247,33 @@ public class BuildPaliDockManager {
                 () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer));
         UIButtonStyler.apply(pinnedLeftControls);
         UIButtonStyler.apply(leftContentArea);
-        buildRightDock(tabStateManager, left, right, leftDockContainer, rightDockContainer, prevRightScroll);
+        buildRightDock(tabStateManager, left, right, leftDockContainer, rightDockContainer,
+                prevRightTopScroll, prevRightBottomScroll);
         restoreFocusIn(leftDockContainer, savedLeftFocus);
-        restoreFocusIn(rightDockContainer, savedRightFocus);
+        restoreRightFocus(rightDockContainer, savedRightTopFocus, savedRightBottomFocus);
+    }
+
+    private static void restoreRightFocus(FlowLayout rightDockContainer,
+                                          SavedFocus savedTopFocus,
+                                          SavedFocus savedBottomFocus) {
+        if (rightDockContainer == null) return;
+        ParentComponent newTop = rightDockContainer.childById(
+                ParentComponent.class, BuildPaliRightSplitHelper.RIGHT_SPLIT_TOP_ID);
+        ParentComponent newBottom = rightDockContainer.childById(
+                ParentComponent.class, BuildPaliRightSplitHelper.RIGHT_SPLIT_BOTTOM_ID);
+        if (newTop != null) {
+            restoreFocusIn(newTop, savedTopFocus);
+            if (newBottom != null) {
+                restoreFocusIn(newBottom, savedBottomFocus);
+            }
+        } else {
+            restoreFocusIn(rightDockContainer, savedTopFocus);
+        }
     }
 
     private void buildRightDock(TabStateManager tabStateManager, TabManager left, TabManager right,
-                                FlowLayout leftDockContainer, FlowLayout rightDockContainer, double prevRightScroll) {
+                                FlowLayout leftDockContainer, FlowLayout rightDockContainer,
+                                double prevRightTopScroll, double prevRightBottomScroll) {
         // right dock
         dropFocusIn(rightDockContainer);
         rightDockContainer.clearChildren();
@@ -245,7 +288,7 @@ public class BuildPaliDockManager {
                 }
             }
         }
-        double restoreRightScroll = (currentRightType == lastBuiltRightType) ? prevRightScroll : 0.0;
+        double restoreRightScroll = (currentRightType == lastBuiltRightType) ? prevRightTopScroll : 0.0;
         lastBuiltRightType = currentRightType;
 
         Runnable onRebuild = () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer);
@@ -258,21 +301,59 @@ public class BuildPaliDockManager {
                 },
                 onRebuild
         );
-        rightDockContainer.child(dropdownHeader);
 
-        FlowLayout rightContentArea;
-        if (currentRightType == DockablePanel.PanelType.AI) {
-            // Self-scrolling stream + sticky composer (Sizing.expand() without outer DockScrollContainer lock)
-            rightContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.expand());
-            rightContentArea.padding(Insets.of(4, 4, 4, 4));
-            rightDockContainer.child(rightContentArea);
+        DockLayoutState layoutState = DockLayoutState.get();
+        DockablePanel.PanelType pinnedLeft = mainScreen != null ? mainScreen.getActiveLeftPanelType() : null;
+        boolean splitActive = mainScreen != null
+                && layoutState.isRightSplitEffective(mainScreen.height, currentRightType, pinnedLeft);
+        if (splitActive) {
+            FlowLayout topPane = Containers.verticalFlow(Sizing.fill(100), Sizing.expand(layoutState.topPercent()));
+            topPane.id(BuildPaliRightSplitHelper.RIGHT_SPLIT_TOP_ID);
+            topPane.surface(Surface.BLANK);
+            topPane.child(dropdownHeader);
+            FlowLayout topContent = createRightContentArea(topPane, currentRightType, restoreRightScroll);
+            embedDockContent("right", topContent, right, tabStateManager, leftDockContainer, rightDockContainer);
+            rightDockContainer.child(topPane);
+
+            FlowLayout separator = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+            separator.surface(Surface.flat(EditorStyle.get(EditorStyle.Token.SEPARATOR)));
+            rightDockContainer.child(separator);
+
+            DockablePanel.PanelType bottomType = layoutState.getRightSplitBottom();
+            double restoreRightBottomScroll = (bottomType == lastBuiltRightBottomType) ? prevRightBottomScroll : 0.0;
+            lastBuiltRightBottomType = bottomType;
+            FlowLayout bottomPane = BuildPaliRightSplitHelper.buildRightSplitBottomPane(
+                    mainScreen, bottomType, currentRightType, layoutState, restoreRightBottomScroll, onRebuild);
+            rightDockContainer.child(bottomPane);
         } else {
-            rightContentArea = attachDockScrollArea(rightDockContainer, restoreRightScroll);
+            lastBuiltRightBottomType = null;
+            rightDockContainer.child(dropdownHeader);
+            FlowLayout rightContentArea = createRightContentArea(rightDockContainer, currentRightType, restoreRightScroll);
+            embedDockContent("right", rightContentArea, right, tabStateManager, leftDockContainer, rightDockContainer);
         }
-        embedDockContent("right", rightContentArea, right, tabStateManager, leftDockContainer, rightDockContainer);
+
         if (mainScreen != null && mainScreen.getActivitySidebarManager() != null) {
             mainScreen.getActivitySidebarManager().rebuildLeftActivityBar();
         }
+    }
+
+    static FlowLayout createRightContentArea(FlowLayout host, DockablePanel.PanelType type, double restoreScroll) {
+        if (type == DockablePanel.PanelType.AI) {
+            // Self-scrolling stream + sticky composer (Sizing.expand() without outer DockScrollContainer lock)
+            FlowLayout area = Containers.verticalFlow(Sizing.fill(100), Sizing.expand());
+            area.padding(Insets.of(4, 4, 4, 4));
+            host.child(area);
+            return area;
+        }
+        return attachDockScrollArea(host, restoreScroll);
+    }
+
+    /**
+     * Applies a workspace layout preset (BUILD / WORLD / AI / FOCUS) without disturbing
+     * the top header bar symmetry.
+     */
+    public static void applyWorkspacePreset(BuildPaliOwoMainScreen screen, DockLayoutState.WorkspacePreset preset) {
+        BuildPaliRightSplitHelper.applyWorkspacePreset(screen, preset);
     }
 
     private void embedDockContent(String dockName, FlowLayout contentArea, TabManager manager, TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {

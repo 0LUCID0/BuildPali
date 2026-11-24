@@ -46,15 +46,25 @@ public class MainScreenMouseHandler {
         this.tabManagersSupplier = tabManagersSupplier;
     }
 
-    /** Runs before super.mouseClicked so dock splitter drags never click widgets or steal focus at the dock edge. */
+    /** Runs before super.mouseClicked so dock splitter drags and floating title-bar drags never steal focus beneath them. */
     public boolean handleMouseClickedPreSuper(double mouseX, double mouseY, int button, int screenWidth) {
         if (modalCoordinator.isAnyModalOpen()) return false;
+        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.DockLayoutState.get()
+                .beginFloatingDrag(mouseX, mouseY, button, screenWidth, screen.height)) {
+            return true;
+        }
         return splitterHandler.handleMouseClick(mouseX, mouseY, button, screenWidth, sidebarSupplier.get());
     }
 
-    /** Runs before super.mouseDragged so dragging a dock splitter never drags sliders or text selection underneath. */
+    /** Runs before super.mouseDragged so dragging a dock splitter or floating panel never drags sliders underneath. */
     public boolean handleMouseDraggedPreSuper(double mouseX, double mouseY, int button, int screenWidth) {
         if (modalCoordinator.isAnyModalOpen()) return false;
+        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.DockLayoutState.get()
+                .updateFloatingDrag(mouseX, mouseY, screenWidth, screen.height)) {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliFloatingPanelOverlay
+                    .updateMountedPosition(screen.getBodyContainer());
+            return true;
+        }
         if (splitterHandler.handleMouseDrag(mouseX, mouseY, button, screenWidth, sidebarSupplier.get())) {
             screen.updateBodyLayoutWidths();
             return true;
@@ -62,8 +72,12 @@ public class MainScreenMouseHandler {
         return false;
     }
 
-    /** Runs before super.mouseReleased so ending a dock splitter drag finishes cleanly without firing child release handlers. */
+    /** Runs before super.mouseReleased so ending a dock splitter or floating drag finishes cleanly. */
     public boolean handleMouseReleasedPreSuper(int button) {
+        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.DockLayoutState.get()
+                .endFloatingDrag(button)) {
+            return true;
+        }
         if (splitterHandler.handleMouseRelease(button)) {
             screen.rebuildAllDockTabs();
             return true;
@@ -174,7 +188,9 @@ public class MainScreenMouseHandler {
 
         if (EditorCameraManager.isActive()) {
             var bounds = screen.getViewportBounds();
-            if (bounds != null && mx >= bounds.x && mx < bounds.x + bounds.width && my >= bounds.y && my < bounds.y + bounds.height) {
+            if (bounds != null && mx >= bounds.x && mx < bounds.x + bounds.width && my >= bounds.y && my < bounds.y + bounds.height
+                    && !dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.DockLayoutState.get()
+                            .isFloatingHit(mx, my, screen.width, screen.height)) {
                 var est = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
                 // Yield scroll to catenary slack adjustment or Ctrl+wheel radius when active
                 if (("catenary".equals(est.activeTool) && est.catenaryStart != null)

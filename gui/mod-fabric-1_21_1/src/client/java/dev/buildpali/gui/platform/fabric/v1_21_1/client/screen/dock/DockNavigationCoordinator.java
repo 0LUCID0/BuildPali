@@ -16,6 +16,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 
+import java.util.ArrayList;
 import java.util.List;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView;
 
@@ -106,6 +107,34 @@ public class DockNavigationCoordinator {
         if (section != null) screen.modals().openSection(Text.translatable(section).getString());
     }
 
+    /**
+     * Pins any panel type directly into the left dock (including right-side panels moved via header action),
+     * or passes {@code null} to restore the quick tools view.
+     */
+    public void pinPanelToLeft(BuildPaliOwoMainScreen screen, DockablePanel.PanelType panelType) {
+        TabStateManager tabStateManager = screen.getTabStateManager();
+        syncActiveRightPanelTypeFromTabState(tabStateManager);
+        if (panelType != null) {
+            DockablePanel.PanelType nextRight = DockLayoutState.get().onPanelPinnedToLeft(
+                    panelType,
+                    this.activeRightPanelType,
+                    collectEnabledRightTabTypes(tabStateManager));
+            if (nextRight != null && nextRight != this.activeRightPanelType) {
+                switchRightTabSilently(tabStateManager, nextRight);
+            }
+        }
+        this.activeDockContext = DockContext.LEFT_TOOL;
+        this.activeLeftPanelType = panelType;
+        BuildPaliActivitySidebar sidebar = screen.getActivitySidebarManager();
+        if (sidebar != null) {
+            if (panelType != null) {
+                sidebar.ensureLeftDockVisible();
+            }
+            sidebar.rebuildRightActivityBar();
+        }
+        screen.refreshLayoutAndDocks();
+    }
+
     /** Shows {@code panelType} in the right dock; a left panel (brush, palette...) opens on the left instead. */
     public void activateRightPanel(BuildPaliOwoMainScreen screen, DockablePanel.PanelType panelType) {
         if (LeftActivity.isLeft(panelType)) {
@@ -113,14 +142,83 @@ public class DockNavigationCoordinator {
             return;
         }
         if (panelType != null) {
+            if (this.activeLeftPanelType == panelType) {
+                this.activeLeftPanelType = null;
+            }
+            DockLayoutState.get().onRightPrimaryActivated(panelType);
             this.activeRightPanelType = panelType;
         }
         activateDockPanel(screen, "right", panelType);
     }
 
+    /**
+     * Toggles floating mode for {@code panelType}. When opening a floating panel, clears duplicate
+     * hosting from the left/split slots and silently switches the right dock away if needed without
+     * forcing dock visibility changes.
+     */
+    public void toggleFloatRightPanel(BuildPaliOwoMainScreen screen, DockablePanel.PanelType panelType) {
+        DockablePanel.PanelType opened = DockLayoutState.get().toggleFloatingPanel(panelType, screen.width, screen.height);
+        if (opened != null) {
+            if (this.activeLeftPanelType == opened) {
+                this.activeLeftPanelType = null;
+            }
+            TabStateManager tabStateManager = screen.getTabStateManager();
+            syncActiveRightPanelTypeFromTabState(tabStateManager);
+            DockablePanel.PanelType nextRight = DockLayoutState.get().onPanelFloated(
+                    opened,
+                    this.activeRightPanelType,
+                    collectEnabledRightTabTypes(tabStateManager));
+            if (nextRight != null && nextRight != this.activeRightPanelType) {
+                switchRightTabSilently(tabStateManager, nextRight);
+                BuildPaliActivitySidebar sidebar = screen.getActivitySidebarManager();
+                if (sidebar != null) {
+                    sidebar.rebuildRightActivityBar();
+                }
+            }
+        }
+        screen.refreshLayoutAndDocks();
+    }
+
+    private List<DockablePanel.PanelType> collectEnabledRightTabTypes(TabStateManager tabStateManager) {
+        List<DockablePanel.PanelType> out = new ArrayList<>();
+        if (tabStateManager == null) return out;
+        TabManager rightManager = tabStateManager.getTabManager("right");
+        if (rightManager == null) return out;
+        for (TabManager.Tab tab : rightManager.getTabs()) {
+            if (tab != null && tab.panel != null && !tab.disabled && tab.panel.panelType != null) {
+                out.add(tab.panel.panelType);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Switches the active right tab without calling {@code ensureRightDockVisible()}, preserving
+     * {@code preferRight} on narrow viewports where the left dock was intentionally focused.
+     */
+    private void switchRightTabSilently(TabStateManager tabStateManager, DockablePanel.PanelType nextRight) {
+        if (tabStateManager == null || nextRight == null) return;
+        TabManager rightManager = tabStateManager.getTabManager("right");
+        if (rightManager == null) return;
+        List<TabManager.Tab> tabs = rightManager.getTabs();
+        for (int i = 0; i < tabs.size(); i++) {
+            TabManager.Tab tab = tabs.get(i);
+            if (tab != null && tab.panel != null && !tab.disabled && tab.panel.panelType == nextRight) {
+                rightManager.setActiveTab(i);
+                this.activeRightPanelType = nextRight;
+                return;
+            }
+        }
+        DockablePanel newPanel = new DockablePanel(nextRight, 300, 400);
+        rightManager.addTab(nextRight.getDisplayName(), newPanel, true);
+        rightManager.setActiveTab(rightManager.getTabs().size() - 1);
+        this.activeRightPanelType = nextRight;
+    }
+
     public void selectLeftToolMenu(BuildPaliOwoMainScreen screen, LeftToolMenu menu) {
         if (menu == null) return;
         this.leftToolMenu = menu;
+        this.activeLeftPanelType = null;
         this.activeDockContext = DockContext.LEFT_TOOL;
         BuildPaliActivitySidebar sidebar = screen.getActivitySidebarManager();
         if (sidebar != null) {

@@ -39,5 +39,8 @@ public final class BlockStateInspectorPanelView {
         flipRow.child(w(squareIconBtn(GuiIconResources.WATERLOG, 22, "panel.nbt.flip_waterlogged",
             Text.translatable("gui.panel.nbt.flip_waterlogged"), b -> EditCommandHelper.sendQuickStateFlipCommand("waterlogged"))));
         content.child(flipRow);
+
+        content.child(separator());
+        BlockViewportPanelView.buildBlockViewport3dView(content, mainScreen, onRebuild);
     }
 }

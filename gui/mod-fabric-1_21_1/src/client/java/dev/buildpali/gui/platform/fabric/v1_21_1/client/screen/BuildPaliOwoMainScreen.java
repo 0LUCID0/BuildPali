@@ -169,6 +169,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             dockManager = new BuildPaliDockManager(this);
         }
         dockManager.rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer);
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliFloatingPanelOverlay
+                .sync(bodyContainer, this, this::rebuildAllDockTabs);
     }
 
     @Override
@@ -335,6 +337,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     public boolean isRightSidebarCollapsed() { return activitySidebarManager != null && activitySidebarManager.isRightSidebarCollapsed(); }
     public String getTopbarContextText() { return navigationCoordinator.getTopbarContextText(tabStateManager); }
     public void activateLeftPanel(DockablePanel.PanelType panelType) { navigationCoordinator.activateLeftPanel(this, panelType); }
+    public void pinPanelToLeft(DockablePanel.PanelType panelType) { navigationCoordinator.pinPanelToLeft(this, panelType); }
+    public void toggleFloatRightPanel(DockablePanel.PanelType panelType) { navigationCoordinator.toggleFloatRightPanel(this, panelType); }
     public void activateRightPanel(DockablePanel.PanelType panelType) { navigationCoordinator.activateRightPanel(this, panelType); }
     public LeftToolMenu getLeftToolMenu() { return navigationCoordinator.getLeftToolMenu(); }
     public DockContext getActiveDockContext() { return navigationCoordinator.getActiveDockContext(); }
@@ -410,4 +414,5 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     public FlowLayout getLeftDockContainer() { return this.leftDockContainer; }
     public FlowLayout getRightDockContainer() { return this.rightDockContainer; }
     public FlowLayout getCenterViewportContainer() { return this.centerViewportContainer; }
+    public FlowLayout getBodyContainer() { return this.bodyContainer; }
 }

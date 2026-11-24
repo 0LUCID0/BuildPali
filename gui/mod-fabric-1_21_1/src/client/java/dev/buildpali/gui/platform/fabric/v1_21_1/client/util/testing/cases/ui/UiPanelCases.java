@@ -58,7 +58,11 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.ViewportSelection
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.BuildPaliActivitySidebar;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.LeftActivity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.RightActivity;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.DockLayoutState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliFloatingPanelOverlay;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliRightSplitHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteCatalog;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AiAgentSettingsPanel;
@@ -108,6 +112,20 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.case
 public final class UiPanelCases {
     private UiPanelCases() {}
 
+    private static String dockFlowSeen = "";
+    private static double dockFlowScaleWas = 0.0;
+    private static boolean dockFlowRescaled = false;
+
+    private static BPViewBuilder.DockScrollContainer firstDockScroll(ParentComponent container) {
+        if (container == null) return null;
+        for (var c : descendants(container)) {
+            if (c instanceof BPViewBuilder.DockScrollContainer dsc) {
+                return dsc;
+            }
+        }
+        return null;
+    }
+
     public static void add(List<Case> CASES) {
         // 모든 패널과 모달 열기 — 레이아웃 감사가 멀티 그라디언트 모달이 여는 순간 게임을 멈추게 하는 걸 찾았다
         //     (줄바꿈 흐름에 내용 너비를 줘서 예외, 반쯤 붙은 트리를 그리다 크래시). 각각 열고, 예외 없이 열리는지와
@@ -128,6 +146,7 @@ public final class UiPanelCases {
                     var root = uiRoot();
                     if (root != null && LayoutAudit.brokenParents(root)) openProblems.add(t.name() + " left the tree broken");
                     for (int i = 0; i < 6 && scr.getModalCoordinator().closeTransientModals(); i++) { }
+                    LayoutAudit.resetTargetState(scr);
                 }
             },
             () -> openProblems.isEmpty()
@@ -569,6 +588,149 @@ public final class UiPanelCases {
                 boolean ok = bpSeen.startsWith(" opened search: erosion shown, sphere gone") && closed && armed && button && recent;
                 return (ok ? "PASS the picker opened, the search left erosion, picking it closed the picker and armed erosion;"
                     : "FAIL") + bpSeen + "; closed " + closed + ", armed " + armed + ", erosion in the row " + button + ", recent " + recent;
+            }, 0));
+
+        // 독 이동/분할/플로팅 정합성 — (1) 우측 패널 좌측 이동 시 우측 중복 해제 및 복귀, (2) 상하 분할 하단 패널 스크롤 유지
+        // 및 패널 순환 시 초기화, (3) 플로팅 창 전환 시 중복 해제·좌표 일치·스크롤 유지·카메라 휠 가드.
+        CASES.add(new Case("ui.dock_split_move_float", 210,
+            () -> {
+                dockFlowSeen = "";
+                dockFlowRescaled = false;
+                dockFlowScaleWas = EditorState.get().editorGuiScale;
+                if (MC.getWindow().getScaledWidth() < 720
+                        || MC.getWindow().getScaledHeight() < DockLayoutState.MIN_SPLIT_HEIGHT) {
+                    EditorState.get().editorGuiScale = 1.0;
+                    MC.onResolutionChanged();
+                    dockFlowRescaled = true;
+                }
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    LayoutAudit.resetTargetState(scr);
+                }
+            },
+            () -> {
+                if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) {
+                    dockFlowSeen = "FAIL no editor";
+                    return;
+                }
+                var side = scr.getActivitySidebarManager();
+                if (side != null) {
+                    side.ensureLeftDockVisible();
+                    side.ensureRightDockVisible();
+                }
+                scr.activateRightPanel(DockablePanel.PanelType.PROPERTIES);
+                scr.pinPanelToLeft(DockablePanel.PanelType.PROPERTIES);
+                boolean movedCleanly = scr.getActiveLeftPanelType() == DockablePanel.PanelType.PROPERTIES
+                        && scr.getActiveRightPanelType() != DockablePanel.PanelType.PROPERTIES;
+                scr.activateRightPanel(DockablePanel.PanelType.PROPERTIES);
+                boolean returnedCleanly = scr.getActiveLeftPanelType() == null
+                        && scr.getActiveRightPanelType() == DockablePanel.PanelType.PROPERTIES;
+                if (!movedCleanly || !returnedCleanly) {
+                    dockFlowSeen = "FAIL move/return left=" + scr.getActiveLeftPanelType()
+                            + " right=" + scr.getActiveRightPanelType();
+                    return;
+                }
+                DockLayoutState.get().setRightSplitBottom(
+                        DockablePanel.PanelType.WORLD, DockablePanel.PanelType.PROPERTIES);
+                scr.activateRightPanel(DockablePanel.PanelType.PROPERTIES);
+                dockFlowSeen = "move_ok";
+            },
+            () -> {
+                if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr) || !dockFlowSeen.equals("move_ok")) {
+                    return;
+                }
+                var topPane = findById(ParentComponent.class, BuildPaliRightSplitHelper.RIGHT_SPLIT_TOP_ID);
+                var bottomPane = findById(ParentComponent.class, BuildPaliRightSplitHelper.RIGHT_SPLIT_BOTTOM_ID);
+                if (topPane == null || bottomPane == null) {
+                    dockFlowSeen = "FAIL split panes missing (h=" + scr.height + ", top=" + topPane + ", bottom=" + bottomPane + ")";
+                    return;
+                }
+                var bottomScroll = firstDockScroll(bottomPane);
+                if (bottomScroll == null) {
+                    dockFlowSeen = "FAIL no DockScrollContainer in split bottom";
+                    return;
+                }
+                bottomScroll.restoreScrollOffset(48.0);
+                scr.rebuildAllDockTabs();
+                var bottomPaneRebuilt = findById(ParentComponent.class, BuildPaliRightSplitHelper.RIGHT_SPLIT_BOTTOM_ID);
+                var bottomScrollRebuilt = firstDockScroll(bottomPaneRebuilt);
+                double preservedSplitScroll = bottomScrollRebuilt != null ? bottomScrollRebuilt.getScrollOffset() : -1.0;
+                if (Math.abs(preservedSplitScroll - 48.0) > 1e-3) {
+                    dockFlowSeen = "FAIL split bottom scroll lost on rebuild: " + preservedSplitScroll;
+                    return;
+                }
+                DockLayoutState.get().cycleRightSplitBottom(
+                        DockablePanel.PanelType.PROPERTIES, scr.getActiveLeftPanelType());
+                scr.rebuildAllDockTabs();
+                var bottomPaneCycled = findById(ParentComponent.class, BuildPaliRightSplitHelper.RIGHT_SPLIT_BOTTOM_ID);
+                var bottomScrollCycled = firstDockScroll(bottomPaneCycled);
+                if (bottomScrollCycled != null && bottomScrollCycled.getScrollOffset() > 1e-3) {
+                    dockFlowSeen = "FAIL split bottom scroll did not reset on cycle: " + bottomScrollCycled.getScrollOffset();
+                    return;
+                }
+
+                DockLayoutState.get().setRightSplitBottom(null);
+                scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                scr.toggleFloatRightPanel(DockablePanel.PanelType.WORLD);
+                if (scr.getActiveRightPanelType() == DockablePanel.PanelType.WORLD) {
+                    dockFlowSeen = "FAIL floating panel left duplicate right active";
+                    return;
+                }
+                var floatCard = findById(ParentComponent.class, BuildPaliFloatingPanelOverlay.CARD_ID);
+                var floatScroll = firstDockScroll(floatCard);
+                if (floatCard == null || floatScroll == null) {
+                    dockFlowSeen = "FAIL floating card or scroll missing";
+                    return;
+                }
+                floatScroll.restoreScrollOffset(36.0);
+                scr.rebuildAllDockTabs();
+                var floatCardRebuilt = findById(ParentComponent.class, BuildPaliFloatingPanelOverlay.CARD_ID);
+                var floatScrollRebuilt = firstDockScroll(floatCardRebuilt);
+                double preservedFloatScroll = floatScrollRebuilt != null ? floatScrollRebuilt.getScrollOffset() : -1.0;
+                if (Math.abs(preservedFloatScroll - 36.0) > 1e-3) {
+                    dockFlowSeen = "FAIL floating scroll lost on rebuild: " + preservedFloatScroll;
+                    return;
+                }
+                dockFlowSeen = "split_float_ok";
+            },
+            () -> {
+                String out;
+                if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) {
+                    out = "FAIL no editor";
+                } else if (!"split_float_ok".equals(dockFlowSeen)) {
+                    out = dockFlowSeen.startsWith("FAIL") ? dockFlowSeen : "FAIL incomplete state: " + dockFlowSeen;
+                } else {
+                    var floatCard = findById(ParentComponent.class, BuildPaliFloatingPanelOverlay.CARD_ID);
+                    boolean coordsMatch = floatCard != null
+                            && Math.abs(floatCard.x() - DockLayoutState.get().getFloatingX()) <= 1
+                            && Math.abs(floatCard.y() - DockLayoutState.get().getFloatingY()) <= 1;
+                    boolean camWas = EditorCameraManager.isActive();
+                    if (!camWas) EditorCameraManager.enable(MC, true);
+                    boolean camInterceptedOverFloat = scr.getInputCoordinator().handleMouseScrolledPreSuper(
+                            DockLayoutState.get().getFloatingX() + 20,
+                            DockLayoutState.get().getFloatingY() + 40,
+                            0.0, -1.0);
+                    if (!camWas) EditorCameraManager.disable(MC, true);
+
+                    if (!coordsMatch) {
+                        out = "FAIL floating card bounds mismatch card=("
+                                + (floatCard != null ? floatCard.x() + "," + floatCard.y() : "null")
+                                + ") state=(" + DockLayoutState.get().getFloatingX() + "," + DockLayoutState.get().getFloatingY() + ")";
+                    } else if (camInterceptedOverFloat) {
+                        out = "FAIL camera scroll intercepted wheel over floating panel";
+                    } else {
+                        out = "PASS dock move, split-bottom scroll/cycle, and floating dedup/coords/scroll/wheel guard all verified";
+                    }
+                }
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    LayoutAudit.resetTargetState(scr);
+                } else {
+                    DockLayoutState.get().reset();
+                }
+                if (dockFlowRescaled) {
+                    EditorState.get().editorGuiScale = dockFlowScaleWas;
+                    MC.onResolutionChanged();
+                }
+                return out;
             }, 0));
 
 

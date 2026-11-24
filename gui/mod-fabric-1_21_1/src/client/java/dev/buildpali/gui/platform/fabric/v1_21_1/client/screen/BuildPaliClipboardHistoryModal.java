@@ -210,6 +210,7 @@ public final class BuildPaliClipboardHistoryModal {
         List<ClipboardHistoryStore.ClipboardEntry> entries = ClipboardHistoryStore.getEntries();
         if (entries.isEmpty()) {
             var emptyLbl = Components.label(Text.translatable("gui.clipboard_history.empty_list"));
+            emptyLbl.sizing(Sizing.fill(100), Sizing.content());
             emptyLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             listContainer.child(w(emptyLbl));
             return;

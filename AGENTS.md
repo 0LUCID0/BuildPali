@@ -1,0 +1,7 @@
+# AGENTS.md
+
+이 파일은 입구만 맡습니다. 내용을 여기에 쓰지 말고 아래 원본(SSOT)에 쓰세요.
+
+- 에이전트 규칙: @AGENT.md
+- 문서 색인(주제별 원본 문서): @docs/README.md
+- 버전과 고정 이유: `gradle.properties` (주석 포함)

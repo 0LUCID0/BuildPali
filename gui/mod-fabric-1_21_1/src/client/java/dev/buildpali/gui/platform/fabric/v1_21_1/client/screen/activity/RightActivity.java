@@ -18,7 +18,6 @@ import java.util.Set;
 public enum RightActivity {
     INSPECTOR("gui.activity.inspector", PanelIcons.of(DockablePanel.PanelType.PROPERTIES), DockablePanel.PanelType.PROPERTIES,
         DockablePanel.PanelType.PROPERTIES, DockablePanel.PanelType.BLOCK_STATE_INSPECTOR,
-        DockablePanel.PanelType.BLOCK_VIEWPORT_3D, DockablePanel.PanelType.NBT_EDITOR,
         DockablePanel.PanelType.REGION_INFO, DockablePanel.PanelType.BLOCK_HISTORY,
         DockablePanel.PanelType.ENTITY_MANAGER),
     LIBRARY("gui.activity.library", PanelIcons.of(DockablePanel.PanelType.IO), DockablePanel.PanelType.IO,

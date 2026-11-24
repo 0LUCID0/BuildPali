@@ -59,6 +59,10 @@ public final class DockZoneManager {
         if (mouseY < headerHeight) {
             return PanelZone.HEADER_BAR;
         }
+        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.DockLayoutState.get()
+                .isFloatingHit(mouseX, mouseY, screenWidth, 0)) {
+            return PanelZone.RIGHT_DOCK;
+        }
         if (mouseX < leftReservedWidth) {
             return PanelZone.LEFT_DOCK;
         }

@@ -24,6 +24,7 @@ import net.minecraft.util.Identifier;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 
 import java.util.ArrayList;
@@ -158,6 +159,10 @@ public final class BuildPaliPanelDropdownHeader {
         headerBar.padding(Insets.of(2, 2, isTightRight ? 3 : 4, isTightRight ? 3 : 4));
         headerBar.verticalAlignment(VerticalAlignment.CENTER);
 
+        final boolean showRightDockActions = !left && currentType != DockablePanel.PanelType.SETTINGS && dockWidth >= 165;
+        final boolean showRightFloatAction = showRightDockActions && dockWidth >= 185;
+        final boolean showLeftReturnAction = left && currentType != DockablePanel.PanelType.SETTINGS && dockWidth >= 140;
+
         // (1) 타이틀 라벨 (단일 책임 뷰의 이름 표시 - 좌상단 장식 아이콘 제거로 폭 확보)
         FlowLayout labelContainer = Containers.horizontalFlow(Sizing.content(), Sizing.fixed(20));
         labelContainer.padding(Insets.of(2, 2, isTightRight ? 3 : 4, isTightRight ? 1 : 4));
@@ -166,7 +171,8 @@ public final class BuildPaliPanelDropdownHeader {
 
         String titleStr = currentItem != null ? currentItem.title() : Text.translatable("gui.dropdown_header.default_title").getString();
         var mcClient = MinecraftClient.getInstance();
-        int availTitlePx = Math.max(24, dockWidth - (left ? 54 : (isTightRight ? 68 : 74)));
+        int extraActionPx = showRightFloatAction ? 60 : (showRightDockActions ? 40 : (showLeftReturnAction ? 20 : 0));
+        int availTitlePx = Math.max(24, dockWidth - (left ? 54 : (isTightRight ? 68 : 74)) - extraActionPx);
         if (mcClient != null && mcClient.textRenderer != null) {
             if (mcClient.textRenderer.getWidth(titleStr) > availTitlePx) {
                 int ellW = mcClient.textRenderer.getWidth("…");
@@ -183,9 +189,66 @@ public final class BuildPaliPanelDropdownHeader {
         labelContainer.child(w(label));
         headerBar.child(w(labelContainer));
 
-        // (3) 우측 스페이서, 패널 설정, 독 접기 [ x ] 버튼 (우측 액티비티 바와 중복되던 AI 전환 버튼 제거)
+        // (3) 우측 스페이서, 도크 이동/분할/플로팅, 패널 설정, 독 접기 [ x ] 버튼
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
         headerBar.child(spacer);
+
+        if (showRightDockActions) {
+            if (showRightFloatAction) {
+                boolean floatOn = DockLayoutState.get().getFloatingPanel() == currentType;
+                ButtonComponent floatBtn = subPanelIconButton(
+                        GuiIconResources.EXPAND,
+                        Text.translatable("gui.dock.float_toggle_tooltip"),
+                        floatOn,
+                        () -> {
+                            if (mainScreen != null) {
+                                mainScreen.toggleFloatRightPanel(currentType);
+                            } else {
+                                DockLayoutState.get().toggleFloatingPanel(currentType, 0, 0);
+                                if (onRebuild != null) onRebuild.run();
+                            }
+                        });
+                w(floatBtn).margins(Insets.right(2));
+                headerBar.child(w(floatBtn).id("header.right.float"));
+            }
+            boolean splitOn = DockLayoutState.get().isRightSplitRequested();
+            ButtonComponent splitBtn = subPanelIconButton(
+                    GuiIconResources.LAYERS,
+                    Text.translatable("gui.dock.split_toggle_tooltip"),
+                    splitOn,
+                    () -> {
+                        DockablePanel.PanelType pinnedLeft = mainScreen != null ? mainScreen.getActiveLeftPanelType() : null;
+                        DockLayoutState.get().toggleRightSplit(currentType, pinnedLeft);
+                        if (onRebuild != null) onRebuild.run();
+                    });
+            w(splitBtn).margins(Insets.right(2));
+            headerBar.child(w(splitBtn).id("header.right.split"));
+
+            ButtonComponent moveLeftBtn = subPanelIconButton(
+                    GuiIconResources.SWAP,
+                    Text.translatable("gui.dock.move_left_tooltip"),
+                    false,
+                    () -> {
+                        if (mainScreen != null) mainScreen.pinPanelToLeft(currentType);
+                    });
+            w(moveLeftBtn).margins(Insets.right(2));
+            headerBar.child(w(moveLeftBtn).id("header.right.move_left"));
+        } else if (showLeftReturnAction) {
+            ButtonComponent moveRightBtn = subPanelIconButton(
+                    GuiIconResources.SWAP,
+                    Text.translatable("gui.dock.move_right_tooltip"),
+                    false,
+                    () -> {
+                        if (mainScreen != null) {
+                            mainScreen.pinPanelToLeft(null);
+                            if (!LeftActivity.isLeft(currentType)) {
+                                mainScreen.activateRightPanel(currentType);
+                            }
+                        }
+                    });
+            w(moveRightBtn).margins(Insets.right(2));
+            headerBar.child(w(moveRightBtn).id("header.left.move_right"));
+        }
 
         if (currentType != DockablePanel.PanelType.SETTINGS) {
             int settingsCat = settingsCategoryFor(currentType);
@@ -314,7 +377,7 @@ public final class BuildPaliPanelDropdownHeader {
             if (active) {
                 context.fill(x, y + h - 2, x + w, y + h, EditorStyle.get(EditorStyle.Token.ACCENT));
             }
-            int iconCol = active ? 0xFFFFFFFF : EditorStyle.get(EditorStyle.Token.TEXT);
+            int iconCol = active ? EditorFixedColors.Semantic.ICON_WHITE : EditorStyle.get(EditorStyle.Token.TEXT);
             if (icon != null) {
                 GuiIconResources.drawCentered(context, icon, x, y, w, h, iconCol);
             }

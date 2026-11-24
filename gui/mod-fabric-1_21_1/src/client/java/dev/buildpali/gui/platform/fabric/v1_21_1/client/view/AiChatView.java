@@ -80,8 +80,8 @@ public final class AiChatView {
         int dockW = resolveDockWidth(mainScreen);
         boolean narrow = dockW < 210;
 
-        // 1. Minimal 1-row channel switcher bar
-        content.child(buildChannelTabs(chatMgr, activeChannel, onRebuild));
+        // 1. Minimal channel switcher bar (2x2 on narrow <200px docks so labels never trim)
+        content.child(buildChannelTabs(chatMgr, activeChannel, dockW, onRebuild));
 
         // 1.1 AI Channel active: Modern Project & Session Switcher Bar
         if (activeChannel == Channel.AI) {
@@ -148,6 +148,15 @@ public final class AiChatView {
     }
 
     private static int resolveDockWidth(BuildPaliOwoMainScreen mainScreen) {
+        var layoutState = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.DockLayoutState.get();
+        if (layoutState.getFloatingPanel() == dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.AI) {
+            return layoutState.getFloatingWidth();
+        }
+        if (mainScreen != null && mainScreen.getActiveLeftPanelType() == dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.AI
+                && mainScreen.getActivitySidebarManager() != null
+                && mainScreen.getActivitySidebarManager().getLeftDockWidth() > 0) {
+            return mainScreen.getActivitySidebarManager().getLeftDockWidth();
+        }
         int dockW = GuiLayoutConstants.RIGHT_PANEL_WIDTH;
         if (mainScreen != null && mainScreen.getActivitySidebarManager() != null
                 && mainScreen.getActivitySidebarManager().getRightDockWidth() > 0) {
@@ -156,23 +165,47 @@ public final class AiChatView {
         return dockW;
     }
 
-    private static FlowLayout buildChannelTabs(OmniChatManager chatMgr, Channel activeChannel, Runnable onRebuild) {
+    private static FlowLayout buildChannelTabs(OmniChatManager chatMgr, Channel activeChannel, int dockW, Runnable onRebuild) {
+        int unreadWhispers = chatMgr.getTotalUnreadWhispers();
+        Text whisperText = unreadWhispers > 0
+                ? Text.translatable("gui.omni_chat.tab.dms_groups").append(Text.literal("(" + unreadWhispers + ")"))
+                : Text.translatable("gui.omni_chat.tab.dms_groups");
+
+        if (dockW < 200) {
+            FlowLayout tabBar = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            tabBar.surface(EditorStyle.surface(Token.TOOLBAR_BG));
+            tabBar.padding(Insets.of(2));
+            tabBar.gap(2);
+
+            FlowLayout row1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+            row1.gap(2);
+            row1.verticalAlignment(VerticalAlignment.CENTER);
+            row1.child(createChannelTab(Text.translatable("gui.omni_chat.tab.ai"), Channel.AI, activeChannel, 50, null, chatMgr, onRebuild));
+            row1.child(createChannelTab(Text.translatable("gui.omni_chat.tab.global"), Channel.GLOBAL, activeChannel, 50, null, chatMgr, onRebuild));
+
+            FlowLayout row2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+            row2.gap(2);
+            row2.verticalAlignment(VerticalAlignment.CENTER);
+            row2.child(createChannelTab(whisperText, Channel.WHISPER, activeChannel, 50,
+                    Text.translatable("gui.omni_chat.tab.dms_groups_tip"), chatMgr, onRebuild));
+            row2.child(createChannelTab(Text.translatable("gui.omni_chat.tab.all"), Channel.ALL, activeChannel, 50, null, chatMgr, onRebuild));
+
+            tabBar.child(row1);
+            tabBar.child(row2);
+            return tabBar;
+        }
+
         FlowLayout tabBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
         tabBar.surface(EditorStyle.surface(Token.TOOLBAR_BG));
         tabBar.padding(Insets.of(1, 2, 1, 2));
         tabBar.gap(2);
         tabBar.verticalAlignment(VerticalAlignment.CENTER);
 
-        int unreadWhispers = chatMgr.getTotalUnreadWhispers();
-        Text whisperText = unreadWhispers > 0
-                ? Text.translatable("gui.omni_chat.tab.dms_groups").append(Text.literal("(" + unreadWhispers + ")"))
-                : Text.translatable("gui.omni_chat.tab.dms_groups");
-
-        tabBar.child(createChannelTab(Text.translatable("gui.omni_chat.tab.ai"), Channel.AI, activeChannel, 34, null, chatMgr, onRebuild));
-        tabBar.child(createChannelTab(Text.translatable("gui.omni_chat.tab.global"), Channel.GLOBAL, activeChannel, 22, null, chatMgr, onRebuild));
-        tabBar.child(createChannelTab(whisperText, Channel.WHISPER, activeChannel, 25,
+        tabBar.child(createChannelTab(Text.translatable("gui.omni_chat.tab.ai"), Channel.AI, activeChannel, 25, null, chatMgr, onRebuild));
+        tabBar.child(createChannelTab(Text.translatable("gui.omni_chat.tab.global"), Channel.GLOBAL, activeChannel, 25, null, chatMgr, onRebuild));
+        tabBar.child(createChannelTab(whisperText, Channel.WHISPER, activeChannel, 28,
                 Text.translatable("gui.omni_chat.tab.dms_groups_tip"), chatMgr, onRebuild));
-        tabBar.child(createChannelTab(Text.translatable("gui.omni_chat.tab.all"), Channel.ALL, activeChannel, 19, null, chatMgr, onRebuild));
+        tabBar.child(createChannelTab(Text.translatable("gui.omni_chat.tab.all"), Channel.ALL, activeChannel, 22, null, chatMgr, onRebuild));
         return tabBar;
     }
 

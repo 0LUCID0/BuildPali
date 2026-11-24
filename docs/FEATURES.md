@@ -32,15 +32,15 @@
 | 10. 이동·유틸리티 | 10 | 10 | 100% | 4 |
 | 11. 지형 | 3 | 3 | 100% | 2 |
 | 12. 스크립트·별칭 | 3 | 3 | 100% | 3 |
-| 13. Axiom형 GUI | 22 | 22 | 100% | 2 |
+| 13. Axiom형 GUI | 22 | 22 | 100% | 9 |
 | 14. AI (`/bp ai`, 현재) | 5 | 5 | 100% | 4 |
 | 15. AI 도구 서버 (MCP) | 8 | 8 | 100% | 8 |
-| **합계** | **125** | **125** | **100%** | 66 (53%) |
+| **합계** | **125** | **125** | **100%** | 73 (58%) |
 
 읽을 때 주의할 점:
-- **하네스에 기대는 비율이 큽니다.** 검증된 125개 중 JUnit 증거가 있는 것은 66개이고, 나머지는 하네스 케이스만 증거로 둡니다. 하네스는 CI가 돌리지 않으므로, CI가 지키는 진행도는 53%입니다.
-- GUI 100%는 "Axiom 기능마다 하네스 케이스가 하나 이상 있다"는 뜻입니다. 화면 동작의 깊이나 사용성은 재지 않습니다.
-- MCP(`ai:logic`, `ai:mod-fabric-1_21_1`)는 v1 도구 서버·HTTP 전송·토큰 인증·제안/승인·`mcp:` 히스토리 격리·고정 스키마(`v1`)·Fabric 런타임 배선(`/bp ai mcp`)·S2C 고스트 블록 미리보기 연동(`FabricMcpGhostBridge`)이 구현되었으며 JUnit(`McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`)과 인게임 하네스(`mcp.propose_ghost_apply_and_reject`)로 검증되었습니다.
+- **하네스에 기대는 비율이 있습니다.** 검증된 125개 중 JUnit 증거가 있는 것은 73개이고, 나머지는 하네스 케이스만 증거로 둡니다. 하네스는 CI가 돌리지 않으므로, CI가 지키는 진행도는 58%입니다.
+- GUI 100%는 "Axiom 기능마다 하네스 케이스가 하나 이상 있다"는 뜻이며, 9개 항목은 JUnit 단위 테스트(`DockLayoutStateTest`, `EditorGuiScaleTest`, `RightActivityTest`, `ToastNotificationManagerTest` 등)도 함께 갖춥니다.
+- MCP(`ai:logic`, `ai:mod-fabric-1_21_1`)는 v1 도구 서버·HTTP 전송·토큰 인증·제안/승인·`mcp:` 히스토리 격리·고정 스키마(`v1`)·사전 3D 구조 무결성 검사(`McpStructureIntegrityValidator`)·Fabric 런타임 배선(`/bp ai mcp`)·S2C 고스트 블록 미리보기 연동(`FabricMcpGhostBridge`)이 구현되었으며 JUnit(`McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`, `McpGoldenEvaluationTest`, `McpPelicanBenchmarkTest`)과 인게임 하네스(`mcp.propose_ghost_apply_and_reject`)로 검증되었습니다.
 
 ## 1. 선택
 
@@ -210,24 +210,24 @@ SC-01이 "일부"인 이유: `/bp` 명령으로 된 스크립트만 실행합니
 | GUI-02 | 기즈모 회전·뒤집기 | Axiom Gizmo (Rotate/Flip) | 완료 | 통합 | `gizmo.ring_rotate`, `gizmo.rotate_inplace`, `gizmo.flip_inplace` |
 | GUI-03 | 면 밀어내기·깎기 | Axiom Extrude | 완료 | 통합 | `gizmo.extrude_out`, `gizmo.extrude_carve`, `mouse.face_extrudes` |
 | GUI-04 | 상자 선택 끌기 | Axiom Box Select | 완료 | 통합 | `mouse.box_select_drag`, `mouse.box_face_resize` |
-| GUI-05 | 편집 카메라 | Axiom Editor Camera | 완료 | 통합 | `camera.editor_cam_moves_view`, `camera.chunks_follow_camera` |
+| GUI-05 | 편집 카메라 | Axiom Editor Camera | 완료 | 통합 | `camera.editor_cam_moves_view`, `camera.chunks_follow_camera`, `FirstPersonBuilderModeTest` |
 | GUI-06 | 저장한 시점 | Axiom Views | 완료 | 통합 | `views.saved_view_round_trip` |
 | GUI-07 | 조각 모드·클릭 바꾸기 | Axiom Sculpt / Replace | 완료 | 통합 | `tools.sculpt_mode`, `tools.click_replace` |
 | GUI-08 | 대칭 | Axiom Symmetry | 완료 | 통합 | `tool.symmetry_mirrors_shape`, `tool.symmetry_rotate4` |
 | GUI-09 | 경로 도구 | Axiom Path Tool | 완료 | 통합 | `tool.path_curve` |
 | GUI-10 | 글자 도구 | Axiom Text Tool | 완료 | 통합 | `tool.text_places_letters`, `ui.text_tool` |
-| GUI-11 | 바이옴 칠하기 | Axiom Biome Painting | 완료 | 통합 | `tool.biome_paint_undo`, `biome.panel_picks_biome` |
+| GUI-11 | 바이옴 칠하기 | Axiom Biome Painting | 완료 | 통합 | `tool.biome_paint_undo`, `biome.panel_picks_biome`, `BiomeAutocompleteTest` |
 | GUI-12 | 월드 속성(시간·게임 규칙) | Axiom World Properties | 완료 | 통합 | `world.properties_panel`, `world.time_field`, `world.block_rules` |
 | GUI-13 | 능력(손 닿는 거리·노클립·강제 놓기 등) | Axiom Capabilities | 완료 | 통합 | `capabilities.reach_replace_angel_tinker`, `capabilities.no_clip`, `capabilities.force_place`, `capabilities.phantom`, `capabilities.no_updates`, `capabilities.bulldozer_fastplace` |
-| GUI-14 | 단면 보기 | Axiom Slice | 완료 | 통합 | `world.slice_rules` |
+| GUI-14 | 단면 보기 | Axiom Slice | 완료 | 통합 | `world.slice_rules`, `SliceLayoutTest` |
 | GUI-15 | 디스플레이 엔티티 | Axiom Display Entity | 완료 | 통합 | `display.place_remove_undo`, `display.rotate_selection` |
-| GUI-16 | NBT 편집기 | Axiom NBT 편집 | 완료 | 통합 | `nbt.editor_roundtrip` |
+| GUI-16 | NBT 편집기 | Axiom NBT 편집 | 완료 | 통합 | `nbt.editor_roundtrip`, `ItemPropertyValidatorTest` |
 | GUI-17 | 메모(주석) | Axiom Annotations | 완료 | 통합 | `annotations.pin_and_draw` |
-| GUI-18 | 블록 팔레트·스포이트 | Axiom Block Palette | 완료 | 통합 | `palette.pick_block`, `mouse.eyedropper_and_click_replace`, `ui.palette_hub` |
-| GUI-19 | 핫바 기록 | Axiom Hotbar History | 완료 | 통합 | `creative.hotbar_history` |
-| GUI-20 | 단축키 | Axiom 단축키 | 완료 | 통합 | `keys.ctrl_c_ctrl_v`, `keys.r_rotates_clipboard` |
-| GUI-21 | 도킹 창·패널·화면 크기 대응 | Axiom 에디터 UI | 완료 | 통합 | `ui.every_panel_and_modal_opens`, `ui.responsive_and_viewport_bar`, `DockLayoutStoreTest`, `DockZoneManagerTest`, `ResponsiveLayoutMathTest` |
-| GUI-22 | 작업 모니터·설정 | (BP) | 완료 | 통합 | `jobs.monitor_live`, `settings.pages_apply`, `ToastQueueTest` |
+| GUI-18 | 블록 팔레트·스포이트 | Axiom Block Palette | 완료 | 통합 | `palette.pick_block`, `mouse.eyedropper_and_click_replace`, `ui.palette_hub`, `BlockPatternModelShareTest` |
+| GUI-19 | 핫바 기록 | Axiom Hotbar History | 완료 | 통합 | `creative.hotbar_history`, `BlockHistoryManagerTest` |
+| GUI-20 | 단축키 | Axiom 단축키 | 완료 | 통합 | `keys.ctrl_c_ctrl_v`, `keys.r_rotates_clipboard`, `BuildPaliKeybindingManagerTest` |
+| GUI-21 | 도킹 창·패널·화면 크기 대응 | Axiom 에디터 UI | 완료 | 통합 | `ui.every_panel_and_modal_opens`, `ui.responsive_and_viewport_bar`, `ui.dock_split_move_float`, `DockLayoutStoreTest`, `DockZoneManagerTest`, `ResponsiveLayoutMathTest`, `DockLayoutStateTest`, `ActivitySidebarLayoutCalculatorTest`, `RightActivityTest`, `EditorGuiScaleTest`, `FocusManagerTest` |
+| GUI-22 | 작업 모니터·설정 | (BP) | 완료 | 통합 | `jobs.monitor_live`, `settings.pages_apply`, `ToastQueueTest`, `ToastNotificationManagerTest`, `EditorStyleTest`, `AiProjectManagerTest` |
 
 GUI 영역의 기준 목록은 Axiom 공개 기능 설명에서 뽑은 것이고, 하네스 케이스가 있는 기능을 먼저 적었습니다. 하네스 케이스가 없는 Axiom 기능을 빠뜨렸을 수 있습니다(AUDITS의 "보지 않은 것").
 
@@ -238,27 +238,27 @@ GUI 영역의 기준 목록은 Axiom 공개 기능 설명에서 뽑은 것이고
 | AI-01 | 계획·승인·거절·되돌리기 | (BP) `/bp ai plan/approve/reject/undo` | 완료 | 단위 | `ModuleCommandsTreeTest`, `AgentToolLoopTest` |
 | AI-02 | 로컬·원격 모델 설정과 키 저장 | (BP) `/bp ai config`, 설정 화면 | 완료 | 통합 | `settings.ai_provider_key`, `gen.ai_llm_watchtower` |
 | AI-03 | 건축 평가기(편향 완화) | (BP) `/bp ai evaluate` | 완료 | 단위 | `AntiBiasBuildEvaluatorTest`, `AestheticEvaluatorTest` |
-| AI-04 | 구조 무결성 검사 | (BP) | 완료 | 단위 | `StructuralIntegrityValidatorTest` |
+| AI-04 | 구조 무결성 검사 | (BP) | 완료 | 단위 | `StructuralIntegrityValidatorTest`, `McpPelicanBenchmarkTest` |
 | AI-05 | 피드백·학습 | (BP) `/bp ai feedback` | 일부 | 단위 | `FeedbackLoopTest` |
 
 AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱신·검증 임계값 흐름은 `FeedbackLoopTest`로 단위 검증했습니다(2026-11-19). 실제 모델 가중치 파인튜닝은 ROADMAP 3단계입니다.
 
 ## 15. AI 도구 서버 (MCP)
 
-기준은 [MCP 서버 설계](guides/ai/MCP_SERVER_DESIGN.md)의 "도구 (v1 초안)" 표입니다. 순수 Java 8 `ai:logic` 어댑터(`McpToolServer`, `McpHttpServer`, `McpSchemaGenerator`)가 구현되어 단위·스키마 계약 테스트로 검증되었고, `mod-fabric-1_21_1` 런타임 연결이 남았습니다.
+기준은 [MCP 서버 설계](guides/ai/MCP_SERVER_DESIGN.md)의 "도구 (v1 초안)" 표입니다. 순수 Java 8 `ai:logic` 어댑터(`McpToolServer`, `McpHttpServer`, `McpSchemaGenerator`, `McpStructureIntegrityValidator`)와 `ai:mod-fabric-1_21_1` 런타임 배선(`FabricMcpService`, `FabricMcpGhostBridge`)이 구현되어 단위·스키마 계약·골든 벤치마크 및 인게임 하네스로 검증되었습니다.
 
 | ID | 기능 | 기준 제품 | 구현 | 검증 | 증거 |
 |----|------|-----------|------|------|------|
-| MCP-01 | 선택 읽기·쓰기 | `selection.get` / `selection.set` | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
-| MCP-02 | 영역 요약 읽기 | `region.read` | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
-| MCP-03 | 영역 분석 | `region.inspect` | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
-| MCP-04 | 편집 제안·미리보기 | `edit.propose` | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
-| MCP-05 | 승인된 제안 적용·버리기 | `edit.apply` / `edit.discard` | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
-| MCP-06 | 클립보드 | `clipboard.copy` / `clipboard.paste` | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
-| MCP-07 | 히스토리(`mcp:` 출처) | `history.list` / `history.undo` | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
-| MCP-08 | 명령 목록·실행(명세에서 스키마 생성) | `command.list` / `command.run` | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
+| MCP-01 | 선택 읽기·쓰기 | `selection.get` / `selection.set` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest` |
+| MCP-02 | 영역 요약 읽기 | `region.read` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest`, `McpGoldenEvaluationTest` |
+| MCP-03 | 영역 분석 | `region.inspect` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
+| MCP-04 | 편집 제안·미리보기 | `edit.propose` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`, `McpPelicanBenchmarkTest` |
+| MCP-05 | 승인된 제안 적용·버리기 | `edit.apply` / `edit.discard` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`, `McpGoldenEvaluationTest` |
+| MCP-06 | 클립보드 | `clipboard.copy` / `clipboard.paste` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
+| MCP-07 | 히스토리(`mcp:` 출처) | `history.list` / `history.undo` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest`, `McpGoldenEvaluationTest` |
+| MCP-08 | 명령 목록·실행(명세에서 스키마 생성) | `command.list` / `command.run` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
 
-`ai:logic`의 8개 도구 그룹, `127.0.0.1` Streamable HTTP·토큰 인증, 제안/승인 게이트, `mcp:<session>` 히스토리 격리, 고정 스키마(`v1`)가 단위 테스트되었습니다. Fabric 서버 부트스트랩 배선과 게임 내 고스트 미리보기/하네스는 다음 통합 단계입니다.
+`ai:logic`의 8개 도구 그룹, `127.0.0.1` Streamable HTTP·토큰 인증, 제안/승인 게이트, 사전 3D-SVG 구조 무결성 피드백(`McpStructureIntegrityValidator`), `mcp:<session>` 히스토리 격리, 고정 스키마(`v1`), Fabric 서버 부트스트랩(`/bp ai mcp`) 및 고스트 블록 미리보기(`FabricMcpGhostBridge`)가 단위·통합 테스트되었습니다.
 
 ## 비기능 요구
 
@@ -273,7 +273,7 @@ AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱�
 | NF-07 | 빛 계산이 바닐라와 같음 | 완료 | 통합 | `light.fast_matches_vanilla` |
 | NF-08 | 번역 키 누락 없음(영어·한국어) | 완료 | 단위 | `BuildPaliI18nTest`, `GuiLangKeysTest`, `InputExceptionKeysTest` |
 | NF-09 | AI 키 저장과 로컬 모델 우선 | 일부 | 통합 | `settings.ai_provider_key` |
-| NF-10 | AI 편집 승인·권한·기록(MCP 보안 경계) | 일부 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` |
+| NF-10 | AI 편집 승인·권한·기록(MCP 보안 경계) | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`, `McpGoldenEvaluationTest` |
 | NF-11 | 외부 모드 호환(Sodium, 빛 엔진 등) | 일부 | 수동 | - |
 
 ## 범위 밖

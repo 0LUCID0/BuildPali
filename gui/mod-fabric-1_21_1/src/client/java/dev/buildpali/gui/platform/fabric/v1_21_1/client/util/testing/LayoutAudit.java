@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.DockLayoutState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -110,6 +111,21 @@ public final class LayoutAudit {
                 scr.activateRightPanel(DockablePanel.PanelType.WORLD);
             }));
         }
+        out.add(new Target("dock split: WORLD+MONITORING", scr -> {
+            resetTargetState(scr);
+            DockLayoutState.get().setRightSplitBottom(DockablePanel.PanelType.MONITORING, DockablePanel.PanelType.WORLD);
+            scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+        }));
+        out.add(new Target("dock move: WORLD on left", scr -> {
+            resetTargetState(scr);
+            scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+            scr.pinPanelToLeft(DockablePanel.PanelType.WORLD);
+        }));
+        out.add(new Target("dock float: WORLD detached", scr -> {
+            resetTargetState(scr);
+            scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+            scr.toggleFloatRightPanel(DockablePanel.PanelType.WORLD);
+        }));
         out.add(new Target("modal command palette", scr -> scr.modals().openCommandPalette()));
         out.add(new Target("modal settings", scr -> scr.modals().openSettingsModal()));
         for (int cat = 1; cat <= 8; cat++) {
@@ -263,6 +279,7 @@ public final class LayoutAudit {
             }
             case CLOSE -> {
                 for (int i = 0; i < 6 && scr.getModalCoordinator().closeTransientModals(); i++) { }
+                resetTargetState(scr);
                 targetIndex++;
                 if (targetIndex >= targets.size()) {
                     if (rightOpened) scr.toggleRightSidebarCollapse();
@@ -274,6 +291,7 @@ public final class LayoutAudit {
                 wait = 2;
             }
             case FINISH -> {
+                resetTargetState(scr);
                 WorldPanelView.setDialOpen(false);
                 WorldPanelView.setDetail(null);
                 BuildPaliOwoMainScreen.setAfterRenderHook(null);
@@ -285,6 +303,18 @@ public final class LayoutAudit {
             }
         }
         return false;
+    }
+
+    public static void resetTargetState(BuildPaliOwoMainScreen scr) {
+        DockLayoutState layout = DockLayoutState.get();
+        boolean hadSplitOrFloat = layout.isRightSplitRequested() || layout.isFloatingPanelOpen();
+        layout.reset();
+        if (scr == null) return;
+        if (scr.getActiveLeftPanelType() != null) {
+            scr.pinPanelToLeft(null);
+        } else if (hadSplitOrFloat) {
+            scr.refreshLayoutAndDocks();
+        }
     }
 
     private static void record(String target, List<String> issues) {
