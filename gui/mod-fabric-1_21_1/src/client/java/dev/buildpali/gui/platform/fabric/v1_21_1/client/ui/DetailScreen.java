@@ -332,9 +332,12 @@ public abstract class DetailScreen extends BaseComponent {
         if (sc < 1f) matrices.scale(sc, sc, 1f);
         paintScene(ctx, 0, 0, partialTicks);
         // the header
-        ctx.fill(0, 0, W, HEADER, 0xFF18181E);
-        ctx.drawText(font, "←", 3, 3, "back".equals(hit) ? 0xFFFFD84A : 0xFFFFFFFF, false);
-        ctx.drawText(font, font.trimToWidth(Text.translatable(titleKey()).getString(), W - 18), 14, 3, 0xFFE0E0EA, false);
+        int headerBg = EditorStyle.get(EditorStyle.Token.PANEL_HEADER_BG);
+        int onHeader = EditorStyle.contrastTextOn(headerBg);
+        int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+        ctx.fill(0, 0, W, HEADER, headerBg);
+        ctx.drawText(font, "←", 3, 3, "back".equals(hit) ? accent : onHeader, false);
+        ctx.drawText(font, font.trimToWidth(Text.translatable(titleKey()).getString(), W - 18), 14, 3, onHeader, false);
         // the things
         for (Toggle t : toggles()) {
             boolean on = Boolean.TRUE.equals(ruleOn.apply(t.rule()));
@@ -351,9 +354,15 @@ public abstract class DetailScreen extends BaseComponent {
             boolean typing = box != null && box.isFocused();
             boolean over = box != null && ((Component) (Object) box).isInBoundingBox(mouseX, mouseY);
             int x0 = p.x() - 2, y0 = p.y() - 1, x1 = p.x() + p.w() + 1, y1 = p.y() + 11;
-            ctx.fill(x0, y0, x1, y1, typing || over ? 0xFF2C2C38 : 0xFF1E1E26);
-            ctx.fill(x0, y1 - 1, x1, y1, typing ? 0xFFFFD84A : over ? 0xFF6A6A7A : 0xFF3A3A46);
-            if (!p.suffix().isEmpty()) ctx.drawText(font, p.suffix(), x1 + 2, p.y() + 1, 0xFFC8C8D2, false);
+            int plateBg = typing || over
+                ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED)
+                : EditorStyle.get(EditorStyle.Token.SECTION_BG);
+            int plateBorder = typing
+                ? accent
+                : over ? EditorStyle.get(EditorStyle.Token.TEXT_MUTED) : EditorStyle.get(EditorStyle.Token.BORDER);
+            ctx.fill(x0, y0, x1, y1, plateBg);
+            ctx.fill(x0, y1 - 1, x1, y1, plateBorder);
+            if (!p.suffix().isEmpty()) ctx.drawText(font, p.suffix(), x1 + 2, p.y() + 1, EditorStyle.get(EditorStyle.Token.TEXT), false);
             int[] up = p.arrow(true), down = p.arrow(false);
             arrow(ctx, up[0], up[1], true, ("up:" + p.id()).equals(hit));
             arrow(ctx, down[0], down[1], false, ("down:" + p.id()).equals(hit));
@@ -381,20 +390,27 @@ public abstract class DetailScreen extends BaseComponent {
                 }
             }
         }
-        if (line != null) ctx.drawText(font, font.trimToWidth(line, width), x + ox, y + Math.round(sceneHeight() * sc) + 2, 0xFFFFFFFF, false);
+        if (line != null) {
+            ctx.drawText(font, font.trimToWidth(line, width), x + ox, y + Math.round(sceneHeight() * sc) + 2,
+                EditorStyle.get(EditorStyle.Token.TEXT), false);
+        }
     }
 
     private static void outline(OwoUIDrawContext ctx, int x0, int y0, int x1, int y1) {
-        ctx.fill(x0, y0, x1 + 1, y0 + 1, 0xFFFFFFFF);
-        ctx.fill(x0, y1, x1 + 1, y1 + 1, 0xFFFFFFFF);
-        ctx.fill(x0, y0, x0 + 1, y1, 0xFFFFFFFF);
-        ctx.fill(x1, y0, x1 + 1, y1, 0xFFFFFFFF);
+        int col = EditorStyle.get(EditorStyle.Token.ACCENT);
+        ctx.fill(x0, y0, x1 + 1, y0 + 1, col);
+        ctx.fill(x0, y1, x1 + 1, y1 + 1, col);
+        ctx.fill(x0, y0, x0 + 1, y1, col);
+        ctx.fill(x1, y0, x1 + 1, y1, col);
     }
 
     /** A ▲ or ▼ centred at ({@code ax}, {@code ay}), lit under the mouse (the dial's). */
     private static void arrow(OwoUIDrawContext ctx, int ax, int ay, boolean up, boolean over) {
-        if (over) ctx.fill(ax - ARROW_W / 2, ay - ARROW_H / 2 - 1, ax + ARROW_W / 2 + 1, ay + ARROW_H / 2 + 2, 0xFF2C2C38);
-        int color = over ? 0xFFFFD84A : 0xFF8A8A9A;
+        if (over) {
+            ctx.fill(ax - ARROW_W / 2, ay - ARROW_H / 2 - 1, ax + ARROW_W / 2 + 1, ay + ARROW_H / 2 + 2,
+                EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED));
+        }
+        int color = over ? EditorStyle.get(EditorStyle.Token.ACCENT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
         for (int row = 0; row < 4; row++) {
             int half = up ? row : 3 - row;
             int yy = ay - 2 + row;

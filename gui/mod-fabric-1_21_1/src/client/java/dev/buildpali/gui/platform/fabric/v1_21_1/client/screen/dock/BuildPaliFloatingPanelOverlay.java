@@ -79,12 +79,7 @@ public final class BuildPaliFloatingPanelOverlay {
         FlowLayout card = Containers.verticalFlow(Sizing.fixed(w), Sizing.fixed(h));
         card.id(CARD_ID);
         card.positioning(Positioning.absolute(relX, relY));
-        card.surface((ctx, comp) -> {
-            int x = comp.x(), y = comp.y(), cw = comp.width(), ch = comp.height();
-            int bg = EditorStyle.get(EditorStyle.Token.POPUP_BG);
-            ctx.fill(x, y, x + cw, y + ch, bg);
-            ctx.drawBorder(x, y, cw, ch, EditorStyle.get(EditorStyle.Token.BORDER));
-        });
+        card.surface(EditorStyle.modalCardSurface());
         card.mouseDown().subscribe((mx, my, btn) -> true);
 
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(DockLayoutState.FLOATING_HEADER_HEIGHT));

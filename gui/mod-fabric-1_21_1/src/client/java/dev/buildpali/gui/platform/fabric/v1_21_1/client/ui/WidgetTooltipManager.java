@@ -68,12 +68,11 @@ public class WidgetTooltipManager {
 
         public int getBorderColor() {
             return switch (this) {
-                case INFO -> UIThemeManager.getColor("info");
-                case WARNING -> UIThemeManager.getColor("warning");
-                case ERROR -> UIThemeManager.getColor("danger");
-                case SUCCESS -> UIThemeManager.getColor("success");
-                case SPECIAL -> 0xFFFFAA00;
-                default -> UIThemeManager.getColor("border");
+                case INFO -> EditorStyle.get(EditorStyle.Token.ACCENT);
+                case WARNING, SPECIAL -> EditorStyle.semanticWarningText();
+                case ERROR -> EditorStyle.semanticDangerText();
+                case SUCCESS -> EditorStyle.semanticSuccessText();
+                default -> EditorStyle.get(EditorStyle.Token.BORDER);
             };
         }
     }
@@ -274,9 +273,9 @@ public class WidgetTooltipManager {
         }
 
         // 색상 준비
-        int bgColor = UIThemeManager.getColor("surface");
+        int bgColor = EditorStyle.get(EditorStyle.Token.POPUP_BG);
         int borderColor = tooltip.type.getBorderColor();
-        int textColor = UIThemeManager.getColor("text_primary");
+        int textColor = EditorStyle.get(EditorStyle.Token.TEXT);
 
         // 배경 렌더링
         context.fill(tooltipX, tooltipY, tooltipX + tooltipWidth, tooltipY + tooltipHeight, bgColor);

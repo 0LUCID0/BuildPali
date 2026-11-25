@@ -5,6 +5,7 @@ import dev.buildpali.gui.integration.GenCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import io.wispforest.owo.ui.base.BaseComponent;
 import io.wispforest.owo.ui.container.Containers;
@@ -135,29 +136,35 @@ public class RecipeViewportPanelView {
             var font = mc.textRenderer;
             int bx = this.x, by = this.y, bw = this.width;
 
-            ctx.fill(bx, by, bx + bw, by + H, 0xFF0F172A);
+            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+            int gridLine = EditorStyle.withAlpha(accent, 0x1A);
+            ctx.fill(bx, by, bx + bw, by + H, EditorStyle.get(EditorStyle.Token.WINDOW_BG));
+            ctx.drawBorder(bx, by, bw, H, EditorStyle.get(EditorStyle.Token.BORDER));
             for (int gx = 8; gx < bw; gx += 12) {
-                ctx.fill(bx + gx, by, bx + gx + 1, by + H - 14, 0x1838BDF8);
+                ctx.fill(bx + gx, by, bx + gx + 1, by + H - 14, gridLine);
             }
             for (int gy = 8; gy < H - 14; gy += 12) {
-                ctx.fill(bx, by + gy, bx + bw, by + gy + 1, 0x1838BDF8);
+                ctx.fill(bx, by + gy, bx + bw, by + gy + 1, gridLine);
             }
 
             int colW = Math.max(16, bw / 4);
+            int pillarFill = EditorStyle.get(EditorStyle.Token.SECTION_BG);
+            int poleCol = EditorStyle.get(EditorStyle.Token.TEXT);
+            int mutedCol = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
             for (int i = 0; i < 4; i++) {
                 int cx = bx + i * colW;
                 boolean sel = (i == selectedRecipeKind);
                 if (sel) {
-                    ctx.fill(cx + 1, by + 1, cx + colW - 1, by + H - 1, 0x3338BDF8);
-                    ctx.fill(cx + 1, by + H - 2, cx + colW - 1, by + H, 0xFF38BDF8);
+                    ctx.fill(cx + 1, by + 1, cx + colW - 1, by + H - 1, EditorStyle.withAlpha(accent, 0x26));
+                    ctx.fill(cx + 1, by + H - 2, cx + colW - 1, by + H, accent);
                 }
                 int midX = cx + colW / 2;
                 int baseY = by + H - 16;
-                int color = sel ? 0xFFFFD84A : 0xFF60A5FA;
+                int color = sel ? accent : mutedCol;
 
                 if (i == 0) {
                     int ph = Math.clamp(recipePillarHeight, 6, 26);
-                    ctx.fill(midX - 6, baseY - ph, midX + 6, baseY, 0xFF334155);
+                    ctx.fill(midX - 6, baseY - ph, midX + 6, baseY, pillarFill);
                     ctx.fill(midX - 4, baseY - ph + 2, midX + 4, baseY - 2, color);
                     ctx.fill(midX - 7, baseY - ph, midX + 7, baseY - ph + 2, color);
                     ctx.fill(midX - 7, baseY - 2, midX + 7, baseY, color);
@@ -173,7 +180,7 @@ public class RecipeViewportPanelView {
                         int sy = baseY - 4 - s * 4;
                         ctx.fill(sx, sy, sx + 6, sy + 2, color);
                     }
-                    ctx.fill(midX - 1, baseY - 24, midX + 1, baseY, 0xFF94A3B8);
+                    ctx.fill(midX - 1, baseY - 24, midX + 1, baseY, poleCol);
                 } else {
                     int wLen = Math.min(colW - 8, Math.max(12, recipeWallLength / 2 + 8));
                     int left = midX - wLen / 2;
@@ -192,8 +199,8 @@ public class RecipeViewportPanelView {
             if (target == null && font.getWidth(status) > bw - 8) {
                 status = mat;
             }
-            ctx.fill(bx, by + H - 13, bx + bw, by + H, 0xCC0F172A);
-            ctx.drawText(font, font.trimToWidth(status, bw - 8), bx + 4, by + H - 11, 0xFFCBD5E1, false);
+            ctx.fill(bx + 1, by + H - 13, bx + bw - 1, by + H - 1, EditorStyle.withAlpha(EditorStyle.get(EditorStyle.Token.PANEL_HEADER_BG), 0xE0));
+            ctx.drawText(font, font.trimToWidth(status, bw - 8), bx + 4, by + H - 11, poleCol, false);
         }
     }
 }

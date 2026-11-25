@@ -90,8 +90,10 @@ public final class BlueprintInteractivePreviewComponent extends BaseComponent {
         int bw = font.getWidth(badge) + 6;
         int bx = this.x + 4;
         int by = this.y + 4;
-        ctx.fill(bx, by, bx + bw, by + 11, drew3d ? 0xB81E3A8A : 0xB8334155);
-        ctx.drawText(font, badge, bx + 3, by + 2, drew3d ? 0xFF93C5FD : 0xFFCBD5E1, false);
+        int badgeBg = EditorStyle.withAlpha(EditorStyle.get(
+                drew3d ? EditorStyle.Token.CHIP_ARMED : EditorStyle.Token.PANEL_HEADER_BG), 0xCC);
+        ctx.fill(bx, by, bx + bw, by + 11, badgeBg);
+        ctx.drawText(font, badge, bx + 3, by + 2, EditorStyle.contrastTextOn(badgeBg), false);
     }
 
     @Override

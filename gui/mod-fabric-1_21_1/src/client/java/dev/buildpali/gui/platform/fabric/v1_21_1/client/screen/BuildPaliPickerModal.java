@@ -1,7 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
-import io.wispforest.owo.ui.component.ButtonComponent;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -12,9 +13,7 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Component;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.ItemStack;
@@ -49,7 +48,7 @@ public final class BuildPaliPickerModal {
     /** A group down the left: its id (an {@link Entry#group()}) and its name. */
     public record Group(String id, Text label) {}
 
-    private static final int CELL_W = 62, CELL_H = 42, RECENT_MAX = 5;
+    private static final int CELL_W = 62, CELL_H = 46, RECENT_MAX = 5;
     private static final Map<String, Deque<String>> RECENT = new HashMap<>();
 
     /** The last ids picked in the picker {@code key}, newest first. */
@@ -83,7 +82,6 @@ public final class BuildPaliPickerModal {
     private TextBoxComponent searchBox;
     private String query = "";
     private String group = "";   // "" = all
-    private boolean ignoreFirstBackdropClick = true;
 
     public BuildPaliPickerModal(String key, Text title, List<Group> groups, List<Entry> entries, String current,
                                 Consumer<String> onPick, Runnable onClose) {
@@ -106,41 +104,14 @@ public final class BuildPaliPickerModal {
 
     public FlowLayout buildModal() {
         open = this;
-        overlay = AdaptiveContainer.screenOverlay();
-        overlay.positioning(Positioning.absolute(0, 0));
-        overlay.surface(Surface.flat(0x99000000));
-        overlay.horizontalAlignment(HorizontalAlignment.CENTER);
-        overlay.verticalAlignment(VerticalAlignment.CENTER);
-        overlay.mouseDown().subscribe((x, y, btn) -> {
-            if (ignoreFirstBackdropClick) {
-                ignoreFirstBackdropClick = false;
-                return true;
-            }
-            close();
-            return true;
-        });
+        overlay = ModalChrome.backdrop(this::close);
 
-        FlowLayout card = AdaptiveContainer.autoCard(0.62, 0.74, 300, 600, 220, 400);
-        card.surface(Surface.flat(0xFA1E1E22).and(Surface.outline(0xFF3A3A44)));
+        FlowLayout card = ModalChrome.styleCard(AdaptiveContainer.autoCard(0.62, 0.74, 300, 600, 220, 400));
         card.padding(Insets.of(8));
-        card.gap(6);
-        card.mouseDown().subscribe((x, y, btn) -> {
-            ignoreFirstBackdropClick = false;
-            return true;
-        });
         card.keyPress().subscribe((keyCode, scanCode, modifiers) -> handleKey(keyCode));
 
         // header: the title, the close button
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        header.verticalAlignment(VerticalAlignment.CENTER);
-        LabelComponent titleLabel = Components.label(title);
-        titleLabel.color(Color.ofArgb(0xFFF4F4F5));
-        header.child(w(titleLabel));
-        header.child(Components.label(Text.empty()).sizing(Sizing.expand(), Sizing.content()));
-        var closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> close()));
-        size(closeBtn, Sizing.fixed(16), Sizing.fixed(16));
-        header.child(w(closeBtn));
-        card.child(header);
+        card.child(ModalChrome.headerBlock(title, null, null, this::close));
 
         // the search box: typing filters the grid at once
         searchBox = Components.textBox(Sizing.fill(100), "");
@@ -172,7 +143,7 @@ public final class BuildPaliPickerModal {
         card.child(body);
 
         LabelComponent hint = Components.label(Text.translatable("gui.picker.hint"));
-        hint.color(Color.ofArgb(0xFF71717A));
+        hint.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
         card.child(w(hint));
 
         rebuildGroups();
@@ -207,14 +178,13 @@ public final class BuildPaliPickerModal {
 
     private Component groupButton(String id, Text label) {
         boolean on = id.equals(group);
-        var btn = Components.button(label, b -> {
+        var btn = Components.button(EditorStyle.styledButtonText(label, on), b -> {
             group = id;
             rebuildGroups();
             rebuildGrid();
         });
         size(btn, Sizing.fixed(70), Sizing.fixed(16));
-        btn.renderer(on ? ButtonComponent.Renderer.flat(0xFF1D4ED8, 0xFF2563EB, 0xFF1E40AF)
-            : ButtonComponent.Renderer.flat(0xFF26262B, 0xFF34343B, 0xFF1C1C20));
+        btn.renderer(EditorStyle.chip(on));
         btn.textShadow(false);
         UIButtonStyler.markCustomRenderer(btn);
         return w(btn);
@@ -237,7 +207,7 @@ public final class BuildPaliPickerModal {
         List<Entry> shown = filtered();
         if (shown.isEmpty()) {
             LabelComponent none = Components.label(Text.translatable("gui.picker.none", query));
-            none.color(Color.ofArgb(0xFF71717A));
+            none.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
             grid.child(w(none));
             return;
         }
@@ -266,7 +236,7 @@ public final class BuildPaliPickerModal {
     /** A group's name across the grid's whole width (so the next cell starts a new row). */
     private Component sectionLabel(Text text) {
         LabelComponent l = Components.label(text);
-        l.color(Color.ofArgb(0xFF93C5FD));
+        l.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
         l.shadow(false);
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.padding(Insets.of(3, 1, 1, 0));
@@ -276,21 +246,29 @@ public final class BuildPaliPickerModal {
 
     private Component cell(Entry e) {
         boolean cur = e.id().equals(current);
-        int bg = cur ? 0xFF1D4ED8 : 0xFF26262B, hover = cur ? 0xFF2563EB : 0xFF35353D;
+        boolean[] hovered = {false};
         FlowLayout c = Containers.verticalFlow(Sizing.fixed(CELL_W), Sizing.fixed(CELL_H));
         c.horizontalAlignment(HorizontalAlignment.CENTER);
         c.verticalAlignment(VerticalAlignment.CENTER);
         c.gap(2);
-        c.surface(Surface.flat(bg));
+        c.surface((ctx, comp) -> {
+            int bg = cur
+                    ? EditorStyle.get(hovered[0] ? Token.CHIP_ARMED_HOVERED : Token.CHIP_ARMED)
+                    : EditorStyle.get(hovered[0] ? Token.BUTTON_HOVERED : Token.SECTION_BG);
+            int border = cur ? EditorStyle.get(Token.ACCENT)
+                    : EditorStyle.get(hovered[0] ? Token.BORDER : Token.SEPARATOR);
+            int hi = EditorStyle.blend(bg, EditorStyle.get(Token.TEXT), EditorStyle.isLightTheme() ? 0.16f : 0.06f);
+            EditorStyle.drawChamferedFrame(ctx, comp.x(), comp.y(), comp.width(), comp.height(), bg, border, hi);
+        });
         c.child(Components.item(e.icon()));
         LabelComponent l = Components.label(e.label());
         l.maxWidth(CELL_W - 4);
         l.horizontalTextAlignment(HorizontalAlignment.CENTER);
-        l.color(Color.ofArgb(cur ? 0xFFFFFFFF : 0xFFD4D4D8));
+        l.color(Color.ofArgb(cur ? EditorStyle.contrastTextOn(EditorStyle.get(Token.CHIP_ARMED)) : EditorStyle.get(Token.TEXT)));
         l.shadow(false);
         c.child(w(l));
-        c.mouseEnter().subscribe(() -> c.surface(Surface.flat(hover)));
-        c.mouseLeave().subscribe(() -> c.surface(Surface.flat(bg)));
+        c.mouseEnter().subscribe(() -> hovered[0] = true);
+        c.mouseLeave().subscribe(() -> hovered[0] = false);
         c.mouseDown().subscribe((x, y, btn) -> {
             pick(e.id());
             return true;

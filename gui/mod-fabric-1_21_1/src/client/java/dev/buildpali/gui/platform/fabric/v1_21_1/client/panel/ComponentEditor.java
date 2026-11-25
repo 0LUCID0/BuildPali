@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.DrawContext;
@@ -83,8 +84,10 @@ public class ComponentEditor {
         int labelWidth = 80;
 
         // 제목
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.component_editor.title").getString(), panelX, panelY, 0xFFFFFF00);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.component_editor.title").getString(),
+            panelX, panelY, EditorStyle.get(EditorStyle.Token.TEXT));
 
+        int labelCol = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
         // 필드 렌더링
         for (ComponentField field : fields) {
             if (currentY + fieldHeight < panelY || currentY > panelY + panelHeight) {
@@ -93,7 +96,7 @@ public class ComponentEditor {
             }
 
             // 레이블
-            context.drawTextWithShadow(textRenderer, field.name + ":", panelX, currentY + 6, 0xFFAAAAAA);
+            context.drawTextWithShadow(textRenderer, field.name + ":", panelX, currentY + 6, labelCol);
 
             // 필드 위치 업데이트
             field.x = panelX + labelWidth;
@@ -124,11 +127,11 @@ public class ComponentEditor {
         // 스크롤 가이드
         if (totalContentHeight > panelHeight) {
             GuiIconResources.draw(context, GuiIconResources.ARROW_DOWN,
-                panelX + panelWidth - 18, panelY + panelHeight - 18, 0xFF888888);
+                panelX + panelWidth - 18, panelY + panelHeight - 18, labelCol);
         }
         if (scrollOffset > 0) {
             GuiIconResources.draw(context, GuiIconResources.ARROW_UP,
-                panelX + panelWidth - 18, panelY + 10, 0xFF888888);
+                panelX + panelWidth - 18, panelY + 10, labelCol);
         }
     }
 
@@ -137,11 +140,13 @@ public class ComponentEditor {
         boolean isHovered = field.isMouseOver(mouseX, mouseY);
 
         // 배경
-        int bgColor = field.isFocused ? 0xFF2A2A2A : (isHovered ? 0xFF252525 : 0xFF1E1E1E);
+        int bgColor = field.isFocused
+            ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED)
+            : (isHovered ? EditorStyle.get(EditorStyle.Token.BUTTON) : EditorStyle.get(EditorStyle.Token.SECTION_BG));
         context.fill(field.x, field.y, field.x + field.width, field.y + field.height, bgColor);
 
         // 테두리
-        int borderColor = field.isFocused ? 0xFF4A9EFF : 0xFF3E3E3E;
+        int borderColor = field.isFocused ? EditorStyle.get(EditorStyle.Token.ACCENT) : EditorStyle.get(EditorStyle.Token.BORDER);
         context.fill(field.x, field.y, field.x + field.width, field.y + 1, borderColor);
         context.fill(field.x, field.y + field.height - 1, field.x + field.width, field.y + field.height, borderColor);
         context.fill(field.x, field.y, field.x + 1, field.y + field.height, borderColor);
@@ -158,13 +163,14 @@ public class ComponentEditor {
             displayText = displayText.substring(0, displayText.length() - 1);
         }
 
-        context.drawTextWithShadow(textRenderer, displayText, textX, textY, 0xFFFFFFFF);
+        int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+        context.drawTextWithShadow(textRenderer, displayText, textX, textY, textCol);
 
         // 커서 렌더링 (포커스된 경우)
         if (field.isFocused) {
             String beforeCursor = field.value.substring(0, Math.min(field.cursorPos, field.value.length()));
             int cursorX = textX + textRenderer.getWidth(beforeCursor);
-            context.fill(cursorX, textY - 1, cursorX + 1, textY + 9, 0xFFFFFFFF);
+            context.fill(cursorX, textY - 1, cursorX + 1, textY + 9, textCol);
         }
     }
 
@@ -177,7 +183,10 @@ public class ComponentEditor {
         int toggleWidth = 40;
         int toggleHeight = field.height;
 
-        if (isHovered) context.fill(field.x, field.y, field.x + toggleWidth, field.y + toggleHeight, 0xFF2A2A2E);
+        if (isHovered) {
+            context.fill(field.x, field.y, field.x + toggleWidth, field.y + toggleHeight,
+                EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED));
+        }
         LeverComponent.drawSwitch(context, field.x + (toggleWidth - LeverComponent.SWITCH_W) / 2,
             field.y + (toggleHeight - LeverComponent.SWITCH_H) / 2, value, value ? 1f : 0f);
 
@@ -187,13 +196,16 @@ public class ComponentEditor {
     private void renderComboField(DrawContext context, TextRenderer textRenderer,
                                   ComponentField field, double mouseX, double mouseY) {
         boolean isHovered = field.isMouseOver(mouseX, mouseY);
+        int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+        int mutedCol = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+        int accentCol = EditorStyle.get(EditorStyle.Token.ACCENT);
 
         // 배경
-        int bgColor = isHovered ? 0xFF252525 : 0xFF1E1E1E;
+        int bgColor = isHovered ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED) : EditorStyle.get(EditorStyle.Token.SECTION_BG);
         context.fill(field.x, field.y, field.x + field.width, field.y + field.height, bgColor);
 
         // 테두리
-        int borderColor = field.isFocused ? 0xFF4A9EFF : 0xFF3E3E3E;
+        int borderColor = field.isFocused ? accentCol : EditorStyle.get(EditorStyle.Token.BORDER);
         context.fill(field.x, field.y, field.x + field.width, field.y + 1, borderColor);
         context.fill(field.x, field.y + field.height - 1, field.x + field.width, field.y + field.height, borderColor);
         context.fill(field.x, field.y, field.x + 1, field.y + field.height, borderColor);
@@ -203,11 +215,11 @@ public class ComponentEditor {
         String displayText = field.value;
         int textX = field.x + 5;
         int textY = field.y + 6;
-        context.drawTextWithShadow(textRenderer, displayText, textX, textY, 0xFFFFFFFF);
+        context.drawTextWithShadow(textRenderer, displayText, textX, textY, textCol);
 
         // 드롭다운 화살표
         GuiIconResources.drawCentered(context, field.isFocused ? GuiIconResources.ARROW_UP : GuiIconResources.ARROW_DOWN,
-            field.x + field.width - 18, field.y, 18, field.height, 0xFF888888);
+            field.x + field.width - 18, field.y, 18, field.height, mutedCol);
 
         // 드롭다운 메뉴 (포커스된 경우)
         if (field.isFocused && !field.options.isEmpty()) {
@@ -215,8 +227,8 @@ public class ComponentEditor {
             int menuHeight = Math.min(field.options.size() * 18, 100);
 
             // 메뉴 배경
-            context.fill(field.x, menuY, field.x + field.width, menuY + menuHeight, 0xFF1E1E1E);
-            context.fill(field.x, menuY, field.x + field.width, menuY + 1, 0xFF4A9EFF);
+            context.fill(field.x, menuY, field.x + field.width, menuY + menuHeight, EditorStyle.get(EditorStyle.Token.POPUP_BG));
+            context.fill(field.x, menuY, field.x + field.width, menuY + 1, accentCol);
 
             // 옵션들
             int optionY = menuY + 2;
@@ -225,10 +237,11 @@ public class ComponentEditor {
                                        mouseY >= optionY && mouseY < optionY + 16;
 
                 if (optionHovered) {
-                    context.fill(field.x + 2, optionY, field.x + field.width - 2, optionY + 16, 0xFF3E3E3E);
+                    context.fill(field.x + 2, optionY, field.x + field.width - 2, optionY + 16,
+                        EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED));
                 }
 
-                int optionColor = option.equals(field.value) ? 0xFFFFFF00 : 0xFFFFFFFF;
+                int optionColor = option.equals(field.value) ? accentCol : textCol;
                 context.drawTextWithShadow(textRenderer, option, field.x + 5, optionY + 4, optionColor);
 
                 optionY += 18;

@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import io.wispforest.owo.ui.base.BaseComponent;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Sizing;
@@ -124,21 +125,24 @@ public final class PatternBar extends BaseComponent {
     public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
         var font = MinecraftClient.getInstance().textRenderer;
         BlockPatternModel m = shown();
-        ctx.fill(x, y, x + width, y + height, 0xFF141418);
+        int wellBg = EditorStyle.get(EditorStyle.Token.WINDOW_BG);
+        ctx.fill(x, y, x + width, y + height, wellBg);
         // the border first: the picked segment's outline goes over it
-        int border = 0xFF45454E;
+        int border = EditorStyle.get(EditorStyle.Token.BORDER);
         ctx.fill(x, y, x + width, y + 1, border);
         ctx.fill(x, y + height - 1, x + width, y + height, border);
         ctx.fill(x, y, x + 1, y + height, border);
         ctx.fill(x + width - 1, y, x + width, y + height, border);
         List<int[]> segs = segments();
-        if (segs.isEmpty()) ctx.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0xFF2A2A2E);
+        if (segs.isEmpty()) ctx.fill(x + 1, y + 1, x + width - 1, y + height - 1, EditorStyle.get(EditorStyle.Token.SECTION_BG));
         int hovered = -1;
+        int divCol = EditorStyle.withAlpha(wellBg, 0xAA);
+        int selCol = EditorStyle.get(EditorStyle.Token.ACCENT);
         for (int[] s : segs) {
             var e = m.getEntries().get(s[0]);
-            int color = BlockColorHelper.getColor(e.getBlockId()) | 0xFF000000;
+            int color = EditorStyle.withAlpha(BlockColorHelper.getColor(e.getBlockId()), 0xFF);
             ctx.fill(x + s[1], y + 1, x + s[2], y + height - 1, color);
-            if (s[2] < width - 1) ctx.fill(x + s[2] - 1, y + 1, x + s[2], y + height - 1, 0xAA000000);
+            if (s[2] < width - 1) ctx.fill(x + s[2] - 1, y + 1, x + s[2], y + height - 1, divCol);
             if (mouseX >= x + s[1] && mouseX < x + s[2] && mouseY >= y && mouseY < y + height) hovered = s[0];
             // the block's icon, its share beside it, as much as the segment fits (icon first)
             int segW = s[2] - s[1];
@@ -148,7 +152,6 @@ public final class PatternBar extends BaseComponent {
             int tw = font.getWidth(label);
             boolean showIcon = icon >= 8 && segW >= icon + 4;
             boolean showText = height >= 10 && segW >= (showIcon ? icon + 6 : 4) + tw;
-            int luminance = ((color >> 16 & 0xFF) * 299 + (color >> 8 & 0xFF) * 587 + (color & 0xFF) * 114) / 1000;
             int used = (showIcon ? icon : 0) + (showIcon && showText ? 2 : 0) + (showText ? tw : 0);
             int left = x + s[1] + Math.max(2, (segW - used) / 2);
             if (showIcon) {
@@ -162,15 +165,14 @@ public final class PatternBar extends BaseComponent {
             if (showText) {
                 ctx.getMatrices().push();
                 ctx.getMatrices().translate(0, 0, 200);   // over the items
-                ctx.drawText(font, label, left, y + (height - 8) / 2, luminance > 140 ? 0xFF111111 : 0xFFFFFFFF, false);
+                ctx.drawText(font, label, left, y + (height - 8) / 2, EditorStyle.contrastTextOn(color), false);
                 ctx.getMatrices().pop();
             }
             if (model != null && s[0] == selected) {
-                int c = 0xFFFFD84A;
-                ctx.fill(x + s[1], y, x + s[2], y + 1, c);
-                ctx.fill(x + s[1], y + height - 1, x + s[2], y + height, c);
-                ctx.fill(x + s[1], y, x + s[1] + 1, y + height, c);
-                ctx.fill(x + s[2] - 1, y, x + s[2], y + height, c);
+                ctx.fill(x + s[1], y, x + s[2], y + 1, selCol);
+                ctx.fill(x + s[1], y + height - 1, x + s[2], y + height, selCol);
+                ctx.fill(x + s[1], y, x + s[1] + 1, y + height, selCol);
+                ctx.fill(x + s[2] - 1, y, x + s[2], y + height, selCol);
             }
         }
         if (hovered >= 0) {

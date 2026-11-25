@@ -4,6 +4,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainS
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPickerModal;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -265,14 +266,15 @@ public final class BiomePanelView {
         public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
             var font = MinecraftClient.getInstance().textRenderer;
             int bx = this.x, by = this.y, bw = this.width, bh = this.height;
-            ctx.fill(bx, by, bx + bw, by + bh, 0xFF131722);
-            ctx.drawBorder(bx, by, bw, bh, 0xFF283246);
+            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+            ctx.fill(bx, by, bx + bw, by + bh, EditorStyle.get(EditorStyle.Token.SECTION_BG));
+            ctx.drawBorder(bx, by, bw, bh, EditorStyle.get(EditorStyle.Token.BORDER));
 
             EditorState st = EditorState.get();
             // Left 26x26 icon box
             int ix = bx + 5, iy = by + 6;
-            ctx.fill(ix, iy, ix + 24, iy + 24, 0xFF0B0E14);
-            ctx.drawBorder(ix, iy, 24, 24, clent ? 0xFF4ADE80 : 0xFF38BDF8);
+            ctx.fill(ix, iy, ix + 24, iy + 24, EditorStyle.get(EditorStyle.Token.WINDOW_BG));
+            ctx.drawBorder(ix, iy, 24, 24, clent ? EditorStyle.semanticSuccessText() : accent);
 
             ItemStack stack;
             if (clent) {
@@ -293,16 +295,19 @@ public final class BiomePanelView {
             int rw = Math.max(20, bw - (rx - bx) - 4);
             if (clent) {
                 String mode = st.clentMode == null ? "terrain" : st.clentMode;
-                ctx.drawText(font, font.trimToWidth("Spray: " + mode.toUpperCase(Locale.ROOT), rw), rx, by + 6, 0xFF4ADE80, false);
+                ctx.drawText(font, font.trimToWidth("Spray: " + mode.toUpperCase(Locale.ROOT), rw), rx, by + 6,
+                    EditorStyle.semanticSuccessText(), false);
                 String sub = "R:" + st.clentRadius + " · Dens:" + st.clentDensity + "%";
-                ctx.drawText(font, font.trimToWidth(sub, rw), rx, by + 20, 0xFF93C5FD, false);
+                ctx.drawText(font, font.trimToWidth(sub, rw), rx, by + 20,
+                    EditorStyle.get(EditorStyle.Token.TEXT_MUTED), false);
             } else {
                 String bName = biomeName(st.biomeToolId);
-                ctx.drawText(font, font.trimToWidth(bName, rw), rx, by + 6, 0xFFFACC15, false);
+                ctx.drawText(font, font.trimToWidth(bName, rw), rx, by + 6,
+                    EditorStyle.get(EditorStyle.Token.TEXT), false);
                 Identifier ident = Identifier.tryParse(st.biomeToolId == null ? "" : st.biomeToolId);
                 String grp = ident != null ? group(ident) : "temperate";
                 String sub = "[" + grp.toUpperCase(Locale.ROOT) + "] · R:" + st.biomeToolRadius;
-                ctx.drawText(font, font.trimToWidth(sub, rw), rx, by + 20, 0xFF38BDF8, false);
+                ctx.drawText(font, font.trimToWidth(sub, rw), rx, by + 20, accent, false);
             }
         }
     }

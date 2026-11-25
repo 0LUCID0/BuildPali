@@ -2,9 +2,9 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
-import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -17,9 +17,6 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
-import java.util.function.Consumer;
-
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.integration.SystemCommandHelper;
@@ -44,13 +41,13 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         boolean bridgeConnected = isBridgeConnected();
         var statusLabel = Components.label(Text.translatable(
             bridgeConnected ? "gui.settings.perf.bridge.status.on" : "gui.settings.perf.bridge.status.off"));
-        statusLabel.color(Color.ofArgb(bridgeConnected ? 0xFF55FF55 : 0xFFFF5555));
+        statusLabel.color(Color.ofArgb(bridgeConnected ? EditorStyle.semanticSuccessText() : EditorStyle.semanticDangerText()));
         bodyBridge.child(statusLabel);
 
         // 4-2. URL 입력
         FlowLayout urlRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         urlRow.gap(4);
-        var urlLbl = Components.label(Text.translatable("gui.settings.perf.bridge.url.label")).color(Color.ofArgb(0xFFCCCCCC));
+        var urlLbl = Components.label(Text.translatable("gui.settings.perf.bridge.url.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
         tooltip(urlLbl, Text.translatable("gui.settings.perf.bridge.url.tip"));
         urlRow.child(urlLbl);
 
@@ -69,9 +66,8 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         btnRow.gap(6);
         btnRow.verticalAlignment(VerticalAlignment.CENTER);
 
-        var connectBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.CONNECT, 20, "bridge.connect",
-                Text.translatable("gui.settings.perf.bridge.connect.tip"),
-                0xFF2563EB, 0xFF3B82F6, 0xFF60A5FA, b -> {
+        var connectBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.CONNECT, 20, "bridge.connect",
+                Text.translatable("gui.settings.perf.bridge.connect.tip"), b -> {
             SystemCommandHelper.sendBridgeConnectCommand(urlBox.getText());
             MinecraftClient.getInstance().getSoundManager().play(
                 PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));

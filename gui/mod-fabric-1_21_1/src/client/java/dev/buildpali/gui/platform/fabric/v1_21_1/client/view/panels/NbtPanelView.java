@@ -92,7 +92,7 @@ public class NbtPanelView {
         content.child(sectionHeader(Text.translatable("gui.panel.nbt.sign_editor").getString()));
         var l1 = Components.textBox(Sizing.fill(100), "BuildPali");
         var l2 = Components.textBox(Sizing.fill(100), "Studio 2.0");
-        content.child(new InspectorCanvases.LiveSignBoardCanvas(l1::getText, l2::getText));
+        content.child(new InspectorVisualCanvases.LiveSignBoardCanvas(l1::getText, l2::getText));
         content.child(w(l1));
         content.child(w(l2));
         FlowLayout signRow = iconRow(3);
@@ -117,7 +117,7 @@ public class NbtPanelView {
         content.child(infoLabel(Text.translatable("gui.panel.nbt.sign_editor").getString()));
         var l1 = Components.textBox(Sizing.fill(100), "BuildPali");
         var l2 = Components.textBox(Sizing.fill(100), "Studio 2.0");
-        content.child(new InspectorCanvases.LiveSignBoardCanvas(l1::getText, l2::getText));
+        content.child(new InspectorVisualCanvases.LiveSignBoardCanvas(l1::getText, l2::getText));
         content.child(w(l1));
         content.child(w(l2));
         FlowLayout signRow = iconRow(3);
@@ -136,7 +136,7 @@ public class NbtPanelView {
     public static void displaySection(FlowLayout content, Runnable onRebuild) {
         EditorState st = EditorState.get();
         content.child(sectionHeader(Text.translatable("gui.panel.display.header").getString()));
-        content.child(new InspectorCanvases.LiveDisplayCompassCanvas(onRebuild));
+        content.child(new InspectorVisualCanvases.LiveDisplayCompassCanvas(onRebuild));
 
         String[] kinds = { "block", "item", "text" };
         Identifier[] kindIcons = { GuiIconResources.CUBE, GuiIconResources.PACKAGE, GuiIconResources.TEXT };

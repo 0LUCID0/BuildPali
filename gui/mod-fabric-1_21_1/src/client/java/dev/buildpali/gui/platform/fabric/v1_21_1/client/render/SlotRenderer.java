@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.DrawContext;
@@ -18,8 +18,10 @@ public class SlotRenderer {
      * 아이템이 있는 슬롯 렌더링
      */
     public static void renderItemSlot(DrawContext context, int x, int y, ItemStack stack, TextRenderer textRenderer) {
-        int slotBg = UIThemeManager.isLightMode() ? 0xFFD4D4D4 : 0xFF8B8B8B;
-        int slotBorder = UIThemeManager.getColor("border");
+        int slotBg = EditorStyle.isLightTheme()
+            ? EditorStyle.get(EditorStyle.Token.BUTTON)
+            : EditorStyle.tone(EditorStyle.Token.BUTTON, EditorStyle.Token.TEXT_MUTED, 0.30f);
+        int slotBorder = EditorStyle.get(EditorStyle.Token.BORDER);
 
         // 테두리를 먼저 그리기 (더 큰 사각형)
         context.fill(x - 1, y - 1, x + SLOT_SIZE + 1, y + SLOT_SIZE + 1, slotBorder);
@@ -39,8 +41,10 @@ public class SlotRenderer {
      * 빈 슬롯 렌더링
      */
     public static void renderEmptySlot(DrawContext context, int x, int y) {
-        int slotBg = UIThemeManager.isLightMode() ? 0xFFD4D4D4 : 0xFF8B8B8B;
-        int slotBorder = UIThemeManager.getColor("border");
+        int slotBg = EditorStyle.isLightTheme()
+            ? EditorStyle.get(EditorStyle.Token.BUTTON)
+            : EditorStyle.tone(EditorStyle.Token.BUTTON, EditorStyle.Token.TEXT_MUTED, 0.30f);
+        int slotBorder = EditorStyle.get(EditorStyle.Token.BORDER);
 
         // 테두리를 먼저 그리기 (더 큰 사각형)
         context.fill(x - 1, y - 1, x + SLOT_SIZE + 1, y + SLOT_SIZE + 1, slotBorder);
@@ -52,15 +56,17 @@ public class SlotRenderer {
      * 삭제 슬롯 렌더링 (빨간색 X 표시)
      */
     public static void renderDeleteSlot(DrawContext context, int x, int y) {
+        int dangerBg = EditorStyle.semanticDangerText();
+        int xColor = EditorStyle.contrastTextOn(dangerBg);
         // 슬롯 테두리를 먼저 그리기
-        context.fill(x - 1, y - 1, x + SLOT_SIZE + 1, y + SLOT_SIZE + 1, 0xFF000000);
-        // 삭제 슬롯 배경을 나중에 그리기 (빨간색 톤)
-        context.fill(x, y, x + SLOT_SIZE, y + SLOT_SIZE, 0xFFAA3333);
+        context.fill(x - 1, y - 1, x + SLOT_SIZE + 1, y + SLOT_SIZE + 1, EditorStyle.get(EditorStyle.Token.BORDER));
+        // 삭제 슬롯 배경을 나중에 그리기
+        context.fill(x, y, x + SLOT_SIZE, y + SLOT_SIZE, dangerBg);
 
-        // X 표시 (빨간색)
-        context.fill(x + 3, y + 3, x + SLOT_SIZE - 3, y + 5, 0xFFFF0000);
-        context.fill(x + 3, y + SLOT_SIZE - 5, x + SLOT_SIZE - 3, y + SLOT_SIZE - 3, 0xFFFF0000);
-        context.fill(x + 3, y + 3, x + 5, y + SLOT_SIZE - 3, 0xFFFF0000);
-        context.fill(x + SLOT_SIZE - 5, y + 3, x + SLOT_SIZE - 3, y + SLOT_SIZE - 3, 0xFFFF0000);
+        // X 표시
+        context.fill(x + 3, y + 3, x + SLOT_SIZE - 3, y + 5, xColor);
+        context.fill(x + 3, y + SLOT_SIZE - 5, x + SLOT_SIZE - 3, y + SLOT_SIZE - 3, xColor);
+        context.fill(x + 3, y + 3, x + 5, y + SLOT_SIZE - 3, xColor);
+        context.fill(x + SLOT_SIZE - 5, y + 3, x + SLOT_SIZE - 3, y + SLOT_SIZE - 3, xColor);
     }
 }

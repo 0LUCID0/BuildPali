@@ -128,6 +128,10 @@ public final class RuleTileGrid extends BaseComponent {
         var font = MinecraftClient.getInstance().textRenderer;
         Tile hovered = isInBoundingBox(mouseX, mouseY) ? tileAt(mouseX - x, mouseY - y) : null;
         int hoveredRowY = hovered == null ? -1 : at.get(hovered.id())[1];
+        int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+        int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+        int muted = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+        int unknownTint = EditorStyle.withAlpha(muted, 0x88);
         for (Group g : groups) {
             for (Tile t : g.tiles()) {
                 int[] p = at.get(t.id());
@@ -135,9 +139,14 @@ public final class RuleTileGrid extends BaseComponent {
                 Boolean on = t.on().get();
                 boolean over = t == hovered;
                 boolean lit = Boolean.TRUE.equals(on);
-                ctx.fill(tx, ty, tx + TILE, ty + TILE, lit ? 0xFF3A3A4A : over ? 0xFF2C2C38 : 0xFF1E1E26);
-                if (lit) ctx.fill(tx, ty + TILE - 1, tx + TILE, ty + TILE, 0xFFFFD84A);
-                int tint = lit ? 0xFFE8ECF5 : on == null ? 0xFF4A4A56 : over ? 0xFF9A9AA8 : 0xFF6A6A7A;
+                int tileBg = lit
+                    ? EditorStyle.get(EditorStyle.Token.CHIP_ARMED)
+                    : over
+                        ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED)
+                        : EditorStyle.get(EditorStyle.Token.BUTTON);
+                ctx.fill(tx, ty, tx + TILE, ty + TILE, tileBg);
+                if (lit) ctx.fill(tx, ty + TILE - 1, tx + TILE, ty + TILE, accent);
+                int tint = lit ? EditorStyle.contrastTextOn(tileBg) : on == null ? unknownTint : over ? textCol : muted;
                 GuiIconResources.draw(ctx, t.icon(), tx + (TILE - 16) / 2, ty + (TILE - 16) / 2, tint);
             }
         }
@@ -145,13 +154,13 @@ public final class RuleTileGrid extends BaseComponent {
         for (int[] l : labels) {
             if (l[1] - TILE - 1 == hoveredRowY) continue;
             String name = font.trimToWidth(Text.translatable(groups.get(l[3]).labelKey()).getString(), Math.max(0, l[2]));
-            ctx.drawText(font, name, x + l[0], y + l[1], 0xFF8A8A9A, false);
+            ctx.drawText(font, name, x + l[0], y + l[1], muted, false);
         }
         if (hovered != null) {
             Boolean on = hovered.on().get();
             String state = on == null ? "…" : Text.translatable(on ? "gui.panel.world.dial.on" : "gui.panel.world.dial.off").getString();
             String line = font.trimToWidth(Text.translatable(hovered.labelKey()).getString() + " · " + state, width);
-            ctx.drawText(font, line, x, y + hoveredRowY + TILE + 1, 0xFFFFFFFF, false);
+            ctx.drawText(font, line, x, y + hoveredRowY + TILE + 1, textCol, false);
         }
     }
 }

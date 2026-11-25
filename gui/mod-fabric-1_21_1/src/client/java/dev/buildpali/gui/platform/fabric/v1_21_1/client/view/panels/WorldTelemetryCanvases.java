@@ -52,14 +52,18 @@ final class WorldTelemetryCanvases {
             boolean running = AnimatedRebuild.running();
             int rem = AnimatedRebuild.remaining();
             var st = EditorState.get();
+            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+            int warn = EditorStyle.semanticWarningText();
+            int wellBg = EditorStyle.get(EditorStyle.Token.WINDOW_BG);
+            int borderCol = EditorStyle.get(EditorStyle.Token.BORDER);
 
             int ix = bx + 4, iy = by + 4;
-            ctx.fill(ix, iy, ix + 32, iy + 32, 0xFF0B0E14);
-            ctx.drawBorder(ix, iy, 32, 32, running ? 0xFF38BDF8 : 0xFF334155);
+            ctx.fill(ix, iy, ix + 32, iy + 32, wellBg);
+            ctx.drawBorder(ix, iy, 32, 32, running ? accent : borderCol);
             for (int l = 0; l < 4; l++) {
                 int ly = iy + 24 - l * 6;
                 int lCol = running && ((System.currentTimeMillis() / 180) % 4 == l)
-                        ? 0xFFFACC15 : (l == 0 ? 0xFF0284C7 : l == 1 ? 0xFF0EA5E9 : l == 2 ? 0xFF38BDF8 : 0xFF7DD3FC);
+                        ? warn : EditorStyle.blend(wellBg, accent, 0.40f + l * 0.18f);
                 ctx.fill(ix + 5 + l, ly, ix + 27 - l, ly + 4, lCol);
             }
 
@@ -67,23 +71,24 @@ final class WorldTelemetryCanvases {
             int rw = Math.max(20, bw - (rx - bx) - 4);
             if (running) {
                 String hdr = "▶ Rebuilding (" + rem + " left)";
-                ctx.drawText(font, font.trimToWidth(hdr, rw), rx, by + 6, 0xFFFACC15, false);
+                ctx.drawText(font, font.trimToWidth(hdr, rw), rx, by + 6, warn, false);
                 String spd = AnimatedRebuild.speed + " blk/tick";
-                ctx.drawText(font, font.trimToWidth(spd, rw), rx, by + 17, 0xFF38BDF8, false);
+                ctx.drawText(font, font.trimToWidth(spd, rw), rx, by + 17, accent, false);
                 int barY = by + 29;
-                ctx.fill(rx, barY, rx + rw, barY + 6, 0xFF0B0E14);
+                ctx.fill(rx, barY, rx + rw, barY + 6, wellBg);
                 int pulseW = Math.max(6, (int) ((rw - 2) * (0.25 + 0.75 * Math.abs(Math.sin(System.currentTimeMillis() / 300.0)))));
-                ctx.fill(rx + 1, barY + 1, rx + 1 + pulseW, barY + 5, 0xFF38BDF8);
+                ctx.fill(rx + 1, barY + 1, rx + 1 + pulseW, barY + 5, accent);
             } else {
                 boolean hasSel = st.selectionPos1 != null && st.selectionPos2 != null;
                 String hdr = hasSel ? ("Ready: " + SelectionPanelView.sizeText(st)) : "No Selection";
                 if (hasSel && font.getWidth(hdr) > rw) {
                     hdr = SelectionPanelView.sizeText(st);
                 }
-                ctx.drawText(font, font.trimToWidth(hdr, rw), rx, by + 6, hasSel ? 0xFF4ADE80 : EditorStyle.get(EditorStyle.Token.TEXT_MUTED), false);
+                ctx.drawText(font, font.trimToWidth(hdr, rw), rx, by + 6,
+                        hasSel ? EditorStyle.semanticSuccessText() : EditorStyle.get(EditorStyle.Token.TEXT_MUTED), false);
                 String sub = AnimatedRebuild.speed + " blk/tick";
-                ctx.drawText(font, font.trimToWidth(sub, rw), rx, by + 18, 0xFF38BDF8, false);
-                ctx.fill(rx, by + 30, rx + rw, by + 34, hasSel ? 0xFF1E3A5F : 0xFF1E2430);
+                ctx.drawText(font, font.trimToWidth(sub, rw), rx, by + 18, accent, false);
+                ctx.fill(rx, by + 30, rx + rw, by + 34, hasSel ? accent : EditorStyle.get(EditorStyle.Token.SEPARATOR));
             }
         }
     }
@@ -99,12 +104,12 @@ final class WorldTelemetryCanvases {
 
         @Override
         public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
-            var mc = MinecraftClient.getInstance();
-            var font = mc.textRenderer;
+            var font = MinecraftClient.getInstance().textRenderer;
             int bx = this.x, by = this.y, bw = this.width, bh = this.height;
+            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
             ctx.fill(bx, by, bx + bw, by + bh, EditorStyle.get(EditorStyle.Token.SECTION_BG));
             ctx.drawBorder(bx, by, bw, bh, EditorStyle.get(EditorStyle.Token.BORDER));
-            ctx.fill(bx, by, bx + 2, by + bh, 0xFFFACC15);
+            ctx.fill(bx, by, bx + 2, by + bh, accent);
 
             boolean freeCam = EditorCameraManager.isActive();
             double x = 0, y = 0, z = 0;
@@ -114,15 +119,17 @@ final class WorldTelemetryCanvases {
                 x = pos.x; y = pos.y; z = pos.z;
                 yaw = EditorCameraManager.getYaw(partialTicks);
                 pitch = EditorCameraManager.getPitch(partialTicks);
-            } else if (mc.player != null) {
-                x = mc.player.getX(); y = mc.player.getEyeY(); z = mc.player.getZ();
-                yaw = mc.player.getYaw(); pitch = mc.player.getPitch();
+            } else if (MinecraftClient.getInstance().player != null) {
+                var player = MinecraftClient.getInstance().player;
+                x = player.getX(); y = player.getEyeY(); z = player.getZ();
+                yaw = player.getYaw(); pitch = player.getPitch();
             }
 
             String modeBadge = freeCam ? "CAM" : "PLY";
             int mbW = font.getWidth(modeBadge) + 6;
-            ctx.fill(bx + 5, by + 4, bx + 5 + mbW, by + 15, freeCam ? 0xFF1E3A8A : 0xFF1E3A2F);
-            ctx.drawText(font, modeBadge, bx + 8, by + 6, freeCam ? 0xFF93C5FD : 0xFF86EFAC, false);
+            int mbBg = EditorStyle.get(freeCam ? EditorStyle.Token.CHIP_ARMED : EditorStyle.Token.PANEL_HEADER_BG);
+            ctx.fill(bx + 5, by + 4, bx + 5 + mbW, by + 15, mbBg);
+            ctx.drawText(font, modeBadge, bx + 8, by + 6, EditorStyle.contrastTextOn(mbBg), false);
 
             String coords = String.format(Locale.ROOT, "%.0f, %.0f, %.0f", x, y, z);
             ctx.drawText(font, font.trimToWidth(coords, Math.max(20, bw - mbW - 14)), bx + 8 + mbW, by + 6, EditorStyle.get(EditorStyle.Token.TEXT), false);
@@ -150,18 +157,27 @@ final class WorldTelemetryCanvases {
             JobListStore.requestIfStale(1000);
             var font = MinecraftClient.getInstance().textRenderer;
             int bx = this.x, by = this.y, bw = this.width, bh = this.height;
+            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+            int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+            int muted = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+            int wellBg = EditorStyle.get(EditorStyle.Token.WINDOW_BG);
+            int borderCol = EditorStyle.get(EditorStyle.Token.BORDER);
+            int warn = EditorStyle.semanticWarningText();
+            int danger = EditorStyle.semanticDangerText();
+            int ok = EditorStyle.semanticSuccessText();
+
             ctx.fill(bx, by, bx + bw, by + bh, EditorStyle.get(EditorStyle.Token.SECTION_BG));
-            ctx.drawBorder(bx, by, bw, bh, EditorStyle.get(EditorStyle.Token.BORDER));
+            ctx.drawBorder(bx, by, bw, bh, borderCol);
 
             double tps = JobListStore.tps();
             double dispTps = tps < 0 ? 20.0 : tps;
-            int tpsCol = tps < 0 || tps >= 18.0 ? 0xFF4ADE80 : tps >= 12.0 ? 0xFFFACC15 : 0xFFFB7185;
+            int tpsCol = tps < 0 || tps >= 18.0 ? ok : tps >= 12.0 ? warn : danger;
 
             Runtime rt = Runtime.getRuntime();
             long usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
             long maxMb = Math.max(1, rt.maxMemory() / (1024 * 1024));
             float memRatio = Math.clamp((float) usedMb / maxMb, 0f, 1f);
-            int memCol = memRatio < 0.75f ? 0xFF38BDF8 : memRatio < 0.90f ? 0xFFFACC15 : 0xFFFB7185;
+            int memCol = memRatio < 0.75f ? accent : memRatio < 0.90f ? warn : danger;
 
             var jobs = JobListStore.jobs();
             int waiting = JobListStore.waiting();
@@ -173,10 +189,10 @@ final class WorldTelemetryCanvases {
             ctx.drawText(font, tpsTxt, padX, by + 4, tpsCol, false);
             int jbW = font.getWidth(jobBadge);
             if (padX + font.getWidth(tpsTxt) + 8 + jbW < bx + bw - 4) {
-                ctx.drawText(font, jobBadge, bx + bw - 5 - jbW, by + 4, jobs.isEmpty() ? 0xFF64748B : 0xFFFACC15, false);
+                ctx.drawText(font, jobBadge, bx + bw - 5 - jbW, by + 4, jobs.isEmpty() ? muted : warn, false);
             }
             int tBarY = by + 14;
-            ctx.fill(padX, tBarY, padX + barW, tBarY + 5, 0xFF0B0E14);
+            ctx.fill(padX, tBarY, padX + barW, tBarY + 5, wellBg);
             int tFill = Math.round(barW * Math.clamp((float) (dispTps / 20.0), 0f, 1f));
             ctx.fill(padX, tBarY, padX + tFill, tBarY + 5, tpsCol);
 
@@ -185,19 +201,19 @@ final class WorldTelemetryCanvases {
             if (font.getWidth(memTxt) > barW) {
                 memTxt = "MEM " + usedMb + "/" + maxMb + "M " + memPct + "%";
             }
-            ctx.drawText(font, font.trimToWidth(memTxt, barW), padX, by + 23, 0xFFCBD5E1, false);
+            ctx.drawText(font, font.trimToWidth(memTxt, barW), padX, by + 23, textCol, false);
             int mBarY = by + 33;
-            ctx.fill(padX, mBarY, padX + barW, mBarY + 5, 0xFF0B0E14);
+            ctx.fill(padX, mBarY, padX + barW, mBarY + 5, wellBg);
             ctx.fill(padX, mBarY, padX + Math.round(barW * memRatio), mBarY + 5, memCol);
 
-            ctx.fill(padX, by + 42, padX + barW, by + 58, 0xFF0E121B);
-            ctx.drawBorder(padX, by + 42, barW, 16, 0xFF1E293B);
+            ctx.fill(padX, by + 42, padX + barW, by + 58, wellBg);
+            ctx.drawBorder(padX, by + 42, barW, 16, borderCol);
             if (!jobs.isEmpty()) {
                 var j = jobs.get(0);
                 int jFill = Math.round((barW - 2) * Math.clamp(j.percent() / 100f, 0f, 1f));
-                ctx.fill(padX + 1, by + 43, padX + 1 + jFill, by + 57, j.paused() ? 0x55FACC15 : 0x552563EB);
+                ctx.fill(padX + 1, by + 43, padX + 1 + jFill, by + 57, EditorStyle.withAlpha(j.paused() ? warn : accent, 0x55));
                 String jLine = "#" + j.number() + " " + j.name() + " " + j.percent() + "% (" + j.blocksPerSecond() + "/s)";
-                ctx.drawText(font, font.trimToWidth(jLine, barW - 8), padX + 4, by + 46, 0xFFE2E8F0, false);
+                ctx.drawText(font, font.trimToWidth(jLine, barW - 8), padX + 4, by + 46, textCol, false);
             } else {
                 String tpsDisp = tps < 0 ? "…" : String.format(Locale.ROOT, "%.1f", tps);
                 String idle = GuiText.tr("gui.panel.monitor.perf_line", tpsDisp, usedMb, maxMb).getString();
@@ -205,7 +221,7 @@ final class WorldTelemetryCanvases {
                     long pct = maxMb > 0 ? Math.min(100, Math.round(usedMb * 100.0 / maxMb)) : 0;
                     idle = tpsDisp + " TPS · " + pct + "% MEM";
                 }
-                ctx.drawText(font, font.trimToWidth("● " + idle, barW - 8), padX + 4, by + 46, EditorStyle.get(EditorStyle.Token.TEXT_MUTED), false);
+                ctx.drawText(font, font.trimToWidth("● " + idle, barW - 8), padX + 4, by + 46, muted, false);
             }
         }
     }
@@ -224,33 +240,42 @@ final class WorldTelemetryCanvases {
             var font = MinecraftClient.getInstance().textRenderer;
             int bx = this.x, by = this.y, bw = this.width, bh = this.height;
             boolean rec = ActionSequenceStore.isRecording();
+            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+            int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+            int muted = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+            int borderCol = EditorStyle.get(EditorStyle.Token.BORDER);
+            int danger = EditorStyle.semanticDangerText();
             ctx.fill(bx, by, bx + bw, by + bh, EditorStyle.get(EditorStyle.Token.SECTION_BG));
-            ctx.drawBorder(bx, by, bw, bh, rec ? 0xFFFB7185 : EditorStyle.get(EditorStyle.Token.BORDER));
+            ctx.drawBorder(bx, by, bw, bh, rec ? danger : borderCol);
 
             var seq = ActionSequenceStore.getActiveSequence();
             int count = seq != null ? seq.getActions().size() : 0;
             int cursor = seq != null ? seq.getStepCursor() : 0;
             String title = seq != null ? GuiText.label(seq.getName()) : "No Sequence";
             String hdr = (rec ? "● REC  " : "▶ ") + title + " (" + (count > 0 ? (cursor + 1) + "/" + count : "0") + ")";
-            int hdrCol = rec && ((System.currentTimeMillis() / 400) % 2 == 0) ? 0xFFFB7185 : 0xFFFACC15;
+            int hdrCol = rec && ((System.currentTimeMillis() / 400) % 2 == 0) ? danger : accent;
             ctx.drawText(font, font.trimToWidth(hdr, Math.max(20, bw - 10)), bx + 5, by + 4, hdrCol, false);
 
             int nx = bx + 5, ny = by + 17;
             if (seq == null || count == 0) {
-                ctx.drawText(font, font.trimToWidth("Empty pipeline", bw - 10), nx, ny + 3, 0xFF64748B, false);
+                ctx.drawText(font, font.trimToWidth("Empty pipeline", bw - 10), nx, ny + 3, muted, false);
                 return;
             }
             int maxNodes = Math.min(count, Math.max(2, (bw - 12) / 23));
+            int armedBg = EditorStyle.get(EditorStyle.Token.CHIP_ARMED);
+            int armedFg = EditorStyle.contrastTextOn(armedBg);
+            int nodeIdle = EditorStyle.get(EditorStyle.Token.PANEL_HEADER_BG);
+            int sepCol = EditorStyle.get(EditorStyle.Token.SEPARATOR);
             for (int i = 0; i < maxNodes; i++) {
                 int nodeW = 18;
                 boolean isCurrent = (i == cursor);
-                ctx.fill(nx, ny, nx + nodeW, ny + 14, isCurrent ? 0xFF1E3A5F : 0xFF1E293B);
-                ctx.drawBorder(nx, ny, nodeW, 14, isCurrent ? 0xFFFACC15 : 0xFF38BDF8);
+                ctx.fill(nx, ny, nx + nodeW, ny + 14, isCurrent ? armedBg : nodeIdle);
+                ctx.drawBorder(nx, ny, nodeW, 14, isCurrent ? accent : borderCol);
                 String num = String.valueOf(i + 1);
-                ctx.drawText(font, num, nx + (nodeW - font.getWidth(num)) / 2, ny + 3, isCurrent ? 0xFFFACC15 : 0xFF93C5FD, false);
+                ctx.drawText(font, num, nx + (nodeW - font.getWidth(num)) / 2, ny + 3, isCurrent ? armedFg : textCol, false);
                 nx += nodeW;
                 if (i < maxNodes - 1 || count > maxNodes) {
-                    ctx.fill(nx, ny + 6, nx + 5, ny + 8, 0xFF475569);
+                    ctx.fill(nx, ny + 6, nx + 5, ny + 8, sepCol);
                     nx += 5;
                 }
             }

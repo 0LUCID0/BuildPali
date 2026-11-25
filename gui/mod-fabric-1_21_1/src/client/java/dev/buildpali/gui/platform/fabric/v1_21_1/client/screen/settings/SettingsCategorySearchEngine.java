@@ -1,6 +1,10 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.component.ButtonComponent;
+import net.minecraft.text.Text;
 
 import java.util.List;
 import java.util.Locale;
@@ -34,11 +38,10 @@ public final class SettingsCategorySearchEngine {
 
     public static void applyCatHighlight(ButtonComponent btn, int catIndex, int selectedCategory) {
         boolean active = selectedCategory == catIndex;
-        btn.renderer(ButtonComponent.Renderer.flat(
-                active ? 0xFF3A3A3C : 0xFF1E1E20,
-                0xFF2A2A2D,
-                0xFF141416
-        ));
+        btn.setMessage(EditorStyle.styledButtonText(btn.getMessage(), active));
+        btn.renderer(EditorStyle.chip(active));
+        btn.textShadow(false);
+        UIButtonStyler.markCustomRenderer(btn);
     }
 
     public static boolean categoryMatches(int catIndex, String query, List<ButtonComponent> catButtons) {
@@ -75,18 +78,25 @@ public final class SettingsCategorySearchEngine {
             ButtonComponent btn = catButtons.get(i);
             if (matches) {
                 if (firstMatch == -1) firstMatch = i;
-                btn.renderer(ButtonComponent.Renderer.flat(
-                        selectedCategory == i ? 0xFF357ABD : 0xFF25384D,
-                        0xFF4A9EFF,
-                        0xFF1E2836
-                ));
+                boolean sel = selectedCategory == i;
+                if (sel) {
+                    btn.setMessage(EditorStyle.styledButtonText(btn.getMessage(), true));
+                    btn.renderer(EditorStyle.chip(true));
+                } else {
+                    int tintIdle = EditorStyle.tone(Token.BUTTON, Token.ACCENT, 0.22f);
+                    int tintHover = EditorStyle.tone(Token.BUTTON_HOVERED, Token.ACCENT, 0.28f);
+                    btn.setMessage(EditorStyle.styledTextOn(btn.getMessage(), tintIdle));
+                    btn.renderer((ctx, b, d) -> EditorStyle.drawSemanticButtonChrome(
+                            ctx, b, tintIdle, tintHover, EditorStyle.get(Token.ACCENT)));
+                }
             } else {
-                btn.renderer(ButtonComponent.Renderer.flat(
-                        0xFF18181A,
-                        0xFF222224,
-                        0xFF101012
-                ));
+                btn.setMessage(Text.literal(btn.getMessage().getString())
+                        .styled(s -> s.withColor(EditorStyle.get(Token.TEXT_MUTED))));
+                btn.renderer((ctx, b, d) -> EditorStyle.drawSemanticButtonChrome(
+                        ctx, b, EditorStyle.get(Token.BUTTON_DISABLED), EditorStyle.get(Token.BUTTON), EditorStyle.get(Token.SEPARATOR)));
             }
+            btn.textShadow(false);
+            UIButtonStyler.markCustomRenderer(btn);
         }
 
         if (firstMatch != -1 && !categoryMatches(selectedCategory, searchFilter, catButtons)) {

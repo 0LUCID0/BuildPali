@@ -73,6 +73,7 @@ final class BuildPaliNetworking {
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.SCHEM_THUMB_ID, SelectionCustomPayloads.SCHEM_THUMB_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.SELECTION_SHAPE_ID, SelectionCustomPayloads.SELECTION_SHAPE_CODEC);
             PayloadTypeRegistry.playS2C().register(ObjectThumbRequestPayload.ID, ObjectThumbRequestPayload.CODEC);
+            PayloadTypeRegistry.playS2C().register(AiChatEventPayload.ID, AiChatEventPayload.CODEC);
 
             // C2S Sculpt Action -> ServerSculptHandler 위임
             PayloadTypeRegistry.playC2S().register(SculptActionPayload.ID, SculptActionPayload.CODEC);

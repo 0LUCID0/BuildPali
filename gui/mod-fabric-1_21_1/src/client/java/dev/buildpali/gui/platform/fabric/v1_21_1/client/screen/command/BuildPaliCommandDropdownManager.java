@@ -2,6 +2,8 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.color.PaletteHistoryStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 
 import java.util.stream.Collectors;
@@ -257,7 +259,7 @@ public class BuildPaliCommandDropdownManager {
         }
 
         FlowLayout dropdownCard = Containers.verticalFlow(Sizing.fixed(440), Sizing.content());
-        dropdownCard.surface(Surface.flat(0xF816161A));
+        dropdownCard.surface(EditorStyle.modalCardSurface());
         dropdownCard.padding(Insets.of(6));
         dropdownCard.gap(3);
         int posX = Math.max(0, (currentScreenWidth - 440) / 2);
@@ -268,14 +270,9 @@ public class BuildPaliCommandDropdownManager {
         headerRow.verticalAlignment(VerticalAlignment.CENTER);
         headerRow.gap(6);
 
-        // 모드 컬러
-        int modeColor = switch (currentMode) {
-            case COMMAND   -> 0xFF4CAF50;
-            case PANEL     -> 0xFF4A9EFF;
-            case COORD     -> 0xFFFFD700;
-            case SCHEMATIC -> 0xFFFF9800;
-            default        -> 0xFF8A8A8E;
-        };
+        int modeColor = currentMode == PaletteMode.DEFAULT
+                ? EditorStyle.get(Token.TEXT_MUTED)
+                : EditorStyle.get(Token.ACCENT);
         headerRow.child(Components.label(Text.literal("  " + currentModeHint))
                 .color(Color.ofArgb(modeColor)));
         dropdownCard.child(headerRow);
@@ -300,10 +297,10 @@ public class BuildPaliCommandDropdownManager {
                 }
             });
             size(btn, Sizing.fill(85), Sizing.fixed(20));
-            int bgNormal = isSelected ? 0xFF1D4ED8 : 0xFF222226;
-            int bgHover  = isSelected ? 0xFF2563EB : 0xFF33333A;
-            btn.renderer(ButtonComponent.Renderer.flat(bgNormal, bgHover, 0xFF161618));
-            btn.textShadow(isSelected);
+            btn.renderer(EditorStyle.chip(isSelected));
+            btn.setMessage(EditorStyle.styledButtonText(Text.literal(item.label()), isSelected));
+            UIButtonStyler.markCustomRenderer(btn);
+            btn.textShadow(false);
             row.child(w(btn));
 
             // 핀 토글 버튼
@@ -321,7 +318,7 @@ public class BuildPaliCommandDropdownManager {
             String sc = item.shortcut();
             if (sc != null && !sc.isEmpty()) {
                 var scLabel = Components.label(Text.literal(sc));
-                scLabel.color(Color.ofArgb(0xFF555560));
+                scLabel.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
                 row.child(w(scLabel));
             }
 

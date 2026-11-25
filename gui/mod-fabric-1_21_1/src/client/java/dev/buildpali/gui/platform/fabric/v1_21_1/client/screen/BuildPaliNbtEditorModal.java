@@ -2,7 +2,6 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
@@ -48,7 +47,6 @@ public final class BuildPaliNbtEditorModal {
     private FlowLayout overlay;
     private TextAreaComponent nbtTextArea;
     private LabelComponent statusLabel;
-    private boolean ignoreFirstBackdropClick = true;
 
     public BuildPaliNbtEditorModal(
             BuildPaliOwoMainScreen mainScreen,
@@ -63,42 +61,13 @@ public final class BuildPaliNbtEditorModal {
     }
 
     public FlowLayout buildModal() {
-        int sw = 854, sh = 480;
-        var win = MinecraftClient.getInstance().getWindow();
-        if (win != null) {
-            sw = win.getScaledWidth();
-            sh = win.getScaledHeight();
-        }
-
-        overlay = AdaptiveContainer.screenOverlay();
-        overlay.positioning(Positioning.absolute(0, 0));
-        overlay.surface(Surface.BLANK); // ScreenDimRenderer handles dimming
-        overlay.horizontalAlignment(HorizontalAlignment.CENTER);
-        overlay.verticalAlignment(VerticalAlignment.CENTER);
-        ignoreFirstBackdropClick = true;
-
-        overlay.mouseDown().subscribe((x, y, btn) -> {
-            if (ignoreFirstBackdropClick) {
-                ignoreFirstBackdropClick = false;
-                return true;
-            }
-            closeModal();
-            return true;
-        });
+        overlay = ModalChrome.backdrop(this::closeModal);
 
         // 적응형 다이얼로그 카드 (720~920px 너비, 460~640px 높이)
-        int cardW = AdaptiveContainer.resolveResponsiveWidth(0.85, 720, 920);
-        int innerW = Math.max(120, cardW - 24);
         FlowLayout card = AdaptiveContainer.autoCard(0.85, 0.85, 720, 920, 460, 640);
-        card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
-        card.padding(Insets.of(12));
-        card.gap(8);
-        card.mouseDown().subscribe((x, y, btn) -> true);
+        ModalChrome.styleCard(card);
+        ModalChrome.bindEscape(card, this::closeModal);
         card.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-                closeModal();
-                return true;
-            }
             if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)
                     && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
                 applyCurrentNbt();
@@ -107,24 +76,16 @@ public final class BuildPaliNbtEditorModal {
             return false;
         });
 
-        // 1. 헤더 (아이콘 + 타이틀 + ✗ 닫기)
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
-        header.verticalAlignment(VerticalAlignment.CENTER);
-
-        var titleLbl = Components.label(Text.literal("" + Text.translatable("gui.nbt_editor.title").getString()));
-        titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-        // what the buttons leave (a percentage guessed from an 80px button pushed ✗ out with a longer label)
-        titleLbl.sizing(Sizing.expand(100), Sizing.content());
-        header.child(w(titleLbl));
-
-        var formatBtn = BPViewBuilder.squareIconBtn(GuiIconResources.FORMAT_CODE, 20, "nbt.prettify",
+        // 1. 헤더
+        var formatBtn = BPViewBuilder.squareIconBtn(GuiIconResources.FORMAT_CODE, ModalChrome.CLOSE_SIZE, "nbt.prettify",
                 Text.translatable("gui.nbt_editor.prettify"), b -> prettifyNbt());
-        header.child(w(formatBtn));
-
-        var closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> closeModal()));
-        size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
-        header.child(w(closeBtn));
-        card.child(header);
+        card.child(ModalChrome.headerBlock(
+                Text.translatable("gui.nbt_editor.title"),
+                null,
+                "nbt.close",
+                this::closeModal,
+                w(formatBtn)
+        ));
 
         // 2. 2열 바디 (좌측: 퀵 템플릿 & 태그 분석, 우측: 대형 SNBT 에디터)
         FlowLayout body = Containers.horizontalFlow(Sizing.fill(100), Sizing.expand());
@@ -132,12 +93,12 @@ public final class BuildPaliNbtEditorModal {
 
         // ── 좌측 패널 ──
         FlowLayout leftCol = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        leftCol.surface(Surface.flat(0xFF1B1B22));
+        leftCol.surface(EditorStyle.modalSectionSurface());
         leftCol.padding(Insets.of(8));
         leftCol.gap(6);
 
         var tmplHeader = Components.label(Text.translatable("gui.nbt_editor.quick_templates"));
-        tmplHeader.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
+        tmplHeader.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         leftCol.child(w(tmplHeader));
 
         FlowLayout tmplGrid = BPViewBuilder.iconGrid(4);
@@ -155,7 +116,7 @@ public final class BuildPaliNbtEditorModal {
 
         // ── 우측 패널 (대형 텍스트 에디터) ──
         FlowLayout rightCol = Containers.verticalFlow(Sizing.expand(), Sizing.fill(100));
-        rightCol.surface(Surface.flat(0xFF141418));
+        rightCol.surface(EditorStyle.modalInsetSurface());
         rightCol.padding(Insets.of(6));
         rightCol.gap(6);
 
@@ -165,7 +126,7 @@ public final class BuildPaliNbtEditorModal {
 
         // 실시간 구문 검증 라벨
         statusLabel = Components.label(Text.translatable("gui.nbt_editor.status.checking"));
-        statusLabel.color(Color.ofArgb(Semantic.SUCCESS_HOVER));
+        statusLabel.color(Color.ofArgb(EditorStyle.semanticSuccessText()));
         statusLabel.sizing(Sizing.fill(100), Sizing.content());
         rightCol.child(w(statusLabel));
 
@@ -173,24 +134,21 @@ public final class BuildPaliNbtEditorModal {
         card.child(body);
 
         // 3. 하단 액션 버튼
-        FlowLayout footer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(26));
-        footer.horizontalAlignment(HorizontalAlignment.RIGHT);
-        footer.verticalAlignment(VerticalAlignment.CENTER);
-        footer.gap(6);
+        FlowLayout footer = ModalChrome.footer();
 
         var cancelBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLOSE, 22, "nbt.cancel",
                 Text.translatable("gui.modal.cancel"), b -> closeModal());
         footer.child(w(cancelBtn));
 
-        var applyBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.CHECK, 22, "nbt.apply",
-                Text.literal(Text.translatable("gui.modal.apply").getString() + " (Ctrl+Enter)"),
-                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> applyCurrentNbt());
+        var applyBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.CHECK, 22, "nbt.apply",
+                Text.literal(Text.translatable("gui.modal.apply").getString() + " (Ctrl+Enter)"), b -> applyCurrentNbt());
         footer.child(w(applyBtn));
 
         card.child(footer);
         overlay.child(card);
 
         validateNbt(initialNbt);
+        UIButtonStyler.apply(overlay);
         return overlay;
     }
 
@@ -209,7 +167,7 @@ public final class BuildPaliNbtEditorModal {
             playClickSound();
             if (statusLabel != null) {
                 statusLabel.text(Text.translatable("gui.nbt_editor.status.cannot_apply", e.getMessage()));
-                statusLabel.color(Color.ofArgb(Semantic.DANGER));
+                statusLabel.color(Color.ofArgb(EditorStyle.semanticDangerText()));
             }
         }
     }
@@ -251,7 +209,7 @@ public final class BuildPaliNbtEditorModal {
         if (statusLabel == null) return;
         if (text == null || text.isBlank()) {
             statusLabel.text(Text.translatable("gui.nbt_editor.status.empty_warn"));
-            statusLabel.color(Color.ofArgb(Semantic.WARNING));
+            statusLabel.color(Color.ofArgb(EditorStyle.semanticWarningText()));
             return;
         }
 
@@ -259,12 +217,12 @@ public final class BuildPaliNbtEditorModal {
             NbtCompound parsed = StringNbtReader.parse(text);
             int keyCount = parsed.getKeys().size();
             statusLabel.text(GuiText.tr("gui.nbt_editor.status.valid_count", keyCount));
-            statusLabel.color(Color.ofArgb(Semantic.SUCCESS_HOVER));
+            statusLabel.color(Color.ofArgb(EditorStyle.semanticSuccessText()));
         } catch (Exception e) {
             String msg = e.getMessage();
             if (msg != null && msg.length() > 60) msg = msg.substring(0, 60) + "...";
             statusLabel.text(Text.translatable("gui.nbt_editor.status.syntax_error", msg));
-            statusLabel.color(Color.ofArgb(Semantic.DANGER));
+            statusLabel.color(Color.ofArgb(EditorStyle.semanticDangerText()));
         }
     }
 

@@ -56,9 +56,8 @@ public class PropertyFilterPanelView {
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.prop_filter.actions_header").getString()));
         FlowLayout actionRow = iconRow(3);
-        actionRow.child(w(squareSemanticBtn(GuiIconResources.FILTER, 22, "prop_filter.apply",
-                Text.translatable("gui.panel.prop_filter.apply_mask"),
-                0xFF1E3A2F, 0xFF2B5443, 0xFF34D399, b -> {
+        actionRow.child(w(squarePrimaryBtn(GuiIconResources.FILTER, 22, "prop_filter.apply",
+                Text.translatable("gui.panel.prop_filter.apply_mask"), b -> {
                     EditCommandHelper.sendGlobalMaskCommand("[" + activePropertyFilter + "]");
                     EditorState.get().showToast(Text.translatable("gui.toast.mask_set", "[" + activePropertyFilter + "]").getString(), false);
                 })));

@@ -1,12 +1,12 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.item.ItemStack;
 
 /**
- * GUI 렌더링 로직 모듈화 - UIThemeManager 통합
+ * GUI 렌더링 로직 모듈화 - EditorStyle 디자인 토큰 통합
  * Axiom 스타일의 세련된 렌더링 구현
  */
 public class RenderingModule {
@@ -45,9 +45,9 @@ public class RenderingModule {
         }
 
         // 테마 색상 적용
-        int bgColor = UIThemeManager.getColor("surface");
-        int borderColor = UIThemeManager.getColor("primary");
-        int textColor = UIThemeManager.getColor("text_primary");
+        int bgColor = EditorStyle.get(EditorStyle.Token.SECTION_BG);
+        int borderColor = EditorStyle.get(EditorStyle.Token.ACCENT);
+        int textColor = EditorStyle.get(EditorStyle.Token.TEXT);
 
         // 배경
         context.fill(displayX - 6, displayY - 6, displayX + textWidth + 6, displayY + 16, bgColor);
@@ -95,8 +95,8 @@ public class RenderingModule {
         int previewX = (int)mouseX - textWidth / 2;
         int previewY = (int)mouseY - 35;
 
-        int bgColor = UIThemeManager.getColor("surface");
-        int textColor = UIThemeManager.getColor("success");
+        int bgColor = EditorStyle.get(EditorStyle.Token.SECTION_BG);
+        int textColor = EditorStyle.semanticSuccessText();
 
         // 배경
         context.fill(previewX - 6, previewY - 3, previewX + textWidth + 6, previewY + 13, bgColor);

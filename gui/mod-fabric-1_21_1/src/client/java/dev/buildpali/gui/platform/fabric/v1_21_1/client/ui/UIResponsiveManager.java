@@ -298,7 +298,7 @@ public class UIResponsiveManager {
      * 포커스 링 색상 (접근성)
      */
     public static int getFocusRingColor() {
-        return UIThemeManager.getColor("primary");
+        return EditorStyle.get(EditorStyle.Token.ACCENT);
     }
 
     /**

@@ -34,7 +34,18 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 final class EntityInspectorCanvases {
 
     private static final String[] FILTERS = {"all", "monsters", "animals", "items", "displays"};
-    private static final int[] FILTER_COLORS = {0xFF60A5FA, 0xFFEF4444, 0xFF4ADE80, 0xFFFACC15, 0xFFA855F7};
+
+    private static int filterColor(int idx) {
+        return switch (idx) {
+            case 1 -> EditorStyle.semanticDangerText();
+            case 2 -> EditorStyle.semanticSuccessText();
+            case 3 -> EditorStyle.semanticWarningText();
+            case 4 -> EditorStyle.isLightTheme()
+                ? EditorStyle.blend(EditorFixedColors.Semantic.MODULE_AI, EditorStyle.get(EditorStyle.Token.TEXT), 0.35f)
+                : EditorFixedColors.Semantic.MODULE_AI;
+            default -> EditorStyle.get(EditorStyle.Token.ACCENT);
+        };
+    }
 
     private EntityInspectorCanvases() {}
 
@@ -71,8 +82,13 @@ final class EntityInspectorCanvases {
             var font = mc.textRenderer;
             int bx = this.x, by = this.y, bw = this.width;
             String curFilter = filterType.get();
-
+            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+            int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+            int muted = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
             int borderCol = EditorStyle.get(EditorStyle.Token.BORDER);
+            int sepCol = EditorStyle.get(EditorStyle.Token.SEPARATOR);
+            int wellBg = EditorStyle.get(EditorStyle.Token.WINDOW_BG);
+
             ctx.fill(bx, by, bx + bw, by + H, EditorStyle.get(EditorStyle.Token.SECTION_BG));
             ctx.fill(bx, by, bx + bw, by + 1, borderCol);
             ctx.fill(bx, by + H - 1, bx + bw, by + H, borderCol);
@@ -82,12 +98,12 @@ final class EntityInspectorCanvases {
 
             int rx = bx + 5, ry = by + 18, rw = 52, rh = 52;
             int rcx = rx + rw / 2, rcy = ry + rh / 2;
-            ctx.fill(rx, ry, rx + rw, ry + rh, 0xFF0B0E14);
-            ctx.fill(rx, ry, rx + rw, ry + 1, 0xFF1E293B);
-            ctx.fill(rx, ry + rh - 1, rx + rw, ry + rh, 0xFF1E293B);
-            ctx.fill(rx + 2, rcy, rx + rw - 2, rcy + 1, 0xFF1E293B);
-            ctx.fill(rcx, ry + 2, rcx + 1, ry + rh - 2, 0xFF1E293B);
-            drawBoxOutline(ctx, rcx - 12, rcy - 12, 25, 25, 0xFF192231);
+            ctx.fill(rx, ry, rx + rw, ry + rh, wellBg);
+            ctx.fill(rx, ry, rx + rw, ry + 1, borderCol);
+            ctx.fill(rx, ry + rh - 1, rx + rw, ry + rh, borderCol);
+            ctx.fill(rx + 2, rcy, rx + rw - 2, rcy + 1, sepCol);
+            ctx.fill(rcx, ry + 2, rcx + 1, ry + rh - 2, sepCol);
+            drawBoxOutline(ctx, rcx - 12, rcy - 12, 25, 25, sepCol);
 
             int[] counts = new int[5];
             if (mc.world != null && center != null) {
@@ -109,12 +125,12 @@ final class EntityInspectorCanvases {
                     double dz = (e.getZ() - center.getZ()) / rad;
                     int px = rcx + (int) Math.round(Math.clamp(dx, -0.92, 0.92) * (rw / 2.0 - 3));
                     int py = rcy + (int) Math.round(Math.clamp(dz, -0.92, 0.92) * (rh / 2.0 - 3));
-                    int col = FILTER_COLORS[cat];
-                    if (!match) col = (0x55 << 24) | (col & 0x00FFFFFF);
+                    int col = filterColor(cat);
+                    if (!match) col = EditorStyle.withAlpha(col, 0x55);
                     ctx.fill(px - 1, py - 1, px + 2, py + 2, col);
                 }
             }
-            ctx.fill(rcx - 1, rcy - 1, rcx + 2, rcy + 2, 0xFFFFFFFF);
+            ctx.fill(rcx - 1, rcy - 1, rcx + 2, rcy + 2, textCol);
 
             String posLine = center != null
                 ? GuiText.tr("gui.panel.entity.target_pos", center.getX(), center.getY(), center.getZ()).getString()
@@ -122,21 +138,25 @@ final class EntityInspectorCanvases {
             if (center != null && font.getWidth(posLine) > bw - 10) {
                 posLine = "@ " + center.getX() + ", " + center.getY() + ", " + center.getZ();
             }
-            ctx.drawText(font, font.trimToWidth(posLine, bw - 10), bx + 5, by + 4, EditorFixedColors.Canvas.GAUGE_AMBER, false);
+            ctx.drawText(font, font.trimToWidth(posLine, bw - 10), bx + 5, by + 4, textCol, false);
 
             int lx = bx + 62;
             int lw = Math.max(24, bw - 66);
+            int armedBg = EditorStyle.get(EditorStyle.Token.CHIP_ARMED);
+            int armedFg = EditorStyle.contrastTextOn(armedBg);
+            int rowIdleBg = EditorStyle.get(EditorStyle.Token.PANEL_HEADER_BG);
             for (int i = 0; i < FILTERS.length; i++) {
                 int fy = by + 15 + i * 12;
                 boolean active = FILTERS[i].equals(curFilter);
-                ctx.fill(lx, fy, lx + lw, fy + 11, active ? 0xFF1E293B : 0xFF141720);
-                ctx.fill(lx, fy, lx + 2, fy + 11, FILTER_COLORS[i]);
+                int fCol = filterColor(i);
+                ctx.fill(lx, fy, lx + lw, fy + 11, active ? armedBg : rowIdleBg);
+                ctx.fill(lx, fy, lx + 2, fy + 11, active ? accent : fCol);
                 String name = Text.translatable("gui.panel.entity.filter." + FILTERS[i]).getString();
                 String cntStr = String.valueOf(counts[i]);
                 int cntW = font.getWidth(cntStr);
                 ctx.drawText(font, font.trimToWidth(name, Math.max(12, lw - cntW - 8)), lx + 5, fy + 2,
-                    active ? 0xFFFFFFFF : 0xFF94A3B8, false);
-                ctx.drawText(font, cntStr, lx + lw - cntW - 2, fy + 2, FILTER_COLORS[i], false);
+                    active ? armedFg : muted, false);
+                ctx.drawText(font, cntStr, lx + lw - cntW - 2, fy + 2, active ? armedFg : fCol, false);
             }
         }
 
@@ -192,27 +212,34 @@ final class EntityInspectorCanvases {
             int bx = this.x, by = this.y, bw = this.width;
             int curJoint = selectedJoint.getAsInt();
             int[] pitches = jointPitches.get();
+            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+            int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+            int muted = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+            int armedBg = EditorStyle.get(EditorStyle.Token.CHIP_ARMED);
+            int armedFg = EditorStyle.contrastTextOn(armedBg);
+            int cardIdle = EditorStyle.get(EditorStyle.Token.SECTION_BG);
 
-            ctx.fill(bx, by, bx + bw, by + H, 0xFF141720);
+            ctx.fill(bx, by, bx + bw, by + H, EditorStyle.get(EditorStyle.Token.WINDOW_BG));
+            ctx.drawBorder(bx, by, bw, H, EditorStyle.get(EditorStyle.Token.BORDER));
             String[] keys = {"head", "body", "right_arm", "left_arm", "right_leg", "left_leg"};
             int colW = Math.max(14, bw / 6);
 
             for (int i = 0; i < 6; i++) {
                 int cx = bx + i * colW;
                 boolean sel = (i == curJoint);
-                ctx.fill(cx + 1, by + 2, cx + colW - 1, by + H - 14, sel ? 0xFF1E3A8A : 0xFF1A1E29);
-                if (sel) ctx.fill(cx + 1, by + H - 15, cx + colW - 1, by + H - 14, 0xFFFFD84A);
+                ctx.fill(cx + 1, by + 2, cx + colW - 1, by + H - 14, sel ? armedBg : cardIdle);
+                if (sel) ctx.fill(cx + 1, by + H - 15, cx + colW - 1, by + H - 14, accent);
 
                 String name = font.trimToWidth(Text.translatable("gui.panel.entity.joint." + keys[i]).getString(), colW - 4);
-                ctx.drawText(font, name, cx + (colW - font.getWidth(name)) / 2, by + 6, sel ? 0xFFFFD84A : 0xFF94A3B8, false);
+                ctx.drawText(font, name, cx + (colW - font.getWidth(name)) / 2, by + 6, sel ? armedFg : muted, false);
 
                 String deg = pitches[i] + "°";
                 ctx.drawText(font, font.trimToWidth(deg, colW - 2), cx + (colW - font.getWidth(deg)) / 2, by + 22,
-                    sel ? 0xFFFFFFFF : 0xFF60A5FA, false);
+                    sel ? armedFg : textCol, false);
             }
 
             String activeJointName = Text.translatable("gui.panel.entity.joint." + keys[Math.clamp(curJoint, 0, 5)]).getString();
-            ctx.drawText(font, font.trimToWidth("▶ " + activeJointName, bw - 8), bx + 4, by + H - 11, 0xFFFFD84A, false);
+            ctx.drawText(font, font.trimToWidth("▶ " + activeJointName, bw - 8), bx + 4, by + H - 11, accent, false);
         }
     }
 }

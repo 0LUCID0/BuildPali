@@ -90,7 +90,7 @@ public final class ServerResponseParser {
         // 시스템 메시지 (ALLOW_GAME — Fabric API 버전별로 존재 여부 다름)
         try {
             ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
-                parseMessage(message.getString(), !overlay);
+                parseMessage(message.getString(), !overlay, overlay);
                 return true;
             });
         } catch (Exception ignored) {}
@@ -98,24 +98,34 @@ public final class ServerResponseParser {
 
     /** InGameHudMixin / ActionBar 등에서 직접 호출 */
     public static void parseOverlayMessage(String raw) {
-        parseMessage(raw, false);
+        parseMessage(raw, false, true);
     }
 
     // ── 파싱 로직 ─────────────────────────────────────────
 
     static void parseMessage(String raw) {
-        parseMessage(raw, false);
+        parseMessage(raw, false, false);
     }
 
     static void parseMessage(String raw, boolean isGameMessage) {
+        parseMessage(raw, isGameMessage, false);
+    }
+
+    static void parseMessage(String raw, boolean isGameMessage, boolean isOverlay) {
         if (raw == null || raw.isBlank()) return;
-        try {
-            OmniChatManager.getInstance().onReceiveGameMessage(raw, isGameMessage);
-        } catch (Exception ignored) {}
-        parseEditorStats(raw);
+        if (!isOverlay) {
+            try {
+                OmniChatManager.getInstance().onReceiveGameMessage(raw, isGameMessage);
+            } catch (Exception ignored) {}
+        }
+        parseEditorStats(raw, isOverlay);
     }
 
     private static void parseEditorStats(String raw) {
+        parseEditorStats(raw, false);
+    }
+
+    private static void parseEditorStats(String raw, boolean isOverlay) {
         if (raw == null || raw.isBlank()) return;
         // 색상 코드 제거
         String text = COLOR_CODE_PATTERN.matcher(raw).replaceAll("").trim();
@@ -192,14 +202,16 @@ public final class ServerResponseParser {
         if (m.find()) {
             String content = m.group(1).trim();
             f.showToast(content, false);
-            if (content.startsWith("[AI]") || content.startsWith("AI") || content.startsWith("ai")) {
+            if (!isOverlay && !AiSessionManager.getInstance().isStructuredProtocolActive()
+                    && (content.startsWith("[AI]") || content.startsWith("AI") || content.startsWith("ai"))) {
                 AiSessionManager.getInstance().appendServerResponse(content);
             }
             return;
         }
 
-        // 7. [AI] 직렬 응답
-        if (text.startsWith("[AI]") || text.startsWith("§6[AI]") || text.startsWith("§e[AI]") || text.startsWith("§b[AI]")) {
+        // 7. [AI] 직렬 응답 (구조화 S2C 프로토콜 비활성 + 액션바 오버레이가 아닌 경우에만 레거시 파싱)
+        if (!isOverlay && !AiSessionManager.getInstance().isStructuredProtocolActive()
+                && (text.startsWith("[AI]") || text.startsWith("§6[AI]") || text.startsWith("§e[AI]") || text.startsWith("§b[AI]"))) {
             AiSessionManager.getInstance().appendServerResponse(text);
         }
     }

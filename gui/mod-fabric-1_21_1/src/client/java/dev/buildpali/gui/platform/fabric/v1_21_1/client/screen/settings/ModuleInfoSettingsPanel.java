@@ -106,9 +106,8 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
                 BuildPaliSettingsModal.CAT_AI, null));
 
         // 전체 동기화 버튼
-        var syncAllBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.REFRESH, 22, "settings.module.sync_all",
-                Text.translatable("gui.settings.module.sync_all"),
-                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> {
+        var syncAllBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.REFRESH, 22, "settings.module.sync_all",
+                Text.translatable("gui.settings.module.sync_all"), b -> {
             EditorConfigPersistenceManager.saveSettings();
             MinecraftClient client = MinecraftClient.getInstance();
             if (client != null && client.player != null) {
@@ -159,7 +158,7 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         header.child(w(verLbl));
 
         var statusBadge = Components.label(Text.translatable(installed ? "gui.settings.module.active" : "gui.settings.module.not_installed"));
-        statusBadge.color(Color.ofArgb(installed ? Semantic.SUCCESS_HOVER : EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+        statusBadge.color(Color.ofArgb(installed ? EditorStyle.semanticSuccessText() : EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         header.child(w(statusBadge));
 
         final int target = targetCategory;

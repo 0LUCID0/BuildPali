@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.inventory.CustomEnchantmentScreenHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
@@ -58,14 +59,20 @@ public class FunctionalBlocksPanel {
     public static void render(DrawContext context, int mouseX, int mouseY, TextRenderer textRenderer) {
         if (!isVisible) return;
 
-        context.fill(panelX, panelY, panelX + PANEL_WIDTH, panelY + PANEL_HEIGHT, 0xE0000000);
-        context.fill(panelX, panelY, panelX + PANEL_WIDTH, panelY + PANEL_HEIGHT, 0xFF444444);
-        context.fill(panelX + 2, panelY + 2, panelX + PANEL_WIDTH - 2, panelY + PANEL_HEIGHT - 2, 0xFF1E1E1E);
+        int borderCol = EditorStyle.get(EditorStyle.Token.BORDER);
+        int windowBg = EditorStyle.get(EditorStyle.Token.WINDOW_BG);
+        int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+        int mutedCol = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+        int accentCol = EditorStyle.get(EditorStyle.Token.ACCENT);
+        int dangerCol = EditorStyle.semanticDangerText();
 
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.functional_blocks.title").getString(), panelX + 10, panelY + 10, 0xFFFFFF);
+        context.fill(panelX, panelY, panelX + PANEL_WIDTH, panelY + PANEL_HEIGHT, borderCol);
+        context.fill(panelX + 2, panelY + 2, panelX + PANEL_WIDTH - 2, panelY + PANEL_HEIGHT - 2, windowBg);
 
-        context.fill(panelX + PANEL_WIDTH - 25, panelY + 5, panelX + PANEL_WIDTH - 5, panelY + 25, 0xFFFF0000);
-        context.drawTextWithShadow(textRenderer, "X", panelX + PANEL_WIDTH - 17, panelY + 10, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.functional_blocks.title").getString(), panelX + 10, panelY + 10, textCol);
+
+        context.fill(panelX + PANEL_WIDTH - 25, panelY + 5, panelX + PANEL_WIDTH - 5, panelY + 25, dangerCol);
+        context.drawTextWithShadow(textRenderer, "X", panelX + PANEL_WIDTH - 17, panelY + 10, EditorStyle.contrastTextOn(dangerCol));
 
         int currentY = panelY + 40;
 
@@ -77,29 +84,29 @@ public class FunctionalBlocksPanel {
             boolean isHovered = mouseX >= buttonX && mouseX < buttonX + buttonWidth &&
                               mouseY >= buttonY && mouseY < buttonY + BUTTON_HEIGHT;
 
-            int bgColor = isHovered ? 0xFF3E3E3E : 0xFF2C2C2C;
-            context.fill(buttonX, buttonY, buttonX + buttonWidth, buttonY + BUTTON_HEIGHT, bgColor);
-            context.fill(buttonX + 1, buttonY + 1, buttonX + buttonWidth - 1, buttonY + BUTTON_HEIGHT - 1, 0xFF1C1C1C);
+            int bgColor = isHovered ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED) : EditorStyle.get(EditorStyle.Token.BUTTON);
+            context.fill(buttonX, buttonY, buttonX + buttonWidth, buttonY + BUTTON_HEIGHT, borderCol);
+            context.fill(buttonX + 1, buttonY + 1, buttonX + buttonWidth - 1, buttonY + BUTTON_HEIGHT - 1, bgColor);
 
-            int textColor = isHovered ? 0xFFFFFF00 : 0xFFFFFFFF;
+            int textColor = isHovered ? accentCol : textCol;
             context.drawTextWithShadow(textRenderer, BLOCK_NAMES[i], buttonX + 10, buttonY + 10, textColor);
         }
 
         int sliderY = currentY + (BLOCK_NAMES.length * (BUTTON_HEIGHT + 5)) + 10;
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.functional_blocks.enchant_power").getString(), panelX + 10, sliderY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.functional_blocks.enchant_power").getString(), panelX + 10, sliderY, textCol);
         sliderY += 15;
 
         int sliderX = panelX + 10;
         int sliderWidth = PANEL_WIDTH - 20;
         int sliderHeight = 4;
 
-        context.fill(sliderX, sliderY, sliderX + sliderWidth, sliderY + sliderHeight, 0xFF3E3E3E);
+        context.fill(sliderX, sliderY, sliderX + sliderWidth, sliderY + sliderHeight, borderCol);
 
         int handleX = sliderX + (enchantmentPower * sliderWidth / 15);
-        context.fill(handleX - 3, sliderY - 3, handleX + 3, sliderY + sliderHeight + 3, 0xFFFFAA00);
+        context.fill(handleX - 3, sliderY - 3, handleX + 3, sliderY + sliderHeight + 3, accentCol);
 
         context.drawTextWithShadow(textRenderer, enchantmentPower + " bookshelves (Level " + (enchantmentPower * 2) + ")",
-            panelX + 10, sliderY + 10, 0xAAAAAA);
+            panelX + 10, sliderY + 10, mutedCol);
     }
 
     public static boolean isCloseButtonClicked(double mouseX, double mouseY) {

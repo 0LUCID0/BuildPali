@@ -1,6 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.properties;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.PanelPositionHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ViewportRenderer;
@@ -149,19 +148,23 @@ public final class ItemPropertySectionRenderer {
             context.fill(fieldX, currentY, fieldX + fieldWidth, currentY + fieldHeight,
                 isEditing ? borderCol : sectionBg);
             context.fill(fieldX + 1, currentY + 1, fieldX + fieldWidth - 1, currentY + fieldHeight - 1, windowBg);
+            int dangerBg = EditorStyle.semanticDangerText();
+            int accentBg = EditorStyle.get(EditorStyle.Token.ACCENT);
             String displayText = loreInputs.get(i) + (isEditing ? "_" : "");
-            context.drawTextWithShadow(textRenderer, displayText, fieldX + 5, currentY + 4, Semantic.WARNING_TEXT);
+            context.drawTextWithShadow(textRenderer, displayText, fieldX + 5, currentY + 4, EditorStyle.semanticWarningText());
 
             int deleteX = fieldX + fieldWidth + 5;
-            context.fill(deleteX, currentY, deleteX + 15, currentY + fieldHeight, Semantic.DANGER);
-            context.drawTextWithShadow(textRenderer, "-", deleteX + 5, currentY + 4, Semantic.ICON_WHITE);
+            context.fill(deleteX, currentY, deleteX + 15, currentY + fieldHeight, dangerBg);
+            context.drawTextWithShadow(textRenderer, "-", deleteX + 5, currentY + 4, EditorStyle.contrastTextOn(dangerBg));
 
             currentY += 18;
         }
 
+        int accentBg = EditorStyle.get(EditorStyle.Token.ACCENT);
+        int onAccent = EditorStyle.contrastTextOn(accentBg);
         int addLoreX = fieldX;
-        context.fill(addLoreX, currentY, addLoreX + 80, currentY + 16, Semantic.SUCCESS);
-        context.drawTextWithShadow(textRenderer, tr("properties.button.add_lore"), addLoreX + 5, currentY + 4, Semantic.ICON_WHITE);
+        context.fill(addLoreX, currentY, addLoreX + 80, currentY + 16, accentBg);
+        context.drawTextWithShadow(textRenderer, tr("properties.button.add_lore"), addLoreX + 5, currentY + 4, onAccent);
         currentY += 20;
 
         // Unbreakable
@@ -171,7 +174,7 @@ public final class ItemPropertySectionRenderer {
         boolean unbreakable = inputEditor.isUnbreakableInput();
         LeverComponent.drawSwitch(context, checkboxX, currentY + 2, unbreakable, unbreakable ? 1f : 0f);
         context.drawTextWithShadow(textRenderer, unbreakable ? tr("properties.toggle.on") : tr("properties.toggle.off"),
-            checkboxX + 26, currentY + 3, unbreakable ? Semantic.SUCCESS_HOVER : textMuted);
+            checkboxX + 26, currentY + 3, unbreakable ? EditorStyle.semanticSuccessText() : textMuted);
         currentY += 20;
 
         // 7. Enchants
@@ -180,12 +183,13 @@ public final class ItemPropertySectionRenderer {
 
         var enchantments = selectedItem.getEnchantments();
         if (!enchantments.isEmpty()) {
+            int warnCol = EditorStyle.semanticWarningText();
             for (var entry : enchantments.getEnchantments()) {
                 RegistryEntry<Enchantment> enchantment = entry;
                 int level = enchantments.getLevel(enchantment);
                 String name = enchantment.getIdAsString();
                 context.drawTextWithShadow(textRenderer, "  " + name + " " + level,
-                    baseX + 15, currentY, Semantic.GOLD_LABEL);
+                    baseX + 15, currentY, warnCol);
                 currentY += 15;
             }
         } else {
@@ -208,8 +212,8 @@ public final class ItemPropertySectionRenderer {
         int buttonWidth = 120;
         int buttonHeight = 25;
         context.fill(buttonX, buttonY, buttonX + buttonWidth, buttonY + buttonHeight, borderCol);
-        context.fill(buttonX + 1, buttonY + 1, buttonX + buttonWidth - 1, buttonY + buttonHeight - 1, Semantic.SUCCESS);
-        context.drawTextWithShadow(textRenderer, tr("properties.button.apply"), buttonX + 10, buttonY + 8, Semantic.ICON_WHITE);
+        context.fill(buttonX + 1, buttonY + 1, buttonX + buttonWidth - 1, buttonY + buttonHeight - 1, accentBg);
+        context.drawTextWithShadow(textRenderer, tr("properties.button.apply"), buttonX + 10, buttonY + 8, onAccent);
 
         ViewportRenderer.endViewport(context);
 

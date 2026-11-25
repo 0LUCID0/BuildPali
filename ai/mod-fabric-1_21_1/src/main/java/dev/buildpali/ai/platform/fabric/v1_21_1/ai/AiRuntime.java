@@ -40,6 +40,7 @@ public final class AiRuntime {
     private volatile AiConfig config;
     private final Map<String, AiSession> sessions = new ConcurrentHashMap<>();
     private final Map<String, List<String>> pendingCommands = new ConcurrentHashMap<>();
+    private final Map<String, String> pendingTurnIds = new ConcurrentHashMap<>();
     private final Map<String, Boolean> joinGuideShown = new ConcurrentHashMap<>();
     private final AiService service = new AiService();
     private final AiCommandHistory commandHistory = new AiCommandHistory();
@@ -109,18 +110,33 @@ public final class AiRuntime {
         AiSession session = sessions.get(playerId);
         if (session != null) session.clear();
         pendingCommands.remove(playerId);
+        pendingTurnIds.remove(playerId);
     }
 
     public void setPending(String playerId, List<String> commands) {
+        setPending(playerId, commands, null);
+    }
+
+    public void setPending(String playerId, List<String> commands, String turnId) {
         if (commands == null || commands.isEmpty()) {
             pendingCommands.remove(playerId);
+            pendingTurnIds.remove(playerId);
             return;
         }
         pendingCommands.put(playerId, List.copyOf(commands));
+        if (turnId != null && !turnId.isBlank()) {
+            pendingTurnIds.put(playerId, turnId);
+        } else {
+            pendingTurnIds.remove(playerId);
+        }
     }
 
     public List<String> consumePending(String playerId) {
         return pendingCommands.remove(playerId);
+    }
+
+    public String consumePendingTurnId(String playerId) {
+        return pendingTurnIds.remove(playerId);
     }
 
     public List<String> peekPending(String playerId) {

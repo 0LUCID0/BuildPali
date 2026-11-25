@@ -2,9 +2,9 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.pattern;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.ModalChrome;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.catalog.BlockCatalogFilterBar;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.catalog.BlockCatalogGridView;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 
 import net.minecraft.client.MinecraftClient;
@@ -13,8 +13,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternMode
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternDistributionBarComponent;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.BPUI;
-import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -33,6 +31,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PalettePresetsPanelView;
 import io.wispforest.owo.ui.container.ScrollContainer;
@@ -65,7 +64,6 @@ public final class BuildPaliBlockPatternModal {
     private FlowLayout overlay;
     private FlowLayout entriesListContainer;
     private FlowLayout catalogGridContainer;
-    private boolean ignoreFirstBackdropClick = true;
 
     public BuildPaliBlockPatternModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
         this(mainScreen, onClose, null, null);
@@ -101,30 +99,9 @@ public final class BuildPaliBlockPatternModal {
     }
 
     public FlowLayout buildModal() {
-        int sw = 854, sh = 480;
-        var win = MinecraftClient.getInstance().getWindow();
-        if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
-        overlay = AdaptiveContainer.screenOverlay();
-        overlay.positioning(Positioning.absolute(0, 0));
-        overlay.surface(Surface.BLANK);
-        overlay.horizontalAlignment(HorizontalAlignment.CENTER);
-        overlay.verticalAlignment(VerticalAlignment.CENTER);
-        ignoreFirstBackdropClick = true;
+        overlay = ModalChrome.backdrop(this::closeModal);
 
-        overlay.mouseDown().subscribe((x, y, btn) -> {
-            if (ignoreFirstBackdropClick) {
-                ignoreFirstBackdropClick = false;
-                return true;
-            }
-            closeModal();
-            return true;
-        });
-
-        FlowLayout card = AdaptiveContainer.autoCard(0.85, 0.85, 680, 860, 440, 620);
-        card.surface(Surface.flat(0xFF19191D));
-        card.padding(Insets.of(10));
-        card.gap(6);
-        card.mouseDown().subscribe((x, y, btn) -> true);
+        FlowLayout card = ModalChrome.styleCard(AdaptiveContainer.autoCard(0.85, 0.85, 680, 860, 440, 620));
         card.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
             if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
                 closeModal();
@@ -138,32 +115,15 @@ public final class BuildPaliBlockPatternModal {
         });
 
         // ── 1. 상단 헤더 ──────────────────────────────────────────
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        header.verticalAlignment(VerticalAlignment.CENTER);
-
-        var titleLabel = Components.label(Text.translatable("gui.pattern.modal_title"));
-        header.child(w(titleLabel));
-
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fixed(1));
-        header.child(spacer);
-
-        var closeBtn = GuiIconResources.styleCloseButton(
-            Components.button(Text.empty(), b -> closeModal())
-        );
-        size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
-        header.child(w(closeBtn));
-        card.child(header);
-
-        card.child(BPUI.separator(0xFF2E2E34));
+        card.child(ModalChrome.headerBlock(Text.translatable("gui.pattern.modal_title"), null, null, this::closeModal));
 
         // ── 2. 메인 바디: 좌우 2열 분할 레이아웃 ──────────────────
         FlowLayout bodyColumns = Containers.horizontalFlow(Sizing.fill(100), Sizing.expand());
         bodyColumns.gap(8);
 
         // 좌측 열: 크리에이티브 블록 탐색기 (50% 너비)
-        // halves of what the gap leaves (fill(50) twice and a gap ran past the card)
         FlowLayout leftCol = Containers.verticalFlow(Sizing.expand(50), Sizing.fill(100));
-        leftCol.surface(Surface.flat(0xFF1E1E24));
+        leftCol.surface(EditorStyle.modalSectionSurface());
         leftCol.padding(Insets.of(8));
         leftCol.gap(6);
 
@@ -183,13 +143,15 @@ public final class BuildPaliBlockPatternModal {
 
         // 우측 열: 패턴 컴포지션 & 가중치 슬라이더 (50% 너비)
         FlowLayout rightCol = Containers.verticalFlow(Sizing.expand(50), Sizing.fill(100));
-        rightCol.surface(EditorStyle.surface(EditorStyle.Token.PANEL_HEADER_BG));
+        rightCol.surface(EditorStyle.modalSectionSurface());
         rightCol.padding(Insets.of(8));
         rightCol.gap(6);
 
         FlowLayout rightInner = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         rightInner.gap(6);
-        rightInner.child(w(Components.label(Text.translatable("gui.pattern.distribution_breakdown"))));
+        var distBreakLbl = Components.label(Text.translatable("gui.pattern.distribution_breakdown"));
+        distBreakLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
+        rightInner.child(w(distBreakLbl));
         var bar = PatternBar.editable(model, 24, this::rebuildEntriesList);
         bar.id("pattern.bar");
         rightInner.child(bar);
@@ -202,7 +164,9 @@ public final class BuildPaliBlockPatternModal {
         // wraps: the label and three mode buttons are wider than a half-width column
         FlowLayout modeRow = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         modeRow.gap(4);
-        modeRow.child(w(Components.label(Text.translatable("gui.pattern.distribution_label"))));
+        var distLbl = Components.label(Text.translatable("gui.pattern.distribution_label"));
+        distLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
+        modeRow.child(w(distLbl));
 
         for (BlockPatternModel.DistributionMode mode : BlockPatternModel.DistributionMode.values()) {
             Identifier mIcon = switch (mode) {
@@ -212,9 +176,9 @@ public final class BuildPaliBlockPatternModal {
             };
             var modeBtn = BPViewBuilder.squareToggleBtn(mIcon, 20, "pattern.dist." + mode.name().toLowerCase(Locale.ROOT),
                     Text.empty()
-                        .append(mode.getLabel().copy().styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.ACCENT))))
+                        .append(mode.getLabel().copy().styled(s -> s.withColor(EditorStyle.get(Token.ACCENT))))
                         .append("\n")
-                        .append(mode.getDescription().copy().styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)))),
+                        .append(mode.getDescription().copy().styled(s -> s.withColor(EditorStyle.get(Token.TEXT_MUTED)))),
                     () -> model.getDistributionMode() == mode,
                     b -> {
                 model.setDistributionMode(mode);
@@ -238,17 +202,14 @@ public final class BuildPaliBlockPatternModal {
         card.child(bodyColumns);
 
         // ── 3. 하단 액션 버튼 행 ──────────────────────────────────
-        FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        actions.gap(6);
-        actions.horizontalAlignment(HorizontalAlignment.RIGHT);
+        FlowLayout actions = ModalChrome.footer();
 
         var cancelBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLOSE, 22, "pattern.cancel",
                 Text.translatable("gui.button.cancel"), b -> closeModal());
         actions.child(w(cancelBtn));
 
-        var applyBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.CHECK, 22, "pattern.apply",
-                Text.translatable("gui.pattern.btn.apply"),
-                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> applyPattern());
+        var applyBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.CHECK, 22, "pattern.apply",
+                Text.translatable("gui.pattern.btn.apply"), b -> applyPattern());
         actions.child(w(applyBtn));
 
         card.child(actions);
@@ -263,7 +224,9 @@ public final class BuildPaliBlockPatternModal {
     private FlowLayout catalogModeRow() {
         FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        row.child(w(Components.label(Text.translatable("gui.pattern.catalog_click"))));
+        var clickLbl = Components.label(Text.translatable("gui.pattern.catalog_click"));
+        clickLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
+        row.child(w(clickLbl));
         for (boolean replace : new boolean[]{ false, true }) {
             var chip = BPViewBuilder.squareToggleBtn(replace ? GuiIconResources.REPLACE : GuiIconResources.PLUS,
                     18, replace ? "catalog.mode_replace" : "catalog.mode_add",
@@ -286,9 +249,12 @@ public final class BuildPaliBlockPatternModal {
     private FlowLayout builtInPresets() {
         FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         row.gap(3);
-        row.child(w(Components.label(Text.translatable("gui.pattern.presets"))));
+        var presetsLbl = Components.label(Text.translatable("gui.pattern.presets"));
+        presetsLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
+        row.child(w(presetsLbl));
         for (var preset : PalettePresetsPanelView.PALETTE_PRESETS) {
-            var chip = Components.button(Text.translatable("gui.palette_preset." + preset.key()), b -> {
+            var chip = Components.button(
+                    EditorStyle.styledButtonText(Text.translatable("gui.palette_preset." + preset.key()), false), b -> {
                 model.loadFromPatternString(preset.formula());
                 if (BlockPatternModel.integerMode) model.toIntegerMode();
                 PatternBar.selected = 0;
@@ -297,6 +263,7 @@ public final class BuildPaliBlockPatternModal {
             });
             size(chip, Sizing.content(), Sizing.fixed(16));
             chip.renderer(EditorStyle.chip(false));
+            chip.textShadow(false);
             UIButtonStyler.markCustomRenderer(chip);
             tooltip(chip, Text.literal(preset.formula()));
             row.child(w(chip));
@@ -333,7 +300,7 @@ public final class BuildPaliBlockPatternModal {
         for (boolean ints : new boolean[]{ true, false }) {
             boolean on = BlockPatternModel.integerMode == ints;
             var modeText = Text.translatable(ints ? "gui.pattern.mode.int" : "gui.pattern.mode.float");
-            var mode = Components.button(modeText, b -> {
+            var mode = Components.button(EditorStyle.styledButtonText(modeText, on), b -> {
                 if (ints && !BlockPatternModel.integerMode) model.toIntegerMode();
                 else if (!ints && BlockPatternModel.integerMode) model.toPercentMode();
                 playClickSound();
@@ -345,13 +312,14 @@ public final class BuildPaliBlockPatternModal {
             int modeW = tr == null ? 56 : Math.max(44, tr.getWidth(modeText) + 12);
             size(mode, Sizing.fixed(modeW), Sizing.fixed(16));
             mode.renderer(EditorStyle.chip(on));
+            mode.textShadow(false);
             UIButtonStyler.markCustomRenderer(mode);
             ((Component) (Object) mode).id(ints ? "pattern.mode_int" : "pattern.mode_float");
             row.child(w(mode));
         }
         if (BlockPatternModel.integerMode && model.approx) {
             var approx = Components.label(Text.translatable("gui.pattern.approx"));
-            approx.color(Color.ofArgb(0xFFFBBF24));
+            approx.color(Color.ofArgb(EditorStyle.semanticWarningText()));
             row.child(w(approx));
         }
         modeRowHolder = row;

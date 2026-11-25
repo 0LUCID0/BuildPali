@@ -13,7 +13,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainS
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
@@ -833,7 +832,7 @@ public final class AiChatView {
                 GroupChannelInfo group = chatMgr.getGroupInfo(chatMgr.getSelectedGroupId());
                 String gName = group != null ? Text.translatable(group.nameKey).getString() : chatMgr.getSelectedGroupId();
                 String prefix = chatMgr.getEffectiveGroupPrefix(chatMgr.getSelectedGroupId()).trim();
-                int groupBadgeCol = EditorStyle.isLightTheme() ? Semantic.SUCCESS_PRESSED : Semantic.SUCCESS_HOVER;
+                int groupBadgeCol = EditorStyle.semanticSuccessText();
                 return new ComposerModeInfo(
                         gName + " (" + prefix + ")",
                         groupBadgeCol,
@@ -841,7 +840,7 @@ public final class AiChatView {
                 );
             }
             if (chatMgr.getSelectedWhisperPlayer() != null) {
-                int whisperCol = EditorStyle.blend(Semantic.WARNING, EditorStyle.get(Token.TEXT), 0.35f);
+                int whisperCol = EditorStyle.semanticWarningText();
                 return new ComposerModeInfo(
                         Text.translatable("gui.omni_chat.mode.whisper_to", chatMgr.getSelectedWhisperPlayer()).getString(),
                         whisperCol,
@@ -854,7 +853,7 @@ public final class AiChatView {
                     Text.translatable("gui.omni_chat.placeholder.select_target").getString()
             );
         }
-        int globalBadgeCol = EditorStyle.isLightTheme() ? Semantic.SUCCESS_PRESSED : Semantic.SUCCESS_HOVER;
+        int globalBadgeCol = EditorStyle.semanticSuccessText();
         return new ComposerModeInfo(
                 Text.translatable("gui.omni_chat.mode.global").getString(),
                 globalBadgeCol,

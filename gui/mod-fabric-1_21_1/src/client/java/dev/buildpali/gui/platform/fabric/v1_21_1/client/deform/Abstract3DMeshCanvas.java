@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.deform;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -150,16 +151,17 @@ public abstract class Abstract3DMeshCanvas {
     }
 
     protected void renderCanvas(DrawContext context, int x, int y, int w, int h) {
-        // 1. 캔버스 배경 (다크 엔지니어링 그리드)
-        context.fill(x, y, x + w, y + h, 0xFF0D1117);
-        context.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF121620);
+        // 1. 캔버스 배경
+        int borderCol = EditorStyle.get(EditorStyle.Token.BORDER);
+        context.fill(x, y, x + w, y + h, EditorStyle.get(EditorStyle.Token.WINDOW_BG));
+        context.fill(x + 1, y + 1, x + w - 1, y + h - 1, EditorStyle.get(EditorStyle.Token.SECTION_BG));
 
         // 상단 안내 바
         var tr = MinecraftClient.getInstance().textRenderer;
         String titleStr = validSyntax
             ? GuiText.tr("gui.deform_studio.viewport", gridSize, gridSize).getString()
             : GuiText.tr("gui.deform_studio.syntax_error").getString();
-        int titleColor = validSyntax ? 0xFF94A3B8 : 0xFFF87171;
+        int titleColor = validSyntax ? EditorStyle.get(EditorStyle.Token.TEXT_MUTED) : EditorStyle.semanticDangerText();
         context.drawText(tr, titleStr, x + 6, y + 5, titleColor, false);
 
         // 2. 3D 투영 매트릭스 계산
@@ -194,6 +196,7 @@ public abstract class Abstract3DMeshCanvas {
         }
 
         // 3. 와이어프레임 라인 렌더링
+        int vertexCol = EditorStyle.get(EditorStyle.Token.TEXT);
         for (int i = 0; i < gridSize; i++) {
             for (int j = 0; j < gridSize; j++) {
                 int x1 = screenX[i][j];
@@ -217,20 +220,20 @@ public abstract class Abstract3DMeshCanvas {
 
                 // 정점 포인트 도트 강조
                 if (x1 >= x && x1 < x + w && y1 >= y + 14 && y1 < y + h) {
-                    context.fill(x1, y1, x1 + 1, y1 + 1, 0xFFE2E8F0);
+                    context.fill(x1, y1, x1 + 1, y1 + 1, vertexCol);
                 }
             }
         }
 
         // 4. 외곽선 테두리
-        context.fill(x, y, x + w, y + 1, 0xFF1E293B);
-        context.fill(x, y + h - 1, x + w, y + h, 0xFF1E293B);
-        context.fill(x, y, x + 1, y + h, 0xFF1E293B);
-        context.fill(x + w - 1, y, x + w, y + h, 0xFF1E293B);
+        context.fill(x, y, x + w, y + 1, borderCol);
+        context.fill(x, y + h - 1, x + w, y + h, borderCol);
+        context.fill(x, y, x + 1, y + h, borderCol);
+        context.fill(x + w - 1, y, x + w, y + h, borderCol);
 
         // 좌하단 회전 각도 뱃지
         String degStr = GuiText.tr("gui.deform.view_angle", (int) yaw % 360, (int) pitch).getString();
-        context.drawText(tr, degStr, x + 6, y + h - 11, 0xFF64748B, false);
+        context.drawText(tr, degStr, x + 6, y + h - 11, EditorStyle.get(EditorStyle.Token.TEXT_MUTED), false);
     }
 
     protected static int getGradientColor(double t) {

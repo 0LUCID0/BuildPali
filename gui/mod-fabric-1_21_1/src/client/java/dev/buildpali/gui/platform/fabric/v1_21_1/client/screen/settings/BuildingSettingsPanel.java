@@ -8,6 +8,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGizmoStyl
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionOverlapPolicyManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -71,7 +73,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         FlowLayout snapRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         snapRow.verticalAlignment(VerticalAlignment.CENTER);
         snapRow.gap(6);
-        var snapLbl = Components.label(Text.translatable("gui.settings.build.snap.label")).color(Color.ofArgb(0xFFCCCCCC));
+        var snapLbl = Components.label(Text.translatable("gui.settings.build.snap.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
         tooltip(snapLbl, Text.translatable("gui.settings.build.snap.tip"));
         snapRow.child(snapLbl);
         var snapCombo = BPDropdownBuilder.buildDropdown(getSnapOptions(), state.selectedGridSnap, idx -> state.selectedGridSnap = idx);
@@ -102,7 +104,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         FlowLayout gizmoStyleRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         gizmoStyleRow.verticalAlignment(VerticalAlignment.CENTER);
         gizmoStyleRow.gap(6);
-        var gizmoLbl = Components.label(Text.translatable("gui.settings.build.gizmo.label")).color(Color.ofArgb(0xFFCCCCCC));
+        var gizmoLbl = Components.label(Text.translatable("gui.settings.build.gizmo.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
         tooltip(gizmoLbl, Text.translatable("gui.settings.build.gizmo.tip"));
         gizmoStyleRow.child(gizmoLbl);
         var gizmoStyles = EditorState.GizmoRenderStyle.values();
@@ -119,7 +121,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         FlowLayout overlapRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         overlapRow.verticalAlignment(VerticalAlignment.CENTER);
         overlapRow.gap(6);
-        var overlapLbl = Components.label(Text.translatable("gui.settings.build.overlap.label")).color(Color.ofArgb(0xFFCCCCCC));
+        var overlapLbl = Components.label(Text.translatable("gui.settings.build.overlap.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
         tooltip(overlapLbl, Text.translatable("gui.settings.build.overlap.tip"));
         overlapRow.child(overlapLbl);
         var policies = EditorState.OverlapResolutionPolicy.values();
@@ -137,14 +139,14 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         AccordionSection accCore = new AccordionSection(Text.translatable("gui.settings.core.sec.engine").getString(), openEngine);
         FlowLayout bodyCore = accCore.getBody();
         // what the core and AI modules read from their config files: applied when the settings close
-        var fileNote = Components.label(Text.translatable("gui.settings.file_note")).color(Color.ofArgb(0xFF999999));
+        var fileNote = Components.label(Text.translatable("gui.settings.file_note")).color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
         fileNote.horizontalSizing(Sizing.fill(100));
         bodyCore.child(fileNote);
 
         // 4-1. 완드 도구 아이템 ID (Wand Item ID)
         FlowLayout wandRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         wandRow.gap(4);
-        var wandLbl = Components.label(Text.translatable("gui.settings.core.wand_item.label")).color(Color.ofArgb(0xFFCCCCCC));
+        var wandLbl = Components.label(Text.translatable("gui.settings.core.wand_item.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
         tooltip(wandLbl, Text.translatable("gui.settings.core.wand_item.tip"));
         wandRow.child(wandLbl);
         var wandInput = Components.textBox(Sizing.fill(100), state.wandItemId != null ? state.wandItemId : "minecraft:wooden_axe");
@@ -205,7 +207,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         // 4-7. 히스토리 저장 모드 (Persistence Mode: 콤보박스)
         FlowLayout persistRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         persistRow.gap(4);
-        var persistLbl = Components.label(Text.translatable("gui.settings.core.persistence_mode.label")).color(Color.ofArgb(0xFFCCCCCC));
+        var persistLbl = Components.label(Text.translatable("gui.settings.core.persistence_mode.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
         tooltip(persistLbl, Text.translatable("gui.settings.core.persistence_mode.tip"));
         persistRow.child(persistLbl);
         String[] persistOptions = {
@@ -223,7 +225,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         // 4-8. 미확인 레거시 블록 매핑 정책 (Unknown Mapping Policy: 콤보박스)
         FlowLayout policyRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         policyRow.gap(4);
-        var policyLbl = Components.label(Text.translatable("gui.settings.core.unknown_policy.label")).color(Color.ofArgb(0xFFCCCCCC));
+        var policyLbl = Components.label(Text.translatable("gui.settings.core.unknown_policy.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
         tooltip(policyLbl, Text.translatable("gui.settings.core.unknown_policy.tip"));
         policyRow.child(policyLbl);
         String[] policyOptions = {
@@ -257,7 +259,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         // 4-11. 미확인 블록 대체 블록 ID 텍스트박스
         FlowLayout fallbackRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         fallbackRow.gap(4);
-        var fallbackLbl = Components.label(Text.translatable("gui.settings.core.fallback_id.label")).color(Color.ofArgb(0xFFCCCCCC));
+        var fallbackLbl = Components.label(Text.translatable("gui.settings.core.fallback_id.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
         tooltip(fallbackLbl, Text.translatable("gui.settings.core.fallback_id.tip"));
         fallbackRow.child(fallbackLbl);
         var fallbackInput = Components.textBox(Sizing.fill(100), state.unknownMappingFallback != null ? state.unknownMappingFallback : "minecraft:air");

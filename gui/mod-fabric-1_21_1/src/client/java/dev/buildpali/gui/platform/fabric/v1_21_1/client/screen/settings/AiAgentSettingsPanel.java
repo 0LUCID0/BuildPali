@@ -5,6 +5,8 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -52,7 +54,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         AccordionSection accModel = new AccordionSection(Text.translatable("gui.settings.ai.sec.model").getString(), true);
         FlowLayout bodyModel = accModel.getBody();
         // what the core and AI modules read from their config files: applied when the settings close
-        var fileNote = Components.label(Text.translatable("gui.settings.file_note")).color(Color.ofArgb(0xFF999999));
+        var fileNote = Components.label(Text.translatable("gui.settings.file_note")).color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
         fileNote.horizontalSizing(Sizing.fill(100));
         bodyModel.child(fileNote);
 
@@ -60,7 +62,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         FlowLayout modelRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         modelRow.verticalAlignment(VerticalAlignment.CENTER);
         modelRow.gap(6);
-        var modelLbl = Components.label(Text.translatable("gui.settings.ai.model.label")).color(Color.ofArgb(0xFFCCCCCC));
+        var modelLbl = Components.label(Text.translatable("gui.settings.ai.model.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
         tooltip(modelLbl, Text.translatable("gui.settings.ai.model.tip"));
         modelRow.child(modelLbl);
         var modelCombo = BPDropdownBuilder.buildDropdown(getModelOptions(), state.selectedAiModel, idx -> {
@@ -152,7 +154,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         // 4-7. 커스텀 API Base URL 텍스트박스
         FlowLayout baseRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         baseRow.gap(4);
-        var baseLbl = Components.label(Text.translatable("gui.settings.ai.base_url.label")).color(Color.ofArgb(0xFFCCCCCC));
+        var baseLbl = Components.label(Text.translatable("gui.settings.ai.base_url.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
         tooltip(baseLbl, Text.translatable("gui.settings.ai.base_url.tip"));
         baseRow.child(baseLbl);
         baseInput = Components.textBox(Sizing.fill(100), state.aiBaseUrl != null ? state.aiBaseUrl : "https://api.openai.com/v1/chat/completions");
@@ -188,13 +190,13 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
             FlowLayout urlRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
             urlRow.verticalAlignment(VerticalAlignment.CENTER);
             urlRow.gap(6);
-            var urlLbl = Components.label(Text.translatable("gui.settings.ai.url.label")).color(Color.ofArgb(0xFFFFAA00));
+            var urlLbl = Components.label(Text.translatable("gui.settings.ai.url.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
             tooltip(urlLbl, Text.translatable("gui.settings.ai.url.tip"));
             urlRow.child(urlLbl);
             var urlInput = Components.textBox(Sizing.fixed(140), state.localLlmUrl);
             urlInput.setMaxLength(64);
             
-            var urlWarnLbl = Components.label(Text.literal("")).color(Color.ofArgb(0xFFFF5555));
+            var urlWarnLbl = Components.label(Text.literal("")).color(Color.ofArgb(EditorStyle.semanticDangerText()));
             urlInput.onChanged().subscribe(val -> {
                 state.localLlmUrl = val;
                 String trimmed = val.trim();
@@ -214,7 +216,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
             FlowLayout modelNameRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
             modelNameRow.verticalAlignment(VerticalAlignment.CENTER);
             modelNameRow.gap(6);
-            var modelNameLbl = Components.label(Text.translatable("gui.settings.ai.model_name.label")).color(Color.ofArgb(0xFFFFAA00));
+            var modelNameLbl = Components.label(Text.translatable("gui.settings.ai.model_name.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
             tooltip(modelNameLbl, Text.translatable("gui.settings.ai.model_name.tip"));
             modelNameRow.child(modelNameLbl);
             var nameInput = Components.textBox(Sizing.fixed(140), state.localLlmModel);
@@ -230,7 +232,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
             FlowLayout keyRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
             keyRow.verticalAlignment(VerticalAlignment.CENTER);
             keyRow.gap(6);
-            var keyLbl = Components.label(Text.translatable("gui.settings.ai.key.label")).color(Color.ofArgb(0xFFCCCCCC));
+            var keyLbl = Components.label(Text.translatable("gui.settings.ai.key.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
             tooltip(keyLbl, Text.translatable("gui.settings.ai.key.tip"));
             keyRow.child(keyLbl);
             var keyInput = Components.textBox(Sizing.fixed(140), "");
@@ -252,7 +254,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
             FlowLayout cloudModelRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
             cloudModelRow.verticalAlignment(VerticalAlignment.CENTER);
             cloudModelRow.gap(6);
-            var cloudModelLbl = Components.label(Text.translatable("gui.settings.ai.cloud_model.label")).color(Color.ofArgb(0xFFCCCCCC));
+            var cloudModelLbl = Components.label(Text.translatable("gui.settings.ai.cloud_model.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
             tooltip(cloudModelLbl, Text.translatable("gui.settings.ai.cloud_model.tip"));
             cloudModelRow.child(cloudModelLbl);
             int provider = Math.max(0, Math.min(2, state.selectedAiModel));
@@ -272,9 +274,9 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
     /** "Saved key: ...abcd" or "No key saved": the key itself is never shown. */
     private static Text keyStatusText(String key) {
         if (key == null || key.isBlank() || key.startsWith("sk-...")) {
-            return Text.translatable("gui.settings.ai.key.none").styled(st -> st.withColor(0xAA5555));
+            return Text.translatable("gui.settings.ai.key.none").styled(st -> st.withColor(EditorStyle.semanticDangerText()));
         }
         String tail = key.length() > 4 ? key.substring(key.length() - 4) : "";
-        return Text.translatable("gui.settings.ai.key.saved", tail).styled(st -> st.withColor(0x55AA55));
+        return Text.translatable("gui.settings.ai.key.saved", tail).styled(st -> st.withColor(EditorStyle.semanticSuccessText()));
     }
 }

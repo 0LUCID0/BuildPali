@@ -6,11 +6,9 @@ import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
-import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.Containers;
@@ -47,7 +45,6 @@ public final class BuildPaliBlockReplaceModal {
     private TextBoxComponent toBox;
     private TextBoxComponent radiusBox;
     private boolean isRadiusMode = false;
-    private boolean ignoreFirstBackdropClick = true;
 
     public BuildPaliBlockReplaceModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
         this.mainScreen = mainScreen;
@@ -55,62 +52,19 @@ public final class BuildPaliBlockReplaceModal {
     }
 
     public FlowLayout buildModal() {
-        int sw = 854, sh = 480;
-        var win = MinecraftClient.getInstance().getWindow();
-        if (win != null) {
-            sw = win.getScaledWidth();
-            sh = win.getScaledHeight();
-        }
+        overlay = ModalChrome.backdrop(this::closeModal);
 
-        overlay = AdaptiveContainer.screenOverlay();
-        overlay.positioning(Positioning.absolute(0, 0));
-        overlay.surface(Surface.BLANK); // ScreenDimRenderer handles dimming
-        overlay.horizontalAlignment(HorizontalAlignment.CENTER);
-        overlay.verticalAlignment(VerticalAlignment.CENTER);
-        ignoreFirstBackdropClick = true;
+        FlowLayout card = ModalChrome.styleCard(AdaptiveContainer.autoCard(0.85, 0.85, 640, 820, 440, 580));
 
-        overlay.mouseDown().subscribe((x, y, btn) -> {
-            if (ignoreFirstBackdropClick) {
-                ignoreFirstBackdropClick = false;
-                return true;
-            }
-            closeModal();
-            return true;
-        });
-
-        // 적응형 다이얼로그 카드 (640~820px 너비, 440~580px 높이)
-        int cardW = AdaptiveContainer.resolveResponsiveWidth(0.85, 640, 820);
-        int innerW = Math.max(120, cardW - 24);
-        FlowLayout card = AdaptiveContainer.autoCard(0.85, 0.85, 640, 820, 440, 580);
-        card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
-        card.padding(Insets.of(12));
-        card.gap(8);
-        card.mouseDown().subscribe((x, y, btn) -> true);
-
-        // 1. 헤더 (아이콘 + 타이틀 + ✗ 닫기)
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
-        header.verticalAlignment(VerticalAlignment.CENTER);
-
-        int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 20 + 8, 60, 92);
-        var titleLbl = Components.label(Text.literal("" + Text.translatable("gui.replace_modal.title").getString()));
-        titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-        titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
-        header.child(w(titleLbl));
-
-        var closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> closeModal()));
-        size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
-        header.child(w(closeBtn));
-        card.child(header);
+        // 1. 헤더 (타이틀 + ✗ 닫기)
+        card.child(ModalChrome.headerBlock(Text.translatable("gui.replace_modal.title"), null, null, this::closeModal));
 
         // 2. 바디 섹션들
         // ── 2-1. 원본 블록 / 마스크 필터 (From) ──
-        FlowLayout fromSection = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        fromSection.surface(Surface.flat(0xFF1E1E24));
-        fromSection.padding(Insets.of(8));
-        fromSection.gap(5);
+        FlowLayout fromSection = ModalChrome.sectionCard();
 
         var fromLbl = Components.label(Text.translatable("gui.replace_modal.from_label"));
-        fromLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
+        fromLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
         fromSection.child(w(fromLbl));
 
         fromBox = Components.textBox(Sizing.fill(100), "");
@@ -127,25 +81,22 @@ public final class BuildPaliBlockReplaceModal {
         card.child(fromSection);
 
         // ── 2-2. 대체할 블록 / 패턴 (To) ──
-        FlowLayout toSection = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        toSection.surface(Surface.flat(0xFF1E1E24));
-        toSection.padding(Insets.of(8));
-        toSection.gap(5);
+        FlowLayout toSection = ModalChrome.sectionCard();
 
         var toLbl = Components.label(Text.translatable("gui.replace_modal.to_label"));
-        toLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
+        toLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
         toSection.child(w(toLbl));
 
         toBox = Components.textBox(Sizing.fill(100), "stone");
-        toBox.setSuggestion("e.g. stone or 50%stone,50%andesite");
+        toBox.setSuggestion(Text.translatable("gui.replace_modal.to_suggestion").getString());
         toSection.child(w(toBox));
 
         // 퀵 프리셋 버튼들
         FlowLayout toBtns = BPViewBuilder.iconGrid(4);
-        addQuickToItemButton(toBtns, Items.AIR.getDefaultStack(), "replace.to.air", "Air (Delete)", "air");
-        addQuickToItemButton(toBtns, Items.STONE.getDefaultStack(), "replace.to.stone", "Stone", "stone");
-        addQuickToItemButton(toBtns, Items.GLASS.getDefaultStack(), "replace.to.glass", "Glass", "glass");
-        addQuickToItemButton(toBtns, Items.OAK_PLANKS.getDefaultStack(), "replace.to.oak_planks", "Oak Planks", "oak_planks");
+        addQuickToItemButton(toBtns, Items.AIR.getDefaultStack(), "replace.to.air", Text.translatable("gui.replace_modal.quick.air"), "air");
+        addQuickToItemButton(toBtns, Items.STONE.getDefaultStack(), "replace.to.stone", Text.translatable("gui.replace_modal.quick.stone"), "stone");
+        addQuickToItemButton(toBtns, Items.GLASS.getDefaultStack(), "replace.to.glass", Text.translatable("gui.replace_modal.quick.glass"), "glass");
+        addQuickToItemButton(toBtns, Items.OAK_PLANKS.getDefaultStack(), "replace.to.oak_planks", Text.translatable("gui.replace_modal.quick.oak_planks"), "oak_planks");
 
         var currentPatBtn = BPViewBuilder.squareIconBtn(GuiIconResources.PALETTE, 22, "replace.to.pattern",
                 Text.translatable("gui.replace_modal.use_current_pattern"), b -> {
@@ -162,13 +113,11 @@ public final class BuildPaliBlockReplaceModal {
         card.child(toSection);
 
         // ── 2-3. 치환 범위 및 타겟 모드 ──
-        FlowLayout scopeSection = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        scopeSection.surface(Surface.flat(0xFF1E1E24));
-        scopeSection.padding(Insets.of(8));
+        FlowLayout scopeSection = ModalChrome.sectionCard();
         scopeSection.gap(6);
 
         var scopeLbl = Components.label(Text.translatable("gui.replace_modal.scope_label"));
-        scopeLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
+        scopeLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
         scopeSection.child(w(scopeLbl));
 
         FlowLayout modeRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
@@ -196,20 +145,25 @@ public final class BuildPaliBlockReplaceModal {
         radiusInputRow.gap(6);
 
         var radLbl = Components.label(Text.translatable("gui.replace_modal.radius_label"));
-        radLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+        radLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
         radiusInputRow.child(w(radLbl));
 
         radiusBox = Components.textBox(Sizing.fixed(60), "10");
         radiusInputRow.child(w(radiusBox));
 
         var targetHint = Components.label(Text.translatable("gui.replace_modal.crosshair_hint"));
+        targetHint.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
         radiusInputRow.child(w(targetHint));
 
         scopeSection.child(radiusInputRow);
         card.child(scopeSection);
 
-        // 엔터 키 입력 시 즉시 치환 실행
+        // 키보드: Esc 닫기, Enter 치환 실행
         card.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                closeModal();
+                return true;
+            }
             if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
                 executeReplace();
                 return true;
@@ -238,18 +192,14 @@ public final class BuildPaliBlockReplaceModal {
             return false;
         });
 
-        FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(26));
-        actions.horizontalAlignment(HorizontalAlignment.RIGHT);
-        actions.gap(6);
-        actions.verticalAlignment(VerticalAlignment.CENTER);
+        FlowLayout actions = ModalChrome.footer();
 
         var cancelBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLOSE, 22, "replace.cancel",
                 Text.translatable("gui.modal.cancel"), b -> closeModal());
         actions.child(w(cancelBtn));
 
-        var executeBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.REPLACE, 22, "replace.execute",
-                Text.translatable("gui.replace_modal.execute"),
-                0xFF2563EB, 0xFF3B82F6, 0xFF60A5FA, b -> executeReplace());
+        var executeBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.REPLACE, 22, "replace.execute",
+                Text.translatable("gui.replace_modal.execute"), b -> executeReplace());
         actions.child(w(executeBtn));
 
         card.child(actions);
@@ -269,7 +219,7 @@ public final class BuildPaliBlockReplaceModal {
     }
 
     private void addQuickToItemButton(FlowLayout parent, ItemStack stack, String id,
-                                      String label, String value) {
+                                      Text label, String value) {
         var btn = Components.button(Text.empty(), b -> {
             playClickSound();
             if (toBox != null) toBox.setText(value);
@@ -277,7 +227,7 @@ public final class BuildPaliBlockReplaceModal {
         size(btn, Sizing.fixed(22), Sizing.fixed(22));
         GuiIconResources.styleItemSquareButton(btn, stack);
         w(btn).id(id);
-        tooltip(btn, Text.literal(label));
+        tooltip(btn, label);
         parent.child(w(btn));
     }
 

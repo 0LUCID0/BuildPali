@@ -106,9 +106,8 @@ public class WorldPanelView {
                             : Text.translatable("gui.panel.rebuild.started", n).getString(), n < 0);
                     })));
         }
-        orderRow.child(w(squareSemanticBtn(GuiIconResources.STOP, 22, "world.rebuild.stop",
-                Text.translatable("gui.panel.rebuild.stop"),
-                0xFF991B1B, 0xFFDC2626, 0xFF7F1D1D, b -> AnimatedRebuild.stop())));
+        orderRow.child(w(squareDangerBtn(GuiIconResources.STOP, 22, "world.rebuild.stop",
+                Text.translatable("gui.panel.rebuild.stop"), b -> AnimatedRebuild.stop())));
         content.child(orderRow);
 
         // Annotations & Saved Views Telemetry

@@ -33,6 +33,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.network.ObjectThumbUploadPaylo
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerHandshakePayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.NbtViewPayload;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.AiChatEventPayload;
 import java.util.List;
 
 /**
@@ -355,6 +356,35 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             );
         } catch (Exception e) {
             LOGGER.warn("Could not register verification receiver", e);
+        }
+
+        // ── AI chat structured S2C receiver (separates LLM replies from logs) ──
+        try {
+            ClientPlayNetworking.registerGlobalReceiver(
+                AiChatEventPayload.ID,
+                (payload, context) -> context.client().execute(() -> {
+                    try {
+                        Class<?> mgrClass = Class.forName(
+                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager");
+                        mgrClass.getMethod("onStructuredEvent",
+                            String.class, String.class, String.class, List.class,
+                            int.class, int.class, boolean.class, String.class)
+                            .invoke(null,
+                                payload.turnId(),
+                                payload.kind(),
+                                payload.text(),
+                                payload.commands(),
+                                payload.current(),
+                                payload.total(),
+                                payload.pendingApproval(),
+                                payload.jobId());
+                    } catch (Exception failure) {
+                        LOGGER.debug("Could not hand an AI event payload to the editor (is the GUI mod there?)", failure);
+                    }
+                })
+            );
+        } catch (Exception e) {
+            LOGGER.warn("Could not register AI chat event receiver", e);
         }
 
         // Register client-side attack block callback for Shift+Left click

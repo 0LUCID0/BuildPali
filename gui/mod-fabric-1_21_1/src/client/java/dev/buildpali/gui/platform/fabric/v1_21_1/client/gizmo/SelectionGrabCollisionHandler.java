@@ -107,7 +107,7 @@ public final class SelectionGrabCollisionHandler {
                 Text.translatable("gui.grab.modal.remember").getString(),
                 Text.translatable("gui.grab.modal.allow").getString(),
                 Text.translatable("gui.grab.modal.cancel").getString(),
-                0xFFEFB06B,
+                0,
                 () -> {
                     if (ref[0] != null && ref[0].rememberChoice()) {
                         SelectionOverlapPolicyManager.persist(EditorState.OverlapResolutionPolicy.ALWAYS_ALLOW);

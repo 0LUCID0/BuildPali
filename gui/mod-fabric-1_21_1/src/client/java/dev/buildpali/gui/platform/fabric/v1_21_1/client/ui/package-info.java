@@ -71,7 +71,7 @@
  *       <li><strong>Key Methods:</strong> <code>user()</code>, <code>setUser()</code>, <code>effective()</code>, <code>scale()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link UIThemeManager}</strong> - UI 테마 및 색상 관리 모듈 Axiom 스타일의 일관된 디자인 시스템 구현
+ *   <li><strong>{@link EditorStyle}</strong> - Axiom 스타일의 일관된 디자인 토큰 및 프리셋 기반 테마 관리 모듈
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>getColor()</code>, <code>setTheme()</code>, <code>getTheme()</code>, <code>toggleTheme()</code></li>
  *     </ul>

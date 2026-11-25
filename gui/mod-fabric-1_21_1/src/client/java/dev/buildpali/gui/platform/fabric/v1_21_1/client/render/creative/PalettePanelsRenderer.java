@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render.creative;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SlotRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.font.TextRenderer;
@@ -32,7 +33,8 @@ public final class PalettePanelsRenderer {
 
         var collections = CustomCollectionManager.getAllCollections();
 
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.my_collections").getString(), contentX, currentY, 0xFFFFFF);
+        int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.my_collections").getString(), contentX, currentY, textCol);
         currentY += 15;
 
         int index = 0;
@@ -41,13 +43,17 @@ public final class PalettePanelsRenderer {
 
             context.drawTextWithShadow(textRenderer,
                 Text.translatable("gui.creative.palette.collection_entry", collection.name, String.valueOf(collection.getBlocks().size())).getString(),
-                contentX + 5, currentY, 0xFFFFFF);
+                contentX + 5, currentY, textCol);
             currentY += 15;
             index++;
         }
 
+        int mutedCol = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+        int accentBg = EditorStyle.get(EditorStyle.Token.ACCENT);
+        int onAccent = EditorStyle.contrastTextOn(accentBg);
+
         if (collections.isEmpty()) {
-            context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.no_collections").getString(), contentX + 5, currentY, 0xFF888888);
+            context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.no_collections").getString(), contentX + 5, currentY, mutedCol);
         }
 
         currentY += 20;
@@ -57,9 +63,9 @@ public final class PalettePanelsRenderer {
         int buttonX = panelX + (width - buttonWidth) / 2;
         int buttonY = panelY + height - 35;
 
-        context.fill(buttonX, buttonY, buttonX + buttonWidth, buttonY + buttonHeight, 0xFF2D7D46);
+        context.fill(buttonX, buttonY, buttonX + buttonWidth, buttonY + buttonHeight, accentBg);
         context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.new_collection").getString(),
-            buttonX + 15, buttonY + 8, 0xFFFFFF);
+            buttonX + 15, buttonY + 8, onAccent);
     }
 
     public static void renderGradientBuilderPanel(DrawContext context, int startX, int startY,
@@ -75,8 +81,10 @@ public final class PalettePanelsRenderer {
 
         int currentY = panelY + 35;
         int contentX = panelX + 10;
+        int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+        int accentBg = EditorStyle.get(EditorStyle.Token.ACCENT);
 
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.start_block").getString(), contentX, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.start_block").getString(), contentX, currentY, textCol);
         currentY += 15;
 
         var startBlock = panelManager.getGradientStartBlock();
@@ -88,7 +96,7 @@ public final class PalettePanelsRenderer {
         }
         currentY += 25;
 
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.end_block").getString(), contentX, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.end_block").getString(), contentX, currentY, textCol);
         currentY += 15;
 
         var endBlock = panelManager.getGradientEndBlock();
@@ -104,9 +112,9 @@ public final class PalettePanelsRenderer {
         int buttonHeight = 25;
         int buttonX = panelX + (width - buttonWidth) / 2;
 
-        context.fill(buttonX, currentY, buttonX + buttonWidth, currentY + buttonHeight, 0xFF2D7D46);
+        context.fill(buttonX, currentY, buttonX + buttonWidth, currentY + buttonHeight, accentBg);
         context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.create_gradient").getString(),
-            buttonX + 5, currentY + 8, 0xFFFFFF);
+            buttonX + 5, currentY + 8, EditorStyle.contrastTextOn(accentBg));
     }
 
     public static void renderShareCodecPanel(DrawContext context, int startX, int startY,
@@ -121,15 +129,17 @@ public final class PalettePanelsRenderer {
 
         int currentY = panelY + 35;
         int contentX = panelX + 10;
+        int accentBg = EditorStyle.get(EditorStyle.Token.ACCENT);
 
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.export_code").getString(), contentX, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.export_code").getString(),
+            contentX, currentY, EditorStyle.get(EditorStyle.Token.TEXT));
         currentY += 15;
 
         int boxWidth = width - 30;
-        context.fill(contentX, currentY, contentX + boxWidth, currentY + 40, 0xFF3E3E3E);
-        context.fill(contentX + 1, currentY + 1, contentX + boxWidth - 1, currentY + 39, 0xFF1C1C1C);
+        context.fill(contentX, currentY, contentX + boxWidth, currentY + 40, EditorStyle.get(EditorStyle.Token.BORDER));
+        context.fill(contentX + 1, currentY + 1, contentX + boxWidth - 1, currentY + 39, EditorStyle.get(EditorStyle.Token.SECTION_BG));
         context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.code_placeholder").getString(),
-            contentX + 10, currentY + 15, 0xFF888888);
+            contentX + 10, currentY + 15, EditorStyle.get(EditorStyle.Token.TEXT_MUTED));
 
         currentY += 50;
 
@@ -137,9 +147,9 @@ public final class PalettePanelsRenderer {
         int buttonHeight = 25;
         int buttonX = panelX + (width - buttonWidth) / 2;
 
-        context.fill(buttonX, currentY, buttonX + buttonWidth, currentY + buttonHeight, 0xFF2D7D46);
+        context.fill(buttonX, currentY, buttonX + buttonWidth, currentY + buttonHeight, accentBg);
         context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.copy_clipboard").getString(),
-            buttonX + 5, currentY + 8, 0xFFFFFF);
+            buttonX + 5, currentY + 8, EditorStyle.contrastTextOn(accentBg));
     }
 
     public static void renderPalettePresetPanel(DrawContext context, int startX, int startY,
@@ -154,10 +164,13 @@ public final class PalettePanelsRenderer {
 
         int currentY = panelY + 35;
         int contentX = panelX + 10;
+        int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+        int mutedCol = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+        int accentBg = EditorStyle.get(EditorStyle.Token.ACCENT);
 
         var presets = PalettePresetManager.getAllPresets();
 
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.saved_presets").getString(), contentX, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.saved_presets").getString(), contentX, currentY, textCol);
         currentY += 15;
 
         int index = 0;
@@ -166,13 +179,13 @@ public final class PalettePanelsRenderer {
 
             context.drawTextWithShadow(textRenderer,
                 Text.translatable("gui.creative.palette.preset_entry", preset.name, String.valueOf(preset.blockIds.size())).getString(),
-                contentX + 5, currentY, 0xFFFFFF);
+                contentX + 5, currentY, textCol);
             currentY += 15;
             index++;
         }
 
         if (presets.isEmpty()) {
-            context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.no_presets").getString(), contentX + 5, currentY, 0xFF888888);
+            context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.no_presets").getString(), contentX + 5, currentY, mutedCol);
         }
 
         currentY += 20;
@@ -182,8 +195,8 @@ public final class PalettePanelsRenderer {
         int buttonX = panelX + (width - buttonWidth) / 2;
         int buttonY = panelY + height - 35;
 
-        context.fill(buttonX, buttonY, buttonX + buttonWidth, buttonY + buttonHeight, 0xFF2D7D46);
+        context.fill(buttonX, buttonY, buttonX + buttonWidth, buttonY + buttonHeight, accentBg);
         context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.save_current_hotbar").getString(),
-            buttonX + 20, buttonY + 8, 0xFFFFFF);
+            buttonX + 20, buttonY + 8, EditorStyle.contrastTextOn(accentBg));
     }
 }

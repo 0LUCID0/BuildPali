@@ -106,4 +106,52 @@ class EditorStyleTest {
         assertEquals(127, (bg >>> 24) & 0xFF);
         assertEquals(1, calls.get());
     }
+
+    @Test
+    void modalSemanticColorsPassWcagAaAcrossAllPresets() {
+        for (int p = 0; p <= 3; p++) {
+            EditorStyle.setPreset(p);
+            int popupBg = EditorStyle.get(EditorStyle.Token.POPUP_BG);
+            int sectionBg = EditorStyle.get(EditorStyle.Token.SECTION_BG);
+            int[] textColors = {
+                EditorStyle.semanticDangerText(),
+                EditorStyle.semanticWarningText(),
+                EditorStyle.semanticSuccessText(),
+                EditorStyle.axisColor('X'),
+                EditorStyle.axisColor('Y'),
+                EditorStyle.axisColor('Z')
+            };
+            for (int fg : textColors) {
+                assertTrue(contrastRatio(fg, popupBg) >= 4.5,
+                    "preset=" + p + " fg=" + Integer.toHexString(fg) + " on POPUP_BG");
+                assertTrue(contrastRatio(fg, sectionBg) >= 4.5,
+                    "preset=" + p + " fg=" + Integer.toHexString(fg) + " on SECTION_BG");
+            }
+            int buttonBg = EditorStyle.get(EditorStyle.Token.BUTTON);
+            assertTrue(contrastRatio(EditorStyle.contrastTextOn(buttonBg), buttonBg) >= 4.5,
+                "preset=" + p + " contrastTextOn(BUTTON)");
+            int armedBg = EditorStyle.get(EditorStyle.Token.CHIP_ARMED);
+            assertTrue(contrastRatio(EditorStyle.contrastTextOn(armedBg), armedBg) >= 4.5,
+                "preset=" + p + " contrastTextOn(CHIP_ARMED)");
+        }
+    }
+
+    private static double contrastRatio(int fg, int bg) {
+        double l1 = relativeLuminance(fg);
+        double l2 = relativeLuminance(bg);
+        double lighter = Math.max(l1, l2);
+        double darker = Math.min(l1, l2);
+        return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    private static double relativeLuminance(int argb) {
+        double r = linearize(((argb >> 16) & 0xFF) / 255.0);
+        double g = linearize(((argb >> 8) & 0xFF) / 255.0);
+        double b = linearize((argb & 0xFF) / 255.0);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+
+    private static double linearize(double c) {
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
 }

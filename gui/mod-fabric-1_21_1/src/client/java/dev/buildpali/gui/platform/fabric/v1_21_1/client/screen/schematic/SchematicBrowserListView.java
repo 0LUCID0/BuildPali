@@ -50,7 +50,7 @@ public final class SchematicBrowserListView {
     public FlowLayout buildLeftColumn() {
         // 55% of the body (a fixed 320 left the details a 35px sliver on a small screen)
         FlowLayout leftCol = Containers.verticalFlow(Sizing.fill(55), Sizing.fill(100));
-        leftCol.surface(Surface.flat(0xFF1E1E24));
+        leftCol.surface(EditorStyle.modalSectionSurface());
         leftCol.padding(Insets.of(6));
         leftCol.gap(5);
 
@@ -139,7 +139,7 @@ public final class SchematicBrowserListView {
 
         // ── Folders (always shown, no paging) ────────────────────────────────
         for (var row : folderRows) {
-            var folderBtn = Components.button(Text.literal("" + row.label()), b -> {
+            var folderBtn = Components.button(EditorStyle.styledButtonText(Text.literal("" + row.label()), false), b -> {
                 if (onPlayClickSound != null) onPlayClickSound.run();
                 SchematicListStore.setFolder(row.path());
                 currentPage = 0;
@@ -147,6 +147,8 @@ public final class SchematicBrowserListView {
             });
             size(folderBtn, Sizing.fill(100), Sizing.fixed(20));
             folderBtn.renderer(EditorStyle.button());
+            folderBtn.textShadow(false);
+            UIButtonStyler.markCustomRenderer(folderBtn);
             tooltip(folderBtn, Text.literal(row.path()));
             listContainer.child(w(folderBtn));
         }
@@ -166,7 +168,7 @@ public final class SchematicBrowserListView {
             String label = row.label()
                     + (row.size() == null || row.size().isEmpty() ? "" : " (" + row.size() + ")");
 
-            var fileBtn = Components.button(Text.literal(label), b -> {
+            var fileBtn = Components.button(EditorStyle.styledButtonText(Text.literal(label), isSel), b -> {
                 if (onPlayClickSound != null) onPlayClickSound.run();
                 SchematicListStore.setSelected(name);
                 BlueprintThumbnailTexture.clear();
@@ -177,6 +179,7 @@ public final class SchematicBrowserListView {
             });
             size(fileBtn, Sizing.fill(100), Sizing.fixed(20));
             fileBtn.renderer(EditorStyle.chip(isSel));
+            fileBtn.textShadow(false);
             UIButtonStyler.markCustomRenderer(fileBtn);
             tooltip(fileBtn, Text.literal(name + (row.size() == null || row.size().isEmpty() ? "" : " (" + row.size() + ")")));
             listContainer.child(w(fileBtn));

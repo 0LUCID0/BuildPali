@@ -18,6 +18,7 @@ import com.mojang.brigadier.tree.CommandNode;
 import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiConfig;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
+import dev.buildpali.ai.platform.fabric.v1_21_1.network.AiChatEventBridge;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.LocalModelCache;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.CloudModelCache;
 import dev.buildpali.api.platform.PermissionUtil;
@@ -98,8 +99,15 @@ public final class AiCommands {
         ai.then(CommandManager.literal("reject")
                 .executes(ctx -> {
                     ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
-                    getRuntime().setPending(player.getUuidAsString(), List.of());
-                    ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.pending_discarded"), false);
+                    String playerId = player.getUuidAsString();
+                    AiRuntime runtime = getRuntime();
+                    String turnId = runtime.consumePendingTurnId(playerId);
+                    runtime.setPending(playerId, List.of());
+                    String discarded = Text.translatable("ai.cmd.pending_discarded").getString();
+                    boolean sentStructured = AiChatEventBridge.sendDone(player, turnId, 0, 0, discarded);
+                    if (!sentStructured) {
+                        ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.pending_discarded"), false);
+                    }
                     return Command.SINGLE_SUCCESS;
                 }));
 

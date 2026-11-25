@@ -74,7 +74,7 @@ public final class ViewportSelectionBar {
         if (compact) pill.horizontalAlignment(HorizontalAlignment.CENTER);
         pill.surface((ctx, comp) -> {
             int x = comp.x(), y = comp.y(), wd = comp.width(), h = comp.height();
-            int bg = (0xE6 << 24) | (EditorStyle.get(EditorStyle.Token.POPUP_BG) & 0x00FFFFFF);
+            int bg = EditorStyle.withAlpha(EditorStyle.get(EditorStyle.Token.POPUP_BG), 0xE6);
             ctx.fill(x, y, x + wd, y + h, bg);
             ctx.drawBorder(x, y, wd, h, EditorStyle.get(EditorStyle.Token.BORDER));
         });

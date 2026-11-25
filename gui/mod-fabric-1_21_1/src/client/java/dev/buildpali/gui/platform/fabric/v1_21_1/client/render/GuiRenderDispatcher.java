@@ -11,7 +11,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.performance.MemoryProfil
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.performance.RenderingPerformanceMonitor;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.SlotPositionCalculator;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.contextmenu.ContextMenuRenderer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -131,16 +131,17 @@ public class GuiRenderDispatcher {
         final int TITLE_BAR_HEIGHT = 25;
 
         // 패널 배경
-        int bgColor = UIThemeManager.getColor("surface");
-        int borderColor = UIThemeManager.getColor("border");
+        int bgColor = EditorStyle.get(EditorStyle.Token.SECTION_BG);
+        int borderColor = EditorStyle.get(EditorStyle.Token.BORDER);
         context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, bgColor);
 
         // 타이틀 바
-        int titleBgColor = UIThemeManager.getColor("primary");
+        int titleBgColor = EditorStyle.get(EditorStyle.Token.PANEL_HEADER_BG);
+        int titleHoverColor = EditorStyle.get(EditorStyle.Token.ACCENT);
         boolean titleHovered = mouseX >= panelX && mouseX < panelX + panelWidth - 20 &&
                               mouseY >= panelY && mouseY < panelY + TITLE_BAR_HEIGHT;
-        context.fill(panelX, panelY, panelX + panelWidth, panelY + TITLE_BAR_HEIGHT,
-                    titleHovered ? 0xFF4A90E2 : titleBgColor);
+        int activeTitleBg = titleHovered ? titleHoverColor : titleBgColor;
+        context.fill(panelX, panelY, panelX + panelWidth, panelY + TITLE_BAR_HEIGHT, activeTitleBg);
 
         // 타이틀 텍스트
         TabManager.Tab activeTab = null;
@@ -149,14 +150,14 @@ public class GuiRenderDispatcher {
             activeTab = panelState.tabManager.getTabs().get(activeIdx);
         }
         String title = activeTab != null ? activeTab.name : panelState.panelId;
-        context.drawTextWithShadow(textRenderer, title, panelX + 5, panelY + 8, 0xFFFFFFFF);
+        context.drawTextWithShadow(textRenderer, title, panelX + 5, panelY + 8, EditorStyle.contrastTextOn(activeTitleBg));
 
         // 닫기 버튼 (X)
         int closeX = panelX + panelWidth - 18;
         int closeY = panelY + 3;
         boolean closeHovered = mouseX >= closeX && mouseX < closeX + 16 &&
                               mouseY >= closeY && mouseY < closeY + 16;
-        int closeColor = closeHovered ? 0xFFFF6B6B : 0xFF888888;
+        int closeColor = closeHovered ? EditorStyle.semanticDangerText() : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
         context.drawCenteredTextWithShadow(textRenderer, "X", closeX + 8, closeY + 4, closeColor);
 
         // 탭 바
@@ -190,8 +191,8 @@ public class GuiRenderDispatcher {
         int handleY = panelY + panelHeight - RESIZE_EDGE;
         boolean resizeHovered = mouseX >= handleX && mouseX < panelX + panelWidth &&
                                mouseY >= handleY && mouseY < panelY + panelHeight;
-        int handleColor = UIThemeManager.getColor("border");
-        int hoverColor = UIThemeManager.getColor("primary");
+        int handleColor = EditorStyle.get(EditorStyle.Token.BORDER);
+        int hoverColor = EditorStyle.get(EditorStyle.Token.ACCENT);
         context.fill(handleX, handleY, panelX + panelWidth, panelY + panelHeight,
                     resizeHovered ? hoverColor : handleColor);
     }

@@ -16,7 +16,6 @@ import net.minecraft.text.Text;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
@@ -248,9 +247,9 @@ public class BuildPaliHeaderBar {
                 : (b.isHovered() ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED) : EditorStyle.get(EditorStyle.Token.BUTTON));
             context.fill(b.getX(), b.getY(), b.getX() + b.getWidth(), b.getY() + b.getHeight(), bg);
             context.drawBorder(b.getX(), b.getY(), b.getWidth(), b.getHeight(),
-                b.isFocused() ? EditorFixedColors.Semantic.FOCUS_INDICATOR_BAR : EditorStyle.get(EditorStyle.Token.BORDER));
+                b.isFocused() ? EditorStyle.get(EditorStyle.Token.ACCENT) : EditorStyle.get(EditorStyle.Token.BORDER));
             GuiIconResources.drawCentered(context, iconSupplier.get(), b.getX(), b.getY(), b.getWidth(), b.getHeight(),
-                b.active() ? EditorFixedColors.Semantic.ICON_ACTIVE : EditorFixedColors.Semantic.ICON_DISABLED);
+                b.active() ? EditorStyle.contrastTextOn(bg) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED));
         });
         btn.textShadow(false);
         UIButtonStyler.markCustomRenderer(btn);

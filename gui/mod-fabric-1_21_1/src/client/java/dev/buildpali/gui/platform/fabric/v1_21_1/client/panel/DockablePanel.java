@@ -2,7 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.EnhancedCreativeTabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ViewportRenderer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -291,8 +291,8 @@ public class DockablePanel {
         }
 
         // 테두리 및 배경 그리기
-        int panelBg = UIThemeManager.getColor("surface");
-        int panelBorder = UIThemeManager.getColor("border");
+        int panelBg = EditorStyle.get(EditorStyle.Token.SECTION_BG);
+        int panelBorder = EditorStyle.get(EditorStyle.Token.BORDER);
 
         context.fill(x, y, x + width, y + height, panelBg);
         context.fill(x - 1, y, x, y + height, panelBorder);

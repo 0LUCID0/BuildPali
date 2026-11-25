@@ -5,6 +5,7 @@ import net.minecraft.server.MinecraftServer;
 import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.AiCommandExecutor;
+import dev.buildpali.ai.platform.fabric.v1_21_1.network.AiChatEventBridge;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -75,6 +76,16 @@ public final class AiCommandRunner {
                                                    final String playerId,
                                                    final AiRuntime rt,
                                                    final boolean autoExecute) {
+        executeCommandsSequentially(source, cmds, playerId, rt, autoExecute, null, null);
+    }
+
+    public static void executeCommandsSequentially(final ServerCommandSource source,
+                                                   final List<String> cmds,
+                                                   final String playerId,
+                                                   final AiRuntime rt,
+                                                   final boolean autoExecute,
+                                                   final String turnId,
+                                                   final String jobId) {
         if (cmds == null || cmds.isEmpty()) return;
 
         commandExecutors.put(playerId, new AiCommandExecutor(COMMAND_EXECUTOR_TIMEOUT_MS));
@@ -84,19 +95,21 @@ public final class AiCommandRunner {
 
         ServerPlayerEntity player = source.getPlayer();
         if (player != null) {
-            String jobId = "ai_agent_" + playerId + "_" + System.currentTimeMillis();
+            String resolvedJobId = (jobId != null && !jobId.isBlank())
+                    ? jobId
+                    : ("ai_agent_" + playerId + "_" + System.currentTimeMillis());
             try {
                 PlayerWorkQueue playerWorkQueue = getPlayerWorkQueue();
                 if (playerWorkQueue != null) {
-                    playerWorkQueue.registerJob(jobId, "AI Building");
+                    playerWorkQueue.registerJob(resolvedJobId, "AI Building");
                 }
-                source.getServer().getCommandManager().executeWithPrefix(source, "/bp history compound start AI Build: " + jobId);
+                source.getServer().getCommandManager().executeWithPrefix(source, "/bp history compound start AI Build: " + resolvedJobId);
             } catch (Exception e) {
                 LOG.debug("Progress tracking or compound start unavailable (ignored): {}", e.getMessage());
             }
         }
 
-        executeNextCommand(source, cmds, 0, playerId, rt, autoExecute, completedCommands, totalCommands);
+        executeNextCommand(source, cmds, 0, playerId, rt, autoExecute, completedCommands, totalCommands, turnId);
     }
 
     private static void executeNextCommand(final ServerCommandSource source,
@@ -106,12 +119,19 @@ public final class AiCommandRunner {
                                            final AiRuntime rt,
                                            final boolean autoExecute,
                                            final AtomicInteger completedCommands,
-                                           final int totalCommands) {
+                                           final int totalCommands,
+                                           final String turnId) {
         if (index >= cmds.size()) {
             final int successCount = completedCommands.get();
+            final ServerPlayerEntity player = source.getPlayer();
+            final boolean structured = AiChatEventBridge.supportsStructured(player);
             rt.getHistory().recordBuildSession(playerId, "AI Build", cmds);
-            source.sendFeedback(() -> Text.translatable("ai.run.finished_summary", successCount, totalCommands), false);
-            source.sendFeedback(() -> Text.translatable("ai.run.updating"), false);
+            String updatingMsg = Text.translatable("ai.run.updating").getString();
+            AiChatEventBridge.sendStatus(player, turnId, updatingMsg);
+            if (!structured) {
+                source.sendFeedback(() -> Text.translatable("ai.run.finished_summary", successCount, totalCommands), false);
+                source.sendFeedback(() -> Text.translatable("ai.run.updating"), false);
+            }
 
             // let the last async edits settle, then apply final updates on the server thread.
             // (never Thread.sleep the server thread: schedule off-thread, hop back on with server.execute)
@@ -120,7 +140,13 @@ public final class AiCommandRunner {
                 try {
                     source.getServer().getCommandManager().executeWithPrefix(source, "/bp history compound end");
                 } catch (Exception ignored) {}
-                source.sendFeedback(() -> Text.translatable("ai.run.update_done"), false);
+                String donePlain = Text.translatable("ai.run.finished_summary_plain", successCount, totalCommands).getString();
+                AiChatEventBridge.sendDone(player, turnId, successCount, totalCommands, donePlain);
+                if (structured) {
+                    source.sendFeedback(() -> Text.translatable("ai.run.finished_summary", successCount, totalCommands), false);
+                } else {
+                    source.sendFeedback(() -> Text.translatable("ai.run.update_done"), false);
+                }
                 commandExecutors.remove(playerId);
                 AiContextSupport.initialAnchorStrings.remove(playerId);
             }), FINAL_UPDATE_DELAY_MS, TimeUnit.MILLISECONDS);
@@ -142,20 +168,23 @@ public final class AiCommandRunner {
 
         if (cmd == null || cmd.isBlank()) {
             LOG.warn("Command is null or blank, skipping");
-            source.sendFeedback(() -> Text.translatable("ai.cmd.skip_no_offset", originalCmd), false);
+            if (!AiChatEventBridge.supportsStructured(player)) {
+                source.sendFeedback(() -> Text.translatable("ai.cmd.skip_no_offset", originalCmd), false);
+            }
             source.getServer().execute(() ->
-                executeNextCommand(source, cmds, nextIndex, playerId, rt, autoExecute, completedCommands, totalCmds));
+                executeNextCommand(source, cmds, nextIndex, playerId, rt, autoExecute, completedCommands, totalCmds, turnId));
             return;
         }
 
         if (!cmd.equals(originalCmd)) {
-            source.sendFeedback(() -> Text.translatable("ai.run.anchor_applied", cmd), false);
+            LOG.debug("Anchor applied to command: {}", cmd);
         }
 
         String progressMsg = AiTextSupport.getProgressMessage(cmd, nextIndex, totalCmds);
-        source.sendFeedback(() -> Text.literal(progressMsg), false);
+        LOG.debug("{}", progressMsg);
 
         if (autoExecute) {
+            AiChatEventBridge.sendProgress(player, turnId, nextIndex, totalCmds, AiTextSupport.getActionLabel(cmd));
             // a fresh executor per command: a late scheduled completion can only touch this command's latch, never the next one's
             final AiCommandExecutor executor = new AiCommandExecutor(COMMAND_EXECUTOR_TIMEOUT_MS);
             commandExecutors.put(playerId, executor);
@@ -166,7 +195,11 @@ public final class AiCommandRunner {
             } catch (Exception e) {
                 LOG.error("Error executing command: {}", cmd, e);
                 executor.markFailed(e);   // preserves the failure; do not markCompleted() after (it would clear the error)
-                source.sendError(Text.translatable("ai.run.exec_error", cmd, e.getMessage()));
+                Text execErr = Text.translatable("ai.run.exec_error", cmd, e.getMessage());
+                AiChatEventBridge.sendStatus(player, turnId, execErr.getString());
+                if (!AiChatEventBridge.supportsStructured(player)) {
+                    source.sendError(execErr);
+                }
             }
 
             rt.recordAiCommand(playerId, cmd, cmd);
@@ -184,14 +217,15 @@ public final class AiCommandRunner {
                 }
                 // per-command chunk/light refresh was redundant with applyFinalUpdates(); it now runs once at batch end
                 source.getServer().execute(() ->
-                        executeNextCommand(source, cmds, nextIndex, playerId, rt, autoExecute, completedCommands, totalCmds));
+                        executeNextCommand(source, cmds, nextIndex, playerId, rt, autoExecute, completedCommands, totalCmds, turnId));
             });
         } else {
-            source.sendFeedback(() -> Text.translatable("ai.run.confirm"), false);
-            source.sendFeedback(() -> Text.translatable("ai.run.next_command", cmd), false);
-            source.sendFeedback(() -> Text.translatable("ai.run.approve_reject"), false);
-
-            rt.setPending(playerId, cmds.subList(index, cmds.size()));
+            rt.setPending(playerId, cmds.subList(index, cmds.size()), turnId);
+            if (!AiChatEventBridge.supportsStructured(player)) {
+                source.sendFeedback(() -> Text.translatable("ai.run.confirm"), false);
+                source.sendFeedback(() -> Text.translatable("ai.run.next_command", cmd), false);
+                source.sendFeedback(() -> Text.translatable("ai.run.approve_reject"), false);
+            }
         }
     }
 

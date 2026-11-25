@@ -5,7 +5,6 @@ import dev.buildpali.gui.common.macro.ActionSequenceStore.ActionCard;
 import dev.buildpali.gui.common.macro.ActionSequenceStore.ActionCategory;
 import dev.buildpali.gui.common.macro.ActionSequenceStore.ActionSequence;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
@@ -20,7 +19,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.UUID;
 
@@ -46,77 +44,26 @@ public final class BuildPaliActionStudioModal {
     private LabelComponent statusLabel;
     private ButtonComponent recordBtn;
 
-    private boolean ignoreFirstBackdropClick = true;
-
     public BuildPaliActionStudioModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
         this.mainScreen = mainScreen;
         this.onClose = onClose;
     }
 
     public FlowLayout buildModal() {
-        int sw = 854, sh = 480;
-        var win = MinecraftClient.getInstance().getWindow();
-        if (win != null) {
-            sw = win.getScaledWidth();
-            sh = win.getScaledHeight();
-        }
-
-        overlay = AdaptiveContainer.screenOverlay();
-        overlay.positioning(Positioning.absolute(0, 0));
-        overlay.surface(Surface.BLANK);
-        overlay.horizontalAlignment(HorizontalAlignment.CENTER);
-        overlay.verticalAlignment(VerticalAlignment.CENTER);
-        ignoreFirstBackdropClick = true;
-
-        overlay.mouseDown().subscribe((x, y, btn) -> {
-            if (ignoreFirstBackdropClick) {
-                ignoreFirstBackdropClick = false;
-                return true;
-            }
-            if (btn == 0 && onClose != null) {
-                onClose.run();
-                return true;
-            }
-            return false;
-        });
+        overlay = ModalChrome.backdrop(onClose);
 
         // 적응형 다이얼로그 카드 (680~860px 너비, 420~560px 높이)
         FlowLayout root = AdaptiveContainer.autoCard(0.85, 0.85, 680, 860, 420, 560);
-        root.surface(Surface.flat(0xF0181A20));
-        root.padding(Insets.of(12));
-        root.mouseDown().subscribe((x, y, btn) -> true);
-
-        // 키보드 내비게이션 (Esc: 닫기)
-        root.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-                if (onClose != null) onClose.run();
-                return true;
-            }
-            return false;
-        });
-
-        // 상단 헤더
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        header.verticalAlignment(VerticalAlignment.CENTER);
-        header.margins(Insets.bottom(8));
-
-        LabelComponent title = Components.label(Text.translatable("gui.action_studio.title"));
-        title.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
+        ModalChrome.styleCard(root);
+        ModalChrome.bindEscape(root, onClose);
 
         statusLabel = Components.label(Text.translatable("gui.action_studio.status_seq"));
-        statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
-
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        ButtonComponent closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), btn -> {
-            if (onClose != null) onClose.run();
-        }));
-        size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
-
-        header.child(w(title));
-        header.child(w(statusLabel));
-        header.child(w(spacer));
-        header.child(w(closeBtn));
-        root.child(header);
+        root.child(ModalChrome.headerBlock(
+                Text.translatable("gui.action_studio.title"),
+                statusLabel,
+                "action.close_top",
+                onClose
+        ));
 
         // 본문: 좌우 2열 분할 레이아웃
         FlowLayout body = Containers.horizontalFlow(Sizing.fill(100), Sizing.expand());
@@ -124,7 +71,7 @@ public final class BuildPaliActionStudioModal {
 
         // ── 좌측 시퀀스 사이드바 (32% 너비) ──
         FlowLayout leftSidebar = Containers.verticalFlow(Sizing.expand(32), Sizing.fill(100));
-        leftSidebar.surface(Surface.flat(0x40000000));
+        leftSidebar.surface(EditorStyle.modalSectionSurface());
         leftSidebar.padding(Insets.of(6));
 
         LabelComponent sidebarHeader = Components.label(Text.translatable("gui.action_studio.sidebar_header"));
@@ -147,18 +94,17 @@ public final class BuildPaliActionStudioModal {
             ActionSequenceStore.createNewSequence("gui.action_studio.new_seq_name|" + (ActionSequenceStore.getSequences().size() + 1));
             refreshSequenceList();
             refreshActionTimeline();
-            showStatus(Text.translatable("gui.action_studio.status_seq_created").getString(), 0x55FF55);
+            showStatus(Text.translatable("gui.action_studio.status_seq_created").getString(), EditorStyle.semanticSuccessText());
         });
 
-        ButtonComponent delSeqBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.CLEAR, 20, "action.del_seq",
-                Text.translatable("gui.action_studio.delete_seq"),
-                Semantic.DANGER_BG, Semantic.DANGER_HOVER, Semantic.DANGER, b -> {
+        ButtonComponent delSeqBtn = BPViewBuilder.squareDangerBtn(GuiIconResources.CLEAR, 20, "action.del_seq",
+                Text.translatable("gui.action_studio.delete_seq"), b -> {
             ActionSequence active = ActionSequenceStore.getActiveSequence();
             if (active != null) {
                 ActionSequenceStore.deleteSequence(active.getId());
                 refreshSequenceList();
                 refreshActionTimeline();
-                showStatus(Text.translatable("gui.action_studio.status_seq_deleted").getString(), 0xFF5555);
+                showStatus(Text.translatable("gui.action_studio.status_seq_deleted").getString(), EditorStyle.semanticDangerText());
             }
         });
 
@@ -170,7 +116,7 @@ public final class BuildPaliActionStudioModal {
 
         // ── 우측 액션 카드 타임라인 (68% 너비) ──
         FlowLayout rightContent = Containers.verticalFlow(Sizing.expand(68), Sizing.fill(100));
-        rightContent.surface(Surface.flat(0x30000000));
+        rightContent.surface(EditorStyle.modalSectionSurface());
         rightContent.padding(Insets.of(6));
 
         FlowLayout seqInfoBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -234,19 +180,16 @@ public final class BuildPaliActionStudioModal {
         root.child(body);
 
         // ── 하단 컨트롤러 툴바 ──
-        FlowLayout footer = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        footer.verticalAlignment(VerticalAlignment.CENTER);
-        footer.margins(Insets.top(8));
-        footer.gap(6);
+        FlowLayout footer = ModalChrome.footer();
 
         recordBtn = Components.button(Text.empty(), b -> {
             boolean rec = !ActionSequenceStore.isRecording();
             ActionSequenceStore.setRecording(rec);
             updateRecordButton();
             if (rec) {
-                showStatus(Text.translatable("gui.action_studio.status_recording").getString(), 0xFF5555);
+                showStatus(Text.translatable("gui.action_studio.status_recording").getString(), EditorStyle.semanticDangerText());
             } else {
-                showStatus(Text.translatable("gui.action_studio.status_rec_done").getString(), 0x55FF55);
+                showStatus(Text.translatable("gui.action_studio.status_rec_done").getString(), EditorStyle.semanticSuccessText());
                 refreshActionTimeline();
             }
         });
@@ -261,19 +204,18 @@ public final class BuildPaliActionStudioModal {
             if (active != null && !active.getActions().isEmpty()) {
                 int stepIdx = active.advanceStepCursor();
                 boolean success = ActionSequenceStore.executeStep(active, stepIdx, mainScreen::sendPaletteCommand);
-                showStatus(GuiText.tr("gui.action_studio.status_step", stepIdx + 1, active.getActions().size()).getString() + (success ? "" : " " + Text.translatable("gui.action_studio.step_skipped").getString()), 0xFFFF55);
+                showStatus(GuiText.tr("gui.action_studio.status_step", stepIdx + 1, active.getActions().size()).getString() + (success ? "" : " " + Text.translatable("gui.action_studio.step_skipped").getString()), EditorStyle.semanticWarningText());
                 playClickSound();
             }
         });
         footer.child(w(stepBtn));
 
-        ButtonComponent runAllBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.PLAY, 22, "action.run_all",
-                Text.translatable("gui.action_studio.btn_run_all"),
-                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> {
+        ButtonComponent runAllBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.PLAY, 22, "action.run_all",
+                Text.translatable("gui.action_studio.btn_run_all"), b -> {
             ActionSequence active = ActionSequenceStore.getActiveSequence();
             if (active != null) {
                 int count = ActionSequenceStore.executeAll(active, mainScreen::sendPaletteCommand);
-                showStatus(GuiText.tr("gui.action_studio.status_all", count).getString(), 0x55FF55);
+                showStatus(GuiText.tr("gui.action_studio.status_all", count).getString(), EditorStyle.semanticSuccessText());
                 playClickSound();
             }
         });
@@ -306,7 +248,7 @@ public final class BuildPaliActionStudioModal {
         }
         active.addAction(new ActionCard(UUID.randomUUID().toString(), cat, title, detail, command, true));
         refreshActionTimeline();
-        showStatus(Text.translatable("gui.action_studio.status_card_added", title).getString(), 0x55FF55);
+        showStatus(Text.translatable("gui.action_studio.status_card_added", title).getString(), EditorStyle.semanticSuccessText());
         playClickSound();
     }
 
@@ -314,8 +256,7 @@ public final class BuildPaliActionStudioModal {
         if (recordBtn == null) return;
         boolean rec = ActionSequenceStore.isRecording();
         if (rec) {
-            GuiIconResources.styleSemanticSquareButton(recordBtn, GuiIconResources.STOP,
-                    Semantic.DANGER, Semantic.DANGER_HOVER, Semantic.DANGER_HOVER);
+            GuiIconResources.styleDangerSquareButton(recordBtn, GuiIconResources.STOP);
             OwoCompat.tooltip(
                     recordBtn, Text.translatable("gui.action_studio.rec_stop"));
         } else {
@@ -335,12 +276,14 @@ public final class BuildPaliActionStudioModal {
         for (ActionSequence seq : sequences) {
             boolean isSelected = active != null && active.getId().equals(seq.getId());
             FlowLayout item = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
-            item.surface(Surface.flat(isSelected ? 0x604A90E2 : 0x20FFFFFF));
+            item.surface(EditorStyle.surface(isSelected ? EditorStyle.Token.CHIP_ARMED : EditorStyle.Token.PANEL_HEADER_BG));
             item.padding(Insets.of(3, 3, 6, 6));
             item.verticalAlignment(VerticalAlignment.CENTER);
 
             LabelComponent nameLbl = Components.label(Text.literal(GuiText.label(seq.getName())));
-            nameLbl.color(Color.ofArgb(isSelected ? 0xFFFFFFFF : EditorStyle.get(EditorStyle.Token.TEXT)));
+            nameLbl.color(Color.ofArgb(isSelected
+                    ? EditorStyle.contrastTextOn(EditorStyle.get(EditorStyle.Token.CHIP_ARMED))
+                    : EditorStyle.get(EditorStyle.Token.TEXT)));
             size(nameLbl, Sizing.fill(100), Sizing.fixed(16));
 
             item.mouseDown().subscribe((x, y, btn) -> {
@@ -380,7 +323,7 @@ public final class BuildPaliActionStudioModal {
             ActionCard card = actions.get(i);
 
             FlowLayout cardRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());   // as tall as its wrapped text
-            cardRow.surface(Surface.flat(card.isEnabled() ? 0x401A2436 : 0x20151515));
+            cardRow.surface(EditorStyle.surface(card.isEnabled() ? EditorStyle.Token.PANEL_HEADER_BG : EditorStyle.Token.WINDOW_BG));
             cardRow.padding(Insets.of(4, 4, 6, 6));
             cardRow.verticalAlignment(VerticalAlignment.CENTER);
             cardRow.gap(4);
@@ -397,7 +340,7 @@ public final class BuildPaliActionStudioModal {
 
             // 2. 카테고리 배지
             LabelComponent badge = Components.label(Text.literal("[" + card.getCategory().icon + "]"));
-            badge.color(Color.ofRgb(0x4A90E2));
+            badge.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
             cardRow.child(w(badge));
 
             // 3. 타이틀 및 상세
@@ -444,10 +387,10 @@ public final class BuildPaliActionStudioModal {
         }
     }
 
-    private void showStatus(String msg, int colorRgb) {
+    private void showStatus(String msg, int colorArgb) {
         if (statusLabel != null) {
-            statusLabel.text(Text.literal("  " + msg));
-            statusLabel.color(Color.ofRgb(colorRgb));
+            statusLabel.text(Text.literal("[" + msg + "]"));
+            statusLabel.color(Color.ofArgb(colorArgb));
         }
     }
 

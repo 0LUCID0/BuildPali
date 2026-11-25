@@ -78,7 +78,9 @@ public final class PaletteCatalog {
         for (String k : SELECTION_SECTION_KEYS) selectionTitles.add(Text.translatable(k).getString());
         for (String title : sectionTitles(screen)) {
             boolean selection = selectionTitles.contains(title);
-            out.add(new PaletteEntry(selection ? PaletteEntry.Kind.SELECTION : PaletteEntry.Kind.OPERATION, "section:" + title, title,
+            String stableKey = PanelIcons.sectionKeyForTitle(title);
+            String entryId = "section:" + (stableKey != null ? stableKey : title);
+            out.add(new PaletteEntry(selection ? PaletteEntry.Kind.SELECTION : PaletteEntry.Kind.OPERATION, entryId, title,
                 "", Text.translatable("gui.palette.opens_window").getString(),
                 sectionIcon(title, selection), null,
                 () -> openSectionOrDock(screen, title)));
@@ -307,9 +309,42 @@ public final class PaletteCatalog {
         return 3;
     }
 
-    /** The entry with {@code id}, or null. */
+    /** Resolved recent entry from {@link dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.color.PaletteHistoryStore}. */
+    public record RecentItem(PaletteEntry entry, String command) {}
+
+    /** Resolves valid recent items up to {@code maxItems}, dropping stale/unresolved entries. */
+    public static List<RecentItem> resolveRecent(List<String> rawRecent, List<PaletteEntry> entries, int maxItems) {
+        if (rawRecent == null || rawRecent.isEmpty() || maxItems <= 0) {
+            return List.of();
+        }
+        List<RecentItem> out = new ArrayList<>();
+        for (String r : rawRecent) {
+            if (out.size() >= maxItems) break;
+            if (r == null || r.isBlank()) continue;
+            if (r.startsWith("entry:")) {
+                PaletteEntry e = byId(entries, r.substring(6));
+                if (e == null) continue;
+                out.add(new RecentItem(e, null));
+            } else {
+                String c = r.startsWith("/") ? r : "/" + r;
+                out.add(new RecentItem(null, c));
+            }
+        }
+        return out;
+    }
+
+    /** The entry with {@code id}, or null (falls back to matching section labels for legacy history IDs). */
     public static PaletteEntry byId(List<PaletteEntry> all, String id) {
+        if (all == null || id == null) return null;
         for (PaletteEntry e : all) if (e.id().equals(id)) return e;
+        if (id.startsWith("section:")) {
+            String legacyTitle = id.substring("section:".length());
+            for (PaletteEntry e : all) {
+                if (e.id().startsWith("section:") && e.label().equals(legacyTitle)) {
+                    return e;
+                }
+            }
+        }
         return null;
     }
 

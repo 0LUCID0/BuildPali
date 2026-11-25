@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import io.wispforest.owo.ui.container.FlowLayout;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
@@ -92,35 +93,37 @@ public final class PathToolPanelView {
         public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
             var font = MinecraftClient.getInstance().textRenderer;
             int bx = this.x, by = this.y, bw = this.width, bh = this.height;
-            ctx.fill(bx, by, bx + bw, by + bh, 0xFF131722);
-            ctx.drawBorder(bx, by, bw, bh, 0xFF283246);
+            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+            int sep = EditorStyle.get(EditorStyle.Token.SEPARATOR);
+            ctx.fill(bx, by, bx + bw, by + bh, EditorStyle.get(EditorStyle.Token.SECTION_BG));
+            ctx.drawBorder(bx, by, bw, bh, EditorStyle.get(EditorStyle.Token.BORDER));
 
             EditorState st = EditorState.get();
             int pts = st.pathPoints.size();
 
             // Left 42x32 spline curve diagram
             int dx = bx + 4, dy = by + 4, dw = 42, dh = 32;
-            ctx.fill(dx, dy, dx + dw, dy + dh, 0xFF0B0E14);
-            ctx.drawBorder(dx, dy, dw, dh, 0xFF334155);
+            ctx.fill(dx, dy, dx + dw, dy + dh, EditorStyle.get(EditorStyle.Token.WINDOW_BG));
+            ctx.drawBorder(dx, dy, dw, dh, sep);
 
             double amp = 4.0 + st.pathTension * 6.0;
             for (int px = 4; px < dw - 4; px++) {
                 double t = (px - 4) / (double) (dw - 8) * Math.PI * 2.0;
                 int py = (int) Math.round(dy + dh / 2.0 - Math.sin(t) * amp);
-                ctx.fill(dx + px, py, dx + px + 1, py + Math.max(1, Math.min(3, st.pathThickness + 1)), 0xFF38BDF8);
+                ctx.fill(dx + px, py, dx + px + 1, py + Math.max(1, Math.min(3, st.pathThickness + 1)), accent);
             }
-            ctx.fill(dx + 4, dy + dh / 2 - 1, dx + 7, dy + dh / 2 + 2, pts >= 1 ? 0xFFFACC15 : 0xFF475569);
-            ctx.fill(dx + dw / 2 - 1, dy + 6, dx + dw / 2 + 2, dy + 9, pts >= 2 ? 0xFF4ADE80 : 0xFF475569);
-            ctx.fill(dx + dw - 7, dy + dh / 2 - 1, dx + dw - 4, dy + dh / 2 + 2, pts >= 3 ? 0xFFFB7185 : 0xFF475569);
+            ctx.fill(dx + 4, dy + dh / 2 - 1, dx + 7, dy + dh / 2 + 2, pts >= 1 ? EditorStyle.semanticWarningText() : sep);
+            ctx.fill(dx + dw / 2 - 1, dy + 6, dx + dw / 2 + 2, dy + 9, pts >= 2 ? EditorStyle.semanticSuccessText() : sep);
+            ctx.fill(dx + dw - 7, dy + dh / 2 - 1, dx + dw - 4, dy + dh / 2 + 2, pts >= 3 ? EditorStyle.semanticDangerText() : sep);
 
             int rx = dx + dw + 6;
             int rw = Math.max(20, bw - (rx - bx) - 4);
             String hdr = "Pts: " + pts + (pts >= 3 ? " (Path+Surf)" : pts == 2 ? " (Path Ready)" : " (Need 2+)");
-            ctx.drawText(font, font.trimToWidth(hdr, rw), rx, by + 6, pts >= 2 ? 0xFF4ADE80 : 0xFFFACC15, false);
+            ctx.drawText(font, font.trimToWidth(hdr, rw), rx, by + 6, pts >= 2 ? EditorStyle.semanticSuccessText() : EditorStyle.semanticWarningText(), false);
 
             String sub = String.format(Locale.ROOT, "T:%d · Tens:%.1f · %s",
                     st.pathThickness, st.pathTension, st.surfaceType == null ? "smart" : st.surfaceType);
-            ctx.drawText(font, font.trimToWidth(sub, rw), rx, by + 20, 0xFF93C5FD, false);
+            ctx.drawText(font, font.trimToWidth(sub, rw), rx, by + 20, EditorStyle.get(EditorStyle.Token.TEXT_MUTED), false);
         }
     }
 }

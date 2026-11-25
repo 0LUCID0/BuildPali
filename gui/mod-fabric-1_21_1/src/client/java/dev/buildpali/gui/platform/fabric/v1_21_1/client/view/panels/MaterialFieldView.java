@@ -148,7 +148,7 @@ public final class MaterialFieldView {
             else openEditor();
         });
         size(btn, Sizing.fixed(16), Sizing.fixed(16));
-        btn.renderer(GuiIconResources.flatWithIcon(GuiIconResources.icon16("palette"), 0xFF282830, 0xFF3A3A42, 0xFF1A1A1E));
+        btn.renderer(GuiIconResources.themedFlatWithIcon(GuiIconResources.icon16("palette")));
         tooltip(btn, Text.translatable("gui.material.editor_tip"));
         return w(btn);
     }

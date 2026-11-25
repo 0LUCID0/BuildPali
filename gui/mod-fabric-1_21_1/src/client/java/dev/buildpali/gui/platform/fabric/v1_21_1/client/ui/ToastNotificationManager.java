@@ -235,18 +235,18 @@ public final class ToastNotificationManager {
             int screenY = curY;
 
             int bgAlphaInt = (int) (alpha * 238);
-            int bgColor = (bgAlphaInt << 24) | (EditorStyle.get(EditorStyle.Token.POPUP_BG) & 0x00FFFFFF);
+            int bgColor = EditorStyle.withAlpha(EditorStyle.get(EditorStyle.Token.POPUP_BG), bgAlphaInt);
 
             ToastType toastType = ToastType.fromLevel(toast.level());
             int accentRgb = switch (toastType) {
-                case SUCCESS -> EditorFixedColors.Semantic.SUCCESS_HOVER;
-                case WARNING -> EditorFixedColors.Semantic.WARNING_TEXT;
-                case ERROR -> EditorFixedColors.Semantic.DANGER_TEXT;
+                case SUCCESS -> EditorStyle.semanticSuccessText();
+                case WARNING -> EditorStyle.semanticWarningText();
+                case ERROR -> EditorStyle.semanticDangerText();
                 default -> EditorStyle.get(EditorStyle.Token.ACCENT);
             };
-            int borderColor = ((int) (alpha * 255) << 24) | (accentRgb & 0x00FFFFFF);
-            int outlineColor = ((int) (alpha * 180) << 24) | (EditorStyle.get(EditorStyle.Token.BORDER) & 0x00FFFFFF);
-            int textColor = ((int) (alpha * 255) << 24) | (EditorStyle.get(EditorStyle.Token.TEXT) & 0x00FFFFFF);
+            int borderColor = EditorStyle.withAlpha(accentRgb, (int) (alpha * 255));
+            int outlineColor = EditorStyle.withAlpha(EditorStyle.get(EditorStyle.Token.BORDER), (int) (alpha * 180));
+            int textColor = EditorStyle.withAlpha(EditorStyle.get(EditorStyle.Token.TEXT), (int) (alpha * 255));
 
             var matrices = context.getMatrices();
             matrices.push();

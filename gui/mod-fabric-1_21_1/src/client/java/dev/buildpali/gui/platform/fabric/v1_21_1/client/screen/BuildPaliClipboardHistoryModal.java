@@ -7,11 +7,10 @@ import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardHistoryStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
-import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -26,7 +25,6 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
@@ -46,7 +44,6 @@ public final class BuildPaliClipboardHistoryModal {
     private FlowLayout listContainer;
     private FlowLayout detailContainer;
     private int selectedIndex = 0;
-    private boolean ignoreFirstBackdropClick = true;
     /** The store's answer the list shows; a newer one rebuilds it. */
     private long shownVersion = -1;
     private long lastAskedMs = System.currentTimeMillis();
@@ -58,43 +55,16 @@ public final class BuildPaliClipboardHistoryModal {
     }
 
     public FlowLayout buildModal() {
-        int sw = 854, sh = 480;
-        var win = MinecraftClient.getInstance().getWindow();
-        if (win != null) {
-            sw = win.getScaledWidth();
-            sh = win.getScaledHeight();
-        }
-
-        overlay = AdaptiveContainer.screenOverlay();
-        overlay.positioning(Positioning.absolute(0, 0));
-        overlay.surface(Surface.BLANK); // ScreenDimRenderer handles dimming
-        overlay.horizontalAlignment(HorizontalAlignment.CENTER);
-        overlay.verticalAlignment(VerticalAlignment.CENTER);
-        ignoreFirstBackdropClick = true;
-
-        overlay.mouseDown().subscribe((x, y, btn) -> {
-            if (ignoreFirstBackdropClick) {
-                ignoreFirstBackdropClick = false;
-                return true;
-            }
-            closeModal();
-            return true;
-        });
+        overlay = ModalChrome.backdrop(this::closeModal);
 
         // 적응형 다이얼로그 카드 (680~880px 너비, 440~580px 높이)
-        int cardW = AdaptiveContainer.resolveResponsiveWidth(0.85, 680, 880);
-        int innerW = Math.max(120, cardW - 24);
-        FlowLayout card = AdaptiveContainer.autoCard(0.85, 0.85, 680, 880, 440, 580);
-        Surface cardSurface = EditorStyle.surface(EditorStyle.Token.POPUP_BG);
-        card.surface((context, component) -> {
-            cardSurface.draw(context, component);
-            // ask again once a second (a copy made meanwhile shows up)
+        FlowLayout card = ModalChrome.styleCardWithHook(
+                AdaptiveContainer.autoCard(0.85, 0.85, 680, 880, 440, 580), () -> {
             long now = System.currentTimeMillis();
             if (now - lastAskedMs >= 1000) {
                 lastAskedMs = now;
                 ClipboardHistoryStore.request();
             }
-            // the server's answer came in: show it (next tick, not while drawing)
             long v = ClipboardHistoryStore.version();
             if (v != shownVersion) {
                 shownVersion = v;
@@ -105,9 +75,6 @@ public final class BuildPaliClipboardHistoryModal {
                 });
             }
         });
-        card.padding(Insets.of(12));
-        card.gap(8);
-        card.mouseDown().subscribe((x, y, btn) -> true);
 
         // 키보드 내비게이션 (Esc: 닫기, Enter: 복원, 위/아래 방향키: 스냅샷 탐색)
         card.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
@@ -141,29 +108,15 @@ public final class BuildPaliClipboardHistoryModal {
             return false;
         });
 
-        // 1. 헤더 (아이콘 + 타이틀 + 전체 비우기 + ✗ 닫기)
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
-        header.verticalAlignment(VerticalAlignment.CENTER);
-
-        int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 80 + 20 + 12, 50, 85);
-        var titleLbl = Components.label(Text.translatable("gui.clipboard_history.title"));
-        titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-        titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
-        header.child(w(titleLbl));
-
-        var clearBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.CLEAR, 20, "cliphist.clear_all",
-                Text.translatable("gui.clipboard_history.btn_clear_all"),
-                Semantic.DANGER_BG, Semantic.DANGER_HOVER, Semantic.DANGER, b -> {
+        // 1. 헤더 (타이틀 + 전체 비우기 + ✗ 닫기)
+        var clearBtn = BPViewBuilder.squareDangerBtn(GuiIconResources.CLEAR, ModalChrome.CLOSE_SIZE, "cliphist.clear_all",
+                Text.translatable("gui.clipboard_history.btn_clear_all"), b -> {
             playClickSound();
             GuiEditorPackets.bpCommand("clip history clear");
             ClipboardHistoryStore.request();
         });
-        header.child(w(clearBtn));
-
-        var closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> closeModal()));
-        size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
-        header.child(w(closeBtn));
-        card.child(header);
+        card.child(ModalChrome.headerBlock(
+                Text.translatable("gui.clipboard_history.title"), null, null, this::closeModal, w(clearBtn)));
 
         // 2. 바디 2열 레이아웃 (좌: 히스토리 목록 42%, 우: 세부 정보 및 동작 58%)
         FlowLayout body = Containers.horizontalFlow(Sizing.fill(100), Sizing.expand());
@@ -171,7 +124,7 @@ public final class BuildPaliClipboardHistoryModal {
 
         // ── 좌측: 스냅샷 목록 ──
         FlowLayout leftCol = Containers.verticalFlow(Sizing.expand(42), Sizing.fill(100));
-        leftCol.surface(Surface.flat(0xFF1E1E24));
+        leftCol.surface(EditorStyle.modalSectionSurface());
         leftCol.padding(Insets.of(6));
         leftCol.gap(4);
 
@@ -186,7 +139,7 @@ public final class BuildPaliClipboardHistoryModal {
 
         // ── 우측: 세부 정보 & 액션 버튼 ──
         FlowLayout rightCol = Containers.verticalFlow(Sizing.expand(58), Sizing.fill(100));
-        rightCol.surface(Surface.flat(0xFF1E1E24));
+        rightCol.surface(EditorStyle.modalSectionSurface());
         rightCol.padding(Insets.of(10));
         rightCol.gap(8);
 
@@ -211,7 +164,7 @@ public final class BuildPaliClipboardHistoryModal {
         if (entries.isEmpty()) {
             var emptyLbl = Components.label(Text.translatable("gui.clipboard_history.empty_list"));
             emptyLbl.sizing(Sizing.fill(100), Sizing.content());
-            emptyLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+            emptyLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
             listContainer.child(w(emptyLbl));
             return;
         }
@@ -220,18 +173,20 @@ public final class BuildPaliClipboardHistoryModal {
             final int index = i;
             var entry = entries.get(i);
             boolean isSelected = (index == selectedIndex);
+            boolean active = isSelected || entry.current();
 
             String label = GuiText.tr("gui.clipboard_history.row", entry.formattedTime(),
                     entry.width(), entry.height(), entry.depth(), entry.blockCount()).getString();
 
-            var itemBtn = Components.button(Text.literal(label), b -> {
+            var itemBtn = Components.button(EditorStyle.styledButtonText(Text.literal(label), active), b -> {
                 playClickSound();
                 selectedIndex = index;
                 rebuildList();
                 rebuildDetail();
             });
             size(itemBtn, Sizing.fill(100), Sizing.fixed(22));
-            itemBtn.renderer(EditorStyle.chip(isSelected || entry.current()));
+            itemBtn.renderer(EditorStyle.chip(active));
+            itemBtn.textShadow(false);
             UIButtonStyler.markCustomRenderer(itemBtn);
             listContainer.child(w(itemBtn));
         }
@@ -249,7 +204,7 @@ public final class BuildPaliClipboardHistoryModal {
             detailContainer.verticalAlignment(VerticalAlignment.CENTER);
 
             var emptyLbl = Components.label(Text.translatable("gui.clipboard_history.empty_detail"));
-            emptyLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+            emptyLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
             detailContainer.child(w(emptyLbl));
             return;
         }
@@ -261,19 +216,24 @@ public final class BuildPaliClipboardHistoryModal {
 
         // 1. 헤더 라벨
         var titleLbl = Components.label(Text.translatable("gui.clipboard_history.snapshot_title", entry.formattedTime()));
-        titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+        titleLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
         detailContainer.child(w(titleLbl));
 
         // 2. 메타데이터 박스
-        FlowLayout metaCard = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        metaCard.surface(Surface.flat(0xFF141418));
+        FlowLayout metaCard = ModalChrome.insetBox();
         metaCard.padding(Insets.of(8));
-        metaCard.gap(4);
 
-        metaCard.child(w(Components.label(GuiText.tr("gui.clipboard_history.meta_dim", entry.width(), entry.height(), entry.depth()))));
-        metaCard.child(w(Components.label(GuiText.tr("gui.clipboard_history.meta_blocks", entry.blockCount()))));
-        metaCard.child(w(Components.label(Text.translatable("gui.clipboard_history.meta_captured", entry.formattedTime()))));
-        metaCard.child(w(Components.label(Text.translatable("gui.clipboard_history.meta_target_mode"))));
+        for (Text metaText : new Text[]{
+                GuiText.tr("gui.clipboard_history.meta_dim", entry.width(), entry.height(), entry.depth()),
+                GuiText.tr("gui.clipboard_history.meta_blocks", entry.blockCount()),
+                Text.translatable("gui.clipboard_history.meta_captured", entry.formattedTime()),
+                Text.translatable("gui.clipboard_history.meta_target_mode")
+        }) {
+            var ml = Components.label(metaText);
+            ml.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
+            ml.horizontalSizing(Sizing.fill(100));
+            metaCard.child(w(ml));
+        }
         detailContainer.child(metaCard);
 
         // 여백 확장
@@ -281,18 +241,14 @@ public final class BuildPaliClipboardHistoryModal {
         detailContainer.child(spacer);
 
         // 3. 액션 버튼 행
-        FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(26));
-        actions.horizontalAlignment(HorizontalAlignment.RIGHT);
-        actions.gap(6);
-        actions.verticalAlignment(VerticalAlignment.CENTER);
+        FlowLayout actions = ModalChrome.footer();
 
         var restoreBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLIPBOARD, 22, "cliphist.restore",
                 Text.translatable("gui.clipboard_history.btn_restore"), b -> applySelectedSnapshot());
         actions.child(w(restoreBtn));
 
-        var pasteBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.PASTE, 22, "cliphist.paste",
-                Text.translatable("gui.clipboard_history.btn_paste_target"),
-                0xFF2563EB, 0xFF3B82F6, 0xFF60A5FA, b -> {
+        var pasteBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.PASTE, 22, "cliphist.paste",
+                Text.translatable("gui.clipboard_history.btn_paste_target"), b -> {
             playClickSound();
             BlockPos aimed = CommandContextHelper.getCrosshairTarget();
             if (aimed == null) {

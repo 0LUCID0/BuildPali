@@ -28,7 +28,6 @@ import net.minecraft.text.Text;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
 
 /**
  * Right column view for Schematic Browser: details, thumbnail preview, metadata,
@@ -57,7 +56,7 @@ public final class SchematicBrowserDetailView {
 
     public FlowLayout buildRightColumn() {
         FlowLayout rightCol = Containers.verticalFlow(Sizing.expand(), Sizing.fill(100));
-        rightCol.surface(Surface.flat(0xFF1E1E24));
+        rightCol.surface(EditorStyle.modalSectionSurface());
         rightCol.padding(Insets.of(10));
         rightCol.gap(8);
 
@@ -79,14 +78,14 @@ public final class SchematicBrowserDetailView {
             detailContainer.horizontalAlignment(HorizontalAlignment.CENTER);
             detailContainer.verticalAlignment(VerticalAlignment.CENTER);
 
-            var placeholder = Components.label(Text.literal("" + Text.translatable("gui.schematic_browser.no_selection").getString()));
+            var placeholder = Components.label(Text.translatable("gui.schematic_browser.no_selection"));
             placeholder.horizontalSizing(Sizing.fill(100));   // wraps in the details column
             placeholder.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             detailContainer.child(w(placeholder));
 
-            var subtext = Components.label(Text.literal(Text.translatable("gui.schematic_browser.no_selection_hint").getString()));
+            var subtext = Components.label(Text.translatable("gui.schematic_browser.no_selection_hint"));
             subtext.horizontalSizing(Sizing.fill(100));   // wraps in the details column
-            subtext.color(Color.ofArgb(0xFF6B7280));
+            subtext.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             detailContainer.child(w(subtext));
             return;
         }
@@ -103,7 +102,7 @@ public final class SchematicBrowserDetailView {
         // 2. 인터랙티브 3D / 고해상도 썸네일 프리뷰 영역
         BlueprintThumbnailTexture.ensureRegistered();
         FlowLayout thumbCard = Containers.verticalFlow(Sizing.fill(100), Sizing.expand());
-        thumbCard.surface(Surface.flat(0xFF141418).and(Surface.outline(0xFF283246)));
+        thumbCard.surface(EditorStyle.modalInsetSurface());
         thumbCard.horizontalAlignment(HorizontalAlignment.CENTER);
         thumbCard.verticalAlignment(VerticalAlignment.CENTER);
 
@@ -142,7 +141,7 @@ public final class SchematicBrowserDetailView {
         }
 
         var modeLbl = Components.label(Text.translatable("gui.schematic_browser.paste_tooltip"));
-        modeLbl.color(Color.ofArgb(EditorFixedColors.Semantic.SUCCESS_TEXT_BRIGHT));
+        modeLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         modeLbl.horizontalSizing(Sizing.fill(100));   // wraps in the details column
         metaBox.child(w(modeLbl));
         detailContainer.child(metaBox);
@@ -153,10 +152,9 @@ public final class SchematicBrowserDetailView {
         actionRow.gap(6);
         actionRow.verticalAlignment(VerticalAlignment.CENTER);
 
-        var pasteBtn = BPViewBuilder.squareSemanticBtn(
+        var pasteBtn = BPViewBuilder.squarePrimaryBtn(
                 GuiIconResources.PASTE, 22, "schem.paste",
                 Text.translatable("gui.schematic_browser.paste_tooltip"),
-                0xFF2563EB, 0xFF3B82F6, 0xFF1D4ED8,
                 b -> {
                     if (onPlayClickSound != null) onPlayClickSound.run();
                     ClipboardCommandHelper.sendPasteCommand();
@@ -164,10 +162,9 @@ public final class SchematicBrowserDetailView {
                 });
         actionRow.child(w(pasteBtn));
 
-        var deleteBtn = BPViewBuilder.squareSemanticBtn(
+        var deleteBtn = BPViewBuilder.squareDangerBtn(
                 GuiIconResources.CLEAR, 22, "schem.delete",
                 Text.translatable("gui.panel.io.delete"),
-                0xFF991B1B, 0xFFDC2626, 0xFF7F1D1D,
                 b -> {
                     if (onPlayClickSound != null) onPlayClickSound.run();
                     if (mainScreen != null) {
@@ -178,7 +175,7 @@ public final class SchematicBrowserDetailView {
                                 Text.translatable("gui.schematic_browser.delete_detail2").getString(),
                                 Text.translatable("gui.panel.io.delete").getString(),
                                 Text.translatable("gui.modal.cancel").getString(),
-                                0xFFE11D48,
+                                0,
                                 () -> {
                                     GuiEditorPackets.schemDelete(selected);
                                     SchematicListStore.setSelected("");
@@ -190,7 +187,6 @@ public final class SchematicBrowserDetailView {
                         );
                     }
                 });
-        tooltip(deleteBtn, Text.translatable("gui.schematic_browser.delete_detail1"));
         actionRow.child(w(deleteBtn));
 
         detailContainer.child(actionRow);

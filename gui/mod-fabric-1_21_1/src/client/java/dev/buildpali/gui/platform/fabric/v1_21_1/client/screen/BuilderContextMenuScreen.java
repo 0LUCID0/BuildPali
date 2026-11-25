@@ -2,20 +2,20 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.GuiManager;
 import dev.buildpali.gui.fabric.GuiEventHandler;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.PalettePresetManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuilderContextMenuWidgets.CapabilityTile;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuilderContextMenuWidgets.FlightSpeedSlider;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuilderContextMenuWidgets.PillButton;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuilderContextMenuWidgets.RadialToolNode;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FirstPersonToolMode;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager;
-import net.minecraft.block.Block;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
-import net.minecraft.client.gui.widget.ClickableWidget;
-import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
@@ -26,22 +26,9 @@ import java.util.function.BooleanSupplier;
  * Compact, resolution-responsive 1st-person Builder Context HUD opened while holding the bound context key.
  * Measures actual text widths so labels never truncate with "..", using clean icon tiles with tooltips when compact.
  */
-public class BuilderContextMenuScreen extends Screen {
+public class BuilderContextMenuScreen extends Screen implements BuilderContextMenuWidgets.Host {
 
-    private static final int SCRIM_BG = 0x4806080E;
-    private static final int SURFACE_BG = 0xE611151E;
-    private static final int SURFACE_ALT_BG = 0xE6171C28;
-    private static final int BORDER_DEFAULT = 0xFF283244;
-    private static final int BORDER_HOVER = 0xFF60A5FA;
-
-    private static final int CAP_ON_BG = 0xE612281D;
-    private static final int CAP_ON_BORDER = 0xFF22C55E;
-    private static final int CAP_ON_ICON = 0xFF4ADE80;
-
-    private static final int TOOL_ON_BG = 0xE8162D4C;
-    private static final int TEXT_PRIMARY = 0xFFF1F5F9;
-    private static final int TEXT_MUTED = 0xFF94A3B8;
-    private static final int TEXT_HINT = 0xFFCBD5E1;
+    private static final int SCRIM_BG = 0x48000000;
 
     private static final int TOP_BAR_H = 22;
     private static final int HOTBAR_SLOT_SIZE = 18;
@@ -81,6 +68,21 @@ public class BuilderContextMenuScreen extends Screen {
 
     public BuilderContextMenuScreen() {
         super(Text.translatable("gui.builder.context.title"));
+    }
+
+    @Override
+    public TextRenderer textRenderer() {
+        return this.textRenderer;
+    }
+
+    @Override
+    public void onHoverLabel(Text label) {
+        this.hoveredLabel = label;
+    }
+
+    @Override
+    public void onHoverTooltip(Text tooltip) {
+        this.hoveredTooltip = tooltip;
     }
 
     @Override
@@ -175,29 +177,29 @@ public class BuilderContextMenuScreen extends Screen {
         int studioW = this.topStudioW;
         int sliderW = this.topSliderW;
 
-        addDrawableChild(new FlightSpeedSlider(x, y, sliderW, h));
+        addDrawableChild(new FlightSpeedSlider(this, x, y, sliderW, h));
         x += sliderW + 6;
 
-        addDrawableChild(new PillButton(x, y, creativeW, h,
+        addDrawableChild(new PillButton(this, x, y, creativeW, h,
                 creativeText, null, null, () -> isGamemode(true), 0, () -> sendGamemode("creative")));
         x += creativeW + 2;
 
-        addDrawableChild(new PillButton(x, y, spectatorW, h,
+        addDrawableChild(new PillButton(this, x, y, spectatorW, h,
                 spectatorText, null, null, () -> isGamemode(false), 0, () -> sendGamemode("spectator")));
         x += spectatorW + 6;
 
         EditorState editor = EditorState.get();
-        addDrawableChild(new PillButton(x, y, axisW, h, Text.literal("X"), null, null,
-                () -> editor.mirrorX, EditorFixedColors.Overlay3D.AXIS_X_RED, MirrorModeManager::toggleX));
+        addDrawableChild(new PillButton(this, x, y, axisW, h, Text.literal("X"), null, null,
+                () -> editor.mirrorX, EditorStyle.axisColor('X'), MirrorModeManager::toggleX));
         x += axisW + 2;
-        addDrawableChild(new PillButton(x, y, axisW, h, Text.literal("Y"), null, null,
-                () -> editor.mirrorY, EditorFixedColors.Overlay3D.AXIS_Y_GREEN, MirrorModeManager::toggleY));
+        addDrawableChild(new PillButton(this, x, y, axisW, h, Text.literal("Y"), null, null,
+                () -> editor.mirrorY, EditorStyle.axisColor('Y'), MirrorModeManager::toggleY));
         x += axisW + 2;
-        addDrawableChild(new PillButton(x, y, axisW, h, Text.literal("Z"), null, null,
-                () -> editor.mirrorZ, EditorFixedColors.Overlay3D.AXIS_Z_BLUE, MirrorModeManager::toggleZ));
+        addDrawableChild(new PillButton(this, x, y, axisW, h, Text.literal("Z"), null, null,
+                () -> editor.mirrorZ, EditorStyle.axisColor('Z'), MirrorModeManager::toggleZ));
 
         int studioX = topBarX + topBarW - 5 - studioW;
-        addDrawableChild(new PillButton(studioX, y, studioW, h,
+        addDrawableChild(new PillButton(this, studioX, y, studioW, h,
                 iconOnlyStudio ? Text.empty() : studioText,
                 iconOnlyStudio ? studioText : null,
                 GuiIconResources.TOOLS, () -> false, 0, () -> {
@@ -237,7 +239,7 @@ public class BuilderContextMenuScreen extends Screen {
             int row = i / 2;
             int tx = capGridX + col * (capTileW + capGap);
             int ty = capGridY + row * (capTileH + capGap);
-            addDrawableChild(new CapabilityTile(tx, ty, capTileW, capTileH,
+            addDrawableChild(new CapabilityTile(this, tx, ty, capTileW, capTileH,
                     Text.translatable(cap.key), cap.icon, cap.state, cap.toggle));
         }
     }
@@ -249,7 +251,7 @@ public class BuilderContextMenuScreen extends Screen {
             double angle = Math.toRadians(-90.0 + i * (360.0 / modes.length));
             int nx = (int) Math.round(wheelCx + Math.cos(angle) * radialRx) - nodeW / 2;
             int ny = (int) Math.round(wheelCy + Math.sin(angle) * radialRy) - nodeH / 2;
-            addDrawableChild(new RadialToolNode(nx, ny, nodeW, nodeH, mode, iconForMode(mode)));
+            addDrawableChild(new RadialToolNode(this, nx, ny, nodeW, nodeH, mode, iconForMode(mode)));
         }
     }
 
@@ -258,15 +260,15 @@ public class BuilderContextMenuScreen extends Screen {
         Text applyText = Text.translatable("gui.builder.hotbar.apply");
         int applyW = this.textRenderer.getWidth(applyText) + 10;
 
-        addDrawableChild(new PillButton(hotbarX + 5, btnY, 16, 14, Text.empty(), null,
+        addDrawableChild(new PillButton(this, hotbarX + 5, btnY, 16, 14, Text.empty(), null,
                 GuiIconResources.CHEVRON_LEFT, () -> false, 0,
                 () -> FirstPersonToolMode.cycleHotbarPreset(-1)));
 
-        addDrawableChild(new PillButton(hotbarX + hotbarW - applyW - 25, btnY, 16, 14, Text.empty(), null,
+        addDrawableChild(new PillButton(this, hotbarX + hotbarW - applyW - 25, btnY, 16, 14, Text.empty(), null,
                 GuiIconResources.CHEVRON_RIGHT, () -> false, 0,
                 () -> FirstPersonToolMode.cycleHotbarPreset(1)));
 
-        addDrawableChild(new PillButton(hotbarX + hotbarW - applyW - 5, btnY, applyW, 14,
+        addDrawableChild(new PillButton(this, hotbarX + hotbarW - applyW - 5, btnY, applyW, 14,
                 applyText, null, null, () -> false, 0, () -> {
             int idx = Math.max(0, FirstPersonToolMode.getHotbarPresetIndex());
             FirstPersonToolMode.applyHotbarPreset(idx);
@@ -358,30 +360,44 @@ public class BuilderContextMenuScreen extends Screen {
         this.hoveredTooltip = Text.empty();
         this.renderBackground(context, mouseX, mouseY, delta);
 
+        int surface = BuilderContextMenuWidgets.surfaceBg();
+        int border = BuilderContextMenuWidgets.borderDefault();
+
         // Top utility dock
-        context.fill(topBarX, topBarY, topBarX + topBarW, topBarY + TOP_BAR_H, SURFACE_BG);
-        context.drawBorder(topBarX, topBarY, topBarW, TOP_BAR_H, BORDER_DEFAULT);
+        context.fill(topBarX, topBarY, topBarX + topBarW, topBarY + TOP_BAR_H, surface);
+        context.drawBorder(topBarX, topBarY, topBarW, TOP_BAR_H, border);
 
         // Left capabilities header
         if (capGridY >= topBarY + TOP_BAR_H + 12) {
-            context.drawTextWithShadow(this.textRenderer,
-                    Text.translatable("gui.builder.section.capabilities"),
-                    capGridX + 1, capGridY - 10, TEXT_MUTED);
+            Text capTitle = Text.translatable("gui.builder.section.capabilities");
+            int cw = this.textRenderer.getWidth(capTitle);
+            context.fill(capGridX - 2, capGridY - 12, capGridX + cw + 4, capGridY - 1, surface);
+            context.drawText(this.textRenderer, capTitle,
+                    capGridX + 1, capGridY - 10, BuilderContextMenuWidgets.textMuted(), !EditorStyle.isLightTheme());
         }
 
         // Bottom hotbar swapper panel + actual block items
-        renderHotbarSwapper(context);
+        BuilderContextMenuWidgets.renderHotbarSwapper(context, this.textRenderer,
+                hotbarX, hotbarY, hotbarW, HOTBAR_H,
+                hotbarSlotsX, hotbarSlotsY, HOTBAR_SLOT_SIZE, HOTBAR_SLOT_GAP);
 
         // Render widgets (populates hoveredLabel & hoveredTooltip)
         super.render(context, mouseX, mouseY, delta);
 
         // Radial center hub drawn after widgets' hoveredLabel is updated
-        renderRadialCenterHub(context);
+        BuilderContextMenuWidgets.renderRadialCenterHub(context, this.textRenderer, hoveredLabel,
+                iconForMode(FirstPersonToolMode.getActive()),
+                wheelCx, wheelCy, radialRx, radialRy, nodeW, nodeH);
 
-        // Bottom keybind hint cleanly above vanilla hotbar
-        context.drawCenteredTextWithShadow(this.textRenderer,
-                Text.translatable("gui.builder.context.hint", GuiEventHandler.getBuilderContextKeyName()),
-                this.width / 2, this.height - 32, TEXT_HINT);
+        // Bottom keybind hint pill cleanly above vanilla hotbar
+        Text hintText = Text.translatable("gui.builder.context.hint", GuiEventHandler.getBuilderContextKeyName());
+        int hintW = this.textRenderer.getWidth(hintText);
+        int hintX = (this.width - hintW) / 2;
+        int hintY = this.height - 32;
+        context.fill(hintX - 5, hintY - 2, hintX + hintW + 5, hintY + 10, surface);
+        context.drawBorder(hintX - 5, hintY - 2, hintW + 10, 12, border);
+        context.drawText(this.textRenderer, hintText,
+                hintX, hintY, BuilderContextMenuWidgets.textPrimary(), !EditorStyle.isLightTheme());
 
         // Crisp floating tooltip for icon-only controls
         if (!hoveredTooltip.getString().isEmpty()) {
@@ -389,294 +405,8 @@ public class BuilderContextMenuScreen extends Screen {
         }
     }
 
-    private void renderRadialCenterHub(DrawContext context) {
-        FirstPersonToolMode.Mode active = FirstPersonToolMode.getActive();
-        Text hubText = !hoveredLabel.getString().isEmpty()
-                ? hoveredLabel
-                : Text.translatable(active.translationKey);
-        int textW = this.textRenderer.getWidth(hubText);
-        int hubW = Math.max(60, textW + 14);
-        int hubH = 30;
-        int hx = wheelCx - hubW / 2;
-        int hy = wheelCy - hubH / 2;
-        int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
-
-        // Subtle cross guide lines
-        context.fill(wheelCx - radialRx + nodeW / 2, wheelCy, wheelCx + radialRx - nodeW / 2, wheelCy + 1, 0x2E38455C);
-        context.fill(wheelCx, wheelCy - radialRy + nodeH / 2, wheelCx + 1, wheelCy + radialRy - nodeH / 2, 0x2E38455C);
-
-        context.fill(hx, hy, hx + hubW, hy + hubH, SURFACE_ALT_BG);
-        context.drawBorder(hx, hy, hubW, hubH, active != FirstPersonToolMode.Mode.NONE ? accent : BORDER_DEFAULT);
-
-        GuiIconResources.draw(context, iconForMode(active), wheelCx - 8, hy + 2,
-                active != FirstPersonToolMode.Mode.NONE ? accent : TEXT_PRIMARY);
-
-        context.drawCenteredTextWithShadow(this.textRenderer, hubText, wheelCx, hy + 19, TEXT_PRIMARY);
-    }
-
-    private void renderHotbarSwapper(DrawContext context) {
-        context.fill(hotbarX, hotbarY, hotbarX + hotbarW, hotbarY + HOTBAR_H, SURFACE_BG);
-        context.drawBorder(hotbarX, hotbarY, hotbarW, HOTBAR_H, BORDER_DEFAULT);
-
-        List<PalettePresetManager.PalettePreset> presets = PalettePresetManager.getAllPresets();
-        int idx = FirstPersonToolMode.getHotbarPresetIndex();
-        PalettePresetManager.PalettePreset activePreset = null;
-        String title;
-        if (presets.isEmpty()) {
-            title = Text.translatable("gui.builder.hotbar.none").getString();
-        } else {
-            int safeIdx = (idx >= 0 && idx < presets.size()) ? idx : 0;
-            activePreset = presets.get(safeIdx);
-            title = activePreset.name + " (" + (safeIdx + 1) + "/" + presets.size() + ")";
-        }
-
-        int applyW = this.textRenderer.getWidth(Text.translatable("gui.builder.hotbar.apply")) + 10;
-        int titleAreaLeft = hotbarX + 24;
-        int titleAreaRight = hotbarX + hotbarW - applyW - 28;
-        int titleCenterX = (titleAreaLeft + titleAreaRight) / 2;
-        int maxTitleW = Math.max(40, titleAreaRight - titleAreaLeft - 4);
-        String fittedTitle = this.textRenderer.getWidth(title) <= maxTitleW
-                ? title
-                : this.textRenderer.trimToWidth(title, maxTitleW);
-        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal(fittedTitle),
-                titleCenterX, hotbarY + 6, TEXT_PRIMARY);
-
-        List<Block> blocks = activePreset != null ? activePreset.getBlocks() : List.of();
-        for (int slot = 0; slot < 9; slot++) {
-            int sx = hotbarSlotsX + slot * (HOTBAR_SLOT_SIZE + HOTBAR_SLOT_GAP);
-            int sy = hotbarSlotsY;
-            context.fill(sx, sy, sx + HOTBAR_SLOT_SIZE, sy + HOTBAR_SLOT_SIZE, 0xFF0B0E14);
-            context.drawBorder(sx, sy, HOTBAR_SLOT_SIZE, HOTBAR_SLOT_SIZE, 0xFF2B3547);
-
-            if (slot < blocks.size() && blocks.get(slot) != null) {
-                ItemStack stack = new ItemStack(blocks.get(slot).asItem());
-                if (!stack.isEmpty()) {
-                    context.drawItem(stack, sx + 1, sy + 1);
-                }
-            }
-        }
-    }
-
     @Override
     public boolean shouldPause() {
         return false;
-    }
-
-    /** Draggable flight speed slider (0.5x to 5.0x). */
-    private final class FlightSpeedSlider extends ClickableWidget {
-        private boolean dragging = false;
-
-        FlightSpeedSlider(int x, int y, int width, int height) {
-            super(x, y, width, height, Text.empty());
-        }
-
-        private void updateFromMouse(double mouseX) {
-            double ratio = (mouseX - (getX() + 3)) / Math.max(1.0, getWidth() - 6);
-            ratio = Math.max(0.0, Math.min(1.0, ratio));
-            float min = FirstPersonToolMode.MIN_FLIGHT_SPEED;
-            float max = FirstPersonToolMode.MAX_FLIGHT_SPEED;
-            FirstPersonToolMode.setFlightSpeedMultiplier(min + (float) ratio * (max - min));
-        }
-
-        @Override
-        public void onClick(double mouseX, double mouseY) {
-            this.dragging = true;
-            updateFromMouse(mouseX);
-        }
-
-        @Override
-        protected void onDrag(double mouseX, double mouseY, double deltaX, double deltaY) {
-            if (this.dragging) {
-                updateFromMouse(mouseX);
-            }
-        }
-
-        @Override
-        public void onRelease(double mouseX, double mouseY) {
-            this.dragging = false;
-        }
-
-        @Override
-        protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
-            int x = getX();
-            int y = getY();
-            int w = getWidth();
-            int h = getHeight();
-            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
-
-            context.fill(x, y, x + w, y + h, 0xFF0D1119);
-            context.drawBorder(x, y, w, h, (isHovered() || dragging) ? BORDER_HOVER : BORDER_DEFAULT);
-
-            float min = FirstPersonToolMode.MIN_FLIGHT_SPEED;
-            float max = FirstPersonToolMode.MAX_FLIGHT_SPEED;
-            float current = FirstPersonToolMode.getFlightSpeedMultiplier();
-            float ratio = (current - min) / (max - min);
-            int fillW = Math.max(2, Math.round((w - 4) * ratio));
-
-            context.fill(x + 2, y + 2, x + 2 + fillW, y + h - 2, (accent & 0x00FFFFFF) | 0x66000000);
-            int knobX = Math.min(x + w - 4, Math.max(x + 2, x + 2 + fillW - 2));
-            context.fill(knobX, y + 1, knobX + 2, y + h - 1, accent);
-
-            String label = String.format("%.1fx", current);
-            context.drawCenteredTextWithShadow(BuilderContextMenuScreen.this.textRenderer,
-                    Text.literal(label), x + w / 2, y + (h - 8) / 2, TEXT_PRIMARY);
-        }
-
-        @Override
-        protected void appendClickableNarrations(NarrationMessageBuilder builder) {
-            appendDefaultNarrations(builder);
-        }
-    }
-
-    /** Compact top/bottom pill button supporting optional icon, tooltip, and custom active highlight color. */
-    private final class PillButton extends ClickableWidget {
-        private final Text tooltip;
-        private final Identifier icon;
-        private final BooleanSupplier activeSupplier;
-        private final int customAccent;
-        private final Runnable onPress;
-
-        PillButton(int x, int y, int width, int height, Text message, Text tooltip, Identifier icon,
-                   BooleanSupplier activeSupplier, int customAccent, Runnable onPress) {
-            super(x, y, width, height, message);
-            this.tooltip = tooltip;
-            this.icon = icon;
-            this.activeSupplier = activeSupplier;
-            this.customAccent = customAccent;
-            this.onPress = onPress;
-        }
-
-        @Override
-        public void onClick(double mouseX, double mouseY) {
-            this.onPress.run();
-        }
-
-        @Override
-        protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
-            boolean active = activeSupplier != null && activeSupplier.getAsBoolean();
-            int accent = customAccent != 0 ? customAccent : EditorStyle.get(EditorStyle.Token.ACCENT);
-            int bg = active ? ((accent & 0x00FFFFFF) | 0x44000000) : (isHovered() ? 0xFF222A3A : 0xFF171C27);
-            int border = active ? accent : (isHovered() ? BORDER_HOVER : BORDER_DEFAULT);
-
-            context.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), bg);
-            context.drawBorder(getX(), getY(), getWidth(), getHeight(), border);
-
-            int textColor = active ? TEXT_PRIMARY : 0xFFD0D8E8;
-            String msg = getMessage().getString();
-            if (icon != null && msg.isEmpty()) {
-                GuiIconResources.drawCentered(context, icon, getX(), getY(), getWidth(), getHeight(), textColor);
-            } else if (icon != null) {
-                GuiIconResources.draw(context, icon, getX() + 3, getY() + (getHeight() - 16) / 2, textColor);
-                context.drawTextWithShadow(BuilderContextMenuScreen.this.textRenderer, getMessage(),
-                        getX() + 21, getY() + (getHeight() - 8) / 2, textColor);
-            } else {
-                context.drawCenteredTextWithShadow(BuilderContextMenuScreen.this.textRenderer, getMessage(),
-                        getX() + getWidth() / 2, getY() + (getHeight() - 8) / 2, textColor);
-            }
-
-            if (isHovered() && tooltip != null && !tooltip.getString().isEmpty()) {
-                BuilderContextMenuScreen.this.hoveredTooltip = tooltip;
-            }
-        }
-
-        @Override
-        protected void appendClickableNarrations(NarrationMessageBuilder builder) {
-            appendDefaultNarrations(builder);
-        }
-    }
-
-    /** Left-rail capability icon tile with Axiom-style emerald green active tint and hover tooltip. */
-    private final class CapabilityTile extends ClickableWidget {
-        private final Identifier icon;
-        private final BooleanSupplier stateSupplier;
-        private final Runnable toggle;
-
-        CapabilityTile(int x, int y, int width, int height, Text label, Identifier icon,
-                       BooleanSupplier stateSupplier, Runnable toggle) {
-            super(x, y, width, height, label);
-            this.icon = icon;
-            this.stateSupplier = stateSupplier;
-            this.toggle = toggle;
-        }
-
-        @Override
-        public void onClick(double mouseX, double mouseY) {
-            this.toggle.run();
-        }
-
-        @Override
-        protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
-            boolean active = stateSupplier.getAsBoolean();
-            int bg = active ? CAP_ON_BG : (isHovered() ? 0xE61B2230 : SURFACE_BG);
-            int border = active ? CAP_ON_BORDER : (isHovered() ? BORDER_HOVER : BORDER_DEFAULT);
-            int iconColor = active ? CAP_ON_ICON : (isHovered() ? TEXT_PRIMARY : TEXT_MUTED);
-
-            context.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), bg);
-            context.drawBorder(getX(), getY(), getWidth(), getHeight(), border);
-
-            int dotColor = active ? CAP_ON_ICON : 0xFF3A4458;
-            context.fill(getX() + getWidth() - 5, getY() + 3, getX() + getWidth() - 3, getY() + 5, dotColor);
-
-            GuiIconResources.drawCentered(context, icon, getX(), getY(), getWidth(), getHeight(), iconColor);
-
-            if (isHovered()) {
-                BuilderContextMenuScreen.this.hoveredLabel = getMessage();
-                BuilderContextMenuScreen.this.hoveredTooltip = getMessage();
-            }
-        }
-
-        @Override
-        protected void appendClickableNarrations(NarrationMessageBuilder builder) {
-            appendDefaultNarrations(builder);
-        }
-    }
-
-    /** Radial tool wheel node sized to fit its full localized label without truncation. */
-    private final class RadialToolNode extends ClickableWidget {
-        private final FirstPersonToolMode.Mode mode;
-        private final Identifier icon;
-
-        RadialToolNode(int x, int y, int width, int height, FirstPersonToolMode.Mode mode, Identifier icon) {
-            super(x, y, width, height, Text.translatable(mode.translationKey));
-            this.mode = mode;
-            this.icon = icon;
-        }
-
-        @Override
-        public void onClick(double mouseX, double mouseY) {
-            FirstPersonToolMode.setActive(this.mode);
-        }
-
-        @Override
-        protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
-            boolean active = FirstPersonToolMode.getActive() == this.mode;
-            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
-            int bg = active ? TOOL_ON_BG : (isHovered() ? 0xE61E2636 : SURFACE_BG);
-            int border = active ? accent : (isHovered() ? BORDER_HOVER : BORDER_DEFAULT);
-            int iconColor = active ? TEXT_PRIMARY : (isHovered() ? BORDER_HOVER : TEXT_MUTED);
-
-            context.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), bg);
-            context.drawBorder(getX(), getY(), getWidth(), getHeight(), border);
-            if (active) {
-                context.fill(getX() + 1, getY() + 1, getX() + getWidth() - 1, getY() + 3, accent);
-            }
-
-            int iconY = getHeight() <= 25 ? getY() + 1 : getY() + 2;
-            GuiIconResources.draw(context, icon, getX() + (getWidth() - 16) / 2, iconY, iconColor);
-
-            int textY = getY() + getHeight() - 9;
-            context.drawCenteredTextWithShadow(BuilderContextMenuScreen.this.textRenderer,
-                    getMessage(), getX() + getWidth() / 2, textY,
-                    active ? TEXT_PRIMARY : TEXT_HINT);
-
-            if (isHovered()) {
-                BuilderContextMenuScreen.this.hoveredLabel = getMessage();
-            }
-        }
-
-        @Override
-        protected void appendClickableNarrations(NarrationMessageBuilder builder) {
-            appendDefaultNarrations(builder);
-        }
     }
 }

@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.render.creative;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.EnhancedCreativeTabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SlotRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
@@ -47,7 +48,11 @@ public final class InteractivePanelsRenderer {
         int viewportX = panelX + (width - viewportSize) / 2;
         int viewportY = currentY + 10;
 
-        context.fill(viewportX, viewportY, viewportX + viewportSize, viewportY + viewportSize, 0xFF000000);
+        int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+        int mutedCol = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+        int btnBg = EditorStyle.get(EditorStyle.Token.BUTTON);
+
+        context.fill(viewportX, viewportY, viewportX + viewportSize, viewportY + viewportSize, EditorStyle.get(EditorStyle.Token.WINDOW_BG));
 
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player != null) {
@@ -62,22 +67,22 @@ public final class InteractivePanelsRenderer {
                     int textWidth = textRenderer.getWidth(blockName);
                     context.drawTextWithShadow(textRenderer, blockName,
                         viewportX + (viewportSize - textWidth) / 2,
-                        viewportY + viewportSize / 2, 0xFFFFFFFF);
+                        viewportY + viewportSize / 2, textCol);
                 }
             } else {
                 context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.hold_block").getString(),
-                    viewportX + 15, viewportY + 60, 0xFF888888);
+                    viewportX + 15, viewportY + 60, mutedCol);
             }
         } else {
             context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.model_3d").getString(),
-                viewportX + 35, viewportY + 60, 0xFF888888);
+                viewportX + 35, viewportY + 60, mutedCol);
         }
 
         currentY = viewportY + viewportSize + 15;
 
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.drag_rotate").getString(), contentX, currentY, 0xFFAAAAAA);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.drag_rotate").getString(), contentX, currentY, mutedCol);
         currentY += 12;
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.scroll_zoom").getString(), contentX, currentY, 0xFFAAAAAA);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.scroll_zoom").getString(), contentX, currentY, mutedCol);
     }
 
     public static void renderHistoryPanel(DrawContext context, int startX, int startY,
@@ -92,10 +97,14 @@ public final class InteractivePanelsRenderer {
 
         int currentY = panelY + 35;
         int contentX = panelX + 10;
+        int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+        int mutedCol = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+        int btnBg = EditorStyle.get(EditorStyle.Token.BUTTON);
+        int btnText = EditorStyle.contrastTextOn(btnBg);
 
         var recentBlocks = enhancedTab.getHistoryManager().getRecentBlocks(10);
 
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.recent_blocks").getString(), contentX, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.recent_blocks").getString(), contentX, currentY, textCol);
         currentY += 15;
 
         if (!recentBlocks.isEmpty()) {
@@ -108,19 +117,19 @@ public final class InteractivePanelsRenderer {
             currentY += 25;
         } else {
             context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.empty_history").getString(),
-                contentX + 5, currentY, 0xFF888888);
+                contentX + 5, currentY, mutedCol);
             currentY += 15;
         }
 
         currentY += 10;
 
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.hotbar_snapshot").getString(), contentX, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.hotbar_snapshot").getString(), contentX, currentY, textCol);
         currentY += 15;
 
         int snapshotCount = enhancedTab.getHistoryManager().getHotbarSnapshotCount();
         context.drawTextWithShadow(textRenderer,
             Text.translatable("gui.interactive.saved_snapshots", String.valueOf(snapshotCount)).getString(),
-            contentX + 5, currentY, 0xFFAAAAAA);
+            contentX + 5, currentY, mutedCol);
         currentY += 20;
 
         int buttonWidth = 80;
@@ -129,13 +138,13 @@ public final class InteractivePanelsRenderer {
         int redoX = panelX + width - 100;
         int buttonY = panelY + height - 35;
 
-        context.fill(undoX, buttonY, undoX + buttonWidth, buttonY + buttonHeight, 0xFF3E3E3E);
+        context.fill(undoX, buttonY, undoX + buttonWidth, buttonY + buttonHeight, btnBg);
         context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.undo").getString(),
-            undoX + 5, buttonY + 8, 0xFFFFFF);
+            undoX + 5, buttonY + 8, btnText);
 
-        context.fill(redoX, buttonY, redoX + buttonWidth, buttonY + buttonHeight, 0xFF3E3E3E);
+        context.fill(redoX, buttonY, redoX + buttonWidth, buttonY + buttonHeight, btnBg);
         context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.redo").getString(),
-            redoX + 10, buttonY + 8, 0xFFFFFF);
+            redoX + 10, buttonY + 8, btnText);
     }
 
     public static void renderRadialMenuPanel(DrawContext context, int startX, int startY,
@@ -149,33 +158,34 @@ public final class InteractivePanelsRenderer {
 
         int currentY = panelY + 35;
         int contentX = panelX + 10;
+        int mutedCol = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
 
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.radial_usage").getString(), contentX, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.radial_usage").getString(), contentX, currentY, EditorStyle.get(EditorStyle.Token.TEXT));
         currentY += 15;
 
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.radial_step1").getString(), contentX + 5, currentY, 0xFFAAAAAA);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.radial_step1").getString(), contentX + 5, currentY, mutedCol);
         currentY += 15;
 
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.radial_step2").getString(), contentX + 5, currentY, 0xFFAAAAAA);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.radial_step2").getString(), contentX + 5, currentY, mutedCol);
         currentY += 15;
 
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.radial_step3").getString(), contentX + 5, currentY, 0xFFAAAAAA);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.radial_step3").getString(), contentX + 5, currentY, mutedCol);
         currentY += 15;
 
-        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.radial_step4").getString(), contentX + 5, currentY, 0xFF888888);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.radial_step4").getString(), contentX + 5, currentY, mutedCol);
         currentY += 25;
 
         int centerX = panelX + width / 2;
         int centerY = currentY + 40;
         int radius = 40;
 
-        context.fill(centerX - 8, centerY - 8, centerX + 8, centerY + 8, 0xFF3E3E3E);
+        context.fill(centerX - 8, centerY - 8, centerX + 8, centerY + 8, EditorStyle.get(EditorStyle.Token.BUTTON));
 
         for (int i = 0; i < 8; i++) {
             SlotRenderer.renderEmptySlot(context, centerX + STEP4_OFF_X[i], centerY + STEP4_OFF_Y[i]);
         }
 
         context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.preview_tag").getString(),
-            centerX - 25, centerY + radius + 20, 0xFF888888);
+            centerX - 25, centerY + radius + 20, mutedCol);
     }
 }

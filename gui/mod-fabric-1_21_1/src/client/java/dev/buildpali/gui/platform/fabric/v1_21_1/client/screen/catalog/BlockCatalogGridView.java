@@ -7,10 +7,13 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockCatalogRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
@@ -44,7 +47,9 @@ public final class BlockCatalogGridView {
                 BlockCatalogRegistry.query(category, searchQuery);
 
         if (entries.isEmpty() && category != BlockCatalogRegistry.Category.FAVORITES) {
-            catalogGridContainer.child(w(Components.label(Text.translatable("gui.pattern.no_match"))));
+            var emptyLbl = Components.label(Text.translatable("gui.pattern.no_match"));
+            emptyLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
+            catalogGridContainer.child(w(emptyLbl));
             return;
         }
 
@@ -82,19 +87,12 @@ public final class BlockCatalogGridView {
             w(itemBtn).id("catalog." + entry.id());
 
             itemBtn.renderer((context, button, delta) -> {
-                int x = button.getX();
-                int y = button.getY();
-                int w = button.getWidth();
-                int h = button.getHeight();
-
-                int bg = button.isHovered() ? 0xFF383845 : 0xFF202026;
-                int border = button.isHovered() ? 0xFF60A5FA : 0xFF32323D;
-                context.fill(x, y, x + w, y + h, border);
-                context.fill(x + 1, y + 1, x + w - 1, y + h - 1, bg);
-
-                int itemX = x + (w - 16) / 2;
-                int itemY = y + (h - 16) / 2;
-                context.drawItem(itemStack, itemX, itemY);
+                int x = button.getX(), y = button.getY(), bw = button.getWidth(), bh = button.getHeight();
+                int bg = EditorStyle.get(button.isHovered() ? Token.BUTTON_HOVERED : Token.BUTTON);
+                int border = EditorStyle.get(button.isHovered() ? Token.ACCENT : Token.SEPARATOR);
+                int hi = EditorStyle.blend(bg, EditorStyle.get(Token.TEXT), EditorStyle.isLightTheme() ? 0.18f : 0.08f);
+                EditorStyle.drawChamferedFrame(context, x, y, bw, bh, bg, border, hi);
+                context.drawItem(itemStack, x + (bw - 16) / 2, y + (bh - 16) / 2);
             });
             UIButtonStyler.markCustomRenderer(itemBtn);
             tooltip(itemBtn, Text.translatable("gui.pattern.catalog.tip", entry.displayName(), entry.id()));

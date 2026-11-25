@@ -127,7 +127,14 @@ public class UIThemeManager {
                 case "disabled" -> { return EditorStyle.get(EditorStyle.Token.BUTTON_DISABLED); }
                 case "text_primary" -> { return EditorStyle.get(EditorStyle.Token.TEXT); }
                 case "text_secondary", "text_tertiary", "text_disabled" -> { return EditorStyle.get(EditorStyle.Token.TEXT_MUTED); }
-                case "accent" -> { return EditorStyle.get(EditorStyle.Token.ACCENT); }
+                case "primary", "accent" -> { return EditorStyle.get(EditorStyle.Token.ACCENT); }
+                case "primary_hover", "secondary_hover" -> {
+                    return EditorStyle.tone(EditorStyle.Token.ACCENT, EditorStyle.Token.TEXT, 0.15f);
+                }
+                case "primary_pressed" -> {
+                    return EditorStyle.tone(EditorStyle.Token.ACCENT, EditorStyle.Token.WINDOW_BG, 0.25f);
+                }
+                case "secondary" -> { return EditorStyle.get(EditorStyle.Token.CHIP_ARMED); }
                 case "danger" -> { return EditorFixedColors.Semantic.DANGER; }
                 case "warning" -> { return EditorFixedColors.Semantic.WARNING; }
                 case "success" -> { return EditorFixedColors.Semantic.SUCCESS; }
@@ -149,6 +156,7 @@ public class UIThemeManager {
      */
     public static void setTheme(Theme theme) {
         currentTheme = theme;
+        EditorStyle.setPreset(theme == Theme.LIGHT ? 3 : 0);
         LOGGER.debug("Theme changed to: {}", theme);
     }
 
@@ -156,14 +164,15 @@ public class UIThemeManager {
      * 현재 테마 가져오기
      */
     public static Theme getTheme() {
-        return currentTheme;
+        return EditorStyle.isLightTheme() ? Theme.LIGHT : Theme.DARK;
     }
 
     /**
      * 테마 토글
      */
     public static void toggleTheme() {
-        currentTheme = currentTheme == Theme.DARK ? Theme.LIGHT : Theme.DARK;
+        currentTheme = EditorStyle.isLightTheme() ? Theme.DARK : Theme.LIGHT;
+        EditorStyle.setPreset(currentTheme == Theme.LIGHT ? 3 : 0);
         LOGGER.debug("Theme toggled to: {}", currentTheme);
     }
 
@@ -256,14 +265,14 @@ public class UIThemeManager {
      * 현재 테마가 다크 모드인지 확인
      */
     public static boolean isDarkMode() {
-        return currentTheme == Theme.DARK;
+        return !EditorStyle.isLightTheme();
     }
 
     /**
      * 현재 테마가 라이트 모드인지 확인
      */
     public static boolean isLightMode() {
-        return currentTheme == Theme.LIGHT;
+        return EditorStyle.isLightTheme();
     }
 
     /**
@@ -310,6 +319,7 @@ public class UIThemeManager {
      */
     public static void setThemeWithNotification(Theme theme) {
         currentTheme = theme;
+        EditorStyle.setPreset(theme == Theme.LIGHT ? 3 : 0);
         saveThemePreference();
         notifyThemeChange();
         LOGGER.debug("Theme changed to: {} (notified)", theme);
@@ -319,7 +329,8 @@ public class UIThemeManager {
      * 테마 토글 (리스너 알림 포함)
      */
     public static void toggleThemeWithNotification() {
-        currentTheme = currentTheme == Theme.DARK ? Theme.LIGHT : Theme.DARK;
+        currentTheme = EditorStyle.isLightTheme() ? Theme.DARK : Theme.LIGHT;
+        EditorStyle.setPreset(currentTheme == Theme.LIGHT ? 3 : 0);
         saveThemePreference();
         notifyThemeChange();
         LOGGER.debug("Theme toggled to: {} (notified)", currentTheme);

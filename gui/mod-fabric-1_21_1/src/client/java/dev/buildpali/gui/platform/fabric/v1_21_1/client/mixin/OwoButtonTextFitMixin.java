@@ -37,7 +37,8 @@ public abstract class OwoButtonTextFitMixin extends ButtonWidget {
 
         this.renderer.draw((OwoUIDrawContext) context, (ButtonComponent) (Object) this, delta);
         String shown = font.trimToWidth(message.getString(), Math.max(0, room - font.getWidth("…"))) + "…";
-        int color = this.active ? 0xffffff : 0xa0a0a0;
+        var sc = message.getStyle().getColor();
+        int color = !this.active ? 0xa0a0a0 : (sc != null ? sc.getRgb() : 0xffffff);
         int tx = getX() + (getWidth() - font.getWidth(shown)) / 2, ty = getY() + (getHeight() - 8) / 2;
         context.drawText(font, shown, tx, ty, color, this.textShadow);
 

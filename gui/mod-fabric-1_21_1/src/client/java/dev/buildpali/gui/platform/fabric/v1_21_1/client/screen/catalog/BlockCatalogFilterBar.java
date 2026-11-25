@@ -18,6 +18,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.core.Component;
 
 /**
@@ -65,18 +66,16 @@ public final class BlockCatalogFilterBar {
         catRow.clearChildren();
         for (BlockCatalogRegistry.Category cat : BlockCatalogRegistry.Category.values()) {
             boolean isSel = cat == selectedCategory;
-            var catBtn = Components.button(cat.getLabel(), b -> {
+            var catBtn = Components.button(EditorStyle.styledButtonText(cat.getLabel(), isSel), b -> {
                 selectedCategory = cat;
                 if (onPlayClickSound != null) onPlayClickSound.run();
                 rebuildCategoryButtons();
                 if (onCategoryChanged != null) onCategoryChanged.accept(cat);
             });
             size(catBtn, Sizing.content(), Sizing.fixed(18));
-            catBtn.renderer(ButtonComponent.Renderer.flat(
-                    isSel ? 0xFF1D4ED8 : 0xFF282830,
-                    isSel ? 0xFF2563EB : 0xFF383842,
-                    0xFF1A1A1E
-            ));
+            catBtn.renderer(EditorStyle.chip(isSel));
+            catBtn.textShadow(false);
+            UIButtonStyler.markCustomRenderer(catBtn);
             tooltip(catBtn, Text.empty()
                     .append(cat.getLabel().copy().styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.ACCENT))))
                     .append("\n")

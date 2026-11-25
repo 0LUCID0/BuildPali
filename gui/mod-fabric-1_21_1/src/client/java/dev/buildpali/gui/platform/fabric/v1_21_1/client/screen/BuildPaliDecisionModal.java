@@ -2,20 +2,17 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.Components;
-import io.wispforest.owo.ui.container.Containers;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.core.*;
+import io.wispforest.owo.ui.component.Components;
+import io.wispforest.owo.ui.core.Color;
+import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
-import io.wispforest.owo.ui.core.Positioning;
 import net.minecraft.client.MinecraftClient;
 
 /**
@@ -39,7 +36,6 @@ public final class BuildPaliDecisionModal {
     private final Runnable onClose;
 
     private FlowLayout overlay;
-    private boolean ignoreFirstBackdropClick = true;
 
     public BuildPaliDecisionModal(
             BuildPaliOwoMainScreen mainScreen,
@@ -61,7 +57,7 @@ public final class BuildPaliDecisionModal {
         this.detailLine2 = detailLine2 == null ? "" : detailLine2;
         this.confirmLabel = confirmLabel == null ? "gui.button.confirm_text" : confirmLabel;
         this.cancelLabel = cancelLabel == null ? "gui.button.cancel" : cancelLabel;
-        this.accentColor = accentColor != 0 ? accentColor : 0xFFE11D48;
+        this.accentColor = accentColor;
         this.onConfirm = onConfirm;
         this.onCancel = onCancel;
         this.onClose = onClose;
@@ -75,75 +71,53 @@ public final class BuildPaliDecisionModal {
         return Text.literal(str);
     }
 
+    private static boolean isRedDominant(int argb) {
+        int r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;
+        return r > 180 && r > g * 2 && r > b * 2;
+    }
+
     public FlowLayout buildModal() {
-        int sw = 854, sh = 480;
-        var win = MinecraftClient.getInstance().getWindow();
-        if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
+        overlay = ModalChrome.backdrop(this::handleCancel);
 
-        // 3D 뷰포트 대비 적응형 카드 너비 계산 (최소 300 ~ 최대 440, 화면의 38% 보간)
-        int cardW = AdaptiveContainer.resolveResponsiveWidth(sw, 0.38, 300, 440);
-        int pad = 12;
-        int innerW = cardW - (pad * 2);
+        FlowLayout card = ModalChrome.styleCard(AdaptiveContainer.fluidCard(0.38, 300, 440));
+        ModalChrome.bindEscape(card, this::handleCancel);
 
-        // the whole window, placed at its corner: a fill(100) child of the root flow went below the editor's
-        // header and ran off the bottom of the screen
-        overlay = AdaptiveContainer.screenOverlay();
-        overlay.positioning(Positioning.absolute(0, 0));
-        overlay.alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
-        overlay.surface(Surface.flat(0x77000000));
+        // 1. 헤더 (타이틀 + 닫기 버튼)
+        card.child(ModalChrome.headerBlock(resolveText(title), null, null, this::handleCancel));
 
-        FlowLayout card = AdaptiveContainer.fluidCard(0.38, 300, 440);
-        card.padding(Insets.of(pad));
-        card.gap(10);
-        card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
-
-        // 1. 헤더 (경고 아이콘 + 타이틀 + 닫기 버튼)
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
-        header.verticalAlignment(VerticalAlignment.CENTER);
-
-        int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 18 + 6, 60, 92);
-        var titleLbl = Components.label(resolveText(title));
-        titleLbl.color(Color.ofArgb(accentColor));
-        titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
-        header.child(w(titleLbl));
-
-        var closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> handleCancel()));
-        size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
-        header.child(w(closeBtn));
-        card.child(header);
+        boolean danger = accentColor == 0 || isRedDominant(accentColor);
 
         // 2. 바디 내용
         if (!headline.isEmpty()) {
             var headLbl = Components.label(resolveText(headline));
-            headLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+            headLbl.color(Color.ofArgb(danger ? EditorStyle.semanticDangerText() : EditorStyle.get(Token.TEXT)));
+            headLbl.horizontalSizing(Sizing.fill(100));
             card.child(w(headLbl));
         }
 
         if (!detailLine1.isEmpty()) {
             var d1 = Components.label(resolveText(detailLine1));
-            d1.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+            d1.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
+            d1.horizontalSizing(Sizing.fill(100));
             card.child(w(d1));
         }
 
         if (!detailLine2.isEmpty()) {
             var d2 = Components.label(resolveText(detailLine2));
-            d2.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+            d2.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
+            d2.horizontalSizing(Sizing.fill(100));
             card.child(w(d2));
         }
 
-        FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(26));
-        actions.horizontalAlignment(HorizontalAlignment.RIGHT);
-        actions.gap(6);
-        actions.verticalAlignment(VerticalAlignment.CENTER);
+        FlowLayout actions = ModalChrome.footer();
 
         var cancelBtn = BPViewBuilder.squareIconBtn(
                 GuiIconResources.CLOSE, 24, "decision.cancel", resolveText(cancelLabel), b -> handleCancel());
         actions.child(w(cancelBtn));
 
-        var confirmBtn = BPViewBuilder.squareSemanticBtn(
-                GuiIconResources.CHECK, 24, "decision.confirm", resolveText(confirmLabel),
-                accentColor, blendColor(accentColor, 0xFFFFFFFF, 0.15f), blendColor(accentColor, 0xFFFFFFFF, 0.25f),
-                b -> handleConfirm());
+        var confirmBtn = danger
+                ? BPViewBuilder.squareDangerBtn(GuiIconResources.CHECK, 24, "decision.confirm", resolveText(confirmLabel), b -> handleConfirm())
+                : BPViewBuilder.squarePrimaryBtn(GuiIconResources.CHECK, 24, "decision.confirm", resolveText(confirmLabel), b -> handleConfirm());
         actions.child(w(confirmBtn));
 
         card.child(actions);
@@ -173,15 +147,5 @@ public final class BuildPaliDecisionModal {
         if (mc != null && mc.getSoundManager() != null) {
             mc.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
         }
-    }
-
-    private static int blendColor(int base, int target, float ratio) {
-        int a = (base >> 24) & 0xFF;
-        int r1 = (base >> 16) & 0xFF, g1 = (base >> 8) & 0xFF, b1 = base & 0xFF;
-        int r2 = (target >> 16) & 0xFF, g2 = (target >> 8) & 0xFF, b2 = target & 0xFF;
-        int r = (int) (r1 + (r2 - r1) * ratio);
-        int g = (int) (g1 + (g2 - g1) * ratio);
-        int b = (int) (b1 + (b2 - b1) * ratio);
-        return (a << 24) | (r << 16) | (g << 8) | b;
     }
 }

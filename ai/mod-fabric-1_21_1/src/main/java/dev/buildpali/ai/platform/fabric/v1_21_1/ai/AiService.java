@@ -67,6 +67,17 @@ public final class AiService {
         return chatInternal(config, history, prompt, context, false, null, null, base64Image);
     }
 
+    public AiResponse chat(
+            AiConfig config,
+            List<AiSessionMessage> history,
+            String prompt,
+            String context,
+            String localeCode,
+            String base64Image
+    ) throws Exception {
+        return chatInternal(config, history, prompt, context, false, localeCode, null, base64Image);
+    }
+
     public AiResponse chatWithStrategy(
             AiConfig config,
             List<AiSessionMessage> history,
@@ -102,9 +113,9 @@ public final class AiService {
             String strategyId,
             String base64Image
     ) throws Exception {
+        String languageName = languageNameFromLocale(localeCode);
         String systemPrompt;
         if (conversational) {
-            String languageName = languageNameFromLocale(localeCode);
             systemPrompt = """
                 You are BuildPali AI. Answer the user's question concisely and helpfully.
                 Avoid returning commands unless explicitly requested.
@@ -113,7 +124,8 @@ public final class AiService {
                 """.formatted(languageName, context == null ? "" : context);
         } else {
             systemPrompt = """
-                You are BuildPali AI - an autonomous master architect in Minecraft.
+                You are BuildPali AI - an autonomous master architect and helpful co-builder in Minecraft.
+                Respond concisely in %s.
                 Design original, detailed, cohesive Minecraft builds tailored to the user's request with zero hardcoded templates.
 
                 ### 1. BuildPali Commands & Tools:
@@ -129,13 +141,15 @@ public final class AiService {
                 - Choose silhouette, scale, proportions, and material palette dynamically to fit the requested theme and biome context.
                 - Build with depth and articulation: separate structural framing from recessed wall infill, vary surface textures organically, add proper openings/stairways, overhangs/roof trim, and grounded supports.
 
-                Rules:
-                - Output valid tool calls or executable BuildPali/Minecraft commands only.
+                ### 3. Response Rules:
+                - Write all explanations and summaries in %s.
+                - If the user is asking a question, chatting, or seeking design/critique advice without requesting block edits, answer directly in natural language and emit NO commands.
+                - If the user requests building or editing, output valid tool calls or executable commands (one per line) AND include a brief 1-3 sentence natural-language summary explaining the design, placement, or material choices (never dump raw JSON or explain every command line).
                 - Never output /bp ai commands.
 
                 Context:
                 %s
-                """.formatted(context == null ? "" : context);
+                """.formatted(languageName, languageName, context == null ? "" : context);
         }
 
         systemPrompt = augmentWithStrategyHints(systemPrompt, conversational, strategyId);
@@ -278,7 +292,7 @@ public final class AiService {
         String key = strategyId.toLowerCase(Locale.ROOT);
         if ("cot".equals(key)) {
             return basePrompt + "\n\nstrategyLearning_STRATEGY: cot\n"
-                    + "Do a short internal 3-step plan (layout -> materials -> sequence), then output commands only.";
+                    + "Do a short internal 3-step plan (layout -> materials -> sequence), then output the build commands along with a brief 1-2 sentence summary.";
         }
         if ("fewshot".equals(key)) {
             return basePrompt + "\n\nstrategyLearning_STRATEGY: fewshot\n"
@@ -375,7 +389,7 @@ public final class AiService {
         for (String line : NEWLINE_PATTERN.split(raw)) {
             lineNum++;
             String trimmed = line.trim();
-            if (trimmed.isEmpty()) {
+            if (trimmed.isEmpty() || trimmed.startsWith("```")) {
                 continue;
             }
 

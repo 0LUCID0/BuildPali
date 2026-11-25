@@ -2,7 +2,6 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
@@ -48,7 +47,6 @@ public final class BuildPaliEntityPoseModal {
     private boolean noGravity = true;
     private boolean isSmall = false;
     private boolean isInvisible = false;
-    private boolean ignoreFirstBackdropClick = true;
 
     public BuildPaliEntityPoseModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
         this.mainScreen = mainScreen;
@@ -56,41 +54,12 @@ public final class BuildPaliEntityPoseModal {
     }
 
     public FlowLayout buildModal() {
-        int sw = 854, sh = 480;
-        var win = MinecraftClient.getInstance().getWindow();
-        if (win != null) {
-            sw = win.getScaledWidth();
-            sh = win.getScaledHeight();
-        }
-
-        overlay = AdaptiveContainer.screenOverlay();
-        overlay.positioning(Positioning.absolute(0, 0));
-        overlay.surface(Surface.BLANK);
-        overlay.horizontalAlignment(HorizontalAlignment.CENTER);
-        overlay.verticalAlignment(VerticalAlignment.CENTER);
-        ignoreFirstBackdropClick = true;
-
-        overlay.mouseDown().subscribe((x, y, btn) -> {
-            if (ignoreFirstBackdropClick) {
-                ignoreFirstBackdropClick = false;
-                return true;
-            }
-            if (btn == 0 && onClose != null) {
-                onClose.run();
-                return true;
-            }
-            return false;
-        });
+        overlay = ModalChrome.backdrop(onClose);
 
         FlowLayout root = AdaptiveContainer.autoCard(0.85, 0.85, 540, 720, 380, 520);
-        root.surface(Surface.flat(0xF0181A20));
-        root.padding(Insets.of(12));
-        root.mouseDown().subscribe((x, y, btn) -> true);
+        ModalChrome.styleCard(root);
+        ModalChrome.bindEscape(root, onClose);
         root.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-                if (onClose != null) onClose.run();
-                return true;
-            }
             if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
                 spawnOrApplyArmorStand();
                 playClickSound();
@@ -100,32 +69,17 @@ public final class BuildPaliEntityPoseModal {
         });
 
         // 헤더
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        header.verticalAlignment(VerticalAlignment.CENTER);
-        header.margins(Insets.bottom(8));
-
-        LabelComponent title = Components.label(Text.literal("" + Text.translatable("gui.entity_pose_modal.title").getString()));
-        title.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
-
-        statusLabel = Components.label(Text.literal("  [" + Text.translatable("gui.entity_pose_modal.status_precision").getString() + "]"));
-        statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
-
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        ButtonComponent closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), btn -> {
-            if (onClose != null) onClose.run();
-        }));
-        size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
-
-        header.child(w(title));
-        header.child(w(statusLabel));
-        header.child(w(spacer));
-        header.child(w(closeBtn));
-        root.child(header);
+        statusLabel = Components.label(Text.literal("[" + Text.translatable("gui.entity_pose_modal.status_precision").getString() + "]"));
+        root.child(ModalChrome.headerBlock(
+                Text.translatable("gui.entity_pose_modal.title"),
+                statusLabel,
+                "entity.close_top",
+                onClose
+        ));
 
         // 프리셋 바
         FlowLayout presetBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         presetBar.verticalAlignment(VerticalAlignment.CENTER);
-        presetBar.margins(Insets.bottom(8));
         presetBar.gap(4);
 
         LabelComponent pLbl = Components.label(Text.translatable("gui.entity_pose_modal.preset_label"));
@@ -157,9 +111,8 @@ public final class BuildPaliEntityPoseModal {
         // 속성 토글 바
         // the stand's options as levers, wrapping onto a second line when the modal is narrow
         FlowLayout toggleBar = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
-        toggleBar.surface(Surface.flat(0x30000000));
+        toggleBar.surface(EditorStyle.modalSectionSurface());
         toggleBar.padding(Insets.of(4));
-        toggleBar.margins(Insets.bottom(8));
         toggleBar.gap(6);
         toggleBar.child(BPViewBuilder.fitLever(
             Text.translatable("gui.entity_pose_modal.toggle.arms").getString(), () -> showArms, v -> showArms = v));
@@ -178,27 +131,23 @@ public final class BuildPaliEntityPoseModal {
         FlowLayout jointList = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         jointList.gap(4);
 
-        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.head").getString() + " (Head)", headPitch, headYaw, headRoll, (p, y, r) -> { headPitch = p; headYaw = y; headRoll = r; }));
-        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.body").getString() + " (Body)", bodyPitch, bodyYaw, bodyRoll, (p, y, r) -> { bodyPitch = p; bodyYaw = y; bodyRoll = r; }));
-        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.right_arm").getString() + " (Right Arm)", rArmPitch, rArmYaw, rArmRoll, (p, y, r) -> { rArmPitch = p; rArmYaw = y; rArmRoll = r; }));
-        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.left_arm").getString() + " (Left Arm)", lArmPitch, lArmYaw, lArmRoll, (p, y, r) -> { lArmPitch = p; lArmYaw = y; lArmRoll = r; }));
-        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.right_leg").getString() + " (Right Leg)", rLegPitch, rLegYaw, rLegRoll, (p, y, r) -> { rLegPitch = p; rLegYaw = y; rLegRoll = r; }));
-        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.left_leg").getString() + " (Left Leg)", lLegPitch, lLegYaw, lLegRoll, (p, y, r) -> { lLegPitch = p; lLegYaw = y; lLegRoll = r; }));
+        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.head").getString(), headPitch, headYaw, headRoll, (p, y, r) -> { headPitch = p; headYaw = y; headRoll = r; }));
+        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.body").getString(), bodyPitch, bodyYaw, bodyRoll, (p, y, r) -> { bodyPitch = p; bodyYaw = y; bodyRoll = r; }));
+        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.right_arm").getString(), rArmPitch, rArmYaw, rArmRoll, (p, y, r) -> { rArmPitch = p; rArmYaw = y; rArmRoll = r; }));
+        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.left_arm").getString(), lArmPitch, lArmYaw, lArmRoll, (p, y, r) -> { lArmPitch = p; lArmYaw = y; lArmRoll = r; }));
+        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.right_leg").getString(), rLegPitch, rLegYaw, rLegRoll, (p, y, r) -> { rLegPitch = p; rLegYaw = y; rLegRoll = r; }));
+        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.left_leg").getString(), lLegPitch, lLegYaw, lLegRoll, (p, y, r) -> { lLegPitch = p; lLegYaw = y; lLegRoll = r; }));
 
         ScrollContainer<FlowLayout> jointScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), jointList);
-        jointScroll.surface(Surface.flat(0x20000000));
+        jointScroll.surface(EditorStyle.modalInsetSurface());
         jointScroll.padding(Insets.of(6));
         root.child(w(jointScroll));
 
         // 하단 실행 버튼
-        FlowLayout footer = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        footer.verticalAlignment(VerticalAlignment.CENTER);
-        footer.margins(Insets.top(8));
-        footer.gap(6);
+        FlowLayout footer = ModalChrome.footer();
 
-        ButtonComponent spawnBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.SPAWN, 22, "entity.spawn",
-                Text.translatable("gui.entity_pose_modal.spawn_btn"),
-                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> {
+        ButtonComponent spawnBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.SPAWN, 22, "entity.spawn",
+                Text.translatable("gui.entity_pose_modal.spawn_btn"), b -> {
             spawnOrApplyArmorStand();
             playClickSound();
         });
@@ -226,35 +175,35 @@ public final class BuildPaliEntityPoseModal {
 
     private FlowLayout buildJointRow(String name, int p, int y, int r, JointCallback cb) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
-        row.surface(Surface.flat(0x35101520));
+        row.surface(EditorStyle.surface(EditorStyle.Token.PANEL_HEADER_BG));
         row.padding(Insets.of(2, 2, 6, 6));
         row.verticalAlignment(VerticalAlignment.CENTER);
-        row.gap(8);
+        row.gap(4);
 
         LabelComponent nameLbl = Components.label(Text.literal(name));
         nameLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-        size(nameLbl, Sizing.fixed(140), Sizing.fixed(16));
+        size(nameLbl, Sizing.expand(100), Sizing.fixed(16));
         row.child(w(nameLbl));
 
         // Pitch X
-        row.child(w(Components.label(Text.literal("X: ")).color(Color.ofRgb(0xFF6B6B))));
-        TextBoxComponent pBox = Components.textBox(Sizing.fixed(40));
+        row.child(w(Components.label(Text.literal("X: ")).color(Color.ofArgb(EditorStyle.axisColor('X')))));
+        TextBoxComponent pBox = Components.textBox(Sizing.fixed(36));
         pBox.text(String.valueOf(p));
-        size(pBox, Sizing.fixed(40), Sizing.fixed(18));
+        size(pBox, Sizing.fixed(36), Sizing.fixed(18));
         row.child(w(pBox));
 
         // Yaw Y
-        row.child(w(Components.label(Text.literal("Y: ")).color(Color.ofRgb(0x55FF55))));
-        TextBoxComponent yBox = Components.textBox(Sizing.fixed(40));
+        row.child(w(Components.label(Text.literal("Y: ")).color(Color.ofArgb(EditorStyle.axisColor('Y')))));
+        TextBoxComponent yBox = Components.textBox(Sizing.fixed(36));
         yBox.text(String.valueOf(y));
-        size(yBox, Sizing.fixed(40), Sizing.fixed(18));
+        size(yBox, Sizing.fixed(36), Sizing.fixed(18));
         row.child(w(yBox));
 
         // Roll Z
-        row.child(w(Components.label(Text.literal("Z: ")).color(Color.ofRgb(0x4A90E2))));
-        TextBoxComponent rBox = Components.textBox(Sizing.fixed(40));
+        row.child(w(Components.label(Text.literal("Z: ")).color(Color.ofArgb(EditorStyle.axisColor('Z')))));
+        TextBoxComponent rBox = Components.textBox(Sizing.fixed(36));
         rBox.text(String.valueOf(r));
-        size(rBox, Sizing.fixed(40), Sizing.fixed(18));
+        size(rBox, Sizing.fixed(36), Sizing.fixed(18));
         row.child(w(rBox));
 
         Runnable updateCb = () -> {
@@ -280,7 +229,7 @@ public final class BuildPaliEntityPoseModal {
         lArmPitch = -10; lArmYaw = 0; lArmRoll = -10;
         rLegPitch = 0; rLegYaw = 0; rLegRoll = 0;
         lLegPitch = 0; lLegYaw = 0; lLegRoll = 0;
-        showStatus(Text.translatable("gui.entity_pose_modal.status.standing").getString(), 0x55FF55);
+        showStatus(Text.translatable("gui.entity_pose_modal.status.standing").getString(), EditorStyle.semanticSuccessText());
     }
 
     private void loadPoseRunning() {
@@ -290,7 +239,7 @@ public final class BuildPaliEntityPoseModal {
         lArmPitch = 45; lArmYaw = 0; lArmRoll = -10;
         rLegPitch = 45; rLegYaw = 0; rLegRoll = 0;
         lLegPitch = -45; lLegYaw = 0; lLegRoll = 0;
-        showStatus(Text.translatable("gui.entity_pose_modal.status.running").getString(), 0x55FF55);
+        showStatus(Text.translatable("gui.entity_pose_modal.status.running").getString(), EditorStyle.semanticSuccessText());
     }
 
     private void loadPoseSword() {
@@ -300,7 +249,7 @@ public final class BuildPaliEntityPoseModal {
         lArmPitch = -45; lArmYaw = -20; lArmRoll = -15;
         rLegPitch = 20; rLegYaw = 0; rLegRoll = 5;
         lLegPitch = -20; lLegYaw = 0; lLegRoll = -5;
-        showStatus(Text.translatable("gui.entity_pose_modal.status.combat").getString(), 0x55FF55);
+        showStatus(Text.translatable("gui.entity_pose_modal.status.combat").getString(), EditorStyle.semanticSuccessText());
     }
 
     private void loadPoseSalute() {
@@ -310,7 +259,7 @@ public final class BuildPaliEntityPoseModal {
         lArmPitch = 0; lArmYaw = 0; lArmRoll = -5;
         rLegPitch = 0; rLegYaw = 0; rLegRoll = 0;
         lLegPitch = 0; lLegYaw = 0; lLegRoll = 0;
-        showStatus(Text.translatable("gui.entity_pose_modal.status.salute").getString(), 0x55FF55);
+        showStatus(Text.translatable("gui.entity_pose_modal.status.salute").getString(), EditorStyle.semanticSuccessText());
     }
 
     private void loadPoseSitting() {
@@ -320,7 +269,7 @@ public final class BuildPaliEntityPoseModal {
         lArmPitch = -15; lArmYaw = 0; lArmRoll = -10;
         rLegPitch = -90; rLegYaw = 10; rLegRoll = 0;
         lLegPitch = -90; lLegYaw = -10; lLegRoll = 0;
-        showStatus(Text.translatable("gui.entity_pose_modal.status.sitting").getString(), 0x55FF55);
+        showStatus(Text.translatable("gui.entity_pose_modal.status.sitting").getString(), EditorStyle.semanticSuccessText());
     }
 
     private void spawnOrApplyArmorStand() {
@@ -347,13 +296,13 @@ public final class BuildPaliEntityPoseModal {
 
         // the editor packet, as the player's own /summon (their permission applies)
         GuiEditorPackets.entitySummon("minecraft:armor_stand", target.up(), poseSnbt);
-        showStatus(Text.translatable("gui.entity_pose_modal.status.spawned", target.up().toShortString()).getString(), 0x55FF55);
+        showStatus(Text.translatable("gui.entity_pose_modal.status.spawned", target.up().toShortString()).getString(), EditorStyle.semanticSuccessText());
     }
 
-    private void showStatus(String msg, int colorRgb) {
+    private void showStatus(String msg, int colorArgb) {
         if (statusLabel != null) {
             statusLabel.text(Text.literal("  " + msg));
-            statusLabel.color(Color.ofRgb(colorRgb));
+            statusLabel.color(Color.ofArgb(colorArgb));
         }
     }
 

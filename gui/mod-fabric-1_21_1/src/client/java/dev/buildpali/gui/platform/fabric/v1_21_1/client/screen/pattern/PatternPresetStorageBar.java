@@ -7,11 +7,12 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
-import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.text.Text;
@@ -43,7 +44,9 @@ public final class PatternPresetStorageBar {
         FlowLayout myPresetsRow = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());   // wraps in a half-width column
         myPresetsRow.verticalAlignment(VerticalAlignment.CENTER);
         myPresetsRow.gap(3);
-        myPresetsRow.child(w(Components.label(Text.translatable("gui.pattern.storage.header"))));
+        var hdrLbl = Components.label(Text.translatable("gui.pattern.storage.header"));
+        hdrLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+        myPresetsRow.child(w(hdrLbl));
 
         String[] userPresets = EditorConfigPersistenceManager.getUserPatternPresets();
         for (int slot = 0; slot < 4; slot++) {
@@ -52,7 +55,7 @@ public final class PatternPresetStorageBar {
             boolean hasData = saved != null && !saved.isBlank();
             String label = "#" + (slotIdx + 1);
 
-            var slotBtn = Components.button(Text.literal(label), b -> {
+            var slotBtn = Components.button(EditorStyle.styledButtonText(Text.literal(label), hasData), b -> {
                 String[] currentPresets = EditorConfigPersistenceManager.getUserPatternPresets();
                 if (currentPresets[slotIdx] != null && !currentPresets[slotIdx].isBlank()) {
                     model.loadFromPatternString(currentPresets[slotIdx]);
@@ -63,6 +66,7 @@ public final class PatternPresetStorageBar {
                     String pat = model.toPatternString();
                     EditorConfigPersistenceManager.setUserPatternPreset(slotIdx, pat);
                     if (onPlayClickSound != null) onPlayClickSound.run();
+                    b.setMessage(EditorStyle.styledButtonText(Text.literal(label), true));
                     b.renderer(EditorStyle.chip(true));
                     tooltip(b, GuiText.tr("gui.pattern.storage.tip_saved", slotIdx + 1, pat.replace(",", "\n• ")));
                     EditorState.get().showToast(GuiText.tr("gui.pattern.storage.saved", slotIdx + 1).getString(), false);
@@ -71,6 +75,8 @@ public final class PatternPresetStorageBar {
             w(slotBtn).id("pattern.preset." + (slotIdx + 1));
             size(slotBtn, Sizing.fixed(22), Sizing.fixed(18));
             slotBtn.renderer(EditorStyle.chip(hasData));
+            slotBtn.textShadow(false);
+            UIButtonStyler.markCustomRenderer(slotBtn);
 
             Text tip = hasData
                     ? GuiText.tr("gui.pattern.storage.tip_saved", slotIdx + 1, saved.replace(",", "\n• "))
@@ -80,10 +86,9 @@ public final class PatternPresetStorageBar {
         }
 
         // 현재 조합 즉시 저장 버튼
-        var saveBtn = BPViewBuilder.squareSemanticBtn(
+        var saveBtn = BPViewBuilder.squarePrimaryBtn(
                 GuiIconResources.SAVE, 18, "pattern.preset.save",
                 Text.translatable("gui.pattern.storage.btn_save"),
-                0xFF283828, 0xFF3D563D, 0xFF34D399,
                 b -> {
                     String[] currentPresets = EditorConfigPersistenceManager.getUserPatternPresets();
                     int target = 0;

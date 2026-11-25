@@ -58,10 +58,10 @@ final class BlueprintLibraryCanvases {
                 if (font.getWidth(sub) > Math.max(20, bw - 10)) {
                     sub = SelectionPanelView.sizeText(st);
                 }
-                subCol = 0xFF4ADE80;
+                subCol = EditorStyle.semanticSuccessText();
             } else {
                 sub = Text.translatable("gui.panel.io.empty").getString();
-                subCol = 0xFF64748B;
+                subCol = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
             }
             ctx.drawText(font, font.trimToWidth(sub, Math.max(20, bw - 10)), bx + 6, by + 16, subCol, false);
         }
@@ -132,19 +132,24 @@ final class BlueprintLibraryCanvases {
         public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
             var font = MinecraftClient.getInstance().textRenderer;
             int bx = this.x, by = this.y, bw = this.width, bh = this.height;
+            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+            int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+            int muted = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+            int borderCol = EditorStyle.get(EditorStyle.Token.BORDER);
 
             long now = System.nanoTime();
             double dt = Math.min(0.1, Math.max(0.0, (now - lastPreviewNanos) / 1_000_000_000.0));
             lastPreviewNanos = now;
 
-            ctx.fill(bx, by, bx + bw, by + bh, 0xFF121620);
-            ctx.drawBorder(bx, by, bw, bh, 0xFF2A364F);
+            ctx.fill(bx, by, bx + bw, by + bh, EditorStyle.get(EditorStyle.Token.SECTION_BG));
+            ctx.drawBorder(bx, by, bw, bh, borderCol);
 
             int sx = bx + 4, sy = by + 4, sw = 64, sh = 64;
-            ctx.fill(sx, sy, sx + sw, sy + sh, 0xFF0B0E14);
-            ctx.drawBorder(sx, sy, sw, sh, 0xFF334155);
-            for (int gx = sx + 16; gx < sx + sw; gx += 16) ctx.fill(gx, sy + 1, gx + 1, sy + sh - 1, 0x1838BDF8);
-            for (int gy = sy + 16; gy < sy + sh; gy += 16) ctx.fill(sx + 1, gy, sx + sw - 1, gy + 1, 0x1838BDF8);
+            int gridLine = EditorStyle.withAlpha(accent, 0x1A);
+            ctx.fill(sx, sy, sx + sw, sy + sh, EditorStyle.get(EditorStyle.Token.WINDOW_BG));
+            ctx.drawBorder(sx, sy, sw, sh, EditorStyle.get(EditorStyle.Token.SEPARATOR));
+            for (int gx = sx + 16; gx < sx + sw; gx += 16) ctx.fill(gx, sy + 1, gx + 1, sy + sh - 1, gridLine);
+            for (int gy = sy + 16; gy < sy + sh; gy += 16) ctx.fill(sx + 1, gy, sx + sw - 1, gy + 1, gridLine);
 
             var blocks = ClipboardGhostStore.getBlocks();
             if (blocks.isEmpty()) {
@@ -178,8 +183,9 @@ final class BlueprintLibraryCanvases {
             boolean tex3d = SchematicListStore.isTextured();
             String modeBadge = drew3d ? "3D (Auto)" : (tex3d ? "3D" : "MAP");
             int badgeW = font.getWidth(modeBadge) + 4;
-            ctx.fill(sx + 2, sy + 2, sx + 2 + badgeW, sy + 11, tex3d ? 0xCC1E3A8A : 0xCC334155);
-            ctx.drawText(font, modeBadge, sx + 4, sy + 3, tex3d ? 0xFF93C5FD : 0xFFCBD5E1, false);
+            int badgeBg = EditorStyle.withAlpha(EditorStyle.get(tex3d ? EditorStyle.Token.CHIP_ARMED : EditorStyle.Token.PANEL_HEADER_BG), 0xCC);
+            ctx.fill(sx + 2, sy + 2, sx + 2 + badgeW, sy + 11, badgeBg);
+            ctx.drawText(font, modeBadge, sx + 4, sy + 3, EditorStyle.contrastTextOn(badgeBg), false);
 
             int rx = sx + sw + 6;
             int rw = Math.max(24, bw - (rx - bx) - 4);
@@ -187,8 +193,8 @@ final class BlueprintLibraryCanvases {
             int slash = selected.lastIndexOf('/');
             String shortName = slash >= 0 ? selected.substring(slash + 1) : selected;
             String folderName = slash >= 0 ? selected.substring(0, slash + 1) : "/";
-            ctx.drawText(font, font.trimToWidth(shortName, rw), rx, by + 6, 0xFFFACC15, false);
-            ctx.drawText(font, font.trimToWidth("└ " + folderName, rw), rx, by + 17, 0xFF64748B, false);
+            ctx.drawText(font, font.trimToWidth(shortName, rw), rx, by + 6, textCol, false);
+            ctx.drawText(font, font.trimToWidth("└ " + folderName, rw), rx, by + 17, muted, false);
 
             String sizeStr = "";
             for (var e : SchematicListStore.getEntries()) {
@@ -197,30 +203,32 @@ final class BlueprintLibraryCanvases {
             int ghostCount = ClipboardGhostStore.getBlocks().size();
             String meta = (sizeStr.isEmpty() ? "" : sizeStr + " · ")
                     + (ghostCount > 0 ? ghostCount + " blk" : "armed");
-            ctx.drawText(font, font.trimToWidth(meta, rw), rx, by + 29, 0xFF38BDF8, false);
+            ctx.drawText(font, font.trimToWidth(meta, rw), rx, by + 29, accent, false);
 
             var st = EditorState.get();
             if (st.verifyActive) {
                 String vStats = VerificationRenderer.getStatsSummary();
-                ctx.drawText(font, font.trimToWidth("● " + (vStats.isEmpty() ? Text.translatable("gui.panel.io.verifying").getString() : vStats), rw), rx, by + 40, 0xFF4ADE80, false);
+                ctx.drawText(font, font.trimToWidth("● " + (vStats.isEmpty() ? Text.translatable("gui.panel.io.verifying").getString() : vStats), rw), rx, by + 40, EditorStyle.semanticSuccessText(), false);
             } else {
                 String statusTxt = st.clipboardPreviewActive
                         ? "● " + Text.translatable("gui.panel.io.preview_active").getString()
                         : "○ " + Text.translatable("gui.panel.io.ready").getString();
                 ctx.drawText(font, font.trimToWidth(statusTxt, rw), rx, by + 40,
-                        st.clipboardPreviewActive ? 0xFF4ADE80 : 0xFF94A3B8, false);
+                        st.clipboardPreviewActive ? EditorStyle.semanticSuccessText() : muted, false);
             }
 
             boolean rnd = st.stampRandomRotate;
             boolean hov = mouseX >= (rx - bx) && mouseY >= 48 && mouseY <= 66;
-            int pillBg = rnd ? (hov ? 0xFF1D4ED8 : 0xFF1E3A8A) : (hov ? 0xFF283040 : 0xFF1B202C);
-            int pillBdr = rnd ? 0xFF60A5FA : 0xFF334155;
+            int pillBg = rnd
+                    ? EditorStyle.get(hov ? EditorStyle.Token.CHIP_ARMED_HOVERED : EditorStyle.Token.CHIP_ARMED)
+                    : EditorStyle.get(hov ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.BUTTON);
+            int pillBdr = rnd ? accent : borderCol;
             ctx.fill(rx, by + 51, rx + rw, by + 65, pillBg);
             ctx.drawBorder(rx, by + 51, rw, 14, pillBdr);
             String rndTxt = rnd
                     ? Text.translatable("gui.panel.io.rnd_rot_on").getString()
                     : Text.translatable("gui.panel.io.rnd_rot_off").getString();
-            ctx.drawText(font, font.trimToWidth(rndTxt, rw - 6), rx + 4, by + 54, rnd ? 0xFF93C5FD : 0xFF94A3B8, false);
+            ctx.drawText(font, font.trimToWidth(rndTxt, rw - 6), rx + 4, by + 54, EditorStyle.contrastTextOn(pillBg), false);
         }
     }
 }

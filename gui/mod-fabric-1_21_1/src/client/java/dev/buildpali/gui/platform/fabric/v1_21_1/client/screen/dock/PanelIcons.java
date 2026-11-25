@@ -103,12 +103,19 @@ public final class PanelIcons {
         return PANELS.size() == PanelType.values().length;
     }
 
-    /** The icon of the work section whose header reads {@code title} in the current language, or null. */
-    public static Identifier forSectionTitle(String title) {
-        for (Map.Entry<String, String> e : SECTIONS.entrySet()) {
-            if (Text.translatable(e.getKey()).getString().equals(title)) return GuiIconResources.icon16(e.getValue());
+    /** Returns the stable lang key for the work section whose header reads {@code title} in the current language, or null. */
+    public static String sectionKeyForTitle(String title) {
+        if (title == null) return null;
+        for (String key : SECTIONS.keySet()) {
+            if (Text.translatable(key).getString().equals(title)) return key;
         }
         return null;
+    }
+
+    /** The icon of the work section whose header reads {@code title} in the current language, or null. */
+    public static Identifier forSectionTitle(String title) {
+        String key = sectionKeyForTitle(title);
+        return key != null ? GuiIconResources.icon16(SECTIONS.get(key)) : null;
     }
 
     /** The sections' lang keys and icon names. For the harness. */

@@ -1,14 +1,14 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import net.minecraft.client.MinecraftClient;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
@@ -42,7 +42,7 @@ public final class AccordionSection {
         ACTIVE_SECTIONS.add(this);
 
         container = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        container.surface(Surface.flat(0xFF19191C));
+        container.surface(EditorStyle.modalSectionSurface());
         container.padding(Insets.of(4));
         container.gap(4);
 
@@ -50,9 +50,11 @@ public final class AccordionSection {
         FlowLayout headerRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         headerRow.verticalAlignment(VerticalAlignment.CENTER);
 
-        headerBtn = Components.button(Text.literal(getHeaderText()), b -> toggle());
+        headerBtn = Components.button(EditorStyle.styledButtonText(Text.literal(getHeaderText()), false), b -> toggle());
         size(headerBtn, Sizing.fill(100), Sizing.fixed(20));
-        headerBtn.renderer(ButtonComponent.Renderer.flat(0xFF25252A, 0xFF35353C, 0xFF1C1C20));
+        headerBtn.renderer(EditorStyle.button());
+        headerBtn.textShadow(false);
+        UIButtonStyler.markCustomRenderer(headerBtn);
         headerRow.child(w(headerBtn));
 
         container.child(headerRow);
@@ -83,7 +85,7 @@ public final class AccordionSection {
         if (this.expanded == expand) return;
         this.expanded = expand;
         if (headerBtn != null) {
-            headerBtn.setMessage(Text.literal(getHeaderText()));
+            headerBtn.setMessage(EditorStyle.styledButtonText(Text.literal(getHeaderText()), false));
         }
         if (body != null) {
             body.sizing(Sizing.fill(100), expanded ? Sizing.content() : Sizing.fixed(0));

@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.contextmenu;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.DrawContext;
@@ -54,10 +55,15 @@ public class ContextMenuRenderer {
 
         int menuHeight = MENU_ITEM_KEYS.length * MENU_ITEM_HEIGHT;
 
+        int borderCol = EditorStyle.get(EditorStyle.Token.BORDER);
+        int bgCol = EditorStyle.get(EditorStyle.Token.POPUP_BG);
+        int hoverBg = EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED);
+        int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+        int accentCol = EditorStyle.get(EditorStyle.Token.ACCENT);
+
         // 메뉴 배경
-        context.fill(menuX, menuY, menuX + MENU_WIDTH, menuY + menuHeight, 0xFF2C2C2C);
-        context.fill(menuX, menuY, menuX + MENU_WIDTH, menuY + menuHeight, 0xFF000000);
-        context.fill(menuX + 1, menuY + 1, menuX + MENU_WIDTH - 1, menuY + menuHeight - 1, 0xFF2C2C2C);
+        context.fill(menuX, menuY, menuX + MENU_WIDTH, menuY + menuHeight, borderCol);
+        context.fill(menuX + 1, menuY + 1, menuX + MENU_WIDTH - 1, menuY + menuHeight - 1, bgCol);
 
         // 메뉴 아이템
         for (int i = 0; i < MENU_ITEM_KEYS.length; i++) {
@@ -65,14 +71,14 @@ public class ContextMenuRenderer {
             boolean isHovered = mouseX >= menuX && mouseX < menuX + MENU_WIDTH &&
                               mouseY >= itemY && mouseY < itemY + MENU_ITEM_HEIGHT;
 
-            // 호버 시 배경 밝게
+            // 호버 시 배경
             if (isHovered) {
-                context.fill(menuX + 2, itemY + 2, menuX + MENU_WIDTH - 2, itemY + MENU_ITEM_HEIGHT - 2, 0xFF3E3E3E);
+                context.fill(menuX + 2, itemY + 2, menuX + MENU_WIDTH - 2, itemY + MENU_ITEM_HEIGHT - 2, hoverBg);
             }
 
             // 텍스트
             context.drawTextWithShadow(textRenderer, Text.translatable(MENU_ITEM_KEYS[i]).getString(),
-                menuX + 10, itemY + 6, isHovered ? 0xFFFFFF00 : 0xFFFFFFFF);
+                menuX + 10, itemY + 6, isHovered ? accentCol : textCol);
         }
     }
 

@@ -61,21 +61,23 @@ public final class MicroIconButton {
 
         btn.renderer((context, button, delta) -> {
             drawButtonChrome(context, button, selected);
+            int bg = selected
+                ? EditorStyle.get(button.isHovered() ? EditorStyle.Token.CHIP_ARMED_HOVERED : EditorStyle.Token.CHIP_ARMED)
+                : (button.isHovered() ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED) : EditorStyle.get(EditorStyle.Token.BUTTON));
+            int fg = selected
+                ? EditorStyle.contrastTextOn(bg)
+                : (button.isHovered() ? EditorStyle.get(EditorStyle.Token.TEXT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED));
             int x = button.getX(), y = button.getY(), w = button.getWidth(), h = button.getHeight();
             int iconX = x + 3;
             int iconY = y + (h - GuiIconResources.SIZE) / 2;
             if (icon != null) {
-                GuiIconResources.draw(context, icon, iconX, iconY,
-                    selected ? EditorFixedColors.Semantic.ICON_WHITE
-                        : (button.isHovered() ? EditorFixedColors.Semantic.ICON_HOVER_TINT : EditorFixedColors.Semantic.ICON_IDLE_TINT));
+                GuiIconResources.draw(context, icon, iconX, iconY, fg);
             }
             if (label != null && !label.isEmpty() && w > 24) {
                 TextRenderer tr = MinecraftClient.getInstance().textRenderer;
-                int textCol = selected ? EditorFixedColors.Semantic.ICON_WHITE
-                    : (button.isHovered() ? EditorStyle.get(EditorStyle.Token.TEXT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED));
                 int maxTextW = Math.max(4, w - 24);
                 String shown = tr.getWidth(label) > maxTextW ? tr.trimToWidth(label, Math.max(4, maxTextW - tr.getWidth("…"))) + "…" : label;
-                context.drawText(tr, shown, x + 21, y + (h - 8) / 2, textCol, false);
+                context.drawText(tr, shown, x + 21, y + (h - 8) / 2, fg, false);
             }
         });
 
@@ -98,6 +100,12 @@ public final class MicroIconButton {
 
         btn.renderer((context, button, delta) -> {
             drawButtonChrome(context, button, selected);
+            int bg = selected
+                ? EditorStyle.get(button.isHovered() ? EditorStyle.Token.CHIP_ARMED_HOVERED : EditorStyle.Token.CHIP_ARMED)
+                : (button.isHovered() ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED) : EditorStyle.get(EditorStyle.Token.BUTTON));
+            int fg = selected
+                ? EditorStyle.contrastTextOn(bg)
+                : (button.isHovered() ? EditorStyle.get(EditorStyle.Token.TEXT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED));
             int x = button.getX();
             int y = button.getY();
             int w = button.getWidth();
@@ -114,25 +122,19 @@ public final class MicroIconButton {
             } else if (icon != null) {
                 int iconX = x + (w - GuiIconResources.SIZE) / 2;
                 int iconY = y + 1;
-                GuiIconResources.draw(context, icon, iconX, iconY,
-                    selected ? EditorFixedColors.Semantic.ICON_WHITE
-                        : (button.isHovered() ? EditorFixedColors.Semantic.ICON_HOVER_TINT : EditorFixedColors.Semantic.ICON_IDLE_TINT));
+                GuiIconResources.draw(context, icon, iconX, iconY, fg);
             } else if (symbol != null && !symbol.isEmpty()) {
                 int symW = tr.getWidth(symbol);
                 int symX = x + (w - symW) / 2;
                 int symY = y + 2;
-                int symCol = selected ? EditorFixedColors.Semantic.ICON_WHITE
-                    : (button.isHovered() ? EditorFixedColors.Semantic.ICON_HOVER_TINT : EditorFixedColors.Semantic.SYMBOL_IDLE_TINT);
-                context.drawTextWithShadow(tr, symbol, symX, symY, symCol);
+                context.drawText(tr, symbol, symX, symY, fg, !EditorStyle.isLightTheme() && !selected);
             }
 
             // 4. the label under it, at 1x: a label wider than the button is cut to it (the tooltip has it whole);
             //    scaling it down (0.8x and the like) blurred Latin text and broke Korean glyphs apart
             if (microLabel != null && !microLabel.isEmpty()) {
-                int textCol = selected ? EditorFixedColors.Semantic.ICON_WHITE
-                    : (button.isHovered() ? EditorStyle.get(EditorStyle.Token.TEXT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED));
                 String shown = tr.getWidth(microLabel) > w - 2 ? tr.trimToWidth(microLabel, w - 2) : microLabel;
-                context.drawText(tr, shown, x + (w - tr.getWidth(shown)) / 2, y + h - 9, textCol, false);
+                context.drawText(tr, shown, x + (w - tr.getWidth(shown)) / 2, y + h - 9, fg, false);
             }
         });
 

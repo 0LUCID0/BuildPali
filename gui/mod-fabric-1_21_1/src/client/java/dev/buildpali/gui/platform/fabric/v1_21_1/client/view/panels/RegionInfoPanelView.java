@@ -5,7 +5,6 @@ import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import io.wispforest.owo.ui.base.BaseComponent;
@@ -96,10 +95,14 @@ public final class RegionInfoPanelView {
             long vol = (long) w * h * d;
             boolean compact = bw < 165;
 
+            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+            int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+            int wellBg = EditorStyle.get(EditorStyle.Token.WINDOW_BG);
+
             int sx = bx + 5, sy = by + 6;
             int sw = compact ? 36 : 48;
             int sh = compact ? 30 : 56;
-            ctx.fill(sx, sy, sx + sw, sy + sh, Canvas.STAGE_DARK_BG);
+            ctx.fill(sx, sy, sx + sw, sy + sh, wellBg);
             double maxDim = Math.max(1.0, Math.max(w, Math.max(h, d)));
             int boxW = (int) Math.round(8 + (w / maxDim) * (compact ? 14 : 18));
             int boxH = (int) Math.round(8 + (h / maxDim) * (compact ? 12 : 20));
@@ -109,13 +112,13 @@ public final class RegionInfoPanelView {
             int fy = sy + (sh - boxH + depth) / 2;
             int rx = fx + depth, ry = fy - depth;
 
-            drawRectOutline(ctx, rx, ry, boxW, boxH, Canvas.TRACK_BORDER);
-            drawRectOutline(ctx, fx, fy, boxW, boxH, Canvas.GAUGE_CYAN);
+            drawRectOutline(ctx, rx, ry, boxW, boxH, borderCol);
+            drawRectOutline(ctx, fx, fy, boxW, boxH, accent);
             ctx.fill(fx + boxW - 1, fy - 2, rx + boxW, ry + 2, mutedCol);
-            ctx.fill(fx, fy, fx + 3, fy + 3, Canvas.GAUGE_CYAN);
-            ctx.fill(rx + boxW - 3, ry + boxH - 3, rx + boxW, ry + boxH, Canvas.GAUGE_ROSE);
+            ctx.fill(fx, fy, fx + 3, fy + 3, accent);
+            ctx.fill(rx + boxW - 3, ry + boxH - 3, rx + boxW, ry + boxH, EditorStyle.semanticDangerText());
             int midX = (fx + rx + boxW) / 2, midY = (fy + ry + boxH) / 2;
-            ctx.fill(midX - 1, midY - 1, midX + 2, midY + 2, Canvas.GAUGE_YELLOW);
+            ctx.fill(midX - 1, midY - 1, midX + 2, midY + 2, EditorStyle.semanticWarningText());
 
             int cx = (st.selectionPos1.getX() + st.selectionPos2.getX()) / 2;
             int cy = (st.selectionPos1.getY() + st.selectionPos2.getY()) / 2;
@@ -124,7 +127,7 @@ public final class RegionInfoPanelView {
             if (compact) {
                 int rx2 = bx + 45;
                 int rtw = Math.max(20, bw - 49);
-                ctx.drawText(font, font.trimToWidth(w + "×" + h + "×" + d, rtw), rx2, by + 7, Canvas.GAUGE_AMBER, false);
+                ctx.drawText(font, font.trimToWidth(w + "×" + h + "×" + d, rtw), rx2, by + 7, textCol, false);
                 ctx.drawText(font, font.trimToWidth(vol + " blk", rtw), rx2, by + 19, mutedCol, false);
 
                 int ftw = Math.max(20, bw - 10);
@@ -133,14 +136,14 @@ public final class RegionInfoPanelView {
                 String pc = "C: " + cx + "," + cy + "," + cz;
                 ctx.drawText(font, font.trimToWidth(p1, ftw), bx + 5, by + 40, mutedCol, false);
                 ctx.drawText(font, font.trimToWidth(p2, ftw), bx + 5, by + 52, mutedCol, false);
-                ctx.drawText(font, font.trimToWidth(pc, ftw), bx + 5, by + 64, Canvas.GAUGE_CYAN, false);
+                ctx.drawText(font, font.trimToWidth(pc, ftw), bx + 5, by + 64, accent, false);
             } else {
                 int tx = bx + 57;
                 int tw = Math.max(20, bw - 61);
-                ctx.drawText(font, font.trimToWidth(GuiText.tr("gui.panel.sel.vol_format", w, h, d, vol).getString(), tw), tx, by + 6, Canvas.GAUGE_AMBER, false);
+                ctx.drawText(font, font.trimToWidth(GuiText.tr("gui.panel.sel.vol_format", w, h, d, vol).getString(), tw), tx, by + 6, textCol, false);
                 ctx.drawText(font, font.trimToWidth(GuiText.tr("gui.panel.sel.pos1_at", st.selectionPos1.getX(), st.selectionPos1.getY(), st.selectionPos1.getZ()).getString(), tw), tx, by + 20, mutedCol, false);
                 ctx.drawText(font, font.trimToWidth(GuiText.tr("gui.panel.sel.pos2_at", st.selectionPos2.getX(), st.selectionPos2.getY(), st.selectionPos2.getZ()).getString(), tw), tx, by + 33, mutedCol, false);
-                ctx.drawText(font, font.trimToWidth(GuiText.tr("gui.panel.sel.center_at", cx, cy, cz).getString(), tw), tx, by + 46, Canvas.GAUGE_CYAN, false);
+                ctx.drawText(font, font.trimToWidth(GuiText.tr("gui.panel.sel.center_at", cx, cy, cz).getString(), tw), tx, by + 46, accent, false);
             }
         }
 
@@ -154,7 +157,15 @@ public final class RegionInfoPanelView {
 
     static final class LiveRegionDistributionCanvas extends BaseComponent {
         private static final int H = 76;
-        private static final int[] BAR_COLORS = {Canvas.GAUGE_CYAN, Canvas.GAUGE_GREEN, Canvas.GAUGE_AMBER, Canvas.GAUGE_PURPLE};
+
+        private static int barColor(int idx) {
+            return switch (idx % 4) {
+                case 0 -> EditorStyle.get(EditorStyle.Token.ACCENT);
+                case 1 -> EditorStyle.semanticSuccessText();
+                case 2 -> EditorStyle.semanticWarningText();
+                default -> EditorStyle.semanticDangerText();
+            };
+        }
 
         private record Entry(Block block, String id, String name, int count, double ratio) {}
 
@@ -243,10 +254,11 @@ public final class RegionInfoPanelView {
                 return;
             }
 
+            int barTrack = EditorStyle.get(EditorStyle.Token.WINDOW_BG);
             for (int i = 0; i < cached.size(); i++) {
                 Entry e = cached.get(i);
                 int ry = by + 2 + i * 18;
-                int barColor = BAR_COLORS[i % BAR_COLORS.length];
+                int barColor = barColor(i);
 
                 var stack = new ItemStack(e.block().asItem());
                 if (!stack.isEmpty() && stack.getItem() != Items.AIR) {
@@ -268,7 +280,7 @@ public final class RegionInfoPanelView {
                 ctx.drawText(font, font.trimToWidth(e.name(), Math.max(16, barW - pctW - 4)), barX, ry + 1, EditorStyle.get(EditorStyle.Token.TEXT), false);
                 ctx.drawText(font, pctStr, barX + barW - pctW, ry + 1, barColor, false);
 
-                ctx.fill(barX, ry + 11, barX + barW, ry + 15, Canvas.TRACK_BG);
+                ctx.fill(barX, ry + 11, barX + barW, ry + 15, barTrack);
                 int fillW = (int) Math.round(barW * Math.clamp(e.ratio(), 0.03, 1.0));
                 ctx.fill(barX, ry + 11, barX + fillW, ry + 15, barColor);
             }

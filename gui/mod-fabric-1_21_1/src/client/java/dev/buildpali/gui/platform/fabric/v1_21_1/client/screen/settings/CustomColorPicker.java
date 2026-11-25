@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import net.minecraft.client.MinecraftClient;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -54,7 +56,7 @@ public final class CustomColorPicker {
 
         // 1a. 라벨 라인
         var nameLbl = Components.label(Text.literal("• " + label + ":"));
-        nameLbl.color(Color.ofArgb(0xFFCCCCCC));
+        nameLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
         rootLayout.child(nameLbl);
 
         // 1b. 컨트롤 행
@@ -105,7 +107,7 @@ public final class CustomColorPicker {
         recentHistoryRow.gap(3);
 
         var historyLabel = Components.label(Text.translatable("gui.color.recent"));
-        historyLabel.color(Color.ofArgb(0xFF888888));
+        historyLabel.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
         recentHistoryRow.child(historyLabel);
 
         rebuildRecentHistory();
@@ -150,7 +152,7 @@ public final class CustomColorPicker {
         recentHistoryRow.clearChildren();
 
         var historyLabel = Components.label(Text.translatable("gui.color.recent"));
-        historyLabel.color(Color.ofArgb(0xFF888888));
+        historyLabel.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
         recentHistoryRow.child(historyLabel);
 
         for (int argb : RECENT_COLORS) {

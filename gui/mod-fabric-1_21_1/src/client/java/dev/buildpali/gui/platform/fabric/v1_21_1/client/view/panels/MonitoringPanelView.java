@@ -13,7 +13,6 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.text.Text;
 
@@ -44,9 +43,8 @@ public class MonitoringPanelView {
                     SystemCommandHelper.sendJobAllCommand("resume");
                     EditorState.get().showToast(Text.translatable("gui.job_monitor.status.resumed_all").getString(), false);
                 })));
-        jobBtnRow.child(w(squareSemanticBtn(GuiIconResources.STOP, 22, "monitor.cancel_all",
-                Text.translatable("gui.panel.monitor.cancel_all"),
-                0xFF991B1B, 0xFFDC2626, 0xFF7F1D1D, b -> {
+        jobBtnRow.child(w(squareDangerBtn(GuiIconResources.STOP, 22, "monitor.cancel_all",
+                Text.translatable("gui.panel.monitor.cancel_all"), b -> {
                     SystemCommandHelper.sendJobAllCommand("cancel");
                     EditorState.get().showToast(Text.translatable("gui.job_monitor.status.canceled_all").getString(), false);
                 })));
@@ -71,7 +69,7 @@ public class MonitoringPanelView {
         var activeSeq = ActionSequenceStore.getActiveSequence();
         if (activeSeq != null) {
             FlowLayout cardPreview = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-            cardPreview.surface(Surface.flat(0x25000000));
+            cardPreview.surface(EditorStyle.borderedSurface(EditorStyle.Token.WINDOW_BG, EditorStyle.Token.BORDER));
             cardPreview.padding(Insets.of(4));
             cardPreview.gap(2);
 
@@ -99,9 +97,8 @@ public class MonitoringPanelView {
                             EditorState.get().showToast(GuiText.tr("gui.action_studio.status_step", stepIdx + 1, activeSeq.getActions().size()).getString(), false);
                         }
                     })));
-            actCtrlRow.child(w(squareSemanticBtn(GuiIconResources.PLAY, 22, "monitor.seq.run",
-                    Text.translatable("gui.panel.monitor.run_all"),
-                    0xFF1E3A2F, 0xFF2B5443, 0xFF34D399, b -> {
+            actCtrlRow.child(w(squarePrimaryBtn(GuiIconResources.PLAY, 22, "monitor.seq.run",
+                    Text.translatable("gui.panel.monitor.run_all"), b -> {
                         activeSeq.setStepCursor(0);
                         int count = mainScreen != null ? ActionSequenceStore.executeAll(activeSeq, mainScreen::sendPaletteCommand) : 0;
                         EditorState.get().showToast(GuiText.tr("gui.action_studio.status_all", count).getString(), false);
@@ -166,9 +163,8 @@ public class MonitoringPanelView {
         more.child(cmdRow);
 
         FlowLayout aliasBtnRow = iconRow(3);
-        aliasBtnRow.child(w(squareSemanticBtn(GuiIconResources.PLUS, 22, "monitor.alias.register",
+        aliasBtnRow.child(w(squarePrimaryBtn(GuiIconResources.PLUS, 22, "monitor.alias.register",
                 Text.translatable("gui.panel.alias.register"),
-                0xFF1E3A2F, 0xFF2B5443, 0xFF34D399,
                 b -> SystemCommandHelper.sendAliasSetCommand(aliasNameBox.getText().trim(), aliasCmdBox.getText().trim()))));
         aliasBtnRow.child(w(squareIconBtn(GuiIconResources.LIST_VIEW, 22, "monitor.alias.list",
                 Text.translatable("gui.panel.alias.list"),

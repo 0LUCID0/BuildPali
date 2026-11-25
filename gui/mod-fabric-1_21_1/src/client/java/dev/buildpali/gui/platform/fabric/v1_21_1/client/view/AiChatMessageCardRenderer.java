@@ -8,7 +8,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager.Cha
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager.MessageType;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
@@ -30,10 +29,16 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatPrefixHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * 매직 챗(통합 채팅 + 에이전트) 메시지 카드 및 비대칭 에이전트 스트림 렌더러.
  */
 public final class AiChatMessageCardRenderer {
+
+    private static final int COLLAPSED_COMMAND_LIMIT = 5;
+    private static final Set<String> expandedPlans = ConcurrentHashMap.newKeySet();
 
     private AiChatMessageCardRenderer() {}
 
@@ -69,7 +74,7 @@ public final class AiChatMessageCardRenderer {
 
         if (msg.playerTitle != null && !msg.playerTitle.isBlank()) {
             var titleBadge = Components.label(Text.literal(msg.playerTitle + " "));
-            titleBadge.color(Color.ofArgb(Semantic.WARNING_TEXT));
+            titleBadge.color(Color.ofArgb(EditorStyle.semanticWarningText()));
             metaRow.child(w(titleBadge));
         }
 
@@ -79,7 +84,7 @@ public final class AiChatMessageCardRenderer {
             metaRow.child(w(groupBadge));
         } else if (msg.type == MessageType.TEAM_CHAT) {
             var teamBadge = Components.label(Text.literal("[").append(Text.translatable("gui.omni_chat.badge.team")).append(Text.literal("] ")));
-            teamBadge.color(Color.ofArgb(Semantic.INFO_TEXT));
+            teamBadge.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
             metaRow.child(w(teamBadge));
         }
 
@@ -127,7 +132,7 @@ public final class AiChatMessageCardRenderer {
         card.surface(EditorStyle.accentStripeSurface(
                 () -> EditorStyle.tone(EditorStyle.Token.WINDOW_BG, EditorStyle.Token.ACCENT, 0.12f),
                 () -> EditorStyle.get(EditorStyle.Token.SEPARATOR),
-                () -> Semantic.WARNING_TEXT
+                EditorStyle::semanticWarningText
         ));
         card.padding(Insets.of(3, 4, 5, 4));
         card.verticalAlignment(VerticalAlignment.CENTER);
@@ -204,7 +209,7 @@ public final class AiChatMessageCardRenderer {
         card.surface(EditorStyle.accentStripeSurface(
                 () -> EditorStyle.get(EditorStyle.Token.TOOLBAR_BG),
                 () -> EditorStyle.get(EditorStyle.Token.SEPARATOR),
-                () -> Semantic.INFO_TEXT
+                () -> EditorStyle.get(EditorStyle.Token.ACCENT)
         ));
         card.padding(Insets.of(2, 4, 5, 4));
         card.gap(1);
@@ -213,7 +218,7 @@ public final class AiChatMessageCardRenderer {
         metaRow.verticalAlignment(VerticalAlignment.CENTER);
 
         var outBadge = Components.label(Text.translatable("gui.omni_chat.badge.cmd_output"));
-        outBadge.color(Color.ofArgb(Semantic.INFO_TEXT));
+        outBadge.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
         metaRow.child(w(outBadge));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
@@ -257,6 +262,10 @@ public final class AiChatMessageCardRenderer {
     }
 
     public static Component buildAiMessageCard(AiChatMessage msg) {
+        return buildAiMessageCard(msg, null);
+    }
+
+    public static Component buildAiMessageCard(AiChatMessage msg, Runnable onRebuild) {
         boolean isUser = msg.role == AiChatMessage.Role.USER;
         boolean isSystem = msg.role == AiChatMessage.Role.SYSTEM;
 
@@ -266,7 +275,7 @@ public final class AiChatMessageCardRenderer {
         if (isUser) {
             return buildUserTurnCard(msg);
         }
-        return buildAssistantTurnBlock(msg);
+        return buildAssistantTurnBlock(msg, onRebuild);
     }
 
     private static Component buildAiSystemCard(AiChatMessage msg) {
@@ -313,16 +322,16 @@ public final class AiChatMessageCardRenderer {
     }
 
     /** Modern borderless assistant turn: clean flat prose + pixel-pulse thinking + bordered Build Plan card. */
-    private static Component buildAssistantTurnBlock(AiChatMessage msg) {
+    private static Component buildAssistantTurnBlock(AiChatMessage msg, Runnable onRebuild) {
         FlowLayout turn = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         turn.surface((ctx, c) -> ctx.fill(c.x(), c.y() + c.height() - 1, c.x() + c.width(), c.y() + c.height(),
                 EditorStyle.get(EditorStyle.Token.SEPARATOR)));
         turn.padding(Insets.of(2, 2, 5, 2));
         turn.gap(3);
 
-        // Minimal tag / copy strip (shows style tag or copy icon without full avatar row bloat)
+        boolean hasBody = msg.content != null && !msg.content.isBlank();
         boolean hasStyleTag = msg.styleTag != null && !msg.styleTag.isBlank() && !"free".equalsIgnoreCase(msg.styleTag);
-        if (hasStyleTag || (!msg.isThinking && msg.content != null && !msg.content.isBlank())) {
+        if (hasStyleTag || (!msg.isThinking && (hasBody || msg.hasStatus() || msg.hasCommands()))) {
             FlowLayout meta = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(14));
             meta.verticalAlignment(VerticalAlignment.CENTER);
             meta.gap(3);
@@ -344,7 +353,7 @@ public final class AiChatMessageCardRenderer {
             timeLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             meta.child(w(timeLbl));
 
-            if (!msg.isThinking && msg.content != null && !msg.content.isBlank()) {
+            if (!msg.isThinking && hasBody) {
                 var copyTextBtn = Components.button(Text.empty(), b -> {
                     if (MinecraftClient.getInstance() != null) {
                         MinecraftClient.getInstance().keyboard.setClipboard(msg.content);
@@ -371,32 +380,127 @@ public final class AiChatMessageCardRenderer {
             pulseDot.renderer((ctx, btn, delta) -> {
                 double pulse = 0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 160.0);
                 int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
-                int c = ((int) (90 + 165 * pulse) << 24) | (accent & 0x00FFFFFF);
+                int c = EditorStyle.withAlpha(accent, (int) (90 + 165 * pulse));
                 ctx.fill(btn.getX() + 1, btn.getY() + 1, btn.getX() + 5, btn.getY() + 5, c);
             });
             UIButtonStyler.markCustomRenderer(pulseDot);
             thinkBox.child(w(pulseDot));
 
-            var thinkLabel = Components.label(Text.translatable("gui.ai.chat.thinking"));
+            Text statusOrThinking = msg.hasStatus()
+                    ? Text.literal(msg.statusText)
+                    : Text.translatable("gui.ai.chat.thinking");
+            var thinkLabel = Components.label(statusOrThinking);
             thinkLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             thinkLabel.horizontalSizing(Sizing.expand(100));
             thinkBox.child(w(thinkLabel));
             turn.child(thinkBox);
-        } else {
-            var contentLabel = Components.label(Text.literal(msg.content));
-            contentLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-            contentLabel.horizontalSizing(Sizing.fill(100));
-            turn.child(w(contentLabel));
+        } else if (hasBody) {
+            if (msg.isError) {
+                int errTextCol = EditorStyle.semanticDangerText();
+                FlowLayout errBox = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+                errBox.surface(EditorStyle.accentStripeSurface(
+                        () -> EditorStyle.tone(EditorStyle.Token.WINDOW_BG, EditorStyle.Token.BORDER, 0.25f),
+                        () -> EditorStyle.get(EditorStyle.Token.BORDER),
+                        EditorStyle::semanticDangerText
+                ));
+                errBox.padding(Insets.of(3, 4, 5, 4));
+                var contentLabel = Components.label(Text.literal(msg.content));
+                contentLabel.color(Color.ofArgb(errTextCol));
+                contentLabel.horizontalSizing(Sizing.fill(100));
+                errBox.child(w(contentLabel));
+                turn.child(errBox);
+            } else {
+                var contentLabel = Components.label(Text.literal(msg.content));
+                contentLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+                contentLabel.horizontalSizing(Sizing.fill(100));
+                turn.child(w(contentLabel));
+            }
         }
 
         if (msg.hasCommands()) {
-            turn.child(buildPlanCard(msg));
+            turn.child(buildPlanCard(msg, onRebuild));
+        }
+
+        if (!msg.isThinking && (msg.hasStatus() || msg.hasProgress() || msg.pendingApproval)) {
+            turn.child(buildTurnStatusFooter(msg));
         }
 
         return turn;
     }
 
-    private static Component buildPlanCard(AiChatMessage msg) {
+    private static Component buildTurnStatusFooter(AiChatMessage msg) {
+        FlowLayout footer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        footer.gap(2);
+
+        String statusLine = msg.hasStatus()
+                ? msg.statusText
+                : (msg.pendingApproval ? Text.translatable("gui.ai.chat.awaiting_approval").getString() : "");
+        if (msg.hasProgress() && !msg.pendingApproval && msg.progressCurrent < msg.progressTotal) {
+            String counter = msg.progressCurrent + "/" + msg.progressTotal;
+            statusLine = statusLine.isEmpty() ? counter : (counter + " · " + statusLine);
+        }
+        if (!statusLine.isEmpty()) {
+            int statusColor;
+            if (msg.isError) {
+                statusColor = EditorStyle.semanticDangerText();
+            } else if (msg.isCompletedProgress()) {
+                statusColor = EditorStyle.semanticSuccessText();
+            } else if (msg.pendingApproval) {
+                statusColor = EditorStyle.semanticWarningText();
+            } else {
+                statusColor = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+            }
+            var statusLbl = Components.label(Text.literal(statusLine));
+            statusLbl.color(Color.ofArgb(statusColor));
+            statusLbl.horizontalSizing(Sizing.fill(100));
+            footer.child(w(statusLbl));
+        }
+
+        if (msg.hasProgress() && !msg.pendingApproval && msg.progressCurrent < msg.progressTotal) {
+            float ratio = Math.max(0f, Math.min(1f, (float) msg.progressCurrent / (float) msg.progressTotal));
+            var track = Components.button(Text.empty(), b -> {});
+            size(track, Sizing.fill(100), Sizing.fixed(2));
+            track.renderer((ctx, btn, delta) -> {
+                int bx = btn.getX(), by = btn.getY(), bw = btn.getWidth(), bh = btn.getHeight();
+                ctx.fill(bx, by, bx + bw, by + bh, EditorStyle.get(EditorStyle.Token.SEPARATOR));
+                int fillW = Math.max(2, Math.round(bw * ratio));
+                ctx.fill(bx, by, bx + Math.min(bw, fillW), by + bh, EditorStyle.get(EditorStyle.Token.ACCENT));
+            });
+            UIButtonStyler.markCustomRenderer(track);
+            footer.child(w(track));
+        }
+
+        if (msg.pendingApproval) {
+            FlowLayout approvalRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+            approvalRow.gap(3);
+            approvalRow.verticalAlignment(VerticalAlignment.CENTER);
+
+            Text approveLabel = EditorStyle.styledTextOn(
+                    Text.translatable("gui.ai.chat.approve"),
+                    EditorStyle.get(EditorStyle.Token.ACCENT));
+            var approveBtn = Components.button(approveLabel, b ->
+                    CommandContextHelper.sendCommand("ai approve"));
+            size(approveBtn, Sizing.expand(50), Sizing.fixed(16));
+            approveBtn.textShadow(false);
+            approveBtn.renderer(EditorStyle.primaryButton());
+            UIButtonStyler.markCustomRenderer(approveBtn);
+            w(approveBtn).id("ai.msg.approve");
+
+            var rejectBtn = Components.button(Text.translatable("gui.ai.chat.reject"), b ->
+                    CommandContextHelper.sendCommand("ai reject"));
+            size(rejectBtn, Sizing.expand(50), Sizing.fixed(16));
+            rejectBtn.renderer(EditorStyle.button());
+            rejectBtn.textShadow(false);
+            w(rejectBtn).id("ai.msg.reject");
+
+            approvalRow.child(w(approveBtn)).child(w(rejectBtn));
+            footer.child(approvalRow);
+        }
+
+        return footer;
+    }
+
+    private static Component buildPlanCard(AiChatMessage msg, Runnable onRebuild) {
         FlowLayout codeBox = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         codeBox.surface(EditorStyle.borderedSurface(EditorStyle.Token.PANEL_HEADER_BG, EditorStyle.Token.BORDER));
         codeBox.padding(Insets.of(3, 3, 3, 3));
@@ -494,7 +598,12 @@ public final class AiChatMessageCardRenderer {
 
         codeBox.child(codeHeader);
 
-        for (int i = 0; i < msg.commands.size(); i++) {
+        String planKey = msg.resolvedTurnKey();
+        boolean expandable = msg.commands.size() > COLLAPSED_COMMAND_LIMIT;
+        boolean expanded = !expandable || expandedPlans.contains(planKey);
+        int visibleCount = expanded ? msg.commands.size() : COLLAPSED_COMMAND_LIMIT;
+
+        for (int i = 0; i < visibleCount; i++) {
             final int stepNum = i + 1;
             final String cmd = msg.commands.get(i);
             final boolean even = (i % 2 == 0);
@@ -525,6 +634,28 @@ public final class AiChatMessageCardRenderer {
             stepRow.child(w(cmdLabel));
 
             codeBox.child(stepRow);
+        }
+
+        if (expandable) {
+            int hiddenCount = msg.commands.size() - COLLAPSED_COMMAND_LIMIT;
+            Text toggleLabel = expanded
+                    ? Text.translatable("gui.ai.chat.commands_collapse")
+                    : GuiText.tr("gui.ai.chat.commands_show_more", hiddenCount);
+            var toggleBtn = Components.button(toggleLabel, b -> {
+                if (expandedPlans.contains(planKey)) {
+                    expandedPlans.remove(planKey);
+                } else {
+                    expandedPlans.add(planKey);
+                }
+                if (onRebuild != null) {
+                    onRebuild.run();
+                }
+            });
+            size(toggleBtn, Sizing.fill(100), Sizing.fixed(15));
+            toggleBtn.renderer(EditorStyle.button());
+            toggleBtn.textShadow(false);
+            w(toggleBtn).id("ai.msg.toggle_cmds");
+            codeBox.child(w(toggleBtn));
         }
 
         return codeBox;

@@ -3,7 +3,6 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
@@ -237,26 +236,24 @@ public final class GuiIconResources {
 
     public static ButtonComponent.Renderer flatWithIcon(Identifier icon, int color, int hoveredColor, int disabledColor) {
         return (context, button, delta) -> {
-            if (button.active()) {
-                if (button.isHovered()) {
-                    context.fill(button.getX(), button.getY(), button.getX() + button.getWidth(), button.getY() + button.getHeight(), hoveredColor);
-                } else {
-                    context.fill(button.getX(), button.getY(), button.getX() + button.getWidth(), button.getY() + button.getHeight(), color);
-                }
-            } else {
-                context.fill(button.getX(), button.getY(), button.getX() + button.getWidth(), button.getY() + button.getHeight(), disabledColor);
-            }
+            int bg = button.active()
+                ? (button.isHovered() ? hoveredColor : color)
+                : disabledColor;
+            context.fill(button.getX(), button.getY(), button.getX() + button.getWidth(), button.getY() + button.getHeight(), bg);
 
             drawCentered(context, icon, button.getX(), button.getY(), button.getWidth(), button.getHeight(),
-                button.active() ? EditorFixedColors.Semantic.ICON_ACTIVE : EditorFixedColors.Semantic.ICON_DISABLED);
+                button.active() ? EditorStyle.contrastTextOn(bg) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED));
         };
     }
 
     public static ButtonComponent.Renderer themedFlatWithIcon(Identifier icon) {
-        int idle = UIThemeManager.getColor("surface_variant");
-        int hover = UIThemeManager.getLightenColor(idle, 0.12f);
-        int disabled = UIThemeManager.getColor("disabled");
-        return flatWithIcon(icon, idle, hover, disabled);
+        return (context, button, delta) -> {
+            int bg = !button.active() ? EditorStyle.get(EditorStyle.Token.BUTTON_DISABLED)
+                : (button.isHovered() ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED) : EditorStyle.get(EditorStyle.Token.BUTTON));
+            EditorStyle.drawModernButtonChrome(context, button, false);
+            int iconColor = button.active() ? EditorStyle.contrastTextOn(bg) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+            drawCentered(context, icon, button.getX(), button.getY(), button.getWidth(), button.getHeight(), iconColor);
+        };
     }
 
     /**
@@ -277,9 +274,9 @@ public final class GuiIconResources {
         button.renderer((context, btn, delta) -> {
             int bg = !btn.active() ? EditorStyle.get(EditorStyle.Token.BUTTON_DISABLED)
                 : (btn.isHovered() ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED) : EditorStyle.get(EditorStyle.Token.BUTTON));
-            context.fill(btn.getX(), btn.getY(), btn.getX() + btn.getWidth(), btn.getY() + btn.getHeight(), bg);
-            drawCentered(context, icon, btn.getX(), btn.getY(), btn.getWidth(), btn.getHeight(),
-                btn.active() ? EditorFixedColors.Semantic.ICON_ACTIVE : EditorFixedColors.Semantic.ICON_DISABLED);
+            EditorStyle.drawModernButtonChrome(context, btn, false);
+            int iconColor = btn.active() ? EditorStyle.contrastTextOn(bg) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+            drawCentered(context, icon, btn.getX(), btn.getY(), btn.getWidth(), btn.getHeight(), iconColor);
         });
         button.textShadow(false);
         UIButtonStyler.markCustomRenderer(button);
@@ -289,11 +286,13 @@ public final class GuiIconResources {
     public static ButtonComponent styleCloseButton(ButtonComponent button) {
         button.setMessage(Text.empty());
         button.renderer((context, btn, delta) -> {
-            int bg = !btn.active() ? EditorStyle.get(EditorStyle.Token.BUTTON_DISABLED)
-                : (btn.isHovered() ? EditorFixedColors.Semantic.DANGER_HOVER : EditorStyle.get(EditorStyle.Token.BUTTON));
-            context.fill(btn.getX(), btn.getY(), btn.getX() + btn.getWidth(), btn.getY() + btn.getHeight(), bg);
-            drawCentered(context, CLOSE, btn.getX(), btn.getY(), btn.getWidth(), btn.getHeight(),
-                btn.active() ? EditorFixedColors.Semantic.ICON_ACTIVE : EditorFixedColors.Semantic.ICON_DISABLED);
+            int idleBg = EditorStyle.get(EditorStyle.Token.BUTTON);
+            int hoverBg = EditorFixedColors.Semantic.DANGER_HOVER;
+            int border = btn.isHovered() ? EditorFixedColors.Semantic.DANGER : EditorStyle.get(EditorStyle.Token.SEPARATOR);
+            EditorStyle.drawSemanticButtonChrome(context, btn, idleBg, hoverBg, border);
+            int bg = !btn.active() ? EditorStyle.get(EditorStyle.Token.BUTTON_DISABLED) : (btn.isHovered() ? hoverBg : idleBg);
+            int iconColor = btn.active() ? EditorStyle.contrastTextOn(bg) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+            drawCentered(context, CLOSE, btn.getX(), btn.getY(), btn.getWidth(), btn.getHeight(), iconColor);
         });
         button.textShadow(false);
         UIButtonStyler.markCustomRenderer(button);
@@ -305,42 +304,45 @@ public final class GuiIconResources {
         return styleSquareToggleButton(button, icon, () -> false);
     }
 
+    /** Styles a theme-accent Primary CTA square icon button. */
+    public static ButtonComponent stylePrimarySquareButton(ButtonComponent button, Identifier icon) {
+        return styleSquareToggleButton(button, icon, () -> true);
+    }
+
+    /** Styles a semantic Danger square icon button for destructive modal actions. */
+    public static ButtonComponent styleDangerSquareButton(ButtonComponent button, Identifier icon) {
+        return styleSemanticSquareButton(button, icon,
+            EditorFixedColors.Semantic.DANGER_PRESSED,
+            EditorFixedColors.Semantic.DANGER_HOVER,
+            EditorFixedColors.Semantic.DANGER);
+    }
+
     /** Styles a bordered square icon button that switches between idle and armed/selected palette. */
     public static ButtonComponent styleSquareToggleButton(ButtonComponent button, Identifier icon,
                                                           BooleanSupplier activeSupplier) {
         button.setMessage(Text.empty());
         button.renderer((context, btn, delta) -> {
-            int x = btn.getX();
-            int y = btn.getY();
-            int w = btn.getWidth();
-            int h = btn.getHeight();
             boolean armed = activeSupplier != null && activeSupplier.getAsBoolean();
             EditorStyle.drawModernButtonChrome(context, btn, armed);
-            int iconColor = !btn.active() ? EditorFixedColors.Semantic.ICON_DISABLED
-                : (armed ? EditorStyle.contrastTextOn(EditorStyle.get(EditorStyle.Token.CHIP_ARMED))
-                    : (EditorStyle.isLightTheme() ? EditorStyle.get(EditorStyle.Token.TEXT) : EditorFixedColors.Semantic.ICON_ACTIVE));
-            drawCentered(context, icon, x, y, w, h, iconColor);
+            int bg = !btn.active() ? EditorStyle.get(armed ? EditorStyle.Token.CHIP_ARMED_DISABLED : EditorStyle.Token.BUTTON_DISABLED)
+                : EditorStyle.get(armed ? EditorStyle.Token.CHIP_ARMED : EditorStyle.Token.BUTTON);
+            int iconColor = btn.active() ? EditorStyle.contrastTextOn(bg) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+            drawCentered(context, icon, btn.getX(), btn.getY(), btn.getWidth(), btn.getHeight(), iconColor);
         });
         button.textShadow(false);
         UIButtonStyler.markCustomRenderer(button);
         return button;
     }
 
-    /** Styles a bordered square icon button with explicit semantic fill colors (e.g., primary/confirm/danger). */
+    /** Styles a bordered square icon button with explicit semantic fill colors (e.g., confirm/cancel/danger). */
     public static ButtonComponent styleSemanticSquareButton(ButtonComponent button, Identifier icon,
                                                             int idleBg, int hoverBg, int borderColor) {
         button.setMessage(Text.empty());
         button.renderer((context, btn, delta) -> {
-            int x = btn.getX();
-            int y = btn.getY();
-            int w = btn.getWidth();
-            int h = btn.getHeight();
+            EditorStyle.drawSemanticButtonChrome(context, btn, idleBg, hoverBg, borderColor);
             int bg = !btn.active() ? EditorStyle.get(EditorStyle.Token.BUTTON_DISABLED) : (btn.isHovered() ? hoverBg : idleBg);
-            int border = btn.isFocused() ? EditorFixedColors.Semantic.FOCUS_INDICATOR_BAR : borderColor;
-            context.fill(x, y, x + w, y + h, bg);
-            context.drawBorder(x, y, w, h, border);
-            drawCentered(context, icon, x, y, w, h,
-                btn.active() ? EditorFixedColors.Semantic.ICON_WHITE : EditorFixedColors.Semantic.ICON_DISABLED);
+            int iconColor = btn.active() ? EditorStyle.contrastTextOn(bg) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+            drawCentered(context, icon, btn.getX(), btn.getY(), btn.getWidth(), btn.getHeight(), iconColor);
         });
         button.textShadow(false);
         UIButtonStyler.markCustomRenderer(button);
@@ -357,29 +359,15 @@ public final class GuiIconResources {
                                                               BooleanSupplier activeSupplier) {
         button.setMessage(Text.empty());
         button.renderer((context, btn, delta) -> {
-            int x = btn.getX();
-            int y = btn.getY();
-            int w = btn.getWidth();
-            int h = btn.getHeight();
             boolean armed = activeSupplier != null && activeSupplier.getAsBoolean();
-            int bg;
-            if (!btn.active()) {
-                bg = EditorStyle.get(armed ? EditorStyle.Token.CHIP_ARMED_DISABLED : EditorStyle.Token.BUTTON_DISABLED);
-            } else if (armed) {
-                bg = btn.isHovered() ? EditorStyle.get(EditorStyle.Token.CHIP_ARMED_HOVERED) : EditorStyle.get(EditorStyle.Token.CHIP_ARMED);
-            } else {
-                bg = btn.isHovered() ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED) : EditorStyle.get(EditorStyle.Token.BUTTON);
-            }
-            int border = armed ? EditorStyle.get(EditorStyle.Token.ACCENT)
-                : (btn.isFocused() ? EditorFixedColors.Semantic.FOCUS_INDICATOR_BAR : EditorStyle.get(EditorStyle.Token.BORDER));
-            context.fill(x, y, x + w, y + h, bg);
-            context.drawBorder(x, y, w, h, border);
+            EditorStyle.drawModernButtonChrome(context, btn, armed);
             if (stack != null && !stack.isEmpty()) {
                 items++;
-                context.drawItem(stack, x + (w - 16) / 2, y + (h - 16) / 2);
+                context.drawItem(stack, btn.getX() + (btn.getWidth() - 16) / 2, btn.getY() + (btn.getHeight() - 16) / 2);
             } else {
-                drawCentered(context, AIR, x, y, w, h,
-                    btn.active() ? (armed ? EditorFixedColors.Semantic.ICON_WHITE : EditorFixedColors.Semantic.ICON_ACTIVE) : EditorFixedColors.Semantic.ICON_DISABLED);
+                int bg = EditorStyle.get(armed ? EditorStyle.Token.CHIP_ARMED : EditorStyle.Token.BUTTON);
+                int c = btn.active() ? EditorStyle.contrastTextOn(bg) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+                drawCentered(context, AIR, btn.getX(), btn.getY(), btn.getWidth(), btn.getHeight(), c);
             }
         });
         button.textShadow(false);
@@ -393,16 +381,9 @@ public final class GuiIconResources {
                                                             ItemStack to) {
         button.setMessage(Text.empty());
         button.renderer((context, btn, delta) -> {
-            int x = btn.getX();
-            int y = btn.getY();
-            int w = btn.getWidth();
-            int h = btn.getHeight();
-            int bg = !btn.active() ? EditorStyle.get(EditorStyle.Token.BUTTON_DISABLED)
-                : (btn.isHovered() ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED) : EditorStyle.get(EditorStyle.Token.BUTTON));
-            context.fill(x, y, x + w, y + h, bg);
-            context.drawBorder(x, y, w, h, btn.isFocused() ? EditorFixedColors.Semantic.FOCUS_INDICATOR_BAR : EditorStyle.get(EditorStyle.Token.BORDER));
-            drawMiniItemOrAir(context, from, x + 2, y + 2);
-            drawMiniItemOrAir(context, to, x + w - 12, y + h - 12);
+            EditorStyle.drawModernButtonChrome(context, btn, false);
+            drawMiniItemOrAir(context, from, btn.getX() + 2, btn.getY() + 2);
+            drawMiniItemOrAir(context, to, btn.getX() + btn.getWidth() - 12, btn.getY() + btn.getHeight() - 12);
         });
         button.textShadow(false);
         UIButtonStyler.markCustomRenderer(button);

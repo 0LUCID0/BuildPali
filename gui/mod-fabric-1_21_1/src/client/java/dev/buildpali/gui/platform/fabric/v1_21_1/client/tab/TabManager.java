@@ -1,7 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.tab;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.DrawContext;
@@ -123,16 +123,16 @@ public class TabManager {
 
         try {
             // 탭 바 배경 (포커싱된 경우 강조)
-            int bgColor = isFocused ? UIThemeManager.getColor("surface_variant") : UIThemeManager.getColor("background");
+            int bgColor = isFocused ? EditorStyle.get(EditorStyle.Token.BUTTON) : EditorStyle.get(EditorStyle.Token.WINDOW_BG);
             context.fill(x, y, x + maxWidth, y + tabHeight, bgColor);
 
             // 탭 위 포커스 강조선 (포커싱된 경우)
             if (isFocused) {
-                context.fill(x, y, x + maxWidth, y + 2, UIThemeManager.getColor("primary"));
+                context.fill(x, y, x + maxWidth, y + 2, EditorStyle.get(EditorStyle.Token.ACCENT));
             }
 
             // 탭 아래 구분선
-            int bottomLineColor = isFocused ? UIThemeManager.getColor("primary") : UIThemeManager.getColor("border");
+            int bottomLineColor = isFocused ? EditorStyle.get(EditorStyle.Token.ACCENT) : EditorStyle.get(EditorStyle.Token.BORDER);
             context.fill(x, y + tabHeight - 1, x + maxWidth, y + tabHeight, bottomLineColor);
 
             for (int i = 0; i < numTabs; i++) {
@@ -151,25 +151,25 @@ public class TabManager {
                 // 탭 배경
                 if (isActive && !tab.disabled) {
                     // 활성 탭: 테마 색상 + 하단 강조선
-                    int activeBgColor = UIThemeManager.isLightMode() ? 0xFFF5F3F1 : 0xFF2E2E2E;
+                    int activeBgColor = EditorStyle.get(EditorStyle.Token.SECTION_BG);
                     context.fill(tabX, tabY, tabX + tabWidth, tabY + tabHeight, activeBgColor);
                     // 하단 강조선 (주요 색상)
-                    context.fill(tabX, tabY + tabHeight - 3, tabX + tabWidth, tabY + tabHeight - 1, UIThemeManager.getColor("primary"));
+                    context.fill(tabX, tabY + tabHeight - 3, tabX + tabWidth, tabY + tabHeight - 1, EditorStyle.get(EditorStyle.Token.ACCENT));
                 } else if (tab.disabled) {
-                    // 비활성(모듈 미로드) 탭: 어둡고 줄무늬
-                    int disabledBg = UIThemeManager.isLightMode() ? 0xFFDDDDDD : 0xFF1A1A1A;
+                    // 비활성(모듈 미로드) 탭: 비활성 토큰 + 상단 경고선
+                    int disabledBg = EditorStyle.get(EditorStyle.Token.BUTTON_DISABLED);
                     context.fill(tabX, tabY, tabX + tabWidth, tabY + tabHeight, disabledBg);
                     // 상단 빨간 줄
-                    context.fill(tabX, tabY, tabX + tabWidth, tabY + 2, 0xFFAA3333);
+                    context.fill(tabX, tabY, tabX + tabWidth, tabY + 2, EditorStyle.semanticDangerText());
                 } else if (isHovered) {
                     // 호버 탭: 약간 밝게
-                    int hoverBgColor = UIThemeManager.isLightMode() ? 0xFFECECEC : 0xFF252525;
+                    int hoverBgColor = EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED);
                     context.fill(tabX, tabY, tabX + tabWidth, tabY + tabHeight, hoverBgColor);
                 }
 
                 // 탭 구분선 (우측)
                 if (i < numTabs - 1) {
-                    int dividerColor = UIThemeManager.getColor("border");
+                    int dividerColor = EditorStyle.get(EditorStyle.Token.BORDER);
                     context.fill(tabX + tabWidth - 1, tabY + 4, tabX + tabWidth, tabY + tabHeight - 4, dividerColor);
                 }
 
@@ -189,9 +189,11 @@ public class TabManager {
 
                 int textColor;
                 if (tab.disabled) {
-                    textColor = 0xFF666666; // 비활성: 어두운 회색
+                    textColor = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
                 } else {
-                    textColor = isActive ? 0xFFFFFFFF : (isHovered ? 0xFFDDDDDD : 0xFFAAAAAA);
+                    textColor = (isActive || isHovered)
+                        ? EditorStyle.get(EditorStyle.Token.TEXT)
+                        : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
                 }
                 context.drawTextWithShadow(textRenderer, displayName,
                     tabX + 8, tabY + 8, textColor);
@@ -205,12 +207,14 @@ public class TabManager {
                     boolean closeHovered = mouseX >= closeX && mouseX < closeX + closeSize &&
                                           mouseY >= closeY && mouseY < closeY + closeSize;
 
+                    int dangerCol = EditorStyle.semanticDangerText();
                     if (closeHovered) {
-                        context.fill(closeX - 3, closeY - 3, closeX + closeSize + 3, closeY + closeSize + 3, 0x55FF4444);
+                        context.fill(closeX - 3, closeY - 3, closeX + closeSize + 3, closeY + closeSize + 3,
+                            EditorStyle.withAlpha(dangerCol, 0x55));
                     }
 
                     // X 표시 (간단한 디자인)
-                    int closeColor = closeHovered ? 0xFFFF6666 : 0xFF888888;
+                    int closeColor = closeHovered ? dangerCol : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
                     // 대각선 1 (\)
                     context.fill(closeX + 2, closeY + 2, closeX + 3, closeY + 3, closeColor);
                     context.fill(closeX + 3, closeY + 3, closeX + 4, closeY + 4, closeColor);

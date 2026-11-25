@@ -33,15 +33,16 @@ public class PatternDistributionBarComponent {
             int w = component.width();
             int h = component.height();
 
-            // 1. 베이스 다크 배경
-            context.fill(x, y, x + w, y + h, 0xFF141418);
+            // 1. 베이스 배경
+            context.fill(x, y, x + w, y + h, EditorStyle.get(EditorStyle.Token.WINDOW_BG));
+            int borderCol = EditorStyle.get(EditorStyle.Token.BORDER);
+            int sepCol = EditorStyle.get(EditorStyle.Token.SEPARATOR);
 
             List<BlockPatternModel.PatternEntry> entries = model.getEntries();
             double total = model.getTotalWeight();
             if (entries.isEmpty() || total <= 0.0001) {
-                // 비어있을 때 회색 스트라이프
-                context.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF2A2A2E);
-                drawBorder(context, x, y, w, h, 0xFF3E3E46);
+                context.fill(x + 1, y + 1, x + w - 1, y + h - 1, EditorStyle.get(EditorStyle.Token.SECTION_BG));
+                drawBorder(context, x, y, w, h, borderCol);
                 return;
             }
 
@@ -63,19 +64,18 @@ public class PatternDistributionBarComponent {
                 if (segW <= 0) continue;
 
                 int color = BlockColorHelper.getColor(entry.getBlockId());
-                // 약간의 명암을 줘서 입체감 형성
                 context.fill(currentX, y + 1, currentX + segW, y + 1 + innerH, color);
 
                 // 세그먼트 경계선
                 if (currentX + segW < x + w - 1) {
-                    context.fill(currentX + segW - 1, y + 1, currentX + segW, y + 1 + innerH, 0x55000000);
+                    context.fill(currentX + segW - 1, y + 1, currentX + segW, y + 1 + innerH, sepCol);
                 }
 
                 currentX += segW;
             }
 
             // 테두리
-            drawBorder(context, x, y, w, h, 0xFF45454E);
+            drawBorder(context, x, y, w, h, borderCol);
         });
 
         Runnable updateTooltip = () -> {

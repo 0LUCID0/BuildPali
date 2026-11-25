@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.schematic;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.ModalChrome;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 
 import dev.buildpali.gui.integration.GuiEditorPackets;
@@ -68,43 +69,15 @@ public final class BuildPaliSchematicBrowserModal {
             sh = win.getScaledHeight();
         }
 
-        overlay = AdaptiveContainer.screenOverlay();
-        overlay.positioning(Positioning.absolute(0, 0));
-        overlay.surface(Surface.BLANK); // ScreenDimRenderer가 딤 베이킹 합성 전담
-        overlay.horizontalAlignment(HorizontalAlignment.CENTER);
-        overlay.verticalAlignment(VerticalAlignment.CENTER);
-        ignoreFirstBackdropClick = true;
-
-        overlay.mouseDown().subscribe((x, y, btn) -> {
-            if (ignoreFirstBackdropClick) {
-                ignoreFirstBackdropClick = false;
-                return true;
-            }
-            closeModal();
-            return true;
-        });
+        overlay = ModalChrome.backdrop(this::closeModal);
 
         // 반응형 다이얼로그 카드
-        int cardW = AdaptiveContainer.resolveResponsiveWidth(0.85, 720, 920);
-        int innerW = Math.max(120, cardW - 20);
-        FlowLayout card = AdaptiveContainer.autoCard(0.85, 0.85, 720, 920, 460, 640);
-        card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
-        card.padding(Insets.of(10));
-        card.gap(6);
-        card.mouseDown().subscribe((x, y, btn) -> true);
+        FlowLayout card = ModalChrome.styleCard(AdaptiveContainer.autoCard(0.85, 0.85, 720, 920, 460, 640));
+        ModalChrome.bindEscape(card, this::closeModal);
 
         // 1. 헤더 (타이틀 + 새로고침 + 닫기)
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
-        header.verticalAlignment(VerticalAlignment.CENTER);
-
-        int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 80 + 20 + 12, 50, 85);
-        var titleLbl = Components.label(Text.literal("" + Text.translatable("gui.schematic_browser.title").getString()));
-        titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-        titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
-        header.child(w(titleLbl));
-
         var refreshBtn = BPViewBuilder.squareIconBtn(
-                GuiIconResources.REFRESH, 20, "schem.refresh",
+                GuiIconResources.REFRESH, ModalChrome.CLOSE_SIZE, "schem.refresh",
                 Text.translatable("gui.panel.io.refresh"),
                 b -> {
                     playClickSound();
@@ -112,15 +85,8 @@ public final class BuildPaliSchematicBrowserModal {
                     rebuildList();
                     rebuildDetail();
                 });
-        header.child(w(refreshBtn));
-
-        var closeBtn = GuiIconResources.styleCloseButton(
-            Components.button(Text.empty(), b -> closeModal())
-        );
-        w(closeBtn).id("schem.close");
-        size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
-        header.child(w(closeBtn));
-        card.child(header);
+        card.child(ModalChrome.headerBlock(
+                Text.translatable("gui.schematic_browser.title"), null, "schem.close", this::closeModal, w(refreshBtn)));
 
         // 2. 바디 2열 레이아웃 (좌: 파일/폴더 트리 목록, 우: 상세 정보 및 3D 썸네일)
         FlowLayout bodyColumns = Containers.horizontalFlow(Sizing.fill(100), Sizing.expand());

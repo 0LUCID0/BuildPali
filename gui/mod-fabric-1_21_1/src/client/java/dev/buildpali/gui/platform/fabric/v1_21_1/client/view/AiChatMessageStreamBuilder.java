@@ -43,7 +43,7 @@ public final class AiChatMessageStreamBuilder {
             if (msg.role == AiChatMessage.Role.SYSTEM && msg == messages.get(0)) {
                 continue; // skip welcome boilerplate once active conversation begins
             }
-            stream.child(AiChatMessageCardRenderer.buildAiMessageCard(msg));
+            stream.child(AiChatMessageCardRenderer.buildAiMessageCard(msg, onRebuild));
         }
     }
 

@@ -5,6 +5,7 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.*;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiCommandRunner;
+import dev.buildpali.ai.platform.fabric.v1_21_1.network.AiChatEventBridge;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiObjectInference;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.WorldObjectScanner;
@@ -51,14 +52,16 @@ public final class AiAgentHandler {
      * {@code buildpali.ai.autoexecute} (op level 2 by default). Otherwise it falls back to ask/preview, so edit
      * authority is both configurable and permission-gated via the Fabric permissions API.
      */
-    private static boolean effectiveAutoExecute(ServerCommandSource source, AiConfig cfg) {
+    private static boolean effectiveAutoExecute(ServerCommandSource source, AiConfig cfg, boolean structured) {
         if (!cfg.isAutoExecute()) {
             return false;
         }
         if (PermissionUtil.hasPermission(source, PERM_AUTO_EXECUTE, 2)) {
             return true;
         }
-        source.sendFeedback(() -> Text.translatable("ai.agent.autoexec_denied"), false);
+        if (!structured) {
+            source.sendFeedback(() -> Text.translatable("ai.agent.autoexec_denied"), false);
+        }
         return false;
     }
 
@@ -224,20 +227,79 @@ public final class AiAgentHandler {
         return Command.SINGLE_SUCCESS;
     }
 
-    public static int approve(CommandContext<ServerCommandSource> ctx) {        ServerCommandSource source = ctx.getSource();
+    private static Text missingApiKeyText(AiConfig cfg, AiRuntime r) {
+        return Text.translatable(
+                cfg.isUseLocalLlm() ? "ai.common.api_local_missing" : "ai.common.api_openai_missing",
+                r.getLoader().getConfigPath().toString());
+    }
+
+    private static void dispatchAgentCompletion(ServerCommandSource source,
+                                                ServerPlayerEntity player,
+                                                String playerId,
+                                                AiRuntime runtime,
+                                                AiConfig cfg,
+                                                String turnId,
+                                                String jobId,
+                                                List<String> cmds,
+                                                String rawReply,
+                                                boolean structured) {
+        String prose = AiReplySanitizer.extractProse(rawReply);
+        if (cmds == null || cmds.isEmpty()) {
+            if (!prose.isEmpty()) {
+                AiChatEventBridge.sendReply(player, turnId, prose, List.of(), false, "");
+                if (!structured) {
+                    AiContextSupport.sendAiChatMessage(source, prose);
+                }
+            } else {
+                String noCmdMsg = Text.translatable("ai.agent.no_commands").getString();
+                AiChatEventBridge.sendReply(player, turnId, noCmdMsg, List.of(), false, "");
+                if (!structured) {
+                    source.sendFeedback(() -> Text.translatable("ai.agent.no_commands"), false);
+                }
+            }
+            return;
+        }
+
+        String displayReply = !prose.isEmpty()
+                ? prose
+                : Text.translatable("ai.agent.plan_ready", cmds.size()).getString();
+        boolean autoExec = effectiveAutoExecute(source, cfg, structured);
+        AiChatEventBridge.sendReply(player, turnId, displayReply, cmds, !autoExec, jobId);
+        if (!structured) {
+            AiContextSupport.sendAiChatMessage(source, displayReply);
+        }
+
+        LOG.debug("AI agent generated {} commands", cmds.size());
+        for (int i = 0; i < cmds.size(); i++) {
+            LOG.debug("Command {}: {}", i + 1, cmds.get(i));
+        }
+
+        AiCommandRunner.executeCommandsSequentially(source, cmds, playerId, runtime, autoExec, turnId, jobId);
+    }
+
+    public static int approve(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
             source.sendError(Text.translatable("ai.common.players_only"));
             return 0;
         }
+        String playerId = player.getUuidAsString();
         AiRuntime r = rt();
-        List<String> cmds = r.consumePending(player.getUuidAsString());
+        List<String> cmds = r.consumePending(playerId);
+        String turnId = r.consumePendingTurnId(playerId);
         if (cmds == null || cmds.isEmpty()) {
             source.sendFeedback(() -> Text.translatable("ai.approve.none"), false);
             return 0;
         }
-        AiContextSupport.runCommands(source, cmds, player.getUuidAsString());
-        source.sendFeedback(() -> Text.translatable("ai.approve.executed", cmds.size()), false);
+        if (turnId == null || turnId.isBlank()) {
+            turnId = AiChatEventBridge.newTurnId();
+        }
+        String jobId = "ai_approve_" + playerId + "_" + System.currentTimeMillis();
+        AiCommandRunner.executeCommandsSequentially(source, cmds, playerId, r, true, turnId, jobId);
+        if (!AiChatEventBridge.supportsStructured(player)) {
+            source.sendFeedback(() -> Text.translatable("ai.approve.executed", cmds.size()), false);
+        }
         return Command.SINGLE_SUCCESS;
     }
 
@@ -250,11 +312,13 @@ public final class AiAgentHandler {
         }
         AiRuntime r = rt();
         AiConfig cfg = r.getConfig();
+        final String turnId = AiChatEventBridge.newTurnId();
+        final boolean structured = AiChatEventBridge.supportsStructured(player);
 
         if (!cfg.hasApiKey()) {
-            source.sendError(Text.translatable(
-                    cfg.isUseLocalLlm() ? "ai.common.api_local_missing" : "ai.common.api_openai_missing",
-                    r.getLoader().getConfigPath().toString()));
+            Text errText = missingApiKeyText(cfg, r);
+            AiChatEventBridge.sendError(player, turnId, errText.getString());
+            source.sendError(errText);
             return 0;
         }
 
@@ -263,18 +327,29 @@ public final class AiAgentHandler {
 
         String context = AiContextSupport.buildContext(source);
         String localeCode = AiContextSupport.getPlayerLocaleCode(player);
-        source.sendFeedback(() -> Text.translatable("ai.chat.progress"), false);
+        AiChatEventBridge.sendStatus(player, turnId, Text.translatable("ai.chat.progress").getString());
+        if (!structured) {
+            source.sendFeedback(() -> Text.translatable("ai.chat.progress"), false);
+        }
 
         var server = source.getServer();
         CompletableFuture.runAsync(() -> {
             try {
                 AiResponse res = r.getService().chatConversation(cfg, session.snapshot(), message, context, localeCode);
-                session.addAssistantMessage(res.rawMessage());
+                String raw = res.rawMessage() == null ? "" : res.rawMessage().trim();
+                session.addAssistantMessage(raw);
 
-
-                server.execute(() -> AiContextSupport.handleChatResponse(source, res.rawMessage()));
+                server.execute(() -> {
+                    String reply = raw.isEmpty() ? Text.translatable("ai.chat.empty").getString() : raw;
+                    AiChatEventBridge.sendReply(player, turnId, reply, List.of(), false, "");
+                    AiContextSupport.handleChatResponse(source, raw);
+                });
             } catch (Exception e) {
-                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", e.getMessage())));
+                server.execute(() -> {
+                    Text errText = Text.translatable("ai.common.failed", e.getMessage());
+                    AiChatEventBridge.sendError(player, turnId, errText.getString());
+                    source.sendError(errText);
+                });
             }
         });
 
@@ -302,11 +377,14 @@ public final class AiAgentHandler {
         String playerId = player.getUuidAsString();
         AiRuntime r = rt();
         AiConfig cfg = r.getConfig();
+        final String turnId = AiChatEventBridge.newTurnId();
+        final String jobId = "ai_agent_" + playerId + "_" + System.currentTimeMillis();
+        final boolean structured = AiChatEventBridge.supportsStructured(player);
 
         if (!cfg.hasApiKey()) {
-            source.sendError(Text.translatable(
-                    cfg.isUseLocalLlm() ? "ai.common.api_local_missing" : "ai.common.api_openai_missing",
-                    r.getLoader().getConfigPath().toString()));
+            Text errText = missingApiKeyText(cfg, r);
+            AiChatEventBridge.sendError(player, turnId, errText.getString());
+            source.sendError(errText);
             return 0;
         }
 
@@ -340,6 +418,9 @@ public final class AiAgentHandler {
         session.addUserMessage(prompt, vlmImageBase64);
 
         String context = AiContextSupport.buildContext(source);
+        String localeCode = AiContextSupport.getPlayerLocaleCode(player);
+
+        AiChatEventBridge.sendStatus(player, turnId, Text.translatable("ai.agent.planning").getString());
 
         int[] resolvedAnchor = AiContextSupport.resolveAnchor(source);
         if (resolvedAnchor != null) {
@@ -349,13 +430,17 @@ public final class AiAgentHandler {
             String anchorString = initialAnchor[0] + "," + initialAnchor[1] + "," + initialAnchor[2];
             AiContextSupport.initialAnchorStrings.put(playerId, anchorString);
             LOG.debug("Initial anchor stored for player {}: {}", playerId, anchorString);
-            source.sendFeedback(() -> Text.translatable("ai.agent.anchor_set",
-                    initialAnchor[0], initialAnchor[1], initialAnchor[2]), false);
+            if (!structured) {
+                source.sendFeedback(() -> Text.translatable("ai.agent.anchor_set",
+                        initialAnchor[0], initialAnchor[1], initialAnchor[2]), false);
+            }
         } else {
             LOG.warn("Failed to resolve initial anchor for player {}", playerId);
         }
 
-        source.sendFeedback(() -> Text.translatable("ai.agent.planning"), false);
+        if (!structured) {
+            source.sendFeedback(() -> Text.translatable("ai.agent.planning"), false);
+        }
 
         var server = source.getServer();
         final String finalVlmImage = vlmImageBase64;
@@ -369,20 +454,11 @@ public final class AiAgentHandler {
         CompletableFuture.runAsync(() -> {
             try {
                 // Spatial anchor and ToolContext initialized on server thread above
-
-
-
-
-
-
-
-
-
                 ToolRegistry toolReg = ToolRegistry.createDefault();
                 AgentToolLoop loop = new AgentToolLoop(toolReg, 8);
 
                 AgentToolLoop.LlmInvoker invoker = (currentPrompt, history) -> {
-                    AiResponse turnRes = r.getService().chat(cfg, session.snapshot(), currentPrompt, context, (history == null || history.isEmpty()) ? finalVlmImage : null);
+                    AiResponse turnRes = r.getService().chat(cfg, session.snapshot(), currentPrompt, context, localeCode, (history == null || history.isEmpty()) ? finalVlmImage : null);
                     session.addAssistantMessage(turnRes.rawMessage());
                     return turnRes.rawMessage();
                 };
@@ -394,23 +470,14 @@ public final class AiAgentHandler {
                 }
                 final String replyMessage = loopRes.finalMessage();
 
-                server.execute(() -> {
-                    if (cmds == null || cmds.isEmpty()) {
-                        source.sendFeedback(() -> Text.translatable("ai.agent.no_commands"), false);
-                        return;
-                    }
-
-                    AiContextSupport.sendAiChatMessage(source, replyMessage);
-
-                    LOG.debug("AI agent generated {} commands", cmds.size());
-                    for (int i = 0; i < cmds.size(); i++) {
-                        LOG.debug("Command {}: {}", i + 1, cmds.get(i));
-                    }
-
-                    AiCommandRunner.executeCommandsSequentially(source, cmds, playerId, r, effectiveAutoExecute(source, cfg));
-                });
+                server.execute(() -> dispatchAgentCompletion(
+                        source, player, playerId, r, cfg, turnId, jobId, cmds, replyMessage, structured));
             } catch (Exception e) {
-                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", e.getMessage())));
+                server.execute(() -> {
+                    Text errText = Text.translatable("ai.common.failed", e.getMessage());
+                    AiChatEventBridge.sendError(player, turnId, errText.getString());
+                    source.sendError(errText);
+                });
             }
         });
 
@@ -428,10 +495,14 @@ public final class AiAgentHandler {
         String playerId = player.getUuidAsString();
         AiRuntime r = rt();
         AiConfig cfg = r.getConfig();
+        final String turnId = AiChatEventBridge.newTurnId();
+        final String jobId = "ai_orch_" + playerId + "_" + System.currentTimeMillis();
+        final boolean structured = AiChatEventBridge.supportsStructured(player);
+
         if (!cfg.hasApiKey()) {
-            source.sendError(Text.translatable(
-                    cfg.isUseLocalLlm() ? "ai.common.api_local_missing" : "ai.common.api_openai_missing",
-                    r.getLoader().getConfigPath().toString()));
+            Text errText = missingApiKeyText(cfg, r);
+            AiChatEventBridge.sendError(player, turnId, errText.getString());
+            source.sendError(errText);
             return 0;
         }
 
@@ -446,19 +517,24 @@ public final class AiAgentHandler {
         toolCtx.setRegistryQuery(new FabricBlockRegistryQuery(player.getServerWorld().getBiome(player.getBlockPos()).getIdAsString()));
 
         String worldContext = AiContextSupport.buildContext(source);
+        String localeCode = AiContextSupport.getPlayerLocaleCode(player);
         AiSession session = r.getSession(playerId);
         session.addUserMessage(prompt);
 
         ToolRegistry registry = ToolRegistry.createDefault();
         MasterSubagentOrchestrator orchestrator = new MasterSubagentOrchestrator(registry);
 
-        source.sendFeedback(() -> Text.translatable("ai.orchestrate.start", prompt), false);
+        Text startMsg = Text.translatable("ai.orchestrate.start", prompt);
+        AiChatEventBridge.sendStatus(player, turnId, startMsg.getString());
+        if (!structured) {
+            source.sendFeedback(() -> startMsg, false);
+        }
 
         var server = source.getServer();
         CompletableFuture.runAsync(() -> {
             try {
                 AgentToolLoop.LlmInvoker invoker = (currentPrompt, history) -> {
-                    AiResponse turnRes = r.getService().chat(cfg, session.snapshot(), currentPrompt, worldContext);
+                    AiResponse turnRes = r.getService().chat(cfg, session.snapshot(), currentPrompt, worldContext, localeCode, null);
                     session.addAssistantMessage(turnRes.rawMessage());
                     return turnRes.rawMessage();
                 };
@@ -472,20 +548,15 @@ public final class AiAgentHandler {
                     cmds.addAll(AiService.extractCommands(result.getFactualReport()));
                 }
 
-                server.execute(() -> {
-                    if (cmds.isEmpty()) {
-                        source.sendFeedback(() -> Text.translatable("ai.agent.no_commands"), false);
-                        return;
-                    }
-
-                    AiContextSupport.sendAiChatMessage(source, result.getFactualReport());
-                    LOG.info("Master orchestrator generated {} command(s) for player {}", cmds.size(), playerId);
-
-                    AiCommandRunner.executeCommandsSequentially(source, cmds, playerId, r, effectiveAutoExecute(source, cfg));
-                });
+                server.execute(() -> dispatchAgentCompletion(
+                        source, player, playerId, r, cfg, turnId, jobId, cmds, result.getFactualReport(), structured));
             } catch (Exception e) {
                 LOG.error("Master orchestration failed", e);
-                server.execute(() -> source.sendError(Text.translatable("ai.orchestrate.failed", e.getMessage())));
+                server.execute(() -> {
+                    Text errText = Text.translatable("ai.orchestrate.failed", e.getMessage());
+                    AiChatEventBridge.sendError(player, turnId, errText.getString());
+                    source.sendError(errText);
+                });
             }
         });
 

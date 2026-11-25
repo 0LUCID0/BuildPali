@@ -2,8 +2,8 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.color;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.ModalChrome;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
@@ -81,7 +81,6 @@ public final class BuildPaliMultiGradientModal {
     private final List<GradientStop> stops = new ArrayList<>();
     private AxisMode selectedAxis = AxisMode.Y;
     private boolean useNoiseDithering = true;
-    private boolean ignoreFirstBackdropClick = true;
 
     public BuildPaliMultiGradientModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
         this.mainScreen = mainScreen;
@@ -96,76 +95,30 @@ public final class BuildPaliMultiGradientModal {
     }
 
     public FlowLayout buildModal() {
-        int sw = 854, sh = 480;
-        var win = MinecraftClient.getInstance().getWindow();
-        if (win != null) {
-            sw = win.getScaledWidth();
-            sh = win.getScaledHeight();
-        }
-
-        overlay = AdaptiveContainer.screenOverlay();
-        overlay.positioning(Positioning.absolute(0, 0));
-        overlay.surface(Surface.BLANK);
-        overlay.horizontalAlignment(HorizontalAlignment.CENTER);
-        overlay.verticalAlignment(VerticalAlignment.CENTER);
-        ignoreFirstBackdropClick = true;
-
-        overlay.mouseDown().subscribe((x, y, btn) -> {
-            if (ignoreFirstBackdropClick) {
-                ignoreFirstBackdropClick = false;
-                return true;
-            }
-            if (btn == 0 && onClose != null) {
-                onClose.run();
-                return true;
-            }
-            return false;
-        });
+        overlay = ModalChrome.backdrop(onClose);
 
         // 반응형 적응형 카드 레이아웃 적용
         FlowLayout root = AdaptiveContainer.autoCard(0.85, 0.85, 520, 700, 360, 520);
-        root.surface(Surface.flat(0xF0181A20));
-        root.padding(Insets.of(12));
-        root.mouseDown().subscribe((x, y, btn) -> true);
-
-        // 상단 헤더
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        header.verticalAlignment(VerticalAlignment.CENTER);
-        header.margins(Insets.bottom(8));
-
-        LabelComponent title = Components.label(Text.translatable("gui.multi_gradient.title"));
-        title.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
+        ModalChrome.styleCard(root);
+        ModalChrome.bindEscape(root, onClose);
 
         statusLabel = Components.label(Text.translatable("gui.multi_gradient.status.default"));
-        statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
-
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        ButtonComponent closeBtn = GuiIconResources.styleCloseButton(
-            Components.button(Text.empty(), btn -> {
-                if (onClose != null) onClose.run();
-            })
-        );
-        size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
-
-        header.child(w(title));
-        header.child(w(statusLabel));
-        header.child(w(spacer));
-        header.child(w(closeBtn));
-        root.child(header);
+        root.child(ModalChrome.headerBlock(
+                Text.translatable("gui.multi_gradient.title"),
+                statusLabel,
+                "gradient.close_top",
+                onClose
+        ));
 
         // 상단 실시간 그라디언트 미리보기 바
-        FlowLayout previewSection = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        previewSection.surface(Surface.flat(0x30000000));
-        previewSection.padding(Insets.of(6));
-        previewSection.margins(Insets.bottom(8));
+        FlowLayout previewSection = ModalChrome.sectionCard();
 
         LabelComponent previewHeader = Components.label(Text.translatable("gui.multi_gradient.preview.header"));
         previewHeader.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-        previewHeader.margins(Insets.bottom(4));
         previewSection.child(w(previewHeader));
 
         previewBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
-        previewBarContainer.surface(Surface.flat(0x50000000));
+        previewBarContainer.surface(EditorStyle.modalInsetSurface());
         previewSection.child(previewBarContainer);
 
         root.child(previewSection);
@@ -175,14 +128,13 @@ public final class BuildPaliMultiGradientModal {
         stopListContainer.gap(4);
 
         ScrollContainer<FlowLayout> stopScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), stopListContainer);
-        stopScroll.surface(Surface.flat(0x20000000));
+        stopScroll.surface(EditorStyle.modalInsetSurface());
         stopScroll.padding(Insets.of(6));
         root.child(w(stopScroll));
 
         // 스탑 조작 및 프리셋 바
         FlowLayout presetBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         presetBar.verticalAlignment(VerticalAlignment.CENTER);
-        presetBar.margins(Insets.top(6));
         presetBar.gap(4);
 
         ButtonComponent addStopBtn = BPViewBuilder.squareIconBtn(GuiIconResources.PLUS, 20, "gradient.add_stop",
@@ -232,7 +184,6 @@ public final class BuildPaliMultiGradientModal {
         // 축 방향 및 디더링 설정
         FlowLayout optionsBar = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         optionsBar.verticalAlignment(VerticalAlignment.CENTER);
-        optionsBar.margins(Insets.top(6));
         optionsBar.gap(6);
 
         LabelComponent axisLbl = Components.label(Text.translatable("gui.multi_gradient.axis.label"));
@@ -256,14 +207,10 @@ public final class BuildPaliMultiGradientModal {
         root.child(optionsBar);
 
         // 하단 버튼
-        FlowLayout footer = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        footer.verticalAlignment(VerticalAlignment.CENTER);
-        footer.margins(Insets.top(8));
-        footer.gap(6);
+        FlowLayout footer = ModalChrome.footer();
 
-        ButtonComponent applyBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.CHECK, 22, "gradient.apply",
-                Text.translatable("gui.multi_gradient.apply"),
-                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> {
+        ButtonComponent applyBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.CHECK, 22, "gradient.apply",
+                Text.translatable("gui.multi_gradient.apply"), b -> {
             applyGradient();
             playClickSound();
         });
@@ -297,7 +244,7 @@ public final class BuildPaliMultiGradientModal {
             GradientStop stop = stops.get(i);
 
             FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(26));
-            row.surface(Surface.flat(0x30101520));
+            row.surface(EditorStyle.surface(EditorStyle.Token.PANEL_HEADER_BG));
             row.padding(Insets.of(2, 2, 6, 6));
             row.verticalAlignment(VerticalAlignment.CENTER);
             row.gap(6);
@@ -307,13 +254,13 @@ public final class BuildPaliMultiGradientModal {
             size(idxLbl, Sizing.fixed(25), Sizing.fixed(16));
             row.child(w(idxLbl));
 
-            TextBoxComponent blockBox = Components.textBox(Sizing.fixed(180));
+            TextBoxComponent blockBox = Components.textBox(Sizing.expand(100));
             blockBox.text(stop.blockId);
             blockBox.onChanged().subscribe(val -> {
                 stop.blockId = val.trim();
                 refreshPreview();
             });
-            size(blockBox, Sizing.fixed(180), Sizing.fixed(18));
+            size(blockBox, Sizing.expand(100), Sizing.fixed(18));
             row.child(w(blockBox));
 
             LabelComponent posLbl = Components.label(Text.translatable("gui.multi_gradient.position"));
@@ -334,9 +281,6 @@ public final class BuildPaliMultiGradientModal {
             LabelComponent pct = Components.label(Text.literal("%"));
             pct.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             row.child(w(pct));
-
-            FlowLayout rowSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-            row.child(w(rowSpacer));
 
             if (stops.size() > 2) {
                 ButtonComponent delBtn = GuiIconResources.styleCloseButton(
@@ -399,7 +343,7 @@ public final class BuildPaliMultiGradientModal {
         stops.add(new GradientStop("smooth_stone", 100));
         refreshStops();
         refreshPreview();
-        showStatus(Text.translatable("gui.multi_gradient.status.preset_castle"), 0x55FF55);
+        showStatus(Text.translatable("gui.multi_gradient.status.preset_castle"), EditorStyle.semanticSuccessText());
     }
 
     private void loadPresetNether() {
@@ -411,7 +355,7 @@ public final class BuildPaliMultiGradientModal {
         stops.add(new GradientStop("magma_block", 100));
         refreshStops();
         refreshPreview();
-        showStatus(Text.translatable("gui.multi_gradient.status.preset_nether"), 0xFF5555);
+        showStatus(Text.translatable("gui.multi_gradient.status.preset_nether"), EditorStyle.semanticSuccessText());
     }
 
     private void loadPresetDesert() {
@@ -422,7 +366,7 @@ public final class BuildPaliMultiGradientModal {
         stops.add(new GradientStop("sand", 100));
         refreshStops();
         refreshPreview();
-        showStatus(Text.translatable("gui.multi_gradient.status.preset_desert"), 0xFFFF55);
+        showStatus(Text.translatable("gui.multi_gradient.status.preset_desert"), EditorStyle.semanticSuccessText());
     }
 
     private void loadPresetForest() {
@@ -434,7 +378,7 @@ public final class BuildPaliMultiGradientModal {
         stops.add(new GradientStop("grass_block", 100));
         refreshStops();
         refreshPreview();
-        showStatus(Text.translatable("gui.multi_gradient.status.preset_forest"), 0x55FF55);
+        showStatus(Text.translatable("gui.multi_gradient.status.preset_forest"), EditorStyle.semanticSuccessText());
     }
 
     private void applyGradient() {
@@ -444,13 +388,13 @@ public final class BuildPaliMultiGradientModal {
         // the selection's blocks repainted along the axis (Axiom's Gradient Painter), as #gradient
         EditCommandHelper.sendGradientCommand(
             selectedAxis.getCommandArg(), ids, useNoiseDithering, false);
-        showStatus(Text.translatable("gui.multi_gradient.status.applied", String.join(",", ids)), 0x55FF55);
+        showStatus(Text.translatable("gui.multi_gradient.status.applied", String.join(",", ids)), EditorStyle.semanticSuccessText());
     }
 
-    private void showStatus(Text text, int colorRgb) {
+    private void showStatus(Text text, int colorArgb) {
         if (statusLabel != null) {
             statusLabel.text(Text.literal("  ").append(text));
-            statusLabel.color(Color.ofRgb(colorRgb));
+            statusLabel.color(Color.ofArgb(colorArgb));
         }
     }
 

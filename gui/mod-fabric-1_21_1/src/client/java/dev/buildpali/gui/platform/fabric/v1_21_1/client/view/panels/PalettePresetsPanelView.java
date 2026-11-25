@@ -27,7 +27,6 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.too
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.infoLabel;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.sectionHeader;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 
 /**
@@ -93,10 +92,9 @@ public class PalettePresetsPanelView {
         nameRow.child(w(formulaBox));
         saveSection.child(nameRow);
 
-        var saveBtn = BPViewBuilder.squareSemanticBtn(
+        var saveBtn = BPViewBuilder.squarePrimaryBtn(
                 GuiIconResources.SAVE, 20, "palettes.save",
-                Text.translatable("gui.panel.palettes.save_tip"),
-                0xFF1E3A2F, 0xFF2B5443, 0xFF34D399, b -> {
+                Text.translatable("gui.panel.palettes.save_tip"), b -> {
                     String pName = nameBox.getText().trim();
                     String pFormula = formulaBox.getText().trim();
                     if (pFormula.isEmpty()) pFormula = CurrentMaterial.get();
@@ -115,7 +113,7 @@ public class PalettePresetsPanelView {
             FlowLayout emptyCard = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
             emptyCard.padding(Insets.of(8));
             var emptyLbl = Components.label(Text.translatable("gui.creative.palette.no_presets"));
-            emptyLbl.color(Color.ofArgb(0xFF64748B));
+            emptyLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             emptyCard.child(w(emptyLbl));
             content.child(emptyCard);
         } else {
@@ -128,7 +126,7 @@ public class PalettePresetsPanelView {
                 FlowLayout cardHeader = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(14));
                 cardHeader.verticalAlignment(VerticalAlignment.CENTER);
                 var nameLbl = Components.label(Text.literal(p.name()));
-                nameLbl.color(Color.ofArgb(EditorFixedColors.Canvas.GAUGE_AMBER));
+                nameLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
                 cardHeader.child(w(nameLbl));
 
                 FlowLayout sp = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());

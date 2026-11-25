@@ -53,7 +53,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         FlowLayout body2D = acc2D.getBody();
 
         // 1-1. 테마 프리셋
-        var themeLbl = Components.label(Text.translatable("gui.settings.theme.presets.label")).color(Color.ofArgb(0xFFCCCCCC));
+        var themeLbl = Components.label(Text.translatable("gui.settings.theme.presets.label")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         tooltip(themeLbl, Text.translatable("gui.settings.theme.presets.tip"));
         body2D.child(themeLbl);
 
@@ -79,7 +79,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         body2D.child(opacitySlider);
 
         // 1-2a. the editor's own GUI scale (supports 0.25x fractional steps with TrueType font, or Auto)
-        var guiScaleLbl = Components.label(Text.translatable("gui.settings.theme.gui_scale.label")).color(Color.ofArgb(0xFFCCCCCC));
+        var guiScaleLbl = Components.label(Text.translatable("gui.settings.theme.gui_scale.label")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         tooltip(guiScaleLbl, Text.translatable("gui.settings.theme.gui_scale.tip"));
         body2D.child(guiScaleLbl);
 
@@ -137,7 +137,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
             Text.translatable("gui.settings.theme.modern_font.tip")));
 
         // 1-2b. User custom TTF/OTF font selector (config/buildpali/fonts/)
-        var customFontLbl = Components.label(Text.translatable("gui.settings.theme.custom_font.label")).color(Color.ofArgb(0xFFCCCCCC));
+        var customFontLbl = Components.label(Text.translatable("gui.settings.theme.custom_font.label")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         tooltip(customFontLbl, Text.translatable("gui.settings.theme.custom_font.tip"));
         body2D.child(customFontLbl);
 
@@ -206,7 +206,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         nameBox.setMaxLength(40);
         nameBox.setPlaceholder(Text.translatable("gui.settings.style.name"));
         nameBox.onChanged().subscribe(v -> EditorStyle.setName(v));
-        styleBody.child(Components.label(Text.translatable("gui.settings.style.name")).color(Color.ofArgb(0xFFCCCCCC)));
+        styleBody.child(Components.label(Text.translatable("gui.settings.style.name")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))));
         styleBody.child(w(nameBox));
         FlowLayout actions = BPViewBuilder.iconRow(4);
         actions.child(w(BPViewBuilder.squareIconBtn(
@@ -267,11 +267,11 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         tooltip(hologramColorPicker.getLayout(), Text.translatable("gui.settings.theme.holo.tip"));
         body3D.child(hologramColorPicker.getLayout());
 
-        var gridLbl = Components.label(Text.translatable("gui.settings.theme.grid.label")).color(Color.ofArgb(0xFFAAAAAA));
+        var gridLbl = Components.label(Text.translatable("gui.settings.theme.grid.label")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         tooltip(gridLbl, Text.translatable("gui.settings.theme.grid.tip"));
         body3D.child(gridLbl);
 
-        var pivotLbl = Components.label(Text.translatable("gui.settings.theme.pivot.label")).color(Color.ofArgb(0xFFAAAAAA));
+        var pivotLbl = Components.label(Text.translatable("gui.settings.theme.pivot.label")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         tooltip(pivotLbl, Text.translatable("gui.settings.theme.pivot.tip"));
         body3D.child(pivotLbl);
 

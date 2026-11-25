@@ -3,11 +3,9 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 import dev.buildpali.gui.integration.SystemCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
-import org.lwjgl.glfw.GLFW;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -34,12 +32,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
  */
 public final class BuildPaliJobMonitorModal {
 
-    private static final Surface CARD = (ctx, comp) -> {
-        int bg = (EditorStyle.get(EditorStyle.Token.POPUP_BG) & 0x00FFFFFF) | 0xFB000000;
-        ctx.fill(comp.x(), comp.y(), comp.x() + comp.width(), comp.y() + comp.height(), bg);
-        ctx.drawBorder(comp.x(), comp.y(), comp.width(), comp.height(), EditorStyle.get(EditorStyle.Token.BORDER));
-    };
-
     private final BuildPaliOwoMainScreen mainScreen;
     private final Runnable onClose;
 
@@ -49,7 +41,6 @@ public final class BuildPaliJobMonitorModal {
     private LabelComponent memLabel;
     private LabelComponent waitingLabel;
     private LabelComponent statusLabel;
-    private boolean ignoreFirstBackdropClick = true;
     /** The store's answer the list shows; a newer one rebuilds it. */
     private long shownVersion = -1;
     private long statsShownMs = 0;
@@ -61,85 +52,34 @@ public final class BuildPaliJobMonitorModal {
     }
 
     public FlowLayout buildModal() {
-        int sw = 854, sh = 480;
-        var win = MinecraftClient.getInstance().getWindow();
-        if (win != null) {
-            sw = win.getScaledWidth();
-            sh = win.getScaledHeight();
-        }
-
-        overlay = AdaptiveContainer.screenOverlay();
-        overlay.positioning(Positioning.absolute(0, 0));
-        overlay.surface(Surface.BLANK);
-        overlay.horizontalAlignment(HorizontalAlignment.CENTER);
-        overlay.verticalAlignment(VerticalAlignment.CENTER);
-        ignoreFirstBackdropClick = true;
-
-        overlay.mouseDown().subscribe((x, y, btn) -> {
-            if (ignoreFirstBackdropClick) {
-                ignoreFirstBackdropClick = false;
-                return true;
-            }
-            if (btn == 0 && onClose != null) {
-                onClose.run();
-                return true;
-            }
-            return false;
-        });
+        overlay = ModalChrome.backdrop(onClose);
 
         FlowLayout root = AdaptiveContainer.autoCard(0.85, 0.85, 520, 720, 360, 480);
         // drawn every frame while open: ask the server again and show a newer answer
-        root.surface((context, component) -> {
-            CARD.draw(context, component);
-            poll();
-        });
-        root.padding(Insets.of(12));
-        root.mouseDown().subscribe((x, y, btn) -> true);
-        root.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-                if (onClose != null) onClose.run();
-                return true;
-            }
-            return false;
-        });
+        ModalChrome.styleCardWithHook(root, this::poll);
+        ModalChrome.bindEscape(root, onClose);
 
-        // 상단 헤더
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        header.verticalAlignment(VerticalAlignment.CENTER);
-        header.margins(Insets.bottom(8));
-
-        LabelComponent title = Components.label(Text.translatable("gui.job_monitor.title"));
-        title.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
-
-        statusLabel = Components.label(Text.literal("  [" + Text.translatable("gui.job_monitor.engine_dashboard").getString() + "]"));
-        statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
-
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        ButtonComponent closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), btn -> {
-            if (onClose != null) onClose.run();
-        }));
-        size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
-
-        header.child(w(title));
-        header.child(w(statusLabel));
-        header.child(w(spacer));
-        header.child(w(closeBtn));
-        root.child(header);
+        statusLabel = Components.label(Text.literal("[" + Text.translatable("gui.job_monitor.engine_dashboard").getString() + "]"));
+        root.child(ModalChrome.headerBlock(
+                Text.translatable("gui.job_monitor.title"),
+                statusLabel,
+                "jobs.close_top",
+                onClose
+        ));
 
         // 상단 성능 게이지 카드
         FlowLayout statsRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        statsRow.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
+        statsRow.surface(EditorStyle.modalSectionSurface());
         statsRow.padding(Insets.of(6));
-        statsRow.margins(Insets.bottom(8));
         statsRow.gap(12);
         statsRow.verticalAlignment(VerticalAlignment.CENTER);
 
         tpsLabel = Components.label(Text.translatable("gui.job_monitor.tps", "…"));
-        tpsLabel.color(Color.ofRgb(0x55FF55));
+        tpsLabel.color(Color.ofArgb(EditorStyle.semanticSuccessText()));
         statsRow.child(w(tpsLabel));
 
         memLabel = Components.label(Text.empty());
-        memLabel.color(Color.ofRgb(0x4A90E2));
+        memLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         statsRow.child(w(memLabel));
 
         waitingLabel = Components.label(Text.empty());
@@ -153,41 +93,36 @@ public final class BuildPaliJobMonitorModal {
         jobListContainer.gap(4);
 
         ScrollContainer<FlowLayout> jobScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), jobListContainer);
-        jobScroll.surface(EditorStyle.surface(EditorStyle.Token.WINDOW_BG));
+        jobScroll.surface(EditorStyle.modalInsetSurface());
         jobScroll.padding(Insets.of(6));
         root.child(w(jobScroll));
 
         // 하단 전역 큐 제어 툴바
-        FlowLayout footer = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        footer.verticalAlignment(VerticalAlignment.CENTER);
-        footer.margins(Insets.top(8));
-        footer.gap(6);
+        FlowLayout footer = ModalChrome.footer();
 
         ButtonComponent pauseAllBtn = BPViewBuilder.squareIconBtn(GuiIconResources.PAUSE, 22, "jobs.pause_all",
                 Text.translatable("gui.job_monitor.btn_pause_all"), b -> {
             SystemCommandHelper.sendJobAllCommand("pause");
             JobListStore.request();
-            showStatus(Text.translatable("gui.job_monitor.status.paused_all").getString(), 0xFFFF55);
+            showStatus(Text.translatable("gui.job_monitor.status.paused_all").getString(), EditorStyle.semanticWarningText());
             playClickSound();
         });
         footer.child(w(pauseAllBtn));
 
-        ButtonComponent resumeAllBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.PLAY, 22, "jobs.resume_all",
-                Text.translatable("gui.job_monitor.btn_resume_all"),
-                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> {
+        ButtonComponent resumeAllBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.PLAY, 22, "jobs.resume_all",
+                Text.translatable("gui.job_monitor.btn_resume_all"), b -> {
             SystemCommandHelper.sendJobAllCommand("resume");
             JobListStore.request();
-            showStatus(Text.translatable("gui.job_monitor.status.resumed_all").getString(), 0x55FF55);
+            showStatus(Text.translatable("gui.job_monitor.status.resumed_all").getString(), EditorStyle.semanticSuccessText());
             playClickSound();
         });
         footer.child(w(resumeAllBtn));
 
-        ButtonComponent cancelAllBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.STOP, 22, "jobs.cancel_all",
-                Text.translatable("gui.job_monitor.btn_cancel_all"),
-                Semantic.DANGER_BG, Semantic.DANGER_HOVER, Semantic.DANGER, b -> {
+        ButtonComponent cancelAllBtn = BPViewBuilder.squareDangerBtn(GuiIconResources.STOP, 22, "jobs.cancel_all",
+                Text.translatable("gui.job_monitor.btn_cancel_all"), b -> {
             SystemCommandHelper.sendJobAllCommand("cancel");
             JobListStore.request();
-            showStatus(Text.translatable("gui.job_monitor.status.canceled_all").getString(), 0xFF5555);
+            showStatus(Text.translatable("gui.job_monitor.status.canceled_all").getString(), EditorStyle.semanticDangerText());
             playClickSound();
         });
         footer.child(w(cancelAllBtn));
@@ -233,7 +168,9 @@ public final class BuildPaliJobMonitorModal {
         double tps = JobListStore.tps();
         tpsLabel.text(Text.translatable("gui.job_monitor.tps",
             tps < 0 ? "…" : String.format(Locale.ROOT, "%.1f / 20", tps)));
-        tpsLabel.color(Color.ofRgb(tps < 0 || tps >= 18 ? 0x55FF55 : tps >= 12 ? 0xFFFF55 : 0xFF5555));
+        tpsLabel.color(Color.ofArgb(tps < 0 || tps >= 18
+                ? EditorStyle.semanticSuccessText()
+                : tps >= 12 ? EditorStyle.semanticWarningText() : EditorStyle.semanticDangerText()));
         Runtime rt = Runtime.getRuntime();
         long usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
         long maxMb = rt.maxMemory() / (1024 * 1024);
@@ -259,7 +196,7 @@ public final class BuildPaliJobMonitorModal {
             String number = String.valueOf(job.number());
 
             FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-            card.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
+            card.surface(EditorStyle.modalSectionSurface());
             card.padding(Insets.of(6));
             card.margins(Insets.bottom(2));
 
@@ -279,15 +216,12 @@ public final class BuildPaliJobMonitorModal {
 
             LabelComponent stateBadge = Components.label(Text.literal("[").append(Text.translatable(
                 job.paused() ? "gui.job_monitor.state.paused" : "gui.job_monitor.state.running")).append("]"));
-            stateBadge.color(Color.ofRgb(job.paused() ? 0xFFFF55 : 0x55FF55));
+            stateBadge.color(Color.ofArgb(job.paused() ? EditorStyle.semanticWarningText() : EditorStyle.semanticSuccessText()));
             row1.child(w(stateBadge));
 
             LabelComponent speedLbl = Components.label(GuiText.tr("gui.job_monitor.rate", job.blocksPerSecond()));
             speedLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             row1.child(w(speedLbl));
-
-            FlowLayout r1Spacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-            row1.child(w(r1Spacer));
 
             ButtonComponent pauseBtn = BPViewBuilder.squareIconBtn(
                     job.paused() ? GuiIconResources.PLAY : GuiIconResources.PAUSE, 20,
@@ -300,13 +234,12 @@ public final class BuildPaliJobMonitorModal {
             });
             row1.child(w(pauseBtn));
 
-            ButtonComponent cancelBtn = BPViewBuilder.squareSemanticBtn(
+            ButtonComponent cancelBtn = BPViewBuilder.squareDangerBtn(
                     GuiIconResources.CLOSE, 20, "jobs.item.cancel." + number,
-                    Text.translatable("gui.job_monitor.btn_cancel"),
-                    Semantic.DANGER_BG, Semantic.DANGER_HOVER, Semantic.DANGER, b -> {
+                    Text.translatable("gui.job_monitor.btn_cancel"), b -> {
                 SystemCommandHelper.sendJobCancelCommand(number);
                 JobListStore.request();
-                showStatus(Text.translatable("gui.job_monitor.status.job_canceled", number).getString(), 0xFF5555);
+                showStatus(Text.translatable("gui.job_monitor.status.job_canceled", number).getString(), EditorStyle.semanticDangerText());
                 playClickSound();
             });
             row1.child(w(cancelBtn));
@@ -315,11 +248,11 @@ public final class BuildPaliJobMonitorModal {
 
             // 하단 줄: 진행 막대 (완료/전체)
             FlowLayout barWrapper = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(8));
-            barWrapper.surface(Surface.flat(0x50000000));
+            barWrapper.surface(EditorStyle.surface(EditorStyle.Token.WINDOW_BG));
             barWrapper.margins(Insets.top(4));
 
             FlowLayout barFill = Containers.horizontalFlow(Sizing.fill(Math.max(0, Math.min(100, job.percent()))), Sizing.fill(100));
-            barFill.surface(Surface.flat(job.paused() ? 0xFF888888 : 0xFF4A90E2));
+            barFill.surface(EditorStyle.surface(job.paused() ? EditorStyle.Token.TEXT_MUTED : EditorStyle.Token.ACCENT));
             barWrapper.child(barFill);
             card.child(barWrapper);
 
@@ -363,10 +296,10 @@ public final class BuildPaliJobMonitorModal {
             java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss"));
     }
 
-    private void showStatus(String msg, int colorRgb) {
+    private void showStatus(String msg, int colorArgb) {
         if (statusLabel != null) {
-            statusLabel.text(Text.literal("  " + msg));
-            statusLabel.color(Color.ofRgb(colorRgb));
+            statusLabel.text(Text.literal("[" + msg + "]"));
+            statusLabel.color(Color.ofArgb(colorArgb));
         }
     }
 

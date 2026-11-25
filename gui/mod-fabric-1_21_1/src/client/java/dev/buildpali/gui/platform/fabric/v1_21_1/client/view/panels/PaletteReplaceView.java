@@ -11,6 +11,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColor
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -88,9 +89,8 @@ public final class PaletteReplaceView {
         for (Row r : ROWS) content.child(row(r, onRebuild));
         if (!ROWS.isEmpty()) {
             FlowLayout actions = iconRow(3);
-            actions.child(w(squareSemanticBtn(GuiIconResources.CHECK, 22, "palette_replace.apply",
-                    Text.translatable("gui.palette_replace.apply"),
-                    0xFF1E3A2F, 0xFF2B5443, 0xFF34D399, b -> apply(EditorState.get()))));
+            actions.child(w(squarePrimaryBtn(GuiIconResources.CHECK, 22, "palette_replace.apply",
+                    Text.translatable("gui.palette_replace.apply"), b -> apply(EditorState.get()))));
             actions.child(w(squareIconBtn(GuiIconResources.CLEAR, 22, "palette_replace.clear",
                     Text.translatable("gui.palette_replace.clear"), b -> {
                         for (Row r : ROWS) r.target = "";
@@ -108,12 +108,14 @@ public final class PaletteReplaceView {
         swatch.surface((ctx, c) -> ctx.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), BlockColorHelper.getColor(r.id)));
         row.child(swatch);
         var label = Components.label(Text.literal(shortId(r.id) + " ×" + r.count));
-        label.color(Color.ofArgb(0xFFD0D4DA));
+        label.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         label.horizontalSizing(Sizing.fill(40));
         row.child(w(label));
         if (!r.how.isEmpty()) {
             var how = Components.label(Text.translatable("gui.palette_replace.by_" + r.how));
-            how.color(Color.ofArgb(r.how.equals("name") ? 0xFF9FD89F : 0xFFB0B4BA));
+            how.color(Color.ofArgb(r.how.equals("name")
+                    ? EditorStyle.semanticSuccessText()
+                    : EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             OwoCompat.tooltip(how, Text.translatable("gui.palette_replace.by_" + r.how + "_tip"));
             row.child(w(how));
         }

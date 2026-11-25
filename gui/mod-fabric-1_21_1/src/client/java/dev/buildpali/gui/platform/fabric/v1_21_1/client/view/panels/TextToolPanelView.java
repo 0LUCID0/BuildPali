@@ -4,6 +4,7 @@ import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -113,25 +114,26 @@ public final class TextToolPanelView {
         public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
             var font = MinecraftClient.getInstance().textRenderer;
             int bx = this.x, by = this.y, bw = this.width, bh = this.height;
-            ctx.fill(bx, by, bx + bw, by + bh, 0xFF131722);
-            ctx.drawBorder(bx, by, bw, bh, 0xFF283246);
+            ctx.fill(bx, by, bx + bw, by + bh, EditorStyle.get(EditorStyle.Token.SECTION_BG));
+            ctx.drawBorder(bx, by, bw, bh, EditorStyle.get(EditorStyle.Token.BORDER));
 
             EditorState st = EditorState.get();
             String txt = (st.textToolText == null || st.textToolText.isBlank()) ? "BUILDPALI" : st.textToolText.replace('|', ' ');
             String clipped = font.trimToWidth(txt, Math.max(20, bw - 14));
 
             // Draw 3D extrusion depth layers behind the text
+            int depthCol = EditorStyle.tone(EditorStyle.Token.ACCENT, EditorStyle.Token.WINDOW_BG, 0.55f);
             int depthPx = Math.min(4, Math.max(1, st.textToolDepth / 2));
             for (int d = depthPx; d >= 1; d--) {
-                ctx.drawText(font, clipped, bx + 6 + d, by + 6 + d, 0xFF1E3A8A, false);
+                ctx.drawText(font, clipped, bx + 6 + d, by + 6 + d, depthCol, false);
             }
-            ctx.drawText(font, clipped, bx + 6, by + 6, 0xFFFACC15, false);
+            ctx.drawText(font, clipped, bx + 6, by + 6, EditorStyle.get(EditorStyle.Token.TEXT), false);
 
             float yaw = EditorCameraManager.isActive() ? EditorCameraManager.getYaw(partialTicks) : 0f;
             String facing = Direction.fromRotation(yaw).asString().toUpperCase(Locale.ROOT);
             String mode = st.textToolFloor ? "Floor" : "Wall";
             String meta = String.format(Locale.ROOT, "%s · %dx · D:%d · ◎ %s", mode, st.textToolScale, st.textToolDepth, facing);
-            ctx.drawText(font, font.trimToWidth(meta, Math.max(20, bw - 12)), bx + 6, by + 23, 0xFF38BDF8, false);
+            ctx.drawText(font, font.trimToWidth(meta, Math.max(20, bw - 12)), bx + 6, by + 23, EditorStyle.get(EditorStyle.Token.TEXT_MUTED), false);
         }
     }
 }

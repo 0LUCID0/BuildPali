@@ -58,7 +58,9 @@ public final class BlockPatternEntryListView {
         // the segment picked on the bar: its block, share, lock, replace, state, remove
         int sel = PatternBar.selected;
         if (sel < 0 || sel >= entries.size()) {
-            entriesListContainer.child(w(Components.label(Text.translatable("gui.pattern.pick_segment"))));
+            var pickLbl = Components.label(Text.translatable("gui.pattern.pick_segment"));
+            pickLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+            entriesListContainer.child(w(pickLbl));
             return;
         }
         for (int i = sel; i <= sel; i++) {
@@ -66,7 +68,7 @@ public final class BlockPatternEntryListView {
             final BlockPatternModel.PatternEntry entry = entries.get(i);
 
             FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());   // wraps: a narrow column cut the buttons off
-            row.surface(Surface.flat(0xFF22222A));
+            row.surface(EditorStyle.modalInsetSurface());
             row.padding(Insets.of(2, 4, 2, 4));
             row.verticalAlignment(VerticalAlignment.CENTER);
             row.gap(4);
@@ -99,8 +101,8 @@ public final class BlockPatternEntryListView {
                 int y = component.y();
                 int w = component.width();
                 int h = component.height();
-                context.fill(x, y, x + w, y + h, 0xFF353540);
-                context.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF1C1C22);
+                context.fill(x, y, x + w, y + h, EditorStyle.get(EditorStyle.Token.SEPARATOR));
+                context.fill(x + 1, y + 1, x + w - 1, y + h - 1, EditorStyle.get(EditorStyle.Token.WINDOW_BG));
                 if (!finalStack.isEmpty()) {
                     context.drawItem(finalStack, x + 2, y + 2);
                 } else {
@@ -110,6 +112,7 @@ public final class BlockPatternEntryListView {
             row.child(slotIcon);
 
             var nameLabel = Components.label(Text.literal(displayName));
+            nameLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
             tooltip(nameLabel, Text.literal("ID: " + entry.getBlockId())
                     .styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
             size(nameLabel, Sizing.fixed(80), Sizing.content());
@@ -128,7 +131,9 @@ public final class BlockPatternEntryListView {
             });
             ((Component) (Object) shareBox).id("pattern.share");
             row.child(w(shareBox));
-            row.child(w(Components.label(Text.literal(BlockPatternModel.integerMode ? "" : "%"))));
+            var pctLbl = Components.label(Text.literal(BlockPatternModel.integerMode ? "" : "%"));
+            pctLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+            row.child(w(pctLbl));
             var lockBtn = BPViewBuilder.squareToggleBtn(
                     entry.isLocked() ? GuiIconResources.LOCK : GuiIconResources.UNLOCK, 18,
                     "pattern.entry.lock." + index, Text.translatable("gui.pattern.tip.lock"),
@@ -183,7 +188,7 @@ public final class BlockPatternEntryListView {
     /** One line per property of {@code block}: "default" (left to the game) and each value, the chosen one lit. */
     private static FlowLayout stateEditor(BlockPatternModel.PatternEntry entry, Block block, BlockPatternModel model) {
         FlowLayout box = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        box.surface(Surface.flat(0xFF1A1A20));
+        box.surface(EditorStyle.modalInsetSurface());
         box.padding(Insets.of(3, 4, 26, 4));
         box.gap(2);
         String def = Text.translatable("gui.pattern.prop.default").getString();
@@ -194,7 +199,7 @@ public final class BlockPatternEntryListView {
             labels[0] = def;
             for (int i = 0; i < values.size(); i++) labels[i + 1] = values.get(i);
             var name = Components.label(Text.literal(prop.getName()));
-            name.color(Color.ofArgb(0xFFB0B0BC));
+            name.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             box.child(name);
             box.child(BPViewBuilder.liveChips(labels, () -> {
                 String cur = parseState(entry.getBlockId()).get(prop.getName());

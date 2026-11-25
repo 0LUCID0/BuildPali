@@ -55,13 +55,13 @@ public final class AiTextSupport {
         return TIME_NIGHT;
     }
 
-    /** 진행 단계 메시지: "[AI] (n/m) <설명>... /bp <cmd>". */
-    public static String getProgressMessage(String cmd, int stepNum, int totalSteps) {
+    /** Returns a concise human-readable action label for a single command step. */
+    public static String getActionLabel(String cmd) {
         String action = ACTION_IN_PROGRESS;
         String n = cmd == null ? "" : cmd.toLowerCase(Locale.ROOT);
 
-        if (n.contains(TOKEN_SHAPE) && n.contains(TOKEN_SPHERE) && stepNum == 1) action = ACTION_MAKING_FOUNDATION;
-        else if (n.contains(TOKEN_SHAPE) && n.contains(TOKEN_CYLINDER) && stepNum <= totalSteps / 2) action = ACTION_BUILDING_STRUCTURE;
+        if (n.contains(TOKEN_SHAPE) && n.contains(TOKEN_SPHERE)) action = ACTION_MAKING_FOUNDATION;
+        else if (n.contains(TOKEN_SHAPE) && n.contains(TOKEN_CYLINDER)) action = ACTION_BUILDING_STRUCTURE;
         else if (n.contains(TOKEN_SHAPE) && n.contains(TOKEN_CONE)) action = ACTION_BUILDING_ROOF;
         else if (n.contains(TOKEN_SHAPE) && n.contains(TOKEN_DOME)) action = ACTION_BUILDING_DOME_ROOF;
         else if (n.contains(TOKEN_SHAPE) && n.contains(TOKEN_PYRAMID)) action = ACTION_BUILDING_STAIRS_STYLE;
@@ -71,6 +71,18 @@ public final class AiTextSupport {
         else if (n.contains(TOKEN_EDIT) && n.contains(TOKEN_SET)) action = ACTION_APPLYING_FINISH;
         else if (n.contains(TOKEN_GEN) && n.contains(TOKEN_MAZE)) action = ACTION_GENERATING_MAZE;
         else if (n.contains(TOKEN_GEN)) action = ACTION_GENERATING_TERRAIN;
+        return action;
+    }
+
+    /** 진행 단계 메시지: "[AI] (n/m) <설명>... /bp <cmd>". */
+    public static String getProgressMessage(String cmd, int stepNum, int totalSteps) {
+        String action = getActionLabel(cmd);
+        String n = cmd == null ? "" : cmd.toLowerCase(Locale.ROOT);
+        if (n.contains(TOKEN_SHAPE) && n.contains(TOKEN_SPHERE) && stepNum != 1) {
+            action = ACTION_ADDING_DECOR;
+        } else if (n.contains(TOKEN_SHAPE) && n.contains(TOKEN_CYLINDER) && stepNum > totalSteps / 2) {
+            action = ACTION_ADDING_DECOR;
+        }
 
         String displayCmd = cmd == null ? "" : cmd.trim();
         if (displayCmd.startsWith("/")) displayCmd = displayCmd.substring(1).trim();

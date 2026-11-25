@@ -63,13 +63,14 @@ public class ViewportRenderer {
             int closeX = PanelPositionHelper.alignRight(panelX, panelWidth, 20, 5);
             int closeY = panelY + 5;
 
+            int dangerBg = EditorStyle.semanticDangerText();
             // 닫기 버튼 배경
-            context.fill(closeX, closeY, closeX + 20, closeY + 20, EditorFixedColors.Semantic.DANGER);
+            context.fill(closeX, closeY, closeX + 20, closeY + 20, dangerBg);
 
             // X 아이콘
             GuiIconResources.drawCentered(
                     context, GuiIconResources.CLOSE,
-                    closeX, closeY, 20, 20, EditorFixedColors.Semantic.ICON_WHITE);
+                    closeX, closeY, 20, 20, EditorStyle.contrastTextOn(dangerBg));
         }
     }
 
@@ -119,10 +120,10 @@ public class ViewportRenderer {
         int scrollBarY = viewportY;
         int scrollBarHeight = viewportHeight;
 
-        // 배경 (어두운 회색)
+        // 배경
         context.fill(scrollBarX, scrollBarY,
                     scrollBarX + SCROLLBAR_WIDTH, scrollBarY + scrollBarHeight,
-                    0xFF3A3A3A);
+                    EditorStyle.get(EditorStyle.Token.WINDOW_BG));
 
         // 핸들
         float handleRatio = (float) viewportHeight / (viewportHeight + maxScrollOffsetY);
@@ -130,10 +131,10 @@ public class ViewportRenderer {
         float scrollRatio = (float) scrollOffsetY / maxScrollOffsetY;
         int handleY = scrollBarY + (int)((scrollBarHeight - handleHeight) * scrollRatio);
 
-        // 핸들 (밝은 회색)
+        // 핸들
         context.fill(scrollBarX + 1, handleY + 1,
                     scrollBarX + SCROLLBAR_WIDTH - 1, handleY + handleHeight - 1,
-                    0xFF6A6A6A);
+                    EditorStyle.tone(EditorStyle.Token.BORDER, EditorStyle.Token.TEXT_MUTED, 0.35f));
     }
 
     /**
@@ -151,10 +152,10 @@ public class ViewportRenderer {
         int scrollBarY = panelY + panelHeight - SCROLLBAR_HEIGHT;
         int scrollBarWidth = viewportWidth;
 
-        // 배경 (어두운 회색)
+        // 배경
         context.fill(scrollBarX, scrollBarY,
                     scrollBarX + scrollBarWidth, scrollBarY + SCROLLBAR_HEIGHT,
-                    0xFF3A3A3A);
+                    EditorStyle.get(EditorStyle.Token.WINDOW_BG));
 
         // 핸들
         float handleRatio = (float) viewportWidth / (viewportWidth + maxScrollOffsetX);
@@ -162,10 +163,10 @@ public class ViewportRenderer {
         float scrollRatio = (float) scrollOffsetX / maxScrollOffsetX;
         int handleX = scrollBarX + (int)((scrollBarWidth - handleWidth) * scrollRatio);
 
-        // 핸들 (밝은 회색)
+        // 핸들
         context.fill(handleX + 1, scrollBarY + 1,
                     handleX + handleWidth - 1, scrollBarY + SCROLLBAR_HEIGHT - 1,
-                    0xFF6A6A6A);
+                    EditorStyle.tone(EditorStyle.Token.BORDER, EditorStyle.Token.TEXT_MUTED, 0.35f));
     }
 
     // ========== 스크롤바 상호작용 ==========

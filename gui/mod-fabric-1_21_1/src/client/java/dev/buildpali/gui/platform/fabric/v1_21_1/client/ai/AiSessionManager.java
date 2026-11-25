@@ -5,6 +5,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProject;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProjectManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiSession;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 
 import java.util.ArrayList;
@@ -12,7 +13,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AiStructureGhostPreview;
-import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,6 +30,7 @@ public final class AiSessionManager {
     private final List<Runnable> changeListeners = new CopyOnWriteArrayList<>();
     private String selectedStyleId = "";
     private boolean isProcessing = false;
+    private volatile boolean structuredProtocolActive = false;
 
     private AiSessionManager() {
         // AiProjectManager 변경 시 세션 리스너 자동 전파
@@ -38,6 +39,30 @@ public final class AiSessionManager {
 
     public static AiSessionManager getInstance() {
         return INSTANCE;
+    }
+
+    /**
+     * Entry point called via reflection by {@code BuildPaliCoreFabricModClient} when
+     * an {@code AiChatEventPayload} arrives from the server.
+     */
+    public static void onStructuredEvent(String turnId,
+                                         String kind,
+                                         String text,
+                                         List<String> commands,
+                                         int current,
+                                         int total,
+                                         boolean pendingApproval,
+                                         String jobId) {
+        INSTANCE.handleStructuredEvent(turnId, kind, text, commands, current, total, pendingApproval, jobId);
+    }
+
+    public boolean isStructuredProtocolActive() {
+        return structuredProtocolActive;
+    }
+
+    public synchronized void resetConnectionState() {
+        structuredProtocolActive = false;
+        isProcessing = false;
     }
 
     private AiSession getActiveSession() {
@@ -106,35 +131,69 @@ public final class AiSessionManager {
         // 1. 사용자 메시지 등록
         session.addMessage(AiChatMessage.user(userPrompt, selectedStyleId));
 
-        // 2. Thinking 임시 메시지 추가
-        session.addMessage(AiChatMessage.thinking(Text.translatable("gui.ai.chat.thinking").getString()));
+        // 2. Thinking 임시 메시지 추가 (실제 LLM 응답이 도착할 때까지 유지)
+        String pendingTurnId = "pending_" + System.currentTimeMillis();
+        session.addMessage(AiChatMessage.thinking(Text.translatable("gui.ai.chat.thinking").getString(), pendingTurnId));
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null || mc.player == null || mc.getNetworkHandler() == null) {
+            List<AiChatMessage> msgs = new ArrayList<>(session.getMessages());
+            AiChatMessage errCard = AiChatMessage.assistantTurn(
+                    pendingTurnId,
+                    Text.translatable("gui.ai.chat.not_connected").getString(),
+                    null, Collections.emptyList(), false, null, null,
+                    null, 0, 0, true, false
+            );
+            if (!msgs.isEmpty() && msgs.get(msgs.size() - 1).isThinking) {
+                msgs.set(msgs.size() - 1, errCard);
+            } else {
+                msgs.add(errCard);
+            }
+            session.setMessages(msgs);
+            isProcessing = false;
+            trimHistory(session);
+            AiProjectManager.getInstance().saveToDisk();
+            notifyChanged();
+            return;
+        }
+
         isProcessing = true;
+        trimHistory(session);
+        AiProjectManager.getInstance().saveToDisk();
         notifyChanged();
 
-        // 3. 연속 대화 컨텍스트 구성
-        StringBuilder fullPrompt = new StringBuilder();
-        String lastContext = session.getLastGeneratedContext();
-        if (lastContext != null && !lastContext.isBlank()) {
-            fullPrompt.append("(context: ").append(lastContext).append(") ");
-        }
-        fullPrompt.append(userPrompt);
-
-        // 4. 실제 명령어 전송
-        CommandBuilder.sendAiCommand(selectedStyleId, fullPrompt.toString());
+        // 3. 실제 명령어 전송 (서버 AiSession이 대화 맥락을 직접 유지)
+        CommandBuilder.sendAiCommand(selectedStyleId, userPrompt);
         session.setLastGeneratedContext(userPrompt);
-
-        // 5. 완료 처리 및 응답 메시지 치환
-        completeProcessing(Text.translatable("gui.ai.section.request_fmt", userPrompt).getString(), Collections.emptyList());
-
-        // 히스토리 크기 제한
-        List<AiChatMessage> msgs = new ArrayList<>(session.getMessages());
-        while (msgs.size() > MAX_HISTORY_TURNS * 2 + 1) {
-            msgs.remove(1);
-        }
-        session.setMessages(msgs);
-
-        AiProjectManager.getInstance().saveToDisk();
         EditorState.get().showToast(Text.translatable("gui.panel.ai.started", userPrompt).getString(), false);
+    }
+
+    public synchronized void handleStructuredEvent(String turnId,
+                                                     String kind,
+                                                     String text,
+                                                     List<String> commands,
+                                                     int current,
+                                                     int total,
+                                                     boolean pendingApproval,
+                                                     String jobId) {
+        structuredProtocolActive = true;
+        AiSession session = getActiveSession();
+        if (session == null) {
+            session = AiProjectManager.getInstance().createSession("Thread");
+        }
+        AiChatTurnReducer.ReductionResult result = AiChatTurnReducer.applyStructuredEvent(
+                session.getMessages(), turnId, kind, text, commands, current, total, pendingApproval, jobId
+        );
+        session.setMessages(result.messages());
+        trimHistory(session);
+        isProcessing = result.stillProcessing();
+        if (!result.previewCommands().isEmpty()) {
+            AiStructureGhostPreview.previewCommands(result.previewCommands(), null);
+        }
+        if (result.shouldPersist()) {
+            AiProjectManager.getInstance().saveToDisk();
+        }
+        notifyChanged();
     }
 
     public synchronized void completeProcessing(String responseText, List<String> commands) {
@@ -159,50 +218,34 @@ public final class AiSessionManager {
     }
 
     public synchronized void appendServerResponse(String serverMessage) {
-        if (serverMessage == null || serverMessage.isBlank()) return;
+        if (structuredProtocolActive || serverMessage == null || serverMessage.isBlank()) return;
         AiSession session = getActiveSession();
         if (session == null) return;
 
-        String clean = serverMessage.replaceFirst("^(?:§[0-9a-fklmnorA-FK-NOR])*\\[AI]\\s*", "").trim();
-        String extractedCmd = extractCommandCandidate(clean);
-        List<AiChatMessage> msgs = new ArrayList<>(session.getMessages());
-        if (extractedCmd != null && !msgs.isEmpty()) {
-            int lastIdx = msgs.size() - 1;
-            AiChatMessage prev = msgs.get(lastIdx);
-            if (prev.role == AiChatMessage.Role.ASSISTANT && !prev.isThinking) {
-                List<String> merged = new ArrayList<>(prev.commands);
-                merged.add(extractedCmd);
-                msgs.set(lastIdx, AiChatMessage.assistant(prev.content, merged));
-                session.setMessages(msgs);
-                AiStructureGhostPreview.previewCommands(merged, null);
-                AiProjectManager.getInstance().saveToDisk();
-                notifyChanged();
-                return;
-            }
+        AiChatTurnReducer.ReductionResult result = AiChatTurnReducer.applyLegacyServerLine(
+                session.getMessages(), serverMessage
+        );
+        if (result.messages().equals(session.getMessages())) {
+            return;
         }
-        List<String> cmds = extractedCmd != null ? Collections.singletonList(extractedCmd) : Collections.emptyList();
-        session.addMessage(AiChatMessage.assistant(serverMessage, cmds));
-        if (!cmds.isEmpty()) {
-            AiStructureGhostPreview.previewCommands(cmds, null);
+        session.setMessages(result.messages());
+        trimHistory(session);
+        isProcessing = result.stillProcessing();
+        if (!result.previewCommands().isEmpty()) {
+            AiStructureGhostPreview.previewCommands(result.previewCommands(), null);
         }
-        AiProjectManager.getInstance().saveToDisk();
+        if (result.shouldPersist()) {
+            AiProjectManager.getInstance().saveToDisk();
+        }
         notifyChanged();
     }
 
-    private static String extractCommandCandidate(String line) {
-        if (line == null || line.isBlank()) return null;
-        String t = line.trim();
-        if (t.startsWith("Next command:") || t.startsWith("다음 명령:")) {
-            int colon = t.indexOf(':');
-            if (colon >= 0) t = t.substring(colon + 1).trim();
+    private static void trimHistory(AiSession session) {
+        List<AiChatMessage> msgs = new ArrayList<>(session.getMessages());
+        while (msgs.size() > MAX_HISTORY_TURNS * 2 + 1) {
+            msgs.remove(1);
         }
-        String lower = t.toLowerCase(Locale.ROOT);
-        if (lower.startsWith("@offset ") || lower.startsWith("/bp ") || lower.startsWith("bp shape ")
-                || lower.startsWith("bp edit ") || lower.startsWith("bp gen ") || lower.startsWith("/setblock ")
-                || lower.startsWith("/fill ") || lower.startsWith("setblock ") || lower.startsWith("fill ")) {
-            return t.startsWith("/") ? t.substring(1).trim() : t;
-        }
-        return null;
+        session.setMessages(msgs);
     }
 
     public synchronized void clearHistory() {

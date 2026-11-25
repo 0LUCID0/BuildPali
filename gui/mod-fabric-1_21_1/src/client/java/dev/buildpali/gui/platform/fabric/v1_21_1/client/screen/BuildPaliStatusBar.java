@@ -15,12 +15,10 @@ import net.minecraft.text.Text;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView;
 import io.wispforest.owo.ui.base.BaseComponent;
 import io.wispforest.owo.ui.component.ItemComponent;
@@ -160,7 +158,7 @@ public class BuildPaliStatusBar {
         Item tool = toolItem(state, this::rebuild);
         int fps = client.getCurrentFps();
         int fpsColor = fps >= 45 ? EditorStyle.get(EditorStyle.Token.TEXT_MUTED)
-            : (fps >= 25 ? EditorFixedColors.Semantic.WARNING_TEXT : Canvas.GAUGE_RED);
+            : (fps >= 25 ? EditorStyle.semanticWarningText() : EditorStyle.semanticDangerText());
         Item fpsItem = new Item(List.of(Part.icon("fps", fpsColor), Part.text(String.valueOf(fps), fpsColor)),
             Text.literal(fps + " FPS"),
             () -> withMainScreen(scr -> scr.activateRightPanel(DockablePanel.PanelType.MONITORING)),
@@ -340,7 +338,7 @@ public class BuildPaliStatusBar {
         String t = state.activeTool;
         String summary = activeToolSummary(state);
         if (summary == null) return null;
-        int yellow = Canvas.GAUGE_YELLOW;
+        int accent = EditorStyle.semanticWarningText();
         List<Part> parts = new ArrayList<>();
         if ((t == null || t.isBlank()) && state.builderTool != null && !state.builderTool.isEmpty()) {
             String b = state.builderTool;
@@ -352,43 +350,43 @@ public class BuildPaliStatusBar {
                 case "flip" -> "flip";
                 case "extrude" -> "extrude";
                 default -> "tools";
-            }, yellow));
+            }, accent));
         } else {
             switch (t) {
                 case "left_brush" -> {
                     // the brush's own icon, the one its button in the tools row has
-                    parts.add(Part.icon(LeftToolGlobalActionsView.brushIcon(state.brushType), yellow));
-                    parts.add(Part.text(String.valueOf(Math.max(1, state.brushRadius)), yellow));
+                    parts.add(Part.icon(LeftToolGlobalActionsView.brushIcon(state.brushType), accent));
+                    parts.add(Part.text(String.valueOf(Math.max(1, state.brushRadius)), accent));
                 }
                 case "shape" -> {
                     String st = state.shapePreviewType == null ? "" : state.shapePreviewType;
-                    parts.add(Part.icon(LeftToolGlobalActionsView.shapeIcon(st), yellow));
-                    parts.add(Part.text(String.valueOf(Math.max(1, state.shapePreviewRadius)), yellow));
+                    parts.add(Part.icon(LeftToolGlobalActionsView.shapeIcon(st), accent));
+                    parts.add(Part.text(String.valueOf(Math.max(1, state.shapePreviewRadius)), accent));
                 }
-                case "box_select" -> parts.add(Part.icon("selection", yellow));
-                case "magic_select" -> parts.add(Part.icon("magic", yellow));
-                case "wand" -> parts.add(Part.icon("selection", yellow));   // the in-game wand picks a box, as box select does
-                case "freehand_select" -> parts.add(Part.icon("freehand", yellow));
-                case "eyedropper" -> parts.add(Part.icon("eyedropper", yellow));
-                case "click_replace" -> parts.add(Part.icon("replace_one", yellow));
-                case "structure_place" -> parts.add(Part.icon("house", yellow));
-                case "feature_place" -> parts.add(Part.icon("flower", yellow));
-                case "text_place" -> parts.add(Part.icon("text", yellow));
-                case "sculpt" -> parts.add(Part.icon("sculpt", yellow));     // in-game sculpt mode paints spheres
-                case "biome_paint" -> parts.add(Part.icon("biome", yellow));
-                case "tree_plant" -> parts.add(Part.icon("tree", yellow));
-                case "lasso_select" -> parts.add(Part.icon("lasso", yellow));
-                case "path" -> parts.add(Part.icon("path", yellow));
-                case "line" -> parts.add(Part.icon("line", yellow));
-                case "catenary" -> parts.add(Part.icon("catenary", yellow));
-                case "gradient" -> parts.add(Part.icon("gradient", yellow));
-                case "maze" -> parts.add(Part.icon("maze", yellow));
-                case "ruler" -> parts.add(Part.icon("ruler", yellow));
+                case "box_select" -> parts.add(Part.icon("selection", accent));
+                case "magic_select" -> parts.add(Part.icon("magic", accent));
+                case "wand" -> parts.add(Part.icon("selection", accent));   // the in-game wand picks a box, as box select does
+                case "freehand_select" -> parts.add(Part.icon("freehand", accent));
+                case "eyedropper" -> parts.add(Part.icon("eyedropper", accent));
+                case "click_replace" -> parts.add(Part.icon("replace_one", accent));
+                case "structure_place" -> parts.add(Part.icon("house", accent));
+                case "feature_place" -> parts.add(Part.icon("flower", accent));
+                case "text_place" -> parts.add(Part.icon("text", accent));
+                case "sculpt" -> parts.add(Part.icon("sculpt", accent));     // in-game sculpt mode paints spheres
+                case "biome_paint" -> parts.add(Part.icon("biome", accent));
+                case "tree_plant" -> parts.add(Part.icon("tree", accent));
+                case "lasso_select" -> parts.add(Part.icon("lasso", accent));
+                case "path" -> parts.add(Part.icon("path", accent));
+                case "line" -> parts.add(Part.icon("line", accent));
+                case "catenary" -> parts.add(Part.icon("catenary", accent));
+                case "gradient" -> parts.add(Part.icon("gradient", accent));
+                case "maze" -> parts.add(Part.icon("maze", accent));
+                case "ruler" -> parts.add(Part.icon("ruler", accent));
                 case "clentaminator" -> {
-                    parts.add(Part.icon("spray", yellow));
-                    parts.add(Part.text(String.valueOf(state.clentRadius), yellow));
+                    parts.add(Part.icon("spray", accent));
+                    parts.add(Part.text(String.valueOf(state.clentRadius), accent));
                 }
-                default -> parts.add(Part.text(summary, yellow));
+                default -> parts.add(Part.text(summary, accent));
             }
         }
         return new Item(parts,
@@ -425,14 +423,15 @@ public class BuildPaliStatusBar {
     /** Snap and mirror, only when one is on. */
     private static Item snapItem(EditorState state, Runnable onRebuild) {
         if (state.selectedGridSnap <= 0 && !state.anyMirror()) return null;
+        int accentCol = EditorStyle.get(EditorStyle.Token.ACCENT);
         List<Part> parts = new ArrayList<>();
         if (state.selectedGridSnap > 0) {
-            parts.add(Part.icon("ruler", Canvas.GAUGE_GREEN_LIGHT));
-            parts.add(Part.text(new String[]{"1", "0.5", "2", "4"}[Math.min(3, state.selectedGridSnap)], Canvas.GAUGE_GREEN_LIGHT));
+            parts.add(Part.icon("ruler", accentCol));
+            parts.add(Part.text(new String[]{"1", "0.5", "2", "4"}[Math.min(3, state.selectedGridSnap)], accentCol));
         }
         if (state.anyMirror()) {
-            parts.add(Part.icon("flip", Canvas.GAUGE_GREEN_LIGHT));
-            parts.add(Part.text(state.mirrorSummary(), Canvas.GAUGE_GREEN_LIGHT));
+            parts.add(Part.icon("flip", accentCol));
+            parts.add(Part.text(state.mirrorSummary(), accentCol));
         }
         return new Item(parts, Text.translatable("gui.status.transform_tooltip"),
             () -> BuildPaliOwoMainScreen.openSettings(

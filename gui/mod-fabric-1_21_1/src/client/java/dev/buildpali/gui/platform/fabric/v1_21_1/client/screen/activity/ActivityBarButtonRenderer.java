@@ -48,7 +48,7 @@ public final class ActivityBarButtonRenderer {
                 int ix = indicatorOnRight ? x + w - 2 : x;
                 context.fill(ix, y + 2, ix + 2, y + h - 2, EditorStyle.get(EditorStyle.Token.ACCENT));
             }
-            int iconColor = isActive ? 0xFFFFFFFF : EditorStyle.get(EditorStyle.Token.TEXT);
+            int iconColor = isActive ? EditorStyle.contrastTextOn(bg) : EditorStyle.get(EditorStyle.Token.TEXT);
             GuiIconResources.drawCentered(context, icon, x, y, w, h, iconColor);
         });
         UIButtonStyler.markCustomRenderer(btn);

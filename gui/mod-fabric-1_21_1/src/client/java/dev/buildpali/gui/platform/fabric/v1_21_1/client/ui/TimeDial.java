@@ -438,6 +438,8 @@ public final class TimeDial extends BaseComponent {
         String[] game = gameTimeLines();
         boolean gameHovered = false;
         int[] box = gameTimeBox();
+        int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+        int mutedCol = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
         if (game != null && box != null) {
             float s = gameTimeScale(game);
             int right = x + box[2];
@@ -445,8 +447,12 @@ public final class TimeDial extends BaseComponent {
             int w1 = Math.round(TimeDialRenderer.font().getWidth(game[1]) * s);
             int top = y + box[1];
             gameHovered = mouseX >= x + box[0] && mouseX <= right && mouseY >= top && mouseY <= y + box[3];
-            TimeDialRenderer.smallText(ctx, game[0], right - w0, top, s, gameHovered ? 0xFFFFFFFF : 0xFF8A8A9A);
-            TimeDialRenderer.smallText(ctx, game[1], right - w1, top + gameTimePitch(s), s, gameHovered ? 0xFFB0B0BC : 0xFF6A6A7A);
+            int line1Col = gameHovered ? textCol : mutedCol;
+            int line2Col = gameHovered
+                ? textCol
+                : EditorStyle.blend(mutedCol, EditorStyle.get(EditorStyle.Token.SECTION_BG), 0.25f);
+            TimeDialRenderer.smallText(ctx, game[0], right - w0, top, s, line1Col);
+            TimeDialRenderer.smallText(ctx, game[1], right - w1, top + gameTimePitch(s), s, line2Col);
         }
 
         var font = MinecraftClient.getInstance().textRenderer;
@@ -457,7 +463,7 @@ public final class TimeDial extends BaseComponent {
         }
         TimeDialRenderer.plate(ctx, hourField, 2, mouseX, mouseY);
         TimeDialRenderer.plate(ctx, minuteField, 2, mouseX, mouseY);
-        ctx.drawText(font, ":", cx - font.getWidth(":") / 2, cy + HM_Y - 4, 0xFFB0B0BC, false);
+        ctx.drawText(font, ":", cx - font.getWidth(":") / 2, cy + HM_Y - 4, mutedCol, false);
         for (int hm = 0; hm < 2; hm++) {
             int ax = cx + (hm == 0 ? -HM_DX : HM_DX);
             TimeDialRenderer.arrow(ctx, ax, cy + UP_Y, ARROW_W, ARROW_H, true, mouseX, mouseY);
@@ -466,12 +472,12 @@ public final class TimeDial extends BaseComponent {
         boolean day = Math.floorMod(t, DAY) < 12500 || Math.floorMod(t, DAY) > 23500;
         Component tc = TimeDialRenderer.plate(ctx, tickField, 11, mouseX, mouseY);
         if (tc != null) {
-            ctx.fill(tc.x() - 11, tc.y() - 1, tc.x() - 1, tc.y() + 9, 0xFF101016);
+            ctx.fill(tc.x() - 11, tc.y() - 1, tc.x() - 1, tc.y() + 9, EditorStyle.get(EditorStyle.Token.WINDOW_BG));
             GameArt.sunOrMoon(ctx, day, moonPhase(t), tc.x() - 6, tc.y() + 4, 8);
             if (!focused(tickField)) {
                 String n = tickField.getText();
                 ctx.drawText(font, n, tc.x() + tc.width() - 1 - font.getWidth(n), tc.y() + (tc.height() - 8) / 2,
-                    0xFFE0E0E0, true);
+                    textCol, !EditorStyle.isLightTheme());
             }
         }
         int mdx = mouseX - cx, mdy = mouseY - cy;
@@ -487,7 +493,7 @@ public final class TimeDial extends BaseComponent {
             : GuiText.tr("gui.panel.world.dial.day", Math.floorDiv(t, DAY)).getString()
                 + (flowOn(0) ? "" : " · " + Text.translatable("gui.panel.world.dial.stopped").getString());
         boolean named = hovered >= 0 || weatherHovered >= 0 || onRing || gameHovered || flowHovered >= 0;
-        ctx.drawText(font, below, cx - font.getWidth(below) / 2, cy + DAY_LINE_Y, named ? 0xFFFFFFFF : 0xFF8A8A9A, false);
+        ctx.drawText(font, below, cx - font.getWidth(below) / 2, cy + DAY_LINE_Y, named ? textCol : mutedCol, false);
     }
 
     static void weatherIcon(OwoUIDrawContext ctx, int i, int wx, int wy, boolean now, boolean over) {

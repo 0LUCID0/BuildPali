@@ -5,7 +5,6 @@ import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import io.wispforest.owo.ui.base.BaseComponent;
@@ -142,20 +141,21 @@ public final class BlockHistoryPanelView {
             ctx.fill(bx, by, bx + bw, by + 1, borderCol);
             ctx.fill(bx, by + H - 1, bx + bw, by + H, borderCol);
 
+            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
             BlockPos target = CommandContextHelper.getCrosshairTarget();
             if (target != null && mc.world != null) {
                 var state = mc.world.getBlockState(target);
                 var block = state.getBlock();
-                ctx.fill(bx, by, bx + 3, by + 32, Canvas.GAUGE_CYAN);
+                ctx.fill(bx, by, bx + 3, by + 32, accent);
                 var stack = new ItemStack(block.asItem());
                 if (!stack.isEmpty() && stack.getItem() != Items.AIR) {
                     ctx.drawItem(stack, bx + 8, by + 8);
                 } else {
-                    GuiIconResources.draw(ctx, GuiIconResources.HISTORY, bx + 8, by + 8, Canvas.GAUGE_CYAN);
+                    GuiIconResources.draw(ctx, GuiIconResources.HISTORY, bx + 8, by + 8, accent);
                 }
                 int tx = bx + 28;
                 int tw = Math.max(20, bw - 32);
-                ctx.drawText(font, font.trimToWidth(block.getName().getString(), tw), tx, by + 5, Canvas.GAUGE_AMBER, false);
+                ctx.drawText(font, font.trimToWidth(block.getName().getString(), tw), tx, by + 5, textCol, false);
                 ctx.drawText(font, font.trimToWidth(GuiText.tr("gui.common.pos", target.getX(), target.getY(), target.getZ()).getString(), tw), tx, by + 17, mutedCol, false);
             } else {
                 ctx.fill(bx, by, bx + 3, by + 32, mutedCol);
@@ -163,12 +163,13 @@ public final class BlockHistoryPanelView {
                 ctx.drawText(font, font.trimToWidth(Text.translatable("gui.panel.common.no_target").getString(), Math.max(20, bw - 32)), bx + 28, by + 12, mutedCol, false);
             }
 
+            int activeChipBg = EditorStyle.tone(EditorStyle.Token.SECTION_BG, EditorStyle.Token.CHIP_ARMED, 0.5f);
             for (int i = 0; i < TIME_MINS.length; i++) {
                 int cx = bx + (i * bw) / TIME_MINS.length;
                 int cw = ((i + 1) * bw) / TIME_MINS.length - (i * bw) / TIME_MINS.length;
                 boolean active = (blockHistMinutes == TIME_MINS[i]);
-                ctx.fill(cx + 1, by + 34, cx + cw - 1, by + 48, active ? EditorStyle.tone(EditorStyle.Token.SECTION_BG, EditorStyle.Token.CHIP_ARMED, 0.5f) : btnCol);
-                if (active) ctx.fill(cx + 1, by + 47, cx + cw - 1, by + 48, Canvas.GAUGE_BLUE);
+                ctx.fill(cx + 1, by + 34, cx + cw - 1, by + 48, active ? activeChipBg : btnCol);
+                if (active) ctx.fill(cx + 1, by + 47, cx + cw - 1, by + 48, accent);
                 String lbl = TIME_LABELS[i];
                 ctx.drawText(font, lbl, cx + (cw - font.getWidth(lbl)) / 2, by + 37, active ? textCol : mutedCol, false);
             }
@@ -177,10 +178,10 @@ public final class BlockHistoryPanelView {
                 int cx = bx + (i * bw) / RADII.length;
                 int cw = ((i + 1) * bw) / RADII.length - (i * bw) / RADII.length;
                 boolean active = (blockHistRadius == RADII[i]);
-                ctx.fill(cx + 1, by + 50, cx + cw - 1, by + 64, active ? Canvas.GAUGE_GREEN_BG : btnCol);
-                if (active) ctx.fill(cx + 1, by + 63, cx + cw - 1, by + 64, Canvas.GAUGE_GREEN);
+                ctx.fill(cx + 1, by + 50, cx + cw - 1, by + 64, active ? activeChipBg : btnCol);
+                if (active) ctx.fill(cx + 1, by + 63, cx + cw - 1, by + 64, accent);
                 String lbl = cw < 34 ? RADIUS_LABELS[i] : ("R:" + RADIUS_LABELS[i]);
-                ctx.drawText(font, font.trimToWidth(lbl, cw - 2), cx + (cw - Math.min(font.getWidth(lbl), cw - 2)) / 2, by + 53, active ? Canvas.GAUGE_GREEN_LIGHT : mutedCol, false);
+                ctx.drawText(font, font.trimToWidth(lbl, cw - 2), cx + (cw - Math.min(font.getWidth(lbl), cw - 2)) / 2, by + 53, active ? textCol : mutedCol, false);
             }
         }
     }

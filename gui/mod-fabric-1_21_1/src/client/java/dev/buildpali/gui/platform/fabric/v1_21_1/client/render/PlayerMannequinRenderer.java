@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.DrawContext;
@@ -150,13 +151,12 @@ public class PlayerMannequinRenderer {
      * 포커싱된 슬롯 하이라이트 (파란색 테두리)
      */
     private static void renderFocusedSlotHighlight(DrawContext context, int x, int y) {
-        // 파란색 반투명 오버레이
-        context.fill(x, y, x + SLOT_SIZE, y + SLOT_SIZE, 0x550088FF);
+        int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+        context.fill(x, y, x + SLOT_SIZE, y + SLOT_SIZE, EditorStyle.withAlpha(accent, 0x55));
 
-        // 파란색 테두리 (2px)
-        context.fill(x - 2, y - 2, x + SLOT_SIZE + 2, y, 0xFF0088FF);  // 상단
-        context.fill(x - 2, y + SLOT_SIZE, x + SLOT_SIZE + 2, y + SLOT_SIZE + 2, 0xFF0088FF);  // 하단
-        context.fill(x - 2, y, x, y + SLOT_SIZE, 0xFF0088FF);  // 좌측
-        context.fill(x + SLOT_SIZE, y, x + SLOT_SIZE + 2, y + SLOT_SIZE, 0xFF0088FF);  // 우측
+        context.fill(x - 2, y - 2, x + SLOT_SIZE + 2, y, accent);  // 상단
+        context.fill(x - 2, y + SLOT_SIZE, x + SLOT_SIZE + 2, y + SLOT_SIZE + 2, accent);  // 하단
+        context.fill(x - 2, y, x, y + SLOT_SIZE, accent);  // 좌측
+        context.fill(x + SLOT_SIZE, y, x + SLOT_SIZE + 2, y + SLOT_SIZE, accent);  // 우측
     }
 }

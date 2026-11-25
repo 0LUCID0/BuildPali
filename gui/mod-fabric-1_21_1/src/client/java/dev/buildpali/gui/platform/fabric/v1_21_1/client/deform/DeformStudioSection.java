@@ -5,7 +5,6 @@ import dev.buildpali.gui.common.math.DeformMathConverter;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
@@ -18,7 +17,6 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
@@ -117,7 +115,7 @@ public final class DeformStudioSection {
         LabelComponent latexPreview = Components.label(Text.literal(
             DeformMathConverter.toInlineLatex(boxX.getText(), boxY.getText(), boxZ.getText())
         ));
-        latexPreview.color(Color.ofArgb(0xFF93C5FD));
+        latexPreview.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
 
         AtomicInteger debounceSeq = new AtomicInteger();
 
@@ -127,11 +125,11 @@ public final class DeformStudioSection {
             String z = boxZ.getText().trim();
             var valResult = DeformFormulaValidator.validate(x, y, z);
             if (!valResult.isValid()) {
-                latexPreview.color(Color.ofArgb(0xFFEF4444));
+                latexPreview.color(Color.ofArgb(EditorStyle.semanticDangerText()));
                 latexPreview.text(Text.translatable(valResult.messageKey()));
                 return;
             }
-            latexPreview.color(Color.ofArgb(0xFF93C5FD));
+            latexPreview.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
             latexPreview.text(Text.literal(DeformMathConverter.toInlineLatex(x, y, z)));
             if (immediate) {
                 canvas.updateFormulas(x, y, z);
@@ -161,9 +159,9 @@ public final class DeformStudioSection {
         boxY.onChanged().subscribe(val -> updateState.run());
         boxZ.onChanged().subscribe(val -> updateState.run());
 
-        card.child(buildFormulaRow("X'", 0xFFEF4444, boxX));
-        card.child(buildFormulaRow("Y'", 0xFF10B981, boxY));
-        card.child(buildFormulaRow("Z'", 0xFF3B82F6, boxZ));
+        card.child(buildFormulaRow("X'", EditorStyle.axisColor('X'), boxX));
+        card.child(buildFormulaRow("Y'", EditorStyle.axisColor('Y'), boxY));
+        card.child(buildFormulaRow("Z'", EditorStyle.axisColor('Z'), boxZ));
 
         // 4. 사용자 커스텀 프리셋 섹션 (창작 자유도를 위해 기본 프리셋 제거, 사용자 저장 프리셋만 관리)
         FlowLayout presetSection = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -196,7 +194,7 @@ public final class DeformStudioSection {
                 List<DeformPresetStore.Preset> presets = DeformPresetStore.getPresets();
                 if (presets.isEmpty()) {
                     LabelComponent emptyLbl = Components.label(Text.translatable("gui.deform.presets.empty"));
-                    emptyLbl.color(Color.ofArgb(0xFF64748B));
+                    emptyLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
                     presetListContainer.child(w(emptyLbl));
                 } else {
                     for (DeformPresetStore.Preset p : presets) {
@@ -249,14 +247,14 @@ public final class DeformStudioSection {
 
         // 5. LaTeX 수식 표시 카드 & 원클릭 클립보드 복사
         FlowLayout latexCard = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        latexCard.surface(Surface.flat(0xFF0F172A));
+        latexCard.surface(EditorStyle.borderedSurface(EditorStyle.Token.WINDOW_BG, EditorStyle.Token.BORDER));
         latexCard.padding(Insets.of(5));
         latexCard.gap(3);
 
         FlowLayout latexHeader = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         latexHeader.verticalAlignment(VerticalAlignment.CENTER);
         LabelComponent latexTitle = Components.label(Text.translatable("gui.deform.latex.title"));
-        latexTitle.color(Color.ofArgb(0xFFCBD5E1));
+        latexTitle.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         ButtonComponent copyLatexBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLIPBOARD, 18, "deform.copy_latex",
                 Text.translatable("gui.deform.latex.copy.tooltip"), b -> {
@@ -280,9 +278,8 @@ public final class DeformStudioSection {
         // 6. 기하 변형 적용 버튼
         FlowLayout applyRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         applyRow.horizontalAlignment(HorizontalAlignment.RIGHT);
-        ButtonComponent applyBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.CHECK, 22, "deform.apply",
-                Text.translatable("gui.deform.apply"),
-                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> {
+        ButtonComponent applyBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.CHECK, 22, "deform.apply",
+                Text.translatable("gui.deform.apply"), b -> {
             String x = boxX.getText().trim();
             String y = boxY.getText().trim();
             String z = boxZ.getText().trim();

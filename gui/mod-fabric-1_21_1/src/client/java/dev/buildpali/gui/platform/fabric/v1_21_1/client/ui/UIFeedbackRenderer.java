@@ -1,7 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import org.slf4j.Logger;
@@ -32,7 +31,7 @@ public class UIFeedbackRenderer {
         long elapsed = System.currentTimeMillis() - spinnerStartTime;
         float rotation = (elapsed / 20f) % 360;
 
-        int primaryColor = UIThemeManager.getColor("primary");
+        int primaryColor = EditorStyle.get(EditorStyle.Token.ACCENT);
         int radius = size / 2;
 
         // Axis 의존성 없이 회전 각도로 세그먼트 렌더링
@@ -93,10 +92,10 @@ public class UIFeedbackRenderer {
      */
     public static void renderProgressBar(DrawContext context, int x, int y, int width, int height,
                                         float progress, String label) {
-        int bgColor = UIThemeManager.getColor("surface_variant");
-        int progressColor = UIThemeManager.getColor("primary");
-        int textColor = UIThemeManager.getColor("text_primary");
-        int borderColor = UIThemeManager.getColor("border");
+        int bgColor = EditorStyle.get(EditorStyle.Token.BUTTON);
+        int progressColor = EditorStyle.get(EditorStyle.Token.ACCENT);
+        int textColor = EditorStyle.get(EditorStyle.Token.TEXT);
+        int borderColor = EditorStyle.get(EditorStyle.Token.BORDER);
 
         // 배경
         context.fill(x, y, x + width, y + height, bgColor);
@@ -114,7 +113,7 @@ public class UIFeedbackRenderer {
         // 레이블 (선택)
         if (label != null && !label.isEmpty()) {
             String displayText = label + " " + String.format("%.0f%%", progress * 100);
-            int textX = x + width + UIThemeManager.Spacing.SM;
+            int textX = x + width + 8;
             int textY = y + (height - 8) / 2;
             context.drawTextWithShadow(null, displayText, textX, textY, textColor);
         }
@@ -128,14 +127,15 @@ public class UIFeedbackRenderer {
         int width = 200;
         int height = 40;
 
-        int bgColor = UIThemeManager.getColor("surface");
+        int bgColor = EditorStyle.get(EditorStyle.Token.POPUP_BG);
         int borderColor = switch (type) {
-            case "success" -> UIThemeManager.getColor("success");
-            case "warning" -> UIThemeManager.getColor("warning");
-            case "error" -> UIThemeManager.getColor("danger");
-            default -> UIThemeManager.getColor("info");
+            case "success" -> EditorStyle.semanticSuccessText();
+            case "warning" -> EditorStyle.semanticWarningText();
+            case "error" -> EditorStyle.semanticDangerText();
+            default -> EditorStyle.get(EditorStyle.Token.ACCENT);
         };
-        int textColor = UIThemeManager.getColor("text_primary");
+        int textColor = EditorStyle.get(EditorStyle.Token.TEXT);
+        int outlineColor = EditorStyle.get(EditorStyle.Token.BORDER);
 
         // 배경
         context.fill(x, y, x + width, y + height, bgColor);
@@ -144,8 +144,8 @@ public class UIFeedbackRenderer {
         context.fill(x, y, x + 4, y + height, borderColor);
 
         // 상단/하단 테두리
-        context.fill(x, y - 1, x + width, y, UIThemeManager.getColor("border"));
-        context.fill(x, y + height, x + width, y + height + 1, UIThemeManager.getColor("border"));
+        context.fill(x, y - 1, x + width, y, outlineColor);
+        context.fill(x, y + height, x + width, y + height + 1, outlineColor);
 
         // 아이콘 (이미지)
         var icon = switch (type) {
@@ -218,21 +218,21 @@ public class UIFeedbackRenderer {
         int shadowAlpha = 0;
 
         if (isPressed) {
-            bgColor = UIThemeManager.getColor("primary_pressed");
+            bgColor = EditorStyle.tone(EditorStyle.Token.ACCENT, EditorStyle.Token.WINDOW_BG, 0.25f);
             shadowAlpha = 10;
         } else if (isHovered) {
-            bgColor = UIThemeManager.getColor("primary_hover");
+            bgColor = EditorStyle.tone(EditorStyle.Token.ACCENT, EditorStyle.Token.TEXT, 0.15f);
             shadowAlpha = 30;
         } else {
-            bgColor = UIThemeManager.getColor("primary");
+            bgColor = EditorStyle.get(EditorStyle.Token.ACCENT);
             shadowAlpha = 15;
         }
 
-        int textColor = UIThemeManager.getColor("text_primary");
+        int textColor = EditorStyle.contrastTextOn(bgColor);
 
         // 그림자 (호버시만 강화)
         if (isHovered) {
-            int shadowColor = UIThemeManager.getColorWithAlpha("background", 0.3f);
+            int shadowColor = EditorStyle.withAlpha(EditorStyle.get(EditorStyle.Token.WINDOW_BG), 0x4D);
             context.fill(x + 2, y + height + 1, x + width + 2, y + height + 3, shadowColor);
         }
 
@@ -241,7 +241,7 @@ public class UIFeedbackRenderer {
 
         // 모서리 강조 (4px 라운드 효과)
         if (isHovered) {
-            int highlightColor = UIThemeManager.getLightenColor(bgColor, 0.1f);
+            int highlightColor = EditorStyle.blend(bgColor, EditorStyle.get(EditorStyle.Token.TEXT), 0.12f);
             context.fill(x, y, x + 1, y + 1, highlightColor);
             context.fill(x + width - 1, y, x + width, y + 1, highlightColor);
         }
@@ -263,7 +263,7 @@ public class UIFeedbackRenderer {
         int pulseSize = (int) (size * (0.5f + (progress * 0.5f)));
         int alpha = (int) (255 * (1 - progress));
 
-        int pulseColor = UIThemeManager.getColorWithAlpha("primary", (alpha / 255f) * 0.5f);
+        int pulseColor = EditorStyle.withAlpha(EditorStyle.get(EditorStyle.Token.ACCENT), Math.max(0, Math.min(255, alpha / 2)));
 
         // 원형 펄스
         drawFilledCircle(context, x, y, pulseSize, pulseColor);

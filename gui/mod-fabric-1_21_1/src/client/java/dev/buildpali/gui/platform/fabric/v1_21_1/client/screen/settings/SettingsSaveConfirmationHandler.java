@@ -3,15 +3,16 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSubModal;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.ModalChrome;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
-import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Color;
-import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
@@ -22,7 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
@@ -48,12 +48,17 @@ public final class SettingsSaveConfirmationHandler {
 
         FlowLayout content = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         content.gap(8);
-        content.child(Components.label(Text.translatable("gui.settings.unsaved_keys_warn")).color(Color.ofArgb(0xFFFFAA00)));
-        content.child(Components.label(Text.translatable("gui.settings.unsaved_keys_ask")).color(Color.ofArgb(0xFFCCCCCC)));
+        var warnLbl = Components.label(Text.translatable("gui.settings.unsaved_keys_warn"));
+        warnLbl.color(Color.ofArgb(EditorStyle.semanticWarningText()));
+        warnLbl.horizontalSizing(Sizing.fill(100));
+        content.child(warnLbl);
 
-        FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
-        btnRow.gap(6);
+        var askLbl = Components.label(Text.translatable("gui.settings.unsaved_keys_ask"));
+        askLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
+        askLbl.horizontalSizing(Sizing.fill(100));
+        content.child(askLbl);
+
+        FlowLayout btnRow = ModalChrome.footer();
 
         var cancelBtn = BPViewBuilder.squareIconBtn(
                 GuiIconResources.BACK, 20, "settings.confirm.continue",
@@ -61,10 +66,9 @@ public final class SettingsSaveConfirmationHandler {
                 b -> subModalHelper.closeSubModal());
         btnRow.child(w(cancelBtn));
 
-        var discardBtn = BPViewBuilder.squareSemanticBtn(
+        var discardBtn = BPViewBuilder.squareDangerBtn(
                 GuiIconResources.CLOSE, 20, "settings.confirm.discard",
                 Text.translatable("gui.settings.btn_discard"),
-                0xFF991B1B, 0xFFDC2626, 0xFF7F1D1D,
                 b -> {
                     BuildPaliKeybindingManager.get().restoreSnapshot(originalKeySnapshot);
                     EditorConfigPersistenceManager.autoSaveSettings();
@@ -73,10 +77,9 @@ public final class SettingsSaveConfirmationHandler {
                 });
         btnRow.child(w(discardBtn));
 
-        var saveBtn = BPViewBuilder.squareSemanticBtn(
+        var saveBtn = BPViewBuilder.squarePrimaryBtn(
                 GuiIconResources.CHECK, 20, "settings.confirm.save",
                 Text.translatable("gui.settings.btn_save_close"),
-                0xFF1D4ED8, 0xFF3B82F6, 0xFF60A5FA,
                 b -> {
                     subModalHelper.closeSubModal();
                     onSaveAndComplete.run();
@@ -98,18 +101,28 @@ public final class SettingsSaveConfirmationHandler {
             List<String> conflicts = keyManager.getConflictDescriptions();
             FlowLayout content = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
             content.gap(6);
-            content.child(Components.label(Text.translatable("gui.settings.conflict_warn")).color(Color.ofArgb(0xFFFF5555)));
+            var conflictWarn = Components.label(Text.translatable("gui.settings.conflict_warn"));
+            conflictWarn.color(Color.ofArgb(EditorStyle.semanticDangerText()));
+            conflictWarn.horizontalSizing(Sizing.fill(100));
+            content.child(conflictWarn);
             for (int i = 0; i < Math.min(conflicts.size(), 4); i++) {
-                content.child(Components.label(Text.literal(" • " + conflicts.get(i))).color(Color.ofArgb(0xFFFFAA00)));
+                var cLbl = Components.label(Text.literal(" • " + conflicts.get(i)));
+                cLbl.color(Color.ofArgb(EditorStyle.semanticWarningText()));
+                cLbl.horizontalSizing(Sizing.fill(100));
+                content.child(cLbl);
             }
             if (conflicts.size() > 4) {
-                content.child(Components.label(Text.translatable("gui.settings.conflict_more", (conflicts.size() - 4))).color(Color.ofArgb(0xFF888888)));
+                var moreLbl = Components.label(Text.translatable("gui.settings.conflict_more", (conflicts.size() - 4)));
+                moreLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
+                moreLbl.horizontalSizing(Sizing.fill(100));
+                content.child(moreLbl);
             }
-            content.child(Components.label(Text.translatable("gui.settings.conflict_desc")).color(Color.ofArgb(0xFFCCCCCC)));
+            var descLbl = Components.label(Text.translatable("gui.settings.conflict_desc"));
+            descLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
+            descLbl.horizontalSizing(Sizing.fill(100));
+            content.child(descLbl);
 
-            FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-            btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
-            btnRow.gap(6);
+            FlowLayout btnRow = ModalChrome.footer();
 
             var fixBtn = BPViewBuilder.squareIconBtn(
                     GuiIconResources.KEYBOARD, 20, "settings.conflict.fix",
@@ -121,10 +134,9 @@ public final class SettingsSaveConfirmationHandler {
                     });
             btnRow.child(w(fixBtn));
 
-            var forceSaveBtn = BPViewBuilder.squareSemanticBtn(
+            var forceSaveBtn = BPViewBuilder.squareDangerBtn(
                     GuiIconResources.SAVE, 20, "settings.conflict.force_save",
                     Text.translatable("gui.settings.btn_force_save"),
-                    0xFF991B1B, 0xFFDC2626, 0xFF7F1D1D,
                     b -> {
                         subModalHelper.closeSubModal();
                         onExecuteFinalSave.run();

@@ -2,8 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.MainScreenGlobalKeyHandler;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.ScreenDimRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.ModalChrome;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.color.PaletteHistoryStore;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.CommandAutoCompleteHelper;
@@ -11,8 +10,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.CommandAs
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteCatalog;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteEntry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -21,7 +21,6 @@ import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Component;
-import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
@@ -35,7 +34,6 @@ import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
-import io.wispforest.owo.ui.core.Positioning;
 import java.util.Locale;
 import net.minecraft.text.MutableText;
 import net.minecraft.util.Identifier;
@@ -58,7 +56,6 @@ public final class BuildPaliCommandPaletteModal {
     private final BuildPaliOwoMainScreen mainScreen;
     private final Runnable onClose;
     private FlowLayout overlay;
-    private boolean ignoreFirstBackdropClick;
     private String query;
     private TextBoxComponent queryBox;
     private LabelComponent hintLabel, errorLabel;
@@ -68,7 +65,7 @@ public final class BuildPaliCommandPaletteModal {
 
     /** What the list holds now: entries, or completions of the command being typed. */
     private final List<Runnable> rowActions = new ArrayList<>();
-    private final List<FlowLayout> rows = new ArrayList<>();
+    private final List<CommandPaletteRowHelper.PaletteRow> rows = new ArrayList<>();
     private final List<CommandAutoCompleteHelper.SuggestionItem> completions = new ArrayList<>();
     private int selected;
     private int refreshSerial;
@@ -80,23 +77,7 @@ public final class BuildPaliCommandPaletteModal {
     }
 
     public FlowLayout buildModal() {
-        // the whole window, placed at its corner: a fill(100) child of the root flow went below the editor's
-        // header and ran off the bottom of the screen
-        overlay = AdaptiveContainer.screenOverlay();
-        overlay.positioning(Positioning.absolute(0, 0));
-        overlay.surface(Surface.BLANK);   // the editor behind is dimmed already (ScreenDimRenderer)
-        overlay.horizontalAlignment(HorizontalAlignment.CENTER);
-        overlay.verticalAlignment(VerticalAlignment.TOP);
-        overlay.padding(Insets.of(TOOLBAR_HEIGHT + 10, 0, 0, 0));
-        ignoreFirstBackdropClick = true;
-        overlay.mouseDown().subscribe((x, y, btn) -> {
-            if (ignoreFirstBackdropClick) {
-                ignoreFirstBackdropClick = false;
-                return true;
-            }
-            closeModal();
-            return true;
-        });
+        overlay = ModalChrome.backdropTop(TOOLBAR_HEIGHT + 10, this::closeModal);
 
         try {
             entries = mainScreen == null ? List.of() : PaletteCatalog.entries(mainScreen);
@@ -104,11 +85,9 @@ public final class BuildPaliCommandPaletteModal {
             entries = List.of();
         }
 
-        FlowLayout card = AdaptiveContainer.fluidCard(CARD_RATIO, CARD_MIN, CARD_MAX);
-        card.surface(Surface.flat(0xFA1E1E22));
+        FlowLayout card = ModalChrome.styleCard(AdaptiveContainer.fluidCard(CARD_RATIO, CARD_MIN, CARD_MAX));
         card.padding(Insets.of(8));
         card.gap(4);
-        card.mouseDown().subscribe((x, y, btn) -> true);
 
         FlowLayout inputRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         inputRow.verticalAlignment(VerticalAlignment.CENTER);
@@ -125,23 +104,22 @@ public final class BuildPaliCommandPaletteModal {
         });
         ((Component) (Object) queryBox).id("palette.input");
         inputRow.child(w(queryBox));
-        var closeBtn = GuiIconResources.styleCloseButton(
-            Components.button(Text.empty(), b -> closeModal())
-        );
-        size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
+        var closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> closeModal()));
+        size(closeBtn, Sizing.fixed(ModalChrome.CLOSE_SIZE), Sizing.fixed(ModalChrome.CLOSE_SIZE));
         inputRow.child(w(closeBtn));
         card.child(inputRow);
 
         hintLabel = Components.label(Text.empty());
-        hintLabel.color(Color.ofArgb(0xFFA1A1AA));
+        hintLabel.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
         hintLabel.id("palette.hint");
         hintLabel.horizontalSizing(Sizing.fill(100));
         card.child(w(hintLabel));
         errorLabel = Components.label(Text.empty());
-        errorLabel.color(Color.ofArgb(0xFFF87171));
+        errorLabel.color(Color.ofArgb(EditorStyle.semanticDangerText()));
         errorLabel.id("palette.error");
         errorLabel.horizontalSizing(Sizing.fill(100));
         card.child(w(errorLabel));
+        card.child(ModalChrome.separator());
 
         list = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         list.gap(1);
@@ -153,7 +131,7 @@ public final class BuildPaliCommandPaletteModal {
         card.child(chips);
 
         LabelComponent keys = Components.label(Text.translatable("gui.palette.keys"));
-        keys.color(Color.ofArgb(0xFF71717A));
+        keys.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
         keys.horizontalSizing(Sizing.fill(100));
         card.child(w(keys));
 
@@ -206,15 +184,14 @@ public final class BuildPaliCommandPaletteModal {
             for (PaletteEntry e : hits) {
                 if (shown >= maxRows()) break;
                 if (e.kind() != last) {
-                    list.child(groupLabel(Text.translatable(e.kind().labelKey).getString()));
+                    list.child(CommandPaletteRowHelper.groupLabel(Text.translatable(e.kind().labelKey).getString()));
                     last = e.kind();
                 }
                 addEntryRow(e, false);
                 shown++;
             }
             if (hits.isEmpty()) {
-                list.child(groupLabel(Text.translatable("gui.palette.no_match").getString()));
-                // a bare line still runs as a /bp command, as the palette did before
+                list.child(CommandPaletteRowHelper.groupLabel(Text.translatable("gui.palette.no_match").getString()));
                 String asCommand = "/bp " + q;
                 if (!q.isEmpty()) addRow(GuiIconResources.icon16("command"),
                     asCommand, Text.translatable("gui.palette.run_as_command").getString(), () -> runCommand(asCommand));
@@ -225,23 +202,21 @@ public final class BuildPaliCommandPaletteModal {
     }
 
     private void showRecent() {
-        List<String> recent = PaletteHistoryStore.getRecent();
-        int shown = 0;
-        for (String r : recent) {
-            if (shown >= 5) break;
-            if (shown == 0) list.child(groupLabel(Text.translatable("gui.palette.recent").getString()));
-            if (r.startsWith("entry:")) {
-                PaletteEntry e = PaletteCatalog.byId(entries, r.substring(6));
-                if (e == null) continue;
-                addEntryRow(e, true);
+        List<PaletteCatalog.RecentItem> items = PaletteCatalog.resolveRecent(PaletteHistoryStore.getRecent(), entries, 5);
+        if (items.isEmpty()) {
+            list.child(CommandPaletteRowHelper.groupLabel(Text.translatable("gui.palette.empty_hint").getString()));
+            return;
+        }
+        list.child(CommandPaletteRowHelper.groupLabel(Text.translatable("gui.palette.recent").getString()));
+        for (PaletteCatalog.RecentItem item : items) {
+            if (item.entry() != null) {
+                addEntryRow(item.entry(), true);
             } else {
-                String c = r.startsWith("/") ? r : "/" + r;
+                String c = item.command();
                 addRow(GuiIconResources.icon16("command"), c,
                     Text.translatable("gui.palette.kind.command").getString(), () -> setQuery(c.endsWith(" ") ? c : c + " "));
             }
-            shown++;
         }
-        if (shown == 0) list.child(groupLabel(Text.translatable("gui.palette.empty_hint").getString()));
     }
 
     /** A command being typed: its arguments to come, what's wrong, and the completions for the word at the end. */
@@ -254,7 +229,7 @@ public final class BuildPaliCommandPaletteModal {
         if (hint != null) {
             MutableText ht = Text.literal(hint.typed().trim());
             if (!hint.next().isEmpty()) {
-                ht.append(Text.literal(" " + hint.next()).styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.ACCENT))));
+                ht.append(Text.literal(" " + hint.next()).styled(s -> s.withColor(EditorStyle.get(Token.ACCENT))));
             }
             if (!hint.rest().isEmpty()) {
                 ht.append(Text.literal(" " + hint.rest()));
@@ -262,25 +237,24 @@ public final class BuildPaliCommandPaletteModal {
             hintLabel.text(ht);
             if (hint.error() != null) errorLabel.text(Text.literal(hint.error()));
         }
-        list.child(groupLabel(Text.translatable("gui.palette.completions").getString()));
+        list.child(CommandPaletteRowHelper.groupLabel(Text.translatable("gui.palette.completions").getString()));
         try {
             CommandAutoCompleteHelper.getSuggestions(cmd, cmd.length()).thenAccept(items ->
                 MinecraftClient.getInstance().execute(() -> {
-                    if (serial != refreshSerial) return;   // typed on since
+                    if (serial != refreshSerial) return;
                     int shown = 0;
                     for (var item : items) {
                         if (shown >= maxRows()) break;
-                        if (!matchesTyped(cmd, item)) continue;   // a provider that offers all it has, typed or not
+                        if (!matchesTyped(cmd, item)) continue;
                         completions.add(item);
                         String text = item.displayText.startsWith("/") ? item.displayText.substring(1) : item.displayText;
-                        // on the right: what the subcommand takes after its name, else what the completion says of itself
                         String takes = hint == null ? null : hint.choices().get(item.insertText);
                         String right = takes != null && !takes.isEmpty() ? takes : item.tooltip == null ? "" : item.tooltip;
                         addRow(null, text, right, () -> accept(item));
-                        rows.get(rows.size() - 1).id("palette.completion");
+                        rows.get(rows.size() - 1).root().id("palette.completion");
                         shown++;
                     }
-                    if (shown == 0) list.child(groupLabel(Text.translatable("gui.palette.no_completions").getString()));
+                    if (shown == 0) list.child(CommandPaletteRowHelper.groupLabel(Text.translatable("gui.palette.no_completions").getString()));
                     highlight();
                 }));
         } catch (Throwable ignored) { }
@@ -295,64 +269,21 @@ public final class BuildPaliCommandPaletteModal {
         return text.startsWith(word) || text.contains(":" + word) || text.contains("_" + word);
     }
 
-    private Component groupLabel(String text) {
-        LabelComponent l = Components.label(Text.literal(text));
-        l.color(Color.ofArgb(0xFF71717A));
-        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        row.padding(Insets.of(3, 1, 2, 0));
-        row.child(w(l));
-        return row;
-    }
-
     private void addEntryRow(PaletteEntry e, boolean withKind) {
         String right = withKind ? Text.translatable(e.kind().labelKey).getString() : e.description();
         addRow(e.icon(), e.label(), right, () -> runEntry(e));
-        rows.get(rows.size() - 1).id("palette.row." + e.id());
+        rows.get(rows.size() - 1).root().id("palette.row." + e.id());
     }
 
     private void addRow(Identifier icon, String label, String right, Runnable action) {
-        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
-        row.verticalAlignment(VerticalAlignment.CENTER);
-        row.gap(5);
-        row.padding(Insets.of(0, 4, 0, 4));
-        if (icon != null) {
-            FlowLayout ic = Containers.horizontalFlow(Sizing.fixed(12), Sizing.fixed(12));
-            ic.surface((ctx, c) -> {
-                ctx.getMatrices().push();
-                ctx.getMatrices().translate(c.x(), c.y(), 0);
-                ctx.getMatrices().scale(0.75f, 0.75f, 1f);
-                GuiIconResources.draw(ctx, icon, 0, 0, 0xFFCDD4E6);
-                ctx.getMatrices().pop();
-            });
-            row.child(ic);
-        }
-        // the text fits the card's width: the name first, what's on the right in what is left
-        var font = MinecraftClient.getInstance().textRenderer;
-        int room = rowWidth() - 8 - (icon != null ? 17 : 0);
-        String nameText = font.trimToWidth(label, room);
-        int left = room - font.getWidth(nameText) - 10;
-        LabelComponent name = Components.label(Text.literal(nameText));
-        name.color(Color.ofArgb(0xFFF4F4F5));
-        name.shadow(false);
-        row.child(w(name));
-        row.child(Containers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-        if (right != null && !right.isEmpty() && left > 24) {
-            String r = font.trimToWidth(right, left);
-            if (r.length() < right.length()) r = font.trimToWidth(right, left - font.getWidth("…")) + "…";
-            LabelComponent desc = Components.label(Text.literal(r));
-            desc.color(Color.ofArgb(0xFF8B8B95));
-            desc.shadow(false);
-            row.child(w(desc));
-        }
         int index = rows.size();
-        row.mouseDown().subscribe((x, y, b) -> {
+        var built = CommandPaletteRowHelper.buildRow(index, () -> selected, rowWidth(), icon, label, right, () -> {
             selected = index;
             action.run();
-            return true;
         });
-        rows.add(row);
+        rows.add(built);
         rowActions.add(action);
-        list.child(row);
+        list.child(built.root());
     }
 
     /** As many rows as fit under the input, the hint lines and the kinds (at least 4). */
@@ -370,7 +301,7 @@ public final class BuildPaliCommandPaletteModal {
     private void highlight() {
         if (rows.isEmpty()) return;
         selected = Math.max(0, Math.min(selected, rows.size() - 1));
-        for (int i = 0; i < rows.size(); i++) rows.get(i).surface(i == selected ? Surface.flat(0xFF1D4ED8) : Surface.BLANK);
+        CommandPaletteRowHelper.highlightRows(rows, selected);
     }
 
     private void rebuildChips() {
@@ -386,15 +317,11 @@ public final class BuildPaliCommandPaletteModal {
     }
 
     private Component chip(String label, boolean on, Runnable pick) {
-        var b = Components.button(Text.literal(label), btn -> {
+        return CommandPaletteRowHelper.chip(label, on, () -> {
             pick.run();
             selected = 0;
             refresh();
         });
-        size(b, Sizing.content(), Sizing.fixed(14));
-        b.renderer(ButtonComponent.Renderer.flat(on ? 0xFF1D4ED8 : 0xFF282830, on ? 0xFF2563EB : 0xFF3A3A42, 0xFF1A1A1E));
-        b.textShadow(false);
-        return w(b);
     }
 
     // ── keys and running (the screen hands the palette its keys first: MainScreenGlobalKeyHandler) ──

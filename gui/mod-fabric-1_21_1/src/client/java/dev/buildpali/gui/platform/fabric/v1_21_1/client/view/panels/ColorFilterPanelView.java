@@ -19,7 +19,6 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
 import io.wispforest.owo.ui.core.Color;
 
 /**
@@ -67,7 +66,7 @@ public class ColorFilterPanelView {
         selCard.gap(2);
         var activeLbl = Components.label(Text.translatable("gui.panel.color.active_label", curColor));
         activeLbl.horizontalSizing(Sizing.fill(100));
-        activeLbl.color(Color.ofArgb(EditorFixedColors.Canvas.GAUGE_AMBER));
+        activeLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
         selCard.child(activeLbl);
         content.child(selCard);
 

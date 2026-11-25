@@ -3,10 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.render.creative;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.EnhancedCreativeTabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SlotRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.text.Text;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -103,31 +100,33 @@ public class CreativeInventoryRenderer {
         var status = enhancedTab.getFeatureStatus();
         int muted = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
 
+        int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+
         // 상단 줄: 5개 버튼 (기능 1-5)
         GuiIconResources.draw(context, GuiIconResources.PALETTE, buttonX, buttonY,
-            status.colorFilter ? Canvas.GAUGE_AMBER : muted);
+            status.colorFilter ? accent : muted);
         GuiIconResources.draw(context, GuiIconResources.MATERIAL, buttonX + 20, buttonY,
-            status.palettePresets ? Canvas.GAUGE_YELLOW : muted);
+            status.palettePresets ? accent : muted);
         GuiIconResources.draw(context, GuiIconResources.CUBE, buttonX + 40, buttonY,
-            status.viewport3D ? Canvas.GAUGE_PURPLE : muted);
+            status.viewport3D ? accent : muted);
         GuiIconResources.draw(context, GuiIconResources.BRUSH, buttonX + 60, buttonY,
-            status.gradientBuilder ? Canvas.GAUGE_AMBER : muted);
+            status.gradientBuilder ? accent : muted);
         GuiIconResources.draw(context, GuiIconResources.HISTORY, buttonX + 80, buttonY,
-            status.history ? Canvas.GAUGE_AMBER : muted);
+            status.history ? accent : muted);
 
         buttonY += 15;
 
         // 하단 줄: 5개 버튼 (기능 6-10)
         GuiIconResources.draw(context, GuiIconResources.SETTINGS, buttonX, buttonY,
-            status.propertyFilter ? Canvas.GAUGE_GREEN : muted);
+            status.propertyFilter ? accent : muted);
         GuiIconResources.draw(context, GuiIconResources.TOOLS, buttonX + 20, buttonY,
-            status.radialMenu ? Semantic.DANGER : muted);
+            status.radialMenu ? accent : muted);
         GuiIconResources.draw(context, GuiIconResources.FOLDER, buttonX + 40, buttonY,
-            status.customCollections ? Canvas.GAUGE_CYAN : muted);
+            status.customCollections ? accent : muted);
         GuiIconResources.draw(context, GuiIconResources.CLIPBOARD, buttonX + 60, buttonY,
-            status.shareCodec ? Canvas.GAUGE_BLUE : muted);
+            status.shareCodec ? accent : muted);
         GuiIconResources.draw(context, GuiIconResources.INFO, buttonX + 80, buttonY,
-            status.stateInspector ? Canvas.GAUGE_PURPLE : muted);
+            status.stateInspector ? accent : muted);
     }
 
     private void renderCategoryCheckboxes(DrawContext context, int startX, int categoryY,
@@ -154,13 +153,14 @@ public class CreativeInventoryRenderer {
 
     private void renderCheckbox(DrawContext context, int x, int y, boolean checked) {
         int borderColor = EditorStyle.get(EditorStyle.Token.BORDER);
-        int fillColor = checked ? Semantic.SUCCESS : EditorStyle.get(EditorStyle.Token.BUTTON);
+        int fillColor = checked ? EditorStyle.get(EditorStyle.Token.ACCENT) : EditorStyle.get(EditorStyle.Token.BUTTON);
         context.fill(x, y, x + CHECKBOX_SIZE, y + CHECKBOX_SIZE, borderColor);
         context.fill(x + 1, y + 1, x + CHECKBOX_SIZE - 1, y + CHECKBOX_SIZE - 1, fillColor);
 
         if (checked) {
-            context.fill(x + 3, y + 5, x + 5, y + 7, Semantic.ICON_WHITE);
-            context.fill(x + 5, y + 7, x + 9, y + 3, Semantic.ICON_WHITE);
+            int checkCol = EditorStyle.contrastTextOn(fillColor);
+            context.fill(x + 3, y + 5, x + 5, y + 7, checkCol);
+            context.fill(x + 5, y + 7, x + 9, y + 3, checkCol);
         }
     }
 
@@ -170,30 +170,31 @@ public class CreativeInventoryRenderer {
         int searchBoxWidth = panelWidth - 90;
         int searchBoxHeight = 18;
 
-        int searchBoxBg = UIThemeManager.getColor("surface");
-        int searchBoxBorder = UIThemeManager.getColor("primary");
+        int searchBoxBg = EditorStyle.get(EditorStyle.Token.SECTION_BG);
+        int searchBoxBorder = EditorStyle.get(EditorStyle.Token.ACCENT);
         context.fill(searchBoxX, searchY, searchBoxX + searchBoxWidth, searchY + searchBoxHeight, searchBoxBg);
         context.fill(searchBoxX, searchY, searchBoxX + searchBoxWidth, searchY + 1, searchBoxBorder);
 
         String displayText = searchManager.isSearching() && !searchManager.getSearchQuery().isEmpty() ?
             searchManager.getSearchQuery() : Text.translatable("gui.creative.inv.search_placeholder").getString();
         int textColor = searchManager.isSearching() && !searchManager.getSearchQuery().isEmpty() ?
-            UIThemeManager.getColor("text_primary") : UIThemeManager.getColor("text_tertiary");
+            EditorStyle.get(EditorStyle.Token.TEXT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
         context.drawTextWithShadow(textRenderer, displayText,
             searchBoxX + 5, searchY + 5, textColor);
 
         var status = enhancedTab.getFeatureStatus();
         int muted = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+        int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
 
         // 그라데이션 빌더 단축 버튼
         int gradientBtnX = searchBoxX + searchBoxWidth + 5;
         GuiIconResources.draw(context, GuiIconResources.BRUSH, gradientBtnX, searchY + 1,
-            status.gradientBuilder ? Canvas.GAUGE_AMBER : muted);
+            status.gradientBuilder ? accent : muted);
 
         // 공유 코덱 단축 버튼
         int shareBtnX = gradientBtnX + 20;
         GuiIconResources.draw(context, GuiIconResources.CLIPBOARD, shareBtnX, searchY + 1,
-            status.shareCodec ? Canvas.GAUGE_BLUE : muted);
+            status.shareCodec ? accent : muted);
     }
 
     private void renderItemGrid(DrawContext context, int startX, int gridY,
@@ -294,7 +295,7 @@ public class CreativeInventoryRenderer {
         // 필터 활성 여부
         if (enhancedTab.getPropertyFilter().getSettings().hasActiveFilters()) {
             context.drawTextWithShadow(textRenderer,
-                Text.translatable("gui.creative.inv.filter_active").getString(), startX, enhancedY, Semantic.DANGER);
+                Text.translatable("gui.creative.inv.filter_active").getString(), startX, enhancedY, EditorStyle.semanticDangerText());
             enhancedY += 12;
         }
 

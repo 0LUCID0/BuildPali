@@ -5,7 +5,6 @@ import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import io.wispforest.owo.ui.base.BaseComponent;
@@ -80,7 +79,7 @@ public class HistoryClipboardPanelView {
         for (int i = redo.size() - 1; i >= 0; i--) {
             final int steps = i + 1;
             final String label = historyRow(redo.get(i));
-            FlowLayout card = buildTimelineCard("+" + steps + " → " + label, EditorStyle.get(EditorStyle.Token.SECTION_BG), EditorFixedColors.Canvas.GAUGE_INDIGO);
+            FlowLayout card = buildTimelineCard("+" + steps + " → " + label, EditorStyle.get(EditorStyle.Token.SECTION_BG), EditorStyle.semanticWarningText());
             card.mouseDown().subscribe((mx, my, btn) -> {
                 if (btn == 0) {
                     GuiEditorPackets.op("redo_to", steps);
@@ -113,8 +112,8 @@ public class HistoryClipboardPanelView {
             final int steps = i + 1;
             final String label = historyRow(undo.get(i));
             int alpha = Math.max(0x55, 0xCC - i * 0x18);
-            int cardBg  = (alpha << 24) | (EditorStyle.get(EditorStyle.Token.SECTION_BG) & 0xFFFFFF);
-            int cardBdr = (Math.min(0xFF, alpha + 0x20) << 24) | (EditorFixedColors.Canvas.GAUGE_CYAN & 0xFFFFFF);
+            int cardBg  = EditorStyle.withAlpha(EditorStyle.get(EditorStyle.Token.SECTION_BG), alpha);
+            int cardBdr = EditorStyle.withAlpha(EditorStyle.get(EditorStyle.Token.ACCENT), Math.min(0xFF, alpha + 0x20));
             FlowLayout card = buildTimelineCard("-" + steps + " ← " + label, cardBg, cardBdr);
             card.mouseDown().subscribe((mx, my, btn) -> {
                 if (btn == 0) {
@@ -163,6 +162,9 @@ public class HistoryClipboardPanelView {
         public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
             var font = MinecraftClient.getInstance().textRenderer;
             int bx = this.x, by = this.y, bw = this.width, bh = this.height;
+            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+            int textCol = EditorStyle.get(EditorStyle.Token.TEXT);
+            int muted = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
             ctx.fill(bx, by, bx + bw, by + bh, EditorStyle.get(EditorStyle.Token.SECTION_BG));
             ctx.drawBorder(bx, by, bw, bh, EditorStyle.get(EditorStyle.Token.BORDER));
 
@@ -170,27 +172,28 @@ public class HistoryClipboardPanelView {
             int redoCount = HistoryListStore.redoRows().size();
             int total = undoCount + redoCount;
 
-            GuiIconResources.draw(ctx, GuiIconResources.HISTORY, bx + 5, by + 3, EditorFixedColors.Canvas.GAUGE_CYAN);
+            GuiIconResources.draw(ctx, GuiIconResources.HISTORY, bx + 5, by + 3, accent);
             String stepHdr = "Step " + undoCount + " / " + total;
-            ctx.drawText(font, font.trimToWidth(stepHdr, Math.max(20, bw - 48)), bx + 23, by + 6, EditorStyle.get(EditorStyle.Token.TEXT), false);
+            ctx.drawText(font, font.trimToWidth(stepHdr, Math.max(20, bw - 48)), bx + 23, by + 6, textCol, false);
 
             boolean hovRef = mouseX >= bw - 26 && mouseY >= 0 && mouseY < 20;
-            ctx.fill(bx + bw - 24, by + 3, bx + bw - 4, by + 17, hovRef ? EditorStyle.get(EditorStyle.Token.ACCENT) : EditorStyle.get(EditorStyle.Token.BUTTON));
-            GuiIconResources.drawCentered(ctx, GuiIconResources.SWAP, bx + bw - 24, by + 3, 20, 14, EditorFixedColors.Semantic.FOCUS_INDICATOR_BAR);
+            int refBg = hovRef ? accent : EditorStyle.get(EditorStyle.Token.BUTTON);
+            ctx.fill(bx + bw - 24, by + 3, bx + bw - 4, by + 17, refBg);
+            GuiIconResources.drawCentered(ctx, GuiIconResources.SWAP, bx + bw - 24, by + 3, 20, 14, EditorStyle.contrastTextOn(refBg));
 
             int barX = bx + 6, barY = by + 21, barW = Math.max(20, bw - 12), barH = 9;
-            ctx.fill(barX, barY, barX + barW, barY + barH, EditorFixedColors.Canvas.STAGE_DARK_BG);
-            ctx.drawBorder(barX, barY, barW, barH, EditorFixedColors.Canvas.TRACK_BORDER);
+            ctx.fill(barX, barY, barX + barW, barY + barH, EditorStyle.get(EditorStyle.Token.WINDOW_BG));
+            ctx.drawBorder(barX, barY, barW, barH, EditorStyle.get(EditorStyle.Token.BORDER));
             if (total > 0) {
                 int undoW = Math.round((barW - 2) * (undoCount / (float) total));
                 if (undoW > 0) {
-                    ctx.fill(barX + 1, barY + 1, barX + 1 + undoW, barY + barH - 1, EditorFixedColors.Semantic.INFO);
+                    ctx.fill(barX + 1, barY + 1, barX + 1 + undoW, barY + barH - 1, accent);
                 }
                 if (barW - 2 - undoW > 0) {
-                    ctx.fill(barX + 1 + undoW, barY + 1, barX + barW - 1, barY + barH - 1, EditorFixedColors.Canvas.GAUGE_INDIGO_BG);
+                    ctx.fill(barX + 1 + undoW, barY + 1, barX + barW - 1, barY + barH - 1, EditorStyle.get(EditorStyle.Token.PANEL_HEADER_BG));
                 }
                 int curX = Math.clamp(barX + 1 + undoW, barX + 1, barX + barW - 3);
-                ctx.fill(curX - 1, barY - 1, curX + 2, barY + barH + 1, EditorFixedColors.Canvas.GAUGE_YELLOW);
+                ctx.fill(curX - 1, barY - 1, curX + 2, barY + barH + 1, textCol);
             }
 
             int halfW = (barW - 4) / 2;
@@ -199,11 +202,10 @@ public class HistoryClipboardPanelView {
             ctx.fill(barX, by + 33, barX + halfW, by + 45, hovUndo ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED) : EditorStyle.get(EditorStyle.Token.BUTTON));
             ctx.fill(barX + halfW + 4, by + 33, barX + barW, by + 45, hovRedo ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED) : EditorStyle.get(EditorStyle.Token.BUTTON));
 
-            int muted = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
             String uTxt = "← Undo: " + undoCount;
             String rTxt = "→ Redo: " + redoCount;
-            ctx.drawText(font, font.trimToWidth(uTxt, halfW - 4), barX + 4, by + 35, undoCount > 0 ? EditorFixedColors.Canvas.GAUGE_CYAN : muted, false);
-            ctx.drawText(font, font.trimToWidth(rTxt, halfW - 4), barX + halfW + 8, by + 35, redoCount > 0 ? EditorFixedColors.Canvas.GAUGE_INDIGO : muted, false);
+            ctx.drawText(font, font.trimToWidth(uTxt, halfW - 4), barX + 4, by + 35, undoCount > 0 ? textCol : muted, false);
+            ctx.drawText(font, font.trimToWidth(rTxt, halfW - 4), barX + halfW + 8, by + 35, redoCount > 0 ? textCol : muted, false);
         }
     }
 

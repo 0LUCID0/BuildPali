@@ -107,58 +107,24 @@ public final class BuildPaliKeybindCheatSheetModal {
             sh = win.getScaledHeight();
         }
 
-        overlay = AdaptiveContainer.screenOverlay();
-        overlay.positioning(Positioning.absolute(0, 0));
-        overlay.surface(Surface.BLANK); // ScreenDimRenderer handles dimming
-        overlay.horizontalAlignment(HorizontalAlignment.CENTER);
-        overlay.verticalAlignment(VerticalAlignment.CENTER);
-        ignoreFirstBackdropClick = true;
-
-        overlay.mouseDown().subscribe((x, y, btn) -> {
-            if (ignoreFirstBackdropClick) {
-                ignoreFirstBackdropClick = false;
-                return true;
-            }
-            closeModal();
-            return true;
-        });
+        overlay = ModalChrome.backdrop(this::closeModal);
 
         // 반응형 다이얼로그 카드
-        FlowLayout card = AdaptiveContainer.autoCard(0.85, 0.85, 720, 920, 460, 640);
-        card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
-        card.padding(Insets.of(12));
-        card.gap(8);
-        card.mouseDown().subscribe((x, y, btn) -> true);
+        FlowLayout card = ModalChrome.styleCard(AdaptiveContainer.autoCard(0.85, 0.85, 720, 920, 460, 640));
+        ModalChrome.bindEscape(card, this::closeModal);
 
-        // 1. 헤더 (아이콘 + 타이틀 + 검색창 + ✗ 닫기)
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
-        header.verticalAlignment(VerticalAlignment.CENTER);
-        header.gap(8);
-
-        var titleLbl = Components.label(Text.literal("" + Text.translatable("gui.cheat_sheet.title").getString()));
-        titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-        titleLbl.sizing(Sizing.content(), Sizing.content());
-        header.child(w(titleLbl));
-
-        // 실시간 검색창
+        // 1. 헤더 (타이틀 + 검색창 + ✗ 닫기)
         String placeholder = Text.translatable("gui.cheat_sheet.search").getString();
-        searchBox = Components.textBox(Sizing.fixed(180), "");
+        int searchW = Math.min(180, Math.max(90, sw / 4));
+        searchBox = Components.textBox(Sizing.fixed(searchW), "");
         searchBox.setSuggestion(placeholder);
         searchBox.onChanged().subscribe(text -> {
             filterText = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
             searchBox.setSuggestion(filterText.isEmpty() ? placeholder : null);
             rebuildGrid();
         });
-        header.child(w(searchBox));
-
-        // 여백 확장
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fixed(1));
-        header.child(spacer);
-
-        var closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> closeModal()));
-        size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
-        header.child(w(closeBtn));
-        card.child(header);
+        card.child(ModalChrome.headerBlock(
+                Text.translatable("gui.cheat_sheet.title"), null, null, this::closeModal, w(searchBox)));
 
         // 2. 바디 그리드 (스크롤 컨테이너)
         contentGrid = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -170,11 +136,12 @@ public final class BuildPaliKeybindCheatSheetModal {
         card.child(scroll);
 
         // 3. 하단 링크 바
-        FlowLayout footer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
+        card.child(ModalChrome.separator());
+        FlowLayout footer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ModalChrome.FOOTER_HEIGHT));
         footer.verticalAlignment(VerticalAlignment.CENTER);
         footer.gap(8);
 
-        var hintLbl = Components.label(Text.literal("" + Text.translatable("gui.cheat_sheet.hint").getString()));
+        var hintLbl = Components.label(Text.translatable("gui.cheat_sheet.hint"));
         hintLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         hintLbl.sizing(Sizing.expand(), Sizing.content());
         footer.child(w(hintLbl));
@@ -204,9 +171,9 @@ public final class BuildPaliKeybindCheatSheetModal {
 
         List<ShortcutItem> liveShortcuts = collectLiveShortcuts();
         // 3개 카테고리별 섹션 렌더링
-        renderCategorySection(liveShortcuts, "3D Camera & Viewport Navigation", "camera");
-        renderCategorySection(liveShortcuts, "Editor Tools & Selection", "edit");
-        renderCategorySection(liveShortcuts, "Global & Interface Hotkeys", "system");
+        renderCategorySection(liveShortcuts, Text.translatable("gui.cheat_sheet.section.camera").getString(), "camera");
+        renderCategorySection(liveShortcuts, Text.translatable("gui.cheat_sheet.section.edit").getString(), "edit");
+        renderCategorySection(liveShortcuts, Text.translatable("gui.cheat_sheet.section.system").getString(), "system");
 
         UIButtonStyler.apply(contentGrid);
     }
@@ -227,13 +194,13 @@ public final class BuildPaliKeybindCheatSheetModal {
 
         // 섹션 카드 컨테이너
         FlowLayout sectionCard = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        sectionCard.surface(EditorStyle.surface(EditorStyle.Token.TOOLBAR_BG));
+        sectionCard.surface(EditorStyle.modalSectionSurface());
         sectionCard.padding(Insets.of(8));
         sectionCard.gap(4);
 
         // 섹션 헤더
         var secLbl = Components.label(Text.literal(sectionTitle));
-        secLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
+        secLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         sectionCard.child(w(secLbl));
 
         var win = MinecraftClient.getInstance().getWindow();
@@ -293,11 +260,11 @@ public final class BuildPaliKeybindCheatSheetModal {
             String part = parts[i].trim();
             FlowLayout pill = Containers.horizontalFlow(Sizing.content(), Sizing.fixed(16));
             pill.verticalAlignment(VerticalAlignment.CENTER);
-            pill.surface(EditorStyle.surface(EditorStyle.Token.PILL_BG));
+            pill.surface(EditorStyle.borderedSurface(EditorStyle.Token.PILL_BG, EditorStyle.Token.BORDER));
             pill.padding(Insets.of(1, 1, 4, 4));
 
             var kLbl = Components.label(Text.literal(part));
-            kLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
+            kLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
             pill.child(w(kLbl));
 
             badgeBox.child(pill);

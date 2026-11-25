@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.hud;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FirstPersonToolMode;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -14,11 +15,6 @@ import java.util.List;
  * and enabled CapabilityState / Symmetry flags.
  */
 public final class FirstPersonBuilderHud {
-
-    private static final int BG_COLOR = 0xAA10131A;
-    private static final int BORDER_COLOR = 0xFF2D3648;
-    private static final int MODE_COLOR = 0xFF4A9EFF;
-    private static final int TAG_COLOR = 0xFFD9E2F2;
 
     private FirstPersonBuilderHud() {}
 
@@ -62,9 +58,14 @@ public final class FirstPersonBuilderHud {
         int x = (screenW - boxW) / 2;
         int y = screenH - 58;
 
-        ctx.fill(x, y, x + boxW, y + boxH, BG_COLOR);
-        ctx.drawBorder(x, y, boxW, boxH, BORDER_COLOR);
-        int textColor = mode != FirstPersonToolMode.Mode.NONE ? MODE_COLOR : TAG_COLOR;
-        ctx.drawTextWithShadow(tr, line, x + padX, y + 3, textColor);
+        int bgColor = EditorStyle.withAlpha(EditorStyle.get(EditorStyle.Token.POPUP_BG), 0xC8);
+        int borderColor = EditorStyle.get(EditorStyle.Token.BORDER);
+        int textColor = mode != FirstPersonToolMode.Mode.NONE
+                ? EditorStyle.get(EditorStyle.Token.ACCENT)
+                : EditorStyle.get(EditorStyle.Token.TEXT);
+
+        ctx.fill(x, y, x + boxW, y + boxH, bgColor);
+        ctx.drawBorder(x, y, boxW, boxH, borderColor);
+        ctx.drawText(tr, line, x + padX, y + 3, textColor, !EditorStyle.isLightTheme());
     }
 }

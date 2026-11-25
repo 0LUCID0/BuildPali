@@ -38,8 +38,10 @@ public final class DetailHeader extends BaseComponent {
     public void draw(OwoUIDrawContext ctx, int mouseX, int mouseY, float partialTicks, float delta) {
         var font = MinecraftClient.getInstance().textRenderer;
         boolean over = isInBoundingBox(mouseX, mouseY) && mouseX - x < 14;
-        ctx.fill(x, y, x + width, y + height, 0xFF18181E);
-        ctx.drawText(font, "←", x + 3, y + 3, over ? 0xFFFFD84A : 0xFFFFFFFF, false);
-        ctx.drawText(font, font.trimToWidth(Text.translatable(titleKey).getString(), width - 18), x + 14, y + 3, 0xFFE0E0EA, false);
+        int headerBg = EditorStyle.get(EditorStyle.Token.PANEL_HEADER_BG);
+        int onHeader = EditorStyle.contrastTextOn(headerBg);
+        ctx.fill(x, y, x + width, y + height, headerBg);
+        ctx.drawText(font, "←", x + 3, y + 3, over ? EditorStyle.get(EditorStyle.Token.ACCENT) : onHeader, false);
+        ctx.drawText(font, font.trimToWidth(Text.translatable(titleKey).getString(), width - 18), x + 14, y + 3, onHeader, false);
     }
 }

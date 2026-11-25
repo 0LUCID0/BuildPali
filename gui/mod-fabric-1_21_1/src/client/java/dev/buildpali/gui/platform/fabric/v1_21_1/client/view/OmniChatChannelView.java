@@ -4,7 +4,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager.ChatMessage;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager.GroupChannelInfo;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.component.Components;
@@ -132,9 +131,8 @@ public final class OmniChatChannelView {
         size(customBox, Sizing.expand(), Sizing.fixed(18));
         inputRow.child(w(customBox));
 
-        var applyBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.CHECK, 18, "chat.prefix_apply",
-                Text.translatable("gui.omni_chat.group.prefix_apply"),
-                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> {
+        var applyBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.CHECK, 18, "chat.prefix_apply",
+                Text.translatable("gui.omni_chat.group.prefix_apply"), b -> {
             String typed = customBox.getText().trim();
             if (!typed.isBlank()) {
                 chatMgr.setCustomGroupPrefix(groupId, typed);
@@ -183,7 +181,7 @@ public final class OmniChatChannelView {
         int unread = chatMgr.getGroupUnreadCount(group.id);
         if (unread > 0) {
             var badge = Components.label(Text.literal(String.valueOf(unread)));
-            badge.color(Color.ofArgb(Semantic.DANGER));
+            badge.color(Color.ofArgb(EditorStyle.semanticDangerText()));
             card.child(w(badge));
         }
 
@@ -192,7 +190,11 @@ public final class OmniChatChannelView {
             if (onRebuild != null) onRebuild.run();
         });
         size(openBtn, Sizing.fixed(20), Sizing.fixed(18));
-        openBtn.renderer(GuiIconResources.flatWithIcon(GuiIconResources.icon16("chat"), Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_PRESSED));
+        openBtn.renderer(GuiIconResources.flatWithIcon(
+                GuiIconResources.icon16("chat"),
+                EditorStyle.get(EditorStyle.Token.CHIP_ARMED),
+                EditorStyle.get(EditorStyle.Token.CHIP_ARMED_HOVERED),
+                EditorStyle.get(EditorStyle.Token.CHIP_ARMED_HOVERED)));
         tooltip(openBtn, Text.literal(group.commandPrefix));
         card.child(w(openBtn));
 
@@ -222,7 +224,7 @@ public final class OmniChatChannelView {
         int unread = chatMgr.getUnreadCount(playerName);
         if (unread > 0) {
             var badge = Components.label(Text.literal(String.valueOf(unread)));
-            badge.color(Color.ofArgb(Semantic.DANGER));
+            badge.color(Color.ofArgb(EditorStyle.semanticDangerText()));
             card.child(w(badge));
         }
 

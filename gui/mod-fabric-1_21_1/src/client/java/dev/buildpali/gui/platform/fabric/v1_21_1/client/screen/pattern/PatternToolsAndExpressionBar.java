@@ -3,19 +3,17 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.pattern;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
-import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.text.Text;
 
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
@@ -62,9 +60,8 @@ public final class PatternToolsAndExpressionBar {
         });
         toolRow.child(w(eqBtn));
 
-        var clearBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.REFRESH, 20, "pattern.reset",
-                Text.translatable("gui.pattern.tip.reset"),
-                Semantic.DANGER_BG, Semantic.DANGER_HOVER, Semantic.DANGER, b -> {
+        var clearBtn = BPViewBuilder.squareDangerBtn(GuiIconResources.REFRESH, 20, "pattern.reset",
+                Text.translatable("gui.pattern.tip.reset"), b -> {
             model.clear();
             if (onPlayClickSound != null) onPlayClickSound.run();
             if (onEntriesRebuild != null) onEntriesRebuild.run();
@@ -79,7 +76,9 @@ public final class PatternToolsAndExpressionBar {
         exprRow.verticalAlignment(VerticalAlignment.CENTER);
         exprRow.gap(3);
 
-        exprRow.child(w(Components.label(Text.translatable("gui.pattern.expr_label"))));
+        var exprLbl = Components.label(Text.translatable("gui.pattern.expr_label"));
+        exprLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+        exprRow.child(w(exprLbl));
         exprBox = Components.textBox(Sizing.expand(), model.toPatternString());
         exprRow.child(w(exprBox));
 

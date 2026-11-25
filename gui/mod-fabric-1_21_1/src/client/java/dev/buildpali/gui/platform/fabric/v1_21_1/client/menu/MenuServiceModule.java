@@ -6,7 +6,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainS
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabPanelManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIFeedbackRenderer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 import org.slf4j.Logger;
@@ -151,8 +151,8 @@ public class MenuServiceModule {
                 }
                 break;
             case 2: // 테마 전환
-                UIThemeManager.toggleThemeWithNotification();
-                String newTheme = UIThemeManager.isDarkMode()
+                EditorStyle.setPreset(EditorStyle.isLightTheme() ? 0 : 3);
+                String newTheme = !EditorStyle.isLightTheme()
                     ? Text.translatable("gui.section.theme.dark").getString()
                     : Text.translatable("gui.section.theme.light").getString();
                 UIFeedbackRenderer.showToast(Text.translatable("gui.settings.theme_changed", newTheme).getString(), "success");

@@ -4,11 +4,10 @@ import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.io.Web3DViewerExporter;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
-import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.Containers;
@@ -25,7 +24,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
@@ -62,7 +60,6 @@ public final class BuildPaliExportModal {
     private TextBoxComponent fileNameBox;
     private boolean openAfterExport = true;
     private boolean includeTileEntities = true;
-    private boolean ignoreFirstBackdropClick = true;
 
     public BuildPaliExportModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
         this.mainScreen = mainScreen;
@@ -70,58 +67,19 @@ public final class BuildPaliExportModal {
     }
 
     public FlowLayout buildModal() {
-        int sw = 854, sh = 480;
-        var win = MinecraftClient.getInstance().getWindow();
-        if (win != null) {
-            sw = win.getScaledWidth();
-            sh = win.getScaledHeight();
-        }
-
-        overlay = AdaptiveContainer.screenOverlay();
-        overlay.positioning(Positioning.absolute(0, 0));
-        overlay.surface(Surface.BLANK); // ScreenDimRenderer handles dimming
-        overlay.horizontalAlignment(HorizontalAlignment.CENTER);
-        overlay.verticalAlignment(VerticalAlignment.CENTER);
-        ignoreFirstBackdropClick = true;
-
-        overlay.mouseDown().subscribe((x, y, btn) -> {
-            if (ignoreFirstBackdropClick) {
-                ignoreFirstBackdropClick = false;
-                return true;
-            }
-            closeModal();
-            return true;
-        });
+        overlay = ModalChrome.backdrop(this::closeModal);
 
         // 적응형 다이얼로그 카드 (640~820px 너비, 440~580px 높이)
         int cardW = AdaptiveContainer.resolveResponsiveWidth(0.85, 640, 820);
         int innerW = Math.max(120, cardW - 24);
-        FlowLayout card = AdaptiveContainer.autoCard(0.85, 0.85, 640, 820, 440, 580);
-        card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
-        card.padding(Insets.of(12));
-        card.gap(8);
-        card.mouseDown().subscribe((x, y, btn) -> true);
+        FlowLayout card = ModalChrome.styleCard(AdaptiveContainer.autoCard(0.85, 0.85, 640, 820, 440, 580));
 
-        // 1. 헤더 (아이콘 + 타이틀 + ✗ 닫기)
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
-        header.verticalAlignment(VerticalAlignment.CENTER);
-
-        int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 20 + 8, 60, 92);
-        var titleLbl = Components.label(Text.literal("" + Text.translatable("gui.export_modal.title").getString()));
-        titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-        titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
-        header.child(w(titleLbl));
-
-        var closeBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> closeModal()));
-        size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
-        header.child(w(closeBtn));
-        card.child(header);
+        // 1. 헤더 (타이틀 + ✗ 닫기)
+        card.child(ModalChrome.headerBlock(Text.translatable("gui.export_modal.title"), null, null, this::closeModal));
 
         // 2. 바디 내용
         // ── 2-1. 선택 영역 정보 ──
-        FlowLayout infoBox = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        infoBox.surface(Surface.flat(0xFF1E1E24));
-        infoBox.padding(Insets.of(8));
+        FlowLayout infoBox = ModalChrome.sectionCard();
         infoBox.gap(4);
 
         EditorState state = EditorState.get();
@@ -129,37 +87,18 @@ public final class BuildPaliExportModal {
                 ? Text.translatable("gui.export_modal.active_selection", (state.selectionSize.isEmpty() ? Text.translatable("gui.export_modal.ready").getString() : state.selectionSize))
                 : Text.translatable("gui.export_modal.no_selection_warning");
         var selLbl = Components.label(selInfo);
-        selLbl.color(Color.ofArgb(state.hasSelection ? 0xFF10B981 : 0xFFEF4444));
+        selLbl.color(Color.ofArgb(state.hasSelection ? EditorStyle.semanticSuccessText() : EditorStyle.semanticDangerText()));
+        selLbl.horizontalSizing(Sizing.fill(100));
         infoBox.child(w(selLbl));
         card.child(infoBox);
 
         // ── 2-2. 포맷 선택 라디오 버튼 카드 ──
-        FlowLayout formatBox = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        formatBox.surface(Surface.flat(0xFF1E1E24));
-        formatBox.padding(Insets.of(8));
-        formatBox.gap(5);
-
-        var fmtLbl = Components.label(Text.translatable("gui.export_modal.select_format"));
-        fmtLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
-        formatBox.child(w(fmtLbl));
-
-        for (ExportFormat fmt : ExportFormat.values()) {
-            var fmtBtn = Components.button(Text.literal(fmt.label), b -> {
-                playClickSound();
-                selectedFormat = fmt;
-                updateFormatButtons(formatBox);
-            });
-            size(fmtBtn, Sizing.fill(100), Sizing.fixed(20));
-            fmtBtn.renderer(EditorStyle.chip(selectedFormat == fmt));
-            UIButtonStyler.markCustomRenderer(fmtBtn);
-            formatBox.child(w(fmtBtn));
-        }
+        FlowLayout formatBox = ModalChrome.sectionCard();
+        updateFormatButtons(formatBox);
         card.child(formatBox);
 
         // ── 2-3. 파일명 및 옵션 ──
-        FlowLayout optBox = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        optBox.surface(Surface.flat(0xFF1E1E24));
-        optBox.padding(Insets.of(8));
+        FlowLayout optBox = ModalChrome.sectionCard();
         optBox.gap(6);
 
         FlowLayout nameRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
@@ -167,7 +106,7 @@ public final class BuildPaliExportModal {
         nameRow.gap(6);
 
         var nameLbl = Components.label(Text.translatable("gui.export_modal.file_name"));
-        nameLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+        nameLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
         nameRow.child(w(nameLbl));
 
         String defaultName = "buildpali_export_" + LocalDateTime.now().format(DATE_FORMATTER);
@@ -194,8 +133,12 @@ public final class BuildPaliExportModal {
         optBox.child(checkRow);
         card.child(optBox);
 
-        // 엔터 키 입력 시 즉시 익스포트 실행
+        // 키보드: Esc 닫기, Enter 즉시 익스포트
         card.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                closeModal();
+                return true;
+            }
             if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
                 executeExport();
                 return true;
@@ -211,18 +154,14 @@ public final class BuildPaliExportModal {
         });
 
         // 3. 하단 액션 버튼
-        FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(26));
-        actions.horizontalAlignment(HorizontalAlignment.RIGHT);
-        actions.gap(6);
-        actions.verticalAlignment(VerticalAlignment.CENTER);
+        FlowLayout actions = ModalChrome.footer();
 
         var cancelBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLOSE, 22, "export.cancel",
                 Text.translatable("gui.modal.cancel"), b -> closeModal());
         actions.child(w(cancelBtn));
 
-        var exportBtn = BPViewBuilder.squareSemanticBtn(GuiIconResources.EXPORT, 22, "export.confirm",
-                Text.translatable("gui.export_modal.export_button"),
-                Semantic.INFO, Semantic.INFO_HOVER, Semantic.INFO_HOVER, b -> executeExport());
+        var exportBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.EXPORT, 22, "export.confirm",
+                Text.translatable("gui.export_modal.export_button"), b -> executeExport());
         actions.child(w(exportBtn));
 
         card.child(actions);
@@ -235,17 +174,19 @@ public final class BuildPaliExportModal {
     private void updateFormatButtons(FlowLayout formatBox) {
         formatBox.clearChildren();
         var fmtLbl = Components.label(Text.translatable("gui.export_modal.select_format"));
-        fmtLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
+        fmtLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
         formatBox.child(w(fmtLbl));
 
         for (ExportFormat fmt : ExportFormat.values()) {
-            var fmtBtn = Components.button(Text.literal(fmt.label), b -> {
+            boolean sel = selectedFormat == fmt;
+            var fmtBtn = Components.button(EditorStyle.styledButtonText(Text.literal(fmt.label), sel), b -> {
                 playClickSound();
                 selectedFormat = fmt;
                 updateFormatButtons(formatBox);
             });
             size(fmtBtn, Sizing.fill(100), Sizing.fixed(20));
-            fmtBtn.renderer(EditorStyle.chip(selectedFormat == fmt));
+            fmtBtn.renderer(EditorStyle.chip(sel));
+            fmtBtn.textShadow(false);
             UIButtonStyler.markCustomRenderer(fmtBtn);
             formatBox.child(w(fmtBtn));
         }

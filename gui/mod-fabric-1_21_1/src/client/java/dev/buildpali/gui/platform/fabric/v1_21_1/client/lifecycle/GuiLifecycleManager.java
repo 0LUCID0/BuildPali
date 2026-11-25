@@ -5,7 +5,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGizmoStyl
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionOverlapPolicyManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.minecraft.client.MinecraftClient;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager;
@@ -52,11 +52,7 @@ public class GuiLifecycleManager {
         if (config != null) {
             stateManager.playerMannequinYaw = config.playerMannequinYaw;
             if (config.settings != null) {
-                try {
-                    UIThemeManager.setTheme(UIThemeManager.Theme.valueOf(config.settings.theme));
-                } catch (Exception ignored) {
-                    UIThemeManager.setTheme(UIThemeManager.Theme.DARK);
-                }
+                EditorStyle.setPreset("LIGHT".equalsIgnoreCase(config.settings.theme) ? 3 : 0);
 
                 EditorState editorState = EditorState.get();
                 editorState.previewEnabled = config.settings.previewEnabled;
@@ -125,7 +121,7 @@ public class GuiLifecycleManager {
                 config.settings = new PanelConfig.SettingsData();
             }
             EditorState editorState = EditorState.get();
-            config.settings.theme = UIThemeManager.getTheme().name();
+            config.settings.theme = EditorStyle.isLightTheme() ? "LIGHT" : "DARK";
             config.settings.previewEnabled = editorState.previewEnabled;
             config.settings.autoSave = editorState.autoSave;
             config.settings.speedTenths = Math.max(1, Math.min(30, editorState.speedTenths));

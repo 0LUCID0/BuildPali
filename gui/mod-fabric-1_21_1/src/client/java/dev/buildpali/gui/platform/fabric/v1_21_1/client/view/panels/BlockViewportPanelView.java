@@ -6,7 +6,6 @@ import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import io.wispforest.owo.ui.base.BaseComponent;
@@ -149,19 +148,21 @@ public final class BlockViewportPanelView {
             boolean solid = state.isSolidBlock(mc.world, target);
 
             int sx = bx + 5, sy = by + 6, sw = 48, sh = 54;
-            ctx.fill(sx, sy, sx + sw, sy + sh, Canvas.STAGE_DARK_BG);
-            ctx.fill(sx, sy, sx + sw, sy + 1, Canvas.STAGE_DARK_BORDER);
-            ctx.fill(sx, sy + sh - 1, sx + sw, sy + sh, Canvas.STAGE_DARK_BORDER);
+            int wellBg = EditorStyle.get(EditorStyle.Token.WINDOW_BG);
+            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+            ctx.fill(sx, sy, sx + sw, sy + sh, wellBg);
+            ctx.fill(sx, sy, sx + sw, sy + 1, borderCol);
+            ctx.fill(sx, sy + sh - 1, sx + sw, sy + sh, borderCol);
 
             if (light > 0) {
                 int alpha = Math.min(0x88, 0x18 + light * 7);
-                ctx.fill(sx + 6, sy + 6, sx + sw - 6, sy + sh - 12, (alpha << 24) | (Canvas.GAUGE_YELLOW & 0xFFFFFF));
+                ctx.fill(sx + 6, sy + 6, sx + sw - 6, sy + sh - 12, EditorStyle.withAlpha(EditorStyle.semanticWarningText(), alpha));
             }
 
             int ax = sx + 8, ay = sy + sh - 6;
-            ctx.fill(ax, ay - 9, ax + 1, ay, Canvas.GAUGE_GREEN);
-            ctx.fill(ax, ay, ax + 9, ay + 1, Canvas.GAUGE_RED);
-            ctx.fill(ax - 4, ay + 2, ax, ay + 3, Canvas.GAUGE_BLUE);
+            ctx.fill(ax, ay - 9, ax + 1, ay, EditorStyle.axisColor('Y'));
+            ctx.fill(ax, ay, ax + 9, ay + 1, EditorStyle.axisColor('X'));
+            ctx.fill(ax - 4, ay + 2, ax, ay + 3, EditorStyle.axisColor('Z'));
 
             ItemStack stack = new ItemStack(block.asItem());
             if (!stack.isEmpty() && stack.getItem() != Items.AIR) {
@@ -172,11 +173,11 @@ public final class BlockViewportPanelView {
                 ctx.drawItem(stack, 0, 0);
                 matrices.pop();
             } else {
-                GuiIconResources.drawCentered(ctx, GuiIconResources.CUBE, sx, sy, sw, sh - 8, Canvas.GAUGE_BLUE);
+                GuiIconResources.drawCentered(ctx, GuiIconResources.CUBE, sx, sy, sw, sh - 8, accent);
             }
 
             int footerY = by + 64;
-            ctx.fill(bx + 4, footerY, bx + bw - 4, by + H - 3, EditorStyle.get(EditorStyle.Token.TOOLBAR_BG));
+            ctx.fill(bx + 4, footerY, bx + bw - 4, by + H - 3, EditorStyle.get(EditorStyle.Token.PANEL_HEADER_BG));
             int ftw = Math.max(20, bw - 12);
             String titleLine = font.trimToWidth(block.getName().getString() + " (" + id.getPath() + ")", ftw);
             String rawPos = GuiText.tr("gui.common.pos", target.getX(), target.getY(), target.getZ()).getString();
@@ -187,7 +188,7 @@ public final class BlockViewportPanelView {
                     : target.getX() + ", " + target.getY() + ", " + target.getZ();
             }
             String posLine = font.trimToWidth(rawPos, ftw);
-            ctx.drawText(font, titleLine, bx + 7, footerY + 2, Canvas.GAUGE_AMBER, false);
+            ctx.drawText(font, titleLine, bx + 7, footerY + 2, textCol, false);
             ctx.drawText(font, posLine, bx + 7, footerY + 12, mutedCol, false);
 
             int gx = bx + 58;
@@ -198,16 +199,16 @@ public final class BlockViewportPanelView {
             String hbCompact = "H " + String.format(Locale.ROOT, "%.1f", hardness) + " · R " + String.format(Locale.ROOT, "%.1f", blast);
             String hbLabel = font.trimToWidth(font.getWidth(hbFull) <= gw ? hbFull : hbCompact, gw);
             ctx.drawText(font, hbLabel, gx, by + 6, textCol, false);
-            ctx.fill(gx, by + 16, gx + gw, by + 21, Canvas.TRACK_BG);
+            ctx.fill(gx, by + 16, gx + gw, by + 21, wellBg);
             double hRatio = hardness < 0 ? 1.0 : Math.clamp(hardness / 50.0, 0.04, 1.0);
-            ctx.fill(gx, by + 16, gx + (int) Math.round(gw * hRatio), by + 21, hardness < 0 ? Canvas.GAUGE_PURPLE : Canvas.GAUGE_CYAN);
+            ctx.fill(gx, by + 16, gx + (int) Math.round(gw * hRatio), by + 21, hardness < 0 ? EditorStyle.semanticDangerText() : accent);
 
             String lightLabel = font.trimToWidth(Text.translatable("gui.panel.viewport3d.light", light + "/15").getString(), gw);
             ctx.drawText(font, lightLabel, gx, by + 25, textCol, false);
-            ctx.fill(gx, by + 35, gx + gw, by + 40, Canvas.TRACK_BG);
+            ctx.fill(gx, by + 35, gx + gw, by + 40, wellBg);
             if (light > 0) {
                 int lw = (int) Math.round(gw * (light / 15.0));
-                ctx.fill(gx, by + 35, gx + lw, by + 40, Canvas.GAUGE_YELLOW);
+                ctx.fill(gx, by + 35, gx + lw, by + 40, EditorStyle.semanticWarningText());
             }
 
             String opFull = Text.translatable("gui.panel.viewport3d.opaque", yesNo(opaque), yesNo(solid)).getString();
@@ -216,8 +217,9 @@ public final class BlockViewportPanelView {
                          : Text.translatable("gui.panel.viewport3d.opaque_short").getString())
                 : Text.translatable("gui.panel.viewport3d.transparent_short").getString();
             String opLabel = font.trimToWidth(font.getWidth(opFull) <= gw ? opFull : opCompact, gw);
-            ctx.fill(gx, by + 45, gx + gw, by + 58, (opaque && solid) ? Canvas.GAUGE_GREEN_BG : Canvas.TRACK_BG);
-            ctx.drawText(font, opLabel, gx + 3, by + 48, (opaque && solid) ? Canvas.GAUGE_GREEN : mutedCol, false);
+            int successCol = EditorStyle.semanticSuccessText();
+            ctx.fill(gx, by + 45, gx + gw, by + 58, (opaque && solid) ? EditorStyle.withAlpha(successCol, 0x26) : wellBg);
+            ctx.drawText(font, opLabel, gx + 3, by + 48, (opaque && solid) ? successCol : mutedCol, false);
         }
     }
 }

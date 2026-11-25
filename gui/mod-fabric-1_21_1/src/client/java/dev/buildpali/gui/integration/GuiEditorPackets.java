@@ -151,17 +151,18 @@ public final class GuiEditorPackets {
 
     /**
      * A /bp command from the GUI, which the server runs as the player: the GUI never types in
-     * chat. Up to 384 characters (the payload's block field, then its mask field).
+     * chat. Up to {@link #MAX_BLOCK} (4096) characters (the payload's block field limit).
      */
     public static void bpCommand(String command) {
-        String c = command == null ? "" : command.trim();
+        String c = command == null ? "" : command.replace('\r', ' ').replace('\n', ' ').trim();
         Consumer<String> tap = auditTap;
         if (tap != null) { tap.accept(c); return; }
-        if (c.isEmpty() || c.length() > 384) return;
+        if (c.isEmpty()) return;
+        if (c.length() > MAX_BLOCK) {
+            c = c.substring(0, MAX_BLOCK);
+        }
         ActionSequenceStore.recordBpCommand(c);
-        String head = c.length() > 256 ? c.substring(0, 256) : c;
-        String tail = c.length() > 256 ? c.substring(256) : "";
-        send("op", "bp_command", "", head, 1, 1, BlockPos.ORIGIN, tail);
+        send("op", "bp_command", "", c, 1, 1, BlockPos.ORIGIN, "");
     }
 
     /** Teleports the player (free camera 'T', saved views); the server runs it as the player's /tp. */

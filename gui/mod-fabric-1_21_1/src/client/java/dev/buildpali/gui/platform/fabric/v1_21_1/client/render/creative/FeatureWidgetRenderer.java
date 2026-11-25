@@ -4,6 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent;
 
 /**
@@ -16,19 +17,20 @@ public final class FeatureWidgetRenderer {
     public static void renderPanelBackground(DrawContext context, int panelX, int panelY,
                                             int width, int height, String title,
                                             TextRenderer textRenderer) {
-        // Semi-transparent background
-        context.fill(panelX, panelY, panelX + width, panelY + height, 0xE0000000);
-        context.fill(panelX, panelY, panelX + width, panelY + height, 0xFF444444);
-        context.fill(panelX + 2, panelY + 2, panelX + width - 2, panelY + height - 2, 0xFF1E1E1E);
+        int borderCol = EditorStyle.get(EditorStyle.Token.BORDER);
+        int bgCol = EditorStyle.get(EditorStyle.Token.WINDOW_BG);
+        context.fill(panelX, panelY, panelX + width, panelY + height, borderCol);
+        context.fill(panelX + 2, panelY + 2, panelX + width - 2, panelY + height - 2, bgCol);
 
         // Title
-        context.drawTextWithShadow(textRenderer, title, panelX + 10, panelY + 10, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, title, panelX + 10, panelY + 10, EditorStyle.get(EditorStyle.Token.TEXT));
 
         // Close button
         int closeX = panelX + width - 25;
         int closeY = panelY + 5;
-        context.fill(closeX, closeY, closeX + 20, closeY + 20, 0xFFFF0000);
-        context.drawTextWithShadow(textRenderer, "X", closeX + 7, closeY + 6, 0xFFFFFF);
+        int dangerBg = EditorStyle.semanticDangerText();
+        context.fill(closeX, closeY, closeX + 20, closeY + 20, dangerBg);
+        context.drawTextWithShadow(textRenderer, "X", closeX + 7, closeY + 6, EditorStyle.contrastTextOn(dangerBg));
     }
 
     /** An on/off switch drawn as the editor's levers draw theirs, in the 30x14 place clicks are taken. */
@@ -37,13 +39,13 @@ public final class FeatureWidgetRenderer {
     }
 
     public static void renderSlider(DrawContext context, int x, int y, int width, int value, int min, int max) {
-        context.fill(x, y, x + width, y + 4, 0xFF3E3E3E);
+        context.fill(x, y, x + width, y + 4, EditorStyle.get(EditorStyle.Token.BORDER));
 
         int range = max - min;
         int normalizedValue = value - min;
         int handleX = x + (range > 0 ? (width * normalizedValue / range) : 0);
 
-        context.fill(x, y, handleX, y + 4, 0xFF4A9EFF);
-        context.fill(handleX - 3, y - 3, handleX + 3, y + 7, 0xFFFFFFFF);
+        context.fill(x, y, handleX, y + 4, EditorStyle.get(EditorStyle.Token.ACCENT));
+        context.fill(handleX - 3, y - 3, handleX + 3, y + 7, EditorStyle.get(EditorStyle.Token.TEXT));
     }
 }

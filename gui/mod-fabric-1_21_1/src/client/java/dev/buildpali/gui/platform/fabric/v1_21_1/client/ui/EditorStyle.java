@@ -6,14 +6,13 @@ import io.wispforest.owo.ui.core.Surface;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
-import io.wispforest.owo.ui.core.Component;
-import io.wispforest.owo.ui.util.FocusHandler;
 import java.util.Arrays;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.Text;
 
 /**
  * 빌드빨리 (BuildPali) 변경 가능 테마 색상 관리기 (Mutable Theme Colors — Axiom's Style Editor).
@@ -121,51 +120,18 @@ public final class EditorStyle {
     }
 
     /** Executes {@code physicalDraw} in physical-pixel coordinates (1 unit = 1 screen pixel) on integer scales > 1, or logical pixels at 1x/fractional scales. */
-    public static void withPhysicalPixels(DrawContext ctx,
-                                          IntConsumer physicalDraw) {
-        double exact = guiScaleExact();
-        if (exact <= 1.0 || Math.abs(exact - Math.rint(exact)) > 1e-4) {
-            physicalDraw.accept(1);
-            return;
-        }
-        int s = (int) Math.rint(exact);
-        var m = ctx.getMatrices();
-        m.push();
-        m.scale(1f / s, 1f / s, 1f);
-        try {
-            physicalDraw.accept(s);
-        } finally {
-            m.pop();
-        }
+    public static void withPhysicalPixels(DrawContext ctx, IntConsumer physicalDraw) {
+        EditorStyleChrome.withPhysicalPixels(ctx, physicalDraw);
     }
 
     /** Crisp physical-1px rectangular bordered surface resolving {@code fill} and {@code border} per frame. */
     public static Surface borderedSurface(Token fill, Token border) {
-        return (context, c) -> withPhysicalPixels(context, s -> {
-            int px = c.x() * s, py = c.y() * s, pw = c.width() * s, ph = c.height() * s;
-            context.fill(px, py, px + pw, py + ph, get(fill));
-            int b = get(border);
-            context.fill(px, py, px + pw, py + 1, b);
-            context.fill(px, py + ph - 1, px + pw, py + ph, b);
-            context.fill(px, py, px + 1, py + ph, b);
-            context.fill(px + pw - 1, py, px + pw, py + ph, b);
-        });
+        return EditorStyleChrome.borderedSurface(fill, border);
     }
 
     /** Crisp rectangular card with dynamic fill, physical-1px outline and slim left accent bar. */
-    public static Surface accentStripeSurface(IntSupplier fillFn,
-                                              IntSupplier borderFn,
-                                              IntSupplier stripeFn) {
-        return (context, c) -> withPhysicalPixels(context, s -> {
-            int px = c.x() * s, py = c.y() * s, pw = c.width() * s, ph = c.height() * s;
-            int stripeW = s <= 1 ? 2 : 3;
-            context.fill(px, py, px + pw, py + ph, fillFn.getAsInt());
-            int b = borderFn.getAsInt();
-            context.fill(px, py, px + pw, py + 1, b);
-            context.fill(px, py + ph - 1, px + pw, py + ph, b);
-            context.fill(px + pw - 1, py, px + pw, py + ph, b);
-            context.fill(px, py, px + stripeW, py + ph, stripeFn.getAsInt());
-        });
+    public static Surface accentStripeSurface(IntSupplier fillFn, IntSupplier borderFn, IntSupplier stripeFn) {
+        return EditorStyleChrome.accentStripeSurface(fillFn, borderFn, stripeFn);
     }
 
     /** Whether the active theme background is bright (e.g. light paper preset). */
@@ -173,6 +139,12 @@ public final class EditorStyle {
         int bg = get(Token.WINDOW_BG);
         double lum = (0.299 * ((bg >>> 16) & 0xFF) + 0.587 * ((bg >>> 8) & 0xFF) + 0.114 * (bg & 0xFF)) / 255.0;
         return lum > 0.52;
+    }
+
+    /** Returns {@code argb} with its alpha channel replaced by {@code alpha} (clamped 0..255). */
+    public static int withAlpha(int argb, int alpha) {
+        int a = Math.max(0, Math.min(255, alpha));
+        return (a << 24) | (argb & 0x00FFFFFF);
     }
 
     /** Interpolates RGB channels between {@code baseArgb} and {@code overlayArgb}, keeping base alpha. */
@@ -196,63 +168,25 @@ public final class EditorStyle {
         return lum > 0.55 ? 0xFF1A1A1A : 0xFFFFFFFF;
     }
 
-    /**
-     * Renders a panel header surface with an active accent top line if {@code isActive.getAsBoolean()} is true.
-     */
+    /** Renders a panel header surface with an active accent top line if {@code isActive.getAsBoolean()} is true. */
     public static Surface panelHeaderSurface(BooleanSupplier isActive) {
-        return (context, c) -> withPhysicalPixels(context, s -> {
-            int px = c.x() * s, py = c.y() * s, pw = c.width() * s, ph = c.height() * s;
-            context.fill(px, py, px + pw, py + ph, get(Token.PANEL_HEADER_BG));
-            if (isActive != null && isActive.getAsBoolean()) {
-                context.fill(px, py, px + pw, py + 2, get(Token.ACCENT));
-            } else {
-                context.fill(px, py + ph - 1, px + pw, py + ph, get(Token.BORDER));
-            }
-        });
+        return EditorStyleChrome.panelHeaderSurface(isActive);
     }
 
     /** Renders a crisp physical-1px focus outline using the current theme's accent colour. */
     public static void drawFocusOutline(DrawContext context, int x, int y, int width, int height) {
-        withPhysicalPixels(context, s -> {
-            int px = x * s, py = y * s, pw = width * s, ph = height * s, accent = get(Token.ACCENT);
-            context.fill(px - 1, py - 1, px + pw + 1, py, accent);
-            context.fill(px - 1, py + ph, px + pw + 1, py + ph + 1, accent);
-            context.fill(px - 1, py, px, py + ph, accent);
-            context.fill(px + pw, py, px + pw + 1, py + ph, accent);
-        });
+        EditorStyleChrome.drawFocusOutline(context, x, y, width, height);
     }
 
     /** Draws a physical-1px corner-notched chamfered 2D frame with an optional physical-1px top bevel highlight. */
-    public static void drawChamferedFrame(DrawContext ctx,
-                                          int x, int y, int w, int h,
+    public static void drawChamferedFrame(DrawContext ctx, int x, int y, int w, int h,
                                           int bg, int border, int topHighlight) {
-        if (w <= 0 || h <= 0) return;
-        withPhysicalPixels(ctx, s -> {
-            int px = x * s, py = y * s, pw = w * s, ph = h * s;
-            if (pw < 6 || ph < 6) {
-                ctx.fill(px, py, px + pw, py + ph, bg);
-                if (pw >= 3 && ph >= 3) ctx.drawBorder(px, py, pw, ph, border);
-                return;
-            }
-            ctx.fill(px + 1, py + 1, px + pw - 1, py + ph - 1, bg);
-            ctx.fill(px + 1, py, px + pw - 1, py + 1, border);
-            ctx.fill(px + 1, py + ph - 1, px + pw - 1, py + ph, border);
-            ctx.fill(px, py + 1, px + 1, py + ph - 1, border);
-            ctx.fill(px + pw - 1, py + 1, px + pw, py + ph - 1, border);
-            if (topHighlight != 0 && ph >= 8) {
-                ctx.fill(px + 1, py + 1, px + pw - 1, py + 2, topHighlight);
-            }
-        });
+        EditorStyleChrome.drawChamferedFrame(ctx, x, y, w, h, bg, border, topHighlight);
     }
 
     /** Subtle elevated card background for dock option cards (layered above WINDOW_BG across all 4 presets). */
     public static Surface softCardSurface() {
-        return (context, component) -> {
-            int bg = tone(Token.WINDOW_BG, Token.PANEL_HEADER_BG, isLightTheme() ? 0.55f : 0.45f);
-            int border = tone(Token.BORDER, Token.SEPARATOR, 0.35f);
-            int hi = blend(bg, get(Token.TEXT), isLightTheme() ? 0.16f : 0.06f);
-            drawChamferedFrame(context, component.x(), component.y(), component.width(), component.height(), bg, border, hi);
-        };
+        return EditorStyleChrome.softCardSurface();
     }
 
     /** Background color used by {@link #softBadgeSurface()} so callers can match contrast text automatically. */
@@ -262,59 +196,95 @@ public final class EditorStyle {
 
     /** Tinted active-tool header badge with a crisp left accent indicator stripe. */
     public static Surface softBadgeSurface() {
-        return (context, component) -> {
-            int x = component.x(), y = component.y(), w = component.width(), h = component.height();
-            int bg = softBadgeBgArgb();
-            int border = tone(Token.ACCENT, Token.BORDER, 0.45f);
-            int hi = blend(bg, get(Token.TEXT), isLightTheme() ? 0.18f : 0.08f);
-            drawChamferedFrame(context, x, y, w, h, bg, border, hi);
-            withPhysicalPixels(context, s -> {
-                int ph = h * s;
-                if (ph >= 8) {
-                    int px = x * s, py = y * s;
-                    int inset = s <= 1 ? 2 : 3;
-                    int stripeW = s <= 1 ? 2 : 3;
-                    context.fill(px + inset, py + inset, px + inset + stripeW, py + ph - inset, get(Token.ACCENT));
-                }
-            });
-        };
+        return EditorStyleChrome.softBadgeSurface();
     }
 
     /** Renders chamfered modern button/tile chrome with hover state, physical-hairline active bar, and focus outline. */
     public static void drawModernButtonChrome(DrawContext context, ButtonComponent button, boolean armed) {
-        int x = button.getX(), y = button.getY(), w = button.getWidth(), h = button.getHeight();
-        int bg;
-        if (!button.active()) {
-            bg = get(armed ? Token.CHIP_ARMED_DISABLED : Token.BUTTON_DISABLED);
-        } else if (armed) {
-            bg = button.isHovered() ? get(Token.CHIP_ARMED_HOVERED) : get(Token.CHIP_ARMED);
-        } else {
-            bg = button.isHovered() ? get(Token.BUTTON_HOVERED) : get(Token.BUTTON);
-        }
-        int border = armed ? get(Token.ACCENT)
-            : (button.isHovered() ? get(Token.BORDER) : get(Token.SEPARATOR));
-        int hi = button.active() ? blend(bg, get(Token.TEXT), isLightTheme() ? 0.22f : 0.08f) : 0;
-        drawChamferedFrame(context, x, y, w, h, bg, border, hi);
-        if (armed && w >= 8 && h >= 8) {
-            withPhysicalPixels(context, s -> context.fill(
-                x * s + 2, (y + h) * s - 2, (x + w) * s - 2, (y + h) * s - 1, get(Token.ACCENT)));
-        }
-        Component c = (Component) (Object) button;
-        FocusHandler handler = c.focusHandler();
-        if (handler != null && handler.focused() == c) {
-            drawFocusOutline(context, x, y, w, h);
-        }
+        EditorStyleChrome.drawModernButtonChrome(context, button, armed);
     }
 
     /** A modern chamfered button in the palette's button colours, read each frame, with focus outline when focused. */
     public static ButtonComponent.Renderer button() {
-        return (context, button, delta) -> drawModernButtonChrome(context, button, false);
+        return (context, button, delta) -> EditorStyleChrome.drawModernButtonChrome(context, button, false);
     }
 
-    /** A tool chip: armed in the chip colours with an accent stripe, otherwise a chamfered button. */
+    /** Renders a tool chip: armed in the chip colours with an accent stripe, otherwise a chamfered button. */
     public static ButtonComponent.Renderer chip(boolean armed) {
         if (!armed) return button();
-        return (context, button, delta) -> drawModernButtonChrome(context, button, true);
+        return (context, button, delta) -> EditorStyleChrome.drawModernButtonChrome(context, button, true);
+    }
+
+    /** Crisp modal dialog card surface using POPUP_BG and a physical-1px BORDER outline. */
+    public static Surface modalCardSurface() {
+        return borderedSurface(Token.POPUP_BG, Token.BORDER);
+    }
+
+    /** Elevated modal section surface with a physical-1px SEPARATOR border, distinct from POPUP_BG. */
+    public static Surface modalSectionSurface() {
+        return EditorStyleChrome.modalSectionSurface();
+    }
+
+    /** Inset well surface (scroll areas, code/metadata boxes) using WINDOW_BG and physical-1px SEPARATOR border. */
+    public static Surface modalInsetSurface() {
+        return borderedSurface(Token.WINDOW_BG, Token.SEPARATOR);
+    }
+
+    /** WCAG-AA readable semantic Danger text color for the current theme. */
+    public static int semanticDangerText() {
+        return isLightTheme() ? 0xFFA61B1B : 0xFFF87171;
+    }
+
+    /** WCAG-AA readable semantic Warning text color for the current theme. */
+    public static int semanticWarningText() {
+        return isLightTheme() ? 0xFF92400E : 0xFFFBBF24;
+    }
+
+    /** WCAG-AA readable semantic Success status text color for the current theme. */
+    public static int semanticSuccessText() {
+        return isLightTheme() ? 0xFF065F46 : 0xFF34D399;
+    }
+
+    /** WCAG-AA readable 3D coordinate axis label color ('X', 'Y', or 'Z') for the current theme. */
+    public static int axisColor(char axis) {
+        return switch (Character.toUpperCase(axis)) {
+            case 'X' -> isLightTheme() ? 0xFFB71C1C : 0xFFFF6B6B;
+            case 'Y' -> isLightTheme() ? 0xFF1B5E20 : EditorFixedColors.Overlay3D.AXIS_Y_GREEN;
+            case 'Z' -> isLightTheme() ? 0xFF0D47A1 : 0xFF60A5FA;
+            default -> get(Token.TEXT);
+        };
+    }
+
+    /** Renders chamfered semantic button chrome with hover, disabled, top bevel highlight, and focus outline. */
+    public static void drawSemanticButtonChrome(DrawContext context, ButtonComponent button,
+                                                int idleBg, int hoverBg, int borderColor) {
+        EditorStyleChrome.drawSemanticButtonChrome(context, button, idleBg, hoverBg, borderColor);
+    }
+
+    /** Theme-adaptive Primary CTA button renderer using CHIP_ARMED tokens. */
+    public static ButtonComponent.Renderer primaryButton() {
+        return chip(true);
+    }
+
+    /** Theme-consistent semantic Danger button renderer for destructive modal actions. */
+    public static ButtonComponent.Renderer dangerButton() {
+        return (context, button, delta) -> drawSemanticButtonChrome(
+            context, button,
+            EditorFixedColors.Semantic.DANGER_PRESSED,
+            EditorFixedColors.Semantic.DANGER_HOVER,
+            EditorFixedColors.Semantic.DANGER);
+    }
+
+    /** Returns {@code text} tinted for maximum legibility on neutral or armed theme buttons. */
+    public static Text styledButtonText(Text text, boolean armed) {
+        return styledTextOn(text, get(armed ? Token.CHIP_ARMED : Token.BUTTON));
+    }
+
+    /** Returns {@code text} tinted via {@link #contrastTextOn(int)} against {@code bgArgb}. */
+    public static Text styledTextOn(Text text, int bgArgb) {
+        if (text == null) return Text.empty();
+        int fg = contrastTextOn(bgArgb);
+        return Text.literal(text.getString()).styled(s -> s.withColor(fg));
     }
 
     // ── changing ───────────────────────────────────────────────────────────

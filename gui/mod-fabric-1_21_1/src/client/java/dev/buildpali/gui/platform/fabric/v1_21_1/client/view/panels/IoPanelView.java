@@ -105,7 +105,7 @@ public class IoPanelView {
                                 Text.translatable("gui.schematic_browser.delete_detail2").getString(),
                                 Text.translatable("gui.panel.io.delete").getString(),
                                 Text.translatable("gui.modal.cancel").getString(),
-                                0xFFE11D48,
+                                EditorStyle.semanticDangerText(),
                                 () -> {
                                     GuiEditorPackets.schemDelete(selected);
                                     SchematicListStore.setSelected("");

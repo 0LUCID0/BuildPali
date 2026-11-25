@@ -24,7 +24,6 @@ import net.minecraft.util.Identifier;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 
 import java.util.ArrayList;
@@ -377,7 +376,7 @@ public final class BuildPaliPanelDropdownHeader {
             if (active) {
                 context.fill(x, y + h - 2, x + w, y + h, EditorStyle.get(EditorStyle.Token.ACCENT));
             }
-            int iconCol = active ? EditorFixedColors.Semantic.ICON_WHITE : EditorStyle.get(EditorStyle.Token.TEXT);
+            int iconCol = active ? EditorStyle.contrastTextOn(bg) : EditorStyle.get(EditorStyle.Token.TEXT);
             if (icon != null) {
                 GuiIconResources.drawCentered(context, icon, x, y, w, h, iconCol);
             }

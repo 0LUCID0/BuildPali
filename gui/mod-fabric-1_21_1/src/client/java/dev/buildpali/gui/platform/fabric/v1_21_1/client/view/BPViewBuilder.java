@@ -45,14 +45,6 @@ import net.minecraft.client.font.TextRenderer;
 public class BPViewBuilder {
 
     public static final int PANEL_WIDTH = 260;
-    // The dark preset's values, kept for callers; what is drawn comes from EditorStyle.
-    public static final int COL_BG      = 0xFF1A1A1A;
-    public static final int COL_SURFACE = 0xFF242424;
-    public static final int COL_SECTION = 0xFF2C2C2C;
-    public static final int COL_ACCENT  = 0xFF4A9EFF;
-    public static final int COL_TEXT    = 0xFFEEEEEE;
-    public static final int COL_MUTED   = 0xFF888888;
-    public static final int COL_BORDER  = 0xFF3A3A3A;
 
     /** The id every {@link #sectionHeader} carries, so {@link #foldSections} can find them. */
     public static final String SECTION_ID = "bp-section";
@@ -293,6 +285,28 @@ public class BPViewBuilder {
         var btn = Components.button(Text.empty(), onPress::accept);
         size(btn, Sizing.fixed(sizePx), Sizing.fixed(sizePx));
         GuiIconResources.styleSemanticSquareButton(btn, icon, idleBg, hoverBg, borderColor);
+        if (id != null && !id.isEmpty()) w(btn).id(id);
+        if (tooltipText != null) tooltip(btn, tooltipText);
+        return btn;
+    }
+
+    /** Creates a theme-accent Primary CTA square icon button following {@link GuiIconResources#stylePrimarySquareButton}. */
+    public static ButtonComponent squarePrimaryBtn(Identifier icon, int sizePx, String id,
+                                                   Text tooltipText, Consumer<ButtonComponent> onPress) {
+        var btn = Components.button(Text.empty(), onPress::accept);
+        size(btn, Sizing.fixed(sizePx), Sizing.fixed(sizePx));
+        GuiIconResources.stylePrimarySquareButton(btn, icon);
+        if (id != null && !id.isEmpty()) w(btn).id(id);
+        if (tooltipText != null) tooltip(btn, tooltipText);
+        return btn;
+    }
+
+    /** Creates a Danger semantic square icon button for destructive actions. */
+    public static ButtonComponent squareDangerBtn(Identifier icon, int sizePx, String id,
+                                                  Text tooltipText, Consumer<ButtonComponent> onPress) {
+        var btn = Components.button(Text.empty(), onPress::accept);
+        size(btn, Sizing.fixed(sizePx), Sizing.fixed(sizePx));
+        GuiIconResources.styleDangerSquareButton(btn, icon);
         if (id != null && !id.isEmpty()) w(btn).id(id);
         if (tooltipText != null) tooltip(btn, tooltipText);
         return btn;

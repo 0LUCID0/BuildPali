@@ -1,7 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -14,10 +13,7 @@ import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
-import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
@@ -45,7 +41,6 @@ public final class BuildPaliSettingsModal {
     private final Runnable onClose;
     private FlowLayout modalOverlay;
     private FlowLayout detailPanel;
-    private boolean ignoreFirstBackdropClick;
     private int selectedCategory = 0;
     private String searchFilter = "";
     private Map<String, BuildPaliKeybindingManager.KeySnapshot> originalKeySnapshot;
@@ -95,40 +90,13 @@ public final class BuildPaliSettingsModal {
         int sw = 854, sh = 480;
         var win = MinecraftClient.getInstance().getWindow();
         if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
-        modalOverlay = AdaptiveContainer.screenOverlay();
-        modalOverlay.positioning(Positioning.absolute(0, 0));
-        modalOverlay.surface(Surface.BLANK);
-        modalOverlay.horizontalAlignment(HorizontalAlignment.CENTER);
-        modalOverlay.verticalAlignment(VerticalAlignment.CENTER);
-        ignoreFirstBackdropClick = true;
+        modalOverlay = ModalChrome.backdrop(this::requestCloseModal);
 
-        modalOverlay.mouseDown().subscribe((x, y, btn) -> {
-            if (ignoreFirstBackdropClick) {
-                ignoreFirstBackdropClick = false;
-                return true;
-            }
-            requestCloseModal();
-            return true;
-        });
-
-        FlowLayout card = AdaptiveContainer.autoCard(0.80, 0.86, 380, 780, 240, 560);
-        card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
-        card.padding(Insets.of(12));
-        card.gap(10);
-        card.mouseDown().subscribe((x, y, btn) -> true);
+        FlowLayout card = ModalChrome.styleCard(AdaptiveContainer.autoCard(0.80, 0.86, 380, 780, 240, 560));
 
         // 1. 헤더 (타이틀 + 실시간 검색창 + 닫기)
-        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        header.verticalAlignment(VerticalAlignment.CENTER);
-        header.gap(8);
-
-        var titleLabel = Components.label(Text.translatable("gui.settings.title"));
-        titleLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
-        header.child(titleLabel);
-
-        header.child(Components.label(Text.literal(" ")).sizing(Sizing.expand(), Sizing.content()));
-
-        var searchBox = Components.textBox(Sizing.fixed(130), searchFilter);
+        int searchW = Math.min(130, Math.max(84, sw / 5));
+        var searchBox = Components.textBox(Sizing.fixed(searchW), searchFilter);
         searchBox.setMaxLength(30);
         String searchPlaceholder = Text.translatable("gui.settings.search_placeholder").getString();
         searchBox.setSuggestion(searchFilter.isEmpty() ? searchPlaceholder : null);
@@ -137,19 +105,8 @@ public final class BuildPaliSettingsModal {
             filterCategories(val);
         });
         tooltip(searchBox, Text.translatable("gui.settings.search_tooltip"));
-        header.child(w(searchBox));
-
-        var closeBtn = Components.button(Text.empty(), b -> requestCloseModal());
-        size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
-        GuiIconResources.styleThemedIconButton(closeBtn, GuiIconResources.CLOSE);
-        tooltip(closeBtn, Text.translatable("gui.settings.close_tooltip"));
-        header.child(w(closeBtn));
-
-        card.child(header);
-
-        FlowLayout sepHeader = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
-        sepHeader.surface(EditorStyle.surface(EditorStyle.Token.SEPARATOR));
-        card.child(sepHeader);
+        card.child(ModalChrome.headerBlock(
+                Text.translatable("gui.settings.title"), null, null, this::requestCloseModal, w(searchBox)));
 
         // 2. 바디 2열 분할 레이아웃
         FlowLayout bodySplit = Containers.horizontalFlow(Sizing.fill(100), Sizing.expand());
@@ -186,26 +143,27 @@ public final class BuildPaliSettingsModal {
         // 3. 푸터 (좌측: 기본값 복원, 우측: 저장 및 완료)
         FlowLayout footer = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         footer.verticalAlignment(VerticalAlignment.CENTER);
+        footer.gap(6);
 
         var resetBtn = BPViewBuilder.squareIconBtn(
                 GuiIconResources.REFRESH, 22, "settings.reset", Text.translatable("gui.settings.reset_btn"), b -> {
             FlowLayout confirmContent = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
             confirmContent.gap(8);
-            confirmContent.child(Components.label(Text.translatable("gui.settings.reset_confirm_msg"))
-                .color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))));
+            var warnLbl = Components.label(Text.translatable("gui.settings.reset_confirm_msg"));
+            warnLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+            warnLbl.horizontalSizing(Sizing.fill(100));
+            confirmContent.child(warnLbl);
 
-            FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-            btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
-            btnRow.gap(6);
+            FlowLayout btnRow = ModalChrome.footer();
 
             var cancelBtn = BPViewBuilder.squareIconBtn(
                     GuiIconResources.CLOSE, 22, "settings.reset.cancel", Text.translatable("gui.button.cancel"),
                     subB -> subModalHelper.closeSubModal());
             btnRow.child(w(cancelBtn));
 
-            var doResetBtn = BPViewBuilder.squareSemanticBtn(
+            var doResetBtn = BPViewBuilder.squareDangerBtn(
                     GuiIconResources.CHECK, 22, "settings.reset.confirm", Text.translatable("gui.settings.btn_do_reset"),
-                    Semantic.DANGER, Semantic.DANGER_HOVER, Semantic.DANGER_HOVER, subB -> {
+                    subB -> {
                 EditorConfigPersistenceManager.resetSettings();
                 originalKeySnapshot = BuildPaliKeybindingManager.get().takeSnapshot();
                 MinecraftClient.getInstance().getSoundManager().play(
@@ -227,16 +185,12 @@ public final class BuildPaliSettingsModal {
                 GuiIconResources.CLOSE, 22, "settings.close", Text.translatable("gui.settings.btn_close"), b -> requestCloseModal());
         footer.child(w(closeBtnFooter));
 
-        var okBtn = BPViewBuilder.squareSemanticBtn(
+        var okBtn = BPViewBuilder.squarePrimaryBtn(
                 GuiIconResources.CHECK, 22, "settings.save", Text.translatable("gui.settings.btn_save"),
-                Semantic.SUCCESS, Semantic.SUCCESS_HOVER, Semantic.SUCCESS_HOVER, b -> saveAndComplete());
-        footer.gap(6);
+                b -> saveAndComplete());
         footer.child(w(okBtn));
 
-        FlowLayout sepFooter = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
-        sepFooter.surface(EditorStyle.surface(EditorStyle.Token.SEPARATOR));
-        card.child(sepFooter);
-
+        card.child(ModalChrome.separator());
         card.child(footer);
         modalOverlay.child(card);
         UIButtonStyler.apply(modalOverlay);

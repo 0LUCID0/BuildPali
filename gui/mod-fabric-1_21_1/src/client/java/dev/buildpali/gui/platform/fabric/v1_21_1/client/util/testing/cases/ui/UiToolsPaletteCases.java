@@ -341,7 +341,7 @@ public final class UiToolsPaletteCases {
                     case 6 -> paletteType(repl);
                     case 9 -> screenshot("editor-test-palette-search.png");
                     case 10 -> {
-                        wkSeen += "row " + (findById(Component.class, "palette.row.section:" + repl) != null) + "; ";
+                        wkSeen += "row " + (findById(Component.class, "palette.row.section:gui.panel.edit.replace") != null) + "; ";
                         mc.commandPaletteKey(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
                     }
                     case 16 -> {

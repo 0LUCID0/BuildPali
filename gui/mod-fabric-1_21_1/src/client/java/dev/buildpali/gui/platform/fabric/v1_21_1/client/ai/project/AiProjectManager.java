@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiChatMessage;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiChatTurnReducer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -233,6 +234,9 @@ public final class AiProjectManager {
                         try (Reader sReader = Files.newBufferedReader(sessionFile)) {
                             List<AiSession> loadedSessions = GSON.fromJson(sReader, new TypeToken<ArrayList<AiSession>>() {}.getType());
                             if (loadedSessions != null && !loadedSessions.isEmpty()) {
+                                for (AiSession s : loadedSessions) {
+                                    s.setMessages(AiChatTurnReducer.clearStaleThinking(s.getMessages()));
+                                }
                                 p.setSessions(loadedSessions, dto.activeSessionId);
                             }
                         }

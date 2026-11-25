@@ -139,8 +139,9 @@ public class GradientPanelView {
                 int endX = (i == 4) ? x + w : startX + segW;
                 context.fill(startX, y, endX, y + h, BlockColorHelper.getColor(st.gradientMultiStops[i]));
             }
-            context.fill(x, y, x + w, y + 1, 0xFF555566);
-            context.fill(x, y + h - 1, x + w, y + h, 0xFF555566);
+            int border = EditorStyle.get(EditorStyle.Token.BORDER);
+            context.fill(x, y, x + w, y + 1, border);
+            context.fill(x, y + h - 1, x + w, y + h, border);
         });
         content.child(previewBar);
 

@@ -3,8 +3,6 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Canvas;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -153,10 +151,13 @@ public class LinePanelView {
             BlockPos a = catenary ? st.catenaryStart : st.lineStart;
             BlockPos b = CommandContextHelper.getCrosshairTarget();
 
+            int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+            int warnCol = EditorStyle.semanticWarningText();
+            int errCol = EditorStyle.semanticDangerText();
             // Left 44x34 mini diagram box
             int dx = bx + 4, dy = by + 4, dw = 44, dh = 34;
-            ctx.fill(dx, dy, dx + dw, dy + dh, Canvas.STAGE_DARK_BG);
-            ctx.drawBorder(dx, dy, dw, dh, Canvas.TRACK_BORDER);
+            ctx.fill(dx, dy, dx + dw, dy + dh, EditorStyle.get(EditorStyle.Token.WINDOW_BG));
+            ctx.drawBorder(dx, dy, dw, dh, EditorStyle.get(EditorStyle.Token.BORDER));
 
             int x0 = dx + 6, y0 = dy + 8, x1 = dx + dw - 7, y1 = dy + 10;
             if (catenary) {
@@ -165,20 +166,20 @@ public class LinePanelView {
                 for (int px = x0; px <= x1; px++) {
                     double t = (px - x0) / (double) Math.max(1, x1 - x0) * 2.0 - 1.0; // -1..1
                     int cy = (int) Math.round(y0 + (1.0 - t * t) * sagPx);
-                    ctx.fill(px, cy, px + 1, cy + thick, Canvas.GAUGE_YELLOW);
+                    ctx.fill(px, cy, px + 1, cy + thick, warnCol);
                 }
             } else {
                 int steps = Math.max(1, x1 - x0);
                 for (int s = 0; s <= steps; s++) {
                     int px = x0 + s;
                     int py = y0 + (s * (dh - 16)) / steps;
-                    ctx.fill(px, py, px + 2, py + 2, Canvas.GAUGE_CYAN);
+                    ctx.fill(px, py, px + 2, py + 2, accent);
                 }
                 y1 = y0 + dh - 16;
             }
-            // Start (cyan) and End (rose) anchor dots
-            ctx.fill(x0 - 2, y0 - 2, x0 + 2, y0 + 2, a != null ? Canvas.GAUGE_CYAN : mutedCol);
-            ctx.fill(x1 - 2, y1 - 2, x1 + 2, y1 + 2, b != null ? Canvas.GAUGE_ROSE : mutedCol);
+            // Start (accent) and End (danger) anchor dots
+            ctx.fill(x0 - 2, y0 - 2, x0 + 2, y0 + 2, a != null ? accent : mutedCol);
+            ctx.fill(x1 - 2, y1 - 2, x1 + 2, y1 + 2, b != null ? errCol : mutedCol);
 
             // Right telemetry text
             int rx = dx + dw + 6;
@@ -186,11 +187,11 @@ public class LinePanelView {
             if (a != null && b != null) {
                 double dist = Math.sqrt(a.getSquaredDistance(b));
                 String span = String.format(Locale.ROOT, "Span: %.1fb", dist);
-                ctx.drawText(font, font.trimToWidth(span, rw), rx, by + 6, Canvas.GAUGE_GREEN, false);
+                ctx.drawText(font, font.trimToWidth(span, rw), rx, by + 6, EditorStyle.semanticSuccessText(), false);
                 String deltaStr = "↔ " + Math.abs(b.getX() - a.getX()) + "," + Math.abs(b.getY() - a.getY()) + "," + Math.abs(b.getZ() - a.getZ());
-                ctx.drawText(font, font.trimToWidth(deltaStr, rw), rx, by + 18, Semantic.FOCUS_INDICATOR_BAR, false);
+                ctx.drawText(font, font.trimToWidth(deltaStr, rw), rx, by + 18, accent, false);
             } else {
-                ctx.drawText(font, font.trimToWidth(a == null ? "1st: Click Start" : "2nd: Click End", rw), rx, by + 6, Canvas.GAUGE_YELLOW, false);
+                ctx.drawText(font, font.trimToWidth(a == null ? "1st: Click Start" : "2nd: Click End", rw), rx, by + 6, warnCol, false);
                 String aim = b != null ? ("Aim: " + b.getX() + "," + b.getY() + "," + b.getZ()) : "Aim: —";
                 ctx.drawText(font, font.trimToWidth(aim, rw), rx, by + 18, mutedCol, false);
             }

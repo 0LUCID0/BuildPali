@@ -47,7 +47,7 @@
  *   </li>
  *   <li><strong>{@link PlayerMannequinRenderer}</strong> - 플레이어 마네킹 렌더러 - 인벤토리 시스템의 3D 시각화 ============================================================ 중요: 마네킹은 인벤토리의 일부입니다! ==========================================...
  *   </li>
- *   <li><strong>{@link RenderingModule}</strong> - GUI 렌더링 로직 모듈화 - UIThemeManager 통합 Axiom 스타일의 세련된 렌더링 구현
+ *   <li><strong>{@link RenderingModule}</strong> - GUI 렌더링 로직 모듈화 - EditorStyle 디자인 토큰 통합 Axiom 스타일의 세련된 렌더링 구현
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>renderSpinner()</code>, <code>renderPulseEffect()</code>, <code>showToast()</code>, <code>shouldShowToast()</code></li>
  *     </ul>
