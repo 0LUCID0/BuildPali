@@ -70,7 +70,7 @@ public final class BPDropdownBuilder {
         list.surface((ctx, comp) -> {
             if (!open[0]) return;
             if (host[0] == null || !isDescendantOf(displayComp, (Component) host[0])) {
-                MinecraftClient.getInstance().execute(close);   // the page was rebuilt or closed
+                MinecraftClient.getInstance().send(close);   // the page was rebuilt or closed (not while drawing)
                 return;
             }
             int x = displayComp.x() - host[0].x(), y = displayComp.y() + displayComp.height() - host[0].y();
@@ -86,8 +86,21 @@ public final class BPDropdownBuilder {
 
         rebuild[0] = () -> {
             display.setMessage(Text.literal(opts[sel[0]]));
-            list.clearChildren();
             if (open[0]) {
+                // attach first, then fill: owo does not lay out a detached container again when its children change,
+                // so a list filled while detached kept the height it had when emptied (1 px) from the second opening
+                ParentComponent h = topContainer(box);
+                if (h != host[0]) {
+                    if (host[0] != null) host[0].removeChild(list);
+                    host[0] = h;
+                }
+                if (h != null && !list.hasParent()) {
+                    shownAt[0] = shownAt[1] = Integer.MIN_VALUE;
+                    list.positioning(Positioning.absolute(displayComp.x() - h.x(), displayComp.y() + displayComp.height() - h.y()));
+                    list.horizontalSizing(Sizing.fixed(Math.max(1, displayComp.width())));
+                    ((FlowLayout) h).child(list);   // last child: drawn above the page and first to get clicks
+                }
+                list.clearChildren();
                 for (int i = 0; i < opts.length; i++) {
                     final int idx = i;
                     var opt = Components.button(Text.literal(opts[idx]), bb -> {
@@ -101,20 +114,10 @@ public final class BPDropdownBuilder {
                     opt.textShadow(false);
                     list.child(w(opt));
                 }
-                ParentComponent h = topContainer(box);
-                if (h != host[0]) {
-                    if (host[0] != null) host[0].removeChild(list);
-                    host[0] = h;
-                }
-                if (h != null && !list.hasParent()) {
-                    shownAt[0] = shownAt[1] = Integer.MIN_VALUE;
-                    list.positioning(Positioning.absolute(displayComp.x() - h.x(), displayComp.y() + displayComp.height() - h.y()));
-                    list.horizontalSizing(Sizing.fixed(Math.max(1, displayComp.width())));
-                    ((FlowLayout) h).child(list);   // last child: drawn above the page and first to get clicks
-                }
             } else if (host[0] != null) {
                 host[0].removeChild(list);
                 host[0] = null;
+                list.clearChildren();
             }
         };
 
@@ -127,10 +130,12 @@ public final class BPDropdownBuilder {
             }
         });
 
-        // clicking elsewhere closes it (an option click moves the focus into the list first, and keeps it open)
+        // clicking elsewhere closes it (an option click moves the focus into the list first, and keeps it open).
+        // send, not execute: on the render thread execute runs at once, before the click has moved the focus, so
+        // it closed the list under an option click and reopened it under a click on the button (no response)
         displayComp.focusLost().subscribe(() -> {
             if (!open[0]) return;
-            MinecraftClient.getInstance().execute(() -> {
+            MinecraftClient.getInstance().send(() -> {
                 if (!open[0]) return;
                 FocusHandler handler = displayComp.focusHandler();
                 Component focused = handler != null ? handler.focused() : null;
