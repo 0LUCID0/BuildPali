@@ -160,12 +160,12 @@ public final class UtilCommands {
                 .then(CommandManager.argument("from", PatternArgumentType.pattern())
                     .then(CommandManager.argument("to", PatternArgumentType.pattern())
                         .executes(UtilCommandExecutor::executeReplaceNear)
-                        .then(centerCoordsArgument(ctx2 -> {
-                            int size = IntegerArgumentType.getInteger(ctx2, "size");
-                            String from = PatternArgumentType.getPattern(ctx2, "from");
-                            String to = PatternArgumentType.getPattern(ctx2, "to");
-                            return UtilCommandExecutor.executeWithCenterCoords(ctx2, "replacenear " + size + " " + from + " " + to);
-                        }))))));
+                        .then(centerCoordsArgument(ctx2 -> UtilCommandExecutor.executeReplaceNearAt(
+                            ctx2,
+                            IntegerArgumentType.getInteger(ctx2, "x"),
+                            IntegerArgumentType.getInteger(ctx2, "y"),
+                            IntegerArgumentType.getInteger(ctx2, "z")
+                        )))))));
 
         // ========== FILL COMMANDS (player position) ==========
         util.then(CommandManager.literal("fill")

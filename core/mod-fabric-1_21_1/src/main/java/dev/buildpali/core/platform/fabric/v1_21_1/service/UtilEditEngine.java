@@ -78,8 +78,39 @@ public final class UtilEditEngine {
 
     /** Replaces blocks matching {@code fromId} with {@code toId} within {@code radius}. */
     public static int replaceNear(ServerPlayerEntity player, String fromId, String toId, int radius) {
-        final String want = normalise(fromId);
-        return replaceSphere(player, radius, b -> idOf(b).equals(want), normalise(toId));
+        return replaceNear(player, fromId, toId, radius, null);
+    }
+
+    /** Replaces blocks matching {@code fromId} with {@code toId} within {@code radius} of {@code center} (or player if null). */
+    public static int replaceNear(ServerPlayerEntity player, String fromId, String toId, int radius, BlockPos3i center) {
+        return replaceSphere(player, radius, center, b -> matchesFrom(fromId, idOf(b)), normalise(toId));
+    }
+
+    /** Matches exact block IDs, {@code #air}/{@code !#air}, wildcards ({@code *}, {@code #existing}, blank), or comma-separated lists. */
+    static boolean matchesFrom(String fromId, String blockId) {
+        if (fromId == null || fromId.isBlank()) {
+            return !Block.isAirId(blockId);
+        }
+        String trimmed = fromId.trim();
+        if ("*".equals(trimmed) || "#existing".equalsIgnoreCase(trimmed) || "!#air".equalsIgnoreCase(trimmed)) {
+            return !Block.isAirId(blockId);
+        }
+        if ("#air".equalsIgnoreCase(trimmed)) {
+            return Block.isAirId(blockId);
+        }
+        if (trimmed.indexOf(',') >= 0) {
+            for (String token : trimmed.split(",")) {
+                if (!token.isBlank() && matchesFrom(token, blockId)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return idMatches(blockId, normalise(trimmed));
+    }
+
+    private static boolean idMatches(String blockId, String want) {
+        return blockId != null && blockId.equals(want);
     }
 
     // ------------------------------------------------------------------ fill
@@ -133,10 +164,16 @@ public final class UtilEditEngine {
     /** Rewrites every matching block in a sphere around the player. */
     private static int replaceSphere(ServerPlayerEntity player, int radius,
                                      BlockMatcher matcher, String replacementId) {
+        return replaceSphere(player, radius, null, matcher, replacementId);
+    }
+
+    /** Rewrites every matching block in a sphere around {@code customCentre} (or player if null). */
+    private static int replaceSphere(ServerPlayerEntity player, int radius, BlockPos3i customCentre,
+                                     BlockMatcher matcher, String replacementId) {
         if (player == null || radius < 1) return 0;
         ServerWorld world = (ServerWorld) player.getWorld();
         WorldAccess access = new FabricWorldAccess(world);
-        BlockPos3i centre = playerPos(player);
+        BlockPos3i centre = customCentre != null ? customCentre : playerPos(player);
 
         List<BlockPos3i> hits = new ArrayList<>();
         int r2 = radius * radius;

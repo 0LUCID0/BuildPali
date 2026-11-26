@@ -1,7 +1,13 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.util;
 
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.entity.BrushableBlockEntity;
+import net.minecraft.inventory.LootableInventory;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.Clearable;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * Whether a player's edits set off physics — gravity (sand, gravel, anvils), fluid flow,
@@ -114,5 +120,36 @@ public final class PlacementPhysics {
     public static boolean dropLighting() {
         Scope s = SCOPE.get();
         return s != null && s.light();
+    }
+
+    /** Empties any container contents and clears ungenerated loot tables without dropping items. */
+    public static void clearBlockEntity(BlockEntity existing) {
+        clearContainerData(existing);
+    }
+
+    static void clearContainerData(Object existing) {
+        if (existing == null) return;
+        if (existing instanceof LootableInventory lootable) {
+            lootable.setLootTable(null);
+            lootable.setLootTableSeed(0L);
+        }
+        if (existing instanceof BrushableBlockEntity brushable) {
+            brushable.setLootTable(null, 0L);
+        }
+        Clearable.clear(existing);
+    }
+
+    /**
+     * Silently clears (and when the block type changes, removes) any block entity at {@code bp}
+     * before {@code setBlockState} so {@code Block.onStateReplaced} cannot generate loot or drop items.
+     */
+    public static void clearBlockEntityForReplace(ServerWorld world, BlockPos bp, BlockState newState) {
+        if (world == null || bp == null) return;
+        BlockEntity existing = world.getBlockEntity(bp);
+        if (existing == null) return;
+        clearBlockEntity(existing);
+        if (newState == null || !world.getBlockState(bp).isOf(newState.getBlock())) {
+            world.removeBlockEntity(bp);
+        }
     }
 }

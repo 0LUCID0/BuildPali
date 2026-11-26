@@ -21,6 +21,7 @@ import java.util.Objects;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.UtilCommands;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
 
 /**
  * Fabric 월드 접근 서비스
@@ -121,6 +122,7 @@ public class FabricWorldService implements WorldAccess {
                 : (net.minecraft.block.Block.NOTIFY_LISTENERS
                  | net.minecraft.block.Block.FORCE_STATE);
 
+            PlacementPhysics.clearBlockEntityForReplace(world, mcPos, state);
             world.setBlockState(mcPos, state, flags);
             if (!fastMode) {
                 DeferredLighting.add(world, mcPos);

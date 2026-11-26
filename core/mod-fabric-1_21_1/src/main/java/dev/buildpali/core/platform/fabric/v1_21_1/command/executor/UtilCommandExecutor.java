@@ -172,6 +172,15 @@ public final class UtilCommandExecutor {
             p -> UtilEditEngine.replaceNear(p, from, to, size));
     }
 
+    public static int executeReplaceNearAt(CommandContext<ServerCommandSource> ctx, int x, int y, int z) {
+        int size = IntegerArgumentType.getInteger(ctx, "size");
+        String from = PatternArgumentType.getPattern(ctx, "from");
+        String to = PatternArgumentType.getPattern(ctx, "to");
+        dev.buildpali.api.world.BlockPos3i center = dev.buildpali.api.world.BlockPos3i.of(x, y, z);
+        return runUtil(ctx, "msg.count.result",
+            p -> UtilEditEngine.replaceNear(p, from, to, size, center));
+    }
+
     public static int executeFill(CommandContext<ServerCommandSource> ctx, int radius, int depth) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "fill " + pattern + " " + radius + " " + depth);

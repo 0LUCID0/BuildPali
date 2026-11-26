@@ -121,9 +121,8 @@ public final class UtilPlayerConfigHandler {
             boolean isFlying = player.getAbilities().flying;
 
             float flySpeed = (float) (0.05 * multiplier);
-            float walkSpeed = (float) (0.1 * multiplier);
             player.getAbilities().setFlySpeed(flySpeed);
-            player.getAbilities().setWalkSpeed(walkSpeed);
+            player.getAbilities().setWalkSpeed(0.1f);
             player.sendAbilitiesUpdate();
             if (isFlying) {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.speed.set.fly",

@@ -178,7 +178,7 @@ final class EditorOpActionDispatcher {
         if ("cap_speed".equals(action)) {
             float mult = Math.clamp(p.amount() / 100f, 0.1f, 16.0f);
             player.getAbilities().setFlySpeed(0.05f * mult);
-            player.getAbilities().setWalkSpeed(0.1f * mult);
+            player.getAbilities().setWalkSpeed(0.1f);
             player.sendAbilitiesUpdate();
             return;
         }

@@ -6,6 +6,7 @@ import dev.buildpali.core.logic.edit.operation.BulkBlockWriter;
 import dev.buildpali.core.logic.pos.PackedPos;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.LegacyNbtFixer;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import java.util.Arrays;
@@ -21,7 +22,6 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.world.ChunkHolder;
 import net.minecraft.server.world.ServerLightingProvider;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.Clearable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.ChunkPos;
@@ -509,7 +509,7 @@ class FabricBulkPlacementHelper {
 
     void placeNow(BlockPos bp, BlockState state, NbtCompound beData, String idStr, int flags) {
         try {
-            Clearable.clear(world.getBlockEntity(bp));
+            PlacementPhysics.clearBlockEntityForReplace(world, bp, state);
             if (!world.setBlockState(bp, state, flags)) {
                 LOGGER.warn("setBlockState returned false at " + bp + " for " + idStr);
             }

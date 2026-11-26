@@ -267,6 +267,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
         boolean ai = effects.on(SideEffects.Effect.ENTITY_AI);
         int flags = (effects.on(SideEffects.Effect.NEIGHBORS) ? net.minecraft.block.Block.NOTIFY_NEIGHBORS : 0)
             | (ai ? net.minecraft.block.Block.NOTIFY_LISTENERS : 0)
+            | net.minecraft.block.Block.SKIP_DROPS
             | (effects.on(SideEffects.Effect.VALIDATION) ? 0 : net.minecraft.block.Block.FORCE_STATE);
         PlacementPhysics.placing(bp, effects,
             () -> bulkHelper.placeNow(bp, state, beData, idStr, flags));
@@ -354,7 +355,6 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
             int y = (int) (packedPos & ((1L << 12) - 1L));
 
             BlockPos3i pos = new BlockPos3i(x, y, z);
-            BlockPos mcPos = new BlockPos(x, y, z);
 
             Block block = null;
             try {
@@ -375,18 +375,9 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
                 String canonical = (String) paletteClass.getMethod("getCanonical", int.class).invoke(null, blockId);
                 if (canonical != null && !canonical.isEmpty()) {
                     Identifier id = Identifier.tryParse(canonical);
-                    if (id != null) {
-                        net.minecraft.block.Block mcBlock = Registries.BLOCK.get(id);
-                        if (mcBlock != null) {
-                            BlockState state = mcBlock.getDefaultState();
-                            var srv = world.getServer();
-                            if (srv != null) {
-                                srv.execute(() -> world.setBlockState(mcPos, state, 3));
-                            } else {
-                                world.setBlockState(mcPos, state, 3);
-                            }
-                            return;
-                        }
+                    if (id != null && Registries.BLOCK.get(id) != null) {
+                        setBlock(pos, new SimpleBlock(canonical, Collections.emptyMap()));
+                        return;
                     }
                 }
             } catch (Exception ignored) {}

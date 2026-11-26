@@ -107,7 +107,9 @@ public final class ItemUseBrush implements BrushTool {
             if (now != e.getValue()) after.put(e.getKey(), now);
         }
         for (Map.Entry<BlockPos, BlockState> e : after.entrySet()) {
-            world.setBlockState(e.getKey(), before.get(e.getKey()), PlacementPhysics.QUIET_FLAGS);
+            BlockState prevState = before.get(e.getKey());
+            PlacementPhysics.clearBlockEntityForReplace(world, e.getKey(), prevState);
+            world.setBlockState(e.getKey(), prevState, PlacementPhysics.QUIET_FLAGS);
         }
         for (Map.Entry<BlockPos, BlockState> e : after.entrySet()) {
             BlockPos p = e.getKey();

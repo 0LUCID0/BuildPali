@@ -7,6 +7,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.shape.MeshDeformEngine;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.UtilCommands;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -298,6 +299,7 @@ public final class ServerSculptHandler {
                                 SimpleBlock.of(oldId),
                                 SimpleBlock.of(id)
                             );
+                            PlacementPhysics.clearBlockEntityForReplace(world, mcPos, state);
                             world.setBlockState(mcPos, state, flags);
                             affectedChunks.add(new ChunkPos(mcPos));
                         }
