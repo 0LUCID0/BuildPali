@@ -71,20 +71,21 @@ public final class EditCommandHelper {
      * A gradient over the selection (Axiom's Gradient Painter): {@code fill} sets every block of
      * the box, otherwise only the blocks already there are repainted.
      */
-    public static void sendGradientCommand(String axis, List<String> stops, boolean dither, boolean fill) {
+    public static boolean sendGradientCommand(String axis, List<String> stops, boolean dither, boolean fill) {
         if (stops == null || stops.size() < 2) {
             EditorState.get().showToast(Text.translatable("gui.toast.gradient_too_few").getString(), true);
-            return;
+            return false;
         }
         String pattern = gradientPattern(axis, stops, dither);
         if (pattern.length() > 256) {
             EditorState.get().showToast(Text.translatable("gui.toast.gradient_too_long").getString(), true);
-            return;
+            return false;
         }
         if (fill) GuiEditorPackets.op("set", pattern);
         else GuiEditorPackets.op("replace", pattern, 1, "", "#existing");
         EditorState.get().showToast(GuiText.tr(fill ? "gui.toast.gradient_filled" : "gui.toast.gradient_painted",
             stops.size()).getString(), false);
+        return true;
     }
 
     /**
@@ -92,7 +93,7 @@ public final class EditCommandHelper {
      * beneath is one of {@code surface} (blank: anywhere). The surface goes into the pattern
      * ({@code #mask[>surface][list]}), so no mask is left set for later edits.
      */
-    public static void sendScatterCommand(List<String> blocks, List<Integer> weights, String surface) {
+    public static boolean sendScatterCommand(List<String> blocks, List<Integer> weights, String surface) {
         StringBuilder list = new StringBuilder();
         for (int i = 0; i < blocks.size(); i++) {
             String id = CommandContextHelper.patternToken(blocks.get(i));
@@ -101,15 +102,16 @@ public final class EditCommandHelper {
             int w = weights != null && i < weights.size() ? Math.max(1, weights.get(i)) : 1;
             list.append(w).append('%').append(id.startsWith("minecraft:") ? id.substring(10) : id);
         }
-        if (list.length() == 0) return;
+        if (list.length() == 0) return false;
         String under = CommandContextHelper.patternToken(surface);
         String pattern = under.isEmpty() ? list.toString() : "#mask[>" + under + "][" + list + "]";
         if (pattern.length() > 256) {
             EditorState.get().showToast(Text.translatable("gui.toast.pattern_too_long").getString(), true);
-            return;
+            return false;
         }
         GuiEditorPackets.op("overlay", pattern);
         EditorState.get().showToast(GuiText.tr("gui.scatter_modal.status.applied", blocks.size()).getString(), false);
+        return true;
     }
 
     public static void sendSetCommand(String pattern) {

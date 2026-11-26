@@ -42,6 +42,10 @@ public class MainScreenGlobalKeyHandler {
     }
 
     public boolean handleGlobalKey(int keyCode, int scanCode, int modifiers) {
+        return handleGlobalKey(keyCode, scanCode, modifiers, false);
+    }
+
+    public boolean handleGlobalKey(int keyCode, int scanCode, int modifiers, boolean superResult) {
         if (GuiEventHandler.matchesEditorCameraKey(keyCode, scanCode)) {
             EditorCameraManager.toggle(MinecraftClient.getInstance());
             return true;
@@ -91,7 +95,11 @@ public class MainScreenGlobalKeyHandler {
 
         if (BuildPaliKeybindingManager.get().matches("command_palette", keyCode, modifiers)
                 || (keyCode == GLFW.GLFW_KEY_K && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0)) {
-            screen.modals().openCommandPalette();
+            if (modalCoordinator.isCommandPaletteOpen()) {
+                modalCoordinator.closeCommandPaletteModal();
+            } else {
+                screen.modals().openCommandPalette();
+            }
             return true;
         }
 
@@ -120,7 +128,7 @@ public class MainScreenGlobalKeyHandler {
                     }
                     return true;
                 }
-                if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_SPACE) {
+                if (!superResult && (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_SPACE)) {
                     var root = screen.getRootComponent();
                     var focus = root != null ? root.focusHandler() : null;
                     var focused = focus != null ? focus.focused() : null;
@@ -155,7 +163,7 @@ public class MainScreenGlobalKeyHandler {
             var focus = root != null ? root.focusHandler() : null;
             var focused = focus != null ? focus.focused() : null;
 
-            if (focused != null && (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_SPACE)) {
+            if (!superResult && focused != null && (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_SPACE)) {
                 if (ChildFocusNavigator.executeFocusedAction(focused)) {
                     return true;
                 }

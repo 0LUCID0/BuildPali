@@ -32,7 +32,7 @@ public final class EditorKeyActions {
         boolean alt = (modifiers & GLFW.GLFW_MOD_ALT) != 0;
         for (BuildPaliKeybindingManager.KeyEntry e
                 : BuildPaliKeybindingManager.get().getEntriesByScope(BuildPaliKeybindingManager.KeyScope.EDITOR)) {
-            if (e.keyCode == keyCode && e.useCtrl == ctrl && e.useShift == shift && e.useAlt == alt) {
+            if (e.matchesCombo(ctrl, shift, alt, keyCode)) {
                 return e.id;
             }
         }
@@ -46,7 +46,6 @@ public final class EditorKeyActions {
                 ClipboardCommandHelper.sendUndoCommand();
                 return true;
             case "redo":
-            case "redo_alt":
                 ClipboardCommandHelper.sendRedoCommand();
                 return true;
             case "rotate":

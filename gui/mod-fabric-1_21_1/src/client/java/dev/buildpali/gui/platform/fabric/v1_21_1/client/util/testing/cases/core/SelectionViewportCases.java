@@ -311,7 +311,7 @@ public final class SelectionViewportCases {
             },
             () -> {
                 var cam = EditorCameraManager.getInterpolatedPos(1f);
-                camTpTarget = new Vec3d(Math.floor(cam.x) + 0.5, Math.floor(cam.y), Math.floor(cam.z) + 0.5);
+                camTpTarget = new Vec3d(cam.x, cam.y - MC.player.getStandingEyeHeight(), cam.z);
                 EditorCameraManager.teleportPlayerToCamera(MC);
             },
             () -> {

@@ -7,7 +7,11 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.DockNavigati
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.DockSplitterHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelZone;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.focus.ChildFocusNavigator;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.focus.FocusManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.KeybindingsSettingsPanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.AiChatView;
+import org.lwjgl.glfw.GLFW;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.GuiInputDispatcher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.PanelLayoutManager;
@@ -270,10 +274,25 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         UiFrameCache.markDirty();
         // Esc shuts what is open first - a grab, the palette, a modal, the tool in hand - and leaves the editor only when
         // nothing is: the game's own Esc ran first and shut the whole editor from inside the palette or a modal
-        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             if (getInputCoordinator().handleKeyPressed(keyCode, scanCode, modifiers, false)) return true;
             if (getModalCoordinator().isAnyModalOpen() && this.uiAdapter != null
                 && this.uiAdapter.keyPressed(keyCode, scanCode, modifiers)) return true;
+        }
+        if (getModalCoordinator().isCommandPaletteOpen() && (keyCode == GLFW.GLFW_KEY_UP
+                || keyCode == GLFW.GLFW_KEY_DOWN || keyCode == GLFW.GLFW_KEY_TAB
+                || keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)) {
+            if (getModalCoordinator().commandPaletteKey(keyCode)) return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_TAB && getModalCoordinator().isAnyModalOpen()
+                && !getModalCoordinator().isCommandPaletteOpen() && !AiChatView.isChatInputFocused()
+                && !KeybindingsSettingsPanel.isListening()) {
+            FlowLayout overlay = getModalCoordinator().getActiveModalOverlay();
+            if (overlay != null) {
+                boolean shift = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
+                ChildFocusNavigator.cycleChildFocus(overlay, !shift);
+                return true;
+            }
         }
         return getInputCoordinator().handleKeyPressed(keyCode, scanCode, modifiers, super.keyPressed(keyCode, scanCode, modifiers));
     }

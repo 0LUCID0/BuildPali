@@ -4,6 +4,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.container.FlowLayout;
 
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Manages lifecycle and overlays for utility and tool studio modals:
@@ -77,10 +78,23 @@ public class ToolModalCoordinator {
             String initialNbt,
             Consumer<String> onApply
     ) {
+        openNbtEditorModal(mainScreen, rootComponent, initialNbt, null, s -> {
+            if (onApply != null) onApply.accept(s);
+            return true;
+        });
+    }
+
+    public void openNbtEditorModal(
+            BuildPaliOwoMainScreen mainScreen,
+            FlowLayout rootComponent,
+            String initialNbt,
+            String targetLabel,
+            Predicate<String> onApply
+    ) {
         if (rootComponent == null) return;
         closeNbtEditorModal();
 
-        nbtEditorModal = new BuildPaliNbtEditorModal(mainScreen, initialNbt, onApply, this::closeNbtEditorModal);
+        nbtEditorModal = new BuildPaliNbtEditorModal(mainScreen, initialNbt, targetLabel, onApply, this::closeNbtEditorModal);
         nbtEditorOverlay = nbtEditorModal.buildModal();
         rootComponent.child(nbtEditorOverlay);
         UIButtonStyler.apply(rootComponent);
@@ -180,6 +194,16 @@ public class ToolModalCoordinator {
                 || isNbtEditorModalOpen()
                 || isBlockReplaceModalOpen()
                 || isExportModalOpen();
+    }
+
+    public boolean closeOverlay(FlowLayout target) {
+        if (target == null) return false;
+        if (target == clipboardHistoryOverlay) { closeClipboardHistoryModal(); return true; }
+        if (target == jobMonitorOverlay) { closeJobMonitorModal(); return true; }
+        if (target == nbtEditorOverlay) { closeNbtEditorModal(); return true; }
+        if (target == blockReplaceOverlay) { closeBlockReplaceModal(); return true; }
+        if (target == exportOverlay) { closeExportModal(); return true; }
+        return false;
     }
 
     public boolean closeTransient() {

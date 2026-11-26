@@ -25,31 +25,38 @@ public final class BuildPaliSubModal {
         int sw = 854, sh = 480;
         var win = MinecraftClient.getInstance().getWindow();
         if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
+        final FlowLayout overlay = new FlowLayout(Sizing.fixed(sw), Sizing.fixed(sh), FlowLayout.Algorithm.VERTICAL) {
+            @Override
+            public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+                context.draw();
+                RenderSystem.disableDepthTest();
+                context.getMatrices().push();
+                context.getMatrices().translate(0, 0, 200);
+                super.draw(context, mouseX, mouseY, partialTicks, delta);
+                context.draw();
+                context.getMatrices().pop();
+            }
+        };
         subModalOverlay = AdaptiveContainer.track(
-                new FlowLayout(Sizing.fixed(sw), Sizing.fixed(sh), FlowLayout.Algorithm.VERTICAL) {
-                    @Override
-                    public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
-                        context.draw();
-                        RenderSystem.disableDepthTest();
-                        context.getMatrices().push();
-                        context.getMatrices().translate(0, 0, 200);
-                        super.draw(context, mouseX, mouseY, partialTicks, delta);
-                        context.draw();
-                        context.getMatrices().pop();
-                    }
-                },
+                overlay,
                 () -> {
                     var w2 = MinecraftClient.getInstance().getWindow();
-                    if (w2 != null) subModalOverlay.sizing(Sizing.fixed(w2.getScaledWidth()), Sizing.fixed(w2.getScaledHeight()));
+                    if (w2 != null) overlay.sizing(Sizing.fixed(w2.getScaledWidth()), Sizing.fixed(w2.getScaledHeight()));
                 });
         subModalOverlay.positioning(Positioning.absolute(0, 0));
         subModalOverlay.surface(Surface.flat(0x88000000)); // 2차 서브 모달 ~53% 어두운 백드롭
         subModalOverlay.horizontalAlignment(HorizontalAlignment.CENTER);
         subModalOverlay.verticalAlignment(VerticalAlignment.CENTER);
 
+        final long openedMs = System.currentTimeMillis();
         subModalOverlay.mouseDown().subscribe((x, y, btn) -> {
-            closeSubModal();
-            if (onClose != null) onClose.run();
+            if (System.currentTimeMillis() - openedMs < 80L) {
+                return true;
+            }
+            if (btn == 0) {
+                closeSubModal();
+                if (onClose != null) onClose.run();
+            }
             return true;
         });
 
@@ -61,14 +68,22 @@ public final class BuildPaliSubModal {
         card.child(ModalChrome.headerBlock(Text.literal(titleText), null, null, closeAction));
 
         // 2. 콘텐츠
-        if (sh < 220) {
-            card.child(Containers.verticalScroll(Sizing.fill(100), Sizing.fixed(Math.max(60, sh - 76)), content));
+        if (sh < 300) {
+            card.child(Containers.verticalScroll(Sizing.fill(100), Sizing.fixed(Math.max(70, sh - 84)), content));
         } else {
             card.child(content);
         }
 
         subModalOverlay.child(card);
         return subModalOverlay;
+    }
+
+    public boolean isOpen() {
+        return subModalOverlay != null && subModalOverlay.parent() != null;
+    }
+
+    public FlowLayout getOverlay() {
+        return isOpen() ? subModalOverlay : null;
     }
 
     public void closeSubModal() {

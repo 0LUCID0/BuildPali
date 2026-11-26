@@ -1,8 +1,11 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.integration.EditCommandHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import org.lwjgl.glfw.GLFW;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -11,7 +14,6 @@ import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.container.ScrollContainer;
 import io.wispforest.owo.ui.core.*;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
@@ -20,12 +22,11 @@ import net.minecraft.text.Text;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
-import dev.buildpali.gui.integration.EditCommandHelper;
-import java.util.UUID;
 
 /**
  *  식생 & 절차적 오브젝트 스캐터 스튜디오 모달 (BuildPaliScatterStudioModal)
@@ -47,10 +48,9 @@ public final class BuildPaliScatterStudioModal {
 
     private FlowLayout overlay;
     private FlowLayout itemListContainer;
-    private TextBoxComponent densityBox;
-    private TextBoxComponent maxSlopeBox;
     private TextBoxComponent surfaceMaskBox;
     private LabelComponent statusLabel;
+    private LabelComponent totalWeightLabel;
 
     public record ScatterPreset(String id, String name, List<ScatterItem> items, String mask) {}
     private static final List<ScatterPreset> USER_SCATTER_PRESETS = new ArrayList<>();
@@ -75,14 +75,6 @@ public final class BuildPaliScatterStudioModal {
         FlowLayout root = AdaptiveContainer.autoCard(0.85, 0.85, 540, 720, 380, 500);
         ModalChrome.styleCard(root);
         ModalChrome.bindEscape(root, onClose);
-        root.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
-            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-                applyScatter();
-                playClickSound();
-                return true;
-            }
-            return false;
-        });
 
         // 상단 헤더
         statusLabel = Components.label(Text.literal("[" + Text.translatable("gui.scatter_modal.status_desc").getString() + "]"));
@@ -94,6 +86,9 @@ public final class BuildPaliScatterStudioModal {
         ));
 
         // 사용자 맞춤형 분산 프리셋 바 & 편의 도구
+        FlowLayout presetSection = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        presetSection.gap(3);
+
         FlowLayout presetBar = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         presetBar.verticalAlignment(VerticalAlignment.CENTER);
         presetBar.gap(3);
@@ -102,12 +97,14 @@ public final class BuildPaliScatterStudioModal {
         pLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         presetBar.child(w(pLbl));
 
-        var pNameBox = Components.textBox(Sizing.fixed(80), "");
-        pNameBox.setPlaceholder(Text.translatable("gui.action_studio.my_seq"));
-        size(pNameBox, Sizing.fixed(80), Sizing.fixed(18));
+        var pNameBox = Components.textBox(Sizing.fixed(84), "");
+        String presetPlaceholder = Text.translatable("gui.scatter_modal.preset_placeholder").getString();
+        pNameBox.setSuggestion(presetPlaceholder);
+        pNameBox.onChanged().subscribe(val -> pNameBox.setSuggestion(val.isEmpty() ? presetPlaceholder : null));
+        size(pNameBox, Sizing.fixed(84), Sizing.fixed(18));
         presetBar.child(w(pNameBox));
 
-        FlowLayout chipsContainer = Containers.ltrTextFlow(Sizing.content(), Sizing.content());
+        FlowLayout chipsContainer = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         chipsContainer.gap(2);
         chipsContainer.verticalAlignment(VerticalAlignment.CENTER);
 
@@ -117,6 +114,7 @@ public final class BuildPaliScatterStudioModal {
                 chipsContainer.clearChildren();
                 for (ScatterPreset sp : new ArrayList<>(USER_SCATTER_PRESETS)) {
                     var loadBtn = Components.button(Text.literal(sp.name()), b -> {
+                        playClickSound();
                         items.clear();
                         for (ScatterItem it : sp.items()) items.add(new ScatterItem(it.blockId, it.weight));
                         if (surfaceMaskBox != null && sp.mask() != null) surfaceMaskBox.text(sp.mask());
@@ -125,10 +123,12 @@ public final class BuildPaliScatterStudioModal {
                     });
                     size(loadBtn, Sizing.content(), Sizing.fixed(16));
                     var delBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> {
+                        playClickSound();
                         USER_SCATTER_PRESETS.removeIf(item -> item.id().equals(sp.id()));
                         this.run();
                     }));
                     size(delBtn, Sizing.fixed(16), Sizing.fixed(16));
+                    tooltip(delBtn, Text.translatable("gui.panel.io.delete"));
                     chipsContainer.child(w(loadBtn));
                     chipsContainer.child(w(delBtn));
                 }
@@ -138,6 +138,7 @@ public final class BuildPaliScatterStudioModal {
 
         ButtonComponent savePresetBtn = BPViewBuilder.squareIconBtn(GuiIconResources.SAVE, 20, "scatter.save_preset",
                 Text.translatable("gui.scatter_modal.save_preset"), b -> {
+            playClickSound();
             String pName = pNameBox.getText().trim();
             if (pName.isEmpty()) pName = "Scatter #" + (USER_SCATTER_PRESETS.size() + 1);
             List<ScatterItem> cloned = new ArrayList<>();
@@ -152,6 +153,7 @@ public final class BuildPaliScatterStudioModal {
 
         ButtonComponent eqBtn = BPViewBuilder.squareIconBtn(GuiIconResources.EQUALIZE, 20, "scatter.equalize",
                 Text.translatable("gui.scatter_modal.equalize"), b -> {
+            playClickSound();
             if (!items.isEmpty()) {
                 int eq = Math.max(1, 100 / items.size());
                 for (ScatterItem it : items) it.weight = eq;
@@ -162,99 +164,111 @@ public final class BuildPaliScatterStudioModal {
 
         ButtonComponent clrBtn = BPViewBuilder.squareDangerBtn(GuiIconResources.CLEAR, 20, "scatter.clear",
                 Text.translatable("gui.scatter_modal.clear"), b -> {
-            items.clear();
-            refreshItems();
+            playClickSound();
+            if (items.isEmpty()) return;
+            Runnable doClear = () -> {
+                items.clear();
+                refreshItems();
+                showStatus(Text.translatable("gui.scatter_modal.status.empty").getString(), EditorStyle.semanticWarningText());
+            };
+            if (mainScreen != null) {
+                mainScreen.modals().openDecisionModal(
+                        Text.translatable("gui.scatter_modal.clear_confirm_title").getString(),
+                        Text.translatable("gui.scatter_modal.clear_confirm_headline").getString(),
+                        Text.translatable("gui.scatter_modal.clear_confirm_detail").getString(),
+                        "",
+                        Text.translatable("gui.scatter_modal.clear").getString(),
+                        Text.translatable("gui.modal.cancel").getString(),
+                        0,
+                        doClear,
+                        null
+                );
+            } else {
+                doClear.run();
+            }
         });
         presetBar.child(w(clrBtn));
 
         rebuildChips.run();
-        presetBar.child(chipsContainer);
-        root.child(presetBar);
+        presetSection.child(presetBar);
+        presetSection.child(chipsContainer);
+        root.child(presetSection);
 
-
-        // 가중치 팔레트 목록 (스크롤)
+        // 가중치 팔레트 목록
+        FlowLayout listBox = ModalChrome.insetBox();
         itemListContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         itemListContainer.gap(3);
+        listBox.child(itemListContainer);
+        root.child(listBox);
 
-        ScrollContainer<FlowLayout> itemScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), itemListContainer);
-        itemScroll.surface(EditorStyle.modalInsetSurface());
-        itemScroll.padding(Insets.of(6));
-        root.child(w(itemScroll));
-
-        // 항목 추가 바
+        // 항목 추가 바 + 총 가중치 표시
         FlowLayout addBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         addBar.verticalAlignment(VerticalAlignment.CENTER);
-        addBar.gap(4);
+        addBar.gap(6);
 
         ButtonComponent addItemBtn = BPViewBuilder.squareIconBtn(GuiIconResources.PLUS, 20, "scatter.add_item",
                 Text.translatable("gui.scatter_modal.add_item"), b -> {
+            playClickSound();
             if (items.size() < 10) {
                 items.add(new ScatterItem("fern", 10));
                 refreshItems();
+            } else {
+                showStatus(Text.translatable("gui.toast.pattern_too_long").getString(), EditorStyle.semanticWarningText());
             }
         });
         addBar.child(w(addItemBtn));
 
+        totalWeightLabel = Components.label(Text.empty());
+        totalWeightLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+        addBar.child(w(totalWeightLabel));
+
         root.child(addBar);
 
-        // 파라미터 제어 바
-        FlowLayout paramCard = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
-        paramCard.surface(EditorStyle.modalSectionSurface());
-        paramCard.padding(Insets.of(6));
-        paramCard.gap(6);
-        paramCard.verticalAlignment(VerticalAlignment.CENTER);
-
-        LabelComponent dLbl = Components.label(Text.translatable("gui.scatter_modal.density_label"));
-        dLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-        paramCard.child(w(dLbl));
-
-        densityBox = Components.textBox(Sizing.fixed(40));
-        densityBox.text("25");
-        size(densityBox, Sizing.fixed(40), Sizing.fixed(18));
-        paramCard.child(w(densityBox));
-
-        LabelComponent sLbl = Components.label(Text.translatable("gui.scatter_modal.max_slope_label"));
-        sLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-        paramCard.child(w(sLbl));
-
-        maxSlopeBox = Components.textBox(Sizing.fixed(40));
-        maxSlopeBox.text("45°");
-        size(maxSlopeBox, Sizing.fixed(40), Sizing.fixed(18));
-        paramCard.child(w(maxSlopeBox));
+        // 표면 마스크 제어 바
+        FlowLayout paramCard = ModalChrome.sectionCard();
+        FlowLayout maskRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        maskRow.verticalAlignment(VerticalAlignment.CENTER);
+        maskRow.gap(6);
 
         LabelComponent mskLbl = Components.label(Text.translatable("gui.scatter_modal.surface_mask_label"));
         mskLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-        paramCard.child(w(mskLbl));
+        maskRow.child(w(mskLbl));
 
-        surfaceMaskBox = Components.textBox(Sizing.fixed(160));
-        surfaceMaskBox.text("grass_block,dirt,moss_block");
-        size(surfaceMaskBox, Sizing.fixed(160), Sizing.fixed(18));
-        paramCard.child(w(surfaceMaskBox));
-
+        surfaceMaskBox = Components.textBox(Sizing.expand(), "grass_block,dirt,moss_block");
+        size(surfaceMaskBox, Sizing.expand(), Sizing.fixed(18));
+        ((Component) (Object) surfaceMaskBox).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                playClickSound();
+                applyScatter();
+                return true;
+            }
+            return false;
+        });
+        maskRow.child(w(surfaceMaskBox));
+        paramCard.child(maskRow);
         root.child(paramCard);
 
         // 하단 실행 및 닫기 버튼
         FlowLayout footer = ModalChrome.footer();
 
-        ButtonComponent scatterBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.SCATTER, 22, "scatter.apply",
-                Text.translatable("gui.scatter_modal.btn_scatter"), b -> {
-            applyScatter();
+        ButtonComponent closeBottomBtn = ModalChrome.neutralButton(
+                Text.translatable("gui.modal.cancel"), "scatter.close", b -> {
             playClickSound();
-        });
-        footer.child(w(scatterBtn));
-
-        FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        footer.child(w(footerSpacer));
-
-        ButtonComponent closeBottomBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLOSE, 22, "scatter.close",
-                Text.translatable("gui.modal.close"), b -> {
             if (onClose != null) onClose.run();
         });
         footer.child(w(closeBottomBtn));
 
+        ButtonComponent scatterBtn = ModalChrome.primaryButton(
+                Text.translatable("gui.scatter_modal.btn_scatter"), "scatter.apply", b -> {
+            playClickSound();
+            applyScatter();
+        });
+        footer.child(w(scatterBtn));
+
         root.child(footer);
 
         refreshItems();
+        AdaptiveContainer.scrollMiddle(root);
 
         overlay.child(root);
         UIButtonStyler.apply(overlay);
@@ -265,6 +279,21 @@ public final class BuildPaliScatterStudioModal {
         if (itemListContainer == null) return;
         itemListContainer.clearChildren();
 
+        int totalWeight = 0;
+        for (ScatterItem it : items) totalWeight += Math.max(1, it.weight);
+        if (totalWeightLabel != null) {
+            totalWeightLabel.text(GuiText.tr("gui.scatter_modal.total_weight", totalWeight));
+        }
+
+        if (items.isEmpty()) {
+            LabelComponent empty = Components.label(Text.translatable("gui.scatter_modal.status.empty"));
+            empty.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+            empty.horizontalSizing(Sizing.fill(100));
+            itemListContainer.child(w(empty));
+            return;
+        }
+
+        final int denominator = Math.max(1, totalWeight);
         for (int i = 0; i < items.size(); i++) {
             final int index = i;
             ScatterItem item = items.get(i);
@@ -283,6 +312,14 @@ public final class BuildPaliScatterStudioModal {
             TextBoxComponent blockBox = Components.textBox(Sizing.expand(100));
             blockBox.text(item.blockId);
             blockBox.onChanged().subscribe(val -> item.blockId = val.trim());
+            ((Component) (Object) blockBox).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+                if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                    playClickSound();
+                    applyScatter();
+                    return true;
+                }
+                return false;
+            });
             size(blockBox, Sizing.expand(100), Sizing.fixed(18));
             row.child(w(blockBox));
 
@@ -290,42 +327,74 @@ public final class BuildPaliScatterStudioModal {
             wLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             row.child(w(wLbl));
 
-            TextBoxComponent weightBox = Components.textBox(Sizing.fixed(45));
+            int sharePct = Math.round((Math.max(1, item.weight) * 100f) / denominator);
+            LabelComponent pctLbl = Components.label(Text.literal(sharePct + "%"));
+            pctLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+
+            TextBoxComponent weightBox = Components.textBox(Sizing.fixed(40));
             weightBox.text(String.valueOf(item.weight));
             weightBox.onChanged().subscribe(val -> {
                 try {
                     item.weight = Math.max(1, Integer.parseInt(val.trim()));
+                    int newSum = 0;
+                    for (ScatterItem it : items) newSum += Math.max(1, it.weight);
+                    if (totalWeightLabel != null) {
+                        totalWeightLabel.text(GuiText.tr("gui.scatter_modal.total_weight", newSum));
+                    }
+                    pctLbl.text(Text.literal(Math.round((item.weight * 100f) / Math.max(1, newSum)) + "%"));
                 } catch (Exception ignored) {}
             });
-            size(weightBox, Sizing.fixed(45), Sizing.fixed(18));
+            size(weightBox, Sizing.fixed(40), Sizing.fixed(18));
             row.child(w(weightBox));
+            row.child(w(pctLbl));
 
             if (items.size() > 1) {
                 ButtonComponent delBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> {
+                    playClickSound();
                     items.remove(index);
                     refreshItems();
                 }));
                 size(delBtn, Sizing.fixed(18), Sizing.fixed(18));
+                tooltip(delBtn, Text.translatable("gui.panel.io.delete"));
                 row.child(w(delBtn));
             }
 
             itemListContainer.child(row);
         }
+        UIButtonStyler.apply(itemListContainer);
     }
 
 
     private void applyScatter() {
-        if (items.isEmpty()) return;
+        if (items.isEmpty()) {
+            showStatus(Text.translatable("gui.scatter_modal.status.empty").getString(), EditorStyle.semanticWarningText());
+            return;
+        }
+        if (!EditorState.get().hasSelection) {
+            EditorState.get().showToast(Text.translatable("gui.replace_modal.toast.no_selection").getString(), true);
+            showStatus(Text.translatable("gui.replace_modal.toast.no_selection").getString(), EditorStyle.semanticDangerText());
+            return;
+        }
 
         List<String> blocks = new ArrayList<>();
         List<Integer> weights = new ArrayList<>();
         for (var item : items) {
-            blocks.add(item.blockId);
-            weights.add(item.weight);
+            if (item.blockId != null && !item.blockId.isBlank()) {
+                blocks.add(item.blockId);
+                weights.add(item.weight);
+            }
         }
-        EditCommandHelper.sendScatterCommand(blocks, weights,
+        if (blocks.isEmpty()) {
+            showStatus(Text.translatable("gui.scatter_modal.status.empty").getString(), EditorStyle.semanticWarningText());
+            return;
+        }
+        boolean sent = EditCommandHelper.sendScatterCommand(blocks, weights,
             surfaceMaskBox == null ? "" : surfaceMaskBox.getText());
-        showStatus(GuiText.tr("gui.scatter_modal.status.applied", items.size()).getString(), EditorStyle.semanticSuccessText());
+        if (sent) {
+            showStatus(GuiText.tr("gui.scatter_modal.status.applied", blocks.size()).getString(), EditorStyle.semanticSuccessText());
+        } else {
+            showStatus(Text.translatable("gui.toast.pattern_too_long").getString(), EditorStyle.semanticDangerText());
+        }
     }
 
     private void showStatus(String msg, int colorArgb) {

@@ -288,7 +288,7 @@ public final class DeformStudioSection {
                 EditorState.get().showToast(Text.translatable(valResult.messageKey()).getString(), true);
                 return;
             }
-            String expr = x + ";" + y + ";" + z;
+            String expr = "x=" + x + "; y=" + y + "; z=" + z;
             EditCommandHelper.sendDeformCommand(expr);
             EditorState.get().showToast(Text.translatable("gui.deform.apply.toast", expr).getString(), false);
         });

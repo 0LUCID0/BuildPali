@@ -127,8 +127,14 @@ public abstract class Abstract3DMeshCanvas {
      */
     public void recomputeMesh() {
         try {
-            boolean success = computeVertices(vertices, gridSize, range);
+            double[][][] scratch = new double[gridSize][gridSize][3];
+            boolean success = computeVertices(scratch, gridSize, range);
             if (success) {
+                for (int i = 0; i < gridSize; i++) {
+                    for (int j = 0; j < gridSize; j++) {
+                        System.arraycopy(scratch[i][j], 0, vertices[i][j], 0, 3);
+                    }
+                }
                 minY = Double.MAX_VALUE;
                 maxY = -Double.MAX_VALUE;
                 for (int i = 0; i < gridSize; i++) {
@@ -190,12 +196,15 @@ public abstract class Abstract3DMeshCanvas {
                 // Pitch 회전 (X축 기준)
                 double ry = vy * cosP - rz * sinP;
 
-                screenX[i][j] = cx + (int) Math.round(rx * scale);
-                screenY[i][j] = cy - (int) Math.round(ry * scale);
+                long pxOff = Math.max(-100_000L, Math.min(100_000L, Math.round(rx * scale)));
+                long pyOff = Math.max(-100_000L, Math.min(100_000L, Math.round(ry * scale)));
+                screenX[i][j] = cx + (int) pxOff;
+                screenY[i][j] = cy - (int) pyOff;
             }
         }
 
-        // 3. 와이어프레임 라인 렌더링
+        // 3. 와이어프레임 라인 렌더링 (캔버스 내부로 클리핑)
+        int clipMinX = x + 1, clipMinY = y + 14, clipMaxX = x + w - 2, clipMaxY = y + h - 2;
         int vertexCol = EditorStyle.get(EditorStyle.Token.TEXT);
         for (int i = 0; i < gridSize; i++) {
             for (int j = 0; j < gridSize; j++) {
@@ -208,18 +217,18 @@ public abstract class Abstract3DMeshCanvas {
                 if (i + 1 < gridSize) {
                     int x2 = screenX[i + 1][j];
                     int y2 = screenY[i + 1][j];
-                    drawLine(context, x1, y1, x2, y2, lineColor);
+                    drawLineClipped(context, x1, y1, x2, y2, clipMinX, clipMinY, clipMaxX, clipMaxY, lineColor);
                 }
 
                 // 세로선 (j -> j+1)
                 if (j + 1 < gridSize) {
                     int x2 = screenX[i][j + 1];
                     int y2 = screenY[i][j + 1];
-                    drawLine(context, x1, y1, x2, y2, lineColor);
+                    drawLineClipped(context, x1, y1, x2, y2, clipMinX, clipMinY, clipMaxX, clipMaxY, lineColor);
                 }
 
                 // 정점 포인트 도트 강조
-                if (x1 >= x && x1 < x + w && y1 >= y + 14 && y1 < y + h) {
+                if (x1 >= clipMinX && x1 <= clipMaxX && y1 >= clipMinY && y1 <= clipMaxY) {
                     context.fill(x1, y1, x1 + 1, y1 + 1, vertexCol);
                 }
             }
@@ -253,17 +262,53 @@ public abstract class Abstract3DMeshCanvas {
         }
     }
 
-    protected static void drawLine(DrawContext context, int x1, int y1, int x2, int y2, int color) {
-        int dx = Math.abs(x2 - x1);
-        int dy = Math.abs(y2 - y1);
-        int sx = x1 < x2 ? 1 : -1;
-        int sy = y1 < y2 ? 1 : -1;
+    /** Clips a segment onto [minX,maxX] x [minY,maxY] via Liang-Barsky, or returns null when outside. */
+    public static int[] clipLine(int x1, int y1, int x2, int y2, int minX, int minY, int maxX, int maxY) {
+        if (minX > maxX || minY > maxY) return null;
+        double dx = (double) x2 - x1;
+        double dy = (double) y2 - y1;
+        double t0 = 0.0;
+        double t1 = 1.0;
+        double[] p = {-dx, dx, -dy, dy};
+        double[] q = {(double) x1 - minX, (double) maxX - x1, (double) y1 - minY, (double) maxY - y1};
+        for (int i = 0; i < 4; i++) {
+            if (p[i] == 0.0) {
+                if (q[i] < 0.0) return null;
+            } else {
+                double t = q[i] / p[i];
+                if (p[i] < 0.0) {
+                    if (t > t1) return null;
+                    if (t > t0) t0 = t;
+                } else {
+                    if (t < t0) return null;
+                    if (t < t1) t1 = t;
+                }
+            }
+        }
+        return new int[]{
+            (int) Math.round(x1 + t0 * dx),
+            (int) Math.round(y1 + t0 * dy),
+            (int) Math.round(x1 + t1 * dx),
+            (int) Math.round(y1 + t1 * dy)
+        };
+    }
+
+    protected static void drawLineClipped(DrawContext context, int x1, int y1, int x2, int y2,
+                                          int minX, int minY, int maxX, int maxY, int color) {
+        int[] clipped = clipLine(x1, y1, x2, y2, minX, minY, maxX, maxY);
+        if (clipped == null) return;
+        int cx1 = clipped[0], cy1 = clipped[1], cx2 = clipped[2], cy2 = clipped[3];
+        int dx = Math.abs(cx2 - cx1);
+        int dy = Math.abs(cy2 - cy1);
+        int sx = cx1 < cx2 ? 1 : -1;
+        int sy = cy1 < cy2 ? 1 : -1;
         int err = dx - dy;
 
-        int curX = x1, curY = y1;
-        while (true) {
+        int maxSteps = Math.max(maxX - minX, maxY - minY) * 2 + 16;
+        int curX = cx1, curY = cy1;
+        for (int step = 0; step <= maxSteps; step++) {
             context.fill(curX, curY, curX + 1, curY + 1, color);
-            if (curX == x2 && curY == y2) break;
+            if (curX == cx2 && curY == cy2) break;
 
             int e2 = 2 * err;
             if (e2 > -dy) {
@@ -275,5 +320,9 @@ public abstract class Abstract3DMeshCanvas {
                 curY += sy;
             }
         }
+    }
+
+    protected static void drawLine(DrawContext context, int x1, int y1, int x2, int y2, int color) {
+        drawLineClipped(context, x1, y1, x2, y2, -10_000, -10_000, 10_000, 10_000, color);
     }
 }

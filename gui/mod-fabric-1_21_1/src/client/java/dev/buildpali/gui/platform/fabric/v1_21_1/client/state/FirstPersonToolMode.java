@@ -104,7 +104,7 @@ public final class FirstPersonToolMode {
         if (client.player != null) {
             float targetFly = 0.05f * flightSpeedMultiplier;
             client.player.getAbilities().setFlySpeed(targetFly);
-            client.player.getAbilities().setWalkSpeed(0.1f * flightSpeedMultiplier);
+            client.player.getAbilities().setWalkSpeed(0.1f);
             lastObservedFlySpeed = targetFly;
             int pct = Math.round(flightSpeedMultiplier * 100f);
             if (pct != lastSyncedSpeedPct) {

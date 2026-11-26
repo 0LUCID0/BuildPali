@@ -2,17 +2,16 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSubModal;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.ModalChrome;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Color;
+import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
@@ -58,17 +57,17 @@ public final class SettingsSaveConfirmationHandler {
         askLbl.horizontalSizing(Sizing.fill(100));
         content.child(askLbl);
 
-        FlowLayout btnRow = ModalChrome.footer();
+        FlowLayout btnRow = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
+        btnRow.gap(4);
 
-        var cancelBtn = BPViewBuilder.squareIconBtn(
-                GuiIconResources.BACK, 20, "settings.confirm.continue",
-                Text.translatable("gui.settings.btn_continue_edit"),
+        var cancelBtn = ModalChrome.neutralButton(
+                Text.translatable("gui.settings.btn_continue_edit"), "settings.confirm.continue",
                 b -> subModalHelper.closeSubModal());
         btnRow.child(w(cancelBtn));
 
-        var discardBtn = BPViewBuilder.squareDangerBtn(
-                GuiIconResources.CLOSE, 20, "settings.confirm.discard",
-                Text.translatable("gui.settings.btn_discard"),
+        var discardBtn = ModalChrome.dangerButton(
+                Text.translatable("gui.settings.btn_discard"), "settings.confirm.discard",
                 b -> {
                     BuildPaliKeybindingManager.get().restoreSnapshot(originalKeySnapshot);
                     EditorConfigPersistenceManager.autoSaveSettings();
@@ -77,9 +76,8 @@ public final class SettingsSaveConfirmationHandler {
                 });
         btnRow.child(w(discardBtn));
 
-        var saveBtn = BPViewBuilder.squarePrimaryBtn(
-                GuiIconResources.CHECK, 20, "settings.confirm.save",
-                Text.translatable("gui.settings.btn_save_close"),
+        var saveBtn = ModalChrome.primaryButton(
+                Text.translatable("gui.settings.btn_save_close"), "settings.confirm.save",
                 b -> {
                     subModalHelper.closeSubModal();
                     onSaveAndComplete.run();
@@ -106,7 +104,7 @@ public final class SettingsSaveConfirmationHandler {
             conflictWarn.horizontalSizing(Sizing.fill(100));
             content.child(conflictWarn);
             for (int i = 0; i < Math.min(conflicts.size(), 4); i++) {
-                var cLbl = Components.label(Text.literal(" • " + conflicts.get(i)));
+                var cLbl = Components.label(Text.literal(" - " + conflicts.get(i)));
                 cLbl.color(Color.ofArgb(EditorStyle.semanticWarningText()));
                 cLbl.horizontalSizing(Sizing.fill(100));
                 content.child(cLbl);
@@ -122,11 +120,12 @@ public final class SettingsSaveConfirmationHandler {
             descLbl.horizontalSizing(Sizing.fill(100));
             content.child(descLbl);
 
-            FlowLayout btnRow = ModalChrome.footer();
+            FlowLayout btnRow = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+            btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
+            btnRow.gap(4);
 
-            var fixBtn = BPViewBuilder.squareIconBtn(
-                    GuiIconResources.KEYBOARD, 20, "settings.conflict.fix",
-                    Text.translatable("gui.settings.btn_fix_conflict"),
+            var fixBtn = ModalChrome.neutralButton(
+                    Text.translatable("gui.settings.btn_fix_conflict"), "settings.conflict.fix",
                     b -> {
                         subModalHelper.closeSubModal();
                         KeybindingsSettingsPanel.setShowOnlyConflicts(true);
@@ -134,9 +133,8 @@ public final class SettingsSaveConfirmationHandler {
                     });
             btnRow.child(w(fixBtn));
 
-            var forceSaveBtn = BPViewBuilder.squareDangerBtn(
-                    GuiIconResources.SAVE, 20, "settings.conflict.force_save",
-                    Text.translatable("gui.settings.btn_force_save"),
+            var forceSaveBtn = ModalChrome.dangerButton(
+                    Text.translatable("gui.settings.btn_force_save"), "settings.conflict.force_save",
                     b -> {
                         subModalHelper.closeSubModal();
                         onExecuteFinalSave.run();

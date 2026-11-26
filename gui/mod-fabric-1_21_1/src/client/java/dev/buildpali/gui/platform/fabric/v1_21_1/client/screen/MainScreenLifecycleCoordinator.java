@@ -4,6 +4,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.BuildPal
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.GuiInputDispatcher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InventoryClickHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.inventory.InventorySyncManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.PanelLayoutManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.lifecycle.GuiLifecycleManager;
@@ -37,6 +38,7 @@ public final class MainScreenLifecycleCoordinator {
         cleanedUp = true;
         try {
             InventoryClickHandler.clearFocus();
+            ViewportRaycastManager.clear();
             if (tabStateManager != null && lifecycleManager != null) {
                 tabStateManager.saveTabStates(lifecycleManager.getConfig());
             }

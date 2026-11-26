@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -16,8 +17,11 @@ import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
+
+import java.util.function.Consumer;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
@@ -54,10 +58,9 @@ public final class ModalChrome {
         overlay.horizontalAlignment(HorizontalAlignment.CENTER);
         overlay.verticalAlignment(vAlign);
         if (padding != null) overlay.padding(padding);
-        boolean[] ignoreFirst = {true};
+        final long openedMs = System.currentTimeMillis();
         overlay.mouseDown().subscribe((x, y, btn) -> {
-            if (ignoreFirst[0]) {
-                ignoreFirst[0] = false;
+            if (System.currentTimeMillis() - openedMs < 80L) {
                 return true;
             }
             if (btn == 0 && onDismiss != null) {
@@ -103,10 +106,14 @@ public final class ModalChrome {
 
         if (subtitleOrNull != null) {
             subtitleOrNull.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
-            header.child(w(subtitleOrNull));
+            FlowLayout subtitleWrap = Containers.horizontalFlow(Sizing.expand(), Sizing.fixed(HEADER_HEIGHT));
+            subtitleWrap.verticalAlignment(VerticalAlignment.CENTER);
+            subtitleWrap.allowOverflow(false);
+            subtitleWrap.child(w(subtitleOrNull));
+            header.child(subtitleWrap);
+        } else {
+            header.child(Containers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
         }
-
-        header.child(Containers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 
         if (trailingActions != null) {
             for (Component action : trailingActions) {
@@ -165,6 +172,37 @@ public final class ModalChrome {
         row.verticalAlignment(VerticalAlignment.CENTER);
         row.gap(FOOTER_GAP);
         return row;
+    }
+
+    /** Text-labeled neutral secondary modal CTA button (Cancel / Close / Keep Editing). */
+    public static ButtonComponent neutralButton(Text label, String idOrNull, Consumer<ButtonComponent> onPress) {
+        return textCtaButton(label, EditorStyle.styledButtonText(label, false), EditorStyle.button(), idOrNull, onPress);
+    }
+
+    /** Text-labeled primary modal CTA button (Confirm / Apply / Save / Export). */
+    public static ButtonComponent primaryButton(Text label, String idOrNull, Consumer<ButtonComponent> onPress) {
+        return textCtaButton(label, EditorStyle.styledButtonText(label, true), EditorStyle.primaryButton(), idOrNull, onPress);
+    }
+
+    /** Text-labeled destructive modal CTA button (Delete / Discard / Force Save). */
+    public static ButtonComponent dangerButton(Text label, String idOrNull, Consumer<ButtonComponent> onPress) {
+        return textCtaButton(label, EditorStyle.styledDangerText(label), EditorStyle.dangerButton(), idOrNull, onPress);
+    }
+
+    private static ButtonComponent textCtaButton(Text rawLabel, Text styledLabel, ButtonComponent.Renderer renderer,
+                                                 String idOrNull, Consumer<ButtonComponent> onPress) {
+        var mc = MinecraftClient.getInstance();
+        int textW = (mc != null && mc.textRenderer != null)
+                ? mc.textRenderer.getWidth(rawLabel)
+                : rawLabel.getString().length() * 6;
+        int btnW = Math.max(48, Math.min(140, textW + 14));
+        ButtonComponent btn = Components.button(styledLabel, onPress);
+        size(btn, Sizing.fixed(btnW), Sizing.fixed(20));
+        btn.renderer(renderer);
+        btn.textShadow(false);
+        UIButtonStyler.markCustomRenderer(btn);
+        if (idOrNull != null && !idOrNull.isEmpty()) w(btn).id(idOrNull);
+        return btn;
     }
 
     /** Binds Escape key dismissal to {@code card}. */

@@ -90,6 +90,14 @@ public final class DialogModalCoordinator {
         UIButtonStyler.apply(rootComponent);
     }
 
+    public void cancelDecisionModal() {
+        if (decisionModal != null) {
+            decisionModal.handleCancel();
+        } else {
+            closeDecisionModal();
+        }
+    }
+
     public void closeDecisionModal() {
         decisionModal = null;
         BuildPaliModalCoordinator.cleanupModalOverlay(decisionModalOverlay);
@@ -213,7 +221,11 @@ public final class DialogModalCoordinator {
     }
 
     public void closePickerModal() {
+        BuildPaliPickerModal p = pickerModal;
         pickerModal = null;
+        if (p != null) {
+            p.clearOpenReference();
+        }
         BuildPaliModalCoordinator.cleanupModalOverlay(pickerOverlay);
         pickerOverlay = null;
     }
@@ -251,6 +263,17 @@ public final class DialogModalCoordinator {
                 || isKeybindCheatSheetModalOpen()
                 || isSchematicBrowserModalOpen()
                 || isPatternModalOpen();
+    }
+
+    public boolean closeOverlay(FlowLayout target) {
+        if (target == null) return false;
+        if (target == sectionOverlay) { closeSectionModal(); return true; }
+        if (target == pickerOverlay) { closePickerModal(); return true; }
+        if (target == decisionModalOverlay) { closeDecisionModal(); return true; }
+        if (target == keybindCheatSheetOverlay) { closeKeybindCheatSheetModal(); return true; }
+        if (target == schematicBrowserOverlay) { closeSchematicBrowserModal(); return true; }
+        if (target == patternModalOverlay) { closePatternModal(); return true; }
+        return false;
     }
 
     public boolean closeTransient() {

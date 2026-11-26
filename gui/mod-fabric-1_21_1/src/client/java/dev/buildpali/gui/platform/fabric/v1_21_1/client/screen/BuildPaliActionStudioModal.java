@@ -23,6 +23,7 @@ import net.minecraft.text.Text;
 import java.util.UUID;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat;
@@ -100,11 +101,27 @@ public final class BuildPaliActionStudioModal {
         ButtonComponent delSeqBtn = BPViewBuilder.squareDangerBtn(GuiIconResources.CLEAR, 20, "action.del_seq",
                 Text.translatable("gui.action_studio.delete_seq"), b -> {
             ActionSequence active = ActionSequenceStore.getActiveSequence();
-            if (active != null) {
+            if (active == null) return;
+            Runnable doDelete = () -> {
                 ActionSequenceStore.deleteSequence(active.getId());
                 refreshSequenceList();
                 refreshActionTimeline();
                 showStatus(Text.translatable("gui.action_studio.status_seq_deleted").getString(), EditorStyle.semanticDangerText());
+            };
+            if (mainScreen != null) {
+                mainScreen.modals().openDecisionModal(
+                        Text.translatable("gui.action_studio.delete_seq").getString(),
+                        Text.translatable("gui.action_studio.delete_confirm_headline", GuiText.label(active.getName())).getString(),
+                        Text.translatable("gui.action_studio.delete_confirm_detail").getString(),
+                        "",
+                        Text.translatable("gui.action_studio.delete_seq").getString(),
+                        Text.translatable("gui.modal.cancel").getString(),
+                        0,
+                        doDelete,
+                        null
+                );
+            } else {
+                doDelete.run();
             }
         });
 
@@ -201,23 +218,30 @@ public final class BuildPaliActionStudioModal {
         ButtonComponent stepBtn = BPViewBuilder.squareIconBtn(GuiIconResources.STEP_FORWARD, 22, "action.step",
                 Text.translatable("gui.action_studio.btn_step"), b -> {
             ActionSequence active = ActionSequenceStore.getActiveSequence();
-            if (active != null && !active.getActions().isEmpty()) {
-                int stepIdx = active.advanceStepCursor();
-                boolean success = ActionSequenceStore.executeStep(active, stepIdx, mainScreen::sendPaletteCommand);
-                showStatus(GuiText.tr("gui.action_studio.status_step", stepIdx + 1, active.getActions().size()).getString() + (success ? "" : " " + Text.translatable("gui.action_studio.step_skipped").getString()), EditorStyle.semanticWarningText());
+            if (active == null || active.getActions().isEmpty()) {
+                showStatus(Text.translatable("gui.action_studio.empty_timeline").getString(), EditorStyle.semanticWarningText());
                 playClickSound();
+                return;
             }
+            int stepIdx = active.advanceStepCursor();
+            boolean success = ActionSequenceStore.executeStep(active, stepIdx, mainScreen::sendPaletteCommand);
+            refreshActionTimeline();
+            showStatus(GuiText.tr("gui.action_studio.status_step", stepIdx + 1, active.getActions().size()).getString() + (success ? "" : " " + Text.translatable("gui.action_studio.step_skipped").getString()), EditorStyle.semanticWarningText());
+            playClickSound();
         });
         footer.child(w(stepBtn));
 
         ButtonComponent runAllBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.PLAY, 22, "action.run_all",
                 Text.translatable("gui.action_studio.btn_run_all"), b -> {
             ActionSequence active = ActionSequenceStore.getActiveSequence();
-            if (active != null) {
-                int count = ActionSequenceStore.executeAll(active, mainScreen::sendPaletteCommand);
-                showStatus(GuiText.tr("gui.action_studio.status_all", count).getString(), EditorStyle.semanticSuccessText());
+            if (active == null || active.getActions().isEmpty()) {
+                showStatus(Text.translatable("gui.action_studio.empty_timeline").getString(), EditorStyle.semanticWarningText());
                 playClickSound();
+                return;
             }
+            int count = ActionSequenceStore.executeAll(active, mainScreen::sendPaletteCommand);
+            showStatus(GuiText.tr("gui.action_studio.status_all", count).getString(), EditorStyle.semanticSuccessText());
+            playClickSound();
         });
         footer.child(w(runAllBtn));
 
@@ -248,7 +272,7 @@ public final class BuildPaliActionStudioModal {
         }
         active.addAction(new ActionCard(UUID.randomUUID().toString(), cat, title, detail, command, true));
         refreshActionTimeline();
-        showStatus(Text.translatable("gui.action_studio.status_card_added", title).getString(), EditorStyle.semanticSuccessText());
+        showStatus(Text.translatable("gui.action_studio.status_card_added", GuiText.label(title)).getString(), EditorStyle.semanticSuccessText());
         playClickSound();
     }
 
@@ -318,12 +342,24 @@ public final class BuildPaliActionStudioModal {
         activeDescLabel.text(Text.literal("  - " + GuiText.label(active.getDescription())));
 
         var actions = active.getActions();
+        if (actions.isEmpty()) {
+            LabelComponent emptyLbl = Components.label(Text.translatable("gui.action_studio.empty_timeline"));
+            emptyLbl.horizontalSizing(Sizing.fill(100));
+            emptyLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+            actionCardListContainer.child(w(emptyLbl));
+            return;
+        }
+        int cursor = Math.floorMod(active.getStepCursor(), actions.size());
         for (int i = 0; i < actions.size(); i++) {
             final int index = i;
             ActionCard card = actions.get(i);
+            boolean isNextStep = i == cursor;
+            EditorStyle.Token rowBg = card.isEnabled() ? EditorStyle.Token.PANEL_HEADER_BG : EditorStyle.Token.WINDOW_BG;
 
             FlowLayout cardRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());   // as tall as its wrapped text
-            cardRow.surface(EditorStyle.surface(card.isEnabled() ? EditorStyle.Token.PANEL_HEADER_BG : EditorStyle.Token.WINDOW_BG));
+            cardRow.surface(isNextStep
+                    ? EditorStyle.borderedSurface(rowBg, EditorStyle.Token.ACCENT)
+                    : EditorStyle.surface(rowBg));
             cardRow.padding(Insets.of(4, 4, 6, 6));
             cardRow.verticalAlignment(VerticalAlignment.CENTER);
             cardRow.gap(4);
@@ -364,6 +400,7 @@ public final class BuildPaliActionStudioModal {
                 refreshActionTimeline();
             }), GuiIconResources.ARROW_UP);
             size(upBtn, Sizing.fixed(18), Sizing.fixed(18));
+            tooltip(upBtn, Text.translatable("gui.action_studio.card_up"));
             if (index == 0) upBtn.active = false;
 
             ButtonComponent downBtn = GuiIconResources.styleSquareIconButton(Components.button(Text.empty(), b -> {
@@ -371,6 +408,7 @@ public final class BuildPaliActionStudioModal {
                 refreshActionTimeline();
             }), GuiIconResources.ARROW_DOWN);
             size(downBtn, Sizing.fixed(18), Sizing.fixed(18));
+            tooltip(downBtn, Text.translatable("gui.action_studio.card_down"));
             if (index == actions.size() - 1) downBtn.active = false;
 
             ButtonComponent delBtn = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> {
@@ -378,6 +416,7 @@ public final class BuildPaliActionStudioModal {
                 refreshActionTimeline();
             }));
             size(delBtn, Sizing.fixed(18), Sizing.fixed(18));
+            tooltip(delBtn, Text.translatable("gui.action_studio.delete_seq"));
 
             cardRow.child(w(upBtn));
             cardRow.child(w(downBtn));

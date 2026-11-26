@@ -175,6 +175,16 @@ public class CreativeStudioModalCoordinator {
                 || isScatterStudioModalOpen();
     }
 
+    public boolean closeOverlay(FlowLayout target) {
+        if (target == null) return false;
+        if (target == actionStudioOverlay) { closeActionStudioModal(); return true; }
+        if (target == multiGradientOverlay) { closeMultiGradientModal(); return true; }
+        if (target == deformStudioOverlay) { closeDeformStudioModal(); return true; }
+        if (target == entityPoseOverlay) { closeEntityPoseModal(); return true; }
+        if (target == scatterStudioOverlay) { closeScatterStudioModal(); return true; }
+        return false;
+    }
+
     public boolean closeTransient() {
         if (actionStudioOverlay != null && actionStudioOverlay.parent() != null) {
             closeActionStudioModal();

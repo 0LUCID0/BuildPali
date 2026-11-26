@@ -167,6 +167,9 @@ public final class BlockPatternEntryListView {
                 var delBtn = GuiIconResources.styleCloseButton(
                     Components.button(Text.empty(), b -> {
                         model.removeEntry(index);
+                        int maxIdx = Math.max(0, model.getEntries().size() - 1);
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected =
+                                Math.max(0, Math.min(dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternBar.selected, maxIdx));
                         if (playClickSound != null) playClickSound.run();
                         if (onRebuildEntries != null) onRebuildEntries.run();
                     })

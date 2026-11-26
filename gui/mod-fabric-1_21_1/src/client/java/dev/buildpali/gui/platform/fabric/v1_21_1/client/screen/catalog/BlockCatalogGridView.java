@@ -73,7 +73,8 @@ public final class BlockCatalogGridView {
 
             var itemBtn = Components.button(Text.empty(), b -> {
                 int sel = PatternBar.selected;
-                if (BuildPaliBlockPatternModal.catalogReplace && sel >= 0 && sel < model.getEntries().size()) {
+                boolean replaced = BuildPaliBlockPatternModal.catalogReplace && sel >= 0 && sel < model.getEntries().size();
+                if (replaced) {
                     model.getEntries().get(sel).setBlockId(entry.id());
                     model.notifyChanged();
                 } else {
@@ -81,7 +82,9 @@ public final class BlockCatalogGridView {
                     PatternBar.selected = model.getEntries().size() - 1;
                 }
                 if (onEntryAdded != null) onEntryAdded.run();
-                EditorState.get().showToast(Text.translatable("gui.pattern.toast.added", entry.displayName()).getString(), false);
+                EditorState.get().showToast(Text.translatable(
+                        replaced ? "gui.pattern.toast.replaced" : "gui.pattern.toast.added",
+                        entry.displayName()).getString(), false);
             });
             size(itemBtn, Sizing.fixed(22), Sizing.fixed(22));
             w(itemBtn).id("catalog." + entry.id());
@@ -95,7 +98,9 @@ public final class BlockCatalogGridView {
                 context.drawItem(itemStack, x + (bw - 16) / 2, y + (bh - 16) / 2);
             });
             UIButtonStyler.markCustomRenderer(itemBtn);
-            tooltip(itemBtn, Text.translatable("gui.pattern.catalog.tip", entry.displayName(), entry.id()));
+            tooltip(itemBtn, Text.translatable(
+                    BuildPaliBlockPatternModal.catalogReplace ? "gui.pattern.catalog.tip_replace" : "gui.pattern.catalog.tip",
+                    entry.displayName(), entry.id()));
             flowGrid.child(w(itemBtn));
         }
         catalogGridContainer.child(flowGrid);

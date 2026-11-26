@@ -7,6 +7,8 @@ import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.core.Component;
 import io.wispforest.owo.ui.core.ParentComponent;
 import io.wispforest.owo.ui.util.FocusHandler;
+import net.minecraft.client.gui.widget.ClickableWidget;
+import net.minecraft.client.gui.widget.EditBoxWidget;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,8 +43,10 @@ public final class ChildFocusNavigator {
 
     public static boolean isActionable(Component comp) {
         if (comp == null) return false;
+        if (comp instanceof ClickableWidget cw && !cw.active) return false;
         return comp instanceof ButtonComponent
             || comp instanceof TextBoxComponent
+            || comp instanceof EditBoxWidget
             || comp instanceof DiscreteSliderComponent
             || comp instanceof CheckboxComponent;
     }

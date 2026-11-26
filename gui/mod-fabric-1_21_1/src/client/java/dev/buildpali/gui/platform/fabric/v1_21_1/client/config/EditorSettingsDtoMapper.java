@@ -2,6 +2,8 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.config;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorSettingsState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.KeymapPresetManager;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -11,20 +13,26 @@ import java.util.Map;
  */
 public final class EditorSettingsDtoMapper {
 
-    /** 단축키 직렬화용 DTO */
+    /** 단축키 직렬화용 DTO (nullable secondary로 구버전 JSON 호환 유지). */
     public static class KeyConfigDto {
         public boolean useCtrl;
         public boolean useShift;
         public boolean useAlt;
         public int keyCode;
+        public KeyConfigDto secondary;
 
         public KeyConfigDto() {}
 
         public KeyConfigDto(boolean useCtrl, boolean useShift, boolean useAlt, int keyCode) {
+            this(useCtrl, useShift, useAlt, keyCode, null);
+        }
+
+        public KeyConfigDto(boolean useCtrl, boolean useShift, boolean useAlt, int keyCode, KeyConfigDto secondary) {
             this.useCtrl = useCtrl;
             this.useShift = useShift;
             this.useAlt = useAlt;
             this.keyCode = keyCode;
+            this.secondary = secondary;
         }
     }
 
@@ -33,6 +41,7 @@ public final class EditorSettingsDtoMapper {
         public int version = 1;
         public EditorSettingsState settings = new EditorSettingsState();
         public Map<String, KeyConfigDto> keybindings = new LinkedHashMap<>();
+        public Map<String, KeyConfigDto> userKeymapPreset = new LinkedHashMap<>();
         public String[] userPatternPresets = new String[4];
     }
 
@@ -100,26 +109,80 @@ public final class EditorSettingsDtoMapper {
         if (keyManager != null) {
             for (Map.Entry<String, BuildPaliKeybindingManager.KeyEntry> entry : keyManager.getKeybindings().entrySet()) {
                 BuildPaliKeybindingManager.KeyEntry ke = entry.getValue();
-                dto.keybindings.put(entry.getKey(), new KeyConfigDto(ke.useCtrl, ke.useShift, ke.useAlt, ke.keyCode));
+                KeyConfigDto sec = toDto(ke.secondaryChord());
+                dto.keybindings.put(entry.getKey(), new KeyConfigDto(ke.useCtrl, ke.useShift, ke.useAlt, ke.keyCode, sec));
+            }
+        }
+        for (Map.Entry<String, BuildPaliKeybindingManager.KeySnapshot> entry : KeymapPresetManager.getUserSlotSnapshot().entrySet()) {
+            BuildPaliKeybindingManager.KeySnapshot snap = entry.getValue();
+            if (snap != null) {
+                dto.userKeymapPreset.put(entry.getKey(),
+                        new KeyConfigDto(snap.useCtrl, snap.useShift, snap.useAlt, snap.keyCode, toDto(snap.secondary)));
             }
         }
         return dto;
     }
 
+    public static void restoreUserKeymapPreset(EditorSettingsFileDto dto) {
+        if (dto == null || dto.userKeymapPreset == null || dto.userKeymapPreset.isEmpty()) {
+            KeymapPresetManager.loadUserSlot(null);
+            return;
+        }
+        Map<String, BuildPaliKeybindingManager.KeySnapshot> slot = new LinkedHashMap<>();
+        for (Map.Entry<String, KeyConfigDto> entry : dto.userKeymapPreset.entrySet()) {
+            if ("redo_alt".equals(entry.getKey())) continue;
+            KeyConfigDto k = entry.getValue();
+            if (k != null) {
+                slot.put(entry.getKey(),
+                        new BuildPaliKeybindingManager.KeySnapshot(k.useCtrl, k.useShift, k.useAlt, k.keyCode, toChord(k.secondary)));
+            }
+        }
+        KeyConfigDto legacyAlt = dto.userKeymapPreset.get("redo_alt");
+        if (legacyAlt != null && legacyAlt.keyCode != GLFW.GLFW_KEY_UNKNOWN) {
+            BuildPaliKeybindingManager.KeySnapshot redo = slot.get("redo");
+            BuildPaliKeybindingManager.KeyChord altChord = new BuildPaliKeybindingManager.KeyChord(
+                    legacyAlt.useCtrl, legacyAlt.useShift, legacyAlt.useAlt, legacyAlt.keyCode);
+            if (redo != null && redo.secondary == null) {
+                slot.put("redo", new BuildPaliKeybindingManager.KeySnapshot(redo.useCtrl, redo.useShift, redo.useAlt, redo.keyCode, altChord));
+            }
+        }
+        KeymapPresetManager.loadUserSlot(slot);
+    }
+
     public static void restoreKeybindings(EditorSettingsFileDto dto, BuildPaliKeybindingManager keyManager) {
         if (dto == null || dto.keybindings == null || dto.keybindings.isEmpty() || keyManager == null) return;
         for (Map.Entry<String, KeyConfigDto> entry : dto.keybindings.entrySet()) {
+            if ("redo_alt".equals(entry.getKey())) continue;
             KeyConfigDto k = entry.getValue();
-            if (k != null) {
-                // the frame-the-selection key was G, which the gizmo's grab takes: a saved plain G moves to "."
-                if ("pivot_focus".equals(entry.getKey()) && k.keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_G
+            if (k == null) continue;
+            BuildPaliKeybindingManager.KeyChord sec = toChord(k.secondary);
+            // the frame-the-selection key was G, which the gizmo's grab takes: a saved plain G moves to "."
+            if ("pivot_focus".equals(entry.getKey()) && k.keyCode == GLFW.GLFW_KEY_G
                     && !k.useCtrl && !k.useShift && !k.useAlt) {
-                    keyManager.rebind(entry.getKey(), false, false, false, org.lwjgl.glfw.GLFW.GLFW_KEY_PERIOD);
-                    continue;
-                }
-                keyManager.rebind(entry.getKey(), k.useCtrl, k.useShift, k.useAlt, k.keyCode);
+                keyManager.rebindBoth(entry.getKey(), false, false, false, GLFW.GLFW_KEY_PERIOD, sec);
+                continue;
+            }
+            keyManager.rebindBoth(entry.getKey(), k.useCtrl, k.useShift, k.useAlt, k.keyCode, sec);
+        }
+        KeyConfigDto legacyAlt = dto.keybindings.get("redo_alt");
+        if (legacyAlt != null && legacyAlt.keyCode != GLFW.GLFW_KEY_UNKNOWN) {
+            var redo = keyManager.getEntry("redo");
+            KeyConfigDto savedRedo = dto.keybindings.get("redo");
+            boolean redoHadExplicitNullSecondary = savedRedo != null && savedRedo.secondary == null;
+            if (redo != null && (redoHadExplicitNullSecondary || !redo.hasSecondary())) {
+                keyManager.rebindSecondary("redo", legacyAlt.useCtrl, legacyAlt.useShift, legacyAlt.useAlt, legacyAlt.keyCode);
             }
         }
+    }
+
+    private static KeyConfigDto toDto(BuildPaliKeybindingManager.KeyChord chord) {
+        if (chord == null || !chord.isBound()) return null;
+        return new KeyConfigDto(chord.useCtrl(), chord.useShift(), chord.useAlt(), chord.keyCode());
+    }
+
+    private static BuildPaliKeybindingManager.KeyChord toChord(KeyConfigDto dto) {
+        if (dto == null || dto.keyCode == GLFW.GLFW_KEY_UNKNOWN) return null;
+        return new BuildPaliKeybindingManager.KeyChord(dto.useCtrl, dto.useShift, dto.useAlt, dto.keyCode);
     }
 
     public static void restorePatternPresets(EditorSettingsFileDto dto, String[] targetPresets) {

@@ -55,6 +55,17 @@ public final class GhostBlockRenderer {
         WorldRenderEvents.LAST.register(GhostBlockRenderer::render);
     }
 
+    /** True only while the BuildPali editor is open with the paste placement tool armed and a non-empty clipboard. */
+    public static boolean shouldRenderPastePreview(EditorState f) {
+        if (f == null || !f.clipboardPreviewActive || f.clipboardW <= 0 || f.clipboardH <= 0 || f.clipboardD <= 0) {
+            return false;
+        }
+        MinecraftClient mc = MinecraftClient.getInstance();
+        return mc != null
+                && mc.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen
+                && "paste_place".equals(f.activeTool);
+    }
+
     public static BlockPos pasteAnchor() {
         BlockHitResult bhr = ViewportRaycastManager.previewHit();
         return bhr == null ? null : bhr.getBlockPos().offset(bhr.getSide());
@@ -84,7 +95,7 @@ public final class GhostBlockRenderer {
 
             // 2. the clipboard's paste ghost: its blocks, or its box until they arrive
             try {
-                if (f.clipboardPreviewActive && f.clipboardW > 0 && f.clipboardH > 0 && f.clipboardD > 0) {
+                if (shouldRenderPastePreview(f)) {
                     Map<BlockPos, Integer> blocks = ClipboardGhostStore.getBlocks();
                     BlockPos anchor = pasteAnchor();
                     if (!blocks.isEmpty() && anchor != null) {

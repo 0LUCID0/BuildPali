@@ -9,7 +9,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
+import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
+import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -18,22 +20,18 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.math.BlockPos;
 import org.lwjgl.glfw.GLFW;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.util.Identifier;
 
 /**
  *  시각적 블록 치환 & 마스크 스튜디오 모달 (BuildPaliBlockReplaceModal)
- *
- * <p>명령어 직접 타이핑 없이, 원본 블록(마스크 필터)과 대체할 블록 패턴을
- * 조준점(Crosshair Target) 기반 반경 치환 또는 선택 영역 전체 치환 모드로
- * 시각적으로 지정하고 안전하게 실행하는 인스크린 모달입니다.</p>
  */
 public final class BuildPaliBlockReplaceModal {
 
@@ -44,6 +42,9 @@ public final class BuildPaliBlockReplaceModal {
     private TextBoxComponent fromBox;
     private TextBoxComponent toBox;
     private TextBoxComponent radiusBox;
+    private FlowLayout radiusSectionWrap;
+    private FlowLayout radiusControlsBlock;
+    private LabelComponent scopeStatusLabel;
     private boolean isRadiusMode = false;
 
     public BuildPaliBlockReplaceModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
@@ -68,7 +69,9 @@ public final class BuildPaliBlockReplaceModal {
         fromSection.child(w(fromLbl));
 
         fromBox = Components.textBox(Sizing.fill(100), "");
-        fromBox.setSuggestion(Text.translatable("gui.replace_modal.from_suggestion").getString());
+        String fromPlaceholder = Text.translatable("gui.replace_modal.from_suggestion").getString();
+        fromBox.setSuggestion(fromPlaceholder);
+        fromBox.onChanged().subscribe(val -> fromBox.setSuggestion(val.isEmpty() ? fromPlaceholder : null));
         fromSection.child(w(fromBox));
 
         // 퀵 프리셋 버튼들
@@ -88,11 +91,13 @@ public final class BuildPaliBlockReplaceModal {
         toSection.child(w(toLbl));
 
         toBox = Components.textBox(Sizing.fill(100), "stone");
-        toBox.setSuggestion(Text.translatable("gui.replace_modal.to_suggestion").getString());
+        String toPlaceholder = Text.translatable("gui.replace_modal.to_suggestion").getString();
+        toBox.setSuggestion(null);
+        toBox.onChanged().subscribe(val -> toBox.setSuggestion(val.isEmpty() ? toPlaceholder : null));
         toSection.child(w(toBox));
 
         // 퀵 프리셋 버튼들
-        FlowLayout toBtns = BPViewBuilder.iconGrid(4);
+        FlowLayout toBtns = BPViewBuilder.iconGrid(5);
         addQuickToItemButton(toBtns, Items.AIR.getDefaultStack(), "replace.to.air", Text.translatable("gui.replace_modal.quick.air"), "air");
         addQuickToItemButton(toBtns, Items.STONE.getDefaultStack(), "replace.to.stone", Text.translatable("gui.replace_modal.quick.stone"), "stone");
         addQuickToItemButton(toBtns, Items.GLASS.getDefaultStack(), "replace.to.glass", Text.translatable("gui.replace_modal.quick.glass"), "glass");
@@ -128,6 +133,7 @@ public final class BuildPaliBlockReplaceModal {
                 Text.translatable("gui.replace_modal.scope_selection"), () -> !isRadiusMode, b -> {
             playClickSound();
             isRadiusMode = false;
+            updateScopeUi();
         });
         modeRow.child(w(selBoxModeBtn));
 
@@ -135,10 +141,18 @@ public final class BuildPaliBlockReplaceModal {
                 Text.translatable("gui.replace_modal.scope_radius"), () -> isRadiusMode, b -> {
             playClickSound();
             isRadiusMode = true;
+            updateScopeUi();
         });
         modeRow.child(w(radiusModeBtn));
 
+        scopeStatusLabel = Components.label(Text.empty());
+        scopeStatusLabel.sizing(Sizing.expand(), Sizing.content());
+        modeRow.child(w(scopeStatusLabel));
+
         scopeSection.child(modeRow);
+
+        radiusControlsBlock = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        radiusControlsBlock.gap(3);
 
         FlowLayout radiusInputRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         radiusInputRow.verticalAlignment(VerticalAlignment.CENTER);
@@ -150,26 +164,19 @@ public final class BuildPaliBlockReplaceModal {
 
         radiusBox = Components.textBox(Sizing.fixed(60), "10");
         radiusInputRow.child(w(radiusBox));
+        radiusControlsBlock.child(radiusInputRow);
 
         var targetHint = Components.label(Text.translatable("gui.replace_modal.crosshair_hint"));
         targetHint.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
-        radiusInputRow.child(w(targetHint));
+        targetHint.horizontalSizing(Sizing.fill(100));
+        radiusControlsBlock.child(w(targetHint));
 
-        scopeSection.child(radiusInputRow);
+        radiusSectionWrap = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        scopeSection.child(radiusSectionWrap);
         card.child(scopeSection);
+        updateScopeUi();
 
-        // 키보드: Esc 닫기, Enter 치환 실행
-        card.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-                closeModal();
-                return true;
-            }
-            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-                executeReplace();
-                return true;
-            }
-            return false;
-        });
+        // 키보드: 텍스트박스에서 Enter 즉시 치환 실행
         ((Component) (Object) fromBox).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
             if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
                 executeReplace();
@@ -194,19 +201,52 @@ public final class BuildPaliBlockReplaceModal {
 
         FlowLayout actions = ModalChrome.footer();
 
-        var cancelBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLOSE, 22, "replace.cancel",
-                Text.translatable("gui.modal.cancel"), b -> closeModal());
+        ButtonComponent cancelBtn = ModalChrome.neutralButton(
+                Text.translatable("gui.modal.cancel"), "replace.cancel", b -> closeModal());
         actions.child(w(cancelBtn));
 
-        var executeBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.REPLACE, 22, "replace.execute",
-                Text.translatable("gui.replace_modal.execute"), b -> executeReplace());
+        ButtonComponent executeBtn = ModalChrome.primaryButton(
+                Text.translatable("gui.replace_modal.execute"), "replace.execute", b -> executeReplace());
         actions.child(w(executeBtn));
 
         card.child(actions);
         AdaptiveContainer.scrollMiddle(card);   // on a small screen the footer's buttons went off the bottom
         overlay.child(card);
 
+        MinecraftClient.getInstance().execute(() -> {
+            var fh = overlay.focusHandler();
+            if (fh != null) fh.focus((Component) (Object) fromBox, Component.FocusSource.MOUSE_CLICK);
+        });
+
         return overlay;
+    }
+
+    private void updateScopeUi() {
+        if (radiusSectionWrap != null && radiusControlsBlock != null) {
+            radiusSectionWrap.clearChildren();
+            if (isRadiusMode) {
+                radiusSectionWrap.child(radiusControlsBlock);
+            }
+        }
+        if (scopeStatusLabel != null) {
+            if (isRadiusMode) {
+                BlockPos target = CommandContextHelper.getCrosshairTarget();
+                scopeStatusLabel.text(target != null
+                        ? Text.translatable("gui.replace_modal.scope_radius")
+                        : Text.translatable("gui.panel.common.no_target"));
+                scopeStatusLabel.color(Color.ofArgb(target != null
+                        ? EditorStyle.get(Token.TEXT_MUTED)
+                        : EditorStyle.semanticWarningText()));
+            } else {
+                EditorState st = EditorState.get();
+                scopeStatusLabel.text(st.hasSelection
+                        ? Text.translatable("gui.replace_modal.scope_selection")
+                        : Text.translatable("gui.replace_modal.toast.no_selection"));
+                scopeStatusLabel.color(Color.ofArgb(st.hasSelection
+                        ? EditorStyle.semanticSuccessText()
+                        : EditorStyle.semanticDangerText()));
+            }
+        }
     }
 
     private void addQuickIconButton(FlowLayout parent, Identifier icon, String id,
@@ -232,10 +272,13 @@ public final class BuildPaliBlockReplaceModal {
     }
 
     private void executeReplace() {
-        playClickSound();
         String from = fromBox != null ? fromBox.getText().trim() : "";
-        String to = toBox != null ? toBox.getText().trim() : "stone";
-        if (to.isEmpty()) to = "air";
+        String to = toBox != null ? toBox.getText().trim() : "";
+        if (to.isEmpty()) {
+            playClickSound();
+            EditorState.get().showToast(Text.translatable("gui.replace_modal.toast.empty_to").getString(), true);
+            return;
+        }
 
         if (isRadiusMode) {
             int radius = 10;
@@ -243,17 +286,23 @@ public final class BuildPaliBlockReplaceModal {
                 if (radiusBox != null) radius = Math.max(1, Math.min(128, Integer.parseInt(radiusBox.getText().trim())));
             } catch (Exception ignored) {}
 
-            EditCommandHelper.sendReplaceNearCommand(radius, from, to);
-            EditorState.get().showToast(GuiText.tr("gui.replace_modal.toast.radius", radius).getString(), false);
+            BlockPos center = CommandContextHelper.getCrosshairTarget();
+            String effectiveFrom = from.isEmpty() ? "*" : from;
+            EditCommandHelper.sendReplaceNearCommand(radius, effectiveFrom, to, center);
             closeModal();
         } else {
             // 선택 영역 내 치환
             if (!EditorState.get().hasSelection) {
+                playClickSound();
                 EditorState.get().showToast(Text.translatable("gui.replace_modal.toast.no_selection").getString(), true);
                 return;
             }
 
-            GuiEditorPackets.op("replace", to, 1, "", from);
+            if (from.isEmpty()) {
+                GuiEditorPackets.op("set", to);
+            } else {
+                GuiEditorPackets.op("replace", to, 1, "", from);
+            }
             EditorState.get().showToast(Text.translatable("gui.replace_modal.toast.selection").getString(), false);
             closeModal();
         }

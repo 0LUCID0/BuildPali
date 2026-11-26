@@ -48,6 +48,14 @@ public final class ViewportRaycastManager {
      * but a press, a drag step and a release arrive between frames: read as of the frame before, a drag's last move was
      * lost - a box ended a block short of the release, an arrow moved one step too few.
      */
+    public static void clear() {
+        currentHit = null;
+        currentRayOrigin = null;
+        currentRayDirection = null;
+        cursorInViewport = false;
+        lastNdc = null;
+    }
+
     public static void refreshNow() {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null || lastBounds == null || lastScreenWidth <= 0 || mc.getWindow().getWidth() <= 0 || mc.getWindow().getHeight() <= 0) return;

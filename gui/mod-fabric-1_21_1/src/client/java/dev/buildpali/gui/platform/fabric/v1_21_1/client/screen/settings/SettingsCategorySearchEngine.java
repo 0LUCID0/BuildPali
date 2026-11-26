@@ -46,17 +46,18 @@ public final class SettingsCategorySearchEngine {
 
     public static boolean categoryMatches(int catIndex, String query, List<ButtonComponent> catButtons) {
         if (catIndex < 0 || catIndex >= CATEGORY_KEYWORDS.length) return false;
-        if (catIndex < catButtons.size()) {
+        if (query == null || query.isBlank()) return true;
+        if (catButtons != null && catIndex < catButtons.size()) {
             String title = catButtons.get(catIndex).getMessage().getString().toLowerCase(Locale.ROOT);
-            if (title.contains(query) || query.contains(title)) return true;
+            if (title.contains(query) || (title.length() >= 3 && query.contains(title))) return true;
         }
         for (String kw : CATEGORY_KEYWORDS[catIndex]) {
-            if (kw.contains(query) || query.contains(kw)) return true;
+            if (kw.contains(query) || (kw.length() >= 3 && query.contains(kw))) return true;
         }
         return false;
     }
 
-    public static void filterCategories(
+    public static boolean filterCategories(
             String query,
             List<ButtonComponent> catButtons,
             int selectedCategory,
@@ -69,7 +70,7 @@ public final class SettingsCategorySearchEngine {
             for (int i = 0; i < catButtons.size(); i++) {
                 applyCatHighlight(catButtons.get(i), i, selectedCategory);
             }
-            return;
+            return true;
         }
 
         int firstMatch = -1;
@@ -102,5 +103,6 @@ public final class SettingsCategorySearchEngine {
         if (firstMatch != -1 && !categoryMatches(selectedCategory, searchFilter, catButtons)) {
             onCategorySelect.accept(firstMatch);
         }
+        return firstMatch != -1;
     }
 }

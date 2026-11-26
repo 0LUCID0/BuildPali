@@ -9,6 +9,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternMode
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -48,14 +49,13 @@ public final class PatternPresetStorageBar {
         hdrLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         myPresetsRow.child(w(hdrLbl));
 
+        ButtonComponent[] slotBtns = new ButtonComponent[4];
         String[] userPresets = EditorConfigPersistenceManager.getUserPatternPresets();
         for (int slot = 0; slot < 4; slot++) {
             final int slotIdx = slot;
             String saved = userPresets[slotIdx];
-            boolean hasData = saved != null && !saved.isBlank();
-            String label = "#" + (slotIdx + 1);
 
-            var slotBtn = Components.button(EditorStyle.styledButtonText(Text.literal(label), hasData), b -> {
+            ButtonComponent slotBtn = Components.button(Text.empty(), b -> {
                 String[] currentPresets = EditorConfigPersistenceManager.getUserPatternPresets();
                 if (currentPresets[slotIdx] != null && !currentPresets[slotIdx].isBlank()) {
                     model.loadFromPatternString(currentPresets[slotIdx]);
@@ -66,22 +66,14 @@ public final class PatternPresetStorageBar {
                     String pat = model.toPatternString();
                     EditorConfigPersistenceManager.setUserPatternPreset(slotIdx, pat);
                     if (onPlayClickSound != null) onPlayClickSound.run();
-                    b.setMessage(EditorStyle.styledButtonText(Text.literal(label), true));
-                    b.renderer(EditorStyle.chip(true));
-                    tooltip(b, GuiText.tr("gui.pattern.storage.tip_saved", slotIdx + 1, pat.replace(",", "\n• ")));
+                    syncSlotButton(b, slotIdx, pat);
                     EditorState.get().showToast(GuiText.tr("gui.pattern.storage.saved", slotIdx + 1).getString(), false);
                 }
             });
             w(slotBtn).id("pattern.preset." + (slotIdx + 1));
             size(slotBtn, Sizing.fixed(22), Sizing.fixed(18));
-            slotBtn.renderer(EditorStyle.chip(hasData));
-            slotBtn.textShadow(false);
-            UIButtonStyler.markCustomRenderer(slotBtn);
-
-            Text tip = hasData
-                    ? GuiText.tr("gui.pattern.storage.tip_saved", slotIdx + 1, saved.replace(",", "\n• "))
-                    : GuiText.tr("gui.pattern.storage.tip_empty", slotIdx + 1);
-            tooltip(slotBtn, tip);
+            syncSlotButton(slotBtn, slotIdx, saved);
+            slotBtns[slotIdx] = slotBtn;
             myPresetsRow.child(w(slotBtn));
         }
 
@@ -98,7 +90,9 @@ public final class PatternPresetStorageBar {
                             break;
                         }
                     }
-                    EditorConfigPersistenceManager.setUserPatternPreset(target, model.toPatternString());
+                    String pat = model.toPatternString();
+                    EditorConfigPersistenceManager.setUserPatternPreset(target, pat);
+                    syncSlotButton(slotBtns[target], target, pat);
                     if (onPlayClickSound != null) onPlayClickSound.run();
                     EditorState.get().showToast(GuiText.tr("gui.pattern.storage.saved_auto", target + 1).getString(), false);
                     if (onEntriesRebuild != null) onEntriesRebuild.run();
@@ -106,5 +100,17 @@ public final class PatternPresetStorageBar {
         myPresetsRow.child(w(saveBtn));
 
         return myPresetsRow;
+    }
+
+    private static void syncSlotButton(ButtonComponent btn, int slotIdx, String saved) {
+        boolean hasData = saved != null && !saved.isBlank();
+        btn.setMessage(EditorStyle.styledButtonText(Text.literal("#" + (slotIdx + 1)), hasData));
+        btn.renderer(EditorStyle.chip(hasData));
+        btn.textShadow(false);
+        UIButtonStyler.markCustomRenderer(btn);
+        Text tip = hasData
+                ? GuiText.tr("gui.pattern.storage.tip_saved", slotIdx + 1, saved.replace(",", "\n• "))
+                : GuiText.tr("gui.pattern.storage.tip_empty", slotIdx + 1);
+        tooltip(btn, tip);
     }
 }

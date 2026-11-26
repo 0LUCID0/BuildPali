@@ -5,6 +5,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.BuildPali
 import io.wispforest.owo.ui.container.FlowLayout;
 
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.List;
 import net.minecraft.text.Text;
 
@@ -135,6 +136,10 @@ public class MainScreenModalDelegate {
 
     public void openNbtEditorModal(String initialNbt, Consumer<String> onApply) {
         openModal(root -> modalCoordinator.tools().openNbtEditorModal(mainScreen, root, initialNbt, onApply));
+    }
+
+    public void openNbtEditorModal(String initialNbt, String targetLabel, Predicate<String> onApply) {
+        openModal(root -> modalCoordinator.tools().openNbtEditorModal(mainScreen, root, initialNbt, targetLabel, onApply));
     }
 
     public void closeNbtEditorModal() {

@@ -9,6 +9,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
+import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Color;
@@ -27,7 +28,6 @@ import java.util.Map;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.container.ScrollContainer;
 import java.util.ArrayList;
 
@@ -45,6 +45,7 @@ public final class BuildPaliSettingsModal {
     private String searchFilter = "";
     private Map<String, BuildPaliKeybindingManager.KeySnapshot> originalKeySnapshot;
     private final List<ButtonComponent> catButtons = new ArrayList<>();
+    private LabelComponent searchEmptyLabel;
 
     /** The pages, in the order of the list on the left. */
     public static final int CAT_KEYS = 0, CAT_THEME = 1, CAT_CAMERA = 2, CAT_BUILD = 3, CAT_AI = 4, CAT_BRIDGE = 5,
@@ -124,6 +125,11 @@ public final class BuildPaliSettingsModal {
         catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.perf").getString(), CAT_BRIDGE)));
         catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.about").getString(), CAT_ABOUT)));
 
+        searchEmptyLabel = Components.label(Text.empty());
+        searchEmptyLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+        searchEmptyLabel.horizontalSizing(Sizing.fill(100));
+        catPanel.child(w(searchEmptyLabel));
+
         var catScroll = Containers.verticalScroll(Sizing.fixed(130), Sizing.fill(100), catPanel);
         catScroll.scrollStep(24);
         bodySplit.child(catScroll);
@@ -140,13 +146,13 @@ public final class BuildPaliSettingsModal {
         bodySplit.child(detailScroll);
         card.child(bodySplit);
 
-        // 3. 푸터 (좌측: 기본값 복원, 우측: 저장 및 완료)
+        // 3. 푸터 (좌측: 기본값 복원, 우측: 닫기 / 저장)
         FlowLayout footer = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         footer.verticalAlignment(VerticalAlignment.CENTER);
         footer.gap(6);
 
-        var resetBtn = BPViewBuilder.squareIconBtn(
-                GuiIconResources.REFRESH, 22, "settings.reset", Text.translatable("gui.settings.reset_btn"), b -> {
+        var resetBtn = ModalChrome.neutralButton(
+                Text.translatable("gui.settings.reset_btn"), "settings.reset", b -> {
             FlowLayout confirmContent = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
             confirmContent.gap(8);
             var warnLbl = Components.label(Text.translatable("gui.settings.reset_confirm_msg"));
@@ -156,13 +162,13 @@ public final class BuildPaliSettingsModal {
 
             FlowLayout btnRow = ModalChrome.footer();
 
-            var cancelBtn = BPViewBuilder.squareIconBtn(
-                    GuiIconResources.CLOSE, 22, "settings.reset.cancel", Text.translatable("gui.button.cancel"),
+            var cancelBtn = ModalChrome.neutralButton(
+                    Text.translatable("gui.button.cancel"), "settings.reset.cancel",
                     subB -> subModalHelper.closeSubModal());
             btnRow.child(w(cancelBtn));
 
-            var doResetBtn = BPViewBuilder.squareDangerBtn(
-                    GuiIconResources.CHECK, 22, "settings.reset.confirm", Text.translatable("gui.settings.btn_do_reset"),
+            var doResetBtn = ModalChrome.dangerButton(
+                    Text.translatable("gui.settings.btn_do_reset"), "settings.reset.confirm",
                     subB -> {
                 EditorConfigPersistenceManager.resetSettings();
                 originalKeySnapshot = BuildPaliKeybindingManager.get().takeSnapshot();
@@ -179,15 +185,14 @@ public final class BuildPaliSettingsModal {
         });
         footer.child(w(resetBtn));
 
-        footer.child(Components.label(Text.literal(" ")).sizing(Sizing.expand(), Sizing.content()));
+        footer.child(Containers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 
-        var closeBtnFooter = BPViewBuilder.squareIconBtn(
-                GuiIconResources.CLOSE, 22, "settings.close", Text.translatable("gui.settings.btn_close"), b -> requestCloseModal());
+        var closeBtnFooter = ModalChrome.neutralButton(
+                Text.translatable("gui.settings.btn_close"), "settings.close", b -> requestCloseModal());
         footer.child(w(closeBtnFooter));
 
-        var okBtn = BPViewBuilder.squarePrimaryBtn(
-                GuiIconResources.CHECK, 22, "settings.save", Text.translatable("gui.settings.btn_save"),
-                b -> saveAndComplete());
+        var okBtn = ModalChrome.primaryButton(
+                Text.translatable("gui.settings.btn_save"), "settings.save", b -> saveAndComplete());
         footer.child(w(okBtn));
 
         card.child(ModalChrome.separator());
@@ -234,6 +239,18 @@ public final class BuildPaliSettingsModal {
         }
     }
 
+    public boolean hasOpenSubModal() {
+        return subModalHelper.isOpen();
+    }
+
+    public void closeSubModal() {
+        subModalHelper.closeSubModal();
+    }
+
+    public FlowLayout getActiveFocusScope() {
+        return subModalHelper.isOpen() ? subModalHelper.getOverlay() : modalOverlay;
+    }
+
     public void openSubModal(String titleText, FlowLayout content) {
         if (modalOverlay != null) {
             subModalHelper.closeSubModal();
@@ -252,7 +269,12 @@ public final class BuildPaliSettingsModal {
 
     private void filterCategories(String query) {
         this.searchFilter = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        SettingsCategorySearchEngine.filterCategories(this.searchFilter, catButtons, selectedCategory, this::setCategory);
+        boolean any = SettingsCategorySearchEngine.filterCategories(this.searchFilter, catButtons, selectedCategory, this::setCategory);
+        if (searchEmptyLabel != null) {
+            searchEmptyLabel.text(any || this.searchFilter.isEmpty()
+                    ? Text.empty()
+                    : Text.translatable("gui.settings.search_no_match"));
+        }
     }
 
     private void refreshCatHighlights() {

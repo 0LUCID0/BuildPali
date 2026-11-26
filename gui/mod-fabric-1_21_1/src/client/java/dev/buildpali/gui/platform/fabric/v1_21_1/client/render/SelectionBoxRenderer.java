@@ -277,7 +277,7 @@ public final class SelectionBoxRenderer {
             }
 
             // 17. Clipboard paste preview & 3D Gizmo arrows
-            if (f.clipboardPreviewActive && f.clipboardW > 0) {
+            if (GhostBlockRenderer.shouldRenderPastePreview(f)) {
                 BlockPos base = GhostBlockRenderer.pasteAnchor();
                 if (base != null) {
                     VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);

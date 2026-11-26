@@ -41,6 +41,7 @@ public final class BuildPaliJobMonitorModal {
     private LabelComponent memLabel;
     private LabelComponent waitingLabel;
     private LabelComponent statusLabel;
+    private ButtonComponent cancelAllBtn;
     /** The store's answer the list shows; a newer one rebuilds it. */
     private long shownVersion = -1;
     private long statsShownMs = 0;
@@ -67,11 +68,11 @@ public final class BuildPaliJobMonitorModal {
                 onClose
         ));
 
-        // 상단 성능 게이지 카드
-        FlowLayout statsRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        // 상단 성능 게이지 카드 (소형 화면에서 자동 줄바꿈)
+        FlowLayout statsRow = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         statsRow.surface(EditorStyle.modalSectionSurface());
         statsRow.padding(Insets.of(6));
-        statsRow.gap(12);
+        statsRow.gap(10);
         statsRow.verticalAlignment(VerticalAlignment.CENTER);
 
         tpsLabel = Components.label(Text.translatable("gui.job_monitor.tps", "…"));
@@ -118,23 +119,32 @@ public final class BuildPaliJobMonitorModal {
         });
         footer.child(w(resumeAllBtn));
 
-        ButtonComponent cancelAllBtn = BPViewBuilder.squareDangerBtn(GuiIconResources.STOP, 22, "jobs.cancel_all",
+        cancelAllBtn = BPViewBuilder.squareDangerBtn(GuiIconResources.STOP, 22, "jobs.cancel_all",
                 Text.translatable("gui.job_monitor.btn_cancel_all"), b -> {
-            SystemCommandHelper.sendJobAllCommand("cancel");
-            JobListStore.request();
-            showStatus(Text.translatable("gui.job_monitor.status.canceled_all").getString(), EditorStyle.semanticDangerText());
             playClickSound();
+            if (JobListStore.jobs().isEmpty() && JobListStore.queued().isEmpty()) return;
+            Runnable doCancelAll = () -> {
+                SystemCommandHelper.sendJobAllCommand("cancel");
+                JobListStore.request();
+                showStatus(Text.translatable("gui.job_monitor.status.canceled_all").getString(), EditorStyle.semanticDangerText());
+            };
+            if (mainScreen != null) {
+                mainScreen.modals().openDecisionModal(
+                        Text.translatable("gui.job_monitor.btn_cancel_all").getString(),
+                        Text.translatable("gui.job_monitor.cancel_all_confirm_headline").getString(),
+                        Text.translatable("gui.job_monitor.cancel_all_confirm_detail").getString(),
+                        "",
+                        Text.translatable("gui.job_monitor.btn_cancel_all").getString(),
+                        Text.translatable("gui.modal.cancel").getString(),
+                        0,
+                        doCancelAll,
+                        null
+                );
+            } else {
+                doCancelAll.run();
+            }
         });
         footer.child(w(cancelAllBtn));
-
-        FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        footer.child(w(footerSpacer));
-
-        ButtonComponent closeBottomBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLOSE, 22, "jobs.close",
-                Text.translatable("gui.modal.close"), b -> {
-            if (onClose != null) onClose.run();
-        });
-        footer.child(w(closeBottomBtn));
 
         root.child(footer);
 
@@ -184,8 +194,12 @@ public final class BuildPaliJobMonitorModal {
 
         List<JobListStore.Job> jobs = JobListStore.jobs();
         List<JobListStore.Queued> queued = JobListStore.queued();
+        if (cancelAllBtn != null) {
+            cancelAllBtn.active(!jobs.isEmpty() || !queued.isEmpty());
+        }
         if (jobs.isEmpty() && queued.isEmpty()) {
             LabelComponent empty = Components.label(Text.translatable("gui.job_monitor.empty_jobs"));
+            empty.horizontalSizing(Sizing.fill(100));
             empty.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             empty.margins(Insets.of(12));
             jobListContainer.child(w(empty));
@@ -261,6 +275,7 @@ public final class BuildPaliJobMonitorModal {
                 count.append("  ").append(GuiText.tr("gui.job_monitor.eta_left", duration(job.leftMs()), clock(job.leftMs())));
             }
             LabelComponent countLbl = Components.label(count);
+            countLbl.horizontalSizing(Sizing.fill(100));
             countLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             card.child(w(countLbl));
 
@@ -275,6 +290,7 @@ public final class BuildPaliJobMonitorModal {
                     ? GuiText.tr("gui.job_monitor.queued_start_only", q.name(), duration(q.startsInMs()))
                     : GuiText.tr("gui.job_monitor.queued_unknown", q.name());
             LabelComponent lbl = Components.label(line);
+            lbl.horizontalSizing(Sizing.fill(100));
             lbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             lbl.margins(Insets.of(2, 2, 6, 6));
             jobListContainer.child(w(lbl));

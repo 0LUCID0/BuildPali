@@ -46,10 +46,12 @@ public class NbtPanelView {
         }
         NbtViewStore.awaitNext(view -> {
             if (view.snbt().isEmpty() || mainScreen == null) return;
-            mainScreen.modals().openNbtEditorModal(view.snbt(), text -> {
+            mainScreen.modals().openNbtEditorModal(view.snbt(), view.target(), text -> {
                 if (!GuiEditorPackets.nbtEdit(view.target(), text)) {
                     EditorState.get().showToast(Text.translatable("gui.toast.pattern_too_long").getString(), true);
+                    return false;
                 }
+                return true;
             });
         });
         GuiEditorPackets.nbtEdit(target, "");

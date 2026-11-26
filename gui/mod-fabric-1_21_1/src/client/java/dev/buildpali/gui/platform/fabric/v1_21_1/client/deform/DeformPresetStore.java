@@ -18,6 +18,12 @@ public final class DeformPresetStore {
 
     private static final List<Preset> USER_PRESETS = new ArrayList<>();
 
+    static {
+        USER_PRESETS.add(new Preset("builtin-wave", "Wave", "x", "y + sin(x*0.4)*2.0", "z"));
+        USER_PRESETS.add(new Preset("builtin-taper", "Taper", "x*(1.0 - y*0.05)", "y", "z*(1.0 - y*0.05)"));
+        USER_PRESETS.add(new Preset("builtin-twist", "Twist", "x*cos(y*0.15) - z*sin(y*0.15)", "y", "x*sin(y*0.15) + z*cos(y*0.15)"));
+    }
+
     private DeformPresetStore() {}
 
     /**

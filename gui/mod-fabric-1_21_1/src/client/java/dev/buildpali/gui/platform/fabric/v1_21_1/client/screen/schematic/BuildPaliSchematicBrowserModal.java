@@ -20,16 +20,12 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
  *  전문 스키매틱 & 블루프린트 브라우저 모달 (BuildPaliSchematicBrowserModal)
- *
- * <p>바닐라 Screen 전환 없이 에디터 3D 뷰포트 위에서 직접 동작하며,
- * 폴더 계층 구조 탐색, 실시간 검색, 3D/아이소메트릭 썸네일 미리보기,
- * 조준점(Crosshair Target) 기준 즉각 배치 및 안전한 삭제 확인 모달 연동을 지원합니다.</p>
  */
 public final class BuildPaliSchematicBrowserModal {
 
@@ -41,7 +37,7 @@ public final class BuildPaliSchematicBrowserModal {
 
     private FlowLayout overlay;
     private TextBoxComponent saveNameBox;
-    private boolean ignoreFirstBackdropClick = true;
+    private long shownVersion = -1L;
 
     public BuildPaliSchematicBrowserModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
         this.mainScreen = mainScreen;
@@ -62,17 +58,12 @@ public final class BuildPaliSchematicBrowserModal {
     }
 
     public FlowLayout buildModal() {
-        int sw = 854, sh = 480;
-        var win = MinecraftClient.getInstance().getWindow();
-        if (win != null) {
-            sw = win.getScaledWidth();
-            sh = win.getScaledHeight();
-        }
-
         overlay = ModalChrome.backdrop(this::closeModal);
 
         // 반응형 다이얼로그 카드
-        FlowLayout card = ModalChrome.styleCard(AdaptiveContainer.autoCard(0.85, 0.85, 720, 920, 460, 640));
+        FlowLayout card = ModalChrome.styleCardWithHook(
+                AdaptiveContainer.autoCard(0.85, 0.85, 720, 920, 460, 640),
+                this::pollListUpdates);
         ModalChrome.bindEscape(card, this::closeModal);
 
         // 1. 헤더 (타이틀 + 새로고침 + 닫기)
@@ -96,6 +87,7 @@ public final class BuildPaliSchematicBrowserModal {
         card.child(bodyColumns);
 
         // 3. 하단 저장 바 (선택 영역을 블루프린트로 즉시 저장)
+        card.child(ModalChrome.separator());
         FlowLayout saveBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
         saveBar.verticalAlignment(VerticalAlignment.CENTER);
         saveBar.gap(6);
@@ -106,31 +98,63 @@ public final class BuildPaliSchematicBrowserModal {
 
         saveNameBox = Components.textBox(Sizing.expand(), "");
         saveNameBox.setSuggestion("my_blueprint");
+        saveNameBox.onChanged().subscribe(val -> saveNameBox.setSuggestion(val.isEmpty() ? "my_blueprint" : null));
+        Runnable saveAction = () -> {
+            if (!EditorState.get().hasSelection) {
+                playClickSound();
+                EditorState.get().showToast(Text.translatable("gui.export_modal.toast.select_first").getString(), true);
+                return;
+            }
+            String name = saveNameBox.getText();
+            if (name == null || name.isBlank()) {
+                playClickSound();
+                EditorState.get().showToast(Text.translatable("gui.schematic_browser.toast.enter_name").getString(), true);
+                return;
+            }
+            playClickSound();
+            String fullPath = SchematicListStore.getFolder() + name.trim();
+            GuiEditorPackets.schemSaveSelection(fullPath);
+            EditorState.get().showToast(Text.translatable("gui.toast.clip_saved", fullPath).getString(), false);
+            saveNameBox.setText("");
+            GuiEditorPackets.schemList();
+            rebuildList();
+        };
+        ((Component) (Object) saveNameBox).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                saveAction.run();
+                return true;
+            }
+            return false;
+        });
         saveBar.child(w(saveNameBox));
 
         var saveBtn = BPViewBuilder.squareIconBtn(
                 GuiIconResources.SAVE, 20, "schem.save",
                 Text.translatable("gui.panel.io.save"),
-                b -> {
-                    String name = saveNameBox.getText();
-                    if (name == null || name.isBlank()) return;
-                    playClickSound();
-                    String fullPath = SchematicListStore.getFolder() + name.trim();
-                    GuiEditorPackets.schemSaveSelection(fullPath);
-                    EditorState.get().showToast(Text.translatable("gui.toast.clip_saved", fullPath).getString(), false);
-                    saveNameBox.setText("");
-                    GuiEditorPackets.schemList();
-                    rebuildList();
-                });
+                b -> saveAction.run());
         saveBar.child(w(saveBtn));
 
         card.child(saveBar);
         overlay.child(card);
 
+        shownVersion = SchematicListStore.version();
         rebuildList();
         rebuildDetail();
 
         return overlay;
+    }
+
+    private void pollListUpdates() {
+        long v = SchematicListStore.version();
+        if (v == shownVersion) return;
+        shownVersion = v;
+        var mc = MinecraftClient.getInstance();
+        if (mc != null) {
+            mc.send(() -> {
+                rebuildList();
+                rebuildDetail();
+            });
+        }
     }
 
     private void rebuildList() {

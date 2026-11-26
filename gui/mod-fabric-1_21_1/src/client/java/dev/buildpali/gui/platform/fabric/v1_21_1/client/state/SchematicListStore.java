@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.Locale;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Thread-safe store for the schematic (blueprint) list the server pushes.
@@ -32,6 +33,7 @@ public final class SchematicListStore {
     /** True once any list reply has arrived, so an empty list can be told from no reply. */
     private static final AtomicBoolean RECEIVED =
         new AtomicBoolean(false);
+    private static final AtomicLong VERSION = new AtomicLong(0);
 
     private SchematicListStore() {}
 
@@ -40,6 +42,7 @@ public final class SchematicListStore {
         RECEIVED.set(true);
         if (raw == null) {
             ENTRIES.set(Collections.emptyList());
+            VERSION.incrementAndGet();
             return;
         }
         List<Entry> parsed = new ArrayList<>(raw.size());
@@ -50,6 +53,11 @@ public final class SchematicListStore {
             else parsed.add(new Entry(s, ""));
         }
         ENTRIES.set(Collections.unmodifiableList(parsed));
+        VERSION.incrementAndGet();
+    }
+
+    public static long version() {
+        return VERSION.get();
     }
 
     /** Current list (never null; may be empty). */

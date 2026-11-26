@@ -17,6 +17,7 @@ import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
+import net.minecraft.client.resource.language.I18n;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
@@ -253,8 +254,10 @@ public final class BuildPaliBlockPatternModal {
         presetsLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
         row.child(w(presetsLbl));
         for (var preset : PalettePresetsPanelView.PALETTE_PRESETS) {
+            String presetKey = "gui.palette_preset." + preset.key();
+            Text presetLabel = I18n.hasTranslation(presetKey) ? Text.translatable(presetKey) : Text.literal(preset.name());
             var chip = Components.button(
-                    EditorStyle.styledButtonText(Text.translatable("gui.palette_preset." + preset.key()), false), b -> {
+                    EditorStyle.styledButtonText(presetLabel, false), b -> {
                 model.loadFromPatternString(preset.formula());
                 if (BlockPatternModel.integerMode) model.toIntegerMode();
                 PatternBar.selected = 0;

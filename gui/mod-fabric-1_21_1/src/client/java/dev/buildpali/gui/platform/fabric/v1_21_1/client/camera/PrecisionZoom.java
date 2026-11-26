@@ -61,11 +61,23 @@ public final class PrecisionZoom {
         if (!(client.currentScreen instanceof BuildPaliOwoMainScreen screen)) return false;
         if (screen.getFocused() instanceof TextFieldWidget) return false;   // typing
         var entry = BuildPaliKeybindingManager.get().getEntry("precision_zoom");
-        if (entry == null || entry.useCtrl || entry.useShift || entry.useAlt) return false;
+        if (entry == null) return false;
         long window = client.getWindow().getHandle();
-        if (HeldKeys.isDown(window, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL)
-            || HeldKeys.isDown(window, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL)) return false;   // Ctrl+C is copy
-        return HeldKeys.isDown(window, entry.keyCode);
+        return isChordHeld(window, entry.primaryChord()) || isChordHeld(window, entry.secondaryChord());
+    }
+
+    private static boolean isChordHeld(long window, BuildPaliKeybindingManager.KeyChord chord) {
+        if (chord == null || !chord.isBound()) return false;
+        boolean ctrlDown = HeldKeys.isDown(window, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL)
+            || HeldKeys.isDown(window, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL);
+        boolean shiftDown = HeldKeys.isDown(window, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT)
+            || HeldKeys.isDown(window, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_SHIFT);
+        boolean altDown = HeldKeys.isDown(window, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_ALT)
+            || HeldKeys.isDown(window, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_ALT);
+        return chord.useCtrl() == ctrlDown
+            && chord.useShift() == shiftDown
+            && chord.useAlt() == altDown
+            && HeldKeys.isDown(window, chord.keyCode());
     }
 
     public static void tick(MinecraftClient client) {

@@ -287,6 +287,11 @@ public final class EditorStyle {
         return Text.literal(text.getString()).styled(s -> s.withColor(fg));
     }
 
+    /** Returns {@code text} tinted for maximum legibility on {@link #dangerButton()} chrome. */
+    public static Text styledDangerText(Text text) {
+        return styledTextOn(text, EditorFixedColors.Semantic.DANGER_PRESSED);
+    }
+
     // ── changing ───────────────────────────────────────────────────────────
 
     /** Called after every change (the screen rebuilds its labels). */

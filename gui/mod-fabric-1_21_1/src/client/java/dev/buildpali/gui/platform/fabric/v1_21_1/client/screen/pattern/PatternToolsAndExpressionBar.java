@@ -82,8 +82,7 @@ public final class PatternToolsAndExpressionBar {
         exprBox = Components.textBox(Sizing.expand(), model.toPatternString());
         exprRow.child(w(exprBox));
 
-        var parseBtn = BPViewBuilder.squareIconBtn(GuiIconResources.ARROW_UP, 20, "pattern.load",
-                Text.translatable("gui.pattern.btn.load"), b -> {
+        Runnable parseAction = () -> {
             String text = exprBox.getText();
             if (model.loadFromPatternString(text)) {
                 if (onPlayClickSound != null) onPlayClickSound.run();
@@ -92,7 +91,18 @@ public final class PatternToolsAndExpressionBar {
             } else {
                 EditorState.get().showToast(Text.translatable("gui.pattern.toast.invalid").getString(), true);
             }
+        };
+
+        ((io.wispforest.owo.ui.core.Component) (Object) exprBox).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+                parseAction.run();
+                return true;
+            }
+            return false;
         });
+
+        var parseBtn = BPViewBuilder.squareIconBtn(GuiIconResources.ARROW_UP, 20, "pattern.load",
+                Text.translatable("gui.pattern.btn.load"), b -> parseAction.run());
         exprRow.child(w(parseBtn));
 
         return exprRow;

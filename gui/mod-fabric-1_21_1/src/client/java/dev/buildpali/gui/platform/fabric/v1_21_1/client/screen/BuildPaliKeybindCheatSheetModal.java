@@ -39,9 +39,25 @@ public final class BuildPaliKeybindCheatSheetModal {
     private FlowLayout contentGrid;
     private TextBoxComponent searchBox;
     private String filterText = "";
-    private boolean ignoreFirstBackdropClick = true;
 
     public record ShortcutItem(String category, String actionName, String keyCombo) {}
+
+    private static String keyLabel(BuildPaliKeybindingManager km, String id, String fallback) {
+        var entry = km.getEntry(id);
+        return entry != null ? entry.getName() : fallback;
+    }
+
+    private static String tr(String key) {
+        return Text.translatable(key).getString();
+    }
+
+    private static String withFallbackCombo(String primary, String alt) {
+        if (primary == null || primary.isBlank() || "-".equals(primary)) return alt;
+        if (primary.equalsIgnoreCase(alt) || primary.toLowerCase(Locale.ROOT).contains(alt.toLowerCase(Locale.ROOT))) {
+            return primary;
+        }
+        return primary + " / " + alt;
+    }
 
     /** 현재 적용된 키맵 프리셋 및 사용자 커스텀 바인딩(Fabric + BuildPaliKeybindingManager)을 실시간 조회한다. */
     private static List<ShortcutItem> collectLiveShortcuts() {
@@ -49,48 +65,52 @@ public final class BuildPaliKeybindCheatSheetModal {
         List<ShortcutItem> items = new ArrayList<>();
 
         // 1. 카메라 및 3D 뷰포트
-        items.add(new ShortcutItem("camera", "Toggle Detached 3D Camera", GuiEventHandler.getEditorCameraKeyName()));
-        items.add(new ShortcutItem("camera", "Look / Rotate Viewport", "Right Drag"));
-        items.add(new ShortcutItem("camera", "Orbit Around Target / Pivot", "Alt + Left Drag"));
-        items.add(new ShortcutItem("camera", "Pan Camera View", "Shift + Middle Drag"));
-        items.add(new ShortcutItem("camera", "Adjust Flying Speed", "Scroll Wheel"));
-        items.add(new ShortcutItem("camera", "Teleport Player to Camera", km.getDisplay("camera_teleport")));
-        items.add(new ShortcutItem("camera", "Return Camera to Player", km.getDisplay("camera_return")));
-        items.add(new ShortcutItem("camera", "Precision Zoom", km.getDisplay("precision_zoom")));
+        items.add(new ShortcutItem("camera", tr("gui.cheat_sheet.action.detach_camera"), GuiEventHandler.getEditorCameraKeyName()));
+        items.add(new ShortcutItem("camera", tr("gui.cheat_sheet.action.look_rotate"), tr("gui.cheat_sheet.key.right_drag")));
+        items.add(new ShortcutItem("camera", tr("gui.cheat_sheet.action.orbit"), tr("gui.cheat_sheet.key.alt_left_drag")));
+        items.add(new ShortcutItem("camera", tr("gui.cheat_sheet.action.pan"), tr("gui.cheat_sheet.key.shift_middle_drag")));
+        items.add(new ShortcutItem("camera", tr("gui.cheat_sheet.action.fly_speed"), tr("gui.cheat_sheet.key.scroll_wheel")));
+        items.add(new ShortcutItem("camera", keyLabel(km, "camera_teleport", "Teleport Player to Camera"), km.getDisplay("camera_teleport")));
+        items.add(new ShortcutItem("camera", keyLabel(km, "camera_return", "Return Camera to Player"), km.getDisplay("camera_return")));
+        items.add(new ShortcutItem("camera", keyLabel(km, "precision_zoom", "Precision Zoom"), km.getDisplay("precision_zoom")));
 
         // 2. 편집 및 선택 도구
-        items.add(new ShortcutItem("edit", "Undo Last Action", km.getDisplay("undo")));
-        items.add(new ShortcutItem("edit", "Redo Action", km.getDisplay("redo")));
-        items.add(new ShortcutItem("edit", "Redo (Alternative)", km.getDisplay("redo_alt")));
-        items.add(new ShortcutItem("edit", "Copy Selection to Clipboard", km.getDisplay("copy")));
-        items.add(new ShortcutItem("edit", "Cut Selection", km.getDisplay("cut")));
-        items.add(new ShortcutItem("edit", "Paste at Crosshair Anchor", km.getDisplay("paste")));
-        items.add(new ShortcutItem("edit", "Rotate Selection Clockwise", km.getDisplay("rotate")));
-        items.add(new ShortcutItem("edit", "Rotate Counter-Clockwise", km.getDisplay("rotate_rev")));
-        items.add(new ShortcutItem("edit", "Flip Selection on Facing Axis", km.getDisplay("flip")));
-        items.add(new ShortcutItem("edit", "Focus Selection Pivot Center", km.getDisplay("pivot_focus")));
-        items.add(new ShortcutItem("edit", "Gizmo Grab / Extrude", km.getDisplay("gizmo_grab") + " / " + km.getDisplay("gizmo_extrude")));
-        items.add(new ShortcutItem("edit", "Deselect Selection Box", km.getDisplay("deselect")));
-        items.add(new ShortcutItem("edit", "Cycle 3D Grid Snap Unit", km.getDisplay("grid_snap")));
-        items.add(new ShortcutItem("edit", "Adjust Brush / Shape Radius", "Ctrl + Wheel"));
+        items.add(new ShortcutItem("edit", keyLabel(km, "undo", "Undo"), km.getDisplay("undo")));
+        items.add(new ShortcutItem("edit", keyLabel(km, "redo", "Redo"), km.getDisplay("redo")));
+        items.add(new ShortcutItem("edit", keyLabel(km, "copy", "Copy Selection"), km.getDisplay("copy")));
+        items.add(new ShortcutItem("edit", keyLabel(km, "cut", "Cut Selection"), km.getDisplay("cut")));
+        items.add(new ShortcutItem("edit", keyLabel(km, "paste", "Paste at Crosshair Anchor"), km.getDisplay("paste")));
+        items.add(new ShortcutItem("edit", keyLabel(km, "rotate", "Rotate Selection Clockwise"), km.getDisplay("rotate")));
+        items.add(new ShortcutItem("edit", keyLabel(km, "rotate_rev", "Rotate Counter-Clockwise"), km.getDisplay("rotate_rev")));
+        items.add(new ShortcutItem("edit", keyLabel(km, "flip", "Flip Selection on Facing Axis"), km.getDisplay("flip")));
+        items.add(new ShortcutItem("edit", keyLabel(km, "pivot_focus", "Focus Selection Pivot Center"), km.getDisplay("pivot_focus")));
+        items.add(new ShortcutItem("edit",
+                keyLabel(km, "gizmo_grab", "Gizmo Grab") + " / " + keyLabel(km, "gizmo_extrude", "Gizmo Extrude"),
+                km.getDisplay("gizmo_grab") + " / " + km.getDisplay("gizmo_extrude")));
+        items.add(new ShortcutItem("edit", tr("gui.cheat_sheet.action.gizmo_axis"),
+                km.getDisplay("gizmo_axis_x") + " / " + km.getDisplay("gizmo_axis_y") + " / " + km.getDisplay("gizmo_axis_z")));
+        items.add(new ShortcutItem("edit", keyLabel(km, "deselect", "Deselect"), km.getDisplay("deselect")));
+        items.add(new ShortcutItem("edit", keyLabel(km, "grid_snap", "Cycle 3D Grid Snap Unit"), km.getDisplay("grid_snap")));
+        items.add(new ShortcutItem("edit", tr("gui.cheat_sheet.action.brush_radius"), tr("gui.cheat_sheet.key.ctrl_wheel")));
 
         // 3. 전역 및 인터페이스
-        items.add(new ShortcutItem("system", "Cycle Active Panel Focus", km.getDisplay("focus_next_zone")));
-        items.add(new ShortcutItem("system", "Cycle Panel Focus Backward", km.getDisplay("focus_prev_zone")));
-        items.add(new ShortcutItem("system", "Cycle Widgets Inside Panel", "Tab / Shift + Tab"));
-        items.add(new ShortcutItem("system", "Focus Header Menu Bar", km.getDisplay("focus_zone_0")));
-        items.add(new ShortcutItem("system", "Focus Left Dock Panel", km.getDisplay("focus_zone_1")));
-        items.add(new ShortcutItem("system", "Focus Central Viewport", km.getDisplay("focus_zone_2")));
-        items.add(new ShortcutItem("system", "Focus Right Dock Panel", km.getDisplay("focus_zone_3")));
-        items.add(new ShortcutItem("system", "Toggle Editor Main Screen", GuiEventHandler.getOpenGuiKeyName()));
-        items.add(new ShortcutItem("system", "Open Command Palette / Search", km.getDisplay("command_palette")));
-        items.add(new ShortcutItem("system", "Add Multi-Selection", km.getDisplay("add_selection")));
-        items.add(new ShortcutItem("system", "Tool Presets (1-5)", km.getPresetRangeDisplay("tool_preset_1", "tool_preset_5")));
-        items.add(new ShortcutItem("system", "Builder Context Menu", GuiEventHandler.getBuilderContextKeyName()));
-        items.add(new ShortcutItem("system", "Toggle Sculpt Mode", GuiEventHandler.getSculptKeyName()));
-        items.add(new ShortcutItem("system", "Block Eyedropper", GuiEventHandler.getEyedropperKeyName()));
-        items.add(new ShortcutItem("system", "Shortcuts Cheat-Sheet", km.getDisplay("cheat_sheet")));
-        items.add(new ShortcutItem("system", "Close Active Modal / Deselect Tool", "Esc"));
+        items.add(new ShortcutItem("system", keyLabel(km, "focus_next_zone", "Focus Next Panel Zone"), km.getDisplay("focus_next_zone")));
+        items.add(new ShortcutItem("system", keyLabel(km, "focus_prev_zone", "Focus Previous Panel Zone"), km.getDisplay("focus_prev_zone")));
+        items.add(new ShortcutItem("system", tr("gui.cheat_sheet.action.cycle_widgets"), "Tab / Shift + Tab"));
+        items.add(new ShortcutItem("system", keyLabel(km, "focus_zone_0", "Focus Header Bar"), km.getDisplay("focus_zone_0")));
+        items.add(new ShortcutItem("system", keyLabel(km, "focus_zone_1", "Focus Left Dock"), km.getDisplay("focus_zone_1")));
+        items.add(new ShortcutItem("system", keyLabel(km, "focus_zone_2", "Focus Viewport"), km.getDisplay("focus_zone_2")));
+        items.add(new ShortcutItem("system", keyLabel(km, "focus_zone_3", "Focus Right Dock"), km.getDisplay("focus_zone_3")));
+        items.add(new ShortcutItem("system", tr("gui.cheat_sheet.action.toggle_main"), GuiEventHandler.getOpenGuiKeyName()));
+        items.add(new ShortcutItem("system", keyLabel(km, "command_palette", "Command Palette"), withFallbackCombo(km.getDisplay("command_palette"), "Ctrl + K")));
+        items.add(new ShortcutItem("system", keyLabel(km, "add_selection", "Add Multi-Selection"), km.getDisplay("add_selection")));
+        items.add(new ShortcutItem("system", tr("gui.cheat_sheet.action.tool_presets"), km.getPresetRangeDisplay("tool_preset_1", "tool_preset_5")));
+        items.add(new ShortcutItem("system", tr("gui.cheat_sheet.action.builder_context"), GuiEventHandler.getBuilderContextKeyName()));
+        items.add(new ShortcutItem("system", tr("gui.cheat_sheet.action.sculpt_mode"), GuiEventHandler.getSculptKeyName()));
+        items.add(new ShortcutItem("system", tr("gui.cheat_sheet.action.eyedropper"), GuiEventHandler.getEyedropperKeyName()));
+        items.add(new ShortcutItem("system", keyLabel(km, "cheat_sheet", "Shortcuts Cheat-Sheet"), withFallbackCombo(km.getDisplay("cheat_sheet"), "Shift + /")));
+        items.add(new ShortcutItem("system", tr("gui.cheat_sheet.action.modal_apply_nbt"), "Ctrl + Enter"));
+        items.add(new ShortcutItem("system", tr("gui.cheat_sheet.action.close_modal"), "Esc"));
         return items;
     }
 
@@ -100,11 +120,10 @@ public final class BuildPaliKeybindCheatSheetModal {
     }
 
     public FlowLayout buildModal() {
-        int sw = 854, sh = 480;
+        int sw = 854;
         var win = MinecraftClient.getInstance().getWindow();
         if (win != null) {
             sw = win.getScaledWidth();
-            sh = win.getScaledHeight();
         }
 
         overlay = ModalChrome.backdrop(this::closeModal);
@@ -135,9 +154,9 @@ public final class BuildPaliKeybindCheatSheetModal {
         scroll.padding(Insets.of(2));
         card.child(scroll);
 
-        // 3. 하단 링크 바
+        // 3. 하단 링크 바 (줄바꿈 허용으로 427px에서도 힌트 클리핑 방지)
         card.child(ModalChrome.separator());
-        FlowLayout footer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ModalChrome.FOOTER_HEIGHT));
+        FlowLayout footer = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         footer.verticalAlignment(VerticalAlignment.CENTER);
         footer.gap(8);
 
@@ -150,7 +169,6 @@ public final class BuildPaliKeybindCheatSheetModal {
                 GuiIconResources.KEYBOARD, 22, "cheat_sheet.open_settings",
                 Text.translatable("gui.cheat_sheet.open_settings"),
                 b -> {
-                    playClickSound();
                     closeModal();
                     if (mainScreen != null) {
                         mainScreen.modals().openSettingsModal(BuildPaliSettingsModal.CAT_KEYS);
@@ -162,6 +180,10 @@ public final class BuildPaliKeybindCheatSheetModal {
         overlay.child(card);
 
         rebuildGrid();
+        MinecraftClient.getInstance().execute(() -> {
+            var fh = overlay.focusHandler();
+            if (fh != null) fh.focus((Component) (Object) searchBox, Component.FocusSource.MOUSE_CLICK);
+        });
         return overlay;
     }
 
@@ -170,15 +192,22 @@ public final class BuildPaliKeybindCheatSheetModal {
         contentGrid.clearChildren();
 
         List<ShortcutItem> liveShortcuts = collectLiveShortcuts();
-        // 3개 카테고리별 섹션 렌더링
-        renderCategorySection(liveShortcuts, Text.translatable("gui.cheat_sheet.section.camera").getString(), "camera");
-        renderCategorySection(liveShortcuts, Text.translatable("gui.cheat_sheet.section.edit").getString(), "edit");
-        renderCategorySection(liveShortcuts, Text.translatable("gui.cheat_sheet.section.system").getString(), "system");
+        boolean anyRendered = false;
+        anyRendered |= renderCategorySection(liveShortcuts, Text.translatable("gui.cheat_sheet.section.camera").getString(), "camera");
+        anyRendered |= renderCategorySection(liveShortcuts, Text.translatable("gui.cheat_sheet.section.edit").getString(), "edit");
+        anyRendered |= renderCategorySection(liveShortcuts, Text.translatable("gui.cheat_sheet.section.system").getString(), "system");
+
+        if (!anyRendered) {
+            var emptyLbl = Components.label(Text.translatable("gui.cheat_sheet.no_match"));
+            emptyLbl.horizontalSizing(Sizing.fill(100));
+            emptyLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+            contentGrid.child(w(emptyLbl));
+        }
 
         UIButtonStyler.apply(contentGrid);
     }
 
-    private void renderCategorySection(List<ShortcutItem> allShortcuts, String sectionTitle, String categoryKey) {
+    private boolean renderCategorySection(List<ShortcutItem> allShortcuts, String sectionTitle, String categoryKey) {
         List<ShortcutItem> matched = new ArrayList<>();
         for (var item : allShortcuts) {
             if (!item.category.equals(categoryKey)) continue;
@@ -190,7 +219,7 @@ public final class BuildPaliKeybindCheatSheetModal {
             matched.add(item);
         }
 
-        if (matched.isEmpty()) return;
+        if (matched.isEmpty()) return false;
 
         // 섹션 카드 컨테이너
         FlowLayout sectionCard = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -242,6 +271,21 @@ public final class BuildPaliKeybindCheatSheetModal {
         }
 
         contentGrid.child(sectionCard);
+        return true;
+    }
+
+    public static List<List<String>> parseKeyComboGroups(String combo) {
+        List<List<String>> groups = new ArrayList<>();
+        if (combo == null || combo.isBlank()) return groups;
+        for (String alt : combo.split(" / ")) {
+            List<String> chord = new ArrayList<>();
+            for (String part : alt.split("\\s*\\+\\s*")) {
+                String trimmed = part.trim();
+                if (!trimmed.isEmpty()) chord.add(trimmed);
+            }
+            if (!chord.isEmpty()) groups.add(chord);
+        }
+        return groups;
     }
 
     private FlowLayout renderKeyBadge(String combo) {
@@ -249,25 +293,33 @@ public final class BuildPaliKeybindCheatSheetModal {
         badgeBox.verticalAlignment(VerticalAlignment.CENTER);
         badgeBox.gap(2);
 
-        String[] parts = combo.split(" \\+ ");
-        for (int i = 0; i < parts.length; i++) {
-            if (i > 0) {
-                var plus = Components.label(Text.literal("+"));
-                plus.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
-                badgeBox.child(w(plus));
+        List<List<String>> groups = parseKeyComboGroups(combo);
+        for (int g = 0; g < groups.size(); g++) {
+            if (g > 0) {
+                var slash = Components.label(Text.literal("/"));
+                slash.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+                badgeBox.child(w(slash));
             }
+            List<String> parts = groups.get(g);
+            for (int i = 0; i < parts.size(); i++) {
+                if (i > 0) {
+                    var plus = Components.label(Text.literal("+"));
+                    plus.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+                    badgeBox.child(w(plus));
+                }
 
-            String part = parts[i].trim();
-            FlowLayout pill = Containers.horizontalFlow(Sizing.content(), Sizing.fixed(16));
-            pill.verticalAlignment(VerticalAlignment.CENTER);
-            pill.surface(EditorStyle.borderedSurface(EditorStyle.Token.PILL_BG, EditorStyle.Token.BORDER));
-            pill.padding(Insets.of(1, 1, 4, 4));
+                String part = parts.get(i);
+                FlowLayout pill = Containers.horizontalFlow(Sizing.content(), Sizing.fixed(16));
+                pill.verticalAlignment(VerticalAlignment.CENTER);
+                pill.surface(EditorStyle.borderedSurface(EditorStyle.Token.PILL_BG, EditorStyle.Token.BORDER));
+                pill.padding(Insets.of(1, 1, 4, 4));
 
-            var kLbl = Components.label(Text.literal(part));
-            kLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-            pill.child(w(kLbl));
+                var kLbl = Components.label(Text.literal(part));
+                kLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+                pill.child(w(kLbl));
 
-            badgeBox.child(pill);
+                badgeBox.child(pill);
+            }
         }
 
         return badgeBox;

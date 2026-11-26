@@ -181,11 +181,14 @@ public final class BuildPaliCommandPaletteModal {
             List<PaletteEntry> hits = PaletteCatalog.search(entries, q, only, 40);
             PaletteEntry.Kind last = null;
             int shown = 0;
+            int budget = maxRows();
             for (PaletteEntry e : hits) {
-                if (shown >= maxRows()) break;
+                if (shown >= budget) break;
                 if (e.kind() != last) {
                     list.child(CommandPaletteRowHelper.groupLabel(Text.translatable(e.kind().labelKey).getString()));
                     last = e.kind();
+                    if (budget > 2) budget--;
+                    if (shown >= budget) break;
                 }
                 addEntryRow(e, false);
                 shown++;
@@ -321,7 +324,16 @@ public final class BuildPaliCommandPaletteModal {
             pick.run();
             selected = 0;
             refresh();
+            focusQueryBox();
         });
+    }
+
+    private void focusQueryBox() {
+        var fh = overlay != null ? overlay.focusHandler() : null;
+        if (fh != null && queryBox != null) {
+            fh.focus((Component) (Object) queryBox, Component.FocusSource.MOUSE_CLICK);
+            queryBox.setCursorToEnd(false);
+        }
     }
 
     // ── keys and running (the screen hands the palette its keys first: MainScreenGlobalKeyHandler) ──
@@ -338,8 +350,12 @@ public final class BuildPaliCommandPaletteModal {
                 highlight();
             }
             case GLFW.GLFW_KEY_TAB -> {
-                if (commandText() != null && selected < completions.size()) accept(completions.get(selected));
-                else if (selected < rowActions.size()) rowActions.get(selected).run();
+                if (commandText() != null && selected < completions.size()) {
+                    accept(completions.get(selected));
+                } else if (!rows.isEmpty()) {
+                    selected = (selected + 1) % rows.size();
+                    highlight();
+                }
             }
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> runQuery();
             default -> {
@@ -402,6 +418,7 @@ public final class BuildPaliCommandPaletteModal {
         queryBox.setCursorToEnd(false);
         selected = 0;
         refresh();
+        focusQueryBox();
     }
 
     public void closeModal() {

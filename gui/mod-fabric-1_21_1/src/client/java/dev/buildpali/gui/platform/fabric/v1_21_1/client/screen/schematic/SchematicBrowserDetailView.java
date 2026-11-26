@@ -1,28 +1,25 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.schematic;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
-
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.ModalChrome;
 import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.BlueprintInteractivePreviewComponent;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
-import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.container.ScrollContainer;
 import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
@@ -41,6 +38,7 @@ public final class SchematicBrowserDetailView {
     private final Runnable onListRefreshNeeded;
 
     private FlowLayout detailContainer;
+    private FlowLayout actionRow;
 
     public SchematicBrowserDetailView(
             BuildPaliOwoMainScreen mainScreen,
@@ -58,13 +56,20 @@ public final class SchematicBrowserDetailView {
         FlowLayout rightCol = Containers.verticalFlow(Sizing.expand(), Sizing.fill(100));
         rightCol.surface(EditorStyle.modalSectionSurface());
         rightCol.padding(Insets.of(10));
-        rightCol.gap(8);
+        rightCol.gap(6);
 
-        detailContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
+        detailContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         detailContainer.gap(4);
-        detailContainer.verticalAlignment(VerticalAlignment.CENTER);
-        detailContainer.horizontalAlignment(HorizontalAlignment.CENTER);
-        rightCol.child(detailContainer);
+
+        var detailScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), detailContainer);
+        detailScroll.scrollbar(ScrollContainer.Scrollbar.vanilla());
+        rightCol.child(detailScroll);
+
+        actionRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        actionRow.horizontalAlignment(HorizontalAlignment.RIGHT);
+        actionRow.gap(6);
+        actionRow.verticalAlignment(VerticalAlignment.CENTER);
+        rightCol.child(actionRow);
 
         return rightCol;
     }
@@ -72,6 +77,7 @@ public final class SchematicBrowserDetailView {
     public void rebuildDetail() {
         if (detailContainer == null) return;
         detailContainer.clearChildren();
+        if (actionRow != null) actionRow.clearChildren();
 
         String selected = SchematicListStore.getSelected();
         if (selected == null || selected.isEmpty()) {
@@ -101,7 +107,10 @@ public final class SchematicBrowserDetailView {
 
         // 2. 인터랙티브 3D / 고해상도 썸네일 프리뷰 영역
         BlueprintThumbnailTexture.ensureRegistered();
-        FlowLayout thumbCard = Containers.verticalFlow(Sizing.fill(100), Sizing.expand());
+        var mc = MinecraftClient.getInstance();
+        int sh = (mc != null && mc.getWindow() != null) ? mc.getWindow().getScaledHeight() : 480;
+        int thumbH = Math.max(84, Math.min(200, sh / 3));
+        FlowLayout thumbCard = Containers.verticalFlow(Sizing.fill(100), Sizing.fixed(thumbH));
         thumbCard.surface(EditorStyle.modalInsetSurface());
         thumbCard.horizontalAlignment(HorizontalAlignment.CENTER);
         thumbCard.verticalAlignment(VerticalAlignment.CENTER);
@@ -146,49 +155,44 @@ public final class SchematicBrowserDetailView {
         metaBox.child(w(modeLbl));
         detailContainer.child(metaBox);
 
-        // 4. 액션 버튼 행 (조준점 위치 즉시 배치 / 삭제)
-        FlowLayout actionRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
-        actionRow.horizontalAlignment(HorizontalAlignment.RIGHT);
-        actionRow.gap(6);
-        actionRow.verticalAlignment(VerticalAlignment.CENTER);
+        // 4. 고정 액션 버튼 행 (삭제 좌측 / 조준점 배치 우측)
+        if (actionRow != null) {
+            var deleteBtn = ModalChrome.dangerButton(
+                    Text.translatable("gui.panel.io.delete"), "schem.delete",
+                    b -> {
+                        if (onPlayClickSound != null) onPlayClickSound.run();
+                        if (mainScreen != null) {
+                            mainScreen.modals().openDecisionModal(
+                                    Text.translatable("gui.schematic_browser.delete_title").getString(),
+                                    Text.translatable("gui.schematic_browser.delete_headline", selected).getString(),
+                                    Text.translatable("gui.schematic_browser.delete_detail1").getString(),
+                                    Text.translatable("gui.schematic_browser.delete_detail2").getString(),
+                                    Text.translatable("gui.panel.io.delete").getString(),
+                                    Text.translatable("gui.modal.cancel").getString(),
+                                    0,
+                                    () -> {
+                                        GuiEditorPackets.schemDelete(selected);
+                                        SchematicListStore.setSelected("");
+                                        EditorState.get().deactivateActiveTool();
+                                        GuiEditorPackets.schemList();
+                                        if (onListRefreshNeeded != null) onListRefreshNeeded.run();
+                                    },
+                                    null
+                            );
+                        }
+                    });
+            actionRow.child(w(deleteBtn));
 
-        var pasteBtn = BPViewBuilder.squarePrimaryBtn(
-                GuiIconResources.PASTE, 22, "schem.paste",
-                Text.translatable("gui.schematic_browser.paste_tooltip"),
-                b -> {
-                    if (onPlayClickSound != null) onPlayClickSound.run();
-                    ClipboardCommandHelper.sendPasteCommand();
-                    if (onCloseModal != null) onCloseModal.run();
-                });
-        actionRow.child(w(pasteBtn));
-
-        var deleteBtn = BPViewBuilder.squareDangerBtn(
-                GuiIconResources.CLEAR, 22, "schem.delete",
-                Text.translatable("gui.panel.io.delete"),
-                b -> {
-                    if (onPlayClickSound != null) onPlayClickSound.run();
-                    if (mainScreen != null) {
-                        mainScreen.modals().openDecisionModal(
-                                Text.translatable("gui.schematic_browser.delete_title").getString(),
-                                Text.translatable("gui.schematic_browser.delete_headline", selected).getString(),
-                                Text.translatable("gui.schematic_browser.delete_detail1").getString(),
-                                Text.translatable("gui.schematic_browser.delete_detail2").getString(),
-                                Text.translatable("gui.panel.io.delete").getString(),
-                                Text.translatable("gui.modal.cancel").getString(),
-                                0,
-                                () -> {
-                                    GuiEditorPackets.schemDelete(selected);
-                                    SchematicListStore.setSelected("");
-                                    EditorState.get().deactivateActiveTool();
-                                    GuiEditorPackets.schemList();
-                                    if (onListRefreshNeeded != null) onListRefreshNeeded.run();
-                                },
-                                null
-                        );
-                    }
-                });
-        actionRow.child(w(deleteBtn));
-
-        detailContainer.child(actionRow);
+            var pasteBtn = ModalChrome.primaryButton(
+                    Text.translatable("gui.schematic_browser.paste_btn"), "schem.paste",
+                    b -> {
+                        if (onPlayClickSound != null) onPlayClickSound.run();
+                        ClipboardCommandHelper.sendPasteCommand();
+                        if (onCloseModal != null) onCloseModal.run();
+                    });
+            tooltip(pasteBtn, Text.translatable("gui.schematic_browser.paste_tooltip"));
+            actionRow.child(w(pasteBtn));
+            UIButtonStyler.apply(actionRow);
+        }
     }
 }

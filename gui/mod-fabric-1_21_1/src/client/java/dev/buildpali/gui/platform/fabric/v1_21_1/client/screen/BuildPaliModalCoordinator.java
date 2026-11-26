@@ -6,6 +6,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.container.FlowLayout;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.KeybindingsSettingsPanel;
+import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -130,7 +132,11 @@ public class BuildPaliModalCoordinator {
 
     public FlowLayout getActiveModalOverlay() {
         if (commandPaletteOverlay != null) return commandPaletteOverlay;
-        return getActiveDimModalOverlay();
+        FlowLayout top = getActiveDimModalOverlay();
+        if (top == settingsModalOverlay && settingsModal != null && settingsModal.hasOpenSubModal()) {
+            return settingsModal.getActiveFocusScope();
+        }
+        return top;
     }
 
     /**
@@ -203,8 +209,58 @@ public class BuildPaliModalCoordinator {
         }
     }
 
+    public boolean handleEscape(FlowLayout rootComponent) {
+        if (isSettingsOpen() && KeybindingsSettingsPanel.isListening()) {
+            KeybindingsSettingsPanel.handleRebindKey(GLFW.GLFW_KEY_ESCAPE, 0);
+            return true;
+        }
+        List<FlowLayout> stack = getActiveDimModalOverlays(rootComponent);
+        if (stack.isEmpty()) {
+            return closeTransientModals();
+        }
+        FlowLayout top = stack.get(stack.size() - 1);
+        if (top == settingsModalOverlay && settingsModal != null) {
+            if (settingsModal.hasOpenSubModal()) {
+                settingsModal.closeSubModal();
+            } else {
+                settingsModal.requestCloseModal();
+            }
+            return true;
+        }
+        if (top == dialogs.getDecisionModalOverlay()) {
+            dialogs.cancelDecisionModal();
+            return true;
+        }
+        if (top == dialogs.getPickerOverlay()) {
+            dialogs.closePickerModal();
+            return true;
+        }
+        if (top == commandPaletteOverlay) {
+            closeCommandPaletteModal();
+            return true;
+        }
+        return closeOverlayByRef(top);
+    }
+
+    private boolean closeOverlayByRef(FlowLayout target) {
+        if (target == null) return false;
+        if (target == commandPaletteOverlay) {
+            closeCommandPaletteModal();
+            return true;
+        }
+        if (target == settingsModalOverlay) {
+            closeSettingsModal();
+            return true;
+        }
+        return creative.closeOverlay(target) || tools.closeOverlay(target) || dialogs.closeOverlay(target);
+    }
+
     public boolean closeTransientModals() {
-        if (creative.closeTransient() || tools.closeTransient() || dialogs.closeTransient()) {
+        FlowLayout top = getActiveDimModalOverlay();
+        if (top != null && closeOverlayByRef(top)) {
+            return true;
+        }
+        if (dialogs.closeTransient() || creative.closeTransient() || tools.closeTransient()) {
             return true;
         }
         if (commandPaletteOverlay != null && commandPaletteOverlay.parent() != null) {

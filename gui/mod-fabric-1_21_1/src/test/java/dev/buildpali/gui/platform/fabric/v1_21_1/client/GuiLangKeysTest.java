@@ -2,6 +2,8 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -9,6 +11,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
@@ -58,6 +62,36 @@ class GuiLangKeysTest {
         }
         assertTrue(seen > 500, "found the GUI's keys: " + seen);
         assertTrue(missing.isEmpty(), "keys missing from the language files: " + missing);
+    }
+
+    @Test
+    void compositeAndEnumKeysExistInEnglishAndKorean() throws IOException {
+        Path lang = Paths.get("src/main/resources/assets/buildpali/lang");
+        JsonObject en = read(lang.resolve("en_us.json"));
+        JsonObject ko = read(lang.resolve("ko_kr.json"));
+
+        List<String> keys = new ArrayList<>();
+        for (String action : List.of("cut", "copy", "paste", "fill", "air", "rotate", "flip", "stack", "extrude", "move", "clear")) {
+            keys.add("gui.panel.actions." + action + ".tip");
+        }
+        for (DockablePanel.PanelType type : DockablePanel.PanelType.values()) {
+            keys.add(type.translationKey);
+        }
+        for (BuildPaliKeybindingManager.KeyEntry entry : BuildPaliKeybindingManager.get().getKeybindings().values()) {
+            keys.add(entry.translationKey);
+        }
+        Path cheatSheet = Paths.get("src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen/BuildPaliKeybindCheatSheetModal.java");
+        Matcher cheatMatcher = Pattern.compile("\\btr\\(\\s*\"([a-z0-9_.]+)\"\\s*\\)").matcher(Files.readString(cheatSheet, StandardCharsets.UTF_8));
+        while (cheatMatcher.find()) {
+            keys.add(cheatMatcher.group(1));
+        }
+
+        Map<String, String> missing = new TreeMap<>();
+        for (String key : keys) {
+            String where = (en.has(key) ? "" : "en ") + (ko.has(key) ? "" : "ko ");
+            if (!where.isEmpty()) missing.put(key, where.trim());
+        }
+        assertTrue(missing.isEmpty(), "composite/enum keys missing from the language files: " + missing);
     }
 
     private static boolean vanilla(String key) {

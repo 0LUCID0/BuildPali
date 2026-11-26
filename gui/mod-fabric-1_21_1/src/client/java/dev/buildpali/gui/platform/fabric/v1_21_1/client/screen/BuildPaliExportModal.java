@@ -8,6 +8,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
+import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.Containers;
@@ -17,11 +18,11 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
-import net.minecraft.util.Util;
 import org.lwjgl.glfw.GLFW;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
@@ -29,10 +30,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  *  통합 3D & 스키매틱 다중 포맷 익스포트 모달 (BuildPaliExportModal)
- *
- * <p>선택 영역을 Three.js 3D 대화형 웹 뷰어 HTML, WorldEdit 스키매틱(.schem),
- * Litematica 블루프린트(.litematic) 및 마인크래프트 구조물 블록(.nbt)으로
- * 통합 내보내기하고 파일 탐색기 및 브라우저에서 즉시 열어볼 수 있는 전문 스튜디오 모달입니다.</p>
  */
 public final class BuildPaliExportModal {
 
@@ -40,15 +37,13 @@ public final class BuildPaliExportModal {
     private final Runnable onClose;
 
     public enum ExportFormat {
-        THREE_JS_HTML("Interactive 3D Web Viewer (.html)", ".html"),
-        WORLDEDIT_SCHEM("WorldEdit Schematic (.schem)", ".schem"),
-        LITEMATICA("Litematica Blueprint (.litematic)", ".litematic"),
-        VANILLA_NBT("Vanilla Structure Block (.nbt)", ".nbt");
+        THREE_JS_HTML("gui.export_modal.format.html", ".html"),
+        VANILLA_NBT("gui.export_modal.format.nbt", ".nbt");
 
-        public final String label;
+        public final String labelKey;
         public final String extension;
-        ExportFormat(String label, String extension) {
-            this.label = label;
+        ExportFormat(String labelKey, String extension) {
+            this.labelKey = labelKey;
             this.extension = extension;
         }
     }
@@ -58,8 +53,9 @@ public final class BuildPaliExportModal {
     private ExportFormat selectedFormat = ExportFormat.THREE_JS_HTML;
     private FlowLayout overlay;
     private TextBoxComponent fileNameBox;
+    private FlowLayout openAfterWrap;
+    private Component openAfterLever;
     private boolean openAfterExport = true;
-    private boolean includeTileEntities = true;
 
     public BuildPaliExportModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
         this.mainScreen = mainScreen;
@@ -70,8 +66,6 @@ public final class BuildPaliExportModal {
         overlay = ModalChrome.backdrop(this::closeModal);
 
         // 적응형 다이얼로그 카드 (640~820px 너비, 440~580px 높이)
-        int cardW = AdaptiveContainer.resolveResponsiveWidth(0.85, 640, 820);
-        int innerW = Math.max(120, cardW - 24);
         FlowLayout card = ModalChrome.styleCard(AdaptiveContainer.autoCard(0.85, 0.85, 640, 820, 440, 580));
 
         // 1. 헤더 (타이틀 + ✗ 닫기)
@@ -110,41 +104,23 @@ public final class BuildPaliExportModal {
         nameRow.child(w(nameLbl));
 
         String defaultName = "buildpali_export_" + LocalDateTime.now().format(DATE_FORMATTER);
-        int nameFill = AdaptiveContainer.fillRemainingPercent(innerW - 16, 70 + 6, 50, 85);
-        fileNameBox = Components.textBox(Sizing.fill(nameFill), defaultName);
-        size(fileNameBox, Sizing.fill(nameFill), Sizing.fixed(20));
+        fileNameBox = Components.textBox(Sizing.expand(), defaultName);
+        size(fileNameBox, Sizing.expand(), Sizing.fixed(20));
         nameRow.child(w(fileNameBox));
         optBox.child(nameRow);
 
-        // options, as levers
-        FlowLayout checkRow = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
-        checkRow.gap(8);
-        checkRow.child(BPViewBuilder.fitLever(
-            Text.translatable("gui.export_modal.open_after_export").getString(), () -> openAfterExport, v -> {
-                playClickSound();
-                openAfterExport = v;
-            }));
-        checkRow.child(BPViewBuilder.fitLever(
-            Text.translatable("gui.export_modal.include_tile_entities").getString(), () -> includeTileEntities, v -> {
-                playClickSound();
-                includeTileEntities = v;
-            }));
-
-        optBox.child(checkRow);
+        openAfterWrap = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        openAfterWrap.gap(8);
+        openAfterLever = BPViewBuilder.fitLever(
+                Text.translatable("gui.export_modal.open_after_export").getString(), () -> openAfterExport, v -> {
+                    playClickSound();
+                    openAfterExport = v;
+                });
+        syncOptionVisibility();
+        optBox.child(openAfterWrap);
         card.child(optBox);
 
-        // 키보드: Esc 닫기, Enter 즉시 익스포트
-        card.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-                closeModal();
-                return true;
-            }
-            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-                executeExport();
-                return true;
-            }
-            return false;
-        });
+        // 키보드: Enter 즉시 익스포트
         ((Component) (Object) fileNameBox).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
             if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
                 executeExport();
@@ -156,19 +132,33 @@ public final class BuildPaliExportModal {
         // 3. 하단 액션 버튼
         FlowLayout actions = ModalChrome.footer();
 
-        var cancelBtn = BPViewBuilder.squareIconBtn(GuiIconResources.CLOSE, 22, "export.cancel",
-                Text.translatable("gui.modal.cancel"), b -> closeModal());
+        ButtonComponent cancelBtn = ModalChrome.neutralButton(
+                Text.translatable("gui.modal.cancel"), "export.cancel", b -> closeModal());
         actions.child(w(cancelBtn));
 
-        var exportBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.EXPORT, 22, "export.confirm",
-                Text.translatable("gui.export_modal.export_button"), b -> executeExport());
+        ButtonComponent exportBtn = ModalChrome.primaryButton(
+                Text.translatable("gui.export_modal.export_button"), "export.confirm", b -> executeExport());
+        exportBtn.active(state.hasSelection);
         actions.child(w(exportBtn));
 
         card.child(actions);
         AdaptiveContainer.scrollMiddle(card);   // on a small screen the footer's buttons went off the bottom
         overlay.child(card);
 
+        MinecraftClient.getInstance().execute(() -> {
+            var fh = overlay.focusHandler();
+            if (fh != null) fh.focus((Component) (Object) fileNameBox, Component.FocusSource.MOUSE_CLICK);
+        });
+
         return overlay;
+    }
+
+    private void syncOptionVisibility() {
+        if (openAfterWrap == null || openAfterLever == null) return;
+        openAfterWrap.clearChildren();
+        if (selectedFormat == ExportFormat.THREE_JS_HTML) {
+            openAfterWrap.child(openAfterLever);
+        }
     }
 
     private void updateFormatButtons(FlowLayout formatBox) {
@@ -179,10 +169,11 @@ public final class BuildPaliExportModal {
 
         for (ExportFormat fmt : ExportFormat.values()) {
             boolean sel = selectedFormat == fmt;
-            var fmtBtn = Components.button(EditorStyle.styledButtonText(Text.literal(fmt.label), sel), b -> {
+            var fmtBtn = Components.button(EditorStyle.styledButtonText(Text.translatable(fmt.labelKey), sel), b -> {
                 playClickSound();
                 selectedFormat = fmt;
                 updateFormatButtons(formatBox);
+                syncOptionVisibility();
             });
             size(fmtBtn, Sizing.fill(100), Sizing.fixed(20));
             fmtBtn.renderer(EditorStyle.chip(sel));
@@ -194,28 +185,29 @@ public final class BuildPaliExportModal {
     }
 
     private void executeExport() {
-        playClickSound();
         if (!EditorState.get().hasSelection) {
+            playClickSound();
             EditorState.get().showToast(Text.translatable("gui.export_modal.toast.select_first").getString(), true);
             return;
         }
 
         String rawName = fileNameBox != null ? fileNameBox.getText().trim() : "export";
         if (rawName.isEmpty()) rawName = "export";
+        if (rawName.toLowerCase(Locale.ROOT).endsWith(selectedFormat.extension)) {
+            rawName = rawName.substring(0, rawName.length() - selectedFormat.extension.length());
+            if (rawName.isBlank()) rawName = "export";
+        }
 
         if (selectedFormat == ExportFormat.THREE_JS_HTML) {
-            var res = Web3DViewerExporter.exportCurrentSelection(rawName);
+            var res = Web3DViewerExporter.exportCurrentSelection(rawName, openAfterExport);
             if (res.success) {
                 EditorState.get().showToast(GuiText.tr("gui.export_modal.toast.success_3d", res.blockCount).getString(), false);
-                if (openAfterExport && res.filePath != null) {
-                    Util.getOperatingSystem().open(res.filePath.toFile());
-                }
                 closeModal();
             } else {
+                playClickSound();
                 EditorState.get().showToast(Text.translatable("gui.export_modal.toast.failed_3d", res.message).getString(), true);
             }
         } else {
-            // 스키매틱 / 구조물 블록 포맷 저장 패킷 발행
             String fullPath = rawName + selectedFormat.extension;
             GuiEditorPackets.schemSaveSelection(fullPath);
             EditorState.get().showToast(Text.translatable("gui.export_modal.toast.success_file", fullPath).getString(), false);

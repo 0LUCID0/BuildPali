@@ -43,6 +43,7 @@ public final class EditorCameraManager {
 
     // 원래 플레이어 상태 보존
     private static Vec3d savedPlayerPos = Vec3d.ZERO;
+    private static Vec3d initialEyePos;
     private static float savedPlayerYaw = 0.0f;
     private static float savedPlayerPitch = 0.0f;
 
@@ -80,6 +81,7 @@ public final class EditorCameraManager {
 
         // 플레이어의 눈 위치에서 카메라 시작
         pos = client.player.getEyePos();
+        initialEyePos = pos;
         prevPos = pos;
         yaw = client.player.getYaw();
         prevYaw = yaw;
@@ -262,9 +264,19 @@ public final class EditorCameraManager {
     public static void teleportPlayerToCamera(MinecraftClient client) {
         if (!active || client == null || client.player == null) return;
 
-        double tx = Math.floor(pos.x) + 0.5;
-        double ty = Math.floor(pos.y);
-        double tz = Math.floor(pos.z) + 0.5;
+        double tx;
+        double ty;
+        double tz;
+        if (initialEyePos != null && pos.squaredDistanceTo(initialEyePos) < 1.0e-6) {
+            tx = savedPlayerPos.x;
+            ty = savedPlayerPos.y;
+            tz = savedPlayerPos.z;
+        } else {
+            double eyeHeight = client.player.getStandingEyeHeight();
+            tx = pos.x;
+            ty = pos.y - eyeHeight;
+            tz = pos.z;
+        }
 
         // there is no /bp tp: this sent "/bp tp ..." to chat and the player never moved
         GuiEditorPackets.teleport(tx, ty, tz, yaw, pitch);

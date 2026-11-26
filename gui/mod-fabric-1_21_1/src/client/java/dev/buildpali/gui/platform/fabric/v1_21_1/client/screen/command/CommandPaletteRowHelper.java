@@ -80,7 +80,18 @@ final class CommandPaletteRowHelper {
             desc.shadow(false);
             row.child(w(desc));
         }
+        row.mouseEnter().subscribe(() -> {
+            if (index != selectedIndex.getAsInt()) {
+                row.surface(EditorStyle.surface(Token.BUTTON_HOVERED));
+            }
+        });
+        row.mouseLeave().subscribe(() -> {
+            if (index != selectedIndex.getAsInt()) {
+                row.surface(Surface.BLANK);
+            }
+        });
         row.mouseDown().subscribe((x, y, b) -> {
+            if (b != 0) return false;
             onSelect.run();
             return true;
         });

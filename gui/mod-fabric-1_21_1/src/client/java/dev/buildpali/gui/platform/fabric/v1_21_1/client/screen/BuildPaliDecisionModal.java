@@ -3,17 +3,17 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
-import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
+import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Sizing;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
-import net.minecraft.client.MinecraftClient;
 
 /**
  * 에디터 세션을 유지하는 인스크린 범용 확인/결정 모달 (BuildPaliDecisionModal)
@@ -36,6 +36,7 @@ public final class BuildPaliDecisionModal {
     private final Runnable onClose;
 
     private FlowLayout overlay;
+    private boolean resolved = false;
 
     public BuildPaliDecisionModal(
             BuildPaliOwoMainScreen mainScreen,
@@ -111,31 +112,36 @@ public final class BuildPaliDecisionModal {
 
         FlowLayout actions = ModalChrome.footer();
 
-        var cancelBtn = BPViewBuilder.squareIconBtn(
-                GuiIconResources.CLOSE, 24, "decision.cancel", resolveText(cancelLabel), b -> handleCancel());
+        ButtonComponent cancelBtn = ModalChrome.neutralButton(
+                resolveText(cancelLabel), "decision.cancel", b -> handleCancel());
         actions.child(w(cancelBtn));
 
-        var confirmBtn = danger
-                ? BPViewBuilder.squareDangerBtn(GuiIconResources.CHECK, 24, "decision.confirm", resolveText(confirmLabel), b -> handleConfirm())
-                : BPViewBuilder.squarePrimaryBtn(GuiIconResources.CHECK, 24, "decision.confirm", resolveText(confirmLabel), b -> handleConfirm());
+        ButtonComponent confirmBtn = danger
+                ? ModalChrome.dangerButton(resolveText(confirmLabel), "decision.confirm", b -> handleConfirm())
+                : ModalChrome.primaryButton(resolveText(confirmLabel), "decision.confirm", b -> handleConfirm());
         actions.child(w(confirmBtn));
 
         card.child(actions);
+        AdaptiveContainer.scrollMiddle(card);
         overlay.child(card);
 
         return overlay;
     }
 
     private void handleConfirm() {
+        if (resolved) return;
+        resolved = true;
         playClickSound();
-        if (onConfirm != null) onConfirm.run();
         closeModal();
+        if (onConfirm != null) onConfirm.run();
     }
 
-    private void handleCancel() {
+    public void handleCancel() {
+        if (resolved) return;
+        resolved = true;
         playClickSound();
-        if (onCancel != null) onCancel.run();
         closeModal();
+        if (onCancel != null) onCancel.run();
     }
 
     public void closeModal() {

@@ -75,7 +75,8 @@ public final class ModernUiKit {
     public static ButtonComponent dropdownTrigger(Identifier icon, String label, String id,
                                                   Text tooltipText, Runnable onPress) {
         boolean compact = isCompactUi();
-        var btn = Components.button(Text.literal(label == null ? "" : label), b -> {
+        final String rawLabel = label == null ? "" : label;
+        var btn = Components.button(Text.empty(), b -> {
             if (onPress != null) onPress.run();
         });
         size(btn, Sizing.fill(100), Sizing.fixed(compact ? 18 : 20));
@@ -93,7 +94,7 @@ public final class ModernUiKit {
             int textX = x + (icon != null ? 23 : 6);
             int chevronSpace = 14;
             int avail = Math.max(0, w - (textX - x) - chevronSpace);
-            String txt = b.getMessage().getString();
+            String txt = rawLabel;
             if (tr.getWidth(txt) > avail) {
                 txt = tr.trimToWidth(txt, Math.max(0, avail - tr.getWidth("…"))) + "…";
             }

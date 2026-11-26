@@ -159,6 +159,10 @@ public class BrushPanelView {
     }
 
     public static void buildBrushOptions(FlowLayout content, Runnable onRebuild) {
+        buildBrushOptions(content, onRebuild, true);
+    }
+
+    public static void buildBrushOptions(FlowLayout content, Runnable onRebuild, boolean includePickerTrigger) {
         EditorState st = EditorState.get();
         if (st.brushType == null || st.brushType.isBlank()) st.brushType = "sphere";
         if (!"sweep".equals(st.brushType)) {
@@ -176,14 +180,16 @@ public class BrushPanelView {
                 }
                 content.child(pRow);
             }
-            var pick = ModernUiKit.dropdownTrigger(
-                    GuiIconResources.icon16(
-                            LeftToolGlobalActionsView.brushIcon(st.brushType)),
-                    brushName(st.brushType).getString(),
-                    "brush.picker_open",
-                    Text.translatable("gui.picker.brush.open_tip"),
-                    () -> openBrushPicker(onRebuild));
-            content.child(w(pick));
+            if (includePickerTrigger) {
+                var pick = ModernUiKit.dropdownTrigger(
+                        GuiIconResources.icon16(
+                                LeftToolGlobalActionsView.brushIcon(st.brushType)),
+                        brushName(st.brushType).getString(),
+                        "brush.picker_open",
+                        Text.translatable("gui.picker.brush.open_tip"),
+                        () -> openBrushPicker(onRebuild));
+                content.child(w(pick));
+            }
         }
         content.child(buildSliderRow(Text.translatable("gui.panel.brush.radius").getString(), 1, 20,
                 Math.max(1, st.brushRadius), v -> {

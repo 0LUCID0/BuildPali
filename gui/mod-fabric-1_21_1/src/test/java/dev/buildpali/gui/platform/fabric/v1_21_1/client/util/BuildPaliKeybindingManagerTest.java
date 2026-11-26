@@ -1,11 +1,15 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorSettingsDtoMapper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.EditorKeyActions;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorSettingsState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -13,15 +17,18 @@ import static org.junit.jupiter.api.Assertions.*;
 class BuildPaliKeybindingManagerTest {
 
     private Map<String, BuildPaliKeybindingManager.KeySnapshot> initialSnapshot;
+    private Map<String, BuildPaliKeybindingManager.KeySnapshot> initialUserSlot;
 
     @BeforeEach
     void captureSnapshot() {
         initialSnapshot = BuildPaliKeybindingManager.get().takeSnapshot();
+        initialUserSlot = KeymapPresetManager.getUserSlotSnapshot();
     }
 
     @AfterEach
     void restoreDefaultPreset() {
         BuildPaliKeybindingManager.get().restoreSnapshot(initialSnapshot);
+        KeymapPresetManager.loadUserSlot(initialUserSlot);
     }
 
     @Test
@@ -32,16 +39,58 @@ class BuildPaliKeybindingManagerTest {
             for (BuildPaliKeybindingManager.KeyScope scope : BuildPaliKeybindingManager.KeyScope.values()) {
                 Map<String, String> seen = new HashMap<>();
                 for (BuildPaliKeybindingManager.KeyEntry e : km.getEntriesByScope(scope)) {
-                    if (e.keyCode == GLFW.GLFW_KEY_UNKNOWN) continue;
-                    assertFalse(e.keyCode == GLFW.GLFW_KEY_F3 && !e.useCtrl && !e.useShift && !e.useAlt,
-                        preset + " binds bare F3 (conflicts with vanilla debug) on " + e.id);
-                    String combo = e.useCtrl + ":" + e.useShift + ":" + e.useAlt + ":" + e.keyCode;
-                    String prev = seen.put(combo, e.id);
-                    assertNull(prev, "Preset " + preset + " (" + scope + ") has duplicate binding "
-                        + combo + " between " + prev + " and " + e.id);
+                    for (int slot = 0; slot < 2; slot++) {
+                        BuildPaliKeybindingManager.KeyChord c = e.chordForSlot(slot);
+                        if (c == null || !c.isBound()) continue;
+                        assertFalse(c.keyCode() == GLFW.GLFW_KEY_F3 && !c.useCtrl() && !c.useShift() && !c.useAlt(),
+                            preset + " binds bare F3 (conflicts with vanilla debug) on " + e.id + " slot " + slot);
+                        String combo = c.useCtrl() + ":" + c.useShift() + ":" + c.useAlt() + ":" + c.keyCode();
+                        String prev = seen.put(combo, e.id + "[" + slot + "]");
+                        assertNull(prev, "Preset " + preset + " (" + scope + ") has duplicate binding "
+                            + combo + " between " + prev + " and " + e.id + "[" + slot + "]");
+                    }
                 }
             }
         }
+    }
+
+    @Test
+    void allFourPresetsAreMutuallyDistinctAndResetNonPresetCustomKeys() {
+        BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
+        Map<String, KeymapPresetManager.Preset> seenFingerprints = new HashMap<>();
+
+        for (KeymapPresetManager.Preset preset : KeymapPresetManager.Preset.values()) {
+            km.rebind("copy", true, true, true, GLFW.GLFW_KEY_F9);
+            KeymapPresetManager.applyPreset(preset);
+
+            assertFalse(km.isModified(km.getEntry("copy")),
+                preset + " should reset non-preset custom binding back to default");
+            assertTrue(KeymapPresetManager.matchesPreset(preset));
+            assertEquals(preset, KeymapPresetManager.detectActivePreset());
+
+            StringBuilder fp = new StringBuilder();
+            for (BuildPaliKeybindingManager.KeyEntry e : km.getKeybindings().values()) {
+                fp.append(e.id).append('=')
+                        .append(e.useCtrl).append(':').append(e.useShift).append(':').append(e.useAlt).append(':').append(e.keyCode)
+                        .append('|').append(e.secondaryChord()).append(';');
+            }
+            KeymapPresetManager.Preset prev = seenFingerprints.put(fp.toString(), preset);
+            assertNull(prev, "Presets " + prev + " and " + preset + " must not be identical");
+        }
+
+        // Verify WorldEdit & Axiom uses Ctrl+R / Ctrl+Shift+R / Ctrl+F
+        KeymapPresetManager.applyPreset(KeymapPresetManager.Preset.WORLDEDIT_AXIOM);
+        var rotate = km.getEntry("rotate");
+        var rotateRev = km.getEntry("rotate_rev");
+        var flip = km.getEntry("flip");
+        assertTrue(rotate.useCtrl && !rotate.useShift && rotate.keyCode == GLFW.GLFW_KEY_R);
+        assertTrue(rotateRev.useCtrl && rotateRev.useShift && rotateRev.keyCode == GLFW.GLFW_KEY_R);
+        assertTrue(flip.useCtrl && !flip.useShift && flip.keyCode == GLFW.GLFW_KEY_F);
+
+        // Modifying any non-preset key must clear detectActivePreset()
+        km.rebind("copy", false, false, true, GLFW.GLFW_KEY_K);
+        assertFalse(KeymapPresetManager.matchesPreset(KeymapPresetManager.Preset.WORLDEDIT_AXIOM));
+        assertNull(KeymapPresetManager.detectActivePreset());
     }
 
     @Test
@@ -68,5 +117,160 @@ class BuildPaliKeybindingManagerTest {
         km.rebind("tool_preset_5", false, true, false, GLFW.GLFW_KEY_5);
         String diffModRange = km.getPresetRangeDisplay("tool_preset_1", "tool_preset_5");
         assertTrue(diffModRange.startsWith("Ctrl+") && diffModRange.contains("~Shift+"), diffModRange);
+    }
+
+    @Test
+    void defaultBindingModifiedUnbindAndResetAllWorkForAllEntries() {
+        BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
+        km.resetAllDefaults();
+
+        for (BuildPaliKeybindingManager.KeyEntry entry : km.getKeybindings().values()) {
+            assertNotNull(BuildPaliKeybindingManager.getDefaultBinding(entry.id), "Missing default for " + entry.id);
+            assertFalse(km.isModified(entry), "Entry should start unmodified: " + entry.id);
+        }
+        assertEquals(0L, km.countModified());
+
+        km.unbind("copy");
+        assertTrue(km.isModified(km.getEntry("copy")));
+        assertEquals("-", km.getDisplay("copy"));
+        assertEquals(1L, km.countModified());
+
+        km.rebind("gizmo_grab", true, true, false, GLFW.GLFW_KEY_M);
+        assertEquals(2L, km.countModified());
+
+        assertTrue(km.resetEntry("copy"));
+        assertFalse(km.resetEntry("copy"));
+        assertFalse(km.isModified(km.getEntry("copy")));
+        assertEquals(1L, km.countModified());
+
+        km.resetAllDefaults();
+        assertEquals(0L, km.countModified());
+        assertFalse(km.isModified(km.getEntry("gizmo_grab")));
+    }
+
+    @Test
+    void conflictingEntriesAndPresetDetectionAreAccurate() {
+        BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
+        km.resetAllDefaults();
+
+        km.rebind("copy", true, false, false, GLFW.GLFW_KEY_Z); // conflicts with undo in EDITOR
+        var undoConflicts = km.getConflictingEntries(km.getEntry("undo"));
+        assertEquals(1, undoConflicts.size());
+        assertEquals("copy", undoConflicts.get(0).id);
+
+        // Cross-scope binding (command_palette in GLOBAL -> Ctrl+Z) must not appear in EDITOR conflicts
+        km.rebind("command_palette", true, false, false, GLFW.GLFW_KEY_Z);
+        assertEquals(1, km.getConflictingEntries(km.getEntry("undo")).size());
+
+        // Unbound keys do not conflict
+        km.unbind("copy");
+        assertTrue(km.getConflictingEntries(km.getEntry("undo")).isEmpty());
+
+        KeymapPresetManager.applyPreset(KeymapPresetManager.Preset.BLENDER);
+        assertEquals(KeymapPresetManager.Preset.BLENDER, KeymapPresetManager.detectActivePreset());
+
+        KeymapPresetManager.applyPreset(KeymapPresetManager.Preset.WORLDEDIT_AXIOM);
+        assertEquals(KeymapPresetManager.Preset.WORLDEDIT_AXIOM, KeymapPresetManager.detectActivePreset());
+
+        km.rebind("flip", false, false, true, GLFW.GLFW_KEY_M);
+        assertNull(KeymapPresetManager.detectActivePreset());
+    }
+
+    @Test
+    void secondaryKeybindingMatchConflictUnbindAndDtoRoundTripWork() {
+        BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
+        km.resetAllDefaults();
+
+        // redo merges redo_alt: Ctrl+Y primary and Ctrl+Shift+Z secondary
+        assertNull(km.getEntry("redo_alt"));
+        var redo = km.getEntry("redo");
+        assertNotNull(redo);
+        assertTrue(redo.hasPrimary() && redo.hasSecondary());
+        assertTrue(km.matches("redo", GLFW.GLFW_KEY_Y, GLFW.GLFW_MOD_CONTROL));
+        assertTrue(km.matches("redo", GLFW.GLFW_KEY_Z, GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SHIFT));
+        assertEquals("redo", EditorKeyActions.match(GLFW.GLFW_KEY_Z, GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SHIFT));
+
+        // Any entry supports two keys simultaneously without duplicating itself
+        km.rebindSecondary("rotate", false, false, true, GLFW.GLFW_KEY_R); // Alt+R
+        assertTrue(km.matches("rotate", GLFW.GLFW_KEY_R, 0));
+        assertTrue(km.matches("rotate", GLFW.GLFW_KEY_R, GLFW.GLFW_MOD_ALT));
+        assertTrue(km.getDisplay("rotate").contains(" / "));
+        assertEquals(km.getEntry("rotate").primaryChord().getCompactDisplay(), km.getCompactDisplay("rotate"));
+        assertFalse(km.getCompactDisplay("rotate").startsWith("Alt+"));
+
+        km.rebindSecondary("rotate", false, false, false, GLFW.GLFW_KEY_R); // same as primary -> ignored
+        assertTrue(km.getEntry("rotate").secondaryChord().useAlt());
+
+        // Conflict checks catch primary-vs-secondary on exact slot
+        km.rebindSecondary("copy", false, false, true, GLFW.GLFW_KEY_R); // collides with rotate secondary
+        assertFalse(km.hasConflictForSlot(km.getEntry("copy"), 0));
+        assertTrue(km.hasConflictForSlot(km.getEntry("copy"), 1));
+        assertTrue(km.hasConflictForSlot(km.getEntry("rotate"), 1));
+
+        // Independent slot unbind keeps the other slot working
+        km.unbindSlot("copy", 1);
+        assertFalse(km.hasConflict(km.getEntry("rotate")));
+        assertTrue(km.matches("copy", GLFW.GLFW_KEY_C, GLFW.GLFW_MOD_CONTROL));
+
+        km.unbindSlot("rotate", 0);
+        assertFalse(km.matches("rotate", GLFW.GLFW_KEY_R, 0));
+        assertTrue(km.matches("rotate", GLFW.GLFW_KEY_R, GLFW.GLFW_MOD_ALT));
+
+        // DTO serialization + legacy redo_alt JSON migration round-trip
+        var dto = EditorSettingsDtoMapper.buildDto(new EditorSettingsState(), new String[4], km);
+        assertNull(dto.keybindings.get("copy").secondary);
+        assertNotNull(dto.keybindings.get("rotate").secondary);
+        assertEquals(GLFW.GLFW_KEY_R, dto.keybindings.get("rotate").secondary.keyCode);
+
+        dto.keybindings.get("redo").secondary = null;
+        dto.keybindings.put("redo_alt", new EditorSettingsDtoMapper.KeyConfigDto(true, true, false, GLFW.GLFW_KEY_K));
+        km.resetAllDefaults();
+        EditorSettingsDtoMapper.restoreKeybindings(dto, km);
+        assertTrue(km.matches("redo", GLFW.GLFW_KEY_K, GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SHIFT));
+        assertTrue(km.matches("rotate", GLFW.GLFW_KEY_R, GLFW.GLFW_MOD_ALT));
+    }
+
+    @Test
+    void customUserSlotLoadMatchApplyOverwriteAndDtoRoundTripWorkCleanly() {
+        BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
+        km.resetAllDefaults();
+        KeymapPresetManager.loadUserSlot(null);
+        assertFalse(KeymapPresetManager.hasUserSlot());
+        assertFalse(KeymapPresetManager.matchesUserSlot());
+        assertFalse(KeymapPresetManager.applyUserSlot());
+
+        // Prepare custom snapshot with primary + secondary and load into user slot (no disk side effect)
+        km.rebindBoth("rotate", false, false, true, GLFW.GLFW_KEY_R,
+                new BuildPaliKeybindingManager.KeyChord(true, false, true, GLFW.GLFW_KEY_T));
+        km.rebind("gizmo_grab", true, false, false, GLFW.GLFW_KEY_B);
+        Map<String, BuildPaliKeybindingManager.KeySnapshot> customSnap = new LinkedHashMap<>(km.takeSnapshot());
+        KeymapPresetManager.loadUserSlot(customSnap);
+
+        assertTrue(KeymapPresetManager.hasUserSlot());
+        assertTrue(KeymapPresetManager.matchesUserSlot());
+
+        // Switch away to Blender, ensure mismatch, then apply user slot back
+        KeymapPresetManager.applyPreset(KeymapPresetManager.Preset.BLENDER);
+        assertFalse(KeymapPresetManager.matchesUserSlot());
+
+        assertTrue(KeymapPresetManager.applyUserSlot());
+        assertTrue(KeymapPresetManager.matchesUserSlot());
+        assertTrue(km.getEntry("rotate").useAlt && km.getEntry("rotate").keyCode == GLFW.GLFW_KEY_R);
+        assertNotNull(km.getEntry("rotate").secondaryChord());
+        assertEquals(GLFW.GLFW_KEY_T, km.getEntry("rotate").secondaryChord().keyCode());
+        assertTrue(km.getEntry("gizmo_grab").useCtrl && km.getEntry("gizmo_grab").keyCode == GLFW.GLFW_KEY_B);
+
+        // Overwrite slot via loadUserSlot with updated snapshot and verify DTO round-trip
+        km.rebind("flip", false, true, false, GLFW.GLFW_KEY_M);
+        KeymapPresetManager.loadUserSlot(km.takeSnapshot());
+        var dto = EditorSettingsDtoMapper.buildDto(new EditorSettingsState(), new String[4], km);
+        assertEquals(km.getKeybindings().size(), dto.userKeymapPreset.size());
+
+        KeymapPresetManager.loadUserSlot(null);
+        assertFalse(KeymapPresetManager.hasUserSlot());
+
+        EditorSettingsDtoMapper.restoreUserKeymapPreset(dto);
+        assertTrue(KeymapPresetManager.hasUserSlot());
+        assertTrue(KeymapPresetManager.matchesUserSlot());
     }
 }

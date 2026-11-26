@@ -61,6 +61,7 @@ public final class SchematicBrowserListView {
         searchBox.onChanged().subscribe(text -> {
             SchematicListStore.setQuery(text);
             searchBox.setSuggestion(text.isEmpty() ? queryPlaceholder : null);
+            currentPage = 0;
             rebuildList();
         });
         leftCol.child(w(searchBox));
@@ -109,12 +110,13 @@ public final class SchematicBrowserListView {
                 var upBtn = Components.button(Text.empty(), b -> {
                     if (onPlayClickSound != null) onPlayClickSound.run();
                     SchematicListStore.setFolder(SchematicListStore.parentOf(folder));
+                    currentPage = 0;
                     rebuildList();
                 });
                 size(upBtn, Sizing.fixed(18), Sizing.fixed(18));
                 GuiIconResources.styleSquareIconButton(upBtn, GuiIconResources.ARROW_UP);
                 w(upBtn).id("schem.up");
-                tooltip(upBtn, Text.literal(".."));
+                tooltip(upBtn, Text.translatable("gui.panel.io.up"));
                 breadcrumbBar.child(w(upBtn));
             }
         }
@@ -124,7 +126,19 @@ public final class SchematicBrowserListView {
         String selected = SchematicListStore.getSelected();
 
         if (rows.isEmpty()) {
-            var emptyLbl = Components.label(Text.translatable("gui.panel.io.empty"));
+            if (paginationBar != null) paginationBar.clearChildren();
+            String emptyKey;
+            if (!SchematicListStore.hasReceived()) {
+                emptyKey = "gui.schematic_browser.loading";
+            } else if (!query.trim().isEmpty()) {
+                emptyKey = "gui.panel.io.no_match";
+            } else if (!folder.isEmpty()) {
+                emptyKey = "gui.panel.io.folder_empty";
+            } else {
+                emptyKey = "gui.panel.io.empty";
+            }
+            var emptyLbl = Components.label(Text.translatable(emptyKey));
+            emptyLbl.horizontalSizing(Sizing.fill(100));
             emptyLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             listContainer.child(w(emptyLbl));
             return;
@@ -139,7 +153,7 @@ public final class SchematicBrowserListView {
 
         // ── Folders (always shown, no paging) ────────────────────────────────
         for (var row : folderRows) {
-            var folderBtn = Components.button(EditorStyle.styledButtonText(Text.literal("" + row.label()), false), b -> {
+            var folderBtn = Components.button(EditorStyle.styledButtonText(Text.literal("[DIR] " + row.label()), false), b -> {
                 if (onPlayClickSound != null) onPlayClickSound.run();
                 SchematicListStore.setFolder(row.path());
                 currentPage = 0;
@@ -173,7 +187,6 @@ public final class SchematicBrowserListView {
                 SchematicListStore.setSelected(name);
                 BlueprintThumbnailTexture.clear();
                 GuiEditorPackets.schemLoad(name);
-                EditorState.get().armPastePlacement();
                 rebuildList();
                 if (onSelectionChanged != null) onSelectionChanged.run();
             });

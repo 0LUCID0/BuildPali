@@ -21,11 +21,13 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
+import dev.buildpali.core.logic.expression.ExpressionParser;
 import dev.buildpali.gui.common.math.DeformFormulaValidator;
 import dev.buildpali.gui.common.math.DeformMathConverter;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformMeshCanvas;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformPresetStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
+import org.lwjgl.glfw.GLFW;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -47,6 +49,8 @@ public final class BuildPaliDeformStudioModal {
     private LabelComponent latexPreview;
     private LabelComponent syntaxStatusLabel;
     private LabelComponent statusLabel;
+    private boolean formulasValid = true;
+    private int selectedLod = 9;
 
     private final AtomicInteger debounceSeq = new AtomicInteger();
     private static final ScheduledExecutorService DEBOUNCER = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -102,6 +106,7 @@ public final class BuildPaliDeformStudioModal {
         xBox = Components.textBox(Sizing.fill(100));
         xBox.text("x");
         xBox.onChanged().subscribe(val -> validateFormulas());
+        bindEnter(xBox);
         size(xBox, Sizing.expand(100), Sizing.fixed(20));   // beside its label: what the label leaves
         xRow.child(w(xLbl));
         xRow.child(w(xBox));
@@ -117,6 +122,7 @@ public final class BuildPaliDeformStudioModal {
         yBox = Components.textBox(Sizing.fill(100));
         yBox.text("y");
         yBox.onChanged().subscribe(val -> validateFormulas());
+        bindEnter(yBox);
         size(yBox, Sizing.expand(100), Sizing.fixed(20));
         yRow.child(w(yLbl));
         yRow.child(w(yBox));
@@ -132,6 +138,7 @@ public final class BuildPaliDeformStudioModal {
         zBox = Components.textBox(Sizing.fill(100));
         zBox.text("z");
         zBox.onChanged().subscribe(val -> validateFormulas());
+        bindEnter(zBox);
         size(zBox, Sizing.expand(100), Sizing.fixed(20));
         zRow.child(w(zLbl));
         zRow.child(w(zBox));
@@ -141,20 +148,33 @@ public final class BuildPaliDeformStudioModal {
 
         // 3D 실시간 변형 메쉬 뷰 캔버스
         canvas = new DeformMeshCanvas(120);
+        canvas.updateFormulas("x", "y", "z");
         root.child(w(canvas.getContainer()));
 
         // 메쉬 LOD 및 뷰 각도 리셋 바
         FlowLayout canvasBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
         canvasBar.verticalAlignment(VerticalAlignment.CENTER);
         canvasBar.gap(4);
-        LabelComponent lodLbl = Components.label(Text.literal("LOD: "));
+        LabelComponent lodLbl = Components.label(Text.translatable("gui.deform.lod"));
         lodLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
-        ButtonComponent lod7Btn = Components.button(Text.literal("7²"), b -> canvas.setGridSize(7));
+        ButtonComponent lod7Btn = Components.button(Text.literal("7²"), b -> {});
+        ButtonComponent lod9Btn = Components.button(Text.literal("9²"), b -> {});
+        ButtonComponent lod13Btn = Components.button(Text.literal("13²"), b -> {});
+        Runnable syncLodChips = () -> {
+            styleLodChip(lod7Btn, "7²", selectedLod == 7);
+            styleLodChip(lod9Btn, "9²", selectedLod == 9);
+            styleLodChip(lod13Btn, "13²", selectedLod == 13);
+        };
+        lod7Btn.onPress(b -> { selectedLod = 7; canvas.setGridSize(7); syncLodChips.run(); });
+        lod9Btn.onPress(b -> { selectedLod = 9; canvas.setGridSize(9); syncLodChips.run(); });
+        lod13Btn.onPress(b -> { selectedLod = 13; canvas.setGridSize(13); syncLodChips.run(); });
         size(lod7Btn, Sizing.fixed(24), Sizing.fixed(16));
-        ButtonComponent lod9Btn = Components.button(Text.literal("9²"), b -> canvas.setGridSize(9));
         size(lod9Btn, Sizing.fixed(24), Sizing.fixed(16));
-        ButtonComponent lod13Btn = Components.button(Text.literal("13²"), b -> canvas.setGridSize(13));
         size(lod13Btn, Sizing.fixed(28), Sizing.fixed(16));
+        tooltip(lod7Btn, Text.translatable("gui.deform.lod.low"));
+        tooltip(lod9Btn, Text.translatable("gui.deform.lod.standard"));
+        tooltip(lod13Btn, Text.translatable("gui.deform.lod.high"));
+        syncLodChips.run();
         ButtonComponent resetAngleBtn = BPViewBuilder.squareIconBtn(
                 GuiIconResources.REFRESH, 18, "deform.reset_view",
                 Text.translatable("gui.deform.reset_view.tooltip"),
@@ -199,6 +219,7 @@ public final class BuildPaliDeformStudioModal {
 
         // 문법 검증 상태
         syntaxStatusLabel = Components.label(Text.translatable("gui.deform.syntax.valid"));
+        syntaxStatusLabel.horizontalSizing(Sizing.fill(100));
         syntaxStatusLabel.color(Color.ofArgb(EditorStyle.semanticSuccessText()));
         syntaxStatusLabel.margins(Insets.of(2, 2, 2, 2));
         root.child(w(syntaxStatusLabel));
@@ -212,7 +233,8 @@ public final class BuildPaliDeformStudioModal {
         presetLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         presetBar.child(w(presetLbl));
 
-        TextBoxComponent presetNameInput = Components.textBox(Sizing.fixed(90), Text.translatable("gui.deform.presets.default_name").getString());
+        TextBoxComponent presetNameInput = Components.textBox(Sizing.fixed(90));
+        presetNameInput.setPlaceholder(Text.translatable("gui.deform.presets.default_name"));
         size(presetNameInput, Sizing.fixed(90), Sizing.fixed(18));
         presetBar.child(w(presetNameInput));
 
@@ -233,7 +255,7 @@ public final class BuildPaliDeformStudioModal {
                         FlowLayout chip = Containers.horizontalFlow(Sizing.content(), Sizing.fixed(18));
                         chip.gap(1);
                         ButtonComponent loadB = Components.button(Text.literal(p.name()), b -> {
-                            setPreset(p.xExpr(), p.yExpr(), p.zExpr());
+                            setPreset(p.name(), p.xExpr(), p.yExpr(), p.zExpr());
                         });
                         size(loadB, Sizing.content(), Sizing.fixed(18));
                         ButtonComponent delB = GuiIconResources.styleCloseButton(Components.button(Text.empty(), b -> {
@@ -271,25 +293,23 @@ public final class BuildPaliDeformStudioModal {
         // 하단 제어 버튼
         FlowLayout footer = ModalChrome.footer();
 
-        ButtonComponent applyBtn = BPViewBuilder.squarePrimaryBtn(
-                GuiIconResources.CHECK, 22, "deform.apply",
-                Text.translatable("gui.deform.apply"),
+        ButtonComponent closeBottomBtn = ModalChrome.neutralButton(
+                Text.translatable("gui.deform.close"), "deform.close",
+                b -> {
+                    if (onClose != null) onClose.run();
+                });
+        footer.child(w(closeBottomBtn));
+
+        FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
+        footer.child(w(footerSpacer));
+
+        ButtonComponent applyBtn = ModalChrome.primaryButton(
+                Text.translatable("gui.deform.apply"), "deform.apply",
                 b -> {
                     applyDeform();
                     playClickSound();
                 });
         footer.child(w(applyBtn));
-
-        FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.expand(100), Sizing.fixed(1));
-        footer.child(w(footerSpacer));
-
-        ButtonComponent closeBottomBtn = BPViewBuilder.squareIconBtn(
-                GuiIconResources.CLOSE, 22, "deform.close",
-                Text.translatable("gui.deform.close"),
-                b -> {
-                    if (onClose != null) onClose.run();
-                });
-        footer.child(w(closeBottomBtn));
 
         root.child(footer);
 
@@ -299,12 +319,30 @@ public final class BuildPaliDeformStudioModal {
         return overlay;
     }
 
-    private void setPreset(String xExpr, String yExpr, String zExpr) {
+    private void bindEnter(TextBoxComponent box) {
+        ((Component) (Object) box).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                applyDeform();
+                playClickSound();
+                return true;
+            }
+            return false;
+        });
+    }
+
+    private static void styleLodChip(ButtonComponent btn, String label, boolean active) {
+        btn.setMessage(EditorStyle.styledButtonText(Text.literal(label), active));
+        btn.renderer(EditorStyle.chip(active));
+        btn.textShadow(false);
+        UIButtonStyler.markCustomRenderer(btn);
+    }
+
+    private void setPreset(String label, String xExpr, String yExpr, String zExpr) {
         if (xBox != null) xBox.text(xExpr);
         if (yBox != null) yBox.text(yExpr);
         if (zBox != null) zBox.text(zExpr);
         validateFormulas();
-        showStatus(Text.translatable("gui.deform.presets.loaded_toast", xExpr).getString(), EditorStyle.semanticSuccessText());
+        showStatus(Text.translatable("gui.deform.presets.loaded_toast", label).getString(), EditorStyle.semanticSuccessText());
         playClickSound();
     }
 
@@ -316,6 +354,7 @@ public final class BuildPaliDeformStudioModal {
 
         DeformFormulaValidator.Result result = DeformFormulaValidator.validate(x, y, z);
         if (!result.isValid()) {
+            formulasValid = false;
             syntaxStatusLabel.text(Text.translatable(result.messageKey()));
             syntaxStatusLabel.color(Color.ofArgb(
                     result.status() == DeformFormulaValidator.Status.EMPTY
@@ -323,7 +362,16 @@ public final class BuildPaliDeformStudioModal {
                             : EditorStyle.semanticDangerText()));
             return;
         }
+        if (ExpressionParser.validateError(x) != null
+                || ExpressionParser.validateError(y) != null
+                || ExpressionParser.validateError(z) != null) {
+            formulasValid = false;
+            syntaxStatusLabel.text(Text.translatable("gui.deform_studio.syntax_error"));
+            syntaxStatusLabel.color(Color.ofArgb(EditorStyle.semanticDangerText()));
+            return;
+        }
 
+        formulasValid = true;
         syntaxStatusLabel.text(Text.translatable(result.messageKey()));
         syntaxStatusLabel.color(Color.ofArgb(EditorStyle.semanticSuccessText()));
         if (latexPreview != null) {
@@ -347,16 +395,17 @@ public final class BuildPaliDeformStudioModal {
         }
     }
 
-    private boolean hasBalancedParentheses(String expr) {
-        return DeformFormulaValidator.hasBalancedParentheses(expr);
-    }
-
     private void applyDeform() {
+        validateFormulas();
+        if (!formulasValid) {
+            showStatus(Text.translatable("gui.deform_studio.syntax_error").getString(), EditorStyle.semanticDangerText());
+            return;
+        }
         String x = xBox != null ? xBox.getText().trim() : "x";
         String y = yBox != null ? yBox.getText().trim() : "y";
         String z = zBox != null ? zBox.getText().trim() : "z";
 
-        String combinedExpr = x + ";" + y + ";" + z;
+        String combinedExpr = "x=" + x + "; y=" + y + "; z=" + z;
         EditCommandHelper.sendDeformCommand(combinedExpr);
         showStatus(GuiText.tr("gui.deform_studio.sent", combinedExpr).getString(), EditorStyle.semanticSuccessText());
     }

@@ -46,6 +46,10 @@ public final class Web3DViewerExporter {
     }
 
     public static ExportResult exportCurrentSelection(String fileName) {
+        return exportCurrentSelection(fileName, true);
+    }
+
+    public static ExportResult exportCurrentSelection(String fileName, boolean openAfterExport) {
         EditorState state = EditorState.get();
         if (!state.hasSelection || state.selectionPos1 == null || state.selectionPos2 == null) {
             return new ExportResult(false, null, 0, Text.translatable("gui.web3d.no_selection").getString());
@@ -103,8 +107,9 @@ public final class Web3DViewerExporter {
             try (Writer writer = Files.newBufferedWriter(targetFile)) {
                 writer.write(generateHtml(safeName, voxels));
             }
-            // 브라우저로 파일 열기
-            Util.getOperatingSystem().open(targetFile.toFile());
+            if (openAfterExport) {
+                Util.getOperatingSystem().open(targetFile.toFile());
+            }
             return new ExportResult(true, targetFile, voxels.size(), GuiText.tr("gui.web3d.success", voxels.size()).getString());
         } catch (IOException e) {
             return new ExportResult(false, null, 0, Text.translatable("gui.web3d.save_failed", e.getMessage()).getString());

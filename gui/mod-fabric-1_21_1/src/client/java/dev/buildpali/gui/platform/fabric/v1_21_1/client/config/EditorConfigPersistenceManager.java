@@ -6,6 +6,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorSettingsStat
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.KeymapPresetManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -123,8 +124,9 @@ public final class EditorConfigPersistenceManager {
             if (target.hologramColor == 0xFF55FF55) target.hologramColor = 0xFF4A9EFF;
             syncStyle(target);
 
-            // 2. 단축키 복원
+            // 2. 단축키 및 사용자 프리셋 복원
             EditorSettingsDtoMapper.restoreKeybindings(dto, BuildPaliKeybindingManager.get());
+            EditorSettingsDtoMapper.restoreUserKeymapPreset(dto);
 
             // 3. 백엔드 AI 설정 동기화
             syncWithAiBackend(target);
@@ -196,6 +198,7 @@ public final class EditorConfigPersistenceManager {
         EditorState.get().resetDefaults();
         syncStyle();
         BuildPaliKeybindingManager.get().resetAllDefaults();
+        KeymapPresetManager.loadUserSlot(null);
         Arrays.fill(USER_PATTERN_PRESETS, null);
         saveSettings();
         LOGGER.debug("Editor settings reset to defaults and saved.");

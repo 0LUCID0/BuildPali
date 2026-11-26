@@ -94,10 +94,10 @@ public final class MainScreenInputCoordinator {
                 SelectionGrabHandler.cancelGrab();
                 return true;
             }
-            if (closeTransientModals()) return true;
+            if (handleInteractiveEscape()) return true;
         }
 
-        if (globalKeyHandler.handleGlobalKey(keyCode, scanCode, modifiers)) {
+        if (globalKeyHandler.handleGlobalKey(keyCode, scanCode, modifiers, superResult)) {
             return true;
         }
 
@@ -135,6 +135,18 @@ public final class MainScreenInputCoordinator {
     public boolean handleCharTyped(char chr, int modifiers, boolean superResult) {
         GuiInputDispatcher inputDispatcher = inputDispatcherSupplier.get();
         return superResult || (inputDispatcher != null && inputDispatcher.handleCharType(chr, modifiers));
+    }
+
+    public boolean handleInteractiveEscape() {
+        if (dropdownManager.isOpen()) {
+            dropdownManager.closeDropdown();
+            return true;
+        }
+        boolean closed = modalCoordinator.handleEscape(screen.getRootComponent());
+        if (closed && !modalCoordinator.isAnyModalOpen()) {
+            screen.setActivePanelZone(PanelZone.VIEWPORT);
+        }
+        return closed;
     }
 
     public boolean closeTransientModals() {

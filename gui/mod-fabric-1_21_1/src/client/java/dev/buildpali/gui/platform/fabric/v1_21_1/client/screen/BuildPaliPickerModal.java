@@ -82,6 +82,7 @@ public final class BuildPaliPickerModal {
     private TextBoxComponent searchBox;
     private String query = "";
     private String group = "";   // "" = all
+    private final List<Entry> displayedOrder = new ArrayList<>();
 
     public BuildPaliPickerModal(String key, Text title, List<Group> groups, List<Entry> entries, String current,
                                 Consumer<String> onPick, Runnable onClose) {
@@ -144,17 +145,22 @@ public final class BuildPaliPickerModal {
 
         LabelComponent hint = Components.label(Text.translatable("gui.picker.hint"));
         hint.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
+        hint.horizontalSizing(Sizing.fill(100));
         card.child(w(hint));
 
         rebuildGroups();
         rebuildGrid();
         overlay.child(card);
         // type at once: the search box takes the keys as soon as the modal is up
-        MinecraftClient.getInstance().execute(() -> {
-            var fh = overlay.focusHandler();
-            if (fh != null) fh.focus((Component) (Object) searchBox, Component.FocusSource.MOUSE_CLICK);
-        });
+        MinecraftClient.getInstance().execute(this::focusSearchBox);
         return overlay;
+    }
+
+    private void focusSearchBox() {
+        var fh = overlay != null ? overlay.focusHandler() : null;
+        if (fh != null && searchBox != null) {
+            fh.focus((Component) (Object) searchBox, Component.FocusSource.MOUSE_CLICK);
+        }
     }
 
     private boolean handleKey(int keyCode) {
@@ -163,8 +169,7 @@ public final class BuildPaliPickerModal {
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-            List<Entry> shown = filtered();
-            if (!shown.isEmpty()) pick(shown.get(0).id());
+            if (!displayedOrder.isEmpty()) pick(displayedOrder.get(0).id());
             return true;
         }
         return false;
@@ -182,11 +187,13 @@ public final class BuildPaliPickerModal {
             group = id;
             rebuildGroups();
             rebuildGrid();
+            focusSearchBox();
         });
         size(btn, Sizing.fixed(70), Sizing.fixed(16));
         btn.renderer(EditorStyle.chip(on));
         btn.textShadow(false);
         UIButtonStyler.markCustomRenderer(btn);
+        tooltip(btn, label);
         return w(btn);
     }
 
@@ -204,9 +211,14 @@ public final class BuildPaliPickerModal {
 
     private void rebuildGrid() {
         grid.clearChildren();
+        displayedOrder.clear();
         List<Entry> shown = filtered();
         if (shown.isEmpty()) {
-            LabelComponent none = Components.label(Text.translatable("gui.picker.none", query));
+            Text msg = entries.isEmpty() && query.isEmpty()
+                    ? Text.translatable("gui.picker.loading")
+                    : Text.translatable("gui.picker.none", query);
+            LabelComponent none = Components.label(msg);
+            none.horizontalSizing(Sizing.fill(100));
             none.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
             grid.child(w(none));
             return;
@@ -217,7 +229,10 @@ public final class BuildPaliPickerModal {
             for (String id : recent(key)) for (Entry e : entries) if (e.id().equals(id)) recent.add(e);
             if (!recent.isEmpty()) {
                 grid.child(sectionLabel(Text.translatable("gui.picker.recent")));
-                for (Entry e : recent) grid.child(cell(e));
+                for (Entry e : recent) {
+                    displayedOrder.add(e);
+                    grid.child(cell(e));
+                }
             }
             for (Group g : groups) {
                 boolean any = false;
@@ -225,12 +240,16 @@ public final class BuildPaliPickerModal {
                     if (!g.id().equals(e.group())) continue;
                     if (!any) grid.child(sectionLabel(g.label()));
                     any = true;
+                    displayedOrder.add(e);
                     grid.child(cell(e));
                 }
             }
             return;
         }
-        for (Entry e : shown) grid.child(cell(e));
+        for (Entry e : shown) {
+            displayedOrder.add(e);
+            grid.child(cell(e));
+        }
     }
 
     /** A group's name across the grid's whole width (so the next cell starts a new row). */
@@ -270,6 +289,7 @@ public final class BuildPaliPickerModal {
         c.mouseEnter().subscribe(() -> hovered[0] = true);
         c.mouseLeave().subscribe(() -> hovered[0] = false);
         c.mouseDown().subscribe((x, y, btn) -> {
+            if (btn != 0) return false;
             pick(e.id());
             return true;
         });
@@ -284,8 +304,12 @@ public final class BuildPaliPickerModal {
         if (onPick != null) onPick.accept(id);
     }
 
-    public void close() {
+    void clearOpenReference() {
         if (open == this) open = null;
+    }
+
+    public void close() {
+        clearOpenReference();
         if (overlay != null && overlay.parent() != null) overlay.parent().removeChild(overlay);
         if (onClose != null) onClose.run();
     }

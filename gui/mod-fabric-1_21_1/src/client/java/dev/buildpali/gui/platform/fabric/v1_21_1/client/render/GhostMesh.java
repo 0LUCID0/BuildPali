@@ -9,18 +9,22 @@ import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.texture.SpriteAtlasTexture;
 import net.minecraft.client.util.BufferAllocator;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -31,14 +35,17 @@ import java.util.function.Function;
  * to where the ghost is.
  * <p>
  * Blocks are built as the game draws a block held or carried (its model at full light, tinted as its kind is) in the
- * ghost's alpha; outlines as a line box round each cell. Coordinates are relative to the ghost's anchor.
+ * ghost's alpha, bucketed by target texture atlas so {@code ENTITYBLOCK_ANIMATED} blocks (chests, beds, shulkers,
+ * pots, signs, banners) sample their own atlases instead of {@code blocks.png}; outlines as a line box round each
+ * cell. Coordinates are relative to the ghost's anchor.
  */
 final class GhostMesh {
 
     private static final int FULL_LIGHT = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+    private static volatile Map<RenderLayer, RenderLayer> translucentMap;
 
     private final boolean lines;
-    private VertexBuffer buffer;
+    private List<UploadedLayer> uploadedLayers;
     private Object key;
     private boolean empty;
 
@@ -46,7 +53,7 @@ final class GhostMesh {
         this.lines = lines;
     }
 
-    /** A mesh of blocks (drawn in the entity-translucent layer). */
+    /** A mesh of blocks (drawn in the matching entity-translucent atlas layers). */
     static GhostMesh blocks() {
         return new GhostMesh(false);
     }
@@ -58,11 +65,11 @@ final class GhostMesh {
 
     /** Whether it's built for {@code key} (the same object). */
     boolean builtFor(Object key) {
-        return this.key == key && (buffer != null || empty);
+        return this.key == key && (empty || (uploadedLayers != null && !uploadedLayers.isEmpty()));
     }
 
     boolean isEmpty() {
-        return empty || buffer == null;
+        return empty || uploadedLayers == null || uploadedLayers.isEmpty();
     }
 
     /** Builds it from {@code cells} (relative position to block, null blocks skipped), in alpha {@code alpha}. */
@@ -75,10 +82,28 @@ final class GhostMesh {
      * chunk builders read them); {@link #upload} puts them on the GPU on the render thread.
      */
     static Prepared prepareBlocks(Map<BlockPos, BlockState> cells, float alpha) {
-        return prepare(false, cells.size() * 24 * 36 + 256, consumer -> {
+        RenderLayer blockLayer = RenderLayer.getEntityTranslucent(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE);
+        Map<RenderLayer, LayerBuilder> buckets = new LinkedHashMap<>();
+        List<PreparedLayer> ready = new ArrayList<>();
+        try {
             var brm = MinecraftClient.getInstance().getBlockRenderManager();
-            VertexConsumer ghost = new AlphaOverrideVertexConsumer(consumer, alpha);
-            VertexConsumerProvider provider = layer -> ghost;
+            VertexConsumerProvider provider = requested -> {
+                RenderLayer target = ghostLayerFor(requested);
+                LayerBuilder bucket = buckets.get(target);
+                if (bucket == null) {
+                    int cap = target.equals(blockLayer) ? Math.max(256, cells.size() * 24 * 36 + 256) : 4096;
+                    BufferAllocator allocator = new BufferAllocator(cap);
+                    try {
+                        BufferBuilder builder = new BufferBuilder(allocator, target.getDrawMode(), target.getVertexFormat());
+                        bucket = new LayerBuilder(target, allocator, builder, new AlphaOverrideVertexConsumer(builder, alpha));
+                        buckets.put(target, bucket);
+                    } catch (RuntimeException e) {
+                        allocator.close();
+                        throw e;
+                    }
+                }
+                return bucket.consumer;
+            };
             MatrixStack m = new MatrixStack();
             for (Map.Entry<BlockPos, BlockState> e : cells.entrySet()) {
                 if (e.getValue() == null) continue;
@@ -91,31 +116,126 @@ final class GhostMesh {
                 }
                 m.pop();
             }
-            return null;
-        });
+            for (LayerBuilder bucket : buckets.values()) {
+                BuiltBuffer built = bucket.builder.endNullable();
+                if (built != null) {
+                    ready.add(new PreparedLayer(bucket.layer, bucket.allocator, built));
+                } else {
+                    bucket.allocator.close();
+                }
+            }
+            return new Prepared(ready);
+        } catch (RuntimeException e) {
+            for (LayerBuilder bucket : buckets.values()) {
+                boolean transferred = false;
+                for (PreparedLayer pl : ready) {
+                    if (pl.allocator == bucket.allocator) {
+                        transferred = true;
+                        break;
+                    }
+                }
+                if (!transferred) bucket.allocator.close();
+            }
+            for (PreparedLayer pl : ready) pl.close();
+            throw e;
+        }
     }
 
     /** Builds it as a line box round each of {@code cells} (relative positions), coloured as the ghosts are. */
     void buildOutlines(Object key, BlockPos[] cells, float r, float g, float b, float a) {
-        build(key, cells.length * 24 * 28 + 256, consumer -> {
+        upload(key, prepareSingle(RenderLayer.getLines(), cells.length * 24 * 28 + 256, consumer -> {
             MatrixStack m = new MatrixStack();
             for (BlockPos p : cells) {
                 WorldRenderer.drawBox(m, consumer, p.getX(), p.getY(), p.getZ(), p.getX() + 1, p.getY() + 1, p.getZ() + 1, r, g, b, a);
             }
             return null;
-        });
+        }));
     }
 
-    private void build(Object key, int bytes, Function<VertexConsumer, Void> fill) {
-        upload(key, prepare(lines, bytes, fill));
+    private static Prepared prepareSingle(RenderLayer layer, int bytes, Function<VertexConsumer, Void> fill) {
+        BufferAllocator allocator = new BufferAllocator(Math.max(256, bytes));
+        try {
+            BufferBuilder builder = new BufferBuilder(allocator, layer.getDrawMode(), layer.getVertexFormat());
+            fill.apply(builder);
+            BuiltBuffer built = builder.endNullable();
+            if (built == null) {
+                allocator.close();
+                return new Prepared(List.of());
+            }
+            return new Prepared(List.of(new PreparedLayer(layer, allocator, built)));
+        } catch (RuntimeException e) {
+            allocator.close();
+            throw e;
+        }
     }
 
-    /** Vertices built but not yet on the GPU: the memory they are in, freed by {@link #upload} or {@link #close}. */
-    static final class Prepared implements AutoCloseable {
-        private final BufferAllocator allocator;
-        private BuiltBuffer built;
+    static RenderLayer ghostLayerFor(RenderLayer requested) {
+        if (requested == null) {
+            return RenderLayer.getEntityTranslucent(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE);
+        }
+        Map<RenderLayer, RenderLayer> map = translucentMap;
+        if (map == null) {
+            map = buildTranslucentMap();
+            translucentMap = map;
+        }
+        return map.getOrDefault(requested, requested);
+    }
 
-        private Prepared(BufferAllocator allocator, BuiltBuffer built) {
+    private static Map<RenderLayer, RenderLayer> buildTranslucentMap() {
+        Map<RenderLayer, RenderLayer> map = new HashMap<>();
+        addAtlasLayers(map, SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE);
+        addAtlasLayers(map, TexturedRenderLayers.CHEST_ATLAS_TEXTURE);
+        addAtlasLayers(map, TexturedRenderLayers.BEDS_ATLAS_TEXTURE);
+        addAtlasLayers(map, TexturedRenderLayers.SHULKER_BOXES_ATLAS_TEXTURE);
+        addAtlasLayers(map, TexturedRenderLayers.DECORATED_POT_ATLAS_TEXTURE);
+        addAtlasLayers(map, TexturedRenderLayers.SIGNS_ATLAS_TEXTURE);
+        addAtlasLayers(map, TexturedRenderLayers.BANNER_PATTERNS_ATLAS_TEXTURE);
+        addAtlasLayers(map, TexturedRenderLayers.SHIELD_PATTERNS_ATLAS_TEXTURE);
+
+        RenderLayer blocksTranslucent = RenderLayer.getEntityTranslucent(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE);
+        map.put(RenderLayer.getSolid(), blocksTranslucent);
+        map.put(RenderLayer.getCutout(), blocksTranslucent);
+        map.put(RenderLayer.getCutoutMipped(), blocksTranslucent);
+        map.put(RenderLayer.getTranslucent(), blocksTranslucent);
+        map.put(RenderLayer.getTranslucentMovingBlock(), blocksTranslucent);
+        map.put(RenderLayer.getTripwire(), blocksTranslucent);
+        map.put(TexturedRenderLayers.getEntitySolid(), blocksTranslucent);
+        map.put(TexturedRenderLayers.getEntityCutout(), blocksTranslucent);
+        map.put(TexturedRenderLayers.getEntityTranslucentCull(), blocksTranslucent);
+        map.put(TexturedRenderLayers.getItemEntityTranslucentCull(), blocksTranslucent);
+
+        map.put(TexturedRenderLayers.getChest(), RenderLayer.getEntityTranslucent(TexturedRenderLayers.CHEST_ATLAS_TEXTURE));
+        map.put(TexturedRenderLayers.getBeds(), RenderLayer.getEntityTranslucent(TexturedRenderLayers.BEDS_ATLAS_TEXTURE));
+        map.put(TexturedRenderLayers.getShulkerBoxes(), RenderLayer.getEntityTranslucent(TexturedRenderLayers.SHULKER_BOXES_ATLAS_TEXTURE));
+        RenderLayer signsTranslucent = RenderLayer.getEntityTranslucent(TexturedRenderLayers.SIGNS_ATLAS_TEXTURE);
+        map.put(TexturedRenderLayers.getSign(), signsTranslucent);
+        map.put(TexturedRenderLayers.getHangingSign(), signsTranslucent);
+        map.put(TexturedRenderLayers.getBannerPatterns(), RenderLayer.getEntityTranslucent(TexturedRenderLayers.BANNER_PATTERNS_ATLAS_TEXTURE));
+        map.put(TexturedRenderLayers.getShieldPatterns(), RenderLayer.getEntityTranslucent(TexturedRenderLayers.SHIELD_PATTERNS_ATLAS_TEXTURE));
+        return Map.copyOf(map);
+    }
+
+    private static void addAtlasLayers(Map<RenderLayer, RenderLayer> map, Identifier atlas) {
+        RenderLayer translucent = RenderLayer.getEntityTranslucent(atlas);
+        map.put(RenderLayer.getEntitySolid(atlas), translucent);
+        map.put(RenderLayer.getEntityCutout(atlas), translucent);
+        map.put(RenderLayer.getEntityCutoutNoCull(atlas), translucent);
+        map.put(RenderLayer.getEntityCutoutNoCullZOffset(atlas), translucent);
+        map.put(RenderLayer.getEntityTranslucentCull(atlas), translucent);
+        map.put(RenderLayer.getEntityNoOutline(atlas), translucent);
+        map.put(RenderLayer.getItemEntityTranslucentCull(atlas), translucent);
+        map.put(translucent, translucent);
+    }
+
+    private record LayerBuilder(RenderLayer layer, BufferAllocator allocator, BufferBuilder builder, VertexConsumer consumer) {}
+
+    private static final class PreparedLayer implements AutoCloseable {
+        final RenderLayer layer;
+        final BufferAllocator allocator;
+        BuiltBuffer built;
+
+        PreparedLayer(RenderLayer layer, BufferAllocator allocator, BuiltBuffer built) {
+            this.layer = layer;
             this.allocator = allocator;
             this.built = built;
         }
@@ -128,17 +248,34 @@ final class GhostMesh {
         }
     }
 
-    private static Prepared prepare(boolean lines, int bytes, Function<VertexConsumer, Void> fill) {
-        BufferAllocator allocator = new BufferAllocator(Math.max(256, bytes));
-        try {
-            BufferBuilder builder = lines
-                ? new BufferBuilder(allocator, VertexFormat.DrawMode.LINES, VertexFormats.LINES)
-                : new BufferBuilder(allocator, VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-            fill.apply(builder);
-            return new Prepared(allocator, builder.endNullable());
-        } catch (RuntimeException e) {
-            allocator.close();
-            throw e;
+    private static final class UploadedLayer implements AutoCloseable {
+        final RenderLayer layer;
+        final VertexBuffer buffer;
+
+        UploadedLayer(RenderLayer layer, VertexBuffer buffer) {
+            this.layer = layer;
+            this.buffer = buffer;
+        }
+
+        @Override
+        public void close() {
+            buffer.close();
+        }
+    }
+
+    /** Vertices built but not yet on the GPU: the memory they are in, freed by {@link #upload} or {@link #close}. */
+    static final class Prepared implements AutoCloseable {
+        private final List<PreparedLayer> layers;
+
+        private Prepared(List<PreparedLayer> layers) {
+            this.layers = layers;
+        }
+
+        @Override
+        public void close() {
+            for (PreparedLayer layer : layers) {
+                layer.close();
+            }
         }
     }
 
@@ -147,15 +284,24 @@ final class GhostMesh {
         close();
         this.key = key;
         try {
-            if (prepared.built == null) {
-                empty = true;
-                return;
+            List<UploadedLayer> uploaded = new ArrayList<>(prepared.layers.size());
+            for (PreparedLayer pl : prepared.layers) {
+                if (pl.built == null) continue;
+                VertexBuffer vb = new VertexBuffer(VertexBuffer.Usage.STATIC);
+                try {
+                    vb.bind();
+                    vb.upload(pl.built); // the upload closes the built buffer
+                    pl.built = null;
+                    VertexBuffer.unbind();
+                    uploaded.add(new UploadedLayer(pl.layer, vb));
+                } catch (RuntimeException e) {
+                    vb.close();
+                    for (UploadedLayer u : uploaded) u.close();
+                    throw e;
+                }
             }
-            buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-            buffer.bind();
-            buffer.upload(prepared.built);   // the upload closes the built buffer
-            prepared.built = null;
-            VertexBuffer.unbind();
+            this.uploadedLayers = uploaded;
+            this.empty = uploaded.isEmpty();
         } finally {
             prepared.close();
         }
@@ -163,26 +309,29 @@ final class GhostMesh {
 
     /** Draws it with its anchor at {@code anchor} (a world block position), seen from {@code cam}. */
     void draw(MatrixStack matrices, Vec3d cam, BlockPos anchor) {
-        if (buffer == null || empty) return;
-        RenderLayer layer = lines ? RenderLayer.getLines() : RenderLayer.getEntityTranslucent(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE);
+        if (empty || uploadedLayers == null || uploadedLayers.isEmpty()) return;
         matrices.push();
         matrices.translate(anchor.getX() - cam.x, anchor.getY() - cam.y, anchor.getZ() - cam.z);
-        Matrix4f view = new Matrix4f(matrices.peek().getPositionMatrix());
+        Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(matrices.peek().getPositionMatrix());
         matrices.pop();
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        layer.startDrawing();
-        buffer.bind();
-        buffer.draw(view, RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
-        VertexBuffer.unbind();
-        layer.endDrawing();
+        for (UploadedLayer ul : uploadedLayers) {
+            RenderSystem.enableDepthTest();
+            ul.layer.startDrawing();
+            RenderSystem.enableBlend();
+            ul.buffer.bind();
+            ul.buffer.draw(view, RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+            VertexBuffer.unbind();
+            ul.layer.endDrawing();
+        }
     }
 
     /** Frees its GPU buffer. */
     void close() {
-        if (buffer != null) {
-            buffer.close();
-            buffer = null;
+        if (uploadedLayers != null) {
+            for (UploadedLayer ul : uploadedLayers) {
+                ul.close();
+            }
+            uploadedLayers = null;
         }
         key = null;
         empty = false;
