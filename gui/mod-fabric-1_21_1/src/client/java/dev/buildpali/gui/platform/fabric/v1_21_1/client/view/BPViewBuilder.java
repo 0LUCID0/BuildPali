@@ -491,7 +491,10 @@ public class BPViewBuilder {
                 .setFromDiscreteValue(val[0]).decimalPlaces(0);
         slider.message(v -> Text.empty());
 
-        var valueBox = Components.textBox(Sizing.fixed(32), disp.apply(val[0]));
+        // wide enough for the largest value: a fixed 32 px showed 500000 as "500"
+        var font = net.minecraft.client.MinecraftClient.getInstance().textRenderer;
+        int boxWidth = font == null ? 32 : Math.max(32, font.getWidth(disp.apply(hi)) + 12);
+        var valueBox = Components.textBox(Sizing.fixed(boxWidth), disp.apply(val[0]));
         ((Component) (Object) valueBox).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
             if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_ESCAPE) {
                 FocusHandler handler = ((Component) (Object) valueBox).focusHandler();

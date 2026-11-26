@@ -23,6 +23,8 @@ import net.minecraft.text.Text;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.SettingsLayout.group;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.SettingsLayout.pair;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent;
 
 /**
@@ -65,48 +67,28 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         boolean openGizmo = focusedSection == null || SEC_GIZMO.equals(focusedSection);
         boolean openEngine = focusedSection == null || SEC_ENGINE.equals(focusedSection);
 
-        // ── 아코디언 섹션 1: 블록 배치 & 3D 그리드 스냅 ──
+        // -- placement: grid snap and the live ghost preview --
         AccordionSection accSnap = new AccordionSection(Text.translatable("gui.settings.build.sec.snap").getString(), openSnap);
         FlowLayout bodySnap = accSnap.getBody();
 
-        // 1-3. 3D 그리드 스냅 단위 (콤보박스)
-        FlowLayout snapRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        snapRow.verticalAlignment(VerticalAlignment.CENTER);
-        snapRow.gap(6);
-        var snapLbl = Components.label(Text.translatable("gui.settings.build.snap.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
-        tooltip(snapLbl, Text.translatable("gui.settings.build.snap.tip"));
-        snapRow.child(snapLbl);
         var snapCombo = BPDropdownBuilder.buildDropdown(getSnapOptions(), state.selectedGridSnap, idx -> state.selectedGridSnap = idx);
         tooltip(snapCombo, Text.translatable("gui.settings.build.snap.combo_tip"));
-        snapRow.child(w(snapCombo));
-        bodySnap.child(snapRow);
+        FlowLayout snapGroup = group();
+        snapGroup.child(label("gui.settings.build.snap.label", "gui.settings.build.snap.tip")).child(w(snapCombo));
 
-        panel.child(accSnap.getContainer());
-
-        // (brush radius: on the brush panel, the one place it's set)
-
-        // ── 아코디언 섹션 3: 히스토리 & Undo 백업 한도 ──
-        AccordionSection accHistory = new AccordionSection(Text.translatable("gui.settings.build.sec.history").getString(), openGizmo);
-        FlowLayout bodyHistory = accHistory.getBody();
-        
-        FlowLayout ghostRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        ghostRow.verticalAlignment(VerticalAlignment.CENTER);
-        ghostRow.gap(6);
         var ghostCheck = new LeverComponent(Text.translatable("gui.settings.build.ghost.check"),
-            () -> state.ghostPreview, val -> {
-                state.ghostPreview = val;
-            });
+            () -> state.ghostPreview, val -> state.ghostPreview = val);
         size(ghostCheck, Sizing.fill(100), Sizing.fixed(18));
         tooltip(ghostCheck, Text.translatable("gui.settings.build.ghost.tip"));
-        ghostRow.child(w(ghostCheck));
-        bodyHistory.child(ghostRow);
+        bodySnap.child(pair(snapGroup, w(ghostCheck), VerticalAlignment.BOTTOM));
+        panel.child(accSnap.getContainer());
 
-        FlowLayout gizmoStyleRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        gizmoStyleRow.verticalAlignment(VerticalAlignment.CENTER);
-        gizmoStyleRow.gap(6);
-        var gizmoLbl = Components.label(Text.translatable("gui.settings.build.gizmo.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
-        tooltip(gizmoLbl, Text.translatable("gui.settings.build.gizmo.tip"));
-        gizmoStyleRow.child(gizmoLbl);
+        // (brush radius: on the brush panel, the one place it is set)
+
+        // -- the selection gizmo and what a placement does with blocks it overlaps --
+        AccordionSection accGizmo = new AccordionSection(Text.translatable("gui.settings.build.sec.gizmo").getString(), openGizmo);
+        FlowLayout bodyGizmo = accGizmo.getBody();
+
         var gizmoStyles = EditorState.GizmoRenderStyle.values();
         String[] gizmoLabels = new String[gizmoStyles.length];
         for (int i = 0; i < gizmoStyles.length; i++) gizmoLabels[i] = SelectionGizmoStyleManager.label(gizmoStyles[i]);
@@ -115,61 +97,38 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
             SelectionGizmoStyleManager.persist(state.gizmoRenderStyle);
         });
         tooltip(gizmoChips, Text.translatable("gui.settings.build.gizmo.btn_tip"));
-        gizmoStyleRow.child(gizmoChips);
-        bodyHistory.child(gizmoStyleRow);
+        FlowLayout gizmoGroup = group();
+        gizmoGroup.child(label("gui.settings.build.gizmo.label", "gui.settings.build.gizmo.tip")).child(gizmoChips);
 
-        FlowLayout overlapRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        overlapRow.verticalAlignment(VerticalAlignment.CENTER);
-        overlapRow.gap(6);
-        var overlapLbl = Components.label(Text.translatable("gui.settings.build.overlap.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
-        tooltip(overlapLbl, Text.translatable("gui.settings.build.overlap.tip"));
-        overlapRow.child(overlapLbl);
         var policies = EditorState.OverlapResolutionPolicy.values();
         String[] policyLabels = new String[policies.length];
         for (int i = 0; i < policies.length; i++) policyLabels[i] = SelectionOverlapPolicyManager.label(policies[i]);
         var policyChips = BPViewBuilder.liveChips(policyLabels, () -> state.overlapResolutionPolicy.ordinal(),
             i -> SelectionOverlapPolicyManager.persist(policies[i]));
         tooltip(policyChips, Text.translatable("gui.settings.build.overlap.btn_tip"));
-        overlapRow.child(policyChips);
-        bodyHistory.child(overlapRow);
+        FlowLayout overlapGroup = group();
+        overlapGroup.child(label("gui.settings.build.overlap.label", "gui.settings.build.overlap.tip")).child(policyChips);
 
-        panel.child(accHistory.getContainer());
+        bodyGizmo.child(pair(gizmoGroup, overlapGroup, VerticalAlignment.TOP));
+        panel.child(accGizmo.getContainer());
 
-        // ── 아코디언 섹션 4:  Core 모듈 엔진 & 성능 예산 (Core Engine & Performance) ──
+        // -- what the core module reads from its config file (applied when the settings close) --
         AccordionSection accCore = new AccordionSection(Text.translatable("gui.settings.core.sec.engine").getString(), openEngine);
         FlowLayout bodyCore = accCore.getBody();
-        // what the core and AI modules read from their config files: applied when the settings close
         var fileNote = Components.label(Text.translatable("gui.settings.file_note")).color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
         fileNote.horizontalSizing(Sizing.fill(100));
         bodyCore.child(fileNote);
 
-        // 4-1. 완드 도구 아이템 ID (Wand Item ID)
-        FlowLayout wandRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        wandRow.gap(4);
-        var wandLbl = Components.label(Text.translatable("gui.settings.core.wand_item.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
-        tooltip(wandLbl, Text.translatable("gui.settings.core.wand_item.tip"));
-        wandRow.child(wandLbl);
+        // aiming: the wand item, and whether fluids count
         var wandInput = Components.textBox(Sizing.fill(100), state.wandItemId != null ? state.wandItemId : "minecraft:wooden_axe");
         wandInput.onChanged().subscribe(val -> {
             state.wandItemId = val.trim();
             EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
         size(wandInput, Sizing.fill(100), Sizing.fixed(18));
-        wandRow.child(w(wandInput));
-        bodyCore.child(wandRow);
+        FlowLayout wandGroup = group();
+        wandGroup.child(label("gui.settings.core.wand_item.label", "gui.settings.core.wand_item.tip")).child(w(wandInput));
 
-        // 4-2. 광선 추적 최대 도달 거리 슬라이더 (Ray Trace Distance: 16 ~ 1024m)
-        var raySlider = buildSliderRow(Text.translatable("gui.settings.core.ray_distance.label").getString(), 16, 1024, (int) Math.round(state.rayTraceDistance), "m", v -> {
-            state.rayTraceDistance = v;
-            EditorConfigPersistenceManager.syncWithCoreBackend(state);
-        });
-        tooltip(raySlider, Text.translatable("gui.settings.core.ray_distance.tip"));
-        bodyCore.child(raySlider);
-
-        // 4-3. 유체(물/용암) 타겟팅 포함 여부 체크박스
-        FlowLayout fluidRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        fluidRow.verticalAlignment(VerticalAlignment.CENTER);
-        fluidRow.gap(6);
         var fluidCheck = new LeverComponent(Text.translatable("gui.settings.core.include_fluids.check"),
             () -> state.includeFluids, val -> {
                 state.includeFluids = val;
@@ -177,39 +136,42 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
             });
         size(fluidCheck, Sizing.fill(100), Sizing.fixed(18));
         tooltip(fluidCheck, Text.translatable("gui.settings.core.include_fluids.tip"));
-        fluidRow.child(w(fluidCheck));
-        bodyCore.child(fluidRow);
+        bodyCore.child(pair(wandGroup, w(fluidCheck), VerticalAlignment.BOTTOM));
 
-        // 4-4. 틱당 연산 시간 예산 슬라이더 (Tick Time Budget: 5 ~ 45ms)
-        var tickBudgetSlider = buildSliderRow(Text.translatable("gui.settings.core.tick_budget.label").getString(), 5, 45, state.tickTimeBudgetMs, "ms", v -> {
+        // how far, and how long per tick
+        var raySlider = slider("gui.settings.core.ray_distance", 16, 1024, (int) Math.round(state.rayTraceDistance), "m", v -> {
+            state.rayTraceDistance = v;
+            EditorConfigPersistenceManager.syncWithCoreBackend(state);
+        });
+        var tickBudgetSlider = slider("gui.settings.core.tick_budget", 5, 45, state.tickTimeBudgetMs, "ms", v -> {
             state.tickTimeBudgetMs = v;
             EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
-        tooltip(tickBudgetSlider, Text.translatable("gui.settings.core.tick_budget.tip"));
-        bodyCore.child(tickBudgetSlider);
+        bodyCore.child(pair(raySlider, tickBudgetSlider, VerticalAlignment.TOP));
 
-        // 4-5. 히스토리 최대 스냅샷 개수 슬라이더 (History Max Size: 5 ~ 100)
-        var historySizeSlider = buildSliderRow(Text.translatable("gui.settings.core.history_size.label").getString(), 5, 100, state.historyMaxSize, "", v -> {
+        // history: how many snapshots and undo steps, and where it is kept
+        var historySizeSlider = slider("gui.settings.core.history_size", 5, 100, state.historyMaxSize, "", v -> {
             state.historyMaxSize = v;
             EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
-        tooltip(historySizeSlider, Text.translatable("gui.settings.core.history_size.tip"));
-        bodyCore.child(historySizeSlider);
-
-        // 4-6. 최대 실행 취소 한도 슬라이더 (Max Undo Count: 5 ~ 100)
-        var maxUndoSlider = buildSliderRow(Text.translatable("gui.settings.core.undo_count.label").getString(), 5, 100, state.historyMaxUndoCount, "", v -> {
+        var maxUndoSlider = slider("gui.settings.core.undo_count", 5, 100, state.historyMaxUndoCount, "", v -> {
             state.historyMaxUndoCount = v;
             EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
-        tooltip(maxUndoSlider, Text.translatable("gui.settings.core.undo_count.tip"));
-        bodyCore.child(maxUndoSlider);
+        bodyCore.child(pair(historySizeSlider, maxUndoSlider, VerticalAlignment.TOP));
 
-        // 4-7. 히스토리 저장 모드 (Persistence Mode: 콤보박스)
-        FlowLayout persistRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        persistRow.gap(4);
-        var persistLbl = Components.label(Text.translatable("gui.settings.core.persistence_mode.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
-        tooltip(persistLbl, Text.translatable("gui.settings.core.persistence_mode.tip"));
-        persistRow.child(persistLbl);
+        // limits
+        var clipSlider = slider("gui.settings.core.clipboard_max", 10000, 1000000, state.clipboardMaxBlocks, "", v -> {
+            state.clipboardMaxBlocks = v;
+            EditorConfigPersistenceManager.syncWithCoreBackend(state);
+        });
+        var volumeSlider = slider("gui.settings.core.max_volume", 100000, 50000000, state.maxSelectionVolume, "", v -> {
+            state.maxSelectionVolume = v;
+            EditorConfigPersistenceManager.syncWithCoreBackend(state);
+        });
+        bodyCore.child(pair(clipSlider, volumeSlider, VerticalAlignment.TOP));
+
+        // where history is kept, and what to do with unknown (old) blocks
         String[] persistOptions = {
                 Text.translatable("gui.settings.core.persistence.hybrid").getString(),
                 Text.translatable("gui.settings.core.persistence.memory").getString(),
@@ -219,15 +181,9 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
             state.historyPersistenceMode = idx;
             EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
-        persistRow.child(w(persistCombo));
-        bodyCore.child(persistRow);
+        FlowLayout persistGroup = group();
+        persistGroup.child(label("gui.settings.core.persistence_mode.label", "gui.settings.core.persistence_mode.tip")).child(w(persistCombo));
 
-        // 4-8. 미확인 레거시 블록 매핑 정책 (Unknown Mapping Policy: 콤보박스)
-        FlowLayout policyRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        policyRow.gap(4);
-        var policyLbl = Components.label(Text.translatable("gui.settings.core.unknown_policy.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
-        tooltip(policyLbl, Text.translatable("gui.settings.core.unknown_policy.tip"));
-        policyRow.child(policyLbl);
         String[] policyOptions = {
                 Text.translatable("gui.settings.core.unknown_policy.warn").getString(),
                 Text.translatable("gui.settings.core.unknown_policy.strict").getString(),
@@ -237,43 +193,35 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
             state.unknownMappingPolicy = idx;
             EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
-        policyRow.child(w(policyCombo));
-        bodyCore.child(policyRow);
+        FlowLayout unknownGroup = group();
+        unknownGroup.child(label("gui.settings.core.unknown_policy.label", "gui.settings.core.unknown_policy.tip")).child(w(policyCombo));
+        bodyCore.child(pair(persistGroup, unknownGroup, VerticalAlignment.TOP));
 
-        // 4-9. 클립보드 최대 블록 용량 슬라이더 (Clipboard Max Blocks: 10k ~ 1M)
-        var clipSlider = buildSliderRow(Text.translatable("gui.settings.core.clipboard_max.label").getString(), 10000, 1000000, state.clipboardMaxBlocks, "", v -> {
-            state.clipboardMaxBlocks = v;
-            EditorConfigPersistenceManager.syncWithCoreBackend(state);
-        });
-        tooltip(clipSlider, Text.translatable("gui.settings.core.clipboard_max.tip"));
-        bodyCore.child(clipSlider);
-
-        // 4-10. 최대 선택 영역 체적 슬라이더 (Max Selection Volume: 100k ~ 50M)
-        var volumeSlider = buildSliderRow(Text.translatable("gui.settings.core.max_volume.label").getString(), 100000, 50000000, state.maxSelectionVolume, "", v -> {
-            state.maxSelectionVolume = v;
-            EditorConfigPersistenceManager.syncWithCoreBackend(state);
-        });
-        tooltip(volumeSlider, Text.translatable("gui.settings.core.max_volume.tip"));
-        bodyCore.child(volumeSlider);
-
-        // 4-11. 미확인 블록 대체 블록 ID 텍스트박스
-        FlowLayout fallbackRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        fallbackRow.gap(4);
-        var fallbackLbl = Components.label(Text.translatable("gui.settings.core.fallback_id.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
-        tooltip(fallbackLbl, Text.translatable("gui.settings.core.fallback_id.tip"));
-        fallbackRow.child(fallbackLbl);
         var fallbackInput = Components.textBox(Sizing.fill(100), state.unknownMappingFallback != null ? state.unknownMappingFallback : "minecraft:air");
         fallbackInput.onChanged().subscribe(val -> {
             state.unknownMappingFallback = val.trim();
             EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
         size(fallbackInput, Sizing.fill(100), Sizing.fixed(18));
-        fallbackRow.child(w(fallbackInput));
-        bodyCore.child(fallbackRow);
-
+        FlowLayout fallbackGroup = group();
+        fallbackGroup.child(label("gui.settings.core.fallback_id.label", "gui.settings.core.fallback_id.tip")).child(w(fallbackInput));
+        bodyCore.child(pair(null, fallbackGroup, VerticalAlignment.TOP));
 
         panel.child(accCore.getContainer());
-
         return panel;
+    }
+
+    private static io.wispforest.owo.ui.component.LabelComponent label(String key, String tipKey) {
+        var lbl = Components.label(Text.translatable(key)).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
+        tooltip(lbl, Text.translatable(tipKey));
+        return lbl;
+    }
+
+    /** A shared slider row ({@code base}.label / .tip) without its 4 px inset, so it lines up with the other rows. */
+    private static FlowLayout slider(String base, int min, int max, int current, String unit, java.util.function.Consumer<Integer> onChanged) {
+        FlowLayout row = buildSliderRow(Text.translatable(base + ".label").getString(), min, max, current, unit, onChanged);
+        tooltip(row, Text.translatable(base + ".tip"));
+        row.padding(Insets.of(0));
+        return row;
     }
 }
