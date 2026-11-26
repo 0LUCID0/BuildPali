@@ -156,9 +156,10 @@ public final class EditorCameraManager {
         double fwdY = -MathHelper.sin(pitchRad);
         double fwdZ = MathHelper.cos(yawRad) * MathHelper.cos(pitchRad);
 
-        // 우측 수평 벡터
-        double rightX = MathHelper.cos(yawRad);
-        double rightZ = MathHelper.sin(yawRad);
+        // 우측 수평 벡터: yaw 0 faces +Z, so the right hand points to -X. (cos, sin) is the LEFT vector (vanilla's
+        // movementInputToVelocity adds it for a positive, i.e. leftward, sideways input), which swapped A and D
+        double rightX = -MathHelper.cos(yawRad);
+        double rightZ = -MathHelper.sin(yawRad);
 
         double dx = 0, dy = 0, dz = 0;
 
