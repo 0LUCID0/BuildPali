@@ -94,7 +94,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
 
         activeKeysContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         activeKeysContainer.gap(1);
-        panel.child(activeKeysContainer).child(buildVanillaControlsBanner());
+        panel.child(activeKeysContainer).child(buildVanillaControlsBanner(detailW));
 
         updateFilterView();
         return panel;
@@ -157,13 +157,17 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         return btn;
     }
 
-    private FlowLayout buildVanillaControlsBanner() {
-        FlowLayout banner = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        banner.gap(6);
-        banner.surface(EditorStyle.modalInsetSurface()).padding(Insets.of(4, 4, 6, 6)).verticalAlignment(VerticalAlignment.CENTER);
+    private FlowLayout buildVanillaControlsBanner(int detailW) {
+        // the hint on its own line (content-sized up to the page width, so its wrapped height is what gets laid
+        // out), the button under it
+        FlowLayout banner = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        banner.gap(4);
+        banner.surface(EditorStyle.modalInsetSurface()).padding(Insets.of(4, 4, 6, 6));
         var hintLbl = Components.label(Text.translatable("gui.settings.keys.vanilla_controls_hint"));
         hintLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
-        hintLbl.sizing(Sizing.expand(), Sizing.content());
+        // detailW less the banner and panel padding and the scrollbar
+        hintLbl.maxWidth(Math.max(120, detailW - 30));
+        hintLbl.sizing(Sizing.content(), Sizing.content());
         var openBtn = Components.button(Text.translatable("gui.settings.keys.open_vanilla_controls"), b -> {
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc != null && mc.options != null) {
@@ -174,7 +178,10 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         size(openBtn, Sizing.fixed(78), Sizing.fixed(18));
         styleButton(openBtn, EditorStyle.styledButtonText(openBtn.getMessage(), false), EditorStyle.button());
         tooltip(openBtn, Text.translatable("gui.settings.keys.open_vanilla_controls_tip"));
-        return banner.child(w(hintLbl)).child(w(openBtn));
+        FlowLayout buttonRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        buttonRow.horizontalAlignment(HorizontalAlignment.RIGHT);
+        buttonRow.child(w(openBtn));
+        return banner.child(w(hintLbl)).child(buttonRow);
     }
 
     public static void updateFilterView() {

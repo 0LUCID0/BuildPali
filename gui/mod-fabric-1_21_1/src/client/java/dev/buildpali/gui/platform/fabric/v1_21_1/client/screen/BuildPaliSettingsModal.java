@@ -130,8 +130,9 @@ public final class BuildPaliSettingsModal {
         searchEmptyLabel.horizontalSizing(Sizing.fill(100));
         catPanel.child(w(searchEmptyLabel));
 
-        var catScroll = Containers.verticalScroll(Sizing.fixed(130), Sizing.fill(100), catPanel);
-        catScroll.scrollStep(24);
+        // InstantScrollContainer: owo's scrollStep(24) hid the last partial step of a page (the Keybindings page's
+        // Key Binds button), and owo's eased scrolling does not move in this modal
+        var catScroll = InstantScrollContainer.vertical(Sizing.fixed(130), Sizing.fill(100), catPanel);
         bodySplit.child(catScroll);
 
         FlowLayout sepVer = Containers.verticalFlow(Sizing.fixed(1), Sizing.fill(100));
@@ -141,8 +142,7 @@ public final class BuildPaliSettingsModal {
         detailPanel = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         rebuildDetailPanel();
 
-        detailScroll = Containers.verticalScroll(Sizing.expand(), Sizing.fill(100), detailPanel);
-        detailScroll.scrollStep(24);
+        detailScroll = InstantScrollContainer.vertical(Sizing.expand(), Sizing.fill(100), detailPanel);
         bodySplit.child(detailScroll);
         card.child(bodySplit);
 

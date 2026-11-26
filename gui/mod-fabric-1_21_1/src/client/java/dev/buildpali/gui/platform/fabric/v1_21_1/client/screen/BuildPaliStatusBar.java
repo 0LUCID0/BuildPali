@@ -26,6 +26,8 @@ import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.core.Component;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.ParentComponent;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -247,25 +249,39 @@ public class BuildPaliStatusBar {
 
     private static Item buildGuideItem(EditorState state) {
         int grey = EditorStyle.get(EditorStyle.Token.TEXT_MUTED), white = EditorStyle.get(EditorStyle.Token.TEXT);
+        // what the viewport really does with each button (MouseInputRouter / ViewportMouseInteractionHandler /
+        // MainScreenMouseHandler): it used to say Place / Remove / Radius whatever was armed
         String active = state.activeTool == null ? "" : state.activeTool;
+        boolean dragPaint = state.isDragPaintTool();
         String lmbText;
-        String rmbText;
-        if ("box_select".equals(active) || "magic_select".equals(active)
+        if (active.isEmpty()) {
+            lmbText = Text.translatable("gui.status.guide.look").getString();
+        } else if ("box_select".equals(active) || "magic_select".equals(active)
                 || "freehand_select".equals(active) || "lasso_select".equals(active) || "wand".equals(active)) {
             lmbText = Text.translatable("gui.panel.quick.select").getString();
-            rmbText = Text.translatable("gui.panel.actions.clear").getString();
         } else if ("eyedropper".equals(active)) {
             lmbText = Text.translatable("gui.tools.eyedropper").getString();
-            rmbText = Text.translatable("gui.modal.cancel").getString();
         } else {
-            lmbText = Text.translatable("gui.status.guide.place").getString();
-            rmbText = Text.translatable("gui.status.guide.remove").getString();
+            lmbText = Text.translatable("gui.status.guide.use").getString();
         }
-        return new Item(List.of(
+        // right drag turns the view while a drag tool holds the left button, else it moves forward / back
+        String rmbText = Text.translatable(dragPaint ? "gui.status.guide.look" : "gui.status.guide.move").getString();
+        // the wheel sets the flight speed in the editor camera, else it moves forward / back
+        String wheelText = Text.translatable(EditorCameraManager.isActive()
+            ? "gui.status.guide.speed" : "gui.status.guide.move").getString();
+
+        List<Part> parts = new ArrayList<>(List.of(
             Part.icon("mouse_left", grey), Part.text(lmbText, white),
             Part.text(" ", white), Part.icon("mouse_right", grey), Part.text(rmbText, white),
-            Part.text(" ", white), Part.icon("mouse_wheel", grey), Part.text(Text.translatable("gui.status.guide.radius").getString(), white)),
-            Text.translatable("gui.status.mouse_guide_tooltip"),
+            Part.text(" ", white), Part.icon("mouse_wheel", grey), Part.text(wheelText, white)));
+        if ("left_brush".equals(active) || "shape".equals(active)) {
+            parts.add(Part.text("  Ctrl+", grey));
+            parts.add(Part.icon("mouse_wheel", grey));
+            parts.add(Part.text(Text.translatable("gui.status.guide.radius").getString(), white));
+        }
+        var keys = BuildPaliKeybindingManager.get();
+        return new Item(parts,
+            Text.translatable("gui.status.mouse_guide_tooltip", keys.getDisplay("undo"), keys.getDisplay("redo")),
             () -> withMainScreen(scr -> scr.modals().openKeybindCheatSheetModal()));
     }
 
