@@ -10,6 +10,8 @@ description: >-
 
 # Minecraft Multi-Module Build, Clean & Test
 
+> Note: For routine Fabric 1.21.1 compile/hotswap/in-game checks, prefer the `sulfurframe` skill (`& "$HOME\.sulfurframe\bin\sf.cmd"`) instead of Gradle. Use this skill for tasks SulfurFrame does not cover (Gradle lock cleanup, cycle checks, headless JUnit/E2E tests, static audits, version scaffolding).
+
 Centralizes BuildPali's Windows-safe Gradle build, lock cleanup, circular dependency audit, headless test execution, and version scaffolding tools.
 
 ## Scripts (Single Source of Truth)
@@ -46,5 +48,6 @@ All automation scripts live in `./scripts/` relative to this skill (no longer du
 
 Run Gradle directly without interactive `pause` wrappers:
 - Core logic unit tests: `.\gradlew.bat :core:logic:test`
+- Core Fabric 1.21.1 unit tests: `.\gradlew.bat :core:mod-fabric-1_21_1:test` (note: do not call `Bootstrap.initialize()` or reference vanilla `Blocks`/`Items`/`BlockEntity` constructors in tests here — `Registries` is unbootstrapped in this shared JVM; use pure logic seams or interface/`Proxy` stubs instead).
 - GUI headless E2E harness: `.\gradlew.bat :gui:mod-fabric-1_21_1:runEditorTest -PeditorTest=ui,tool_sweep,smoke`
 - Full build/test check: `.\gradlew.bat test`
