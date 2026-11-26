@@ -17,6 +17,7 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.integration.SystemCommandHelper;
@@ -33,38 +34,17 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         panel.padding(Insets.of(2));
         panel.gap(6);
 
-        // ── 아코디언 섹션 4: 외부 에디터 브릿지 (WebSocket) ──
+        // -- the external editor bridge (WebSocket) --
         AccordionSection accBridge = new AccordionSection(Text.translatable("gui.settings.perf.sec.bridge").getString(), true);
         FlowLayout bodyBridge = accBridge.getBody();
 
-        // 4-1. 연결 상태 표시
-        boolean bridgeConnected = isBridgeConnected();
-        var statusLabel = Components.label(Text.translatable(
-            bridgeConnected ? "gui.settings.perf.bridge.status.on" : "gui.settings.perf.bridge.status.off"));
-        statusLabel.color(Color.ofArgb(bridgeConnected ? EditorStyle.semanticSuccessText() : EditorStyle.semanticDangerText()));
-        bodyBridge.child(statusLabel);
-
-        // 4-2. URL 입력
-        FlowLayout urlRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        urlRow.gap(4);
-        var urlLbl = Components.label(Text.translatable("gui.settings.perf.bridge.url.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
-        tooltip(urlLbl, Text.translatable("gui.settings.perf.bridge.url.tip"));
-        urlRow.child(urlLbl);
-
-        var urlBox = Components.textBox(Sizing.fill(100), "ws://localhost:3000");
+        var urlBox = Components.textBox(Sizing.expand(), "ws://localhost:3000");
         urlBox.setMaxLength(200);
-        // Try to show current URL if bridge is active
-        String currentUrl = getBridgeUrlReflect();
+        String currentUrl = getBridgeUrlReflect();   // the bridge's own URL while it runs
         if (currentUrl != null && !currentUrl.isBlank()) {
             urlBox.setText(currentUrl);
         }
-        bodyBridge.child(urlRow);
-        bodyBridge.child(w(urlBox));
-
-        // 4-3. Connect / Disconnect 버튼
-        FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        btnRow.gap(6);
-        btnRow.verticalAlignment(VerticalAlignment.CENTER);
+        size(urlBox, Sizing.expand(), Sizing.fixed(20));
 
         var connectBtn = BPViewBuilder.squarePrimaryBtn(GuiIconResources.CONNECT, 20, "bridge.connect",
                 Text.translatable("gui.settings.perf.bridge.connect.tip"), b -> {
@@ -72,17 +52,30 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
             MinecraftClient.getInstance().getSoundManager().play(
                 PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
         });
-        btnRow.child(w(connectBtn));
-
         var disconnectBtn = BPViewBuilder.squareIconBtn(GuiIconResources.DISCONNECT, 20, "bridge.disconnect",
                 Text.translatable("gui.settings.perf.bridge.disconnect.tip"), b -> {
             SystemCommandHelper.sendBridgeDisconnectCommand();
             MinecraftClient.getInstance().getSoundManager().play(
                 PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
         });
-        btnRow.child(w(disconnectBtn));
 
-        bodyBridge.child(btnRow);
+        // the URL and the two buttons that act on it in one row, the connection state under it
+        FlowLayout urlRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        urlRow.gap(4);
+        urlRow.verticalAlignment(VerticalAlignment.CENTER);
+        urlRow.child(w(urlBox)).child(w(connectBtn)).child(w(disconnectBtn));
+
+        var urlLbl = Components.label(Text.translatable("gui.settings.perf.bridge.url.label")).color(Color.ofArgb(EditorStyle.get(Token.TEXT)));
+        tooltip(urlLbl, Text.translatable("gui.settings.perf.bridge.url.tip"));
+
+        boolean bridgeConnected = isBridgeConnected();
+        var statusLabel = Components.label(Text.translatable(
+            bridgeConnected ? "gui.settings.perf.bridge.status.on" : "gui.settings.perf.bridge.status.off"));
+        statusLabel.color(Color.ofArgb(bridgeConnected ? EditorStyle.semanticSuccessText() : EditorStyle.semanticDangerText()));
+
+        FlowLayout bridgeGroup = SettingsLayout.group();
+        bridgeGroup.child(urlLbl).child(urlRow).child(statusLabel);
+        bodyBridge.child(bridgeGroup);
         panel.child(accBridge.getContainer());
 
         return panel;

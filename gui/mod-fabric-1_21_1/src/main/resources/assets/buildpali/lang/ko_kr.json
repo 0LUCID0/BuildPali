@@ -2057,7 +2057,7 @@
   "gui.settings.perf.bridge.disconnect.tip": "WebSocket 브리지 연결을 끊습니다",
   "gui.settings.perf.bridge.status.off": "연결 안 됨",
   "gui.settings.perf.bridge.status.on": "연결됨",
-  "gui.settings.perf.bridge.url.label": "브리지 URL:",
+  "gui.settings.perf.bridge.url.label": "브리지 URL",
   "gui.settings.perf.bridge.url.tip": "외부 에디터/대시보드의 WebSocket URL (예: ws://localhost:3000)",
   "gui.settings.perf.sec.bridge": "외부 에디터 브리지 (WebSocket)",
   "gui.settings.reset_btn": "기본값 복원",

@@ -2057,7 +2057,7 @@
   "gui.settings.perf.bridge.disconnect.tip": "Stop the WebSocket bridge connection",
   "gui.settings.perf.bridge.status.off": "Disconnected",
   "gui.settings.perf.bridge.status.on": "Connected",
-  "gui.settings.perf.bridge.url.label": "Bridge URL:",
+  "gui.settings.perf.bridge.url.label": "Bridge URL",
   "gui.settings.perf.bridge.url.tip": "WebSocket URL of the external editor/dashboard (e.g. ws://localhost:3000)",
   "gui.settings.perf.sec.bridge": "External Editor Bridge (WebSocket)",
   "gui.settings.reset_btn": "Reset to Defaults",
