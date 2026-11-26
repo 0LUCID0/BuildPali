@@ -116,6 +116,20 @@ public class GuiEventHandler {
     /** ` (~) — 1인칭 빌더 컨텍스트 메뉴 (홀드) */
     private static KeyBinding builderContextBinding;
 
+    /**
+     * The keys the in-game bindings are on now, in the order the settings hint names them: studio, builder context,
+     * sculpt, grab, editor camera. Each is the key's display name, or "-" when unbound or not registered yet.
+     */
+    public static Text[] inGameKeyNames() {
+        KeyBinding[] order = {openGuiBinding, builderContextBinding, sculptBinding, grabBinding, editorCameraBinding};
+        Text[] names = new Text[order.length];
+        for (int i = 0; i < order.length; i++) {
+            KeyBinding b = order[i];
+            names[i] = b == null || b.isUnbound() ? Text.literal("-") : b.getBoundKeyLocalizedText();
+        }
+        return names;
+    }
+
     private static boolean builderContextWasDown = false;
 
     /** Numpad 4 / 6 / 8 / 2 / + / -: the selection's west, east, north, south, up and down faces. */

@@ -2022,7 +2022,7 @@
   "gui.settings.keys.user_slot.save_tooltip": "Save current keybindings to My Preset slot",
   "gui.settings.keys.user_slot.saved": "My Preset",
   "gui.settings.keys.user_slot.saved_tooltip": "Click: Load saved keybindings · Right-click: Clear slot",
-  "gui.settings.keys.vanilla_controls_hint": "In-game single keys (Studio B, Builder Context `, Sculpt V, Grab G, Camera F4) are in Minecraft Options > Controls > Key Binds.",
+  "gui.settings.keys.vanilla_controls_hint": "In-game single keys (Studio %s, Builder Context %s, Sculpt %s, Grab %s, Camera %s) are in Minecraft Options > Controls > Key Binds.",
   "gui.settings.module.active": "[ ACTIVE ]",
   "gui.settings.module.ai_desc": "Engine: %s | Temp: %.2f | CoT: %s",
   "gui.settings.module.core_desc": "Wand: %s | Per tick: %dms | Reach: %.0fm | Undo: %d",

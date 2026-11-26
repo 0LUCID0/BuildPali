@@ -2022,7 +2022,7 @@
   "gui.settings.keys.user_slot.save_tooltip": "현재 단축키를 내 프리셋 슬롯에 저장(덮어쓰기)",
   "gui.settings.keys.user_slot.saved": "내 프리셋",
   "gui.settings.keys.user_slot.saved_tooltip": "클릭: 저장한 단축키 불러오기 · 우클릭: 슬롯 비우기",
-  "gui.settings.keys.vanilla_controls_hint": "인게임 단일 키(스튜디오 B, 빌더 메뉴 `, 스컬프트 V, 그랩 G, 카메라 F4)는 마인크래프트 설정 > 조작 > 키 지정에서 변경할 수 있습니다.",
+  "gui.settings.keys.vanilla_controls_hint": "인게임 단일 키(스튜디오 %s, 빌더 메뉴 %s, 스컬프트 %s, 그랩 %s, 카메라 %s)는 마인크래프트 설정 > 조작 > 키 지정에서 변경할 수 있습니다.",
   "gui.settings.module.active": "[ 활성 ]",
   "gui.settings.module.ai_desc": "엔진: %s | 온도: %.2f | CoT: %s",
   "gui.settings.module.core_desc": "선택 도구: %s | 틱 한도: %dms | 조준 거리: %.0fm | 실행 취소: %d회",

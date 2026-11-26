@@ -163,7 +163,9 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         FlowLayout banner = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         banner.gap(4);
         banner.surface(EditorStyle.modalInsetSurface()).padding(Insets.of(4, 4, 6, 6));
-        var hintLbl = Components.label(Text.translatable("gui.settings.keys.vanilla_controls_hint"));
+        // the keys these bindings are on now (changed in Minecraft's Controls), not their defaults
+        var hintLbl = Components.label(Text.translatable("gui.settings.keys.vanilla_controls_hint",
+                (Object[]) dev.buildpali.gui.fabric.GuiEventHandler.inGameKeyNames()));
         hintLbl.color(Color.ofArgb(EditorStyle.get(Token.TEXT_MUTED)));
         // detailW less the banner and panel padding and the scrollbar
         hintLbl.maxWidth(Math.max(120, detailW - 30));
