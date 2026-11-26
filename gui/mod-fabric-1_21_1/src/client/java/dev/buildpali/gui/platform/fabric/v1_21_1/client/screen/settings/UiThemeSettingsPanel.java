@@ -25,6 +25,8 @@ import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.SettingsLayout.group;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.SettingsLayout.pair;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale;
@@ -280,29 +282,6 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         panel.child(acc3D.getContainer());
 
         return panel;
-    }
-
-    /** Two settings side by side, each in half the width ({@code right} null: an empty right half, for alignment). */
-    private static FlowLayout pair(Component left, Component right, VerticalAlignment align) {
-        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        row.gap(12);
-        row.verticalAlignment(align);
-        row.child(half(left));
-        row.child(half(right));
-        return row;
-    }
-
-    private static FlowLayout half(Component c) {
-        FlowLayout col = Containers.verticalFlow(Sizing.expand(50), Sizing.content());
-        if (c != null) col.child(c);
-        return col;
-    }
-
-    /** A label and the controls it names, kept close (2 px) so the page's 6 px gaps fall between groups. */
-    private static FlowLayout group() {
-        FlowLayout g = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        g.gap(2);
-        return g;
     }
 
     private ButtonComponent themeBtn(String title, int index, EditorState state) {
