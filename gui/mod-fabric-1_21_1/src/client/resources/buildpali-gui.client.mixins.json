@@ -17,6 +17,9 @@
     "OwoButtonTextFitMixin",
     "MinecraftClientGuiScaleMixin",
     "TextRendererEditorFontMixin",
+    "GlyphRendererPixelSnapMixin",
+    "TrueTypeFontLightHintMixin",
+    "NativeImageGlyphLightHintMixin",
     "WorldRendererCameraCentreMixin"
   ],
   "injectors": {

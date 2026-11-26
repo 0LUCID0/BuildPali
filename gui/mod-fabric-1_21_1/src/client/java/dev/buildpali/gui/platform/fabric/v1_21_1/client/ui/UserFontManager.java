@@ -23,8 +23,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -42,8 +44,15 @@ public final class UserFontManager {
     private static int loadedQuarterScale = -1;
     private static FontStorage cachedStorage = null;
     private static final List<TrueTypeFont> ownedFonts = new ArrayList<>();
+    /** Face address of each font this manager opened, to drop it from {@link EditorFontHinting} on close. */
+    private static final Map<TrueTypeFont, Long> faceOf = new IdentityHashMap<>();
 
     private UserFontManager() {}
+
+    private static void forgetFace(TrueTypeFont font) {
+        Long address = faceOf.remove(font);
+        if (address != null) EditorFontHinting.remove(address);
+    }
 
     /** Returns {@code config/buildpali/fonts}, creating it if missing. */
     public static Path getFontsDir() {
@@ -106,6 +115,7 @@ public final class UserFontManager {
         loadedFontName = "";
         loadedQuarterScale = -1;
         for (TrueTypeFont owned : ownedFonts) {
+            forgetFace(owned);
             try {
                 owned.close();
             } catch (Exception ignored) {}
@@ -194,6 +204,7 @@ public final class UserFontManager {
             return cachedStorage;
         } catch (Exception e) {
             for (TrueTypeFont f : created) {
+                forgetFace(f);
                 try {
                     f.close();
                 } catch (Exception ignored) {}
@@ -234,7 +245,20 @@ public final class UserFontManager {
                     MemoryUtil.memFree(ptr);
                 }
             }
-            return new TrueTypeFont(buf, face, 10.0f, oversample, 0.0f, 0.0f, "");
+            // registered before the constructor: it already sizes the face, and glyphs load right after
+            long address = face.address();
+            EditorFontHinting.add(address);
+            TrueTypeFont font;
+            try {
+                font = new TrueTypeFont(buf, face, 10.0f, oversample, 0.0f, 0.0f, "");
+            } catch (Throwable t) {
+                EditorFontHinting.remove(address);
+                throw t;
+            }
+            synchronized (UserFontManager.class) {
+                faceOf.put(font, address);
+            }
+            return font;
         } catch (Throwable t) {
             if (buf != null) MemoryUtil.memFree(buf);
             LOGGER.warn("FreeType failed for font {}", debugName, t);
