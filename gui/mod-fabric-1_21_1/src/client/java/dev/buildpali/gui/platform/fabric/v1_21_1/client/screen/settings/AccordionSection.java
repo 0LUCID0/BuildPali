@@ -37,8 +37,10 @@ public final class AccordionSection {
 
     public AccordionSection(String title, boolean initialExpanded) {
         this.title = title;
-        this.expanded = initialExpanded;
-        this.defaultExpanded = initialExpanded;
+        // as the user last left it (kept in the settings file), else its default
+        Boolean saved = savedOpen().get(title);
+        this.expanded = saved != null ? saved : initialExpanded;
+        this.defaultExpanded = this.expanded;
         ACTIVE_SECTIONS.add(this);
 
         container = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -77,6 +79,9 @@ public final class AccordionSection {
 
     public void toggle() {
         setExpanded(!expanded);
+        // only a click is remembered (search opening every section is not)
+        savedOpen().put(title, expanded);
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
         MinecraftClient.getInstance().getSoundManager().play(
                 PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
     }
@@ -90,6 +95,12 @@ public final class AccordionSection {
         if (body != null) {
             body.sizing(Sizing.fill(100), expanded ? Sizing.content() : Sizing.fixed(0));
         }
+    }
+
+    private static java.util.Map<String, Boolean> savedOpen() {
+        var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+        if (st.settingsSectionsOpen == null) st.settingsSectionsOpen = new java.util.HashMap<>();
+        return st.settingsSectionsOpen;
     }
 
     public boolean isExpanded() {

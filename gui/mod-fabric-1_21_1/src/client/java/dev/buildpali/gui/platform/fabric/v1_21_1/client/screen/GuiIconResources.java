@@ -203,7 +203,37 @@ public final class GuiIconResources {
     /** Draws {@code icon} whole at 16px with its top-left at (x, y), as it is (white). */
     public static void draw(DrawContext context, Identifier icon, int x, int y) {
         drawn++;
+        if (drawWholeTexels(context, icon, x, y)) return;
         context.drawTexture(icon, x, y, 0, 0, SIZE, SIZE, SIZE, SIZE);
+    }
+
+    /**
+     * At a fractional GUI scale, draws the icon at a whole number of screen pixels per texel, centred in its 16px box
+     * and starting on a whole screen pixel. Drawn at 16 GUI pixels, a 16-texel icon at 1.25x covers 20 screen pixels:
+     * some texels took 1 pixel and some 2, so thin diagonal lines (the eyedropper) came out broken. At 1.25x it is
+     * now 16 screen pixels (a little smaller). Returns false where the plain path applies (integer scales, rotated or
+     * scaled matrices).
+     */
+    private static boolean drawWholeTexels(DrawContext context, Identifier icon, int x, int y) {
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        if (mc == null || mc.getWindow() == null) return false;
+        double s = mc.getWindow().getScaleFactor();
+        if (!(s > 0) || Math.abs(s - Math.rint(s)) < 1e-6) return false;
+        org.joml.Matrix4f pm = context.getMatrices().peek().getPositionMatrix();
+        if (pm.m00() != 1f || pm.m11() != 1f || pm.m01() != 0f || pm.m10() != 0f) return false;
+        int perTexel = Math.max(1, (int) Math.floor(s + 1e-6));
+        double size = SIZE * perTexel / s;                       // GUI pixels the icon covers
+        double gx = x + (SIZE - size) / 2.0, gy = y + (SIZE - size) / 2.0;
+        double sx = Math.floor((gx + pm.m30()) * s + 0.5) / s - pm.m30();
+        double sy = Math.floor((gy + pm.m31()) * s + 0.5) / s - pm.m31();
+        var matrices = context.getMatrices();
+        matrices.push();
+        matrices.translate(sx, sy, 0);
+        float k = (float) (perTexel / s);
+        matrices.scale(k, k, 1f);
+        context.drawTexture(icon, 0, 0, 0, 0, SIZE, SIZE, SIZE, SIZE);
+        matrices.pop();
+        return true;
     }
 
     /** Icons and item icons drawn this frame, and in the last whole frame (the editor's drawing cost, for the harness). */

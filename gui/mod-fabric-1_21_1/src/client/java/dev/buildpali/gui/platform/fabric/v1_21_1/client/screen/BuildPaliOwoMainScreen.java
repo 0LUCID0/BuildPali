@@ -248,6 +248,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         UiFrameCache.markDirty();
+        // an armed colour eyedropper takes this click as the pixel to pick
+        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.ScreenColorPick.handleClick(mouseX, mouseY, button)) return true;
         if (getInputCoordinator().handleMouseClickedPreSuper(mouseX, mouseY, button, this.width)) return true;
         return getInputCoordinator().handleMouseClicked(mouseX, mouseY, button, this.width, super.mouseClicked(mouseX, mouseY, button));
     }
@@ -275,6 +277,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         // Esc shuts what is open first - a grab, the palette, a modal, the tool in hand - and leaves the editor only when
         // nothing is: the game's own Esc ran first and shut the whole editor from inside the palette or a modal
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.ScreenColorPick.cancel()) return true;
             if (getInputCoordinator().handleKeyPressed(keyCode, scanCode, modifiers, false)) return true;
             if (getModalCoordinator().isAnyModalOpen() && this.uiAdapter != null
                 && this.uiAdapter.keyPressed(keyCode, scanCode, modifiers)) return true;

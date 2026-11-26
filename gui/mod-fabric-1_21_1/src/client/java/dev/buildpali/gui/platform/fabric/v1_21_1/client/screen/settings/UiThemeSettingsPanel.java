@@ -12,6 +12,7 @@ import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Color;
+import io.wispforest.owo.ui.core.Component;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
@@ -55,19 +56,18 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         // 1-1. 테마 프리셋
         var themeLbl = Components.label(Text.translatable("gui.settings.theme.presets.label")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         tooltip(themeLbl, Text.translatable("gui.settings.theme.presets.tip"));
-        body2D.child(themeLbl);
+        FlowLayout presetGroup = group();
+        presetGroup.child(themeLbl);
 
-        FlowLayout themeRow1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        themeRow1.gap(4);
-        themeRow1.child(w(themeBtn(Text.translatable("gui.settings.theme.preset.dark").getString(), 0, state)));
-        themeRow1.child(w(themeBtn(Text.translatable("gui.settings.theme.preset.cyber").getString(), 1, state)));
-        body2D.child(themeRow1);
-
-        FlowLayout themeRow2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        themeRow2.gap(4);
-        themeRow2.child(w(themeBtn(Text.translatable("gui.settings.theme.preset.minimal").getString(), 2, state)));
-        themeRow2.child(w(themeBtn(Text.translatable("gui.settings.theme.preset.light").getString(), 3, state)));
-        body2D.child(themeRow2);
+        // the four presets in one row (the page is wide; two rows of two left it half empty)
+        FlowLayout presetRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        presetRow.gap(4);
+        presetRow.child(w(themeBtn(Text.translatable("gui.settings.theme.preset.dark").getString(), 0, state)));
+        presetRow.child(w(themeBtn(Text.translatable("gui.settings.theme.preset.cyber").getString(), 1, state)));
+        presetRow.child(w(themeBtn(Text.translatable("gui.settings.theme.preset.minimal").getString(), 2, state)));
+        presetRow.child(w(themeBtn(Text.translatable("gui.settings.theme.preset.light").getString(), 3, state)));
+        presetGroup.child(presetRow);
+        body2D.child(presetGroup);
 
         // 1-2. 반투명 유리 슬라이더 (실제 panelGlassOpacity 바인딩)
         int initialOpacity = state.panelGlassOpacity > 0 ? state.panelGlassOpacity : 85;
@@ -76,12 +76,13 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
             EditorStyle.setOpacity(v);
         });
         tooltip(opacitySlider, Text.translatable("gui.settings.theme.opacity.tip"));
-        body2D.child(opacitySlider);
+        opacitySlider.padding(Insets.of(0));   // the shared slider row is inset 4 px; here it lines up with the rows above
 
         // 1-2a. the editor's own GUI scale (supports 0.25x fractional steps with TrueType font, or Auto)
         var guiScaleLbl = Components.label(Text.translatable("gui.settings.theme.gui_scale.label")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         tooltip(guiScaleLbl, Text.translatable("gui.settings.theme.gui_scale.tip"));
-        body2D.child(guiScaleLbl);
+        FlowLayout scaleGroup = group();
+        scaleGroup.child(guiScaleLbl);
 
         FlowLayout scaleRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         scaleRow.gap(3);
@@ -123,9 +124,10 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         scaleRow.child(w(decBtn));
         scaleRow.child(w(valueBtn));
         scaleRow.child(w(incBtn));
-        body2D.child(scaleRow);
+        scaleGroup.child(scaleRow);
+        body2D.child(pair(opacitySlider, scaleGroup, VerticalAlignment.TOP));
 
-        body2D.child(ModernUiKit.pillSwitchRow(
+        var fontSwitch = (ModernUiKit.pillSwitchRow(
             Text.translatable("gui.settings.theme.modern_font.label").getString(),
             "settings.theme.modern_font",
             () -> state.editorModernFont,
@@ -139,7 +141,8 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         // 1-2b. User custom TTF/OTF font selector (config/buildpali/fonts/)
         var customFontLbl = Components.label(Text.translatable("gui.settings.theme.custom_font.label")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         tooltip(customFontLbl, Text.translatable("gui.settings.theme.custom_font.tip"));
-        body2D.child(customFontLbl);
+        FlowLayout fontGroup = group();
+        fontGroup.child(customFontLbl);
 
         FlowLayout fontRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         fontRow.gap(3);
@@ -164,6 +167,9 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
                 b.setMessage(Text.literal(customFontButtonLabel(state.editorCustomFont)));
             });
         size(fontCycleBtn, Sizing.expand(), Sizing.fixed(20));
+        // chip like the scale row's buttons (it was drawn with the vanilla stone texture)
+        fontCycleBtn.renderer(EditorStyle.chip(false));
+        UIButtonStyler.markCustomRenderer(fontCycleBtn);
         tooltip(fontCycleBtn, Text.translatable("gui.settings.theme.custom_font.cycle_tip"));
         fontRow.child(w(fontCycleBtn));
         fontRow.child(w(BPViewBuilder.squareIconBtn(
@@ -185,7 +191,8 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
             GuiIconResources.FOLDER, 20, "settings.theme.custom_font.open_folder",
             Text.translatable("gui.settings.theme.custom_font.open_folder"),
             b -> UserFontManager.openFontsFolder())));
-        body2D.child(fontRow);
+        fontGroup.child(fontRow);
+        body2D.child(pair(fontSwitch, fontGroup, VerticalAlignment.BOTTOM));
 
 
         // 1-3. 2D GUI 액센트 색상 커스텀 Hex 피커
@@ -194,7 +201,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
             EditorStyle.setOverride(EditorStyle.Token.ACCENT, color);   // saves and repaints
         });
         tooltip(guiAccentPicker.getLayout(), Text.translatable("gui.settings.theme.accent.tip"));
-        body2D.child(guiAccentPicker.getLayout());
+        body2D.child(pair(guiAccentPicker.getLayout(), null, VerticalAlignment.CENTER));
 
         panel.child(acc2D.getContainer());
 
@@ -206,8 +213,10 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         nameBox.setMaxLength(40);
         nameBox.setPlaceholder(Text.translatable("gui.settings.style.name"));
         nameBox.onChanged().subscribe(v -> EditorStyle.setName(v));
-        styleBody.child(Components.label(Text.translatable("gui.settings.style.name")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))));
-        styleBody.child(w(nameBox));
+        FlowLayout nameGroup = group();
+        nameGroup.child(Components.label(Text.translatable("gui.settings.style.name")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))));
+        nameGroup.child(w(nameBox));
+        styleBody.child(nameGroup);
         FlowLayout actions = BPViewBuilder.iconRow(4);
         actions.child(w(BPViewBuilder.squareIconBtn(
                 GuiIconResources.REFRESH, 20, "settings.style.reset",
@@ -242,7 +251,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
                 })));
         styleBody.child(actions);
         styleRows = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        styleRows.gap(4);
+        styleRows.gap(2);
         styleBody.child(styleRows);
         rebuildStyleRows();
         panel.child(accStyle.getContainer());
@@ -257,7 +266,6 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
             EditorConfigPersistenceManager.autoSaveSettings();
         });
         tooltip(boxColorPicker.getLayout(), Text.translatable("gui.settings.theme.selbox.tip"));
-        body3D.child(boxColorPicker.getLayout());
 
         // 2-2. 3D 가상 청사진 홀로그램 색상 피커
         CustomColorPicker hologramColorPicker = new CustomColorPicker(Text.translatable("gui.settings.theme.holo.label").getString(), state.hologramColor, color -> {
@@ -265,19 +273,36 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
             EditorConfigPersistenceManager.autoSaveSettings();
         });
         tooltip(hologramColorPicker.getLayout(), Text.translatable("gui.settings.theme.holo.tip"));
-        body3D.child(hologramColorPicker.getLayout());
-
-        var gridLbl = Components.label(Text.translatable("gui.settings.theme.grid.label")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
-        tooltip(gridLbl, Text.translatable("gui.settings.theme.grid.tip"));
-        body3D.child(gridLbl);
-
-        var pivotLbl = Components.label(Text.translatable("gui.settings.theme.pivot.label")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
-        tooltip(pivotLbl, Text.translatable("gui.settings.theme.pivot.tip"));
-        body3D.child(pivotLbl);
+        body3D.child(pair(boxColorPicker.getLayout(), hologramColorPicker.getLayout(), VerticalAlignment.CENTER));
+        // (the "Floor grid: visible" and "Pivot marker: glowing sphere" lines are gone: fixed text shaped like
+        // settings, for a grid and a marker style nothing in the editor draws or lets you choose)
 
         panel.child(acc3D.getContainer());
 
         return panel;
+    }
+
+    /** Two settings side by side, each in half the width ({@code right} null: an empty right half, for alignment). */
+    private static FlowLayout pair(Component left, Component right, VerticalAlignment align) {
+        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        row.gap(12);
+        row.verticalAlignment(align);
+        row.child(half(left));
+        row.child(half(right));
+        return row;
+    }
+
+    private static FlowLayout half(Component c) {
+        FlowLayout col = Containers.verticalFlow(Sizing.expand(50), Sizing.content());
+        if (c != null) col.child(c);
+        return col;
+    }
+
+    /** A label and the controls it names, kept close (2 px) so the page's 6 px gaps fall between groups. */
+    private static FlowLayout group() {
+        FlowLayout g = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        g.gap(2);
+        return g;
     }
 
     private ButtonComponent themeBtn(String title, int index, EditorState state) {
@@ -290,7 +315,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
             EditorStyle.setPreset(index);   // saves and repaints
             rebuildStyleRows();
         });
-        size(btn, Sizing.expand(50), Sizing.fixed(18));   // two halves of what the gap leaves (fill(50) twice + gap ran over)
+        size(btn, Sizing.expand(25), Sizing.fixed(18));   // four quarters of what the gaps leave (fill(25) would run over)
         btn.renderer(EditorStyle.chip(active));
         UIButtonStyler.markCustomRenderer(btn);
         tooltip(btn, Text.translatable("gui.settings.theme.preset.tip", title));
@@ -306,14 +331,22 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
     private void rebuildStyleRows() {
         if (styleRows == null) return;
         styleRows.clearChildren();
+        // two colours per row: one per row left the right half of the page empty
+        Component pendingLeft = null;
         for (EditorStyle.Token t : EditorStyle.Token.values()) {
             String label = Text.translatable("gui.settings.style.token." + t.key).getString()
                 + (EditorStyle.isOverridden(t) ? " *" : "");
             int shown = EditorStyle.isOverridden(t) || t != EditorStyle.Token.WINDOW_BG ? EditorStyle.get(t) : EditorStyle.presetColor(t);
             if (t == EditorStyle.Token.WINDOW_BG) shown = EditorStyle.isOverridden(t) ? overriddenWindowBg() : EditorStyle.presetColor(t);
             CustomColorPicker picker = new CustomColorPicker(label, shown, c -> EditorStyle.setOverride(t, c));
-            styleRows.child(picker.getLayout());
+            if (pendingLeft == null) {
+                pendingLeft = picker.getLayout();
+            } else {
+                styleRows.child(pair(pendingLeft, picker.getLayout(), VerticalAlignment.CENTER));
+                pendingLeft = null;
+            }
         }
+        if (pendingLeft != null) styleRows.child(pair(pendingLeft, null, VerticalAlignment.CENTER));
     }
 
     /** The window background as set (without the opacity the palette applies on top). */

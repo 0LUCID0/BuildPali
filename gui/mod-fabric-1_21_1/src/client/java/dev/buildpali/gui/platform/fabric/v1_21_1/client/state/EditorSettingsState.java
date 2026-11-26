@@ -78,6 +78,8 @@ public class EditorSettingsState {
     public String styleOverrides = "";
     /** Style editor: the theme's name. */
     public String styleName = "";
+    /** Settings sections the user opened or closed, by their title (a section not named here opens as it defaults). */
+    public java.util.Map<String, Boolean> settingsSectionsOpen = new java.util.HashMap<>();
     /** The selection box in the world. */
     public int selectionBoxColor = 0xFF4A9EFF;
     /** Shape, brush and paste previews (ghosts) in the world. */
@@ -126,6 +128,7 @@ public class EditorSettingsState {
         uiAccentColor = 0xFF4A9EFF;
         styleOverrides = "";
         styleName = "";
+        settingsSectionsOpen = new java.util.HashMap<>();
         selectionBoxColor = 0xFF4A9EFF;
         hologramColor = 0xFF4A9EFF;
     }

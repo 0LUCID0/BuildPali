@@ -93,6 +93,8 @@ public final class EditorSettingsDtoMapper {
         dest.uiAccentColor = src.uiAccentColor;
         dest.styleOverrides = src.styleOverrides != null ? src.styleOverrides : "";
         dest.styleName = src.styleName != null ? src.styleName : "";
+        dest.settingsSectionsOpen = src.settingsSectionsOpen != null
+            ? new java.util.HashMap<>(src.settingsSectionsOpen) : new java.util.HashMap<>();
         dest.selectionBoxColor = src.selectionBoxColor;
         dest.hologramColor = src.hologramColor;
     }
