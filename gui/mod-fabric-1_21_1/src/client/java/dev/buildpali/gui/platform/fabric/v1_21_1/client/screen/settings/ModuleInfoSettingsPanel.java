@@ -137,9 +137,9 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         // ── 아코디언 섹션 2: 마인크래프트 & Fabric 런타임 호환성 ──
         AccordionSection accEnv = new AccordionSection(Text.translatable("gui.settings.module.sec.runtime").getString(), false);
         FlowLayout bodyEnv = accEnv.getBody();
-        bodyEnv.child(Components.label(Text.translatable("gui.settings.module.target_mc")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))).sizing(Sizing.fill(100), Sizing.content()));
-        bodyEnv.child(Components.label(Text.translatable("gui.settings.module.target_fabric")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))).sizing(Sizing.fill(100), Sizing.content()));
-        bodyEnv.child(Components.label(Text.translatable("gui.settings.module.target_java")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))).sizing(Sizing.fill(100), Sizing.content()));
+        bodyEnv.child(Components.label(Text.translatable("gui.settings.module.target_mc", getModVersion("minecraft"))).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))).sizing(Sizing.fill(100), Sizing.content()));
+        bodyEnv.child(Components.label(Text.translatable("gui.settings.module.target_fabric", getModVersion("fabricloader"))).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))).sizing(Sizing.fill(100), Sizing.content()));
+        bodyEnv.child(Components.label(Text.translatable("gui.settings.module.target_java", System.getProperty("java.version"), System.getProperty("os.arch"))).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))).sizing(Sizing.fill(100), Sizing.content()));
         panel.child(accEnv.getContainer());
 
         // ── 아코디언 섹션 3: 라이선스 & 리포지토리 ──
@@ -176,9 +176,7 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         verLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         header.child(w(verLbl));
 
-        var statusBadge = Components.label(Text.translatable(installed ? "gui.settings.module.active" : "gui.settings.module.not_installed"));
-        statusBadge.color(Color.ofArgb(installed ? EditorStyle.semanticSuccessText() : EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
-        header.child(w(statusBadge));
+        header.child(statusDot(installed));
 
         final int target = targetCategory;
         final String section = targetSection;
@@ -203,6 +201,32 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         card.child(w(summaryLbl));
 
         return card;
+    }
+
+    /**
+     * A 6 px round dot after the version: filled green when the module is loaded, a grey ring when it is not; the
+     * tooltip says which. Drawn, since a unicode bullet in the text breaks at GUI scale 1.
+     */
+    private static Component statusDot(boolean installed) {
+        FlowLayout dot = Containers.horizontalFlow(Sizing.fixed(6), Sizing.fixed(6));
+        dot.margins(Insets.top(2));   // centred on the title's text line
+        int color = installed ? EditorStyle.semanticSuccessText() : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+        dot.surface((ctx, comp) -> {
+            int x = comp.x(), y = comp.y();
+            // rows of a 6 px circle: 2, 4, 6, 6, 4, 2 pixels wide
+            int[] half = {1, 2, 3, 3, 2, 1};
+            for (int row = 0; row < 6; row++) {
+                int h = half[row];
+                if (installed || row == 0 || row == 5) {
+                    ctx.fill(x + 3 - h, y + row, x + 3 + h, y + row + 1, color);
+                } else {   // a ring: only the row's two ends
+                    ctx.fill(x + 3 - h, y + row, x + 4 - h, y + row + 1, color);
+                    ctx.fill(x + 2 + h, y + row, x + 3 + h, y + row + 1, color);
+                }
+            }
+        });
+        tooltip(dot, Text.translatable(installed ? "gui.settings.module.active" : "gui.settings.module.not_installed"));
+        return dot;
     }
 
     /** The module's version, or null when it isn't installed. */
