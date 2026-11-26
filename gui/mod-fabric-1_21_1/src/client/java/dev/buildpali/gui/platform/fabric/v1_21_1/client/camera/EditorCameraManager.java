@@ -126,13 +126,14 @@ public final class EditorCameraManager {
     public static void handleScrollSpeed(double scrollDelta, MinecraftClient client) {
         if (!active || scrollDelta == 0.0) return;
 
-        float factor = scrollDelta > 0 ? 1.2f : 0.833f;
-        flightSpeed = Math.max(MIN_FLIGHT_SPEED, Math.min(MAX_FLIGHT_SPEED, flightSpeed * factor));
+        // fixed steps, so 0.9 goes to 1.0 (x1.2 made it 1.08, shown as 1.1)
+        float next = FlightSpeedSteps.next(flightSpeed, scrollDelta > 0);
+        flightSpeed = Math.max(MIN_FLIGHT_SPEED, Math.min(MAX_FLIGHT_SPEED, next));
         FirstPersonToolMode.syncSpeedFromCamera(flightSpeed);
         EditorState.get().flightSpeed = flightSpeed;
 
         if (client != null) {
-            showFeedback(client, Text.translatable("gui.editor_cam.speed", String.format("%.1f", flightSpeed)).getString());
+            showFeedback(client, Text.translatable("gui.editor_cam.speed", FlightSpeedSteps.format(flightSpeed)).getString());
         }
     }
 
