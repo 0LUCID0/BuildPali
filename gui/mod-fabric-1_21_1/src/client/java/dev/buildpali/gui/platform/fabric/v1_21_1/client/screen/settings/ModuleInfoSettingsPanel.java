@@ -34,6 +34,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
 
     private final BiConsumer<Integer, String> sectionNavigator;
+    /** Every card the same height, so the two of a row line up: a title row and up to three summary lines. */
+    private static final int CARD_HEIGHT = 58;
 
     public ModuleInfoSettingsPanel() {
         this((BiConsumer<Integer, String>) null);
@@ -71,30 +73,33 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         String real3dioVer = getModVersion("buildpali-3dio");
         String realAiVer = getModVersion("buildpali-ai");
 
+        // the five cards two per row (one per row left half the page empty)
+        java.util.List<Component> cards = new java.util.ArrayList<>();
+
         // 1. Core 모듈 카드 (Cat 3 Engine 섹션 점프)
         String coreSummary = GuiText.tr("gui.settings.module.core_desc",
                 state.wandItemId != null ? state.wandItemId : "minecraft:wooden_axe",
                 state.tickTimeBudgetMs,
                 state.rayTraceDistance,
                 state.historyMaxUndoCount).getString();
-        bodyDashboard.child(buildModuleCard("Core Engine (:core)", realCoreVer, Semantic.MODULE_CORE, coreSummary,
+        cards.add(buildModuleCard("Core Engine (:core)", realCoreVer, Semantic.MODULE_CORE, coreSummary,
                 BuildPaliSettingsModal.CAT_BUILD, BuildingSettingsPanel.SEC_ENGINE));
 
         // the cards in the modules' order: core → gui → terrain → 3dio → ai
 
         // 2. GUI 모듈 카드 (Cat 1 점프)
         String guiSummary = GuiText.tr("gui.settings.module.gui_desc", state.panelGlassOpacity).getString();
-        bodyDashboard.child(buildModuleCard("GUI & Workspace (:gui)", realGuiVer, Semantic.MODULE_GUI, guiSummary,
+        cards.add(buildModuleCard("GUI & Workspace (:gui)", realGuiVer, Semantic.MODULE_GUI, guiSummary,
                 BuildPaliSettingsModal.CAT_THEME, null));
 
         // 3. Terrain 모듈 카드 (Cat 3 Engine 섹션 점프: 광선 추적 거리 & 유체 타겟팅)
         String terrainSummary = Text.translatable("gui.settings.module.terrain_desc").getString();
-        bodyDashboard.child(buildModuleCard("Terrain Sculptor (:terrain)", realTerrainVer, Semantic.MODULE_TERRAIN, terrainSummary,
+        cards.add(buildModuleCard("Terrain Sculptor (:terrain)", realTerrainVer, Semantic.MODULE_TERRAIN, terrainSummary,
                 BuildPaliSettingsModal.CAT_BUILD, BuildingSettingsPanel.SEC_ENGINE));
 
         // 4. 3D I/O 모듈 카드 (Cat 3 Engine 섹션 점프: 미확인 블록 매핑 정책 & 클립보드 볼륨)
         String modelsSummary = Text.translatable("gui.settings.module.models_desc").getString();
-        bodyDashboard.child(buildModuleCard("3D Model & I/O (:3dio)", real3dioVer, Semantic.MODULE_3DIO, modelsSummary,
+        cards.add(buildModuleCard("3D Model & I/O (:3dio)", real3dioVer, Semantic.MODULE_3DIO, modelsSummary,
                 BuildPaliSettingsModal.CAT_BUILD, BuildingSettingsPanel.SEC_ENGINE));
 
         // 5. AI 모듈 카드 (Cat 4 점프)
@@ -102,7 +107,7 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
                 state.useLocalLlm ? "Local" : "Cloud",
                 state.aiTemperature,
                 Text.translatable(state.aiEnableChainOfThought ? "gui.panel.sym.on" : "gui.panel.sym.off")).getString();
-        bodyDashboard.child(buildModuleCard("AI Copilot (:ai)", realAiVer, Semantic.MODULE_AI, aiSummary,
+        cards.add(buildModuleCard("AI Copilot (:ai)", realAiVer, Semantic.MODULE_AI, aiSummary,
                 BuildPaliSettingsModal.CAT_AI, null));
 
         // 전체 동기화 버튼
@@ -115,7 +120,17 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
                 client.player.sendMessage(Text.translatable("gui.settings.module.sync_done"), true);
             }
         });
-        bodyDashboard.child(w(syncAllBtn));
+        // the button sits in the fifth card's empty half, bottom-right like a card's own action
+        FlowLayout syncBox = Containers.verticalFlow(Sizing.fill(100), Sizing.fixed(CARD_HEIGHT));
+        syncBox.alignment(io.wispforest.owo.ui.core.HorizontalAlignment.RIGHT, io.wispforest.owo.ui.core.VerticalAlignment.BOTTOM);
+        syncBox.child(w(syncAllBtn));
+
+        for (int i = 0; i < cards.size(); i += 2) {
+            bodyDashboard.child(SettingsLayout.pair(cards.get(i), i + 1 < cards.size() ? cards.get(i + 1) : syncBox,
+                    io.wispforest.owo.ui.core.VerticalAlignment.TOP));
+        }
+
+
 
         panel.child(accDashboard.getContainer());
 
@@ -138,14 +153,18 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
     }
 
     private Component buildModuleCard(String title, String version, int accentColor, String summaryText, int targetCategory, String targetSection) {
-        FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.fixed(CARD_HEIGHT));
         card.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
         card.padding(Insets.of(6));
         card.gap(4);
 
         // wraps: title, version and status are wider than a card on a small screen
-        FlowLayout header = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        // the title, version and status wrap on the left; the settings button stays at the top right of every card
+        FlowLayout headerRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        headerRow.gap(4);
+        FlowLayout header = Containers.ltrTextFlow(Sizing.expand(), Sizing.content());
         header.gap(6);
+        headerRow.child(header);
 
         var titleLbl = Components.label(Text.literal(title));
         titleLbl.color(Color.ofArgb(accentColor));
@@ -173,10 +192,10 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
                 }
             });
             jumpBtn.textShadow(false);
-            header.child(w(jumpBtn));
+            headerRow.child(w(jumpBtn));
         }
 
-        card.child(header);
+        card.child(headerRow);
 
         var summaryLbl = Components.label(Text.literal(summaryText));
         summaryLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));

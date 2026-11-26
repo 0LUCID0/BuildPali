@@ -194,7 +194,6 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
             Text.translatable("gui.settings.theme.custom_font.open_folder"),
             b -> UserFontManager.openFontsFolder())));
         fontGroup.child(fontRow);
-        body2D.child(pair(fontSwitch, fontGroup, VerticalAlignment.BOTTOM));
 
 
         // 1-3. 2D GUI 액센트 색상 커스텀 Hex 피커
@@ -203,7 +202,9 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
             EditorStyle.setOverride(EditorStyle.Token.ACCENT, color);   // saves and repaints
         });
         tooltip(guiAccentPicker.getLayout(), Text.translatable("gui.settings.theme.accent.tip"));
-        body2D.child(pair(guiAccentPicker.getLayout(), null, VerticalAlignment.CENTER));
+        // accent | font switch (each half used), the user font row at full width
+        body2D.child(pair(guiAccentPicker.getLayout(), fontSwitch, VerticalAlignment.CENTER));
+        body2D.child(fontGroup);
 
         panel.child(acc2D.getContainer());
 

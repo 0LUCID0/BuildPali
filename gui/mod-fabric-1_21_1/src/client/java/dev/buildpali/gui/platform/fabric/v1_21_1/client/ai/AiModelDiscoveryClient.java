@@ -42,6 +42,19 @@ public final class AiModelDiscoveryClient {
 
     private AiModelDiscoveryClient() {}
 
+    /**
+     * A model name without the quotes a command argument puts round it: {@code "qwen3.5:9b"} is {@code qwen3.5:9b}
+     * (sent with the quotes, Ollama finds no such model). Names without quotes come back trimmed.
+     */
+    public static String unquote(String name) {
+        if (name == null) return null;
+        String s = name.trim();
+        if (s.length() >= 2 && s.charAt(0) == '"' && s.charAt(s.length() - 1) == '"') {
+            s = s.substring(1, s.length() - 1).replace("\\\"", "\"").replace("\\\\", "\\");
+        }
+        return s;
+    }
+
     public static List<String> getCachedModels(EditorState state) {
         String fp = fingerprint(state);
         return fp.equals(cachedFingerprint) ? cachedModels : List.of();
@@ -82,7 +95,8 @@ public final class AiModelDiscoveryClient {
                     List<String> out = new ArrayList<>(items.size());
                     for (var item : items) {
                         if (item.insertText != null && !item.insertText.isBlank()) {
-                            out.add(item.insertText.trim());
+                            // the command quotes names with ':' ("qwen3.5:9b"); the model's name is without them
+                            out.add(unquote(item.insertText));
                         }
                     }
                     return out;

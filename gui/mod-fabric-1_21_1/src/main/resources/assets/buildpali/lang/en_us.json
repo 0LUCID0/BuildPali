@@ -1904,6 +1904,7 @@
   "gui.settings.ai.model.opt4": "Local server (Ollama / LM Studio)",
   "gui.settings.ai.model.tip": "The model that reads your requests and plans builds",
   "gui.settings.ai.model_name.label": "Local model tag",
+  "gui.settings.ai.models.refresh": "Refresh the model list",
   "gui.settings.ai.model_name.tip": "Model tag specified when running Ollama (e.g. qwen2.5-coder:7b)",
   "gui.settings.ai.sec.model": "AI Model & Endpoint",
   "gui.settings.ai.sec.reasoning": "Reasoning & Prompts",

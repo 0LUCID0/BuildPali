@@ -1904,6 +1904,7 @@
   "gui.settings.ai.model.opt4": "로컬 서버 (Ollama / LM Studio)",
   "gui.settings.ai.model.tip": "자연어 요청을 해석하고 건축 계획을 세울 AI 모델",
   "gui.settings.ai.model_name.label": "로컬 모델 태그",
+  "gui.settings.ai.models.refresh": "모델 목록 새로고침",
   "gui.settings.ai.model_name.tip": "ollama run 할 때 지정한 모델 태그 (예: qwen2.5-coder:7b, llama3.1:8b)",
   "gui.settings.ai.sec.model": "AI 모델과 접속 주소",
   "gui.settings.ai.sec.reasoning": "AI 추론과 프롬프트",

@@ -136,7 +136,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
             });
         size(fluidCheck, Sizing.fill(100), Sizing.fixed(18));
         tooltip(fluidCheck, Text.translatable("gui.settings.core.include_fluids.tip"));
-        bodyCore.child(pair(wandGroup, w(fluidCheck), VerticalAlignment.BOTTOM));
+        bodyCore.child(wandGroup);
 
         // how far, and how long per tick
         var raySlider = slider("gui.settings.core.ray_distance", 16, 1024, (int) Math.round(state.rayTraceDistance), "m", v -> {
@@ -195,7 +195,6 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         });
         FlowLayout unknownGroup = group();
         unknownGroup.child(label("gui.settings.core.unknown_policy.label", "gui.settings.core.unknown_policy.tip")).child(w(policyCombo));
-        bodyCore.child(pair(persistGroup, unknownGroup, VerticalAlignment.TOP));
 
         var fallbackInput = Components.textBox(Sizing.fill(100), state.unknownMappingFallback != null ? state.unknownMappingFallback : "minecraft:air");
         fallbackInput.onChanged().subscribe(val -> {
@@ -205,7 +204,9 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         size(fallbackInput, Sizing.fill(100), Sizing.fixed(18));
         FlowLayout fallbackGroup = group();
         fallbackGroup.child(label("gui.settings.core.fallback_id.label", "gui.settings.core.fallback_id.tip")).child(w(fallbackInput));
-        bodyCore.child(pair(null, fallbackGroup, VerticalAlignment.TOP));
+        // where history is kept | fluids; unknown blocks | their fallback (each half used)
+        bodyCore.child(pair(persistGroup, w(fluidCheck), VerticalAlignment.BOTTOM));
+        bodyCore.child(pair(unknownGroup, fallbackGroup, VerticalAlignment.TOP));
 
         panel.child(accCore.getContainer());
         return panel;
