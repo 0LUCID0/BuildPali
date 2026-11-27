@@ -248,6 +248,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         UiFrameCache.markDirty();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys.onMouseButton();   // a held Shift is a modifier now, not flying down
         // an armed colour eyedropper takes this click as the pixel to pick
         if (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.ScreenColorPick.handleClick(mouseX, mouseY, button)) return true;
         if (getInputCoordinator().handleMouseClickedPreSuper(mouseX, mouseY, button, this.width)) return true;

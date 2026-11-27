@@ -207,30 +207,53 @@ public final class EditorCameraManager {
      */
     public static void handleOrbit(double deltaX, double deltaY, Vec3d pivotPoint) {
         if (!active) return;
-
-        if (pivotPoint != null) {
-            orbitPivot = pivotPoint;
-            orbitDistance = pos.distanceTo(orbitPivot);
-            if (orbitDistance < 1.0) orbitDistance = 1.0;
-        }
-
+        if (pivotPoint != null) beginOrbit(pivotPoint);
         if (orbitPivot == null) {
             handleLook(deltaX, deltaY);
             return;
         }
+        // the camera goes round the pivot by the drag, and turns by as much, so the pivot stays where it was on screen
+        // (it set the camera straight onto the pivot from yaw/pitch, so the view jumped on the first move)
+        Vec3d to = orbitPivot.subtract(pos);
+        double dist = Math.max(1.0, to.length());
+        double fy = MathHelper.clamp(to.y / dist, -1.0, 1.0);
+        float pitchOff = (float) Math.toDegrees(-Math.asin(fy));
+        float yawOff = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
+        float dYaw = (float) deltaX * 0.25f;
+        float newPitchOff = MathHelper.clamp(pitchOff + (float) deltaY * 0.25f, -89.0f, 89.0f);
+        float dPitch = newPitchOff - pitchOff;
+        yawOff += dYaw;
+        yaw += dYaw;
+        pitch = MathHelper.clamp(pitch + dPitch, -90.0f, 90.0f);
 
-        yaw += (float) deltaX * 0.25f;
-        pitch += (float) deltaY * 0.25f;
-        pitch = MathHelper.clamp(pitch, -89.0f, 89.0f);
+        float yr = (float) Math.toRadians(yawOff), pr = (float) Math.toRadians(newPitchOff);
+        Vec3d fwd = new Vec3d(-MathHelper.sin(yr) * MathHelper.cos(pr), -MathHelper.sin(pr), MathHelper.cos(yr) * MathHelper.cos(pr));
+        pos = orbitPivot.subtract(fwd.multiply(dist));
+    }
 
-        float yawRad = (float) Math.toRadians(yaw);
-        float pitchRad = (float) Math.toRadians(pitch);
+    /** An orbit drag starts round {@code pivot} (the block under the cursor, else the selection, else ahead). */
+    public static void beginOrbit(Vec3d pivot) {
+        orbitPivot = pivot;
+        orbitDistance = Math.max(1.0, pos.distanceTo(pivot));
+    }
 
-        double offsetX = -MathHelper.sin(yawRad) * MathHelper.cos(pitchRad) * orbitDistance;
-        double offsetY = -MathHelper.sin(pitchRad) * orbitDistance;
-        double offsetZ = MathHelper.cos(yawRad) * MathHelper.cos(pitchRad) * orbitDistance;
+    /** The orbit drag ended: the next one picks its own pivot (an old one pulled the camera back to it). */
+    public static void endOrbit() {
+        orbitPivot = null;
+    }
 
-        pos = orbitPivot.subtract(offsetX, offsetY, offsetZ);
+    public static boolean isOrbiting() {
+        return orbitPivot != null;
+    }
+
+    /** Where the camera looks from, and its forward direction (for an orbit's fallback pivot). */
+    public static Vec3d position() {
+        return pos;
+    }
+
+    public static Vec3d forward() {
+        float yr = (float) Math.toRadians(yaw), pr = (float) Math.toRadians(pitch);
+        return new Vec3d(-MathHelper.sin(yr) * MathHelper.cos(pr), -MathHelper.sin(pr), MathHelper.cos(yr) * MathHelper.cos(pr));
     }
 
     /**

@@ -138,8 +138,12 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
 
         // what each drag does in this scheme: the key and the button as icons ([Ctrl] + middle button), the word in
         // its tooltip
-        String[][] drags = { { "0", "", "drag.left" }, { "1", "", "drag.right" }, { "2", "", "drag.middle" },
-            { "2", "shift", "drag.shift_middle" }, { "2", "ctrl", "drag.ctrl_middle" }, { "0", "alt", "drag.alt_left" } };
+        // the drags each scheme uses (the Minecraft one keeps Shift and Ctrl for flying: Alt is its camera key)
+        String[][] drags = MouseScheme.BLENDER.equals(scheme)
+            ? new String[][] { { "0", "", "drag.left" }, { "1", "", "drag.right" }, { "2", "", "drag.middle" },
+                { "2", "shift", "drag.shift_middle" }, { "2", "ctrl", "drag.ctrl_middle" }, { "0", "alt", "drag.alt_left" } }
+            : new String[][] { { "0", "", "drag.left" }, { "1", "", "drag.right" }, { "2", "", "drag.middle" },
+                { "1", "alt", "drag.alt_right" }, { "0", "alt", "drag.alt_left" } };
         String[] buttonIcon = { "mouse_left", "mouse_right", "mouse_middle" };
         java.util.List<io.wispforest.owo.ui.core.Component> rows = new java.util.ArrayList<>();
         for (String[] d : drags) {
@@ -152,6 +156,10 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         }
         rows.add(chordRow(Text.translatable(MouseScheme.wheelDollies(scheme) ? "gui.settings.mouse.action.dolly" : "gui.settings.cam.ctrl.speed"),
             InputChord.row(new String[0], "mouse_wheel", null), Text.translatable("gui.settings.mouse.wheel")));
+        if (MouseScheme.altWheelDollies(scheme)) {
+            rows.add(chordRow(Text.translatable("gui.settings.mouse.action.dolly_step"),
+                InputChord.row(new String[]{ "alt" }, "mouse_wheel", null), Text.translatable("gui.settings.mouse.alt_wheel")));
+        }
         for (int i = 0; i < rows.size(); i += 2) {
             body.child(pair(rows.get(i), i + 1 < rows.size() ? rows.get(i + 1) : null, VerticalAlignment.CENTER));
         }

@@ -48,7 +48,8 @@ public final class KeymapPresetManager {
             case BLENDER -> {
                 overrides.put("command_palette", new BuildPaliKeybindingManager.KeySnapshot(true, false, false, GLFW.GLFW_KEY_K));
                 overrides.put("redo", new BuildPaliKeybindingManager.KeySnapshot(true, true, false, GLFW.GLFW_KEY_Z, ctrlY));
-                overrides.put("flip", new BuildPaliKeybindingManager.KeySnapshot(false, false, false, GLFW.GLFW_KEY_M));
+                // Blender mirrors with Ctrl+M (M moves to a collection there)
+                overrides.put("flip", new BuildPaliKeybindingManager.KeySnapshot(true, false, false, GLFW.GLFW_KEY_M));
                 overrides.put("deselect", new BuildPaliKeybindingManager.KeySnapshot(false, false, true, GLFW.GLFW_KEY_A));
             }
             case WORLDEDIT_AXIOM -> {

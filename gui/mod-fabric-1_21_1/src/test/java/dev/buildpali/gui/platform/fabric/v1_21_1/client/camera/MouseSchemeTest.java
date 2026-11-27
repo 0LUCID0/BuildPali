@@ -16,7 +16,9 @@ class MouseSchemeTest {
         assertEquals(ORBIT, MouseScheme.drag(s, 0, true, false, false, false));
         assertEquals(PAN, MouseScheme.drag(s, 2, false, false, false, true));
         assertEquals(PAN, MouseScheme.drag(s, 2, false, true, false, true), "Shift + middle pans as before");
-        assertEquals(DOLLY, MouseScheme.drag(s, 2, false, false, true, true));
+        assertEquals(PAN, MouseScheme.drag(s, 2, false, false, true, true), "no Ctrl drag: Ctrl is the boost key");
+        assertEquals(DOLLY, MouseScheme.drag(s, 1, true, false, false, true), "Alt + right moves forward / back");
+        assertTrue(MouseScheme.altWheelDollies(s));
         assertFalse(MouseScheme.wheelDollies(s));
     }
 

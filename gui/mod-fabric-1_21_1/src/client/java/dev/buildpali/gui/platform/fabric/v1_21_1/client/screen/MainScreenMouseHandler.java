@@ -141,7 +141,13 @@ public class MainScreenMouseHandler {
                 case LOOK, ORBIT -> {
                     double[] t = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.look(dx, dy, st.mouseInvertX, st.mouseInvertY);
                     if (action == dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.Action.LOOK) EditorCameraManager.handleLook(t[0], t[1]);
-                    else EditorCameraManager.handleOrbit(t[0], t[1], null);
+                    else {
+                        if (!orbitDragging) {   // the drag's first move: its pivot, then it orbits round that
+                            orbitDragging = true;
+                            EditorCameraManager.beginOrbit(orbitPivot());
+                        }
+                        EditorCameraManager.handleOrbit(t[0], t[1], null);
+                    }
                     return true;
                 }
                 case PAN -> {
@@ -169,7 +175,24 @@ public class MainScreenMouseHandler {
         return superResult || (inputDispatcher != null && inputDispatcher.handleMouseDrag(mouseX, mouseY, button, tabList));
     }
 
+    /** An orbit drag is under way (its pivot picked on its first move, let go on release). */
+    private static boolean orbitDragging;
+
+    /** The orbit's pivot: the block under the cursor, else the selection's centre, else 16 blocks ahead. */
+    private static net.minecraft.util.math.Vec3d orbitPivot() {
+        var hit = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getCurrentHit();
+        if (hit != null && hit.getType() != net.minecraft.util.hit.HitResult.Type.MISS) return net.minecraft.util.math.Vec3d.ofCenter(hit.getBlockPos());
+        var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+        if (st.selectionPos1 != null && st.selectionPos2 != null)
+            return net.minecraft.util.math.Vec3d.ofCenter(st.selectionPos1).add(net.minecraft.util.math.Vec3d.ofCenter(st.selectionPos2)).multiply(0.5);
+        return EditorCameraManager.position().add(EditorCameraManager.forward().multiply(16));
+    }
+
     public boolean handleMouseReleased(double mouseX, double mouseY, int button, boolean superResult) {
+        if (orbitDragging) {
+            orbitDragging = false;
+            EditorCameraManager.endOrbit();
+        }
         if (splitterHandler.handleMouseRelease(button)) {
             // Re-evaluate width-adaptive tool picker, subtab strip, and label layout after splitter drag
             screen.rebuildAllDockTabs();
@@ -221,7 +244,11 @@ public class MainScreenMouseHandler {
                     return false;
                 }
                 // the wheel moves forward / back in the Blender scheme (wheel up comes closer), else sets the speed
-                if (dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.wheelDollies(est.mouseScheme)) {
+                boolean altWheel = net.minecraft.client.gui.screen.Screen.hasAltDown()
+                    && dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.altWheelDollies(est.mouseScheme);
+                if (altWheel) {   // Alt + wheel: forward / back in small steps (the wheel alone keeps the flight speed)
+                    EditorCameraManager.handleDolly(v * 3.0);
+                } else if (dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.wheelDollies(est.mouseScheme)) {
                     EditorCameraManager.handleDolly(v * 10.0);
                 } else {
                     EditorCameraManager.handleScrollSpeed(v, MinecraftClient.getInstance());

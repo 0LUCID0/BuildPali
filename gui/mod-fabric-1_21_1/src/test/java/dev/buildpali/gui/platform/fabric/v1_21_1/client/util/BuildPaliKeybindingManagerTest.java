@@ -273,4 +273,26 @@ class BuildPaliKeybindingManagerTest {
         assertTrue(KeymapPresetManager.hasUserSlot());
         assertTrue(KeymapPresetManager.matchesUserSlot());
     }
+
+    @Test
+    void defaultsFollowTheConventionsPeopleBringFromOtherEditors() {
+        BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
+        km.resetAllDefaults();
+        var add = km.getEntry("add_selection");
+        assertTrue(!add.useCtrl && !add.useShift && add.useAlt && add.keyCode == GLFW.GLFW_KEY_S, "Alt+S: no Ctrl/Shift with W/A/S/D (flying keys)");
+        var off = km.getEntry("deselect");
+        assertTrue(!off.useCtrl && off.useAlt && off.keyCode == GLFW.GLFW_KEY_A, "Alt+A, not Ctrl+D (boost + strafe right)");
+        var flip = km.getEntry("flip");
+        assertTrue(flip.useCtrl && !flip.useShift && flip.keyCode == GLFW.GLFW_KEY_F, "flip is Ctrl+F, as in Axiom");
+        var frame = km.getEntry("pivot_focus");
+        assertTrue(!frame.useCtrl && !frame.useShift && !frame.useAlt && frame.keyCode == GLFW.GLFW_KEY_F, "F frames the selection");
+        assertNotNull(frame.secondaryChord(), ". stays as the second key");
+        assertFalse(km.hasAnyConflict());
+
+        KeymapPresetManager.applyPreset(KeymapPresetManager.Preset.BLENDER);
+        var mirror = km.getEntry("flip");
+        assertTrue(mirror.useCtrl && mirror.keyCode == GLFW.GLFW_KEY_M, "Blender mirrors with Ctrl+M");
+        assertFalse(km.hasAnyConflict());
+        km.resetAllDefaults();
+    }
 }

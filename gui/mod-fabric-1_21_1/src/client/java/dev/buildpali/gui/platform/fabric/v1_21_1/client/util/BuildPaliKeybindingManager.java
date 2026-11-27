@@ -97,7 +97,8 @@ public final class BuildPaliKeybindingManager {
         return List.of(
             // Global (In-game & Main Screen)
             DefaultSpec.of("command_palette", "gui.key.command_palette", KeyScope.GLOBAL, true, false, false, GLFW.GLFW_KEY_P),
-            DefaultSpec.of("add_selection", "gui.key.add_selection", KeyScope.GLOBAL, true, false, false, GLFW.GLFW_KEY_A),
+            // Alt+S: Ctrl/Shift are flying keys (boost, down) held with WASD, so no shortcut pairs them with W/A/S/D
+            DefaultSpec.of("add_selection", "gui.key.add_selection", KeyScope.GLOBAL, false, false, true, GLFW.GLFW_KEY_S),
             DefaultSpec.of("tool_preset_1", "gui.key.tool_preset_1", KeyScope.GLOBAL, false, false, true, GLFW.GLFW_KEY_1),
             DefaultSpec.of("tool_preset_2", "gui.key.tool_preset_2", KeyScope.GLOBAL, false, false, true, GLFW.GLFW_KEY_2),
             DefaultSpec.of("tool_preset_3", "gui.key.tool_preset_3", KeyScope.GLOBAL, false, false, true, GLFW.GLFW_KEY_3),
@@ -113,9 +114,12 @@ public final class BuildPaliKeybindingManager {
                     new KeyChord(true, true, false, GLFW.GLFW_KEY_Z)),
             DefaultSpec.of("rotate", "gui.key.rotate", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_R),
             DefaultSpec.of("rotate_rev", "gui.key.rotate_rev", KeyScope.EDITOR, false, true, false, GLFW.GLFW_KEY_R),
-            DefaultSpec.of("flip", "gui.key.flip", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_F),
-            DefaultSpec.of("pivot_focus", "gui.key.pivot_focus", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_PERIOD),
-            DefaultSpec.of("deselect", "gui.key.deselect", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_D),
+            // flip Ctrl+F (as Axiom); F frames the selection, as in most 3D editors, with . kept as its second key
+            DefaultSpec.of("flip", "gui.key.flip", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_F),
+            DefaultSpec.of("pivot_focus", "gui.key.pivot_focus", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_F,
+                    new KeyChord(false, false, false, GLFW.GLFW_KEY_PERIOD)),
+            // Alt+A (Blender's): Ctrl+D fired when boost (Ctrl) was held before strafing right (D)
+            DefaultSpec.of("deselect", "gui.key.deselect", KeyScope.EDITOR, false, false, true, GLFW.GLFW_KEY_A),
             DefaultSpec.of("copy", "gui.key.copy", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_C),
             DefaultSpec.of("cut", "gui.key.cut", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_X),
             DefaultSpec.of("paste", "gui.key.paste", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_V),

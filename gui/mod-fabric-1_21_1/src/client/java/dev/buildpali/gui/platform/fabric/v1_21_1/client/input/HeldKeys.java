@@ -44,6 +44,14 @@ public final class HeldKeys {
         }
     }
 
+    /**
+     * A mouse button went down: a Shift held now is a modifier (Shift + click, Shift + middle drag), not a flight
+     * down - the camera sank while it was held for the click.
+     */
+    public static void onMouseButton() {
+        if (HELD.contains(GLFW.GLFW_KEY_LEFT_SHIFT)) shiftForShortcut = true;
+    }
+
     public static void onKey(int key, int action) {
         onKey(key, action, 0);
     }
