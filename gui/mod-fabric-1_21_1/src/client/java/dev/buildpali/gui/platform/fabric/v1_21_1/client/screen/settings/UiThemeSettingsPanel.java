@@ -294,6 +294,13 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
             refreshPresetHighlights(state);
             EditorStyle.setPreset(index);   // saves and repaints
             rebuildStyleRows();
+            // the settings were built in the old colours (white labels on the light theme): build them again, keeping
+            // the page, scroll and open sections; after this click, not inside it
+            MinecraftClient.getInstance().send(() -> {
+                if (MinecraftClient.getInstance().currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    scr.relayoutSettingsModal();
+                }
+            });
         });
         size(btn, Sizing.expand(25), Sizing.fixed(18));   // four quarters of what the gaps leave (fill(25) would run over)
         btn.renderer(EditorStyle.chip(active));

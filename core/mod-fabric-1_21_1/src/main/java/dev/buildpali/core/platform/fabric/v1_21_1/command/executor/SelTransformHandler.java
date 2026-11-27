@@ -31,6 +31,26 @@ public final class SelTransformHandler {
 
     private SelTransformHandler() {}
 
+    /**
+     * Set while one step of a viewport drag runs: dragging a selection face or the whole box is many one-block steps,
+     * and the box moving is the feedback, so a chat line per step only floods the chat.
+     */
+    private static final ThreadLocal<Boolean> QUIET = ThreadLocal.withInitial(() -> false);
+
+    /** Runs {@code r} (a selection expand, contract or shift) without its "done" chat line; refusals still print. */
+    public static void runQuietly(Runnable r) {
+        QUIET.set(true);
+        try {
+            r.run();
+        } finally {
+            QUIET.set(false);
+        }
+    }
+
+    private static void reportDone(ServerPlayerEntity player, Text msg) {
+        if (!QUIET.get()) player.sendMessage(msg, false);
+    }
+
     public static int executeChunk(CommandContext<ServerCommandSource> ctx) {
         return SelChunkOperationsHandler.executeChunk(ctx);
     }
@@ -74,8 +94,8 @@ public final class SelTransformHandler {
         BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);
 
         String resolvedDir = SelectionOperations.resolveDirection(direction, selection.player());
-        selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.expanded",
-            "amount", String.valueOf(amount), "direction", resolvedDir), false);
+        reportDone(selection.player(), BuildPaliCoreFabricMod.msg("msg.selection.expanded",
+            "amount", String.valueOf(amount), "direction", resolvedDir));
         return 1;
     }
 
@@ -113,8 +133,8 @@ public final class SelTransformHandler {
         BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);
 
         String resolvedDir = SelectionOperations.resolveDirection(direction, selection.player());
-        selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.contracted",
-            "amount", String.valueOf(amount), "direction", resolvedDir), false);
+        reportDone(selection.player(), BuildPaliCoreFabricMod.msg("msg.selection.contracted",
+            "amount", String.valueOf(amount), "direction", resolvedDir));
         return 1;
     }
 
@@ -135,8 +155,8 @@ public final class SelTransformHandler {
         BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);
 
         String resolvedDir = SelectionOperations.resolveDirection(direction, selection.player());
-        selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.shifted",
-            "amount", String.valueOf(amount), "direction", resolvedDir), false);
+        reportDone(selection.player(), BuildPaliCoreFabricMod.msg("msg.selection.shifted",
+            "amount", String.valueOf(amount), "direction", resolvedDir));
         return 1;
     }
 

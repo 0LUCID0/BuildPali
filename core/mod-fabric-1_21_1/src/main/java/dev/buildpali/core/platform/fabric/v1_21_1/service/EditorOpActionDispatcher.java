@@ -502,7 +502,13 @@ final class EditorOpActionDispatcher {
         if (cmd == null) return;
         var server = player.getServer();
         if (server == null) return;
-        server.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp " + cmd);
+        Runnable run = () -> server.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp " + cmd);
+        // "drag" in the mask slot (these ops have no mask): one step of a viewport drag, so no chat line per step
+        if ("drag".equals(p.mask()) && ("expand".equals(op) || "contract".equals(op) || "sel_shift".equals(op))) {
+            dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler.runQuietly(run);
+        } else {
+            run.run();
+        }
     }
 
     static String opCommand(String op, String blockArg, String dirArg, String maskArg, int amount) {

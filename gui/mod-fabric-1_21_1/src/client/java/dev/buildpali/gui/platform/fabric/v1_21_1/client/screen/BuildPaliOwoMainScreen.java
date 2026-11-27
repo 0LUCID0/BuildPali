@@ -379,6 +379,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     public void selectLeftToolMenu(LeftToolMenu menu) { navigationCoordinator.selectLeftToolMenu(this, menu); }
     public void updateBodyLayoutWidths() { splitterHandler.updateBodyLayoutWidths(centerViewportContainer, activitySidebarManager, width); }
     public void onStyleChanged() { MainScreenSidebarLayoutController.handleStyleChanged(this); }
+    /** The open settings built again (a new theme preset: their labels hold the colours they were built with). */
+    public void relayoutSettingsModal() { if (modalCoordinator != null) modalCoordinator.relayoutSettingsModal(getRootComponent()); }
     public void onUiScaleChanged() { refreshLayoutAndDocks(); }
     public void openOwoPanelScreen(String panelKey) { BuildPaliSubScreenRouter.routeToPanel(this, panelKey); }
 

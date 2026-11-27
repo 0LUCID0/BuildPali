@@ -179,9 +179,10 @@ public final class SelectionGrabDragController {
             return;
         }
         if (delta > 0) {
-            GuiEditorPackets.op("expand", delta, grabbedFace.expandDir());
+            // "drag": the server leaves out the chat line it prints for each step
+            GuiEditorPackets.op("expand", "", delta, grabbedFace.expandDir(), "drag");
         } else {
-            GuiEditorPackets.op("contract", -delta, grabbedFace.expandDir());
+            GuiEditorPackets.op("contract", "", -delta, grabbedFace.expandDir(), "drag");
         }
     }
 
@@ -252,7 +253,7 @@ public final class SelectionGrabDragController {
         }
         int dir = amount > 0 ? 1 : -1;
         String axisDir = SelectionGrabPreviewHelper.directionForAxis(grabbedAxis, dir);
-        GuiEditorPackets.op("sel_shift", Math.abs(amount), axisDir);
+        GuiEditorPackets.op("sel_shift", "", Math.abs(amount), axisDir, "drag");
 
         if (objectPreview != null) {
             int sx = 0, sy = 0, sz = 0;
