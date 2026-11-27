@@ -155,7 +155,8 @@ public final class GenMazeAndShapeCommandHandler {
             case "-d": values = new String[]{"easy", "normal", "hard"}; break;
             case "-p": values = new String[]{"red_carpet", "red_carpet,first", "white_carpet", "redstone_wire"}; break;
             case "-m": values = new String[]{"stone_bricks/mossy_stone_bricks/cracked_stone_bricks", "oak_leaves/spruce_leaves"}; break;
-            default: values = new String[]{"-a", "-s", "-e", "-l", "-v", "-w", "-r", "-b", "-g", "-c", "-d", "-p", "-m"};
+            case "-h": values = new String[]{"3", "4", "5", "8"}; break;
+            default: values = new String[]{"-a", "-s", "-e", "-l", "-v", "-w", "-r", "-b", "-g", "-c", "-d", "-p", "-m", "-h"};
         }
         var at = builder.createOffset(builder.getStart() + cut);
         for (String v : values) if (v.startsWith(last)) at.suggest(v);

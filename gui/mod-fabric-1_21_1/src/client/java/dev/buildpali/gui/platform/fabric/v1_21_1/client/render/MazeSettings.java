@@ -15,6 +15,10 @@ public final class MazeSettings {
     public String material = null;
     public int room = 3;
     public int wall = 1;
+    /** The walls' height a level, up from the selection's floor (-h); the levels stack that many each. */
+    public int height = 3;
+    /** With no selection: the maze's size in rooms across (x) and along (z), round the block clicked. */
+    public int cols = 8, rows = 8;
     public String algo = "dfs";
     public String shape = "rect";
     public String ways = "";
@@ -58,6 +62,7 @@ public final class MazeSettings {
             o.put('v', String.valueOf(up));
         }
         if (door > 0) o.put('w', String.valueOf(door));
+        if (height > 0) o.put('h', String.valueOf(height));
         boolean preset = difficulty != null && !difficulty.isEmpty();
         if (preset) {
             // the difficulty chooses these: leave them out
@@ -91,6 +96,9 @@ public final class MazeSettings {
         material = o.material;
         room = o.room;
         wall = o.wall;
+        height = o.height;
+        cols = o.cols;
+        rows = o.rows;
         algo = o.algo;
         shape = o.shape;
         ways = o.ways;

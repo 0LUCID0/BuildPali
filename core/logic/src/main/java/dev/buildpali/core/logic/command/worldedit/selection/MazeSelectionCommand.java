@@ -30,14 +30,14 @@ import java.util.function.Predicate;
  * Maze selection command.
  * Usage: maze <block> <roomSize> [wallThick] [-a algo] [-s rect|circle|half|quarter] [-e ways] [-l levels] [-v up%]
  * [-w doorway] [-r seed] [-b loops%] [-g goalBlock] [-c scaffolding|ladder] [-d easy|normal|hard] [-p pathBlock]
- * [-m level1/level2/...] [x y z]
+ * [-m level1/level2/...] [-h wallHeight] [x y z]
  * (the options in any order; {@code -e}: see {@link MazeEntrances})
  *
  * <p>The box maze fills the selection; a round one is centred in it, a half one stands its flat side on the selection
  * side nearest {@code x y z} (the crosshair the GUI sends, else the player) and a quarter one its corner on the nearest
  * corner. A box maze in a selection that is not a plain box (a cylinder, polygon, ...) takes the selection's shape
  * ({@link RegionMaze}); a round one leaves out the rooms the selection's shape or a mask cuts. Walls are the
- * selection's full height.</p>
+ * selection's full height, or {@code -h} blocks a level up from its floor ({@link MazeBuilder#top}).</p>
  */
 public class MazeSelectionCommand implements SelectionCommand {
 
@@ -51,7 +51,7 @@ public class MazeSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?((?:\\s+-[aselwvrbgcdpm]\\s+[\\w,./:%-]+)*)"
+        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?((?:\\s+-[aselwvrbgcdpmh]\\s+[\\w,./:%-]+)*)"
             + "(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$";
     }
 
@@ -83,6 +83,8 @@ public class MazeSelectionCommand implements SelectionCommand {
         }
         Block air = context.getBlockProvider().getBlock("minecraft:air");
         SelectionBounds bounds = context.getBounds();
+        // -h: the walls this tall (a level each), not the selection's whole height
+        final int top = MazeBuilder.top(bounds.minY(), bounds.maxY(), options);
 
         // where it may build: the selection's shape and what the masks allow (the block there now must pass them)
         Predicate<BlockPos3i> masked = maskAllows(context);
@@ -99,7 +101,7 @@ public class MazeSelectionCommand implements SelectionCommand {
         }
         // the same builder as the GUI's preview: with the same options, seed, selection and aim, the same maze
         MazeBuilder.Built built = MazeBuilder.build(bounds.minX(), bounds.minY(), bounds.minZ(),
-            bounds.maxX(), bounds.maxY(), bounds.maxZ(), roomSize, wallThick, options, region, towardX, towardZ,
+            bounds.maxX(), top, bounds.maxZ(), roomSize, wallThick, options, region, towardX, towardZ,
             ThreadLocalRandom.current().nextLong());
         if (built.refused()) {
             return CompletableFuture.completedFuture(CommandResult.refused(built.refusal, built.refusalArgs));
@@ -109,7 +111,7 @@ public class MazeSelectionCommand implements SelectionCommand {
         if (air != null) {
             if (built.clearsBox) {
                 for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
-                    for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
+                    for (int y = bounds.minY(); y <= top; y++) {
                         for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
                             context.getSession().setBlock(BlockPos3i.of(x, y, z), air);
                         }
@@ -117,7 +119,7 @@ public class MazeSelectionCommand implements SelectionCommand {
                 }
             } else {
                 for (BlockPos3i floor : built.floors) {
-                    for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
+                    for (int y = bounds.minY(); y <= top; y++) {
                         WorldEditCommandsHelper.setBlockIfWithin(context.getSession(), context.getWorldAccess(),
                             context.getActiveMask(), context.getGlobalMask(), BlockPos3i.of(floor.getX(), y, floor.getZ()), air);
                     }
@@ -127,7 +129,7 @@ public class MazeSelectionCommand implements SelectionCommand {
 
         // 2. Place wall blocks
         int placed = 0;
-        MazeLevels wallLevels = levelPatterns.isEmpty() ? null : MazeLevels.of(built.levels, bounds.minY(), bounds.maxY());
+        MazeLevels wallLevels = levelPatterns.isEmpty() ? null : MazeLevels.of(built.levels, bounds.minY(), top);
         for (BlockPos3i pos : built.walls) {
             if (masked != null && !masked.test(pos)) continue;
             context.getSession().setBlockWithPattern(pos, wallLevels == null ? wallPattern

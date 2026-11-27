@@ -218,14 +218,18 @@ public class ShapePanelView {
         // ---- what most mazes need: material, Generate, size, shape, difficulty
         // the material every tool shares: its bar, its text, the pattern editor
         content.child(MaterialFieldView.create());
-        // what a left click in the world does too
-        FlowLayout genRow = iconRow(3);
-        genRow.child(w(squareIconBtn(GuiIconResources.CHECK, 22, "panel.gen.maze.run",
-            Text.translatable("gui.panel.gen.btn_maze"),
-            b -> MazePreview.generate())));
-        content.child(genRow);
+        // a click in the world builds it (no button doing the same): on the selection, or round the block clicked
+        EditorState mst = EditorState.get();
+        boolean hasSel = mst.selectionPos1 != null && mst.selectionPos2 != null;
+        content.child(infoLabel(Text.translatable(hasSel ? "gui.panel.gen.maze_click_hint" : "gui.panel.gen.maze_click_hint_free").getString()));
         content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_corridor").getString(), 1, 10, MazePreview.settings.room, v -> MazePreview.settings.room = v));
         content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_wall").getString(), 1, 10, MazePreview.settings.wall, v -> MazePreview.settings.wall = v));
+        content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_height").getString(), 3, 32, MazePreview.settings.height, v -> MazePreview.settings.height = v));
+        if (!hasSel) {
+            // the size with no selection, in rooms
+            content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_cols").getString(), 2, 40, MazePreview.settings.cols, v -> MazePreview.settings.cols = v));
+            content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_rows").getString(), 2, 40, MazePreview.settings.rows, v -> MazePreview.settings.rows = v));
+        }
         // the outline: the selection itself, or a round, half or quarter round one fitted into it
         content.child(infoLabel(Text.translatable("gui.panel.gen.maze_shape").getString()));
         String[] shapes = { "rect", "circle", "half", "quarter" };

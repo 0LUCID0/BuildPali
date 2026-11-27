@@ -230,7 +230,7 @@ public final class BlockCountEstimator {
         }
 
         String shape = "rect";
-        int levels = 1, door = 2;
+        int levels = 1, door = 2, wallHeight = 0;
         double loops = 0;
         boolean path = false, goal = false;
         for (int i = 0; i < parts.length - 1; i++) {
@@ -239,6 +239,8 @@ public final class BlockCountEstimator {
             else if (flag.equals("-s")) shape = value;
             else if (flag.equals("-l")) {
                 try { levels = Math.max(1, Integer.parseInt(value)); } catch (NumberFormatException ignored) {}
+            } else if (flag.equals("-h")) {
+                try { wallHeight = Math.max(1, Integer.parseInt(value)); } catch (NumberFormatException ignored) {}
             } else if (flag.equals("-b")) {
                 try { loops = Math.max(0, Math.min(100, Double.parseDouble(value))) / 100; } catch (NumberFormatException ignored) {}
             } else if (flag.equals("-w")) {
@@ -258,6 +260,7 @@ public final class BlockCountEstimator {
             case "quarter" -> footprint = Math.PI * Math.pow(Math.min(sizeX, sizeZ), 2) / 4;
             default -> footprint = (double) sizeX * sizeZ;
         }
+        if (wallHeight > 0) sizeY = Math.min(sizeY, wallHeight * levels);   // -h: the walls that tall, not the selection
         int cellSize = roomSize + wallThickness;
         // a cell is its room and its share of the walls round it, less about one doorway (a tree has one passage per
         // cell); each wall stands the full height

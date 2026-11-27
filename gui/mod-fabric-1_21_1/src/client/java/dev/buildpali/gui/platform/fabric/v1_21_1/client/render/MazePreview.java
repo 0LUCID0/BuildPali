@@ -122,13 +122,37 @@ public final class MazePreview {
      * Makes the maze the preview shows (the maze tool's click and its Generate button), then - when the seed was picked
      * here, not typed - picks the next one, so the preview moves on to a new maze.
      */
-    public static void generate() {
+    public static boolean generate() {
+        EditorState st = EditorState.get();
+        if (st.selectionPos1 == null || st.selectionPos2 == null) {
+            // no selection: the box round the block aimed at becomes the selection (sent first, so the server has it
+            // when the maze comes), and the maze fills it
+            BlockPos[] box = cursorBox();
+            if (box == null) return false;
+            dev.buildpali.gui.integration.GuiEditorPackets.selectPos(1, box[0]);
+            dev.buildpali.gui.integration.GuiEditorPackets.selectPos(2, box[1]);
+        }
         fixSeed();
         GenCommandHelper.sendGenMazeCommand(material(), settings.room, settings.wall, options());
         if (seedPicked) {
             settings.seed = "";
             fixSeed();
         }
+        return true;
+    }
+
+    /**
+     * With no selection, where a click builds: {@link MazeSettings#cols} x {@link MazeSettings#rows} rooms round the
+     * block aimed at, standing on it, the walls' height a level times the levels; null when no block is aimed at.
+     */
+    public static BlockPos[] cursorBox() {
+        BlockPos at = CommandContextHelper.getCrosshairTarget();
+        if (at == null) return null;
+        int wall = Math.max(1, settings.wall), cell = Math.max(1, settings.room) + wall;
+        int sx = Math.max(1, settings.cols) * cell + wall, sz = Math.max(1, settings.rows) * cell + wall;
+        int h = Math.max(1, settings.height) * Math.max(1, settings.levels);
+        BlockPos min = at.up().add(-sx / 2, 0, -sz / 2);
+        return new BlockPos[] { min, min.add(sx - 1, h - 1, sz - 1) };
     }
 
     /** The cells to draw, relative to the selection's low corner; null with {@link #drawn} saying why. */
@@ -148,7 +172,8 @@ public final class MazePreview {
             notice = Text.translatable("gui.panel.gen.maze_note_too_big", String.valueOf(MAX_SIDE), String.valueOf(MAX_SIDE)).getString();
             return null;
         }
-        MazeBuilder.Built b = MazeBuilder.build(min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ(),
+        int top = MazeBuilder.top(min.getY(), max.getY(), options);   // -h: as tall as the server will build
+        MazeBuilder.Built b = MazeBuilder.build(min.getX(), min.getY(), min.getZ(), max.getX(), top, max.getZ(),
             Math.max(1, room), Math.max(1, wall), options, region,
             toward == null ? Double.NaN : toward.getX() + 0.5, toward == null ? Double.NaN : toward.getZ() + 0.5, 0L);
         if (b.refused()) {
@@ -170,7 +195,7 @@ public final class MazePreview {
         List<Pattern> perLevel = new ArrayList<>();
         if (options.containsKey('m')) for (String part : options.get('m').split("/")) if (!part.isEmpty()) perLevel.add(pattern(part));
         MazeLevels lv = perLevel.isEmpty() ? null
-            : MazeLevels.of(b.levels, min.getY(), max.getY());
+            : MazeLevels.of(b.levels, min.getY(), top);
         // the outline: walls with a side that is neither wall nor floor (the outer wall, and round a gap)
         Set<BlockPos3i> wallSet = outline ? new HashSet<>(b.walls) : null;
         Set<BlockPos3i> floorSet = outline ? new HashSet<>(b.floors) : null;
@@ -337,11 +362,21 @@ public final class MazePreview {
     }
 
     private static void renderNow(MatrixStack matrices, Vec3d cam, EditorState f) {
-        if (!settings.on || !"maze".equals(f.activeTool) || f.selectionPos1 == null || f.selectionPos2 == null) return;
-        BlockPos min = new BlockPos(Math.min(f.selectionPos1.getX(), f.selectionPos2.getX()),
-            Math.min(f.selectionPos1.getY(), f.selectionPos2.getY()), Math.min(f.selectionPos1.getZ(), f.selectionPos2.getZ()));
-        BlockPos max = new BlockPos(Math.max(f.selectionPos1.getX(), f.selectionPos2.getX()),
-            Math.max(f.selectionPos1.getY(), f.selectionPos2.getY()), Math.max(f.selectionPos1.getZ(), f.selectionPos2.getZ()));
+        if (!settings.on || !"maze".equals(f.activeTool)) return;
+        boolean free = f.selectionPos1 == null || f.selectionPos2 == null;
+        BlockPos min, max;
+        if (free) {
+            // no selection: the maze a click would build round the block aimed at
+            BlockPos[] box = cursorBox();
+            if (box == null) return;
+            min = box[0];
+            max = box[1];
+        } else {
+            min = new BlockPos(Math.min(f.selectionPos1.getX(), f.selectionPos2.getX()),
+                Math.min(f.selectionPos1.getY(), f.selectionPos2.getY()), Math.min(f.selectionPos1.getZ(), f.selectionPos2.getZ()));
+            max = new BlockPos(Math.max(f.selectionPos1.getX(), f.selectionPos2.getX()),
+                Math.max(f.selectionPos1.getY(), f.selectionPos2.getY()), Math.max(f.selectionPos1.getZ(), f.selectionPos2.getZ()));
+        }
         BlockPos toward = settings.shape.equals("half") || settings.shape.equals("quarter") ? CommandContextHelper.getCrosshairTarget() : null;
         // the selection's shape by identity: a new shape from the server is a new set
         Object k = List.of(min, max, String.valueOf(toward), material(), settings.room, settings.wall, new TreeMap<>(options()).toString(),
@@ -380,7 +415,7 @@ public final class MazePreview {
             Map<Character, String> opts = options();
             String mat = material();
             int r = settings.room, w = settings.wall;
-            Predicate<BlockPos3i> reg = region();
+            Predicate<BlockPos3i> reg = free ? null : region();
             building = true;
             lastBuild = System.nanoTime();
             BUILDER.execute(() -> {

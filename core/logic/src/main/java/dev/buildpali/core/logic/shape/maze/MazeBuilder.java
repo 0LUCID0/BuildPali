@@ -119,6 +119,23 @@ public final class MazeBuilder {
     }
 
     /**
+     * The top of the maze: {@code -h} (blocks per level, walls included) times the levels, up from the box's floor, at
+     * most the box's top; without {@code -h} the whole box (walls as tall as the selection).
+     */
+    public static int top(int minY, int maxY, Map<Character, String> options) {
+        String h = options.get('h');
+        if (h == null) return maxY;
+        int perLevel, levels;
+        try {
+            perLevel = Math.max(1, Integer.parseInt(h.trim()));
+            levels = options.containsKey('l') ? Math.max(1, Integer.parseInt(options.get('l').trim())) : 1;
+        } catch (NumberFormatException bad) {
+            return maxY;
+        }
+        return (int) Math.min(maxY, (long) minY + (long) perLevel * levels - 1);
+    }
+
+    /**
      * Builds the maze in the box.
      *
      * @param options    the option letters and their values as the command takes them

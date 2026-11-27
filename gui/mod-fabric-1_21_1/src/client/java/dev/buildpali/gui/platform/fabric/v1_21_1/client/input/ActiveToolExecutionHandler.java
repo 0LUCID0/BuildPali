@@ -124,12 +124,11 @@ public final class ActiveToolExecutionHandler {
                     }
                     return true;
                 }
-                // the maze the preview shows, on the selection (a half or quarter faces the block clicked)
-                if (state.selectionPos1 == null || state.selectionPos2 == null) {
+                // the maze the preview shows: on the selection (a half or quarter faces the block clicked), or with
+                // none, round the block clicked at the panel's size
+                if (!MazePreview.generate()) {
                     state.showToast(Text.translatable("gui.toast.maze_needs_selection").getString(), true);
-                    return true;
                 }
-                MazePreview.generate();
                 return true;
             }
 
