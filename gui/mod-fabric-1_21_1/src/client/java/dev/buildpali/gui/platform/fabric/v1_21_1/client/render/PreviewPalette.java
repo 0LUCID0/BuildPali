@@ -56,4 +56,9 @@ public final class PreviewPalette {
      * blocks apart over the blocks they repaint.
      */
     public static final float A_BLOCK_GRADIENT = 0.75f;
+
+    /** A block the edit takes away (it becomes air): red, see-through, over the block still standing. */
+    public static int removalColor() {
+        return 0x59FF3B3B;
+    }
 }

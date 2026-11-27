@@ -46,8 +46,49 @@ public final class GhostBlockRenderer {
     private static final GhostMesh SHAPE_OUTLINES = GhostMesh.outlines();
     private static final GhostMesh PASTE = GhostMesh.blocks();
     private static final GhostMesh DRAG = GhostMesh.blocks();
+    /** The blocks a paste's air takes away where it lands now (red); keyed by the clipboard and the anchor. */
+    private static final GhostMesh PASTE_REMOVED = GhostMesh.blocks();
+    private static Object[] pasteRemovedKey = new Object[2];
+    /** The blocks a shape in air takes away (red); keyed by its cells and centre. */
+    private static final GhostMesh SHAPE_REMOVED = GhostMesh.blocks();
+    private static Object[] shapeRemovedKey = new Object[2];
     /** The shape ghost's key: its cells (the same array while unchanged) and its block. */
     private static Object[] shapeKey = new Object[2];
+
+    /**
+     * The cells of a paste that are air: inside the clipboard's box, with no block of its own (the server sends only
+     * the blocks; a paste without -a puts air in the rest).
+     */
+    private static java.util.List<BlockPos> clipboardAir(Map<BlockPos, Integer> blocks) {
+        int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+        for (BlockPos p : blocks.keySet()) {
+            x0 = Math.min(x0, p.getX()); y0 = Math.min(y0, p.getY()); z0 = Math.min(z0, p.getZ());
+            x1 = Math.max(x1, p.getX()); y1 = Math.max(y1, p.getY()); z1 = Math.max(z1, p.getZ());
+        }
+        java.util.List<BlockPos> air = new java.util.ArrayList<>();
+        long volume = (long) (x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1);
+        if (blocks.isEmpty() || volume > GhostRemovals.MAX_CHECKED) return air;
+        for (int x = x0; x <= x1; x++)
+            for (int y = y0; y <= y1; y++)
+                for (int z = z0; z <= z1; z++) {
+                    BlockPos p = new BlockPos(x, y, z);
+                    if (!blocks.containsKey(p)) air.add(p);
+                }
+        return air;
+    }
+
+    /** Draws {@code mesh}: the cells of {@code cleared} with a block in the world now, red, rebuilt when the key changes. */
+    private static Object[] drawRemoved(GhostMesh mesh, Object[] key, Object what, BlockPos anchor,
+                                        java.util.function.Supplier<Iterable<BlockPos>> cleared, MatrixStack matrices, Vec3d cam) {
+        if (key[0] != what || !anchor.equals(key[1]) || !mesh.builtFor(key)) {
+            key = new Object[]{what, anchor};
+            Map<BlockPos, BlockState> cells = new HashMap<>();
+            GhostRemovals.add(cells, anchor, cleared.get());
+            mesh.buildBlocks(key, cells, PreviewPalette.A_BLOCK);
+        }
+        mesh.draw(matrices, cam, anchor);
+        return key;
+    }
 
     private GhostBlockRenderer() {}
 
@@ -101,6 +142,8 @@ public final class GhostBlockRenderer {
                     if (!blocks.isEmpty() && anchor != null) {
                         if (!PASTE.builtFor(blocks)) PASTE.buildBlocks(blocks, resolve(blocks), PreviewPalette.A_BLOCK);
                         PASTE.draw(matrices, cam, anchor);
+                        pasteRemovedKey = drawRemoved(PASTE_REMOVED, pasteRemovedKey, blocks, anchor,
+                            () -> clipboardAir(blocks), matrices, cam);
                     } else {
                         ClipboardPasteGhostRenderer.renderPastePreview(context, f, anchor);
                     }
@@ -172,6 +215,12 @@ public final class GhostBlockRenderer {
 
         boolean lodOutlineOnly = cells.length > MAX_SHAPE_CELLS;
         String material = GhostPreviewRenderer.isSphereBrush(f) ? f.brushBlock : f.shapePreviewMaterial;
+        String first = firstBlock(material);
+        if (!lodOutlineOnly && first != null && (first.equals("air") || first.equals("minecraft:air"))) {
+            // a shape in air takes blocks away: those standing in it, red (its outline where nothing stands)
+            shapeRemovedKey = drawRemoved(SHAPE_REMOVED, shapeRemovedKey, cells, center, () -> java.util.Arrays.asList(cells), matrices, cam);
+            if (!SHAPE_REMOVED.isEmpty()) return;
+        }
         BlockState state = lodOutlineOnly ? null : stateOf(material);
         if (state != null) {
             if (shapeKey[0] != cells || !state.equals(shapeKey[1]) || !SHAPE_BLOCKS.builtFor(shapeKey)) {

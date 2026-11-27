@@ -1315,7 +1315,7 @@
   "gui.panel.gen.maze_sec_seed": "Seed and preview",
   "gui.panel.gen.maze_sec_ways": "Ways in, goal, path",
   "gui.panel.gen.maze_seed": "Seed (blank: a new maze; the result shows the one used)",
-  "gui.panel.gen.maze_shape": "Shape (walls are the selection height)",
+  "gui.panel.gen.maze_shape": "Shape",
   "gui.panel.gen.maze_up": "Rooms with a way up, in percent",
   "gui.panel.gen.maze_wall": "Wall Thickness",
   "gui.panel.gen.maze_ways_aim": "+ Aimed block",

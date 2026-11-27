@@ -105,8 +105,14 @@ final class GhostMesh {
                 return bucket.consumer;
             };
             MatrixStack m = new MatrixStack();
+            List<BlockPos> removed = new ArrayList<>();
             for (Map.Entry<BlockPos, BlockState> e : cells.entrySet()) {
                 if (e.getValue() == null) continue;
+                if (e.getValue().isAir()) {
+                    // air: a block there now that the edit takes away (GhostRemovals puts these in), not nothing
+                    removed.add(e.getKey());
+                    continue;
+                }
                 BlockPos p = e.getKey();
                 m.push();
                 m.translate(p.getX(), p.getY(), p.getZ());
@@ -115,6 +121,14 @@ final class GhostMesh {
                 } catch (Exception ignored) {
                 }
                 m.pop();
+            }
+            if (!removed.isEmpty()) {
+                RenderLayer quads = RenderLayer.getDebugQuads();
+                BufferAllocator allocator = new BufferAllocator(removed.size() * 24 * 16 + 256);
+                BufferBuilder builder = new BufferBuilder(allocator, quads.getDrawMode(), quads.getVertexFormat());
+                LayerBuilder bucket = new LayerBuilder(quads, allocator, builder, builder);
+                buckets.put(quads, bucket);
+                for (BlockPos p : removed) removalBox(builder, p);
             }
             for (LayerBuilder bucket : buckets.values()) {
                 BuiltBuffer built = bucket.builder.endNullable();
@@ -138,6 +152,23 @@ final class GhostMesh {
             }
             for (PreparedLayer pl : ready) pl.close();
             throw e;
+        }
+    }
+
+    /**
+     * A removed block: a red see-through box a hair bigger than the block, so it shows on the block's faces (the block
+     * is still there in the world) without flickering against them.
+     */
+    private static void removalBox(VertexConsumer c, BlockPos p) {
+        float e = 0.004f;
+        float x0 = p.getX() - e, y0 = p.getY() - e, z0 = p.getZ() - e, x1 = p.getX() + 1 + e, y1 = p.getY() + 1 + e, z1 = p.getZ() + 1 + e;
+        int col = PreviewPalette.removalColor();
+        float[][] faces = {
+            {x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1}, {x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0},
+            {x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0}, {x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1},
+            {x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0}, {x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1} };
+        for (float[] f : faces) {
+            for (int i = 0; i < 12; i += 3) c.vertex(f[i], f[i + 1], f[i + 2]).color(col);
         }
     }
 

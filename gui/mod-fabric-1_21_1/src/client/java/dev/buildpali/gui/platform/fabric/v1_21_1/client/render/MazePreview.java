@@ -223,6 +223,25 @@ public final class MazePreview {
         if (b.goal != null) {
             out.put(new BlockPos(b.goal.getX() - min.getX(), b.goal.getY() - min.getY(), b.goal.getZ() - min.getZ()), state(b.goalBlock));
         }
+        if (!outline) {
+            // what the maze clears to air (the whole box, or the corridors' columns) where a block stands now: red
+            Set<Long> walls = new HashSet<>(b.walls.size() * 2);
+            for (BlockPos3i p : b.walls) walls.add(BlockPos.asLong(p.getX() - min.getX(), p.getY() - min.getY(), p.getZ() - min.getZ()));
+            List<BlockPos> cleared = new ArrayList<>();
+            int h = top - min.getY();
+            if (b.clearsBox) {
+                for (int x = 0; x <= max.getX() - min.getX(); x++)
+                    for (int z = 0; z <= max.getZ() - min.getZ(); z++)
+                        for (int y = 0; y <= h; y++) if (!walls.contains(BlockPos.asLong(x, y, z))) cleared.add(new BlockPos(x, y, z));
+            } else {
+                for (BlockPos3i f : b.floors)
+                    for (int y = 0; y <= h; y++) {
+                        int x = f.getX() - min.getX(), z = f.getZ() - min.getZ();
+                        if (!walls.contains(BlockPos.asLong(x, y, z))) cleared.add(new BlockPos(x, y, z));
+                    }
+            }
+            if (cleared.size() <= GhostRemovals.MAX_CHECKED) GhostRemovals.add(out, min, cleared);
+        }
         drawn = out.size();
         refusal = null;
         return out;
