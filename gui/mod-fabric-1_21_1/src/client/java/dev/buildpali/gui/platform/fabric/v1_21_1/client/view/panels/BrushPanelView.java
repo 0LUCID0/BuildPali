@@ -64,7 +64,9 @@ public class BrushPanelView {
         List<BuildPaliPickerModal.Entry> entries = new ArrayList<>();
         for (String[][] g : BRUSH_GROUPS) {
             groups.add(new BuildPaliPickerModal.Group(g[0][0], Text.translatable("gui.picker.brush.group." + g[0][0])));
-            for (int i = 1; i < g.length; i++) entries.add(new BuildPaliPickerModal.Entry(g[i][0], brushName(g[i][0]), g[0][0], itemIcon(g[i][1])));
+            // a brush is an action: its line icon (the one the panel shows), not a block that does not say what it does
+            for (int i = 1; i < g.length; i++) entries.add(new BuildPaliPickerModal.Entry(g[i][0], brushName(g[i][0]), g[0][0], itemIcon(g[i][1]),
+                GuiIconResources.icon16(LeftToolGlobalActionsView.brushIcon(g[i][0]))));
         }
         scr.modals().openPicker("brush", Text.translatable("gui.picker.brush.title"), groups, entries, EditorState.get().brushType,
             id -> pickBrush(id, onRebuild));

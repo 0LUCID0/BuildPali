@@ -668,8 +668,9 @@ public final class GenCases {
             () -> {
                 biomeStep++;
                 if (biomeStep == 6) {
-                    var open = findById(Component.class, "biome.picker_open") instanceof ButtonComponent b ? b : null;
-                    if (open != null) open.onPress();
+                    // the biome card opens the picker (it was a button under the card)
+                    var open = findById(Component.class, "biome.picker_open");
+                    if (open != null) open.onMouseDown(5, 5, 0);
                 }
                 if (biomeStep == 16) {
                     screenshot("editor-test-biome-panel.png");

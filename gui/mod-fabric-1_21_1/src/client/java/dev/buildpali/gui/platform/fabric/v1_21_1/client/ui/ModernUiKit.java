@@ -101,11 +101,30 @@ public final class ModernUiKit {
             int textY = y + (h - 8) / 2;
             context.drawText(tr, txt, textX, textY, fg, false);
             int chevronColor = EditorStyle.get(b.isHovered() ? EditorStyle.Token.ACCENT : EditorStyle.Token.TEXT_MUTED);
-            context.drawText(tr, "\u25BE", x + w - 11, textY, chevronColor, false);
+            drawCaret(context, x + w - 8, y + h / 2, chevronColor);
         });
         btn.textShadow(false);
         UIButtonStyler.markCustomRenderer(btn);
         return btn;
+    }
+
+    /**
+     * A 5 px wide caret pointing down, centred on (cx, cy): the open-a-list mark of drop-down buttons. Drawn, since
+     * a unicode arrow in the text breaks at GUI scale 1.
+     */
+    public static void drawCaret(net.minecraft.client.gui.DrawContext ctx, int cx, int cy, int color) {
+        for (int row = 0; row < 3; row++) {
+            int half = 2 - row;
+            ctx.fill(cx - half, cy - 1 + row, cx + half + 1, cy + row, color);
+        }
+    }
+
+    /** The same caret pointing right (a closed fold). */
+    public static void drawCaretRight(net.minecraft.client.gui.DrawContext ctx, int cx, int cy, int color) {
+        for (int col = 0; col < 3; col++) {
+            int half = 2 - col;
+            ctx.fill(cx - 1 + col, cy - half, cx + col, cy + half + 1, color);
+        }
     }
 
     /** Capsule toggle row backed by {@link LeverComponent} with deterministic component id and tooltip. */

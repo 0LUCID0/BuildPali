@@ -138,25 +138,29 @@ public final class BiomePanelView {
         content.child(modeRow);
     }
 
-    /** The biome tool's options: the biome ("Desert v") with the recent ones, and the radius. */
+    /** The biome tool's options: the biome card (click it to pick another) with the recent ones, and the radius. */
     public static void buildBiomeOptions(FlowLayout content, Runnable onRebuild) {
         EditorState st = EditorState.get();
         buildBiomeModeSwitcher(content, onRebuild);
-        content.child(new LiveBiomeClentCanvas(false));
+        // the card shows the biome and opens the picker: a button under it named the same biome again
+        var card = new LiveBiomeClentCanvas(false);
+        card.mouseDown().subscribe((x, y, button) -> {
+            if (button != 0) return false;
+            openPicker(onRebuild);
+            return true;
+        });
+        tooltip(card, Text.translatable("gui.picker.biome.open_tip"));
+        card.id("biome.picker_open");
+        content.child(card);
         FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         row.gap(3);
-        var open = Components.button(Text.literal(biomeName(st.biomeToolId) + " \u25BE"), b -> openPicker(onRebuild));
-        size(open, Sizing.content(4), Sizing.fixed(18));
-        tooltip(open, Text.translatable("gui.picker.biome.open_tip"));
-        w(open).id("biome.picker_open");
-        row.child(w(open));
         for (String id : BuildPaliPickerModal.recent("biome")) {
             if (id.equals(st.biomeToolId)) continue;
             var chip = Components.button(Text.literal(biomeName(id)), b -> pick(id, onRebuild));
             size(chip, Sizing.content(3), Sizing.fixed(18));
             row.child(w(chip));
         }
-        content.child(row);
+        if (!row.children().isEmpty()) content.child(row);
         content.child(buildSliderRow(Text.translatable("gui.panel.biome.radius").getString(), 0, 16,
             Math.clamp(st.biomeToolRadius, 0, 16), v -> st.biomeToolRadius = v));
         content.child(infoLabel(Text.translatable("gui.biome.paint_hint").getString()));
@@ -295,9 +299,9 @@ public final class BiomePanelView {
             int rw = Math.max(20, bw - (rx - bx) - 4);
             if (clent) {
                 String mode = st.clentMode == null ? "terrain" : st.clentMode;
-                ctx.drawText(font, font.trimToWidth("Spray: " + mode.toUpperCase(Locale.ROOT), rw), rx, by + 6,
+                ctx.drawText(font, font.trimToWidth(I18n.translate("gui.panel.clent.mode." + mode), rw), rx, by + 6,
                     EditorStyle.semanticSuccessText(), false);
-                String sub = "R:" + st.clentRadius + " · Dens:" + st.clentDensity + "%";
+                String sub = I18n.translate("gui.panel.clent.card_sub", st.clentRadius, st.clentDensity);
                 ctx.drawText(font, font.trimToWidth(sub, rw), rx, by + 20,
                     EditorStyle.get(EditorStyle.Token.TEXT_MUTED), false);
             } else {
@@ -306,7 +310,7 @@ public final class BiomePanelView {
                     EditorStyle.get(EditorStyle.Token.TEXT), false);
                 Identifier ident = Identifier.tryParse(st.biomeToolId == null ? "" : st.biomeToolId);
                 String grp = ident != null ? group(ident) : "temperate";
-                String sub = "[" + grp.toUpperCase(Locale.ROOT) + "] · R:" + st.biomeToolRadius;
+                String sub = I18n.translate("gui.panel.biome.card_sub", I18n.translate("gui.picker.biome.group." + grp), st.biomeToolRadius);
                 ctx.drawText(font, font.trimToWidth(sub, rw), rx, by + 20, accent, false);
             }
         }

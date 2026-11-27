@@ -74,8 +74,16 @@ public final class StructureToolView {
         if (onRebuild != null) onRebuild.run();
     }
 
+    /**
+     * The structure's name: our translation (gui.structure.namespace.path; Minecraft has none for structures), else
+     * its id made readable ("ancient city", a mod's with its namespace). The picker's tooltip and search keep the id.
+     */
     public static Text label(String id) {
         Identifier ident = Identifier.tryParse(id);
+        if (ident != null) {
+            String key = "gui.structure." + ident.getNamespace() + "." + ident.getPath();
+            if (net.minecraft.client.resource.language.I18n.hasTranslation(key)) return Text.translatable(key);
+        }
         String name = (ident == null ? id : ident.getPath()).replace('_', ' ');
         return Text.literal(ident != null && !"minecraft".equals(ident.getNamespace()) ? name + " (" + ident.getNamespace() + ")" : name);
     }

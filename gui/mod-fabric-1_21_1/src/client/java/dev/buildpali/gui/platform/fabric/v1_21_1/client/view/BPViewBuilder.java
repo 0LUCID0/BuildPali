@@ -22,6 +22,7 @@ import java.util.function.Consumer;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.*;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ModernUiKit;
 import org.lwjgl.glfw.GLFW;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent;
@@ -160,7 +161,15 @@ public class BPViewBuilder {
                 String title = label.text().getString();
                 String k = key + "/" + title;
                 open = FOLD_OPEN.getOrDefault(k, openTitles.contains(title));
-                label.text(Text.literal((open ? "\u25BE " : "\u25B8 ") + title));
+                // the fold mark is drawn in the header's left padding (a unicode arrow in the text breaks at scale 1)
+                final boolean shownOpen = open;
+                header.padding(Insets.of(3, 6, 13, 6));
+                header.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG).and((ctx, comp) -> {
+                    int color = EditorStyle.get(EditorStyle.Token.ACCENT);
+                    int cy = comp.y() + comp.height() / 2;
+                    if (shownOpen) ModernUiKit.drawCaret(ctx, comp.x() + 6, cy, color);
+                    else ModernUiKit.drawCaretRight(ctx, comp.x() + 6, cy, color);
+                }));
                 boolean now = open;
                 header.mouseDown().subscribe((x, y, b) -> {
                     FOLD_OPEN.put(k, !now);

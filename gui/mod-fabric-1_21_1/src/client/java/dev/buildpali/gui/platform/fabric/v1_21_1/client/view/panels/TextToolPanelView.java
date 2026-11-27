@@ -40,6 +40,8 @@ public final class TextToolPanelView {
         textBox.setMaxLength(120);
         textBox.onChanged().subscribe(v -> st.textToolText = v == null ? "" : v);
         content.child(w(textBox));
+        // the block the letters are made of: the material every tool shares (it had none, and took the shape tool's)
+        content.child(MaterialFieldView.create());
         content.child(buildSliderRow(Text.translatable("gui.panel.text.scale").getString(), 1, 6,
                 Math.clamp(st.textToolScale, 1, 6), v -> st.textToolScale = v));
         content.child(buildSliderRow(Text.translatable("gui.panel.text.depth").getString(), 1, 8,
@@ -94,7 +96,8 @@ public final class TextToolPanelView {
             float yaw = EditorCameraManager.isActive()
                     ? EditorCameraManager.getYaw(1f) : 0f;
             String facing = Direction.fromRotation(yaw).asString();
-            String material = st.shapePreviewMaterial == null || st.shapePreviewMaterial.isBlank() ? "stone" : st.shapePreviewMaterial;
+            String shared = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get();
+            String material = shared == null || shared.isBlank() ? "stone" : shared;
             GuiEditorPackets.text(st.textToolText.replace('|', '\n'), material, st.textToolScale, st.textToolDepth,
                     st.textToolFloor, facing, anchor, st.textToolFont);
         }
@@ -130,9 +133,10 @@ public final class TextToolPanelView {
             ctx.drawText(font, clipped, bx + 6, by + 6, EditorStyle.get(EditorStyle.Token.TEXT), false);
 
             float yaw = EditorCameraManager.isActive() ? EditorCameraManager.getYaw(partialTicks) : 0f;
-            String facing = Direction.fromRotation(yaw).asString().toUpperCase(Locale.ROOT);
-            String mode = st.textToolFloor ? "Floor" : "Wall";
-            String meta = String.format(Locale.ROOT, "%s · %dx · D:%d · ◎ %s", mode, st.textToolScale, st.textToolDepth, facing);
+            // translated (it read "Floor · 5x · D:1 · WEST" in English and lost its end)
+            String facing = net.minecraft.client.resource.language.I18n.translate("gui.ops.dir." + Direction.fromRotation(yaw).asString());
+            String mode = net.minecraft.client.resource.language.I18n.translate(st.textToolFloor ? "gui.panel.text.floor" : "gui.panel.text.wall");
+            String meta = net.minecraft.client.resource.language.I18n.translate("gui.panel.text.card_meta", mode, st.textToolScale, st.textToolDepth, facing);
             ctx.drawText(font, font.trimToWidth(meta, Math.max(20, bw - 12)), bx + 6, by + 23, EditorStyle.get(EditorStyle.Token.TEXT_MUTED), false);
         }
     }

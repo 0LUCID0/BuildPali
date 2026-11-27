@@ -18,6 +18,8 @@ import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayDeque;
@@ -42,13 +44,20 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
  */
 public final class BuildPaliPickerModal {
 
-    /** One thing to pick: its id (what {@code onPick} gets), its name, its group, its icon. */
-    public record Entry(String id, Text label, String group, ItemStack icon) {}
+    /**
+     * One thing to pick: its id (what {@code onPick} gets), its name, its group, and its icon: an item, or one of the
+     * editor's 16 px line icons ({@code lineIcon}, for actions such as brushes, which no block or item shows).
+     */
+    public record Entry(String id, Text label, String group, ItemStack icon, Identifier lineIcon) {
+        public Entry(String id, Text label, String group, ItemStack icon) {
+            this(id, label, group, icon, null);
+        }
+    }
 
     /** A group down the left: its id (an {@link Entry#group()}) and its name. */
     public record Group(String id, Text label) {}
 
-    private static final int CELL_W = 62, CELL_H = 46, RECENT_MAX = 5;
+    private static final int CELL_W = 62, CELL_H = 56, RECENT_MAX = 5;   // 56: an icon and three lines of name
     private static final Map<String, Deque<String>> RECENT = new HashMap<>();
 
     /** The last ids picked in the picker {@code key}, newest first. */
@@ -279,7 +288,14 @@ public final class BuildPaliPickerModal {
             int hi = EditorStyle.blend(bg, EditorStyle.get(Token.TEXT), EditorStyle.isLightTheme() ? 0.16f : 0.06f);
             EditorStyle.drawChamferedFrame(ctx, comp.x(), comp.y(), comp.width(), comp.height(), bg, border, hi);
         });
-        c.child(Components.item(e.icon()));
+        if (e.lineIcon() != null) {
+            FlowLayout icon = Containers.horizontalFlow(Sizing.fixed(GuiIconResources.SIZE), Sizing.fixed(GuiIconResources.SIZE));
+            int tint = cur ? EditorStyle.contrastTextOn(EditorStyle.get(Token.CHIP_ARMED)) : EditorStyle.get(Token.TEXT);
+            icon.surface((ctx, comp) -> GuiIconResources.draw(ctx, e.lineIcon(), comp.x(), comp.y(), tint));
+            c.child(icon);
+        } else {
+            c.child(Components.item(e.icon()));
+        }
         LabelComponent l = Components.label(e.label());
         l.maxWidth(CELL_W - 4);
         l.horizontalTextAlignment(HorizontalAlignment.CENTER);
@@ -294,7 +310,7 @@ public final class BuildPaliPickerModal {
             return true;
         });
         c.id("picker." + e.id());
-        tooltip(c, e.label());
+        tooltip(c, e.id().indexOf(':') >= 0 ? e.label().copy().append(Text.literal("\n" + e.id()).formatted(Formatting.GRAY)) : e.label());
         return c;
     }
 

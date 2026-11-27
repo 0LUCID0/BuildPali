@@ -115,7 +115,8 @@ public final class BlockPatternEntryListView {
             nameLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
             tooltip(nameLabel, Text.literal("ID: " + entry.getBlockId())
                     .styled(s -> s.withColor(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
-            size(nameLabel, Sizing.fixed(80), Sizing.content());
+            // as wide as the name (a fixed 80 px cut long ones); the row wraps, so a long name moves the share down a line
+            size(nameLabel, Sizing.content(), Sizing.content());
             row.child(w(nameLabel));
 
             // its share, typed: whole units, or percent (the others make up 100)

@@ -79,7 +79,10 @@ public final class PatternToolsAndExpressionBar {
         var exprLbl = Components.label(Text.translatable("gui.pattern.expr_label"));
         exprLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         exprRow.child(w(exprLbl));
-        exprBox = Components.textBox(Sizing.expand(), model.toPatternString());
+        exprBox = Components.textBox(Sizing.expand(), "");
+        // the text field's default length cut a long pattern (five blocks and more) short; set it before the text
+        exprBox.setMaxLength(4096);
+        exprBox.setText(model.toPatternString());
         exprRow.child(w(exprBox));
 
         Runnable parseAction = () -> {
