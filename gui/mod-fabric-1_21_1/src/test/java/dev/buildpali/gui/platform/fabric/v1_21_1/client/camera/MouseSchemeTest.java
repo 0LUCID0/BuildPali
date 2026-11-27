@@ -1,0 +1,50 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.camera;
+
+import org.junit.jupiter.api.Test;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.Action.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class MouseSchemeTest {
+
+    @Test
+    void minecraftSchemeTurnsTheViewWithTheDragsAMinecraftPlayerKnows() {
+        String s = MouseScheme.MINECRAFT;
+        assertEquals(LOOK, MouseScheme.drag(s, 1, false, false, false, false), "right drag");
+        assertEquals(LOOK, MouseScheme.drag(s, 0, false, false, false, true), "left drag, no tool");
+        assertEquals(NONE, MouseScheme.drag(s, 0, false, false, false, false), "left drag is the tool's");
+        assertEquals(ORBIT, MouseScheme.drag(s, 0, true, false, false, false));
+        assertEquals(PAN, MouseScheme.drag(s, 2, false, false, false, true));
+        assertEquals(PAN, MouseScheme.drag(s, 2, false, true, false, true), "Shift + middle pans as before");
+        assertEquals(DOLLY, MouseScheme.drag(s, 2, false, false, true, true));
+        assertFalse(MouseScheme.wheelDollies(s));
+    }
+
+    @Test
+    void blenderSchemeOrbitsWithTheMiddleButton() {
+        String s = MouseScheme.BLENDER;
+        assertEquals(ORBIT, MouseScheme.drag(s, 2, false, false, false, true));
+        assertEquals(PAN, MouseScheme.drag(s, 2, false, true, false, true));
+        assertEquals(DOLLY, MouseScheme.drag(s, 2, false, false, true, true));
+        assertEquals(NONE, MouseScheme.drag(s, 0, false, false, false, true));
+        assertTrue(MouseScheme.wheelDollies(s));
+    }
+
+    @Test
+    void anUnknownSchemeIsMinecraft() {
+        assertEquals(MouseScheme.MINECRAFT, MouseScheme.normalize(null));
+        assertEquals(MouseScheme.MINECRAFT, MouseScheme.normalize("maya"));
+    }
+
+    @Test
+    void directionsFollowTheMouseUnlessInverted() {
+        assertArrayEquals(new double[] { 5, 3 }, MouseScheme.look(5, 3, false, false));
+        assertArrayEquals(new double[] { -5, -3 }, MouseScheme.look(5, 3, true, true));
+        // the view goes the way the mouse goes: drag right and down, it moves right and down
+        assertArrayEquals(new double[] { 5, -3 }, MouseScheme.pan(5, 3, false));
+        // inverted, the world follows the cursor: the camera goes left and up
+        assertArrayEquals(new double[] { -5, 3 }, MouseScheme.pan(5, 3, true));
+        assertEquals(4, MouseScheme.dolly(-4, false), "pushing the mouse up comes closer");
+        assertEquals(-4, MouseScheme.dolly(-4, true));
+    }
+}

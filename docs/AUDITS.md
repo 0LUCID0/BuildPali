@@ -6,6 +6,26 @@
 
 ---
 
+## 2026-11-27: 키 프리셋·마우스 조작·하단바 조작 안내 점검
+
+**범위와 방법** — `BuildPaliKeybindingManager` 기본 키 36개, `KeymapPresetManager` 프리셋 4종(BuildPali, Blender, WorldEdit & Axiom, VS Code), 뷰포트 마우스 경로(`MainScreenMouseHandler` → `MouseInputRouter` → `ViewportMouseInteractionHandler` / `CameraController`, `EditorCameraManager`), 하단바 가운데 안내(`BuildPaliStatusBar.buildGuideItem`, `gui.status.mouse_guide_tooltip`)를 코드로 읽어 대조했습니다. 원본 키는 Axiom 문서(키바인드 페이지)와 Blender 매뉴얼(기본 키맵)에서 확인했습니다.
+
+**발견**
+
+- **프리셋은 키보드만 바꿉니다.** 마우스 조작(시점·이동·줌)은 어느 프리셋에서나 같아, Blender 프리셋을 골라도 Blender의 MMB 궤도·Shift+MMB 팬·Ctrl+MMB 줌·휠 줌이 되지 않습니다(휠은 비행 속도).
+- **Blender 프리셋이 원본과 다른 키:** 명령 팔레트 Ctrl+K(원본 메뉴 검색은 F3), 반전 M(원본 미러는 Ctrl+M, M은 컬렉션 이동). 축 키 X/Y/Z는 같지만 Blender는 Z가 위, 마인크래프트는 Y가 위입니다. 맞는 것: G 잡기, R 회전, E 돌출, Alt+A 선택 해제, Ctrl+Shift+Z 다시 실행.
+- **WorldEdit & Axiom 프리셋은 Axiom과 맞습니다:** Ctrl+R 회전, Ctrl+F 반전, Ctrl+C/X/V. WorldEdit 자체에는 키 단축키가 없습니다(명령과 지팡이).
+- **VS Code 프리셋은 맞습니다:** Ctrl+Shift+P 팔레트, Ctrl+Shift+Z/Ctrl+Y 다시 실행, F6 영역 이동, Ctrl+0~3 영역 포커스.
+- **고유 키 배치:** Ctrl+A가 "다중 선택에 추가"라 어디서나 "모두 선택"인 기대와 어긋납니다. Ctrl+D 선택 해제는 VS Code 사용자에게 "다음 항목 추가"와 겹칩니다(VS Code 프리셋이 바꾸지 않음). F는 반전이지만 Unity·Unreal·Maya에서는 "선택에 맞춰 보기"입니다(BP는 `.`). C(정밀 줌)와 Ctrl+C, X/Y/Z(축)와 Ctrl+X/Y/Z는 수식키로 구분돼 충돌은 아닙니다.
+- **에디터 카메라에서 시점이 움직이지 않는 드래그(코드상):** 에디터를 열면 에디터 카메라가 늘 켜집니다(`MainScreenInitCoordinator` → `engageEditorCameraMode`). 이때 우클릭 드래그는 시점 회전, Alt+좌클릭은 궤도, Shift+가운데는 팬이고, 도구 없는 좌클릭 드래그·Shift 없는 가운데 드래그는 `CameraController`로 가서 화면이 아니라 플레이어의 방향·위치를 바꿉니다. 같은 날 뒤집은 우클릭 앞뒤 이동(`handleDolly`)도 에디터 카메라가 꺼졌을 때만 쓰입니다.
+- **하단바 안내가 실제와 다른 곳:** 우클릭을 "앞뒤 이동"으로 보여 주지만 에디터 카메라에서는 시점 회전입니다. 도구 없는 좌클릭 "시점"은 위처럼 화면을 돌리지 않습니다. 툴팁의 "가운데 버튼 드래그: 화면 이동"은 에디터 카메라에서 Shift가 필요합니다. Alt+좌클릭 궤도는 안내 어디에도 없습니다. 맞는 것: 휠(에디터 카메라: 비행 속도), Ctrl+휠(브러시·도형 반경), 선택·스포이드 도구일 때 좌클릭 문구.
+
+**이어서 고친 것** — 마우스는 키 프리셋과 따로 `camera.MouseScheme`(마인크래프트 기본·블렌더, 방향 반전 4개, 설정 › 카메라 및 시점 › 마우스)으로 정하고, 에디터 카메라의 모든 드래그와 휠이 이를 따릅니다. 하단바 안내도 같은 클래스를 읽습니다. 좌우 화면 이동이 상하와 반대이던 오른쪽 벡터 부호를 고쳤습니다. 사용자 확인으로 앞뒤 이동은 위로 밀면 가까워지고 화면 이동은 마우스 방향을 따르는 것을 기본으로 정했습니다. 프리셋 키 차이(Blender F3·Ctrl+M, Ctrl+A, F)는 아직 그대로입니다.
+
+**보지 않은 것** — 위 마우스 동작을 게임에서 직접 끌어 보는 확인(코드 읽기만 했고, 플레이어 회전이 에디터 카메라에 반영되는 숨은 경로가 있는지는 실행으로 확인 안 함), 에디터 카메라를 끈 상태의 전체 조작, Blender 미러(Ctrl+M)와 뷰 선택(넘패드 .)의 원문 확인(검색 결과에 없어 기억에 의존), 단축키 치트시트 모달의 문구, 다른 Axiom 버전의 기본값.
+
+---
+
 ## 2026-11-24: 에디터 독 이동·분할·플로팅 결함 및 레이아웃·MCP 하네스 점검
 
 **범위와 방법** — 2026-11-23 점검에서 확인된 독 이동 중복·분할 하단 스크롤 초기화 결함 2건과 경량 플로팅 패널 상호작용, `screen/dock` 디자인 토큰·복잡도 감사, 인게임 E2E·MCP 회귀 하네스 5건 및 7개 해상도×스케일 `LayoutAudit` 전수 측정을 수행했습니다.

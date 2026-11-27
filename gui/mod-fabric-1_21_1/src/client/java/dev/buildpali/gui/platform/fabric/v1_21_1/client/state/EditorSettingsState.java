@@ -48,6 +48,14 @@ public class EditorSettingsState {
     // Camera: the editor camera's sprint (Ctrl) multiplier
     public double shiftSpeedMultiplier = 2.5; // 2.0 ~ 8.0
 
+    // Mouse: the viewport drags' scheme (camera.MouseScheme) and their directions
+    public String mouseScheme = "minecraft";
+    public boolean mouseInvertX = false, mouseInvertY = false;
+    /** Middle-drag pan reversed: off, the view moves the way the mouse goes; on, the world follows the cursor. */
+    public boolean mousePanInvert = false;
+    /** The forward / back drag reversed: off, pushing the mouse away (up) comes closer. */
+    public boolean mouseDollyInvert = false;
+
     // Building
     public int selectedGridSnap = 0;
     /** The editor's own GUI scale: 0 auto (the largest leaving at least 640x360), else 1..4. See EditorGuiScale. */
@@ -111,6 +119,11 @@ public class EditorSettingsState {
         localModelsCacheTtlSeconds = 300;
 
         shiftSpeedMultiplier = 2.5;
+        mouseScheme = "minecraft";
+        mouseInvertX = false;
+        mouseInvertY = false;
+        mousePanInvert = false;
+        mouseDollyInvert = false;
 
         selectedGridSnap = 0;
         editorCustomFont = "";

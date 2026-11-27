@@ -124,17 +124,39 @@ public class MainScreenMouseHandler {
         if (EditorCameraManager.isActive() && !superResult) {
             long window = MinecraftClient.getInstance().getWindow().getHandle();
             boolean alt = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_ALT) || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_RIGHT_ALT);
-            boolean shift = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_SHIFT) || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_RIGHT_SHIFT);
 
-            if (button == 1) { // Right Click: Look around
-                EditorCameraManager.handleLook(dx, dy);
-                return true;
-            } else if (button == 0 && alt) { // Alt + Left Click: Orbit
-                EditorCameraManager.handleOrbit(dx, dy, null);
-                return true;
-            } else if (button == 2 && shift) { // Shift + Middle Click: Pan
-                EditorCameraManager.handlePan(dx, dy);
-                return true;
+            // The editor camera is on whenever the editor is open; a drag the camera did not take went on to the
+            // viewport's player camera (CameraController), which turned and moved the player behind the view: a left
+            // drag with no tool and a middle drag without Shift moved nothing on screen.
+            String tool = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().activeTool;
+            boolean noTool = tool == null || tool.isEmpty();
+            boolean grabbing = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.isGrabbing();
+            boolean shift = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_SHIFT) || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_RIGHT_SHIFT);
+            boolean ctrl = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_CONTROL) || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_RIGHT_CONTROL);
+            // what the drag does and which way: the mouse setting (camera.MouseScheme), not the key preset
+            var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+            var action = button == 0 && grabbing ? dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.Action.NONE
+                : dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.drag(st.mouseScheme, button, alt, shift, ctrl, noTool);
+            switch (action) {
+                case LOOK, ORBIT -> {
+                    double[] t = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.look(dx, dy, st.mouseInvertX, st.mouseInvertY);
+                    if (action == dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.Action.LOOK) EditorCameraManager.handleLook(t[0], t[1]);
+                    else EditorCameraManager.handleOrbit(t[0], t[1], null);
+                    return true;
+                }
+                case PAN -> {
+                    double[] p = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.pan(dx, dy, st.mousePanInvert);
+                    EditorCameraManager.handlePan(p[0], p[1]);
+                    return true;
+                }
+                case DOLLY -> {
+                    EditorCameraManager.handleDolly(dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.dolly(dy, st.mouseDollyInvert));
+                    return true;
+                }
+                default -> {
+                    // a left drag in the Blender scheme with no tool: nothing (not the player's camera behind the view)
+                    if (button == 0 && noTool && !grabbing) return true;
+                }
             }
         }
 
@@ -198,7 +220,12 @@ public class MainScreenMouseHandler {
                             && ("left_brush".equals(est.activeTool) || "shape".equals(est.activeTool)))) {
                     return false;
                 }
-                EditorCameraManager.handleScrollSpeed(v, MinecraftClient.getInstance());
+                // the wheel moves forward / back in the Blender scheme (wheel up comes closer), else sets the speed
+                if (dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.wheelDollies(est.mouseScheme)) {
+                    EditorCameraManager.handleDolly(v * 10.0);
+                } else {
+                    EditorCameraManager.handleScrollSpeed(v, MinecraftClient.getInstance());
+                }
                 return true;
             }
         }

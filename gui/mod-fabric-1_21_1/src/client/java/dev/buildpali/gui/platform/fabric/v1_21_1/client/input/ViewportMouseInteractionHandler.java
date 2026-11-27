@@ -119,7 +119,8 @@ public final class ViewportMouseInteractionHandler {
                 if (dragPaintTool) {
                     cameraController.handleRotation(client, mouseX, mouseY);
                 } else {
-                    cameraController.handleDolly(client, -dy);
+                    // pulling the mouse toward you (down) comes closer, as the dolly drag does in other 3D editors
+                    cameraController.handleDolly(client, dy);
                 }
             }
 

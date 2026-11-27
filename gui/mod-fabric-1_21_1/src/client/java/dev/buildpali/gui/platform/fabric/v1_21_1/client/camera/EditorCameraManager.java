@@ -236,28 +236,31 @@ public final class EditorCameraManager {
     /**
      * Shift+중클릭 패닝(Pan): 시선에 수직인 2D 평면을 따라 카메라 위치 이동
      */
-    public static void handlePan(double deltaX, double deltaY) {
+    public static void handlePan(double right, double up) {
         if (!active) return;
 
         double panSpeed = flightSpeed * 0.02;
 
         float yawRad = (float) Math.toRadians(yaw);
         float pitchRad = (float) Math.toRadians(pitch);
+        float sy = MathHelper.sin(yawRad), cy = MathHelper.cos(yawRad), sp = MathHelper.sin(pitchRad), cp = MathHelper.cos(pitchRad);
 
-        // Right vector
-        double rightX = MathHelper.cos(yawRad);
-        double rightZ = MathHelper.sin(yawRad);
+        // the screen's right and up in the world (Minecraft: yaw 0 looks south, +Z; its right is west, -X). The right
+        // vector had the sign flipped (it was the left), so a sideways drag went the opposite way to an up/down one.
+        double rightX = -cy, rightZ = -sy;
+        double upX = -sy * sp, upY = cp, upZ = cy * sp;
 
-        // Up vector
-        double upX = -MathHelper.sin(yawRad) * -MathHelper.sin(pitchRad);
-        double upY = MathHelper.cos(pitchRad);
-        double upZ = MathHelper.cos(yawRad) * -MathHelper.sin(pitchRad);
+        pos = pos.add((rightX * right + upX * up) * panSpeed, (upY * up) * panSpeed, (rightZ * right + upZ * up) * panSpeed);
+    }
 
-        double dx = (rightX * -deltaX + upX * deltaY) * panSpeed;
-        double dy = (upY * deltaY) * panSpeed;
-        double dz = (rightZ * -deltaX + upZ * deltaY) * panSpeed;
-
-        pos = pos.add(dx, dy, dz);
+    /** Moves the camera {@code forward} screen units along where it looks (a forward / back drag or the wheel). */
+    public static void handleDolly(double forward) {
+        if (!active) return;
+        float yawRad = (float) Math.toRadians(yaw), pitchRad = (float) Math.toRadians(pitch);
+        double speed = flightSpeed * 0.05;
+        pos = pos.add(-MathHelper.sin(yawRad) * MathHelper.cos(pitchRad) * forward * speed,
+            -MathHelper.sin(pitchRad) * forward * speed,
+            MathHelper.cos(yawRad) * MathHelper.cos(pitchRad) * forward * speed);
     }
 
     /**

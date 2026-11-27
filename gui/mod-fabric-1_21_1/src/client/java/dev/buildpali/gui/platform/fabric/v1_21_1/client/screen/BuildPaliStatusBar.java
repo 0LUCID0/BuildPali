@@ -83,20 +83,26 @@ public class BuildPaliStatusBar {
     }
 
     /** A part of an item: an icon (white, tinted), a block or item as the game draws it, or text. */
-    private record Part(Identifier icon, int argb, ItemStack item, String text, int color) {
+    private record Part(Identifier icon, int argb, ItemStack item, String text, int color, boolean cap) {
         static Part icon(String name, int argb) {
-            return new Part(GuiIconResources.icon16(name), argb, null, null, 0);
+            return new Part(GuiIconResources.icon16(name), argb, null, null, 0, false);
         }
 
         static Part item(ItemStack stack) {
-            return new Part(null, 0, stack, null, 0);
+            return new Part(null, 0, stack, null, 0, false);
         }
 
         static Part text(String t, int color) {
-            return new Part(null, 0, null, t, color);
+            return new Part(null, 0, null, t, color, false);
+        }
+
+        /** A key (Ctrl, Alt, Shift) as a keycap. */
+        static Part cap(String key) {
+            return new Part(null, 0, null, key, 0, true);
         }
 
         int width(TextRenderer font) {
+            if (cap) return dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.InputChord.KeyCap.width(text);
             return text != null ? font.getWidth(text) : GuiIconResources.SIZE;
         }
     }
@@ -253,9 +259,13 @@ public class BuildPaliStatusBar {
         // MainScreenMouseHandler): it used to say Place / Remove / Radius whatever was armed
         String active = state.activeTool == null ? "" : state.activeTool;
         boolean dragPaint = state.isDragPaintTool();
+        boolean editorCam = EditorCameraManager.isActive();
+        String scheme = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.normalize(state.mouseScheme);
         String lmbText;
         if (active.isEmpty()) {
-            lmbText = Text.translatable("gui.status.guide.look").getString();
+            // with no tool, what the mouse scheme gives a plain left drag (Minecraft: look; Blender: nothing)
+            lmbText = editorCam ? guideWord(dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.drag(scheme, 0, false, false, false, true))
+                : Text.translatable("gui.status.guide.look").getString();
         } else if ("box_select".equals(active) || "magic_select".equals(active)
                 || "freehand_select".equals(active) || "lasso_select".equals(active) || "wand".equals(active)) {
             lmbText = Text.translatable("gui.panel.quick.select").getString();
@@ -264,25 +274,46 @@ public class BuildPaliStatusBar {
         } else {
             lmbText = Text.translatable("gui.status.guide.use").getString();
         }
-        // right drag turns the view while a drag tool holds the left button, else it moves forward / back
-        String rmbText = Text.translatable(dragPaint ? "gui.status.guide.look" : "gui.status.guide.move").getString();
-        // the wheel sets the flight speed in the editor camera, else it moves forward / back
-        String wheelText = Text.translatable(EditorCameraManager.isActive()
+        // the editor camera (on whenever the editor is open): the mouse scheme's drags (camera.MouseScheme, the same
+        // the viewport follows). Off (its key): right drag moves forward / back, unless a drag tool holds the left
+        // button, middle drag pans, and the wheel moves forward / back
+        String rmbText = editorCam ? guideWord(dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.drag(scheme, 1, false, false, false, active.isEmpty()))
+            : Text.translatable(dragPaint ? "gui.status.guide.look" : "gui.status.guide.move").getString();
+        String mmbText = editorCam ? guideWord(dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.drag(scheme, 2, false, false, false, active.isEmpty()))
+            : Text.translatable("gui.status.guide.pan").getString();
+        String wheelText = Text.translatable(editorCam && !dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.wheelDollies(scheme)
             ? "gui.status.guide.speed" : "gui.status.guide.move").getString();
 
         List<Part> parts = new ArrayList<>(List.of(
             Part.icon("mouse_left", grey), Part.text(lmbText, white),
             Part.text(" ", white), Part.icon("mouse_right", grey), Part.text(rmbText, white),
+            Part.text(" ", white), Part.icon("mouse_middle", grey), Part.text(mmbText, white),
             Part.text(" ", white), Part.icon("mouse_wheel", grey), Part.text(wheelText, white)));
         if ("left_brush".equals(active) || "shape".equals(active)) {
-            parts.add(Part.text("  Ctrl+", grey));
+            parts.add(Part.text(" ", grey));
+            parts.add(Part.cap("Ctrl"));
+            parts.add(Part.text("+", grey));
             parts.add(Part.icon("mouse_wheel", grey));
             parts.add(Part.text(Text.translatable("gui.status.guide.radius").getString(), white));
         }
         var keys = BuildPaliKeybindingManager.get();
         return new Item(parts,
-            Text.translatable("gui.status.mouse_guide_tooltip", keys.getDisplay("undo"), keys.getDisplay("redo")),
+            Text.translatable(!editorCam ? "gui.status.mouse_guide_tooltip_free"
+                    : dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.BLENDER.equals(scheme)
+                        ? "gui.status.mouse_guide_tooltip_blender" : "gui.status.mouse_guide_tooltip",
+                keys.getDisplay("undo"), keys.getDisplay("redo")),
             () -> withMainScreen(scr -> scr.modals().openKeybindCheatSheetModal()));
+    }
+
+    /** The guide's word for what a drag does. */
+    private static String guideWord(dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.Action a) {
+        return Text.translatable(switch (a) {
+            case LOOK -> "gui.status.guide.look";
+            case ORBIT -> "gui.status.guide.orbit";
+            case PAN -> "gui.status.guide.pan";
+            case DOLLY -> "gui.status.guide.move";
+            case NONE -> "gui.status.guide.none";
+        }).getString();
     }
 
     private static FlowLayout group(HorizontalAlignment align, Sizing width) {
@@ -300,7 +331,9 @@ public class BuildPaliStatusBar {
         row.gap(PART_GAP);
         for (Part p : it.parts()) {
             Component c;
-            if (p.text() != null) {
+            if (p.cap()) {
+                c = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.InputChord.KeyCap(p.text());
+            } else if (p.text() != null) {
                 var l = Components.label(Text.literal(p.text()));
                 l.color(Color.ofArgb(p.color()));
                 c = l;
