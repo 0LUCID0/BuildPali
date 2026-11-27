@@ -52,7 +52,7 @@ public class GuiLifecycleManager {
         if (config != null) {
             stateManager.playerMannequinYaw = config.playerMannequinYaw;
             if (config.settings != null) {
-                EditorStyle.setPreset("LIGHT".equalsIgnoreCase(config.settings.theme) ? 3 : 0);
+                EditorStyle.setPreset("LIGHT".equalsIgnoreCase(config.settings.theme) ? EditorStyle.LIGHT : EditorStyle.DARK);
 
                 EditorState editorState = EditorState.get();
                 editorState.previewEnabled = config.settings.previewEnabled;

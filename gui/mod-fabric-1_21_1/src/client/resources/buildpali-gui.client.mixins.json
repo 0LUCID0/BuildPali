@@ -15,6 +15,7 @@
     "BulldozerMixin",
     "ClientNoClipMixin",
     "OwoButtonTextFitMixin",
+    "OwoScissorEdgeMixin",
     "MinecraftClientGuiScaleMixin",
     "TextRendererEditorFontMixin",
     "GlyphRendererPixelSnapMixin",

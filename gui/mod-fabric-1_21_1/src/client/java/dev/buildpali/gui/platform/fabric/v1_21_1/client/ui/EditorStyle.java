@@ -17,7 +17,7 @@ import net.minecraft.text.Text;
 /**
  * 빌드빨리 (BuildPali) 변경 가능 테마 색상 관리기 (Mutable Theme Colors — Axiom's Style Editor).
  *
- * <p>프리셋({@code dark}, {@code cyber}, {@code minimal}, {@code light}) 및 사용자 토큰 오버라이드,
+ * <p>프리셋({@code dark}, {@code light}, {@code contrast}) 및 프리셋별 사용자 토큰 오버라이드,
  * 액센트 색상, 창 투명도를 관리합니다. {@link #surface}와 {@link #button}을 통해 생성된 컴포넌트는
  * 매 프레임 현재 팔레트를 읽어 즉시 반영되며, 테마와 무관하게 고정되어야 하는 시맨틱·3D 축·하늘 시뮬레이션 색상은
  * {@link EditorFixedColors}가 전담합니다.</p>
@@ -44,29 +44,49 @@ public final class EditorStyle {
         }
     }
 
-    /** Preset palettes, in {@link Token} order. 0 is today's look (the colours the UI hard-coded). */
+    /**
+     * Preset palettes, in {@link Token} order. Three, each with one accent that the armed chips share: dark (neutral
+     * grey, blue), light (cool grey, not paper, so the fields read), high contrast (black and white, yellow).
+     */
     private static final int[][] PRESETS = {
-        // BuildPali dark
-        {0xFF161616, 0xFF121212, 0xFF1A1A1A, 0xFF141416, 0xFF1B1B1F, 0xF018181C, 0xFF26262C, 0xFF2C2C2C,
-         0xFF27272A, 0xFF3A3A3A, 0xFFEEEEEE, 0xFF888888, 0xFF4A9EFF, 0xFF2A2A2E, 0xFF3D3D44, 0xFF1A1A1C,
-         0xFF1D4ED8, 0xFF2563EB, 0xFF1E3A8A},
-        // cyber
-        {0xFF0B0F1A, 0xFF070A12, 0xFF0E1322, 0xFF0A0E18, 0xFF111832, 0xF00C1224, 0xFF1A2244, 0xFF16203E,
-         0xFF1E2A55, 0xFF2B3A70, 0xFFE6F7FF, 0xFF7C8DB5, 0xFF22D3EE, 0xFF151D38, 0xFF22305C, 0xFF0C1122,
-         0xFFBE185D, 0xFFDB2777, 0xFF831843},
-        // minimal
-        {0xFF202020, 0xFF1C1C1C, 0xFF202020, 0xFF1C1C1C, 0xFF242424, 0xF0242424, 0xFF2A2A2A, 0xFF262626,
-         0xFF2E2E2E, 0xFF303030, 0xFFDDDDDD, 0xFF9A9A9A, 0xFFB0B0B0, 0xFF2A2A2A, 0xFF363636, 0xFF1E1E1E,
-         0xFF4A4A4A, 0xFF5A5A5A, 0xFF3A3A3A},
+        // dark
+        {0xFF18181A, 0xFF131315, 0xFF1C1C1F, 0xFF151517, 0xFF1E1E22, 0xF01A1A1E, 0xFF27272C, 0xFF2A2A2F,
+         0xFF2E2E33, 0xFF3C3C43, 0xFFECECEE, 0xFF9C9CA3, 0xFF4A9EFF, 0xFF2A2A30, 0xFF3A3A42, 0xFF1C1C20,
+         0xFF2563EB, 0xFF3B82F6, 0xFF1E3A8A},
         // light
-        {0xFFF2EEE9, 0xFFE6E0DA, 0xFFEDE7E2, 0xFFE9E3DD, 0xFFE3DDD7, 0xF0F6F2EE, 0xFFDAD3CC, 0xFFE0D9D2,
-         0xFFD1C9C1, 0xFFC4BDB8, 0xFF2B2520, 0xFF6B6460, 0xFF1565C0, 0xFFE2DBD4, 0xFFD6CEC6, 0xFFEDE7E2,
-         0xFF1565C0, 0xFF1976D2, 0xFF90A4C8},
+        {0xFFF3F4F6, 0xFFE5E7EB, 0xFFECEEF1, 0xFFE5E7EB, 0xFFE7E9ED, 0xF0FAFAFB, 0xFFDCDFE4, 0xFFE2E5EA,
+         0xFFD1D5DB, 0xFFB8BEC7, 0xFF1F2328, 0xFF565D67, 0xFF1D5FD1, 0xFFE1E4E9, 0xFFD3D7DE, 0xFFECEEF1,
+         0xFF1D5FD1, 0xFF2B6FE3, 0xFF9DB5DE},
+        // high contrast
+        {0xFF000000, 0xFF000000, 0xFF0A0A0A, 0xFF000000, 0xFF111111, 0xF80A0A0A, 0xFF1A1A1A, 0xFF141414,
+         0xFF5A5A5A, 0xFF8A8A8A, 0xFFFFFFFF, 0xFFC8C8C8, 0xFFFFD60A, 0xFF1C1C1C, 0xFF333333, 0xFF0E0E0E,
+         0xFFFFD60A, 0xFFFFE34D, 0xFF6B5A05},
     };
-    public static final String[] PRESET_KEYS = {"dark", "cyber", "minimal", "light"};
+    public static final String[] PRESET_KEYS = {"dark", "light", "contrast"};
+    public static final int DARK = 0, LIGHT = 1, CONTRAST = 2;
+
+    /** A preset name from before there were three (a saved or shared line): cyber and minimal were dark ones. */
+    private static int presetByKey(String key) {
+        String k = key.toLowerCase(Locale.ROOT);
+        if (k.equals("cyber") || k.equals("minimal")) return DARK;
+        return Arrays.asList(PRESET_KEYS).indexOf(k);
+    }
 
     private static int preset = 0;
-    private static final Map<Token, Integer> OVERRIDES = new EnumMap<>(Token.class);
+    /**
+     * The colours the user changed, one set per preset: a colour changed under dark stays dark's (one shared set
+     * carried it into cyber, minimal and light, where it rarely fit).
+     */
+    @SuppressWarnings("unchecked")
+    private static final Map<Token, Integer>[] OVERRIDES_BY_PRESET = new Map[PRESETS.length];
+    static {
+        for (int i = 0; i < OVERRIDES_BY_PRESET.length; i++) OVERRIDES_BY_PRESET[i] = new EnumMap<>(Token.class);
+    }
+
+    /** The current preset's overrides. */
+    private static Map<Token, Integer> ov() {
+        return OVERRIDES_BY_PRESET[preset];
+    }
     private static int opacityPercent = 100;
     private static String name = "";
     private static Runnable onChange;
@@ -77,7 +97,7 @@ public final class EditorStyle {
 
     /** The colour of {@code t} now: the override, else the preset's; the window background takes the opacity. */
     public static int get(Token t) {
-        Integer o = OVERRIDES.get(t);
+        Integer o = ov().get(t);
         int c = o != null ? o : PRESETS[preset][t.ordinal()];
         if (t == Token.WINDOW_BG && opacityPercent < 100) {
             int a = (c >>> 24) * Math.max(10, opacityPercent) / 100;
@@ -91,7 +111,7 @@ public final class EditorStyle {
     }
 
     public static boolean isOverridden(Token t) {
-        return OVERRIDES.containsKey(t);
+        return ov().containsKey(t);
     }
 
     public static int preset() {
@@ -305,19 +325,19 @@ public final class EditorStyle {
     }
 
     public static void setOverride(Token t, int argb) {
-        if (argb == PRESETS[preset][t.ordinal()]) OVERRIDES.remove(t);
-        else OVERRIDES.put(t, argb);
+        if (argb == PRESETS[preset][t.ordinal()]) ov().remove(t);
+        else ov().put(t, argb);
         changed();
     }
 
     public static void clearOverride(Token t) {
-        OVERRIDES.remove(t);
+        ov().remove(t);
         changed();
     }
 
     /** Reset: back to the preset, every override gone. */
     public static void resetOverrides() {
-        OVERRIDES.clear();
+        ov().clear();
         changed();
     }
 
@@ -346,7 +366,7 @@ public final class EditorStyle {
         StringBuilder sb = new StringBuilder("BPStyle1");
         if (!name.isEmpty()) sb.append(";name=").append(name.replace(";", ",").replace("=", "-"));
         sb.append(";preset=").append(PRESET_KEYS[preset]);
-        for (Map.Entry<Token, Integer> e : OVERRIDES.entrySet()) {
+        for (Map.Entry<Token, Integer> e : ov().entrySet()) {
             sb.append(';').append(e.getKey().key).append('=').append(String.format(Locale.ROOT, "%08X", e.getValue()));
         }
         return sb.toString();
@@ -370,7 +390,7 @@ public final class EditorStyle {
             String k = part.substring(0, eq).trim().toLowerCase(Locale.ROOT), v = part.substring(eq + 1).trim();
             if (k.equals("name")) { newName = v; continue; }
             if (k.equals("preset")) {
-                int idx = Arrays.asList(PRESET_KEYS).indexOf(v.toLowerCase(Locale.ROOT));
+                int idx = presetByKey(v);
                 if (idx < 0) return "unknown preset " + v;
                 newPreset = idx;
                 continue;
@@ -383,8 +403,8 @@ public final class EditorStyle {
         }
         preset = newPreset;
         name = newName;
-        OVERRIDES.clear();
-        OVERRIDES.putAll(newOverrides);
+        ov().clear();
+        ov().putAll(newOverrides);
         changed();
         return null;
     }
@@ -399,19 +419,57 @@ public final class EditorStyle {
         return (int) (h.length() == 6 ? 0xFF000000L | val : val);
     }
 
+    /**
+     * Every preset's changed colours, for the settings file: one {@link #export} line per preset that has any, the
+     * current one first (it carries the name), split by newlines. {@link #restoreAll} reads it back.
+     */
+    public static String exportAll() {
+        StringBuilder sb = new StringBuilder(export());
+        int current = preset;
+        try {
+            for (int i = 0; i < PRESETS.length; i++) {
+                if (i == current || OVERRIDES_BY_PRESET[i].isEmpty()) continue;
+                preset = i;
+                sb.append('\n').append(export());
+            }
+        } finally {
+            preset = current;
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Puts back what {@link #exportAll} wrote (an older single line too: its colours go to the preset it names), and
+     * the preset and name of its first line. No change hook.
+     */
+    public static void restoreAll(String text) {
+        for (Map<Token, Integer> m : OVERRIDES_BY_PRESET) m.clear();
+        if (text == null || text.isBlank()) return;
+        Runnable keep = onChange;
+        onChange = null;
+        try {
+            String[] lines = text.trim().split("\n");
+            for (int i = lines.length - 1; i >= 0; i--) {   // the first line last: its preset and name stay
+                if (lines[i].trim().startsWith("BPStyle1")) importStyle(lines[i]);
+            }
+        } finally {
+            onChange = keep;
+        }
+    }
+
     /** Restores the saved style (preset, accent, overrides, opacity, name) without firing the change hook. */
     public static void load(int presetIndex, String overridesLine, int accent, int opacity, String themeName) {
-        preset = Math.max(0, Math.min(PRESETS.length - 1, presetIndex));
-        OVERRIDES.clear();
-        if (overridesLine != null && overridesLine.startsWith("BPStyle1")) {
-            Runnable keep = onChange;
-            onChange = null;
-            importStyle(overridesLine);
-            onChange = keep;
-            preset = Math.max(0, Math.min(PRESETS.length - 1, presetIndex));
+        restoreAll(overridesLine);
+        // the saved line names its preset ("preset=light"), which outlasts the index: the four old presets were
+        // dark, cyber, minimal, light (an old 3 is light; cyber and minimal lines read as dark)
+        if (overridesLine == null || !overridesLine.contains("preset=")) {
+            preset = presetIndex == 3 ? LIGHT : Math.max(0, Math.min(PRESETS.length - 1, presetIndex));
         }
-        if (!OVERRIDES.containsKey(Token.ACCENT) && accent != 0 && accent != PRESETS[preset][Token.ACCENT.ordinal()]) {
-            OVERRIDES.put(Token.ACCENT, accent);
+        // the accent saved apart counts only for settings from before the style line (with one, it is in there, and
+        // an old preset's accent, cyber's cyan, would stick to dark)
+        boolean noLine = overridesLine == null || overridesLine.isBlank();
+        if (noLine && !ov().containsKey(Token.ACCENT) && accent != 0 && accent != PRESETS[preset][Token.ACCENT.ordinal()]) {
+            ov().put(Token.ACCENT, accent);
         }
         opacityPercent = opacity <= 0 ? 100 : Math.max(10, Math.min(100, opacity));
         name = themeName == null ? "" : themeName;

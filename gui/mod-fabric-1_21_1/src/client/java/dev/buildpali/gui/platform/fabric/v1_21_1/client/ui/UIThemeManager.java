@@ -156,7 +156,7 @@ public class UIThemeManager {
      */
     public static void setTheme(Theme theme) {
         currentTheme = theme;
-        EditorStyle.setPreset(theme == Theme.LIGHT ? 3 : 0);
+        EditorStyle.setPreset(theme == Theme.LIGHT ? EditorStyle.LIGHT : EditorStyle.DARK);
         LOGGER.debug("Theme changed to: {}", theme);
     }
 
@@ -172,7 +172,7 @@ public class UIThemeManager {
      */
     public static void toggleTheme() {
         currentTheme = EditorStyle.isLightTheme() ? Theme.DARK : Theme.LIGHT;
-        EditorStyle.setPreset(currentTheme == Theme.LIGHT ? 3 : 0);
+        EditorStyle.setPreset(currentTheme == Theme.LIGHT ? EditorStyle.LIGHT : EditorStyle.DARK);
         LOGGER.debug("Theme toggled to: {}", currentTheme);
     }
 
@@ -319,7 +319,7 @@ public class UIThemeManager {
      */
     public static void setThemeWithNotification(Theme theme) {
         currentTheme = theme;
-        EditorStyle.setPreset(theme == Theme.LIGHT ? 3 : 0);
+        EditorStyle.setPreset(theme == Theme.LIGHT ? EditorStyle.LIGHT : EditorStyle.DARK);
         saveThemePreference();
         notifyThemeChange();
         LOGGER.debug("Theme changed to: {} (notified)", theme);
@@ -330,7 +330,7 @@ public class UIThemeManager {
      */
     public static void toggleThemeWithNotification() {
         currentTheme = EditorStyle.isLightTheme() ? Theme.DARK : Theme.LIGHT;
-        EditorStyle.setPreset(currentTheme == Theme.LIGHT ? 3 : 0);
+        EditorStyle.setPreset(currentTheme == Theme.LIGHT ? EditorStyle.LIGHT : EditorStyle.DARK);
         saveThemePreference();
         notifyThemeChange();
         LOGGER.debug("Theme toggled to: {} (notified)", currentTheme);

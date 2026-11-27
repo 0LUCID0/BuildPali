@@ -76,7 +76,7 @@ public class MainScreenSidebarLayoutController {
     public static void handleStyleChanged(BuildPaliOwoMainScreen screen) {
         var st = EditorState.get();
         st.selectedThemePreset = EditorStyle.preset();
-        st.styleOverrides = EditorStyle.export();
+        st.styleOverrides = EditorStyle.exportAll();
         st.styleName = EditorStyle.name();
         st.uiAccentColor = EditorStyle.get(EditorStyle.Token.ACCENT);
         EditorConfigPersistenceManager.autoSaveSettings();

@@ -189,6 +189,7 @@ public final class EditorConfigPersistenceManager {
         if (s == null) return;
         EditorStyle.load(
                 s.selectedThemePreset, s.styleOverrides, s.uiAccentColor, s.panelGlassOpacity, s.styleName);
+        s.selectedThemePreset = EditorStyle.preset();   // an old index (four presets) or the line's preset name
     }
 
     /**

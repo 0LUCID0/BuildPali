@@ -26,19 +26,16 @@ class EditorStyleTest {
     }
 
     @Test
-    void presetsAndLightThemeDetectionWorkAcrossAllFourPresets() {
-        EditorStyle.setPreset(0); // dark
+    void presetsAndLightThemeDetectionWorkAcrossAllPresets() {
+        EditorStyle.setPreset(EditorStyle.DARK);
         assertEquals(0, EditorStyle.preset());
         assertFalse(EditorStyle.isLightTheme());
 
-        EditorStyle.setPreset(1); // cyber
-        assertFalse(EditorStyle.isLightTheme());
-
-        EditorStyle.setPreset(2); // minimal
-        assertFalse(EditorStyle.isLightTheme());
-
-        EditorStyle.setPreset(3); // light
+        EditorStyle.setPreset(EditorStyle.LIGHT);
         assertTrue(EditorStyle.isLightTheme());
+
+        EditorStyle.setPreset(EditorStyle.CONTRAST);
+        assertFalse(EditorStyle.isLightTheme());
 
         // Clamping out-of-range preset indices
         EditorStyle.setPreset(-5);
@@ -56,7 +53,7 @@ class EditorStyleTest {
 
         String exported = EditorStyle.export();
         assertTrue(exported.startsWith("BPStyle1"));
-        assertTrue(exported.contains("preset=cyber"));
+        assertTrue(exported.contains("preset=light"));
         assertTrue(exported.contains("window_bg=FFFF00FF"));
         assertTrue(exported.contains("name=Studio,Neon-1"));
 
@@ -109,7 +106,7 @@ class EditorStyleTest {
 
     @Test
     void modalSemanticColorsPassWcagAaAcrossAllPresets() {
-        for (int p = 0; p <= 3; p++) {
+        for (int p = 0; p < EditorStyle.PRESET_KEYS.length; p++) {
             EditorStyle.setPreset(p);
             int popupBg = EditorStyle.get(EditorStyle.Token.POPUP_BG);
             int sectionBg = EditorStyle.get(EditorStyle.Token.SECTION_BG);
@@ -134,6 +131,46 @@ class EditorStyleTest {
             assertTrue(contrastRatio(EditorStyle.contrastTextOn(armedBg), armedBg) >= 4.5,
                 "preset=" + p + " contrastTextOn(CHIP_ARMED)");
         }
+    }
+
+    @Test
+    void aColourChangedUnderOnePresetStaysWithIt() {
+        EditorStyle.restoreAll("");
+        EditorStyle.setPreset(0);
+        EditorStyle.setOverride(EditorStyle.Token.TEXT, 0xFFFF0000);
+        EditorStyle.setPreset(EditorStyle.LIGHT);
+        assertEquals(EditorStyle.presetColor(EditorStyle.Token.TEXT), EditorStyle.get(EditorStyle.Token.TEXT), "light keeps its own text colour");
+        EditorStyle.setOverride(EditorStyle.Token.ACCENT, 0xFF00FF00);
+
+        String saved = EditorStyle.exportAll();
+        EditorStyle.restoreAll("");
+        EditorStyle.load(0, saved, 0, 100, "");
+        assertEquals(EditorStyle.LIGHT, EditorStyle.preset(), "the line's preset wins over the index");
+        assertEquals(0xFF00FF00, EditorStyle.get(EditorStyle.Token.ACCENT));
+        EditorStyle.setPreset(0);
+        assertEquals(0xFFFF0000, EditorStyle.get(EditorStyle.Token.TEXT), "dark's change came back from the saved line");
+        assertFalse(EditorStyle.isOverridden(EditorStyle.Token.ACCENT));
+        EditorStyle.restoreAll("");
+        EditorStyle.setPreset(0);
+    }
+
+    @Test
+    void anOldCyberLineReadsAsDarkWithoutItsAccent() {
+        // four presets before: cyber (index 1) saved its cyan accent apart; dark now, the cyan not carried over
+        EditorStyle.load(1, "BPStyle1;preset=cyber;text=FF112233", 0xFF22D3EE, 100, "");
+        assertEquals(EditorStyle.DARK, EditorStyle.preset());
+        assertEquals(0xFF112233, EditorStyle.get(EditorStyle.Token.TEXT));
+        assertFalse(EditorStyle.isOverridden(EditorStyle.Token.ACCENT));
+        EditorStyle.setPreset(EditorStyle.LIGHT);
+        assertFalse(EditorStyle.isOverridden(EditorStyle.Token.TEXT));
+        EditorStyle.restoreAll("");
+    }
+
+    @Test
+    void anOldLightIndexWithoutALineIsLight() {
+        EditorStyle.load(3, "", 0, 100, "");
+        assertEquals(EditorStyle.LIGHT, EditorStyle.preset());
+        EditorStyle.setPreset(EditorStyle.DARK);
     }
 
     private static double contrastRatio(int fg, int bg) {

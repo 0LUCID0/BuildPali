@@ -151,7 +151,7 @@ public class MenuServiceModule {
                 }
                 break;
             case 2: // 테마 전환
-                EditorStyle.setPreset(EditorStyle.isLightTheme() ? 0 : 3);
+                EditorStyle.setPreset(EditorStyle.isLightTheme() ? EditorStyle.DARK : EditorStyle.LIGHT);
                 String newTheme = !EditorStyle.isLightTheme()
                     ? Text.translatable("gui.section.theme.dark").getString()
                     : Text.translatable("gui.section.theme.light").getString();

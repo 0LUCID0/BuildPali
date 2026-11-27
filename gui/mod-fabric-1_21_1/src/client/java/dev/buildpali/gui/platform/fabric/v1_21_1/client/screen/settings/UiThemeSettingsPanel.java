@@ -61,13 +61,12 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         FlowLayout presetGroup = group();
         presetGroup.child(themeLbl);
 
-        // the four presets in one row (the page is wide; two rows of two left it half empty)
+        // the three presets in one row
         FlowLayout presetRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         presetRow.gap(4);
-        presetRow.child(w(themeBtn(Text.translatable("gui.settings.theme.preset.dark").getString(), 0, state)));
-        presetRow.child(w(themeBtn(Text.translatable("gui.settings.theme.preset.cyber").getString(), 1, state)));
-        presetRow.child(w(themeBtn(Text.translatable("gui.settings.theme.preset.minimal").getString(), 2, state)));
-        presetRow.child(w(themeBtn(Text.translatable("gui.settings.theme.preset.light").getString(), 3, state)));
+        presetRow.child(w(themeBtn(Text.translatable("gui.settings.theme.preset.dark").getString(), EditorStyle.DARK, state)));
+        presetRow.child(w(themeBtn(Text.translatable("gui.settings.theme.preset.light").getString(), EditorStyle.LIGHT, state)));
+        presetRow.child(w(themeBtn(Text.translatable("gui.settings.theme.preset.contrast").getString(), EditorStyle.CONTRAST, state)));
         presetGroup.child(presetRow);
         body2D.child(presetGroup);
 
@@ -211,7 +210,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         // ── Style editor (Axiom's): every colour of the editor, shareable as one line ──
         AccordionSection accStyle = new AccordionSection(Text.translatable("gui.settings.style.header").getString(), false);
         FlowLayout styleBody = accStyle.getBody();
-        revertTo = EditorStyle.export();
+        revertTo = EditorStyle.exportAll();
         var nameBox = Components.textBox(Sizing.fill(100), EditorStyle.name());
         nameBox.setMaxLength(40);
         nameBox.setPlaceholder(Text.translatable("gui.settings.style.name"));
@@ -232,7 +231,8 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
                 GuiIconResources.UNDO, 20, "settings.style.revert",
                 Text.translatable("gui.settings.style.revert"),
                 b -> {
-                    EditorStyle.importStyle(revertTo);
+                    EditorStyle.restoreAll(revertTo);
+                    EditorStyle.setPreset(EditorStyle.preset());
                     rebuildStyleRows();
                 })));
         actions.child(w(BPViewBuilder.squareIconBtn(
@@ -302,7 +302,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
                 }
             });
         });
-        size(btn, Sizing.expand(25), Sizing.fixed(18));   // four quarters of what the gaps leave (fill(25) would run over)
+        size(btn, Sizing.expand(33), Sizing.fixed(18));   // thirds of what the gaps leave (fill would run over)
         btn.renderer(EditorStyle.chip(active));
         UIButtonStyler.markCustomRenderer(btn);
         tooltip(btn, Text.translatable("gui.settings.theme.preset.tip", title));
