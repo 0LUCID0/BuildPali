@@ -63,6 +63,14 @@ public final class ServerEditorActionHandler {
             if ("registry".equals(p.tool()) && "list".equals(p.action())) {
                 // the ids a picker lists: read-only, so no permission beyond being in the editor
                 String kind = p.block() == null ? "" : p.block().trim();
+                if (kind.startsWith("structure_size:")) {
+                    // the structure tool's preview box: the size its pieces take, laid out (not placed) at the player
+                    String size = VanillaGeneration.structureSize(player.getServerWorld(),
+                        Identifier.tryParse(kind.substring("structure_size:".length())), player.getBlockPos());
+                    net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                        new SelectionCustomPayloads.RegistryIdsPayload(kind, size == null ? List.of() : List.of(size)));
+                    return;
+                }
                 var reg = switch (kind) {
                     case "feature" -> player.getServerWorld().getRegistryManager().get(RegistryKeys.CONFIGURED_FEATURE).getIds();
                     case "structure" -> player.getServerWorld().getRegistryManager().get(RegistryKeys.STRUCTURE).getIds();

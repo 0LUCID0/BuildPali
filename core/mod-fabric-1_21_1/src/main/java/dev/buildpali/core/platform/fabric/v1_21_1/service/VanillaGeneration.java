@@ -125,6 +125,35 @@ public final class VanillaGeneration {
     }
 
     /**
+     * "w h d": the blocks a structure's pieces span, laid out (not placed) as it would start in {@code near}'s chunk -
+     * for the structure tool's preview box. A jigsaw structure (a village) comes out different each time, so it is a
+     * size like the one a click makes, not that one. Null when it does not lay out there or the id is unknown.
+     */
+    public static String structureSize(ServerWorld world, Identifier id, BlockPos near) {
+        if (id == null) return null;
+        Structure structure = world.getRegistryManager().get(RegistryKeys.STRUCTURE).get(id);
+        if (structure == null) return null;
+        ChunkGenerator generator = world.getChunkManager().getChunkGenerator();
+        StructureStart start;
+        try {
+            start = structure.createStructureStart(world.getRegistryManager(), generator, generator.getBiomeSource(),
+                world.getChunkManager().getNoiseConfig(), world.getStructureTemplateManager(), world.getSeed(),
+                new ChunkPos(near), 0, world, biome -> true);
+        } catch (RuntimeException e) {
+            return null;
+        }
+        if (start == null || !start.hasChildren()) return null;
+        int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE;
+        int x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+        for (var piece : start.getChildren()) {
+            BlockBox b = piece.getBoundingBox();
+            x0 = Math.min(x0, b.getMinX()); y0 = Math.min(y0, b.getMinY()); z0 = Math.min(z0, b.getMinZ());
+            x1 = Math.max(x1, b.getMaxX()); y1 = Math.max(y1, b.getMaxY()); z1 = Math.max(z1, b.getMaxZ());
+        }
+        return (x1 - x0 + 1) + " " + (y1 - y0 + 1) + " " + (z1 - z0 + 1);
+    }
+
+    /**
      * {@code structure} as it would start in {@code origin}'s chunk — what /place structure does,
      * in any biome — generated into a fresh {@link OverlayStructureWorld}.
      */

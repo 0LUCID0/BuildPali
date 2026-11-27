@@ -243,6 +243,23 @@ public final class BlockText {
         return positionsFromPixels(pixels(text), scale, depth, origin, rightX, rightZ, awayX, awayZ, floor);
     }
 
+    /**
+     * The text tool's blocks: centred along the line on {@code center}, read facing (awayX, awayZ) (its right is that
+     * turned clockwise), standing or lying ({@code floor}). With {@code font} null the dot-matrix font at
+     * {@code scale}, else the font's pixels (sized by the caller). What the server places and the editor previews.
+     */
+    public static List<BlockPos3i> placed(String text, int scale, int depth, BlockPos3i center, int awayX, int awayZ,
+                                          boolean floor, Font font) {
+        int rightX = -awayZ, rightZ = awayX;   // clockwise from above: north -> east, east -> south
+        int widest = 0;
+        for (String line : lines(text)) widest = Math.max(widest, font != null ? widthWithFont(line, font) : width(line));
+        int half = font != null ? widest / 2 : widest * Math.max(1, scale) / 2;
+        BlockPos3i origin = BlockPos3i.of(center.getX() - rightX * half, center.getY(), center.getZ() - rightZ * half);
+        return font != null
+            ? positionsFromPixels(pixelsWithFont(text, font), 1, depth, origin, rightX, rightZ, awayX, awayZ, floor)
+            : positions(text, scale, depth, origin, rightX, rightZ, awayX, awayZ, floor);
+    }
+
     /** Converts pre-rasterized {col, row} pixels into 3D block positions. */
     public static List<BlockPos3i> positionsFromPixels(List<int[]> pixels, int scale, int depth, BlockPos3i origin,
                                                        int rightX, int rightZ, int awayX, int awayZ, boolean floor) {

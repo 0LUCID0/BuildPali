@@ -194,6 +194,17 @@ public final class GhostBlockRenderer {
             } catch (Throwable t) {
             }
 
+            // 8b. the tools that showed nothing before the click: the text's letters, what a magic select or a click
+            // replace takes, where a feature grows, a structure's size
+            try {
+                TextToolPreview.render(matrices, cam, f);
+            } catch (Throwable t) {
+            }
+            try {
+                ToolTargetPreviews.render(matrices, cam, f);
+            } catch (Throwable t) {
+            }
+
             // 9. AI Structure Holographic Ghost Preview before physical placement
             try {
                 AiStructureGhostPreview.render(matrices, cam, f);
@@ -265,7 +276,7 @@ public final class GhostBlockRenderer {
     }
 
     /** The block a material pattern shows (its first block), or null if it names none. */
-    private static BlockState stateOf(String pattern) {
+    static BlockState stateOf(String pattern) {
         String id = firstBlock(pattern);
         if (id == null) return null;
         Identifier key = Identifier.tryParse(id);

@@ -71,7 +71,8 @@ public final class BrushCircleRenderer {
         // 통일 액센트 색 (모든 프리뷰 동일)
         float r = PreviewPalette.R, g = PreviewPalette.G, b = PreviewPalette.B, a = PreviewPalette.A_OUTLINE;
 
-        int radius = clent ? f.clentRadius : f.brushRadius;
+        // the biome brush paints with its own slider's radius (the shared brush radius stayed 4 and drew the wrong circle)
+        int radius = clent ? f.clentRadius : "biome_paint".equals(f.activeTool) ? f.biomeToolRadius : f.brushRadius;
 
         matrices.push();
         matrices.translate(-camPos.x, -camPos.y, -camPos.z);

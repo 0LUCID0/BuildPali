@@ -329,32 +329,13 @@ final class EditorBrushActionDispatcher {
         boolean floor = "floor".equals(how[0]);
         Direction away = how.length > 1 ? Direction.byName(how[1]) : null;
         if (away == null || !away.getAxis().isHorizontal()) away = player.getHorizontalFacing();
-        Direction right = away.rotateYClockwise();
         String fontSpec = how.length > 2 ? how[2] : "pixel";
         java.awt.Font awtFont = resolveTextToolFont(fontSpec, 12f + (scale - 1) * 3f);
 
-        int half;
-        List<BlockPos3i> at;
+        // the same layout the editor's preview draws (BlockText.placed: one place for both)
         BlockPos c = p.center();
-        if (awtFont != null) {
-            int widest = 0;
-            for (String line : BlockText.lines(text)) {
-                widest = Math.max(widest, BlockText.widthWithFont(line, awtFont));
-            }
-            half = widest / 2;
-            BlockPos3i origin = BlockPos3i.of(c.getX() - right.getOffsetX() * half, c.getY(), c.getZ() - right.getOffsetZ() * half);
-            at = BlockText.positionsFromPixels(BlockText.pixelsWithFont(text, awtFont), 1, depth, origin,
-                right.getOffsetX(), right.getOffsetZ(), away.getOffsetX(), away.getOffsetZ(), floor);
-        } else {
-            int widest = 0;
-            for (String line : BlockText.lines(text)) {
-                widest = Math.max(widest, BlockText.width(line));
-            }
-            half = widest * scale / 2;
-            BlockPos3i origin = BlockPos3i.of(c.getX() - right.getOffsetX() * half, c.getY(), c.getZ() - right.getOffsetZ() * half);
-            at = BlockText.positions(text, scale, depth, origin,
-                right.getOffsetX(), right.getOffsetZ(), away.getOffsetX(), away.getOffsetZ(), floor);
-        }
+        List<BlockPos3i> at = BlockText.placed(text, scale, depth, BlockPos3i.of(c.getX(), c.getY(), c.getZ()),
+            away.getOffsetX(), away.getOffsetZ(), floor, awtFont);
         if (at.size() > MAX_TEXT_BLOCKS) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.text.too_big",
                 "count", String.valueOf(at.size()), "max", String.valueOf(MAX_TEXT_BLOCKS)), false);

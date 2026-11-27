@@ -172,6 +172,42 @@ final class GhostMesh {
         }
     }
 
+    /**
+     * Builds it as the outer skin of {@code cells} (relative positions packed with {@link BlockPos#asLong}): each face
+     * with no cell beyond it, in see-through {@code argb}. A region of many blocks (what a magic select would take)
+     * reads as one body, and costs its surface, not its volume.
+     */
+    void buildHull(Object key, it.unimi.dsi.fastutil.longs.LongSet cells, int argb) {
+        RenderLayer quads = RenderLayer.getDebugQuads();
+        upload(key, prepareSingle(quads, Math.max(256, cells.size() * 6 * 4 * 16 / 3), c -> {
+            float e = 0.004f;
+            int[][] dirs = { {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0} };
+            it.unimi.dsi.fastutil.longs.LongIterator it = cells.iterator();
+            while (it.hasNext()) {
+                long l = it.nextLong();
+                int x = BlockPos.unpackLongX(l), y = BlockPos.unpackLongY(l), z = BlockPos.unpackLongZ(l);
+                float x0 = x - e, y0 = y - e, z0 = z - e, x1 = x + 1 + e, y1 = y + 1 + e, z1 = z + 1 + e;
+                float[][] faces = {
+                    {x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1}, {x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0},
+                    {x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0}, {x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1},
+                    {x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0}, {x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1} };
+                for (int f = 0; f < 6; f++) {
+                    if (cells.contains(BlockPos.asLong(x + dirs[f][0], y + dirs[f][1], z + dirs[f][2]))) continue;
+                    for (int i = 0; i < 12; i += 3) c.vertex(faces[f][i], faces[f][i + 1], faces[f][i + 2]).color(argb);
+                }
+            }
+            return null;
+        }));
+    }
+
+    /** Builds it as one line box {@code w} x {@code h} x {@code d} blocks from its anchor. */
+    void buildBox(Object key, int w, int h, int d, float r, float g, float b, float a) {
+        upload(key, prepareSingle(RenderLayer.getLines(), 24 * 28 + 256, consumer -> {
+            WorldRenderer.drawBox(new MatrixStack(), consumer, 0, 0, 0, w, h, d, r, g, b, a);
+            return null;
+        }));
+    }
+
     /** Builds it as a line box round each of {@code cells} (relative positions), coloured as the ghosts are. */
     void buildOutlines(Object key, BlockPos[] cells, float r, float g, float b, float a) {
         upload(key, prepareSingle(RenderLayer.getLines(), cells.length * 24 * 28 + 256, consumer -> {
