@@ -29,6 +29,8 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Edit
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.RightActivity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.ActivitySidebarLayoutCalculator;
 
 /**
  * -PeditorTestFlag=layout: every dock panel and modal at several window sizes and GUI scales, each laid out and
@@ -48,13 +50,21 @@ public final class LayoutAudit {
     private LayoutAudit() {}
 
     private static final boolean LAYOUT = Boolean.getBoolean("buildpali.editorTest.layout");
-    private static final boolean SHOTS = Boolean.getBoolean("buildpali.editorTest.layoutShots");
+    /**
+     * -PeditorTestFlag=layoutTools: each tool of the left dock's grid, with each choice of its first options row
+     * ({@link #toolOptions}), with the dock at its narrowest and its widest (the right dock shut so the widest fits),
+     * measured and shot at the top and scrolled to the bottom.
+     */
+    private static final boolean TOOLS = Boolean.getBoolean("buildpali.editorTest.layoutTools");
+    private static final boolean SHOTS = Boolean.getBoolean("buildpali.editorTest.layoutShots") || TOOLS;
 
     /** Window size and the editor's GUI scale (0: auto); the scaled size (what the GUI lays out in) is reported. */
     private record Size(int w, int h, double scale) {}
 
     /** Auto on three windows (what users get), then forced scales down to the smallest the windows allow. */
-    private static final Size[] SIZES = (!LAYOUT && SHOTS)
+    private static final Size[] SIZES = TOOLS
+        ? new Size[] { new Size(1920, 1080, 2.0) }
+        : (!LAYOUT && SHOTS)
         ? new Size[] {
             new Size(854, 480, 0.0),
             new Size(854, 480, 2.0),
@@ -70,6 +80,20 @@ public final class LayoutAudit {
 
     public static List<Target> targets() {
         List<Target> out = new ArrayList<>();
+        if (TOOLS) {
+            int[] widths = {ActivitySidebarLayoutCalculator.MIN_DOCK_WIDTH, ActivitySidebarLayoutCalculator.MAX_DOCK_WIDTH};
+            String[] tags = {"min", "max"};
+            for (String[] opt : toolOptions()) {
+                String tool = opt[0], sub = opt[1];
+                String name = tool.substring(tool.indexOf('.') + 1).replace('.', '-') + "."
+                    + sub.substring(sub.lastIndexOf('.') + 1);
+                for (int i = 0; i < widths.length; i++) {
+                    int w = widths[i];
+                    out.add(new Target(name + "@" + tags[i], scr -> openToolOption(scr, tool, sub, w)));
+                }
+            }
+            return out;
+        }
         if (!LAYOUT && SHOTS) {
             for (var act : RightActivity.values()) {
                 for (DockablePanel.PanelType type : act.getPanelTypes()) {
@@ -150,6 +174,110 @@ public final class LayoutAudit {
         return out;
     }
 
+    /** The left dock at {@code width}, then the tool {@code id} pressed in its grid unless it's already on. */
+    private static void openTool(BuildPaliOwoMainScreen scr, String id, int width) {
+        var sb = scr.getActivitySidebarManager();
+        if (sb == null) throw new IllegalStateException("no activity sidebar");
+        sb.ensureLeftDockVisible();
+        sb.setLeftDockWidth(width);
+        scr.updateBodyLayoutWidths();
+        // the last tool off first: the sweep brush (a line mode) left on made the sculpt button show the sweep's options
+        EditorState.get().deactivateActiveTool();
+        scr.refreshLayoutAndDocks();
+        if (!LeftToolGlobalActionsView.isOn(id)) {
+            ParentComponent root = HarnessUi.uiRoot();
+            Object b = root == null ? null : root.childById(Component.class, id);
+            if (!(b instanceof ButtonComponent btn)) throw new IllegalStateException("no button " + id + " in the tool grid");
+            btn.onPress();
+        }
+    }
+
+    /**
+     * Each tool of the grid with each choice of its first options row: {tool button, option button}. The option
+     * buttons' ids are the panels' own (SelectionPanelView, ShapePanelView, LinePanelView, BrushPanelView presets,
+     * BiomePanelView, TextToolPanelView, FeatureToolView, StructureToolView, the maze's shape row).
+     */
+    private static List<String[]> toolOptions() {
+        List<String[]> out = new ArrayList<>();
+        java.util.function.BiConsumer<String, String[]> add = (tool, subs) -> {
+            for (String s : subs) out.add(new String[]{tool, s});
+        };
+        add.accept("quick.tool.select", pre("panel.sel.mode.", "box", "magic", "free", "lasso", "ruler"));
+        add.accept("quick.tool.shape", pre("panel.shape.type.",
+            "sphere", "dome", "cylinder", "cone", "pyramid", "ellipsoid", "torus", "cuboid", "circle"));
+        add.accept("quick.tool.line", pre("panel.line.mode.", "line", "catenary", "gradient", "sweep", "path"));
+        // after the sweep on purpose: the sculpt button used to open the sweep again from here
+        add.accept("quick.brush.sculpt", pre("panel.brush.preset.", "smooth", "raise", "lower", "flatten", "erosion"));
+        add.accept("quick.brush.terrain", pre("panel.brush.preset.", "noise", "heightmap", "surface", "snow", "image"));
+        add.accept("quick.brush.paint", pre("panel.brush.preset.", "paint", "replace", "draw"));
+        add.accept("quick.brush.scatter", pre("panel.brush.preset.", "scatter", "splatter"));
+        add.accept("quick.tool.biome", pre("panel.world.mode.", "biome", "clent"));
+        add.accept("quick.tool.text", new String[]{"text.wall", "text.floor"});
+        // a tree has no options row; a server feature has place / paint
+        add.accept("quick.tool.feature", new String[]{"feature.tree", "feature.mode.place", "feature.mode.paint"});
+        add.accept("quick.tool.structure", pre("structure.mode.", "place", "paint"));
+        add.accept("quick.tool.maze", pre("panel.gen.maze.shape.", "rect", "circle", "half", "quarter"));
+        return out;
+    }
+
+    private static String[] pre(String prefix, String... names) {
+        String[] out = new String[names.length];
+        for (int i = 0; i < names.length; i++) out[i] = prefix + names[i];
+        return out;
+    }
+
+    /** {@link #openTool}, then the option button {@code sub} pressed (it rebuilds the dock). */
+    private static void openToolOption(BuildPaliOwoMainScreen scr, String tool, String sub, int width) {
+        if (sub.startsWith("feature.")) {
+            // set without pick(): pick() would add it to the user's recent features
+            if (featureChoiceWas == null) {
+                featureChoiceWas = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.FeatureToolView.choice();
+            }
+            setFeatureChoice(sub.equals("feature.tree") ? featureChoiceWas : "minecraft:flower_default");
+        }
+        openTool(scr, tool, width);
+        scr.refreshLayoutAndDocks();
+        if (sub.equals("feature.tree")) return;
+        ParentComponent root = HarnessUi.uiRoot();
+        Object b = root == null ? null : root.childById(Component.class, sub);
+        if (!(b instanceof ButtonComponent btn)) throw new IllegalStateException("no option button " + sub);
+        btn.onPress();
+        scr.refreshLayoutAndDocks();
+    }
+
+    private static String featureChoiceWas;
+
+    private static void setFeatureChoice(String id) {
+        try {
+            var f = dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.FeatureToolView.class.getDeclaredField("choice");
+            f.setAccessible(true);
+            f.set(null, id);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("FeatureToolView.choice: " + e);
+        }
+    }
+
+    /** The left dock's scroll area (the tallest scroll area left of the viewport), or null. */
+    private static ScrollContainer<?> leftScroll(ParentComponent root, int leftEdge) {
+        List<ScrollContainer<?>> found = new ArrayList<>();
+        collectScrolls(root, found);
+        ScrollContainer<?> best = null;
+        for (var s : found) {
+            if (s.x() + s.width() > leftEdge + 2 || s.width() < 60) continue;
+            if (best == null || s.height() > best.height()) best = s;
+        }
+        return best;
+    }
+
+    private static void collectScrolls(Component c, List<ScrollContainer<?>> out) {
+        if (c instanceof ScrollContainer<?> s) out.add(s);
+        if (c instanceof ParentComponent p) for (Component k : p.children()) collectScrolls(k, out);
+    }
+
+    private static int leftWidthWas = -1;
+    private static boolean bottomShotTaken;
+    private static List<String> measured;
+
     private enum Step { SIZE, BASE, OPEN, MEASURE, CLOSE, FINISH }
 
     private static Step step = Step.SIZE;
@@ -178,6 +306,9 @@ public final class LayoutAudit {
             scaleWas = EditorState.get().editorGuiScale;
             widthWas = mc.getWindow().getWidth();
             heightWas = mc.getWindow().getHeight();
+            if (mc.currentScreen instanceof BuildPaliOwoMainScreen s0 && s0.getActivitySidebarManager() != null) {
+                leftWidthWas = s0.getActivitySidebarManager().getLeftDockWidth();
+            }
             if (SHOTS) {
                 BuildPaliOwoMainScreen.setAfterRenderHook(ctx -> {
                     String path = pendingShotPath;
@@ -228,7 +359,8 @@ public final class LayoutAudit {
                     step = Step.SIZE;
                     return false;
                 }
-                rightOpened = scr.getRightReservedWidth() < 60;
+                // the right dock open beside the panels; for the tools shut, so the left one can reach its widest
+                rightOpened = TOOLS ? scr.getRightReservedWidth() >= 60 : scr.getRightReservedWidth() < 60;
                 if (rightOpened) scr.toggleRightSidebarCollapse();
                 wait = 5;
                 step = Step.OPEN;
@@ -252,8 +384,10 @@ public final class LayoutAudit {
                     var win = mc.getWindow();
                     String sizeDir = win.getScaledWidth() + "x" + win.getScaledHeight();
                     String shotName = targetIndex < 0 ? "00-editor" : String.format("%02d-%s", targetIndex + 1, targets.get(targetIndex).name());
-                    framesRemaining = 3;
-                    pendingShotPath = "layout-shots/" + sizeDir + "/" + shotName + ".png";
+                    framesRemaining = TOOLS ? 8 : 3;
+                    pendingShotPath = (TOOLS ? "layout-tool-shots/" : "layout-shots/") + sizeDir + "/" + shotName + ".png";
+                    bottomShotTaken = false;
+                    measured = null;
                     wait = 1;
                 } else {
                     wait = 6;
@@ -262,7 +396,30 @@ public final class LayoutAudit {
             }
             case MEASURE -> {
                 if (SHOTS && pendingShotPath != null) return false;
-                List<String> issues = measure(mc, scr);
+                List<String> issues = measured != null ? measured : measure(mc, scr);
+                if (TOOLS && targetIndex >= 0 && measured == null) {
+                    measured = issues;
+                    ParentComponent root = HarnessUi.uiRoot();
+                    int leftEdge = scr.getLeftReservedWidth();
+                    ScrollContainer<?> sc = root == null ? null : leftScroll(root, leftEdge);
+                    int contentH = sc == null || sc.children().isEmpty() ? -1 : sc.children().get(0).height();
+                    issues.add(0, "info: left dock " + scr.getActivitySidebarManager().getLeftDockWidth() + "px, scroll area "
+                        + (sc == null ? "none" : sc.width() + "x" + sc.height() + ", content height " + contentH));
+                    if (sc != null && contentH > sc.height() && !bottomShotTaken) {
+                        bottomShotTaken = true;
+                        Component content = sc.children().get(0);
+                        Component last = content;
+                        while (last instanceof ParentComponent lp && !lp.children().isEmpty()) {
+                            last = lp.children().get(lp.children().size() - 1);
+                        }
+                        sc.scrollTo(last);
+                        var win = mc.getWindow();
+                        framesRemaining = 20;   // the scroll eases in
+                        pendingShotPath = "layout-tool-shots/" + win.getScaledWidth() + "x" + win.getScaledHeight() + "/"
+                            + String.format("%02d-%s", targetIndex + 1, targets.get(targetIndex).name()) + "-bottom.png";
+                        return false;
+                    }
+                }
                 if (targetIndex < 0) {
                     baseline = new LinkedHashSet<>(issues);
                     var vb = scr.getViewportBounds();
@@ -272,7 +429,7 @@ public final class LayoutAudit {
                     record("editor", issues);
                 } else {
                     List<String> own = new ArrayList<>();
-                    for (String i : issues) if (!baseline.contains(i)) own.add(i);
+                    for (String i : issues) if (TOOLS || !baseline.contains(i)) own.add(i);
                     record(targets.get(targetIndex).name(), own);
                 }
                 step = Step.CLOSE;
@@ -295,6 +452,10 @@ public final class LayoutAudit {
                 WorldPanelView.setDialOpen(false);
                 WorldPanelView.setDetail(null);
                 BuildPaliOwoMainScreen.setAfterRenderHook(null);
+                if (TOOLS && featureChoiceWas != null) setFeatureChoice(featureChoiceWas);
+                if (TOOLS && leftWidthWas > 0 && scr.getActivitySidebarManager() != null) {
+                    scr.getActivitySidebarManager().setLeftDockWidth(leftWidthWas);
+                }
                 mc.getWindow().setWindowedSize(widthWas, heightWas);
                 EditorState.get().editorGuiScale = scaleWas;
                 mc.onResolutionChanged();
@@ -434,7 +595,7 @@ public final class LayoutAudit {
 
     /** Whether any of it shows through the scroll area it's in. */
     private static boolean visible(Component c, Clip clip) {
-        if (clip == null) return true;
+        if (clip == null || TOOLS) return true;   // the tools: the whole options list, scrolled away or not
         return c.x() < clip.x1() && c.x() + c.width() > clip.x0() && c.y() < clip.y1() && c.y() + c.height() > clip.y0();
     }
 

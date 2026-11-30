@@ -70,14 +70,18 @@ public final class LeftToolGlobalActionsView {
     /** Remembers sub-mode picks from option panels / picker modal so clicking the parent primary tile resumes them. */
     public static void rememberBrushSelection(String brushType) {
         if (brushType == null || brushType.isBlank()) return;
-        switch (brushFamily(brushType)) {
+        String family = familyOf(brushType);
+        if (family == null) {
+            // the line group's brushes (the sweep a line mode); the feature and structure brushes have their own tiles
+            if ("sweep".equals(brushType)) lastLineTool = "sweep";
+            return;
+        }
+        switch (family) {
             case "sculpt" -> lastSculptBrush = brushType;
             case "terrain" -> lastTerrainBrush = brushType;
             case "paint" -> lastPaintBrush = brushType;
             case "scatter" -> lastScatterBrush = brushType;
-            default -> {
-                if ("sweep".equals(brushType)) lastLineTool = "sweep";
-            }
+            default -> { }
         }
     }
 
@@ -112,12 +116,26 @@ public final class LeftToolGlobalActionsView {
 
     /** Resolves which of the 4 brush families owns {@code brushType}. */
     public static String brushFamily(String brushType) {
+        String family = familyOf(brushType);
+        return family == null ? "sculpt" : family;
+    }
+
+    /**
+     * The brush tile {@code brushType} belongs to, or null for the brushes that belong to another tile: the line
+     * group's (the sweep is a line mode) and the feature and structure brushes. Any other brush not in a group (the
+     * pattern brush, a form brush) is a sculpt brush, as before. Those three used to fall to "sculpt" too: after the
+     * sweep the sculpt tile opened the sweep again, and painting features or structures lit the sculpt tile instead
+     * of their own.
+     */
+    static String familyOf(String brushType) {
         if (brushType == null || brushType.isBlank()) return "sculpt";
+        if ("feature".equals(brushType) || "structure".equals(brushType)) return null;
         for (String[][] g : BrushPanelView.BRUSH_GROUPS) {
             String fam = g[0][0];
-            if ("line".equals(fam)) continue;
             for (int i = 1; i < g.length; i++) {
-                if (brushType.equals(g[i][0])) return "form".equals(fam) ? "sculpt" : fam;
+                if (!brushType.equals(g[i][0])) continue;
+                if ("line".equals(fam)) return null;
+                return "form".equals(fam) ? "sculpt" : fam;
             }
         }
         return "sculpt";
@@ -134,7 +152,7 @@ public final class LeftToolGlobalActionsView {
 
     private static Tool brushFamilyTool(String family, String icon, String key, Supplier<String> defaultBrush) {
         return new Tool("quick.brush." + family, icon, key,
-            st -> "left_brush".equals(st.activeTool) && !"sweep".equals(st.brushType) && family.equals(brushFamily(st.brushType)),
+            st -> "left_brush".equals(st.activeTool) && family.equals(familyOf(st.brushType)),
             c -> {
                 String target = defaultBrush.get();
                 rememberBrushSelection(target);

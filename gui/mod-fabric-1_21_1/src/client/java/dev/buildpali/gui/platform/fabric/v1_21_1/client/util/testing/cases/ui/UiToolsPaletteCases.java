@@ -107,7 +107,42 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.case
 public final class UiToolsPaletteCases {
     private UiToolsPaletteCases() {}
 
+    private static String sculptAfterSweepSeen = "";
+
     public static void add(List<Case> CASES) {
+        // 조각 타일과 스윕 — 선 ▸ 스윕을 쓴 다음 조각 타일을 누르면 조각 브러시가 켜진다. 스윕이 어느 브러시 묶음에도 없어
+        //     "sculpt"로 셈해져, 조각 타일이 스윕을 다시 열었다. 지형지물 칠하기(브러시 "feature")에서는 지형지물 타일이
+        //     켜지고 조각 타일은 꺼져 있다(격자는 켜진 도구를 앞에서부터 찾고, 조각이 앞에 있다).
+        CASES.add(new Case("ui.sculpt_tile_after_sweep", 210,
+            () -> sculptAfterSweepSeen = "",
+            () -> {
+                EditorState.get().deactivateActiveTool();
+                BrushPanelView.pickBrush("sweep", null);
+            },
+            () -> {
+                EditorState st = EditorState.get();
+                sculptAfterSweepSeen += "before: " + st.activeTool + " " + st.brushType + ";";
+                pressQuickTool("quick.brush.sculpt");
+                sculptAfterSweepSeen += " after sculpt tile: " + st.activeTool + " " + st.brushType
+                    + " sculptOn=" + LeftToolGlobalActionsView.isOn("quick.brush.sculpt")
+                    + " lineOn=" + LeftToolGlobalActionsView.isOn("quick.tool.line") + ";";
+                st.deactivateActiveTool();
+                st.activeTool = "left_brush";
+                st.brushType = "feature";
+                sculptAfterSweepSeen += " feature paint: featureOn=" + LeftToolGlobalActionsView.isOn("quick.tool.feature")
+                    + " sculptOn=" + LeftToolGlobalActionsView.isOn("quick.brush.sculpt") + ";";
+                st.deactivateActiveTool();
+            },
+            () -> {
+                String s = sculptAfterSweepSeen;
+                boolean ok = s.startsWith("before: left_brush sweep;")
+                    && s.contains("after sculpt tile: left_brush ") && !s.contains("after sculpt tile: left_brush sweep")
+                    && s.contains("sculptOn=true lineOn=false;")
+                    && s.contains("feature paint: featureOn=true sculptOn=false;");
+                return (ok ? "PASS after the sweep the sculpt tile armed a sculpt brush, and feature painting lit its own tile: "
+                    : "FAIL ") + s + qtMissing;
+            }, 0));
+
         // 지형지물 도구 — 빠른 도구의 지형지물 버튼은 BuildPali 참나무 심기로 켜지고, 고르기 모달에는 서버의 지형지물이 모두
         //     들어온다(스크린샷). "oak"를 찾아 minecraft:oak를 고르면 한 번 찍기 도구가 되고, 잔디 위에 찍으면 참나무 원목이
         //     생긴다. 칠하기로 바꾸면 그 지형지물의 지형지물 브러시가 켜진다(스크린샷).

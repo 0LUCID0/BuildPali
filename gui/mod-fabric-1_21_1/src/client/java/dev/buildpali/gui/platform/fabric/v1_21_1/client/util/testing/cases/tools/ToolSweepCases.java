@@ -303,8 +303,14 @@ public final class ToolSweepCases {
                 }
             });
         }
+        // the feature and structure brushes are armed from the sculpt tile's picker but light their own tiles
+        String ownerId = switch (toolId) {
+            case "quick.brush.feature" -> "quick.tool.feature";
+            case "quick.brush.structure" -> "quick.tool.structure";
+            default -> primaryId;
+        };
         step(2, () -> {
-            if (!LeftToolGlobalActionsView.isOn(primaryId)) {
+            if (!LeftToolGlobalActionsView.isOn(ownerId)) {
                 seen.append(" ").append(toolId).append(" not on").append(SelectionCases.gateDiag())
                     .append(String.format(Locale.ROOT, " (screen %s, button %s)",
                         MC.currentScreen == null ? "none" : MC.currentScreen.getClass().getSimpleName(),

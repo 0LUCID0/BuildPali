@@ -402,7 +402,7 @@ configurations.named("runtimeClasspath") {
 | `-PeditorTestLane=0..7` | `-Dbuildpali.editorTest.lane=N` | 월드 테스트 격자 레인 고정 (샤드 간 영역 충돌 방지) |
 | `-PeditorTestReport=name.txt` | `-Dbuildpali.editorTest.report=...` | 리포트 파일명 지정 (샤드 기본값: `editor-test-report-shard-kofN.txt`) |
 | `-PeditorTestAudit=true\|false` | `-Dbuildpali.editorTest.audit=...` | 케이스 종료 후 커맨드 감사(`Phase.AUDIT`) 실행 여부 강제 |
-| `-PeditorTestFlag=bench\|layout` | `-Dbuildpali.editorTest.<flag>=true` | 벤치마크, 레이아웃 감사 또는 케이스 음성 대조 플래그 |
+| `-PeditorTestFlag=bench\|layout\|layoutShots\|layoutTools` | `-Dbuildpali.editorTest.<flag>=true` | 벤치마크, 레이아웃 감사(`layoutShots`: 스크린샷, `layoutTools`: 왼쪽 독 도구마다 독 폭 최소·최대) 또는 케이스 음성 대조 플래그 |
 
 도메인 스위트(`-PeditorTestSuite`):
 - `contract`: `commands.*`, `help.*`, `ui.icons_load`, `ui.activities_cover_panels`
