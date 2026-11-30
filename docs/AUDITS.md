@@ -16,7 +16,8 @@
 - **(고침) 스윕을 한 번 쓰면 조각 타일이 스윕을 엽니다.** `LeftToolGlobalActionsView.brushFamily("sweep")`이 어느 묶음에도 없어 "sculpt"를 돌려주고, `rememberBrushSelection`이 `lastSculptBrush = "sweep"`으로 적습니다(스윕만 따로 보는 `default` 갈래에 닿지 못함). 하네스에서 선 ▸ 스윕 다음에 조각을 누르면 조각 하위 옵션 5개가 모두 스윕 화면이었습니다.
 - **(고침) 지형지물·구조물의 칠하기에서는 격자의 조각 타일이 켜지고, 지형지물·구조물 타일은 꺼져 보입니다.** 칠하기가 `left_brush` + 브러시 "feature"/"structure"로 돌고, 격자는 켜진 도구를 앞에서부터 찾는데 조각(4번째)의 판정이 묶음에 없는 브러시도 "sculpt"로 셌습니다.
 - 위 둘은 `LeftToolGlobalActionsView.familyOf`(묶음에 없으면 null)로 고쳤고, 회귀 케이스 `ui.sculpt_tile_after_sweep`이 고치기 전 코드에서 FAIL, 고친 뒤 PASS인 것을 확인했습니다. 하네스 `layoutTools`는 이제 선 ▸ 스윕 다음에 조각을 돌려 같은 경로를 봅니다.
-- **(고침) 선 ▸ 경로에서는 선 모드 줄(5개)이 사라집니다.** 옵션 안에서 다른 선 모드로 돌아갈 길이 없습니다. `LeftToolPanelView.buildActiveToolOptions`가 스윕에는 `buildLineModeSwitcher`를 붙이고 경로에는 붙이지 않았습니다. 경로에도 붙였고, 회귀 케이스 `ui.path_keeps_line_modes`가 줄의 5개 버튼과 거기서 직선으로 돌아가는 것을 봅니다. 고치기 전 코드에서 FAIL(줄 비어 있음), 고친 뒤 PASS. `row.gradient` 다음에 돌린 `row.catenary`·`row.path`는 고치기 전 코드에서도 똑같이 실패합니다(`no panel.line.mode.catenary`/`path`, 따로 볼 것).
+- **(고침) 선 ▸ 경로에서는 선 모드 줄(5개)이 사라집니다.** 옵션 안에서 다른 선 모드로 돌아갈 길이 없습니다. `LeftToolPanelView.buildActiveToolOptions`가 스윕에는 `buildLineModeSwitcher`를 붙이고 경로에는 붙이지 않았습니다. 경로에도 붙였고, 회귀 케이스 `ui.path_keeps_line_modes`가 줄의 5개 버튼과 거기서 직선으로 돌아가는 것을 봅니다. 고치기 전 코드에서 FAIL(줄 비어 있음), 고친 뒤 PASS. `row.gradient` 다음에 돌린 `row.catenary`·`row.path`가 실패하던 것은 따로 고쳤습니다(아래).
+- **(고침) 도구가 격자를 다시 그리지 않고 꺼지면, 같은 타일을 처음 눌렀을 때 아무것도 켜지지 않습니다.** 격자 타일이 그릴 때의 켜짐(`isOn`)을 들고 있어, 누르면 "끄기"를 또 했습니다. `row.gradient`가 끝에 도구를 끄면(격자는 그대로) 다음 케이스의 선 타일 클릭이 그렇게 사라져 `row.catenary`·`row.path`가 실패했습니다. 누를 때 켜짐을 읽도록 고쳤고, 회귀 케이스 `ui.tile_after_quiet_off`가 고치기 전 FAIL, 고친 뒤 PASS입니다. `row.pick.primary`의 지형 타일 실패("not on" 뒤 "still on")는 고치기 전에도 같아 따로 남깁니다.
 
 **발견: 하위 옵션별**
 

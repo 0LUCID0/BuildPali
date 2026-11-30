@@ -350,7 +350,10 @@ public final class LeftToolGlobalActionsView {
                 }
                 Tool t = PRIMARY_TOOLS.get(idx);
                 boolean isOn = t == on;
-                ButtonComponent b = iconButton(t.icon(), tip(t.key()), isOn, btn -> onToolPressed(t, isOn, st, screen, onRebuild));
+                // on or off read when pressed, not when drawn: a tool turned off without a rebuild (Esc, a command,
+                // a finished edit) made the next press turn it "off" again and nothing armed
+                ButtonComponent b = iconButton(t.icon(), tip(t.key()), isOn,
+                    btn -> onToolPressed(t, activeTool(EditorState.get()) == t, EditorState.get(), screen, onRebuild));
                 size(b, Sizing.fixed(24), Sizing.fixed(24));
                 row.child(w(b).id(t.id()));
             }

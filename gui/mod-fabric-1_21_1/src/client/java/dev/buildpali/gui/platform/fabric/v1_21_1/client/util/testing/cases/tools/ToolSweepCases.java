@@ -102,7 +102,9 @@ public final class ToolSweepCases {
             var c = findById(Component.class, id);
             pendingClickId = null;
             if (c == null) {
-                seen.append(" no ").append(id);
+                String dock = UiCases.leftDockText();
+                seen.append(" no ").append(id).append(" [tool ").append(EditorState.get().activeTool)
+                    .append(" dock '").append(dock, 0, Math.min(160, dock.length())).append("']");
                 return;
             }
             pendingClickId = id;

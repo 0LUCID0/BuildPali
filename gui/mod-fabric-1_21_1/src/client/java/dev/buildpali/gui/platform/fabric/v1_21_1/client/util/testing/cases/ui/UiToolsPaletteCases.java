@@ -109,6 +109,7 @@ public final class UiToolsPaletteCases {
 
     private static String sculptAfterSweepSeen = "";
     private static String pathModesSeen = "";
+    private static String tileQuietOffSeen = "";
 
     public static void add(List<Case> CASES) {
         // 조각 타일과 스윕 — 선 ▸ 스윕을 쓴 다음 조각 타일을 누르면 조각 브러시가 켜진다. 스윕이 어느 브러시 묶음에도 없어
@@ -173,6 +174,32 @@ public final class UiToolsPaletteCases {
                     && s.contains(" after line: line;");
                 return (ok ? "PASS the path's options keep the line mode row, and its line button armed the line tool:"
                     : "FAIL") + s + qtMissing;
+            }, 0));
+
+        // 꺼진 뒤 다시 누르기 — 도구가 격자를 다시 그리지 않고 꺼진 뒤(Esc, 명령, 끝난 편집) 같은 타일을 누르면 다시 켜진다.
+        //     타일이 그릴 때의 켜짐을 들고 있어, 누르면 "끄기"를 또 하고 아무것도 켜지지 않았다.
+        CASES.add(new Case("ui.tile_after_quiet_off", 212,
+            () -> tileQuietOffSeen = "",
+            () -> {
+                EditorState st = EditorState.get();
+                st.deactivateActiveTool();
+                pressQuickTool("quick.tool.maze");
+                tileQuietOffSeen += "armed " + st.activeTool + ";";
+            },
+            () -> {
+                EditorState st = EditorState.get();
+                ButtonComponent drawnOn = toolButton("quick.tool.maze");
+                st.deactivateActiveTool();
+                if (drawnOn != null) drawnOn.onPress();
+                else tileQuietOffSeen += " no maze button;";
+                tileQuietOffSeen += " pressed after a quiet off: " + st.activeTool + ";";
+                st.deactivateActiveTool();
+            },
+            () -> {
+                String s = tileQuietOffSeen;
+                boolean ok = s.startsWith("armed maze;") && s.contains(" pressed after a quiet off: maze;");
+                return (ok ? "PASS a tile pressed after its tool went off without a redraw armed it again: " : "FAIL ")
+                    + s + qtMissing;
             }, 0));
 
         // 지형지물 도구 — 빠른 도구의 지형지물 버튼은 BuildPali 참나무 심기로 켜지고, 고르기 모달에는 서버의 지형지물이 모두
