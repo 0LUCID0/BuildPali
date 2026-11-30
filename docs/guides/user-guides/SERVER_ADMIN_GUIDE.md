@@ -121,4 +121,5 @@ buildpali.history,server.region.undo
 | `buildpali/alias_exports/` | 별칭 내보내기 파일 |
 | `buildpali/selections.json` | 플레이어 선택 영역. 30일, 최대 1000명분 보관. 접속하면 복원 |
 | `buildpali/permissions.csv` | 권한 노드 이름 바꾸기 |
+| `buildpali-core.json`의 반경 한도 | `maxBrushRadius`(드래그로 칠하는 브러시: 지형·구·지형지물·구조물, 기본 24), `maxShapeRadius`(한 번 클릭하는 도형, 기본 64, 최대 64), `maxBiomeRadius`(바이옴 브러시, 기본 64). 에디터의 슬라이더와 Ctrl+휠은 접속한 서버의 이 값과 `maxSelectionVolume`·`clipboardMaxBlocks`·기록 개수에서 멈춥니다 |
 | `buildpali/schematics/` | 설계도. 저장은 바닐라 구조물 `.nbt`. 3D I/O 모듈이 있으면 `.schem`, `.schematic`, `.litematic`도 읽음. `config/worldedit/schematics`의 파일도 목록에 함께 나옴(읽기 전용) |

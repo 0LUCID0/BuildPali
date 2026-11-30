@@ -35,10 +35,10 @@ final class ToolTargetPreviews {
     /** Blocks of a selection click replace looks through at most. */
     static final int REPLACE_SCAN_MAX = 300_000;
 
-    private static final GhostMesh MAGIC = GhostMesh.outlines();
     private static final GhostMesh REPLACE = GhostMesh.outlines();
     private static final GhostMesh FEATURE = GhostMesh.outlines();
     private static Object magicKey, replaceKey;
+    private static dev.buildpali.api.region.Region magicRegion;
     private static final Object FEATURE_KEY = new Object();
     private static BlockPos replaceMin;
 
@@ -47,7 +47,7 @@ final class ToolTargetPreviews {
     static void render(MatrixStack matrices, Vec3d cam, EditorState st) {
         String tool = st.activeTool;
         if (!"magic_select".equals(tool) && !"click_replace".equals(tool) && !"feature_place".equals(tool)
-            && !"structure_place".equals(tool)) return;
+            && !"structure_place".equals(tool) && !"object_scan".equals(tool)) return;
         BlockHitResult hit = ViewportRaycastManager.getCurrentHit();
         ClientWorld world = MinecraftClient.getInstance().world;
         if (hit == null || hit.getType() == HitResult.Type.MISS || world == null) return;
@@ -56,6 +56,7 @@ final class ToolTargetPreviews {
             case "magic_select" -> magic(matrices, cam, st, world, at);
             case "click_replace" -> replace(matrices, cam, st, world, at);
             case "structure_place" -> structure(matrices, cam, st, at.offset(hit.getSide()));
+            case "object_scan" -> scan(matrices, cam, st, at);
             default -> {
                 if (!FEATURE.builtFor(FEATURE_KEY))
                     FEATURE.buildOutlines(FEATURE_KEY, new BlockPos[]{ BlockPos.ORIGIN },
@@ -110,21 +111,47 @@ final class ToolTargetPreviews {
         STRUCTURE.draw(matrices, cam, new BlockPos(face.getX() - w / 2, face.getY() - 1, face.getZ() - d / 2));
     }
 
+    private static final GhostMesh SCAN = GhostMesh.outlines();
+    private static Object scanKey;
+
+    /** The object scan: the cube it looks in, round the block under the cursor (the radius each way). */
+    private static void scan(MatrixStack matrices, Vec3d cam, EditorState st, BlockPos at) {
+        int r = Math.clamp(st.objectScanRadius, 5, 50), side = 2 * r + 1;
+        Object k = side;
+        if (!Objects.equals(k, scanKey) || !SCAN.builtFor(scanKey)) {
+            scanKey = k;
+            SCAN.buildBox(scanKey, side, side, side, PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(),
+                PreviewPalette.A_OUTLINE);
+        }
+        SCAN.draw(matrices, cam, at.add(-r, -r, -r));
+    }
+
     private static void magic(MatrixStack matrices, Vec3d cam, EditorState st, ClientWorld world, BlockPos at) {
         Block seed = world.getBlockState(at).getBlock();
         int limit = Math.min(MAGIC_MAX, Math.clamp(st.magicLimitK, 1, 500) * 1000);
-        Object k = List.of(at, seed, st.magicAnyBlock, st.magicEdges, limit);
-        if (!Objects.equals(k, magicKey) || !MAGIC.builtFor(magicKey)) {
+        String op = st.selToolMode == null ? "new" : st.selToolMode;
+        String words = st.magicWords();
+        Object k = List.of(at, world.getBlockState(at), words, limit, op, String.valueOf(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.regionKey()));
+        if (!Objects.equals(k, magicKey)) {
             magicKey = k;
             BlockPos.Mutable m = new BlockPos.Mutable();
-            FuzzySelector.Result r = FuzzySelector.selectWithResult(BlockPos3i.of(at.getX(), at.getY(), at.getZ()),
-                p -> Registries.BLOCK.getId(world.getBlockState(m.set(p.getX(), p.getY(), p.getZ())).getBlock()).toString(),
-                limit, st.magicAnyBlock, st.magicEdges);
-            LongOpenHashSet cells = new LongOpenHashSet(r.positions.size() * 2);
-            for (BlockPos3i p : r.positions) cells.add(BlockPos.asLong(p.getX() - at.getX(), p.getY() - at.getY(), p.getZ() - at.getZ()));
-            MAGIC.buildHull(magicKey, cells, argb(PreviewPalette.selectionR(), PreviewPalette.selectionG(), PreviewPalette.selectionB(), 0x48));
+            // the same options, read the same way, as the server's (FuzzySelector.parse): the preview is the selection
+            FuzzySelector.Options o = FuzzySelector.parse(words, new FuzzySelector.Options());
+            o.maxBlocks = limit;
+            o.id = p -> Registries.BLOCK.getId(world.getBlockState(m.set(p.getX(), p.getY(), p.getZ())).getBlock()).toString();
+            o.state = p -> world.getBlockState(m.set(p.getX(), p.getY(), p.getZ())).toString();
+            o.solid = p -> {
+                BlockPos bp = new BlockPos(p.getX(), p.getY(), p.getZ());
+                return !world.getBlockState(bp).getCollisionShape(world, bp).isEmpty();
+            };
+            FuzzySelector.Result r = FuzzySelector.select(BlockPos3i.of(at.getX(), at.getY(), at.getZ()), o);
+            // what the click makes of the selection in the set mode on, by the server's rule, drawn as selections are
+            magicRegion = r.positions.isEmpty() ? null : dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.combined(
+                new dev.buildpali.api.region.BlockSetRegion(r.positions), op);
         }
-        MAGIC.draw(matrices, cam, at);
+        if (magicRegion == null) return;
+        int argb = argb(PreviewPalette.selectionR(), PreviewPalette.selectionG(), PreviewPalette.selectionB(), 0x55);
+        SelectionSkin.TOOL.draw(matrices, cam, magicRegion, magicKey, argb);
     }
 
     private static void replace(MatrixStack matrices, Vec3d cam, EditorState st, ClientWorld world, BlockPos at) {

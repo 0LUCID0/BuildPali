@@ -22,11 +22,14 @@ public final class ObjectCommands {
         LiteralArgumentBuilder<ServerCommandSource> obj = CommandManager.literal("object")
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "object"));
 
-        // /bp object scan [radius]
+        // /bp object scan [radius] [x y z]: round the player, or round the block given (the editor's scan clicks one)
         obj.then(CommandManager.literal("scan")
             .executes(ctx -> ObjectScanCommandHandler.executeScan(ctx, 15))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(5, 50))
-                .executes(ctx -> ObjectScanCommandHandler.executeScan(ctx, IntegerArgumentType.getInteger(ctx, "radius")))));
+                .executes(ctx -> ObjectScanCommandHandler.executeScan(ctx, IntegerArgumentType.getInteger(ctx, "radius")))
+                .then(CommandManager.argument("center", net.minecraft.command.argument.BlockPosArgumentType.blockPos())
+                    .executes(ctx -> ObjectScanCommandHandler.executeScan(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
+                        net.minecraft.command.argument.BlockPosArgumentType.getBlockPos(ctx, "center"))))));
 
         // /bp object list
         obj.then(CommandManager.literal("list")

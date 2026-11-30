@@ -49,13 +49,16 @@ public class StackSelectionCommand implements SelectionCommand {
         int stepY = dv[1] != 0 ? sizeY * dv[1] : 0;
         int stepZ = dv[2] != 0 ? sizeZ * dv[2] : 0;
 
-        // Snapshot
+        // Snapshot: the selection's own cells (a sphere, cylinder or polygon: its shape, not its box - the corners
+        // round a sphere were stacked too, over whatever stood beside each copy); a cell left null is not placed
+        java.util.function.Predicate<BlockPos3i> shape = context.getRegion();
         Block[][][] snap = new Block[sizeX][sizeY][sizeZ];
         for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
             for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
                 for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
-                    snap[x - bounds.minX()][y - bounds.minY()][z - bounds.minZ()] =
-                        context.getWorldAccess().getBlock(BlockPos3i.of(x, y, z));
+                    BlockPos3i at = BlockPos3i.of(x, y, z);
+                    if (shape != null && !shape.test(at)) continue;
+                    snap[x - bounds.minX()][y - bounds.minY()][z - bounds.minZ()] = context.getWorldAccess().getBlock(at);
                 }
             }
         }

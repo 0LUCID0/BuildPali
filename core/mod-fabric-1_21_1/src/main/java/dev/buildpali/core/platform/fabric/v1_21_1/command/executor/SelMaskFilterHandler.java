@@ -148,47 +148,15 @@ public final class SelMaskFilterHandler {
      */
     public static void combineSelection(ServerPlayerEntity player, Collection<BlockPos3i> blocks, String mode,
                                         boolean history) {
-        String playerId = player.getUuidAsString();
-        var selection = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
-        if (selection == null) return;
-        String m = mode == null ? "new" : mode;
-        Set<BlockPos3i> result = new HashSet<>();
-        if (!"new".equals(m)) result.addAll(currentBlocks(player, selection));
-        if ("sub".equals(m)) result.removeAll(new HashSet<>(blocks));
-        else result.addAll(blocks);
-        if (result.size() > MAX_PAINTED) {
+        // the one combine every selection tool uses (SelectionCombine): a box counts as its box now, not its non-air
+        // blocks, a shape stays a shape, and intersect works here too
+        if (blocks == null || blocks.isEmpty()) return;
+        if (blocks.size() > MAX_PAINTED) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.filter.too_big", "max", MAX_PAINTED), true);
             return;
         }
-        if (history) SelCommandExecutor.recordSelectionHistory(playerId);
-        if (result.isEmpty()) {   // all of it taken out: no selection, as clearing it
-            var server = player.getServer();
-            if (server != null) server.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp sel clear");
-            return;
-        }
-        var region = new BlockSetRegion(result);
-        BuildPaliCoreFabricMod.setPlayerPos1(playerId, region.getMinimumPoint());
-        BuildPaliCoreFabricMod.setPlayerPos2(playerId, region.getMaximumPoint());
-        selection.setActiveRegion(region);
-    }
-
-    /** The selection's blocks: a block set's, or a box's non-air ones (none for a box over {@link #MAX_PAINTED}). */
-    private static Set<BlockPos3i> currentBlocks(ServerPlayerEntity player, SelectionService selection) {
-        Set<BlockPos3i> out = new HashSet<>();
-        if (selection.getActiveRegion() instanceof BlockSetRegion set) {
-            for (BlockPos3i p : set.positions()) out.add(p);
-            return out;
-        }
-        if (!selection.isComplete()) return out;
-        BlockPos3i a = selection.getMin(), b = selection.getMax();
-        long vol = (long) (b.getX() - a.getX() + 1) * (b.getY() - a.getY() + 1) * (b.getZ() - a.getZ() + 1);
-        if (vol > MAX_PAINTED) return out;
-        ServerWorld world = player.getServerWorld();
-        BlockPos.Mutable bp = new BlockPos.Mutable();
-        for (int x = a.getX(); x <= b.getX(); x++) for (int y = a.getY(); y <= b.getY(); y++) for (int z = a.getZ(); z <= b.getZ(); z++) {
-            if (!world.getBlockState(bp.set(x, y, z)).isAir()) out.add(BlockPos3i.of(x, y, z));
-        }
-        return out;
+        dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionCombine.combineInto(player,
+            new BlockSetRegion(new HashSet<>(blocks)), mode, history);
     }
 
     /**

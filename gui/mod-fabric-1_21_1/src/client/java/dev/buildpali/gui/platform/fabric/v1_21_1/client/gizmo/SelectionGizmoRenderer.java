@@ -31,6 +31,8 @@ public final class SelectionGizmoRenderer {
     private static void render(WorldRenderContext context) {
         EditorState f = EditorState.get();
         if (!f.showGizmo || f.selectionPos1 == null || f.selectionPos2 == null) return;
+        // a shaped selection shows its shape: no box gizmo round it (unless a drag of it is under way)
+        if (SelectionGrabHandler.shapedSelection() && !SelectionGrabHandler.isGrabbing()) return;
         if (f.gizmoRenderStyle == EditorState.GizmoRenderStyle.VOXEL) {
             VoxelGizmoRenderer.renderStyle(context);
             return;

@@ -161,8 +161,8 @@ public final class BiomePanelView {
             row.child(w(chip));
         }
         if (!row.children().isEmpty()) content.child(row);
-        content.child(buildSliderRow(Text.translatable("gui.panel.biome.radius").getString(), 0, 16,
-            Math.clamp(st.biomeToolRadius, 0, 16), v -> st.biomeToolRadius = v));
+        content.child(buildSliderRow(Text.translatable("gui.panel.biome.radius").getString(), 0, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.biomeRadius(),
+            Math.clamp(st.biomeToolRadius, 0, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.biomeRadius()), v -> st.biomeToolRadius = v));
         content.child(infoLabel(Text.translatable("gui.biome.paint_hint").getString()));
     }
 

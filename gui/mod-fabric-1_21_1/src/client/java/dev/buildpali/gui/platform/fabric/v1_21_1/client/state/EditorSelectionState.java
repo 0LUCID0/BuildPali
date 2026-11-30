@@ -108,18 +108,20 @@ public class EditorSelectionState extends EditorSettingsState {
     }
 
     // ── Multi-Selection (복수 선택 영역) ─────────────────
-    public record SelectionRegion(BlockPos pos1, BlockPos pos2, String name, int colorArgb) {
-        public static SelectionRegion of(BlockPos p1, BlockPos p2, int index) {
+    /** An extra selection: its box, name, colour, and its shape when it had one (a sphere, a lasso...; null: the box). */
+    public record SelectionRegion(BlockPos pos1, BlockPos pos2, String name, int colorArgb, dev.buildpali.api.region.Region shape) {
+        public static SelectionRegion of(BlockPos p1, BlockPos p2, int index, dev.buildpali.api.region.Region shape) {
             return new SelectionRegion(p1, p2,
                 GuiText.tr("gui.selection.extra_name", (index + 2)).getString(),
-                SELECTION_COLORS[index % SELECTION_COLORS.length]);
+                SELECTION_COLORS[index % SELECTION_COLORS.length], shape);
         }
     }
 
     private final List<SelectionRegion> extraSelections = new ArrayList<>();
 
     public void addExtraSelection(BlockPos p1, BlockPos p2) {
-        extraSelections.add(SelectionRegion.of(p1, p2, extraSelections.size()));
+        // the shape it has now goes with it (it was kept as its box and drawn as one)
+        extraSelections.add(SelectionRegion.of(p1, p2, extraSelections.size(), SelectionShapeStore.region()));
     }
 
     public List<SelectionRegion> getExtraSelections() {

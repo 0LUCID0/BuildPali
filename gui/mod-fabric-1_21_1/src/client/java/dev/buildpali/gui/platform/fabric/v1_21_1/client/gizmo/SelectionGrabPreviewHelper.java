@@ -62,7 +62,16 @@ public final class SelectionGrabPreviewHelper {
     public static int builderStackCount(Axis grabbedAxis, int builderPendingBlocks) {
         String bt = EditorState.get().builderTool;
         if (!"stack".equals(bt) || grabbedAxis == Axis.NONE || builderPendingBlocks == 0) return 0;
-        return Math.max(1, Math.abs(builderPendingBlocks) / Math.max(1, axisLength(grabbedAxis)));
+        return stackCount(builderPendingBlocks, axisLength(grabbedAxis));
+    }
+
+    /**
+     * Copies a stack drag of {@code blocks} along an axis {@code length} long makes: to the nearest whole copy, so a
+     * drag under half a length is none (let go, nothing stacks). It was at least one for any drag - a nudge stacked a
+     * copy - and the second came only at two whole lengths.
+     */
+    public static int stackCount(int blocks, int length) {
+        return (int) Math.round(Math.abs(blocks) / (double) Math.max(1, length));
     }
 
     public static int[] builderStackStep(Axis grabbedAxis, int builderPendingBlocks) {

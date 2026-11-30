@@ -121,7 +121,16 @@ public final class SelectionGrabHandler {
      */
     public static boolean handlesActive() {
         String t = EditorState.get().activeTool;
-        return t == null || t.isBlank() || SELECTING_TOOLS.contains(t);
+        return (t == null || t.isBlank() || SELECTING_TOOLS.contains(t)) && !shapedSelection();
+    }
+
+    /**
+     * A shaped selection (sphere, cylinder, their set operations, a lasso...): it shows its shape, so the box's arrows,
+     * plates and face handles stay off with the box (the arrows were left standing round the shape).
+     */
+    public static boolean shapedSelection() {
+        return dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.shape() != null
+            || !dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.faces().isEmpty();
     }
 
     /** The box select tool on: the gizmo resizes and moves the selection box, not the blocks in it. */

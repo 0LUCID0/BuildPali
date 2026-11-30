@@ -44,14 +44,14 @@ public class ColorFilterPanelView {
         content.child(sectionHeader(Text.translatable("gui.panel.color.header").getString()));
         content.child(infoLabel(Text.translatable("gui.panel.color.desc").getString()));
 
-        FlowLayout swatchGrid = iconGrid(3);
+        FlowLayout swatchGrid = iconGrid(3, 4);   // the 16 dye colours by rows of 4
         for (int idx = 0; idx < 16; idx++) {
             final int cIdx = idx;
             var btn = Components.button(Text.empty(), b -> {
                 selectedColorIndex = cIdx;
                 if (onRebuild != null) onRebuild.run();
             });
-            size(btn, Sizing.fixed(20), Sizing.fixed(20));
+            size(btn, Sizing.fixed(22), Sizing.fixed(22));
             GuiIconResources.styleColorSwatchButton(btn, COLOR_ARGB[idx], () -> cIdx == selectedColorIndex);
             w(btn).id("panel.color.swatch." + COLOR_NAMES[idx]);
             tooltip(btn, Text.literal(COLOR_NAMES[idx]));

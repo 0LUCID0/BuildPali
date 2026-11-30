@@ -61,16 +61,30 @@ public final class VisualizerNetworkHandler {
             if (uuid == null) return;   // not a player (the selection store's own "__storage__" entry): no client to send to
             ServerPlayerEntity player = server.getPlayerManager().getPlayer(uuid);
             if (player == null || !modUsers.contains(uuid)) return;
+            // a shape that writes as a line (sphere, cylinder, box, their set operations...) goes as that line only: the
+            // editor works its blocks out at any size. Any other (a set of blocks: lasso, magic, freehand, or a set
+            // operation with one) goes as its blocks, in parts; past all the parts, none (its box shows)
+            String described = dev.buildpali.api.region.RegionCodec.encode(region);
+            // too long a line (a long chain of set operations) goes as blocks instead
+            if (described != null && described.length() > SelectionCustomPayloads.REGISTRY_ENTRY_MAX) described = null;
             long[] packed = new long[0];
-            if (region != null) {
+            if (region != null && described == null) {
+                int max = SelectionCustomPayloads.MAX_SHAPE_BLOCKS * SelectionCustomPayloads.MAX_SHAPE_PARTS;
                 List<Long> out = new ArrayList<>();
                 for (BlockPos3i p : region.positions()) {
-                    if (out.size() >= SelectionCustomPayloads.MAX_SHAPE_BLOCKS) { out.clear(); break; }
+                    if (out.size() >= max) { out.clear(); break; }
                     out.add(BlockPos.asLong(p.getX(), p.getY(), p.getZ()));
                 }
                 packed = out.stream().mapToLong(Long::longValue).toArray();
             }
-            ServerPlayNetworking.send(player, new SelectionCustomPayloads.SelectionShapePayload(packed));
+            int per = SelectionCustomPayloads.MAX_SHAPE_BLOCKS;
+            int parts = Math.max(1, (packed.length + per - 1) / per);
+            for (int i = 0; i < parts; i++) {
+                long[] part = java.util.Arrays.copyOfRange(packed, Math.min(packed.length, i * per), Math.min(packed.length, (i + 1) * per));
+                ServerPlayNetworking.send(player, new SelectionCustomPayloads.SelectionShapePayload(part, i, parts));
+            }
+            ServerPlayNetworking.send(player, new SelectionCustomPayloads.RegistryIdsPayload("sel_shape",
+                described == null ? List.of() : List.of(described)));
         } catch (Exception e) {
             LOGGER.warn("Failed to send selection shape", e);
         }

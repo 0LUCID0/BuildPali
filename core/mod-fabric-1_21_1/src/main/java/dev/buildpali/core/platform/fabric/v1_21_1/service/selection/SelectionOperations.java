@@ -56,36 +56,50 @@ public final class SelectionOperations {
         String dir = resolveDirection(direction, player);
         int[] delta = getDirectionDelta(dir, amount);
         if (delta == null) return null;
+        return expandBox(p1, p2, delta);
+    }
 
-        BlockPos3i newP1 = p1;
-        BlockPos3i newP2 = p2;
-
-        if (delta[0] < 0) newP1 = new BlockPos3i(p1.getX() + delta[0], p1.getY(), p1.getZ());
-        if (delta[0] > 0) newP2 = new BlockPos3i(p2.getX() + delta[0], p2.getY(), p2.getZ());
-        if (delta[1] < 0) newP1 = new BlockPos3i(newP1.getX(), p1.getY() + delta[1], newP1.getZ());
-        if (delta[1] > 0) newP2 = new BlockPos3i(newP2.getX(), p2.getY() + delta[1], newP2.getZ());
-        if (delta[2] < 0) newP1 = new BlockPos3i(newP1.getX(), newP1.getY(), p1.getZ() + delta[2]);
-        if (delta[2] > 0) newP2 = new BlockPos3i(newP2.getX(), newP2.getY(), p2.getZ() + delta[2]);
-
-        return new BlockPos3i[]{newP1, newP2};
+    /**
+     * {@code delta}'s face moved out by its amount (east +x moves the high x face). On the box's low and high corners,
+     * not pos1 and pos2 as set: a selection made from its high corner to its low one (pos1 east of pos2) took the
+     * low face for the high one - a viewport face drag east moved the west face, and the selection shrank.
+     */
+    static BlockPos3i[] expandBox(BlockPos3i p1, BlockPos3i p2, int[] delta) {
+        int[] lo = lo(p1, p2), hi = hi(p1, p2);
+        for (int a = 0; a < 3; a++) {
+            if (delta[a] < 0) lo[a] += delta[a];
+            if (delta[a] > 0) hi[a] += delta[a];
+        }
+        return new BlockPos3i[]{ new BlockPos3i(lo[0], lo[1], lo[2]), new BlockPos3i(hi[0], hi[1], hi[2]) };
     }
 
     public static BlockPos3i[] contract(BlockPos3i p1, BlockPos3i p2, int amount, String direction, ServerPlayerEntity player) {
         String dir = resolveDirection(direction, player);
         int[] delta = getDirectionDelta(dir, amount);
         if (delta == null) return null;
+        return contractBox(p1, p2, delta);
+    }
 
-        BlockPos3i newP1 = p1;
-        BlockPos3i newP2 = p2;
+    /**
+     * {@code delta}'s face moved in by its amount (east +x moves the high x face west), on the low and high corners
+     * (see {@link #expandBox}), never past the opposite face: the box keeps at least one block (a face dragged through
+     * the other turned the selection inside out).
+     */
+    static BlockPos3i[] contractBox(BlockPos3i p1, BlockPos3i p2, int[] delta) {
+        int[] lo = lo(p1, p2), hi = hi(p1, p2);
+        for (int a = 0; a < 3; a++) {
+            if (delta[a] < 0) lo[a] = Math.min(hi[a], lo[a] - delta[a]);
+            if (delta[a] > 0) hi[a] = Math.max(lo[a], hi[a] - delta[a]);
+        }
+        return new BlockPos3i[]{ new BlockPos3i(lo[0], lo[1], lo[2]), new BlockPos3i(hi[0], hi[1], hi[2]) };
+    }
 
-        if (delta[0] < 0) newP1 = new BlockPos3i(p1.getX() - delta[0], p1.getY(), p1.getZ());
-        if (delta[0] > 0) newP2 = new BlockPos3i(p2.getX() - delta[0], p2.getY(), p2.getZ());
-        if (delta[1] < 0) newP1 = new BlockPos3i(newP1.getX(), p1.getY() - delta[1], newP1.getZ());
-        if (delta[1] > 0) newP2 = new BlockPos3i(newP2.getX(), p2.getY() - delta[1], newP2.getZ());
-        if (delta[2] < 0) newP1 = new BlockPos3i(newP1.getX(), newP1.getY(), p1.getZ() - delta[2]);
-        if (delta[2] > 0) newP2 = new BlockPos3i(newP2.getX(), newP2.getY(), p2.getZ() - delta[2]);
+    private static int[] lo(BlockPos3i a, BlockPos3i b) {
+        return new int[]{ Math.min(a.getX(), b.getX()), Math.min(a.getY(), b.getY()), Math.min(a.getZ(), b.getZ()) };
+    }
 
-        return new BlockPos3i[]{newP1, newP2};
+    private static int[] hi(BlockPos3i a, BlockPos3i b) {
+        return new int[]{ Math.max(a.getX(), b.getX()), Math.max(a.getY(), b.getY()), Math.max(a.getZ(), b.getZ()) };
     }
 
     public static BlockPos3i[] shift(BlockPos3i p1, BlockPos3i p2, int amount, String direction, ServerPlayerEntity player) {

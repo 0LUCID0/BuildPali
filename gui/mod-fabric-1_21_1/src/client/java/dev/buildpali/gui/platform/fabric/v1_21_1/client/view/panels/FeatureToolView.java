@@ -245,7 +245,7 @@ public final class FeatureToolView {
                 })));
         content.child(modes);
         if (paint) {
-            content.child(buildSliderRow(Text.translatable("gui.panel.brush.radius").getString(), 1, 20, Math.max(1, st.brushRadius), v -> {
+            content.child(buildSliderRow(Text.translatable("gui.panel.brush.radius").getString(), 1, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.brushRadius(), Math.max(1, st.brushRadius), v -> {
                 st.brushRadius = v;
                 if ("left_brush".equals(st.activeTool)) BrushPanelView.reconfigureBrush(st);
             }));

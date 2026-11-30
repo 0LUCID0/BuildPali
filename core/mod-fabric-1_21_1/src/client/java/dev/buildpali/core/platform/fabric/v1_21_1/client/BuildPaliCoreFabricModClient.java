@@ -262,7 +262,8 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                     try {
                         Class<?> storeClass = Class.forName(
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore");
-                        storeClass.getMethod("set", long[].class).invoke(null, (Object) payload.packed());
+                        storeClass.getMethod("setPart", long[].class, int.class, int.class)
+                            .invoke(null, (Object) payload.packed(), payload.part(), payload.parts());
                     } catch (Exception failure) {
                         LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
                     }

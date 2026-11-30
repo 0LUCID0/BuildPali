@@ -47,6 +47,27 @@ public final class SelTransformHandler {
         }
     }
 
+    /**
+     * The selection's shape (sphere, cylinder, polygon...) kept through a change of its box: the shape's own box
+     * moved face by face as the selection's box did ({@code p1}/{@code p2} to {@code newBounds}), the shape fitted into
+     * it ({@link dev.buildpali.api.region.FittedRegion}). New corners made it a
+     * plain box: a viewport drag of a sphere's face or of the whole sphere left a box after its first step.
+     */
+    private static void keepShape(SelCommandExecutor.SelectionContext selection, dev.buildpali.api.region.Region shape,
+                                  BlockPos3i p1, BlockPos3i p2, BlockPos3i[] newBounds) {
+        if (shape == null) return;
+        BlockPos3i sMin = shape.getMinimumPoint(), sMax = shape.getMaximumPoint();
+        int[] oldLo = { Math.min(p1.getX(), p2.getX()), Math.min(p1.getY(), p2.getY()), Math.min(p1.getZ(), p2.getZ()) };
+        int[] oldHi = { Math.max(p1.getX(), p2.getX()), Math.max(p1.getY(), p2.getY()), Math.max(p1.getZ(), p2.getZ()) };
+        BlockPos3i a = newBounds[0], b = newBounds[1];
+        int[] newLo = { Math.min(a.getX(), b.getX()), Math.min(a.getY(), b.getY()), Math.min(a.getZ(), b.getZ()) };
+        int[] newHi = { Math.max(a.getX(), b.getX()), Math.max(a.getY(), b.getY()), Math.max(a.getZ(), b.getZ()) };
+        BlockPos3i lo = BlockPos3i.of(sMin.getX() + newLo[0] - oldLo[0], sMin.getY() + newLo[1] - oldLo[1], sMin.getZ() + newLo[2] - oldLo[2]);
+        BlockPos3i hi = BlockPos3i.of(sMax.getX() + newHi[0] - oldHi[0], sMax.getY() + newHi[1] - oldHi[1], sMax.getZ() + newHi[2] - oldHi[2]);
+        if (hi.getX() < lo.getX() || hi.getY() < lo.getY() || hi.getZ() < lo.getZ()) return;   // squeezed out: a box
+        selection.sel().setActiveRegion(dev.buildpali.api.region.FittedRegion.fit(shape, lo, hi));
+    }
+
     private static void reportDone(ServerPlayerEntity player, Text msg) {
         if (!QUIET.get()) player.sendMessage(msg, false);
     }
@@ -68,8 +89,10 @@ public final class SelTransformHandler {
         ServerWorld world = selection.player().getServerWorld();
 
         BlockPos3i[] newBounds = SelectionOperations.expandVert(world, p1, p2);
+        dev.buildpali.api.region.Region shapeBefore = selection.sel().getActiveRegion();   // new corners clear it
         BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newBounds[0]);
         BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);
+        keepShape(selection, shapeBefore, p1, p2, newBounds);
 
         selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.expand_vert.done",
             "minY", String.valueOf(newBounds[0].getY()),
@@ -90,8 +113,10 @@ public final class SelTransformHandler {
             return 0;
         }
 
+        dev.buildpali.api.region.Region shapeBefore = selection.sel().getActiveRegion();   // new corners clear it
         BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newBounds[0]);
         BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);
+        keepShape(selection, shapeBefore, p1, p2, newBounds);
 
         String resolvedDir = SelectionOperations.resolveDirection(direction, selection.player());
         reportDone(selection.player(), BuildPaliCoreFabricMod.msg("msg.selection.expanded",
@@ -129,8 +154,10 @@ public final class SelTransformHandler {
             return 0;
         }
 
+        dev.buildpali.api.region.Region shapeBefore = selection.sel().getActiveRegion();   // new corners clear it
         BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newBounds[0]);
         BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);
+        keepShape(selection, shapeBefore, p1, p2, newBounds);
 
         String resolvedDir = SelectionOperations.resolveDirection(direction, selection.player());
         reportDone(selection.player(), BuildPaliCoreFabricMod.msg("msg.selection.contracted",
@@ -151,8 +178,10 @@ public final class SelTransformHandler {
             return 0;
         }
 
+        dev.buildpali.api.region.Region shapeBefore = selection.sel().getActiveRegion();   // new corners clear it
         BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newBounds[0]);
         BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);
+        keepShape(selection, shapeBefore, p1, p2, newBounds);
 
         String resolvedDir = SelectionOperations.resolveDirection(direction, selection.player());
         reportDone(selection.player(), BuildPaliCoreFabricMod.msg("msg.selection.shifted",
@@ -169,8 +198,10 @@ public final class SelTransformHandler {
 
         BlockPos3i[] newBounds = SelectionOperations.inset(p1, p2, amount);
 
+        dev.buildpali.api.region.Region shapeBefore = selection.sel().getActiveRegion();   // new corners clear it
         BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newBounds[0]);
         BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);
+        keepShape(selection, shapeBefore, p1, p2, newBounds);
 
         selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.inset", "amount", String.valueOf(amount)), false);
         return 1;
@@ -185,8 +216,10 @@ public final class SelTransformHandler {
 
         BlockPos3i[] newBounds = SelectionOperations.outset(p1, p2, amount);
 
+        dev.buildpali.api.region.Region shapeBefore = selection.sel().getActiveRegion();   // new corners clear it
         BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newBounds[0]);
         BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);
+        keepShape(selection, shapeBefore, p1, p2, newBounds);
 
         selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.outset", "amount", String.valueOf(amount)), false);
         return 1;

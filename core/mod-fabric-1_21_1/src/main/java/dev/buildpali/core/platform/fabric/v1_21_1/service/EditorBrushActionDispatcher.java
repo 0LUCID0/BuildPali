@@ -131,7 +131,7 @@ final class EditorBrushActionDispatcher {
     }
 
     static BrushTool makeBrush(EditorActionPayload p) {
-        int r = Math.clamp(p.radius(), 0, 32);
+        int r = Math.clamp(p.radius(), 0, EditLimits.brushRadius());   // the server's brush limit (config)
         int amt = Math.clamp(p.amount(), 1, 32);
         String block = p.block() == null || p.block().isBlank() ? "stone" : p.block();
         return switch (p.brushType() == null ? "sphere" : p.brushType()) {
@@ -304,7 +304,7 @@ final class EditorBrushActionDispatcher {
         // the same shapes the client's ghost previews (EditorShapes: one place for both)
         List<Shape> shapes = new ArrayList<>();
         for (SymmetryState.Center at : SymmetryState.centers(player.getUuid(), pos)) {
-            shapes.add(EditorShapes.at(shapeType, p.radius(), p.amount(), at.pos(), at.flippedY()));
+            shapes.add(EditorShapes.at(shapeType, Math.clamp(p.radius(), 1, EditLimits.shapeRadius()), p.amount(), at.pos(), at.flippedY()));
         }
 
         Pattern pattern;

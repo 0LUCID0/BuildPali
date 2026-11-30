@@ -328,14 +328,29 @@ public class BPViewBuilder {
         return slot;
     }
 
-    /** Responsive wrapping icon grid that balances multi-row icon counts and aligns columns as a centered rectangle. */
+    /**
+     * Responsive wrapping icon grid: as many icons a row as fit, the last row short, from the left edge. Grids of the
+     * same icon size in one dock so have the same columns (it balanced the rows and centred them: five icons went three
+     * and two under a row of four).
+     */
     public static FlowLayout iconGrid(int gap) {
-        return new AlignedIconGrid(gap);
+        return new AlignedIconGrid(gap, 1);
+    }
+
+    /**
+     * {@link #iconGrid(int)} whose columns go by {@code step}: the icons come in groups of that many that should stay
+     * on one row (the 16 colours by 4, an axis's - and + by 2), so a row holds a whole number of groups.
+     */
+    public static FlowLayout iconGrid(int gap, int step) {
+        return new AlignedIconGrid(gap, Math.max(1, step));
     }
 
     private static final class AlignedIconGrid extends FlowLayout {
-        AlignedIconGrid(int gap) {
+        private final int step;
+
+        AlignedIconGrid(int gap, int step) {
             super(Sizing.fill(100), Sizing.content(), Algorithm.LTR_TEXT);
+            this.step = step;
             this.gap(gap).padding(Insets.of(2, 0, 2, 0));
         }
 
@@ -356,12 +371,12 @@ public class BPViewBuilder {
             int availW = Math.max(cellW, this.width - pad.horizontal());
             int maxCols = Math.max(1, (availW + g) / (cellW + g));
             if (n <= maxCols) return;
-            int rows = (n + maxCols - 1) / maxCols;
-            int cols = (n + rows - 1) / rows;
+            int cols = maxCols >= step ? maxCols - maxCols % step : maxCols;
+            int rows = (n + cols - 1) / cols;
             int gridW = cols * cellW + Math.max(0, cols - 1) * g;
             int gridH = rows * cellH + Math.max(0, rows - 1) * g;
             this.contentSize = Size.of(Math.max(this.contentSize.width(), gridW), gridH);
-            int startX = this.x + pad.left() + Math.max(0, (availW - gridW) / 2);
+            int startX = this.x + pad.left();
             int startY = this.y + pad.top();
             for (int i = 0; i < n; i++) {
                 Component c = children.get(i);

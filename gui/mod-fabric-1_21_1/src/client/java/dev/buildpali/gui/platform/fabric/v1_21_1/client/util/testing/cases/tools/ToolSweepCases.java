@@ -769,8 +769,8 @@ public final class ToolSweepCases {
                 step(25, ToolSweepCases::openToolDock);
                 step(10, () -> aimAtViewport());
                 pickTool("quick.tool.box");
-                // held: the options' size line follows the box being dragged (it showed the size from when the tool
-                // was picked)
+                // held: the box follows the cursor while dragged (its size shows in the bottom bar; the options' own
+                // size line is gone)
                 step(3, () -> cursorAt(floorTop(C, 2, 2)));
                 step(2, () -> button(0, true));
                 for (int i = 1; i <= 4; i++) {
@@ -778,16 +778,9 @@ public final class ToolSweepCases {
                     step(2, () -> cursorAt(floorTop(C, 2, 2).add(floorTop(C, 4, 6).subtract(floorTop(C, 2, 2)).multiply(t))));
                 }
                 step(6, () -> {
-                    String wantSize = SelectionPanelView.sizeText(EditorState.get());
-                    String dockTxt = UiCases.leftDockText();
-                    boolean dockHas = dockTxt.contains(wantSize);
                     boolean zOk = EditorState.get().selectionPos2 != null && EditorState.get().selectionPos2.getZ() - regionMin(C).getZ() == 6;
-                    boolean ok = dockHas && zOk;
-                    seen.append(" held ").append(ok);
-                    if (!ok) {
-                        seen.append(" [dockHas=").append(dockHas).append(" want='").append(wantSize)
-                            .append("' zOk=").append(zOk).append(" dock='").append(dockTxt).append("']");
-                    }
+                    seen.append(" held ").append(zOk);
+                    if (!zOk) seen.append(" [pos2=").append(EditorState.get().selectionPos2).append("]");
                 });
                 step(4, () -> button(0, false));
                 drag(0, floorTop(C, 2, 2), floorTop(C, 7, 9), 4);
@@ -1035,7 +1028,12 @@ public final class ToolSweepCases {
                 pickTool("quick.tool.ruler");
                 clickTop(C, 2, 1, 9);
                 step(3, () -> cursorAt(floorTop(C, 6, 9)));
-                step(6, () -> seen.append(" live ").append(UiCases.leftDockText().contains("dx 4")));
+                // the numbers on the line (the options no longer repeat them): to the cursor, after the first click
+                step(6, () -> {
+                    EditorState s = EditorState.get();
+                    BlockPos end = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.RulerLabelRenderer.otherEnd(s);
+                    seen.append(" live ").append(s.rulerA != null && end != null && EditorState.rulerReadout(s.rulerA, end).contains("dx 4"));
+                });
                 clickTop(C, 9, 1, 9);
                 step(4, () -> { });
             },
@@ -1047,7 +1045,7 @@ public final class ToolSweepCases {
                 String readout = st.rulerReadout();
                 st.deactivateActiveTool();
                 boolean live = seen.toString().contains(" live true");
-                return (ends && live && readout.contains("7.0") ? "PASS the options read the length to the cursor (dx 4) after the first click; the ends are the two blocks clicked; it reads " + readout
+                return (ends && live && readout.contains("7.0") ? "PASS the line reads the length to the cursor (dx 4) after the first click; the ends are the two blocks clicked; it reads " + readout
                     : "FAIL ends " + ends + " (" + st.rulerA + " " + st.rulerB + ") readout " + readout + seen);
             }, 2));
     }

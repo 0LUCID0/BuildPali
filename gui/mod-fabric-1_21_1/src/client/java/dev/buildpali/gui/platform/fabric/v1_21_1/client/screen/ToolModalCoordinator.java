@@ -114,6 +114,30 @@ public class ToolModalCoordinator {
         return nbtEditorOverlay;
     }
 
+    // ── MaskBuilderModal ──
+    private BuildPaliMaskBuilderModal maskBuilderModal;
+    private FlowLayout maskBuilderOverlay;
+
+    /** The mask builder, opened with {@code initial} (a field's mask text); Apply hands the text made to {@code onApply}. */
+    public void openMaskBuilderModal(FlowLayout rootComponent, String initial, java.util.function.Consumer<String> onApply) {
+        if (rootComponent == null) return;
+        closeMaskBuilderModal();
+        maskBuilderModal = new BuildPaliMaskBuilderModal(initial, onApply, this::closeMaskBuilderModal);
+        maskBuilderOverlay = maskBuilderModal.buildModal();
+        rootComponent.child(maskBuilderOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeMaskBuilderModal() {
+        maskBuilderModal = null;
+        BuildPaliModalCoordinator.cleanupModalOverlay(maskBuilderOverlay);
+        maskBuilderOverlay = null;
+    }
+
+    public boolean isMaskBuilderModalOpen() {
+        return maskBuilderModal != null;
+    }
+
     // ── BlockReplaceModal ──
     private BuildPaliBlockReplaceModal blockReplaceModal;
     private FlowLayout blockReplaceOverlay;
@@ -175,6 +199,7 @@ public class ToolModalCoordinator {
     public FlowLayout getActiveOverlay() {
         if (clipboardHistoryOverlay != null) return clipboardHistoryOverlay;
         if (jobMonitorOverlay != null) return jobMonitorOverlay;
+        if (maskBuilderOverlay != null) return maskBuilderOverlay;
         if (nbtEditorOverlay != null) return nbtEditorOverlay;
         if (blockReplaceOverlay != null) return blockReplaceOverlay;
         if (exportOverlay != null) return exportOverlay;
@@ -183,7 +208,7 @@ public class ToolModalCoordinator {
 
     public void collectActiveOverlays(java.util.List<FlowLayout> out) {
         for (FlowLayout ov : new FlowLayout[]{clipboardHistoryOverlay, jobMonitorOverlay,
-                nbtEditorOverlay, blockReplaceOverlay, exportOverlay}) {
+                nbtEditorOverlay, blockReplaceOverlay, exportOverlay, maskBuilderOverlay}) {
             if (ov != null && ov.parent() != null) out.add(ov);
         }
     }
@@ -193,6 +218,7 @@ public class ToolModalCoordinator {
                 || isJobMonitorModalOpen()
                 || isNbtEditorModalOpen()
                 || isBlockReplaceModalOpen()
+                || isMaskBuilderModalOpen()
                 || isExportModalOpen();
     }
 
@@ -202,6 +228,7 @@ public class ToolModalCoordinator {
         if (target == jobMonitorOverlay) { closeJobMonitorModal(); return true; }
         if (target == nbtEditorOverlay) { closeNbtEditorModal(); return true; }
         if (target == blockReplaceOverlay) { closeBlockReplaceModal(); return true; }
+        if (target == maskBuilderOverlay) { closeMaskBuilderModal(); return true; }
         if (target == exportOverlay) { closeExportModal(); return true; }
         return false;
     }

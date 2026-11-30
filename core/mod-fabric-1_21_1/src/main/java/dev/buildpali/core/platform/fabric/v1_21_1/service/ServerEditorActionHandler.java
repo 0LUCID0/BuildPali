@@ -63,6 +63,12 @@ public final class ServerEditorActionHandler {
             if ("registry".equals(p.tool()) && "list".equals(p.action())) {
                 // the ids a picker lists: read-only, so no permission beyond being in the editor
                 String kind = p.block() == null ? "" : p.block().trim();
+                if ("limits".equals(kind)) {
+                    // the editor's sliders and Ctrl+wheel stop where this server does (EditLimits)
+                    net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                        new SelectionCustomPayloads.RegistryIdsPayload(kind, EditLimits.lines()));
+                    return;
+                }
                 if (kind.startsWith("structure_size:")) {
                     // the structure tool's preview box: the size its pieces take, laid out (not placed) at the player
                     String size = VanillaGeneration.structureSize(player.getServerWorld(),
@@ -98,7 +104,7 @@ public final class ServerEditorActionHandler {
                     cmd = "gen tree " + blk + " " + c.getX() + " " + c.getY() + " " + c.getZ();
                 } else {
                     String biome = blk.startsWith("minecraft:") ? blk.substring("minecraft:".length()) : blk;
-                    int rad = Math.clamp(p.radius(), 0, 32);
+                    int rad = Math.clamp(p.radius(), 0, EditLimits.biomeRadius());   // the server's biome limit (config)
                     cmd = "gen generatebiome " + biome + " " + c.getX() + " " + c.getY() + " " + c.getZ() + " " + rad;
                 }
                 var srv = player.getServer();

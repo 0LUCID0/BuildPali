@@ -148,9 +148,10 @@ public class BuildPaliStatusBar {
         var font = client.textRenderer;
 
         String volumeText = state.hasSelection && !state.selectionSize.isBlank() ? state.selectionSize : "-";
-        int shaped = SelectionShapeStore.size();
+        // a selection that is not exactly a box (sphere, union, magic, lasso...): its blocks, never its box's size
+        long shaped = state.hasSelection ? SelectionShapeStore.blockCount() : -1;
         String displayedText = volumeText;
-        if (state.hasSelection && shaped > 0) {   // a magic / union / sphere selection: its blocks, not its box's
+        if (shaped >= 0) {
             displayedText = GuiText.tr("gui.server_parser.blocks_count", shaped).getString();
             volumeText = volumeText + " (" + displayedText + ")";
         } else {
@@ -539,7 +540,7 @@ public class BuildPaliStatusBar {
         return switch (t) {
             case "shape" -> "Shape: " + state.shapePreviewType + " r" + Math.max(1, state.shapePreviewRadius);
             case "left_brush" -> "Brush: " + state.brushType + " r" + Math.max(1, state.brushRadius);
-            case "box_select" -> "Box Select: drag";
+            case "box_select" -> "Drag Select: " + (state.selectionMode == null ? "cuboid" : state.selectionMode);
             case "wand" -> "Wand";
             case "sculpt" -> "Sculpt";
             case "biome_paint" -> "Biome";

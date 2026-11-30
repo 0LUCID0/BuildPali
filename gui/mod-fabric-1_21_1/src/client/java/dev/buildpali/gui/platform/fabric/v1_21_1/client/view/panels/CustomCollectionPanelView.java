@@ -66,7 +66,7 @@ public final class CustomCollectionPanelView {
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.fav.grid_header").getString()));
 
-        FlowLayout grid = iconGrid(3);
+        FlowLayout grid = iconGrid(3, 4);   // the favourites by rows of 4
         for (String blockId : FAVORITE_BLOCKS) {
             Block blk = Registries.BLOCK.get(Identifier.tryParse(blockId));
             ItemStack stack = new ItemStack(blk.asItem());

@@ -156,6 +156,26 @@ public final class MouseInputRouter {
         return viewportHandler.handleItemDropIntoViewport(mouseX, mouseY, button);
     }
 
+    /**
+     * The box select let go with a selection mode other than the box (sphere, cylinder, ellipsoid): the shape, as the
+     * wand makes it - the block pressed is the centre, the block let go on its size. The mode was only read by the
+     * in-game wand's clicks; the editor's box select set the two corners and the mode did nothing.
+     */
+    private static void finishShapedBoxSelect(EditorState st) {
+        // the shape (sphere, cylinder, ellipsoid) the drag previewed, then - in add, subtract or intersect - what it
+        // makes with the selection there was when the drag began (the server kept it: sel_base on the press)
+        String cmd = ShapedBoxSelect.command(st.selectionMode, st.selectionPos1, st.selectionPos2);
+        if (cmd != null) dev.buildpali.gui.integration.GuiEditorPackets.bpCommand(cmd);
+        if ("chunk".equals(st.selectionMode) && st.selectionPos1 != null && st.selectionPos2 != null) {
+            // chunk mode: the whole chunk columns the drag covered (the preview's box)
+            net.minecraft.util.math.BlockPos[] b = ShapedBoxSelect.corners("chunk", st.selectionPos1, st.selectionPos2);
+            dev.buildpali.gui.integration.GuiEditorPackets.selectPos(1, b[0]);
+            dev.buildpali.gui.integration.GuiEditorPackets.selectPos(2, b[1]);
+        }
+        String op = st.selToolMode == null ? "new" : st.selToolMode;
+        if (!"new".equals(op)) dev.buildpali.gui.integration.GuiEditorPackets.op("sel_combine", "", 1, op, "");
+    }
+
     public boolean handleMouseDrag(double mouseX, double mouseY, int button, List<TabManager> tabManagers) {
         ViewportRaycastManager.refreshNow();
         // 기즈모 grab 중이면 화면 델타를 그랩 핸들러로 (카메라 회전보다 우선)
@@ -271,8 +291,16 @@ public final class MouseInputRouter {
         }
 
         if (button == 0) {
-            EditorState.get().resetDragPaint();
-            EditorState.get().boxDragging = false;
+            EditorState st = EditorState.get();
+            if (st.boxDragging && "box_select".equals(st.activeTool)) finishShapedBoxSelect(st);
+            // a freehand stroke in intersect ends: the server keeps what it shares with the selection before (the
+            // stroke was gathered as a set while painting; each dab intersected the last before)
+            if ("freehand_select".equals(st.activeTool) && st.freehandLast != null) {
+                if ("intersect".equals(st.selToolMode)) dev.buildpali.gui.integration.GuiEditorPackets.op("sel_combine", "", 1, "intersect", "");
+                st.freehandLast = null;
+            }
+            st.resetDragPaint();
+            st.boxDragging = false;
             viewportHandler.endStrokeIfActive();
         }
 

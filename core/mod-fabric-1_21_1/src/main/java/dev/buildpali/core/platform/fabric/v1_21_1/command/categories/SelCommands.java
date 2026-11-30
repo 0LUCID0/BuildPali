@@ -272,6 +272,34 @@ public final class SelCommands {
                                         IntegerArgumentType.getInteger(ctx, "rz"))))))))));
 
         // ========== GROW SELECTION ==========
+        // /bp sel refine <op>: reshape the selection, whatever its shape (only the selection changes, not the blocks)
+        int maxN = dev.buildpali.core.logic.edit.SelectionRefine.MAX_AMOUNT;
+        sel.then(CommandManager.literal("refine")
+            .then(CommandManager.literal("grow")
+                .executes(ctx -> refine(ctx, "grow", 1, 0))
+                .then(CommandManager.argument("amount", IntegerArgumentType.integer(1, maxN))
+                    .executes(ctx -> refine(ctx, "grow", IntegerArgumentType.getInteger(ctx, "amount"), 0))))
+            .then(CommandManager.literal("shrink")
+                .executes(ctx -> refine(ctx, "shrink", 1, 0))
+                .then(CommandManager.argument("amount", IntegerArgumentType.integer(1, maxN))
+                    .executes(ctx -> refine(ctx, "shrink", IntegerArgumentType.getInteger(ctx, "amount"), 0))))
+            .then(CommandManager.literal("smooth")
+                .executes(ctx -> refine(ctx, "smooth", 2, 50))
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, maxN))
+                    .executes(ctx -> refine(ctx, "smooth", IntegerArgumentType.getInteger(ctx, "radius"), 50))
+                    .then(CommandManager.argument("thresholdPercent", IntegerArgumentType.integer(1, 99))
+                        .executes(ctx -> refine(ctx, "smooth", IntegerArgumentType.getInteger(ctx, "radius"),
+                            IntegerArgumentType.getInteger(ctx, "thresholdPercent"))))))
+            .then(CommandManager.literal("distort")
+                .executes(ctx -> refine(ctx, "distort", 8, 2))
+                .then(CommandManager.argument("size", IntegerArgumentType.integer(2, 64))
+                    .executes(ctx -> refine(ctx, "distort", IntegerArgumentType.getInteger(ctx, "size"), 2))
+                    .then(CommandManager.argument("strength", IntegerArgumentType.integer(1, maxN))
+                        .executes(ctx -> refine(ctx, "distort", IntegerArgumentType.getInteger(ctx, "size"),
+                            IntegerArgumentType.getInteger(ctx, "strength"))))))
+            .then(CommandManager.literal("bbox").executes(ctx -> refine(ctx, "bbox", 0, 0)))
+            .then(CommandManager.literal("hull").executes(ctx -> refine(ctx, "hull", 0, 0))));
+
         sel.then(CommandManager.literal("grow")
             .executes(ctx -> SelCommandExecutor.executeSelGrow(ctx, 1))
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(1, 64))
@@ -302,6 +330,12 @@ public final class SelCommands {
 
         // Register the sel category
         parent.then(sel);
+    }
+
+    private static int refine(CommandContext<ServerCommandSource> ctx, String op, int a, int b) {
+        ServerPlayerEntity player = SelCommandExecutor.requirePlayer(ctx);
+        if (player == null) return 0;
+        return dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionCombine.refine(player, op, a, b);
     }
 
     public static String getSelMode(String playerId) {

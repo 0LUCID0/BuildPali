@@ -400,8 +400,13 @@ public final class GuiEditorPackets {
      * corners too, at most {@code limit} blocks, the result new / added / taken out ({@code mode}).
      */
     public static void magicSelect(BlockPos clicked, boolean anyBlock, boolean edges, int limit, String mode) {
-        String opts = "m" + (anyBlock ? "|any" : "") + (edges ? "|edges" : "")
-            + ("add".equals(mode) ? "|add" : "sub".equals(mode) ? "|sub" : "");
+        magicSelect(clicked, (anyBlock ? "|any" : "") + (edges ? "|edges" : ""), limit, mode);
+    }
+
+    /** Magic select with the options as words ({@code FuzzySelector.words}), at most {@code limit}, in {@code mode}. */
+    public static void magicSelect(BlockPos clicked, String optionWords, int limit, String mode) {
+        String opts = "m" + (optionWords == null ? "" : optionWords)
+            + ("add".equals(mode) ? "|add" : "sub".equals(mode) ? "|sub" : "intersect".equals(mode) ? "|intersect" : "");
         send("op", "magic_select", opts, "", 1, Math.max(1, limit), clicked, "");
     }
 

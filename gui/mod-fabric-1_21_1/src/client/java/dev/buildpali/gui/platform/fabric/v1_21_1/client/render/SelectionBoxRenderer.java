@@ -38,6 +38,9 @@ public final class SelectionBoxRenderer {
     /** The selection box's edges where blocks hide them. */
     private static final float OCCLUDED_A = 0.28f;
 
+    /** The extra selections' shape drawings, by extra (the same record while it stays). */
+    private static final java.util.Map<EditorState.SelectionRegion, SelectionSkin> EXTRA_SKINS = new java.util.IdentityHashMap<>();
+
     private SelectionBoxRenderer() {}
 
     public static void register() {
@@ -53,6 +56,55 @@ public final class SelectionBoxRenderer {
         Vec3d camPos = context.camera().getPos();
 
 
+        // a shaped selection as blocks (its outer faces, worked out off this thread), and the box select drawing a
+        // shape: that shape as it goes, not a box. Both are drawn before the camera translate below (the mesh moves
+        // itself)
+        int skinArgb = (0x55 << 24) | (Math.round(PreviewPalette.selectionR() * 255) << 16)
+            | (Math.round(PreviewPalette.selectionG() * 255) << 8) | Math.round(PreviewPalette.selectionB() * 255);
+        // the selection a tool is making, as it will be (the server's combine rule, RegionSetOps): a lasso loop, or a
+        // box select's box or shape in the set mode on - drawn the same way the selection then is
+        dev.buildpali.api.region.Region dragShape = null;
+        Object dragKey = null;
+        dev.buildpali.api.region.Region lassoRegion = f.showGizmo ? ScreenLasso.previewRegion() : null;
+        if (lassoRegion != null) {
+            dragShape = lassoRegion;
+            dragKey = lassoRegion;
+        } else if (f.showGizmo && f.boxDragging && "box_select".equals(f.activeTool) && f.selectionPos1 != null && f.selectionPos2 != null) {
+            String op = f.selToolMode == null ? "new" : f.selToolMode;
+            dev.buildpali.api.region.Region made = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ShapedBoxSelect.region(
+                f.selectionMode, f.selectionPos1, f.selectionPos2);
+            if (made == null && !"new".equals(op)) {   // a box, combined: the result, not the box (a plain new box is drawn as a box)
+                BlockPos[] bc = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ShapedBoxSelect.corners(f.selectionMode, f.selectionPos1, f.selectionPos2);
+                made = new dev.buildpali.api.region.CuboidRegion(
+                    dev.buildpali.api.world.BlockPos3i.of(bc[0].getX(), bc[0].getY(), bc[0].getZ()),
+                    dev.buildpali.api.world.BlockPos3i.of(bc[1].getX(), bc[1].getY(), bc[1].getZ()));
+            }
+            if (made != null) {
+                dragShape = SelectionShapeStore.combinedWithBase(made, op);
+                dragKey = java.util.List.of(String.valueOf(f.selectionMode), op, f.selectionPos1, f.selectionPos2);
+            }
+        }
+        // a box (no selection to combine with, or boxes intersected) is drawn as a box: the box lines below
+        if (dragShape != null && SelectionSkin.isBox(dragShape)) { dragShape = null; dragKey = null; }
+        boolean dragSkin = dragShape != null && SelectionSkin.PREVIEW.draw(matrices, camPos, dragShape, dragKey, skinArgb);
+        if (dragShape == null) SelectionSkin.PREVIEW.clear();
+        dev.buildpali.api.region.Region selShape = f.showGizmo && f.hasSelection && dragShape == null ? SelectionShapeStore.region() : null;
+        if (selShape != null && SelectionSkin.isBox(selShape)) selShape = null;   // a box selection: its box lines
+        if (selShape == null) SelectionSkin.SELECTION.clear();
+        boolean selSkin = selShape != null && SelectionSkin.SELECTION.draw(matrices, camPos, selShape, SelectionShapeStore.regionKey(), skinArgb);
+
+        // extra selections with a shape: drawn as the selection is, each in its colour (they were boxes only)
+        java.util.Set<EditorState.SelectionRegion> drawnExtras = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        java.util.List<EditorState.SelectionRegion> extras = f.getExtraSelections();
+        EXTRA_SKINS.keySet().removeIf(r -> { boolean gone = !extras.contains(r); if (gone) EXTRA_SKINS.get(r).clear(); return gone; });
+        if (f.showGizmo) {
+            for (EditorState.SelectionRegion r : extras) {
+                if (r.shape() == null) continue;
+                int argb = (0x55 << 24) | (r.colorArgb() & 0xFFFFFF);
+                if (EXTRA_SKINS.computeIfAbsent(r, k -> SelectionSkin.create()).draw(matrices, camPos, r.shape(), r, argb)
+                        || SelectionSkin.drawable(r.shape())) drawnExtras.add(r);
+            }
+        }
         matrices.push();
         matrices.translate(-camPos.x, -camPos.y, -camPos.z);
         try {
@@ -60,9 +112,19 @@ public final class SelectionBoxRenderer {
             var lassoPreview = ScreenLasso.preview();
             var shapeFaces = lassoPreview != null ? lassoPreview : SelectionShapeStore.faces();
             boolean hasComplexShape = !shapeFaces.isEmpty();
+            // drawn as blocks above: no faces from the block list too
+            if (selSkin && lassoPreview == null) hasComplexShape = false;
+            // a shape the skin can draw hides the box even while the skin is still being worked out (a moment, for a big
+            // sphere: the box showed meanwhile)
+            boolean shaped = hasComplexShape || selSkin || dragSkin
+                || (selShape != null && SelectionSkin.drawable(selShape)) || (dragShape != null && SelectionSkin.drawable(dragShape));
 
-            // 2. Selection box and grab face handles (suppressed to faint bounds when complex shape is active)
-            if (f.showGizmo && f.hasSelection && f.selectionPos1 != null && f.selectionPos2 != null) {
+            // 2. Selection box and grab face handles: for a box selection, or while a face or the box is dragged. A
+            // shaped selection (sphere, cylinder, lasso...) shows its shape, not the box it fits in
+            if (f.showGizmo && f.hasSelection && f.selectionPos1 != null && f.selectionPos2 != null
+                    && (!shaped || SelectionGrabHandler.isGrabbing())
+                    // a chunk-mode drag draws the chunk box it will take (16 below), not the raw corners too
+                    && !(f.boxDragging && "box_select".equals(f.activeTool) && "chunk".equals(f.selectionMode))) {
                 BlockPos renderPos1 = SelectionGrabHandler.getRenderPos1(f);
                 BlockPos renderPos2 = SelectionGrabHandler.getRenderPos2(f);
                 if (renderPos1 != null && renderPos2 != null) {
@@ -205,6 +267,7 @@ public final class SelectionBoxRenderer {
                 VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                 for (EditorState.SelectionRegion region : f.getExtraSelections()) {
                     if (region.pos1() == null || region.pos2() == null) continue;
+                    if (drawnExtras.contains(region)) continue;   // its shape is drawn above
                     int c = region.colorArgb();
                     float er = ((c >> 16) & 0xFF) / 255f;
                     float eg = ((c >>  8) & 0xFF) / 255f;
@@ -213,8 +276,9 @@ public final class SelectionBoxRenderer {
                 }
             }
 
-            // 11. Shape/Brush preview bbox (the cells' own bounds: a cylinder its height) and center marker
-            if (f.ghostPreview && GhostPreviewRenderer.active(f)) {
+            // 11. Shape/Brush preview bbox and centre marker: only when the ghost has nothing to show (its blocks or skin
+            //     are the shape; a box round it was one more thing to read)
+            if (f.ghostPreview && GhostPreviewRenderer.active(f) && GhostPreviewRenderer.surface().length == 0) {
                 BlockPos center = GhostPreviewRenderer.center();
                 if (center != null) {
                     BlockPos[] b = GhostPreviewRenderer.bounds();
@@ -227,8 +291,10 @@ public final class SelectionBoxRenderer {
             }
 
             // 12. Builder stack preview
+            // (12-15: the boxes only while the dragged blocks have not come: then the ghost of the blocks shows where)
+            boolean dragGhost = !dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getDragBlocks().isEmpty();
             int stackN = SelectionGrabHandler.builderStackCount();
-            if (f.ghostPreview && stackN > 0 && f.selectionPos1 != null && f.selectionPos2 != null) {
+            if (f.ghostPreview && !dragGhost && stackN > 0 && f.selectionPos1 != null && f.selectionPos2 != null) {
                 int[] step = SelectionGrabHandler.builderStackStep();
                 VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                 for (int i = 1; i <= stackN; i++) {
@@ -241,7 +307,7 @@ public final class SelectionBoxRenderer {
 
             // 13. Builder clone preview
             int[] cloneOffset = SelectionGrabHandler.builderCloneOffset();
-            if (f.ghostPreview && cloneOffset != null && f.selectionPos1 != null && f.selectionPos2 != null) {
+            if (f.ghostPreview && !dragGhost && cloneOffset != null && f.selectionPos1 != null && f.selectionPos2 != null) {
                 VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                 BlockPos p1 = f.selectionPos1.add(cloneOffset[0], cloneOffset[1], cloneOffset[2]);
                 BlockPos p2 = f.selectionPos2.add(cloneOffset[0], cloneOffset[1], cloneOffset[2]);
@@ -267,11 +333,14 @@ public final class SelectionBoxRenderer {
 
             // 16. Box select drag preview: while the corner is held (it went on following the cursor after the drag, a
             //     second box beside the one selected)
-            if ("box_select".equals(f.activeTool) && f.boxDragging && f.selectionPos1 != null) {
+            //     A shape mode draws the shape it makes instead (the skin above), not a box
+            if ("box_select".equals(f.activeTool) && f.boxDragging && f.selectionPos1 != null && dragShape == null) {
                 BlockHitResult h = ViewportRaycastManager.getCurrentHit();
                 if (h != null && h.getType() != HitResult.Type.MISS) {
                     VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-                    SelectionHandleRenderer.renderBox(matrices, lines, f.selectionPos1, h.getBlockPos(),
+                    // chunk mode: the whole chunk columns it will take
+                    BlockPos[] bc = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ShapedBoxSelect.corners(f.selectionMode, f.selectionPos1, h.getBlockPos());
+                    SelectionHandleRenderer.renderBox(matrices, lines, bc[0], bc[1],
                             PreviewPalette.selectionR(), PreviewPalette.selectionG(), PreviewPalette.selectionB(), 1.0f);
                 }
             }
@@ -281,9 +350,12 @@ public final class SelectionBoxRenderer {
                 BlockPos base = GhostBlockRenderer.pasteAnchor();
                 if (base != null) {
                     VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-                    SelectionHandleRenderer.renderBox(matrices, lines,
-                            base, base.add(f.clipboardW-1, f.clipboardH-1, f.clipboardD-1),
-                            PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), CLB_A);
+                    // the box only until the clipboard's blocks are here (then their ghost is the paste)
+                    if (dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getBlocks().isEmpty()) {
+                        SelectionHandleRenderer.renderBox(matrices, lines,
+                                base, base.add(f.clipboardW-1, f.clipboardH-1, f.clipboardD-1),
+                                PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), CLB_A);
+                    }
 
                     SelectionHandleRenderer.drawAxisArrow(matrices, lines, base,
                             f.clipboardW + 2, 0, 0, 1f, 0.2f, 0.2f, 0.9f);
@@ -297,4 +369,5 @@ public final class SelectionBoxRenderer {
             matrices.pop();
         }
     }
+
 }

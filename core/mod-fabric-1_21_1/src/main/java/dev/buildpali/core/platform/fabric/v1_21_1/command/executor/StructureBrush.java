@@ -19,7 +19,7 @@ public final class StructureBrush implements BrushTool {
     private Block material = new FabricBlockImpl("minecraft:air");
 
     public StructureBrush(int radius, String structureId) {
-        this.size = Math.max(1, radius);
+        this.size = Math.clamp(radius, 1, dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits.brushRadius());
         this.structureId = structureId == null || structureId.isBlank() ? "minecraft:igloo" : structureId.trim();
     }
 

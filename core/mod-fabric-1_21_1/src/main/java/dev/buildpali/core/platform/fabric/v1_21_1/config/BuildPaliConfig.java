@@ -200,6 +200,28 @@ public class BuildPaliConfig {
         return maxSelectionVolume;
     }
 
+    // Radius limits, by what an edit costs (sent to the editor: its sliders and Ctrl+wheel stop here). They were
+    // numbers in the code that differed command to command (16, 20, 32, 64) and no server could change.
+    /** A brush painted by dragging (dabs many times a second): terrain, sphere, feature and structure brushes. */
+    private int maxBrushRadius = 24;
+    /** A shape placed with one click, and the generators. */
+    private int maxShapeRadius = 64;
+    /** The biome brush (biomes are kept in 4x4x4 cells: light work). */
+    private int maxBiomeRadius = 64;
+
+    public int getMaxBrushRadius() {
+        return Math.clamp(maxBrushRadius, 1, 128);
+    }
+
+    public int getMaxShapeRadius() {
+        // the shape engine stops at its own MAX_RADIUS: more here would promise sliders what never gets built
+        return Math.clamp(maxShapeRadius, 1, dev.buildpali.core.logic.shape.EditorShapes.MAX_RADIUS);
+    }
+
+    public int getMaxBiomeRadius() {
+        return Math.clamp(maxBiomeRadius, 1, 256);
+    }
+
     public void setMaxSelectionVolume(int maxVolume) {
         this.maxSelectionVolume = Math.max(1000, maxVolume);
     }

@@ -253,9 +253,11 @@ public final class MazePreview {
     /** Where the maze may build as the client knows it: the selection's blocks when it is not a plain box, else null. */
     static Predicate<BlockPos3i> region() {
         if (!useShape) return null;
-        Set<Long> shape = SelectionShapeStore.blocks();
-        if (shape.isEmpty()) return null;
-        return p -> shape.contains(BlockPos.asLong(p.getX(), p.getY(), p.getZ()));
+        // the selection's shape however it came (a line for a sphere, cylinder... or its blocks): the blocks alone
+        // missed every shape sent as a line
+        dev.buildpali.api.region.Region shape = SelectionShapeStore.region();
+        if (shape == null) return null;
+        return shape::contains;
     }
 
     /** Whether wall {@code p} has a side (same layer) that is neither wall nor floor: the outer wall, or one round a gap. */
@@ -399,7 +401,7 @@ public final class MazePreview {
         BlockPos toward = settings.shape.equals("half") || settings.shape.equals("quarter") ? CommandContextHelper.getCrosshairTarget() : null;
         // the selection's shape by identity: a new shape from the server is a new set
         Object k = List.of(min, max, String.valueOf(toward), material(), settings.room, settings.wall, new TreeMap<>(options()).toString(),
-            System.identityHashCode(SelectionShapeStore.blocks()));
+            System.identityHashCode(SelectionShapeStore.regionKey()));
         // a finished build: its mesh, here on the render thread
         Object[] done = ready;
         if (done != null && incomingParts == null) {

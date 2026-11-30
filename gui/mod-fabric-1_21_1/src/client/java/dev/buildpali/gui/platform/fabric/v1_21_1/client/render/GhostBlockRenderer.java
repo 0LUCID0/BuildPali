@@ -245,25 +245,30 @@ public final class GhostBlockRenderer {
                 return;
             }
         }
+        if (lodOutlineOnly) {
+            // a big shape: one see-through skin over all its surface (built once per shape). It drew a line box on
+            // every few cells instead - an even field of holes, hard on the eyes (and unpleasant to look at for anyone
+            // bothered by clusters of holes)
+            if (!SHAPE_HULL.builtFor(cells)) {
+                it.unimi.dsi.fastutil.longs.LongOpenHashSet set = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(cells.length * 2);
+                for (BlockPos p : cells) set.add(p.asLong());
+                int argb = (0x38 << 24) | (Math.round(PreviewPalette.ghostR() * 255) << 16)
+                    | (Math.round(PreviewPalette.ghostG() * 255) << 8) | Math.round(PreviewPalette.ghostB() * 255);
+                SHAPE_HULL.buildHull(cells, set, argb);
+            }
+            SHAPE_HULL.draw(matrices, cam, center);
+            return;
+        }
         // Fallback to outline if no block state or if block state has no model
         if (!SHAPE_OUTLINES.builtFor(cells)) {
-            BlockPos[] drawCells = lodOutlineOnly ? sampleLodCells(cells) : cells;
-            SHAPE_OUTLINES.buildOutlines(cells, drawCells,
+            SHAPE_OUTLINES.buildOutlines(cells, cells,
                 PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_GHOST);
         }
         SHAPE_OUTLINES.draw(matrices, cam, center);
     }
 
-    /** Stride-samples an oversized surface cell array into at most {@link #MAX_SHAPE_CELLS} points for smooth 60fps LOD preview. */
-    private static BlockPos[] sampleLodCells(BlockPos[] cells) {
-        int step = (cells.length + MAX_SHAPE_CELLS - 1) / MAX_SHAPE_CELLS;
-        int count = (cells.length + step - 1) / step;
-        BlockPos[] sampled = new BlockPos[count];
-        for (int i = 0, j = 0; i < cells.length && j < count; i += step, j++) {
-            sampled[j] = cells[i];
-        }
-        return sampled;
-    }
+    /** A big shape's ghost: the skin over its surface cells. */
+    private static final GhostMesh SHAPE_HULL = GhostMesh.outlines();
 
     /** The clipboard's raw ids as states (air and unknown ids skipped). */
     private static Map<BlockPos, BlockState> resolve(Map<BlockPos, Integer> blocks) {

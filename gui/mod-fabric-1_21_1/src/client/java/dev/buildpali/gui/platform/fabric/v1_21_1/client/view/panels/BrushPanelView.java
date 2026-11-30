@@ -193,7 +193,7 @@ public class BrushPanelView {
                 content.child(w(pick));
             }
         }
-        content.child(buildSliderRow(Text.translatable("gui.panel.brush.radius").getString(), 1, 20,
+        content.child(buildSliderRow(Text.translatable("gui.panel.brush.radius").getString(), 1, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.brushRadius(),
                 Math.max(1, st.brushRadius), v -> {
                     st.brushRadius = v;
                     if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
@@ -216,9 +216,12 @@ public class BrushPanelView {
                     : "snowsmooth".equals(st.brushType) ? "gui.panel.brush.iterations"
                     : "shatter".equals(st.brushType) ? "gui.panel.brush.pieces"
                     : "gui.panel.brush.amount";
-            int amountMax = isDensity ? 100 : "cyl".equals(st.brushType) ? 64 : "snowsmooth".equals(st.brushType) ? 10 : 20;
+            // the server's ranges (EditorBrushActionDispatcher.makeBrush): shatter 2-64 pieces, cylinder height 64
+            boolean shatter = "shatter".equals(st.brushType);
+            int amountMin = shatter ? 2 : 1;
+            int amountMax = isDensity ? 100 : "cyl".equals(st.brushType) || shatter ? 64 : "snowsmooth".equals(st.brushType) ? 10 : 20;
             content.child(buildSliderRow(Text.translatable(amountKey).getString(),
-                    1, amountMax, Math.max(1, st.brushAmount), v -> {
+                    amountMin, amountMax, Math.max(amountMin, st.brushAmount), v -> {
                         st.brushAmount = v;
                         if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
                     }));

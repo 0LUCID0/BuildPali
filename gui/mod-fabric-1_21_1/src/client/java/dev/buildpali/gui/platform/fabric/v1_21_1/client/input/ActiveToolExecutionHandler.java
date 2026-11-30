@@ -46,7 +46,7 @@ public final class ActiveToolExecutionHandler {
             case "magic_select": {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
-                GuiEditorPackets.magicSelect(bhr.getBlockPos(), state.magicAnyBlock, state.magicEdges,
+                GuiEditorPackets.magicSelect(bhr.getBlockPos(), state.magicWords(),
                     Math.clamp(state.magicLimitK, 1, 500) * 1000, state.selToolMode);
                 return true;
             }
@@ -77,6 +77,16 @@ public final class ActiveToolExecutionHandler {
                 return true;
             }
 
+            case "object_scan": {
+                // the scan round the block clicked, its reach from the tool's options
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                BlockPos at = bhr.getBlockPos();
+                GuiEditorPackets.bpCommand("object scan " + Math.clamp(state.objectScanRadius, 5, 50)
+                    + " " + at.getX() + " " + at.getY() + " " + at.getZ());
+                return true;
+            }
+
             case "ruler": {
                 // first click one end, second the other; a third starts over
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
@@ -86,8 +96,7 @@ public final class ActiveToolExecutionHandler {
                     state.rulerB = null;
                     state.showToast(Text.translatable("gui.tool_state.ruler_first").getString(), false);
                 } else {
-                    state.rulerB = bhr.getBlockPos();
-                    state.showToast(state.rulerReadout(), false);
+                    state.rulerB = bhr.getBlockPos();   // its numbers: on the line (no toast saying them again)
                 }
                 return true;
             }
@@ -250,6 +259,10 @@ public final class ActiveToolExecutionHandler {
                 }
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 BlockPos p = bhr.getBlockPos();
+                // add / subtract / intersect: the server keeps the selection there is now, to combine with this one on
+                // release (it needed a region stored by hand first, which nothing in the editor did)
+                if (state.selToolMode != null && !"new".equals(state.selToolMode)) GuiEditorPackets.op("sel_base");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.captureBase();   // for the preview
                 state.updatePos1(p);
                 state.updatePos2(p);
                 GuiEditorPackets.selectPos(1, p);

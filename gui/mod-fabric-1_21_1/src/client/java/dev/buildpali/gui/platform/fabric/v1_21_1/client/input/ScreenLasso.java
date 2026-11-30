@@ -53,6 +53,7 @@ public final class ScreenLasso {
         POINTS.clear();
         POINTS.add(new double[]{x, y});
         preview = null;
+        previewRegion = null;
     }
 
     public static void add(double x, double y) {
@@ -80,14 +81,21 @@ public final class ScreenLasso {
         MinecraftClient mc = MinecraftClient.getInstance();
         Set<BlockPos> seen = visibleInside(new ArrayList<>(POINTS), mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight(),
             PREVIEW_SAMPLES);
+        // the selection this loop makes with the one there is, by the server's own rule (a shape stays a shape in it),
+        // drawn as every selection is (SelectionBoxRenderer's skin)
         String mode = EditorState.get().selToolMode;
-        Set<Long> result = new HashSet<>();
-        if (!"new".equals(mode)) result.addAll(SelectionShapeStore.blocks());
-        for (BlockPos p : seen) {
-            if ("sub".equals(mode)) result.remove(p.asLong());
-            else result.add(p.asLong());
-        }
-        preview = SelectionShapeStore.facesOf(result);
+        java.util.List<dev.buildpali.api.world.BlockPos3i> made = new ArrayList<>(seen.size());
+        for (BlockPos p : seen) made.add(dev.buildpali.api.world.BlockPos3i.of(p.getX(), p.getY(), p.getZ()));
+        previewRegion = made.isEmpty() ? null
+            : SelectionShapeStore.combined(new dev.buildpali.api.region.BlockSetRegion(made), mode);
+        preview = java.util.List.of();
+    }
+
+    private static volatile dev.buildpali.api.region.Region previewRegion;
+
+    /** What the selection becomes if let go now (the loop so far, the tool's mode); null while no loop is drawn. */
+    public static dev.buildpali.api.region.Region previewRegion() {
+        return POINTS.isEmpty() ? null : previewRegion;
     }
 
     /** Let go: the blocks seen inside the loop sent as the selection (a loop of under 3 points, or no area, nothing). */

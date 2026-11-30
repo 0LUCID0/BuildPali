@@ -36,6 +36,11 @@ public final class ObjectScanCommandHandler {
     }
 
     public static int executeScan(CommandContext<ServerCommandSource> ctx, int radius) {
+        return executeScan(ctx, radius, null);
+    }
+
+    /** The scan round {@code at} (null: round the player). */
+    public static int executeScan(CommandContext<ServerCommandSource> ctx, int radius, BlockPos at) {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
@@ -44,7 +49,7 @@ public final class ObjectScanCommandHandler {
         }
 
         ServerWorld world = source.getWorld();
-        BlockPos center = player.getBlockPos();
+        BlockPos center = at != null ? at : player.getBlockPos();
         say(source, "msg.object.scanning", "radius", radius);
 
         long t0 = System.nanoTime();

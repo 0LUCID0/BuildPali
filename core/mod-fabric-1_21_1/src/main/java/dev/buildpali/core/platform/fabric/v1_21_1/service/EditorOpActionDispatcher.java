@@ -242,12 +242,20 @@ final class EditorOpActionDispatcher {
             if (p.center() != null) {
                 BlockPos3i at = BlockPos3i.of(p.center().getX(), p.center().getY(), p.center().getZ());
                 String mode = p.brushType() == null ? "" : p.brushType();
-                if (mode.equals("add") || mode.equals("sub") || mode.equals("new")) {
+                if (mode.equals("add") || mode.equals("sub") || mode.equals("new") || mode.equals("intersect")) {
                     // the freehand tool's mode: each dab's sphere of blocks joins / leaves the selection; a stroke's
                     // first dab in "new" starts it over
                     List<BlockPos3i> dab = SelMaskFilterHandler.sphereBlocks(player, at, p.radius());
-                    SelMaskFilterHandler.combineSelection(player, dab, p.amount() == 1 ? mode : (mode.equals("new") ? "add" : mode),
-                        p.amount() == 1);
+                    // intersect: the stroke is gathered as a new set (the selection before kept), and combined with it
+                    // once, when the stroke ends (sel_combine) - each dab intersected the last and left almost nothing
+                    String dabMode = mode;
+                    if (mode.equals("intersect")) {
+                        if (p.amount() == 1) dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionCombine.keepBase(player);
+                        dabMode = p.amount() == 1 ? "new" : "add";
+                    } else if (p.amount() != 1 && mode.equals("new")) {
+                        dabMode = "add";
+                    }
+                    SelMaskFilterHandler.combineSelection(player, dab, dabMode, p.amount() == 1);
                 } else {
                     SelTransformHandler.paintSelection(player, at, p.radius(), p.amount() == 1);
                 }
@@ -321,6 +329,14 @@ final class EditorOpActionDispatcher {
             if (p.center() != null) BlockStateEdits.signText(player, p.center(), p.block());
             return;
         }
+        if ("sel_base".equals(action)) {   // a box select in add/subtract/intersect began: keep the selection there is
+            dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionCombine.keepBase(player);
+            return;
+        }
+        if ("sel_combine".equals(action)) {   // ...and it ended: the new selection with the kept one
+            dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionCombine.combine(player, p.brushType());
+            return;
+        }
         if ("magic_select".equals(action)) {
             if (p.center() == null) return;
             int max = p.amount() > 0 ? Math.min(p.amount(), 500_000) : 50_000;
@@ -331,14 +347,22 @@ final class EditorOpActionDispatcher {
             if (o.isEmpty() || "sphere".equals(o)) {
                 SelTransformHandler.fuzzySelectAt(player, at, max);
             } else {
+                // the options as words (FuzzySelector.parse, the one reader the editor's preview uses too)
                 var world = player.getServerWorld();
-                var r = FuzzySelector.selectWithResult(at,
-                    q -> Registries.BLOCK.getId(world.getBlockState(
-                        new BlockPos(q.getX(), q.getY(), q.getZ())).getBlock()).toString(),
-                    max, o.contains("any"), o.contains("edges"));
+                var opts = FuzzySelector.parse(o, new FuzzySelector.Options());
+                opts.maxBlocks = max;
+                opts.id = q -> Registries.BLOCK.getId(world.getBlockState(
+                    new BlockPos(q.getX(), q.getY(), q.getZ())).getBlock()).toString();
+                opts.state = q -> world.getBlockState(new BlockPos(q.getX(), q.getY(), q.getZ())).toString();
+                opts.solid = q -> {
+                    BlockPos bp = new BlockPos(q.getX(), q.getY(), q.getZ());
+                    return !world.getBlockState(bp).getCollisionShape(world, bp).isEmpty();
+                };
+                var r = FuzzySelector.select(at, opts);
                 if (r.positions.isEmpty()) return;
+                java.util.Set<String> words = new java.util.HashSet<>(java.util.Arrays.asList(o.split("\\|")));
                 SelMaskFilterHandler.combineSelection(player, r.positions,
-                    o.contains("add") ? "add" : o.contains("sub") ? "sub" : "new", true);
+                    words.contains("intersect") ? "intersect" : words.contains("add") ? "add" : words.contains("sub") ? "sub" : "new", true);
                 if (r.limitHit) player.sendMessage(BuildPaliCoreFabricMod.msg("msg.magic_select.limit", "max", max), true);
             }
             return;

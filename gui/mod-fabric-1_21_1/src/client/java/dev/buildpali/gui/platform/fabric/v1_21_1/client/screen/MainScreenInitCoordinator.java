@@ -58,5 +58,6 @@ public final class MainScreenInitCoordinator {
         }
 
         EditorCameraFlightHandler.engageEditorCameraMode(screen.getClientInstance());
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.request();   // the sliders stop where the server does
     }
 }

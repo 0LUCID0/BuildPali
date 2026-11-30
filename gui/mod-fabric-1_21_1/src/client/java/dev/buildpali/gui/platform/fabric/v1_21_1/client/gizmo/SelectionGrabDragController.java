@@ -283,9 +283,9 @@ public final class SelectionGrabDragController {
                 case "move"  -> GuiEditorPackets.op("move", n, builderPendingDir);
                 case "clone" -> GuiEditorPackets.op("clone", n, builderPendingDir);
                 case "stack" -> {
-                    int len = SelectionGrabPreviewHelper.axisLength(grabbedAxis);
-                    int count = Math.max(1, n / Math.max(1, len));
-                    GuiEditorPackets.op("stack", count, builderPendingDir);
+                    // the count the preview showed (none for a drag under half a length)
+                    int count = SelectionGrabPreviewHelper.stackCount(n, SelectionGrabPreviewHelper.axisLength(grabbedAxis));
+                    if (count > 0) GuiEditorPackets.op("stack", count, builderPendingDir);
                 }
                 default -> { }
             }

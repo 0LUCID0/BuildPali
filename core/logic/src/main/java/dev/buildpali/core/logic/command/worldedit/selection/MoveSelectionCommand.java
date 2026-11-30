@@ -51,13 +51,16 @@ public class MoveSelectionCommand implements SelectionCommand {
         int sizeY = bounds.maxY() - bounds.minY() + 1;
         int sizeZ = bounds.maxZ() - bounds.minZ() + 1;
 
-        // 1. Snapshot
+        // 1. Snapshot: the selection's own cells (its shape, not its box: the corners round a sphere were moved and
+        // cleared too); a cell left null neither moves nor turns to air
+        java.util.function.Predicate<BlockPos3i> shape = context.getRegion();
         Block[][][] snap = new Block[sizeX][sizeY][sizeZ];
         for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
             for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
                 for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
-                    snap[x - bounds.minX()][y - bounds.minY()][z - bounds.minZ()] =
-                        context.getWorldAccess().getBlock(BlockPos3i.of(x, y, z));
+                    BlockPos3i at = BlockPos3i.of(x, y, z);
+                    if (shape != null && !shape.test(at)) continue;
+                    snap[x - bounds.minX()][y - bounds.minY()][z - bounds.minZ()] = context.getWorldAccess().getBlock(at);
                 }
             }
         }
@@ -72,7 +75,8 @@ public class MoveSelectionCommand implements SelectionCommand {
             for (int x = bounds.minX(); x <= bounds.maxX(); x++)
                 for (int y = bounds.minY(); y <= bounds.maxY(); y++)
                     for (int z = bounds.minZ(); z <= bounds.maxZ(); z++)
-                        finalState.put(BlockPos3i.of(x, y, z), air);
+                        if (snap[x - bounds.minX()][y - bounds.minY()][z - bounds.minZ()] != null)
+                            finalState.put(BlockPos3i.of(x, y, z), air);
         }
         int placed = 0;
         for (int x = bounds.minX(); x <= bounds.maxX(); x++) {

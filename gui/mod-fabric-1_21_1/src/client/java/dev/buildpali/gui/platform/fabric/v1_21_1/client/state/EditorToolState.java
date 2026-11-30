@@ -259,6 +259,24 @@ public class EditorToolState extends EditorToolInteractionState {
     /** Magic select: join any non-air block (not only the clicked kind); join at edges and corners too; its limit. */
     public boolean magicAnyBlock = false, magicEdges = false;
     public int magicLimitK = 50;
+    /** The magic select's compare when not "any": "block" (any state), "state" (the same state), "solid". */
+    public String magicCompare = "block";
+    /** How far a join reaches (1 touching; more jumps gaps), on the surface only, up / down only ("all", "up", "down"). */
+    public int magicRange = 1;
+    public boolean magicSurface = false;
+    public String magicDir = "all";
+
+    /** The magic select's options as the words the server and the preview both read (FuzzySelector.parse). */
+    public String magicWords() {
+        var c = magicAnyBlock ? dev.buildpali.core.logic.edit.FuzzySelector.Compare.ANY
+            : "state".equals(magicCompare) ? dev.buildpali.core.logic.edit.FuzzySelector.Compare.STATE
+            : "solid".equals(magicCompare) ? dev.buildpali.core.logic.edit.FuzzySelector.Compare.SOLID
+            : dev.buildpali.core.logic.edit.FuzzySelector.Compare.BLOCK;
+        var d = "up".equals(magicDir) ? dev.buildpali.core.logic.edit.FuzzySelector.Direction.UP
+            : "down".equals(magicDir) ? dev.buildpali.core.logic.edit.FuzzySelector.Direction.DOWN
+            : dev.buildpali.core.logic.edit.FuzzySelector.Direction.ALL;
+        return dev.buildpali.core.logic.edit.FuzzySelector.words(c, magicEdges, magicRange, magicSurface, d);
+    }
 
     public void activateFreehandSelectTool() {
         deactivateActiveTool();
@@ -279,6 +297,16 @@ public class EditorToolState extends EditorToolInteractionState {
         rulerB = null;
         this.activeTool = "ruler";
         showToast(Text.translatable("gui.tool_state.ruler").getString(), false);
+    }
+
+    /** The object scan's reach each way from the block clicked (the server takes 5 to 50). */
+    public int objectScanRadius = 16;
+
+    /** The object scan: a click scans round the block clicked (it scanned round the player, from a button). */
+    public void activateObjectScanTool() {
+        deactivateActiveTool();
+        this.activeTool = "object_scan";
+        showToast(Text.translatable("gui.tool_state.object_scan").getString(), false);
     }
 
     // ── 3D 직선 (Line) & 현수선 (Catenary) 뷰포트 도구 ───

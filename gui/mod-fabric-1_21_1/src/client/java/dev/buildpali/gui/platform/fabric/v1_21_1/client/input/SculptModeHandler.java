@@ -202,7 +202,7 @@ public final class SculptModeHandler {
         if (alt) {
             EditorState state = EditorState.get();
             int delta = (vertical > 0) ? 1 : -1;
-            int newRadius = Math.clamp(state.brushRadius + delta, 1, 64);
+            int newRadius = Math.clamp(state.brushRadius + delta, 1, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.brushRadius());
             state.brushRadius = newRadius;
             if (mc.player != null) {
                 String str = String.format(Locale.ROOT, "%.1f", sculptStrength);

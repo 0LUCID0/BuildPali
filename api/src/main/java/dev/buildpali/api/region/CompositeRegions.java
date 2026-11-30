@@ -38,6 +38,11 @@ public final class CompositeRegions {
         private final List<Region> members;
         private final BlockPos3i min, max;
 
+        /** Its members (read only; for describing it, as RegionCodec does). */
+        public List<Region> members() {
+            return java.util.Collections.unmodifiableList(members);
+        }
+
         public UnionRegion(Region... regions) {
             this(Arrays.asList(regions));
         }
@@ -92,6 +97,11 @@ public final class CompositeRegions {
 
         private final List<Region> members;
         private final BlockPos3i min, max;
+
+        /** Its members (read only; for describing it, as RegionCodec does). */
+        public List<Region> members() {
+            return java.util.Collections.unmodifiableList(members);
+        }
 
         public IntersectionRegion(Region... regions) {
             this(Arrays.asList(regions));
@@ -151,6 +161,14 @@ public final class CompositeRegions {
 
         private final Region base;
         private final Region subtract;
+
+        public Region base() {
+            return base;
+        }
+
+        public Region subtracted() {
+            return subtract;
+        }
 
         public DifferenceRegion(Region base, Region subtract) {
             this.base     = base;

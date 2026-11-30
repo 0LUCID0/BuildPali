@@ -132,6 +132,24 @@ public final class ViewportMouseInteractionHandler {
         return false;
     }
 
+    private static boolean panelRefreshQueued;
+
+    /**
+     * The tool panel built again with the radius Ctrl+wheel set, once for a burst of wheel ticks (its slider kept the
+     * value it was built with, so it showed one radius and the tool used another).
+     */
+    private static void refreshPanelSoon() {
+        if (panelRefreshQueued) return;
+        panelRefreshQueued = true;
+        MinecraftClient.getInstance().send(() -> {
+            panelRefreshQueued = false;
+            if (MinecraftClient.getInstance().currentScreen
+                    instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                scr.rebuildAllDockTabs();
+            }
+        });
+    }
+
     public boolean handleViewportScroll(double mouseX, double mouseY, double vertical) {
         ViewportBounds viewport = getViewportBounds();
         if (isInCenterArea(mouseX, mouseY, viewport.x, viewport.y, viewport.width, viewport.height)) {
@@ -145,10 +163,13 @@ public final class ViewportMouseInteractionHandler {
                     && ("left_brush".equals(est.activeTool) || "shape".equals(est.activeTool))) {
                 int delta = vertical > 0 ? 1 : -1;
                 if ("left_brush".equals(est.activeTool)) {
-                    est.brushRadius = Math.clamp(est.brushRadius + delta, 1, 20);
+                    est.brushRadius = Math.clamp(est.brushRadius + delta, 1, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.brushRadius());
+                    // as the slider does: the server's brush takes the new radius (it kept painting the old one)
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.BrushPanelView.reconfigureBrush(est);
                 } else {
-                    est.shapePreviewRadius = Math.clamp(est.shapePreviewRadius + delta, 1, 20);
+                    est.shapePreviewRadius = Math.clamp(est.shapePreviewRadius + delta, 1, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.shapeRadius());
                 }
+                refreshPanelSoon();
                 return true;
             }
             cameraController.handleDolly(client, -vertical);

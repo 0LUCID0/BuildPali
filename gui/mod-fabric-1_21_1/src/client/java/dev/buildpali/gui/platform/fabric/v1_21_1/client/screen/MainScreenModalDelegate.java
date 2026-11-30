@@ -146,6 +146,11 @@ public class MainScreenModalDelegate {
         modalCoordinator.tools().closeNbtEditorModal();
     }
 
+    /** The mask builder, opened with a field's mask text; Apply hands the text made to {@code onApply}. */
+    public void openMaskBuilderModal(String initial, Consumer<String> onApply) {
+        openModal(root -> modalCoordinator.tools().openMaskBuilderModal(root, initial, onApply));
+    }
+
     public void openBlockReplaceModal() {
         openModal(root -> modalCoordinator.tools().openBlockReplaceModal(mainScreen, root));
     }

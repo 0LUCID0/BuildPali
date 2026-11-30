@@ -200,6 +200,109 @@ final class GhostMesh {
         }));
     }
 
+    /**
+     * The outer block faces of {@code region} (each face of a cell in it whose neighbour is not), relative to
+     * {@code origin}, in see-through {@code argb}: a shape drawn as Minecraft draws blocks, at any size. Worked out on
+     * any thread; null when it has more than {@code maxFaces} faces (it stops there).
+     */
+    static Prepared prepareRegionSkin(dev.buildpali.api.region.Region region, BlockPos origin, int argb, int maxFaces) {
+        dev.buildpali.api.world.BlockPos3i lo = region.getMinimumPoint(), hi = region.getMaximumPoint();
+        int[][] dirs = { {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0} };
+        // the faces by plane (direction and where along its axis), each plane's faces as (u, v) cells
+        java.util.Map<Long, it.unimi.dsi.fastutil.longs.LongOpenHashSet> planes = new java.util.HashMap<>();
+        int faces = 0;
+        for (int x = lo.getX(); x <= hi.getX(); x++)
+            for (int y = lo.getY(); y <= hi.getY(); y++)
+                for (int z = lo.getZ(); z <= hi.getZ(); z++) {
+                    if (!region.contains(dev.buildpali.api.world.BlockPos3i.of(x, y, z))) continue;
+                    for (int d = 0; d < 6; d++) {
+                        if (region.contains(dev.buildpali.api.world.BlockPos3i.of(x + dirs[d][0], y + dirs[d][1], z + dirs[d][2]))) continue;
+                        if (++faces > maxFaces) return null;
+                        int rx = x - origin.getX(), ry = y - origin.getY(), rz = z - origin.getZ();
+                        int plane, u, v;
+                        if (d < 2) { plane = ry + (d == 1 ? 1 : 0); u = rx; v = rz; }
+                        else if (d < 4) { plane = rz + (d == 3 ? 1 : 0); u = rx; v = ry; }
+                        else { plane = rx + (d == 5 ? 1 : 0); u = rz; v = ry; }
+                        planes.computeIfAbsent(planeKey(d, plane), k -> new it.unimi.dsi.fastutil.longs.LongOpenHashSet())
+                            .add(uv(u, v));
+                    }
+                }
+        // each plane's faces merged into as few rectangles as cover them (a plane of 100 x 100 faces is one quad): the
+        // quads a face each overlapped at their seams, drawn twice there, and the seams shimmered as a grid
+        RenderLayer quads = RenderLayer.getDebugQuads();
+        BufferAllocator allocator = new BufferAllocator(1 << 18);
+        try {
+            BufferBuilder c = new BufferBuilder(allocator, quads.getDrawMode(), quads.getVertexFormat());
+            for (var entry : planes.entrySet()) {
+                int d = (int) (entry.getKey() >>> 40);
+                int plane = (int) (entry.getKey() & 0xFFFFFFFFL);
+                it.unimi.dsi.fastutil.longs.LongOpenHashSet cells = entry.getValue();
+                long[] sorted = cells.toLongArray();
+                java.util.Arrays.sort(sorted);
+                for (long cell : sorted) {
+                    if (!cells.contains(cell)) continue;   // taken by a rectangle already
+                    int u0 = (int) (cell >> 32), v0 = (int) cell;
+                    int u1 = u0 + 1;
+                    while (cells.contains(uv(u1, v0))) u1++;
+                    int v1 = v0 + 1;
+                    grow:
+                    while (true) {
+                        for (int uu = u0; uu < u1; uu++) if (!cells.contains(uv(uu, v1))) break grow;
+                        v1++;
+                    }
+                    for (int vv = v0; vv < v1; vv++) for (int uu = u0; uu < u1; uu++) cells.remove(uv(uu, vv));
+                    rect(c, d, plane, u0, v0, u1, v1, argb);
+                }
+            }
+            BuiltBuffer built = c.endNullable();
+            if (built == null) {
+                allocator.close();
+                return new Prepared(List.of());
+            }
+            return new Prepared(List.of(new PreparedLayer(quads, allocator, built)));
+        } catch (RuntimeException ex) {
+            allocator.close();
+            throw ex;
+        }
+    }
+
+    private static long planeKey(int d, int plane) {
+        return ((long) d << 40) | (plane & 0xFFFFFFFFL);
+    }
+
+    /** A plane's cell, its v sign-safe in the low 32 bits (so sorting runs along u, then v). */
+    private static long uv(int u, int v) {
+        return ((long) u << 32) | (v & 0xFFFFFFFFL);
+    }
+
+    /**
+     * The rectangle u0..u1 x v0..v1 on plane {@code plane} of direction {@code d}, lifted off the blocks along its
+     * normal (not grown sideways: grown, neighbouring quads overlapped) far enough not to flicker against them.
+     */
+    private static void rect(VertexConsumer c, int d, int plane, int u0, int v0, int u1, int v1, int argb) {
+        float off = (d % 2 == 0 ? -1 : 1) * 0.01f;
+        float p = plane + off;
+        if (d < 2) {        // y plane: u = x, v = z
+            c.vertex(u0, p, v0).color(argb); c.vertex(u1, p, v0).color(argb); c.vertex(u1, p, v1).color(argb); c.vertex(u0, p, v1).color(argb);
+        } else if (d < 4) { // z plane: u = x, v = y
+            c.vertex(u0, v0, p).color(argb); c.vertex(u0, v1, p).color(argb); c.vertex(u1, v1, p).color(argb); c.vertex(u1, v0, p).color(argb);
+        } else {            // x plane: u = z, v = y
+            c.vertex(p, v0, u0).color(argb); c.vertex(p, v1, u0).color(argb); c.vertex(p, v1, u1).color(argb); c.vertex(p, v0, u1).color(argb);
+        }
+    }
+
+    /** One face of the box x0..x1 (0 down, 1 up, 2 north, 3 south, 4 west, 5 east) as a quad. */
+    private static void face(VertexConsumer c, int d, float x0, float y0, float z0, float x1, float y1, float z1, int argb) {
+        switch (d) {
+            case 0 -> { c.vertex(x0, y0, z0).color(argb); c.vertex(x1, y0, z0).color(argb); c.vertex(x1, y0, z1).color(argb); c.vertex(x0, y0, z1).color(argb); }
+            case 1 -> { c.vertex(x0, y1, z0).color(argb); c.vertex(x0, y1, z1).color(argb); c.vertex(x1, y1, z1).color(argb); c.vertex(x1, y1, z0).color(argb); }
+            case 2 -> { c.vertex(x0, y0, z0).color(argb); c.vertex(x0, y1, z0).color(argb); c.vertex(x1, y1, z0).color(argb); c.vertex(x1, y0, z0).color(argb); }
+            case 3 -> { c.vertex(x0, y0, z1).color(argb); c.vertex(x1, y0, z1).color(argb); c.vertex(x1, y1, z1).color(argb); c.vertex(x0, y1, z1).color(argb); }
+            case 4 -> { c.vertex(x0, y0, z0).color(argb); c.vertex(x0, y0, z1).color(argb); c.vertex(x0, y1, z1).color(argb); c.vertex(x0, y1, z0).color(argb); }
+            default -> { c.vertex(x1, y0, z0).color(argb); c.vertex(x1, y1, z0).color(argb); c.vertex(x1, y1, z1).color(argb); c.vertex(x1, y0, z1).color(argb); }
+        }
+    }
+
     /** Builds it as one line box {@code w} x {@code h} x {@code d} blocks from its anchor. */
     void buildBox(Object key, int w, int h, int d, float r, float g, float b, float a) {
         upload(key, prepareSingle(RenderLayer.getLines(), 24 * 28 + 256, consumer -> {

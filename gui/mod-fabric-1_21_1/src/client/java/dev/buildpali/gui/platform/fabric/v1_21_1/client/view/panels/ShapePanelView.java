@@ -112,7 +112,7 @@ public class ShapePanelView {
 
     private static void shapeOptionsRest(FlowLayout content, Runnable onRebuild) {
         EditorState st = EditorState.get();
-        content.child(buildSliderRow(Text.translatable("gui.panel.shape.radius").getString(), 1, 50,
+        content.child(buildSliderRow(Text.translatable("gui.panel.shape.radius").getString(), 1, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.shapeRadius(),
                 Math.max(1, st.shapePreviewRadius), v -> {
             st.shapePreviewRadius = v;
             GhostPreviewRenderer.invalidateCache();
@@ -367,8 +367,15 @@ public class ShapePanelView {
         FlowLayout selectGrid = iconGrid(3);
         selectGrid.child(w(squareIconBtn(GuiIconResources.CENTER, 22, "panel.object.target",
             Text.translatable("gui.panel.object.target"), b -> SystemCommandHelper.sendObjectTargetCommand())));
-        selectGrid.child(w(squareIconBtn(GuiIconResources.SEARCH, 22, "panel.object.scan",
-            Text.translatable("gui.panel.object.scan"), b -> SystemCommandHelper.sendObjectScanCommand(15))));
+        // a tool: a click in the viewport scans round the block clicked, the reach below (it scanned round the player)
+        selectGrid.child(w(squareToggleBtn(GuiIconResources.SEARCH, 22, "panel.object.scan",
+            Text.translatable("gui.panel.object.scan"),
+            () -> "object_scan".equals(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().activeTool), b -> {
+                var est = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                if ("object_scan".equals(est.activeTool)) est.deactivateActiveTool();
+                else est.activateObjectScanTool();
+                if (onRebuild != null) onRebuild.run();
+            })));
         selectGrid.child(w(squareIconBtn(GuiIconResources.CHEVRON_LEFT, 22, "panel.object.prev",
             Text.translatable("gui.panel.object.prev"), b -> SystemCommandHelper.sendObjectPrevCommand())));
         selectGrid.child(w(squareIconBtn(GuiIconResources.CHEVRON_RIGHT, 22, "panel.object.next",
@@ -378,6 +385,12 @@ public class ShapePanelView {
         selectGrid.child(w(squareIconBtn(GuiIconResources.INFO, 22, "panel.object.info",
             Text.translatable("gui.panel.object.info"), b -> SystemCommandHelper.sendObjectInfoCommand())));
         content.child(selectGrid);
+        var scanState = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+        if ("object_scan".equals(scanState.activeTool)) {
+            content.child(infoLabel(Text.translatable("gui.sel_tool.hint.object_scan").getString()));
+            content.child(buildSliderRow(Text.translatable("gui.sel_tool.object_scan.radius").getString(), 5, 50,
+                Math.clamp(scanState.objectScanRadius, 5, 50), v -> scanState.objectScanRadius = v));
+        }
 
         // 2. 객체 이동 (Transform Move)
         content.child(separator());
@@ -392,7 +405,7 @@ public class ShapePanelView {
         String moveLabel = Text.translatable("gui.panel.object.move").getString();
         String[] axisTokens = { "-X", "+X", "-Y", "+Y", "-Z", "+Z" };
         int[][] axisDeltas = { { -step, 0, 0 }, { step, 0, 0 }, { 0, -step, 0 }, { 0, step, 0 }, { 0, 0, -step }, { 0, 0, step } };
-        FlowLayout moveRow = iconGrid(3);
+        FlowLayout moveRow = iconGrid(3, 2);   // each axis's - and + on one row
         for (int i = 0; i < axisTokens.length; i++) {
             final int dx = axisDeltas[i][0], dy = axisDeltas[i][1], dz = axisDeltas[i][2];
             final String tok = axisTokens[i];

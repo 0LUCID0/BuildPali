@@ -28,35 +28,35 @@ public class LinePanelView {
         String cur = ("left_brush".equals(st.activeTool) && "sweep".equals(st.brushType)) ? "sweep" : st.activeTool;
         LeftToolGlobalActionsView.rememberLineMode(cur);
         FlowLayout modeRow = iconGrid(3);
-        modeRow.child(w(squareToggleBtn(GuiIconResources.icon16("line"), 20, "panel.line.mode.line",
+        modeRow.child(w(squareToggleBtn(GuiIconResources.icon16("line"), 22, "panel.line.mode.line",
             Text.translatable("gui.panel.tools.line"), () -> "line".equals(st.activeTool), b -> {
                 st.deactivateActiveTool();
                 st.activateLineTool();
                 LeftToolGlobalActionsView.rememberLineMode("line");
                 if (onRebuild != null) onRebuild.run();
             })));
-        modeRow.child(w(squareToggleBtn(GuiIconResources.icon16("catenary"), 20, "panel.line.mode.catenary",
+        modeRow.child(w(squareToggleBtn(GuiIconResources.icon16("catenary"), 22, "panel.line.mode.catenary",
             Text.translatable("gui.panel.tools.cat"), () -> "catenary".equals(st.activeTool), b -> {
                 st.deactivateActiveTool();
                 st.activateCatenaryTool();
                 LeftToolGlobalActionsView.rememberLineMode("catenary");
                 if (onRebuild != null) onRebuild.run();
             })));
-        modeRow.child(w(squareToggleBtn(GuiIconResources.icon16("gradient"), 20, "panel.line.mode.gradient",
+        modeRow.child(w(squareToggleBtn(GuiIconResources.icon16("gradient"), 22, "panel.line.mode.gradient",
             Text.translatable("gui.panel.tools.gradient"), () -> "gradient".equals(st.activeTool), b -> {
                 st.deactivateActiveTool();
                 st.activateGradientTool();
                 LeftToolGlobalActionsView.rememberLineMode("gradient");
                 if (onRebuild != null) onRebuild.run();
             })));
-        modeRow.child(w(squareToggleBtn(GuiIconResources.icon16("sweep"), 20, "panel.line.mode.sweep",
+        modeRow.child(w(squareToggleBtn(GuiIconResources.icon16("sweep"), 22, "panel.line.mode.sweep",
             Text.translatable("gui.panel.brush.mode.sweep"),
             () -> "left_brush".equals(st.activeTool) && "sweep".equals(st.brushType), b -> {
                 st.deactivateActiveTool();
                 BrushPanelView.pickBrush("sweep", onRebuild);
                 LeftToolGlobalActionsView.rememberLineMode("sweep");
             })));
-        modeRow.child(w(squareToggleBtn(GuiIconResources.icon16("path"), 20, "panel.line.mode.path",
+        modeRow.child(w(squareToggleBtn(GuiIconResources.icon16("path"), 22, "panel.line.mode.path",
             Text.translatable("gui.panel.path.header"), () -> "path".equals(st.activeTool), b -> {
                 st.deactivateActiveTool();
                 st.activatePathTool();

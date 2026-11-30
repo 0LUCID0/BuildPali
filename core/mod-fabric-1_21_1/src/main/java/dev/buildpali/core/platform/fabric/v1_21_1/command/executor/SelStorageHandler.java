@@ -96,7 +96,8 @@ public final class SelStorageHandler {
             return 0;
         }
 
-        CuboidRegion current = new CuboidRegion(sel.getPos1(), sel.getPos2());
+        // the selection with its shape (a sphere stays a sphere), as every other combine takes it
+        Region current = dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionCombine.current(sel);
         SelectionService.StoredRegion stored = sel.getStoredRegions().get(sel.getStoredRegions().size() - 1);
         CuboidRegion other = new CuboidRegion(stored.p1, stored.p2);
 

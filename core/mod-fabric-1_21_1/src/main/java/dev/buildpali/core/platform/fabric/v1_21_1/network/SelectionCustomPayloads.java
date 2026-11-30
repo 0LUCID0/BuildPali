@@ -370,27 +370,36 @@ public final class SelectionCustomPayloads {
     public static final CustomPayload.Id<SelectionShapePayload> SELECTION_SHAPE_ID =
         new CustomPayload.Id<>(Identifier.of("buildpali", "selection_shape"));
 
-    /** Blocks sent at most; a bigger shape is shown as its box. */
-    public static final int MAX_SHAPE_BLOCKS = 16384;
+    /** Blocks in one part; a set of blocks goes in parts, up to {@link #MAX_SHAPE_PARTS} (it stopped at one part:
+     *  a lasso or magic select over 16384 blocks showed as its box). */
+    public static final int MAX_SHAPE_BLOCKS = 16384, MAX_SHAPE_PARTS = 16;
 
     public static final PacketCodec<PacketByteBuf, SelectionShapePayload> SELECTION_SHAPE_CODEC =
         PacketCodec.of(
             (payload, buf) -> {
                 long[] packed = payload.packed() == null ? new long[0] : payload.packed();
                 int n = Math.min(packed.length, MAX_SHAPE_BLOCKS);
+                buf.writeVarInt(Math.max(0, payload.part()));
+                buf.writeVarInt(Math.max(1, payload.parts()));
                 buf.writeVarInt(n);
                 for (int i = 0; i < n; i++) buf.writeLong(packed[i]);
             },
             buf -> {
+                int part = Math.max(0, Math.min(MAX_SHAPE_PARTS - 1, buf.readVarInt()));
+                int parts = Math.max(1, Math.min(MAX_SHAPE_PARTS, buf.readVarInt()));
                 int n = Math.max(0, Math.min(MAX_SHAPE_BLOCKS, buf.readVarInt()));
                 long[] packed = new long[n];
                 for (int i = 0; i < n; i++) packed[i] = buf.readLong();
-                return new SelectionShapePayload(packed);
+                return new SelectionShapePayload(packed, part, parts);
             }
         );
 
-    /** @param packed {@code BlockPos.asLong()} of each selected block */
-    public record SelectionShapePayload(long[] packed) implements CustomPayload {
+    /** @param packed {@code BlockPos.asLong()} of each selected block in this part; {@code part} of {@code parts} */
+    public record SelectionShapePayload(long[] packed, int part, int parts) implements CustomPayload {
+        public SelectionShapePayload(long[] packed) {
+            this(packed, 0, 1);
+        }
+
         @Override public Id<? extends CustomPayload> getId() { return SELECTION_SHAPE_ID; }
     }
 
@@ -437,21 +446,24 @@ public final class SelectionCustomPayloads {
 
     private static final int MAX_REGISTRY_IDS = 4096;
 
+    /** The longest kind and entry the reply carries: a structure size kind names the structure ("structure_size:minecraft:trial_chambers" is 39), a selection shape line grows with each set operation. Past these the encode failed on the network thread and the connection dropped. */
+    public static final int REGISTRY_KIND_MAX = 256, REGISTRY_ENTRY_MAX = 32767;
+
     public static final PacketCodec<PacketByteBuf, RegistryIdsPayload> REGISTRY_IDS_CODEC =
         PacketCodec.of(
             (payload, buf) -> {
                 List<String> ids = payload.ids() == null ? List.of() : payload.ids();
-                buf.writeString(payload.kind() == null ? "" : payload.kind(), 32);
+                buf.writeString(payload.kind() == null ? "" : payload.kind(), REGISTRY_KIND_MAX);
                 int n = Math.min(ids.size(), MAX_REGISTRY_IDS);
                 buf.writeInt(n);
-                for (int i = 0; i < n; i++) buf.writeString(ids.get(i) == null ? "" : ids.get(i), 256);
+                for (int i = 0; i < n; i++) buf.writeString(ids.get(i) == null ? "" : ids.get(i), REGISTRY_ENTRY_MAX);
             },
             buf -> {
                 try {
-                    String kind = buf.readString(32);
+                    String kind = buf.readString(REGISTRY_KIND_MAX);
                     int n = Math.max(0, Math.min(MAX_REGISTRY_IDS, buf.readInt()));
                     List<String> ids = new ArrayList<>(n);
-                    for (int i = 0; i < n; i++) ids.add(buf.readString(256));
+                    for (int i = 0; i < n; i++) ids.add(buf.readString(REGISTRY_ENTRY_MAX));
                     return new RegistryIdsPayload(kind, ids);
                 } catch (Throwable t) {
                     return new RegistryIdsPayload("", List.of());

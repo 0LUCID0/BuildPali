@@ -150,22 +150,22 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         bodyCore.child(pair(raySlider, tickBudgetSlider, VerticalAlignment.TOP));
 
         // history: how many snapshots and undo steps, and where it is kept
-        var historySizeSlider = slider("gui.settings.core.history_size", 5, 100, state.historyMaxSize, "", v -> {
+        var historySizeSlider = slider("gui.settings.core.history_size", 5, Math.max(5, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.historyMax()), state.historyMaxSize, "", v -> {
             state.historyMaxSize = v;
             EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
-        var maxUndoSlider = slider("gui.settings.core.undo_count", 5, 100, state.historyMaxUndoCount, "", v -> {
+        var maxUndoSlider = slider("gui.settings.core.undo_count", 5, Math.max(5, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.undoMax()), state.historyMaxUndoCount, "", v -> {
             state.historyMaxUndoCount = v;
             EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
         bodyCore.child(pair(historySizeSlider, maxUndoSlider, VerticalAlignment.TOP));
 
         // limits
-        var clipSlider = slider("gui.settings.core.clipboard_max", 10000, 1000000, state.clipboardMaxBlocks, "", v -> {
+        var clipSlider = slider("gui.settings.core.clipboard_max", 10000, Math.max(10000, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.clipboardMax()), state.clipboardMaxBlocks, "", v -> {
             state.clipboardMaxBlocks = v;
             EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
-        var volumeSlider = slider("gui.settings.core.max_volume", 100000, 50000000, state.maxSelectionVolume, "", v -> {
+        var volumeSlider = slider("gui.settings.core.max_volume", 100000, Math.max(100000, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.maxVolume()), state.maxSelectionVolume, "", v -> {
             state.maxSelectionVolume = v;
             EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });

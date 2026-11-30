@@ -302,8 +302,26 @@ public final class ShapeCommandExecutor {
                         if (result.hasSelectionUpdate() && sel != null) {
                             int[] np1 = result.getNewPos1();
                             int[] np2 = result.getNewPos2();
+                            // a selection moved with what it held (move -s, stack -s) keeps its shape, moved by as much;
+                            // new corners alone made it a box
+                            var shape = sel.getActiveRegion();
+                            BlockPos3i o1 = sel.getPos1(), o2 = sel.getPos2();
                             sel.setPos1(BlockPos3i.of(np1[0], np1[1], np1[2]));
                             sel.setPos2(BlockPos3i.of(np2[0], np2[1], np2[2]));
+                            if (shape != null && o1 != null && o2 != null) {
+                                int dx = Math.min(np1[0], np2[0]) - Math.min(o1.getX(), o2.getX());
+                                int dy = Math.min(np1[1], np2[1]) - Math.min(o1.getY(), o2.getY());
+                                int dz = Math.min(np1[2], np2[2]) - Math.min(o1.getZ(), o2.getZ());
+                                boolean sameSize = Math.abs(np1[0] - np2[0]) == Math.abs(o1.getX() - o2.getX())
+                                    && Math.abs(np1[1] - np2[1]) == Math.abs(o1.getY() - o2.getY())
+                                    && Math.abs(np1[2] - np2[2]) == Math.abs(o1.getZ() - o2.getZ());
+                                if (sameSize) {
+                                    BlockPos3i sMin = shape.getMinimumPoint(), sMax = shape.getMaximumPoint();
+                                    sel.setActiveRegion(dev.buildpali.api.region.FittedRegion.fit(shape,
+                                        BlockPos3i.of(sMin.getX() + dx, sMin.getY() + dy, sMin.getZ() + dz),
+                                        BlockPos3i.of(sMax.getX() + dx, sMax.getY() + dy, sMax.getZ() + dz)));
+                                }
+                            }
                         }
 
                         if (sel != null && result.isSuccess()) {

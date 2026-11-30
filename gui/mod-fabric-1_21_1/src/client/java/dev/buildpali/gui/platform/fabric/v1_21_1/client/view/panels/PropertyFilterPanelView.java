@@ -41,10 +41,10 @@ public class PropertyFilterPanelView {
             GuiIconResources.AXIS_Y, GuiIconResources.LIGHT_BULB,
             GuiIconResources.UNLOCK, GuiIconResources.HALF_SLAB
         };
-        FlowLayout presetGrid = iconGrid(3);
+        FlowLayout presetGrid = iconGrid(3, 2);   // the presets come in pairs (true / false, north / up)
         for (int i = 0; i < propPresets.length; i++) {
             final String p = propPresets[i];
-            presetGrid.child(w(squareToggleBtn(propIcons[i], 20, "prop_filter.preset." + p,
+            presetGrid.child(w(squareToggleBtn(propIcons[i], 22, "prop_filter.preset." + p,
                     Text.literal(p), () -> p.equals(activePropertyFilter), b -> {
                         propBox.setText(p);
                         activePropertyFilter = p;
