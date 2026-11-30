@@ -5,3 +5,5 @@
 - 에이전트 규칙: @AGENT.md
 - 문서 색인(주제별 원본 문서): @docs/README.md
 - 버전과 고정 이유: `gradle.properties` (주석 포함)
+- SulfurFrame(sf) 사용 규칙: @.agents/rules/sulfurframe.md
+- 코드 탐색(graphify 지식 그래프) 규칙: @.agents/rules/graphify.md

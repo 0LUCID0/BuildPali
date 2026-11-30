@@ -57,4 +57,4 @@
 | [`ai/logic/src/main/resources/ai/prompts/README.md`](../ai/logic/src/main/resources/ai/prompts/README.md) | AI 프롬프트 리소스 폴더 |
 | [`ml/README.md`](../ml/README.md) | Minecraft 없이 모델을 만드는 오프라인 ML 작업 공간 |
 | [`tools/scripts/README.md`](../tools/scripts/README.md) | 자동화 스크립트 목록과 사용법 |
-| [`AGENT.md`](../AGENT.md) · [`.agents/`](../.agents/) | AI 에이전트 작업 규칙과 스킬(빌드·테스트, GUI 점검, 번역 점검) |
+| [`AGENT.md`](../AGENT.md) · [`.agents/`](../.agents/) | AI 에이전트 작업 규칙과 스킬(빌드·테스트, GUI 점검, 번역 점검, 디버깅 `bp-debugging`, 테스트 설계 `bp-testing`, 변경 리뷰 `bp-review`). Claude Code는 `.claude/skills/`만 읽으므로(gitignore 됨) 새 기기에서는 `New-Item -ItemType Junction -Path .claude\skills\<이름> -Target .agents\skills\<이름>`으로 연결합니다 |

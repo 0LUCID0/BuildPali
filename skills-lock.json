@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "sulfurframe": {
+      "source": "0LUCID0/SulfurFrame",
+      "commit": "d5612c01e55e5a9f84048cadfd06c8f5b1f748da",
+      "sourceType": "github",
+      "skillPath": "skills/sulfurframe/SKILL.md",
+      "computedHash": "0abed6c2f5bca3186e549353e0390f84181da065ad19453c4b9d342e599a3960"
+    }
+  }
+}
