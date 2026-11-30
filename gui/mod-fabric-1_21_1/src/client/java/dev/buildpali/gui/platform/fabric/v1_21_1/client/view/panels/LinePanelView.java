@@ -22,7 +22,7 @@ import net.minecraft.util.math.BlockPos;
 
 public class LinePanelView {
 
-    /** Shared 4-mode switcher (Line / Catenary / Gradient / Sweep) for the Line tool group. */
+    /** Shared 5-mode switcher (Line / Catenary / Gradient / Sweep / Path) for the Line tool group. */
     public static void buildLineModeSwitcher(FlowLayout content, Runnable onRebuild) {
         EditorState st = EditorState.get();
         String cur = ("left_brush".equals(st.activeTool) && "sweep".equals(st.brushType)) ? "sweep" : st.activeTool;

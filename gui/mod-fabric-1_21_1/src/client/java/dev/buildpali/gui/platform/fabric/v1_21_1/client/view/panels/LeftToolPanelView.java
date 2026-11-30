@@ -118,6 +118,8 @@ public class LeftToolPanelView {
         } else if ("gradient".equals(st.activeTool)) {
             GradientToolView.buildOptions(card, mainScreen, onRebuild);
         } else if ("path".equals(st.activeTool)) {
+            // the path is a line mode: the row back to the others, as the sweep has
+            LinePanelView.buildLineModeSwitcher(card, onRebuild);
             PathToolPanelView.buildPathSection(card, onRebuild);
         } else if (FeatureToolView.isActive(st)) {
             FeatureToolView.buildOptions(card, onRebuild);

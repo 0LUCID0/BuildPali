@@ -108,6 +108,7 @@ public final class UiToolsPaletteCases {
     private UiToolsPaletteCases() {}
 
     private static String sculptAfterSweepSeen = "";
+    private static String pathModesSeen = "";
 
     public static void add(List<Case> CASES) {
         // 조각 타일과 스윕 — 선 ▸ 스윕을 쓴 다음 조각 타일을 누르면 조각 브러시가 켜진다. 스윕이 어느 브러시 묶음에도 없어
@@ -141,6 +142,37 @@ public final class UiToolsPaletteCases {
                     && s.contains("feature paint: featureOn=true sculptOn=false;");
                 return (ok ? "PASS after the sweep the sculpt tile armed a sculpt brush, and feature painting lit its own tile: "
                     : "FAIL ") + s + qtMissing;
+            }, 0));
+
+        // 경로의 선 모드 줄 — 선 ▸ 경로의 옵션에도 다른 선 모드(5개) 줄이 있고, 거기서 직선을 누르면 직선 도구가 된다.
+        //     경로만 옵션에서 이 줄이 빠져, 경로를 고르면 옵션 안에서 다른 모드로 돌아갈 길이 없었다.
+        CASES.add(new Case("ui.path_keeps_line_modes", 211,
+            () -> pathModesSeen = "",
+            () -> {
+                EditorState st = EditorState.get();
+                st.deactivateActiveTool();
+                pressQuickTool("quick.tool.line");
+                Component path = findById(Component.class, "panel.line.mode.path");
+                if (path instanceof ButtonComponent b) b.onPress();
+                else pathModesSeen += "no path mode button;";
+            },
+            () -> {
+                EditorState st = EditorState.get();
+                pathModesSeen += " tool " + st.activeTool + "; row:";
+                for (String m : new String[] {"line", "catenary", "gradient", "sweep", "path"}) {
+                    if (findById(Component.class, "panel.line.mode." + m) instanceof ButtonComponent) pathModesSeen += " " + m;
+                }
+                pathModesSeen += ";";
+                if (findById(Component.class, "panel.line.mode.line") instanceof ButtonComponent b) b.onPress();
+                pathModesSeen += " after line: " + st.activeTool + ";";
+                st.deactivateActiveTool();
+            },
+            () -> {
+                String s = pathModesSeen;
+                boolean ok = s.startsWith(" tool path; row: line catenary gradient sweep path;")
+                    && s.contains(" after line: line;");
+                return (ok ? "PASS the path's options keep the line mode row, and its line button armed the line tool:"
+                    : "FAIL") + s + qtMissing;
             }, 0));
 
         // 지형지물 도구 — 빠른 도구의 지형지물 버튼은 BuildPali 참나무 심기로 켜지고, 고르기 모달에는 서버의 지형지물이 모두
