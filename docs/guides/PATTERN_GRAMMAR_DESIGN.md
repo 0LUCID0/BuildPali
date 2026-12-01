@@ -78,7 +78,7 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 | 태그 | `#logs` | 태그의 블록 중 하나 | `##logs` | ✓ (`##` 표기) |
 | 노이즈 | `noise(simplex|perlin|ridged|voronoi, scale=, 패턴...)` | 노이즈로 고르기 | `#simplex`, `#perlin`, `#rmf`, `#voronoi` | ✓ |
 | 흩기 | `scatter(밀도, 패턴)` | 일부 칸에만 놓기 | `#scatter[0.3](stone)` | ✓ (BP 추가) |
-| 그러데이션 | `gradient(축, 패턴..., dither, curve=)` | 축(x·y·z·선·구·방사)을 따라 섞기 | `#gradient`, `#grad` | ✓ (BP 추가) |
+| 그라데이션 | `gradient(축, 패턴..., dither, curve=)` | 축(x·y·z·선·구·방사)을 따라 섞기 | `#gradient`, `#grad` | ✓ (BP 추가) |
 | 펼치기 | `spread(dx,dy,dz, p)`, `solidspread(...)`, `surfacespread(거리, p)` | 무작위로 흩뜨려 고르기 | `#spread`, `#solidspread`, `#surfacespread` | ✓ |
 | 위치 | `offset(x,y,z, p)`, `randomoffset(x,y,z, p)`, `relative(p)` | 떨어진 곳의 값 / 클릭 기준 | `#offset`, `#randomoffset`, `#relative`, `#rel` | ✓ |
 | 위치 | `linear(p)`, `linear2d(p, ...)`, `linear3d(p, ...)` | 좌표 순서로 돌아가며 | `#linear`, `#l2d`, `#l3d` | ✓ |

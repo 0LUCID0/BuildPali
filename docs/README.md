@@ -24,7 +24,7 @@
 
 | 문서 | 책임 범위 (Responsibility) |
 |------|---------------------------|
-| [`docs/guides/gui-development/GUI_SCREEN_SPEC.md`](guides/gui-development/GUI_SCREEN_SPEC.md) | (검토 중 초안) 에디터 GUI 화면 명세: 화면 골격, 도구·패널·모달·설정·단축키, 사용자 관점 검토 항목. UI 라이브러리와 무관한 이전·포팅 기준 |
+| [`docs/guides/gui-development/GUI_SCREEN_SPEC.md`](guides/gui-development/GUI_SCREEN_SPEC.md) | (1차 검토 끝) 에디터 GUI 화면 명세: 화면 골격, 도구·패널·모달·설정·단축키, 사용자 관점 검토 항목. UI 라이브러리와 무관한 이전·포팅 기준 |
 | [`docs/guides/gui-development/RENDERING_CLIPPING_GUIDE.md`](guides/gui-development/RENDERING_CLIPPING_GUIDE.md) | owo-lib UI 시저 클리핑(Scissor), HUD 도킹 오버레이, 커스텀 렌더링 규약 |
 | [`docs/guides/TEXTURE_FEATURES.md`](guides/TEXTURE_FEATURES.md) | 절차적 텍스처, 팔레트 그라디언트, 표면 페인팅 명세 |
 | [`docs/guides/OBJECT_CLASSIFIER_DESIGN.md`](guides/OBJECT_CLASSIFIER_DESIGN.md) | (계획 제안) 오브젝트 분류기: 땅 분리, 나무 나누기, 규칙 분류, AI 확장의 경계와 단계 |
