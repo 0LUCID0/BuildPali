@@ -70,6 +70,7 @@ WantTextInput
 BuildPali
 BuildPaliDev
 BuildingA
+FooTest
 
 # Planned classes named in design proposals
 ObjectClassifier

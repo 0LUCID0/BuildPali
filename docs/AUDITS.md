@@ -6,6 +6,16 @@
 
 ---
 
+## 2026-12-05 명세 항목 전환과 가이드-코드 대조
+
+동작을 약속하는 문서를 명세 항목 표(`ID`·`증거`·`관련 코드`)로 바꾸고 확인 기록을 자동화했다(AGENT.md "Docs", `specVerify`·`specConfirm`·`specStatus`, staticAudit 검사 11). 항목 581개: FEATURES 136, GUI 화면 명세 196, COMMAND_GUIDE 149, 선택·브러시·클립보드·서버 관리 가이드 100.
+
+- **방법** — 하위 에이전트 넷이 각 문서의 서술을 구현과 대조하며 표로 옮겼고, 가이드가 코드와 다르면 가이드를 고쳤다. 두 가이드가 엇갈린 `clip rotate`(축 인자 무시, 항상 Y축)와 붙여넣기 `-o`·`-s`·`-n`(받기만 하고 효과 없음)은 코드(`BasicClipboardActionHandler`)를 직접 읽어 정했다. 확인은 관련 코드의 내용 지문으로 기록해, 내용이 바뀐 항목만 다시 확인 대상이 되는지 파일 한 줄을 바꿔 시험했다.
+- **가이드에서 고친 것(일부)** — `history undo <횟수>`는 실제 문법이 아니었다(`undo/redo <auto|block|sel|all> [1-1000]`). `edit naturalize`는 흙 2층, `edit outline`은 6면 채움, `hpos1/2`는 256칸, 셀 확장의 기본 방향은 바라보는 수평 방향, 마스크 `y>64`는 65부터, `gen noise`는 ridged·billow·voronoi만 구별된다.
+- **코드 문제로 보이는 것(고치지 않음)** — 이름 클립보드 슬롯(`clip save/load/slots/delete`)과 `clip share`는 `/bp clip copy`가 채우는 저장소(`ServerClipboardHandler`)와 다른 저장소(`ClipboardManager`)를 써서 동작하지 않는다(`NamedSlotClipboardHandler`, `ShareClipboardHandler`). `clip rotate`의 축 인자와 붙여넣기 `-o`·`-s`는 무시된다. `clip flip me`는 바라보는 방향과 상관없이 동서로 뒤집는다. `edit light`는 빛을 다시 계산하지 않는다. `/bp util fill <패턴> <반경> [깊이]`는 받아 줄 엔진 명령이 없을 수 있다(실행으로 확인 안 함). 텍스트 입력 중 Ctrl+P·F1을 명세(GS-KEY-04)는 허용하는데 `BuildPaliEditorScreen.dispatchKey`는 막는다. 명세 안에서 "작업 블록은 어느 칸에도"(GS-LAYOUT-03)와 "패널 배치는 고정"(GS-LAYOUT-11)이 충돌한다.
+- **하네스 케이스 이름과 실제 검사가 다른 것** — `ui.permission_lock_gate`는 자물쇠 표시를 보지 않는다. `world.sky_clock`·`world.*_detail`은 다이얼·세부 화면을 거치지 않고 패킷을 바로 보낸다. `ui.quick_tool_options_only`는 옵션 수를 세지 않는다. 이런 케이스는 증거로 쓰지 않고 해당 항목을 수동으로 두었다.
+- **보지 않은 것** — 수동 항목 약 400개는 아직 아무도 specConfirm하지 않았다. 하네스 증거는 마지막 보고서에 있던 3개 케이스만 기록됐다(전체 하네스를 돌리지 않음). 같은 이름의 클래스가 둘인 경우(`RaiseBrush`, `SmoothBrush`, `SphereBrush`, `SimplexNoise`, `GuiText`) 관련 코드는 두 파일을 모두 가리킨다. `SERVER_ADMIN_GUIDE`의 버전 숫자는 문서 규칙과 어긋나지만 그대로 두었다.
+
 ## 2026-12-04 파일 설명 체계와 문서-코드 대조
 
 모든 추적 파일이 맡는 일을 한 곳에 적도록 체계를 만들고(AGENT.md "Docs"), 빈 곳을 채웠다. 검사 8~10을 `staticAudit`에 더하고 `./gradlew fileMap`으로 `docs/files/`를 생성했다.

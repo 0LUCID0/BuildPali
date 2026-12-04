@@ -21,7 +21,7 @@ import org.gradle.api.GradleException
 // ── file descriptions (AGENT.md "Docs") ──────────────────────────────────────────────────────────────────────────
 
 /** Paths (from the repo root) left out of descriptions and the file map. */
-val describeSkip = listOf("graphify-out/", "docs/files/", "libs/", "datasets/", "scratch/", "mcp_servers/", "ml/.venv/")
+val describeSkip = listOf("graphify-out/", "docs/files/", "docs/spec/", "libs/", "datasets/", "scratch/", "mcp_servers/", "ml/.venv/")
 
 fun trackedFiles(root: File): List<String> {
     // tracked files and new ones git does not ignore (a file added in this change is checked before it is committed)
@@ -145,6 +145,298 @@ fun buildFileMap(root: File): Map<String, String> {
     }
     out["README.md"] = index.toString()
     return out
+}
+
+// ── spec items (AGENT.md "Docs"): behaviour docs promise, its evidence, and when it was last confirmed ──────────────
+
+class SpecItem(val id: String, val doc: String, val line: Int, val text: String, val evidence: List<String>, val code: List<String>)
+
+val specIdPattern = Regex("""[A-Z]{2,}(?:-[A-Z0-9]+)*-\d+""")
+
+/** Rows of every Markdown table whose header has ID, 증거 and 관련 코드. */
+fun specItems(root: File, tracked: List<String>): List<SpecItem> {
+    val out = mutableListOf<SpecItem>()
+    fun ticks(s: String) = Regex("`([^`]+)`").findAll(s).map { it.groupValues[1].trim() }.toList()
+    tracked.filter { it.endsWith(".md") && !it.startsWith("docs/spec/") && !it.startsWith("docs/files/") }.forEach { p ->
+        var cols: List<String>? = null
+        File(root, p).readLines().forEachIndexed { i, raw ->
+            val l = raw.trim()
+            if (!l.startsWith("|")) { cols = null; return@forEachIndexed }
+            val cells = l.trim('|').split("|").map { it.trim() }
+            val c = cols
+            if (c == null) {
+                if ("ID" in cells && "증거" in cells && "관련 코드" in cells) cols = cells
+                return@forEachIndexed
+            }
+            if (cells.all { it.matches(Regex("[-: ]*")) }) return@forEachIndexed
+            fun col(n: String) = cells.getOrElse(c.indexOf(n)) { "" }
+            val id = col("ID")
+            if (!specIdPattern.matches(id)) return@forEachIndexed
+            val text = c.firstOrNull { it == "서술" || it == "기능" }?.let { col(it) } ?: ""
+            val evCell = col("증거")
+            val ev = ticks(evCell) + (if (evCell.contains("수동")) listOf("수동") else emptyList())
+            out += SpecItem(id, p, i + 1, text, ev, ticks(col("관련 코드")))
+        }
+    }
+    return out
+}
+
+/** One line per evidence (test class or harness case): last run, its result, last pass (UTC ISO). */
+class EvidenceRecord(val lastRun: String, val result: String, val lastPass: String)
+
+fun readTsv(f: File): List<List<String>> =
+    if (!f.exists()) emptyList() else f.readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.split('\t') }
+
+fun readEvidence(f: File): MutableMap<String, EvidenceRecord> =
+    readTsv(f).filter { it.size >= 4 }.associate { it[0] to EvidenceRecord(it[1], it[2], it[3]) }.toMutableMap()
+
+fun writeEvidence(f: File, m: Map<String, EvidenceRecord>) {
+    f.parentFile.mkdirs()
+    f.writeText("# evidence\tlast run (UTC)\tresult\tlast pass (UTC) — written by ./gradlew specVerify, do not edit\n" +
+        m.toSortedMap().entries.joinToString("") { (k, v) -> "$k\t${v.lastRun}\t${v.result}\t${v.lastPass}\n" })
+}
+
+/** Where a related-code token points: files of that class name, or the path (a folder counts as its files). */
+fun resolveCode(root: File, token: String, classFiles: Map<String, List<String>>, tracked: List<String>): List<String> {
+    classFiles[token]?.let { return it }
+    val t = token.trimEnd('/')
+    if (t in tracked) return listOf(t)
+    val under = tracked.filter { it.startsWith("$t/") }
+    if (under.isNotEmpty()) return under
+    if (t.contains('*')) {
+        val m = java.nio.file.FileSystems.getDefault().getPathMatcher("glob:$t")
+        return tracked.filter { m.matches(java.nio.file.Paths.get(it)) }
+    }
+    return emptyList()
+}
+
+fun classFileIndex(tracked: List<String>): Map<String, List<String>> =
+    tracked.filter { it.endsWith(".java") }.groupBy { it.substringAfterLast("/").removeSuffix(".java") }
+
+/** A spec item's confirmation: the content fingerprint of its related code then, when, and by what. */
+class Confirmation(val fingerprint: String, val time: String, val source: String)
+
+fun readConfirmed(root: File): MutableMap<String, Confirmation> =
+    readTsv(File(root, "docs/spec/confirmed.tsv")).filter { it.size >= 3 }
+        .associate { it[0] to Confirmation(it[1], it[2], it.getOrElse(3) { "" }) }.toMutableMap()
+
+fun writeConfirmed(root: File, m: Map<String, Confirmation>) {
+    val f = File(root, "docs/spec/confirmed.tsv")
+    f.parentFile.mkdirs()
+    f.writeText("# spec id\tfingerprint of its related code\tconfirmed (UTC)\tby — written by specVerify/specConfirm, do not edit\n" +
+        m.toSortedMap().entries.joinToString("") { (k, v) -> "$k\t${v.fingerprint}\t${v.time}\t${v.source}\n" })
+}
+
+/** The content fingerprint of each item's related code (git blob hashes, so a commit alone changes nothing). */
+fun specFingerprints(root: File, items: List<SpecItem>, tracked: List<String>): Map<String, String> {
+    val classFiles = classFileIndex(tracked)
+    val filesOf = items.associate { it.id to it.code.flatMap { c -> resolveCode(root, c, classFiles, tracked) }.distinct().sorted() }
+    val all = filesOf.values.flatten().distinct()
+    val hash = HashMap<String, String>()
+    if (all.isNotEmpty()) {
+        val p = ProcessBuilder("git", "hash-object", "--stdin-paths").directory(root).start()
+        Thread { p.outputStream.bufferedWriter(Charsets.UTF_8).use { w -> all.forEach { w.write(it); w.write("\n") } } }.start()
+        val out = p.inputStream.bufferedReader().readLines()
+        p.waitFor()
+        all.forEachIndexed { i, f -> hash[f] = out.getOrElse(i) { "" } }
+    }
+    val md = java.security.MessageDigest.getInstance("SHA-1")
+    return filesOf.mapValues { (_, fs) ->
+        md.reset()
+        fs.forEach { md.update("$it:${hash[it]}\n".toByteArray(Charsets.UTF_8)) }
+        md.digest().joinToString("") { "%02x".format(it) }.take(12)
+    }
+}
+
+fun specStatusText(root: File): String {
+    val tracked = trackedFiles(root)
+    val items = specItems(root, tracked)
+    val ev = readEvidence(File(root, "docs/spec/evidence.tsv"))
+    val confirmed = readConfirmed(root)
+    val current = specFingerprints(root, items, tracked)
+    val classFiles = classFileIndex(tracked)
+    // last commit time per file (newest first in the log), and files changed but not committed
+    val lastChange = HashMap<String, String>()
+    run {
+        val p = ProcessBuilder("git", "-c", "core.quotepath=off", "log", "--format=@%cI", "--name-only").directory(root).start()
+        var time = ""
+        p.inputStream.bufferedReader(Charsets.UTF_8).forEachLine { l ->
+            if (l.startsWith("@")) time = l.drop(1) else if (l.isNotBlank()) lastChange.putIfAbsent(l, time)
+        }
+        p.waitFor()
+    }
+    val dirty = run {
+        val p = ProcessBuilder("git", "-c", "core.quotepath=off", "status", "--porcelain").directory(root).start()
+        val s = p.inputStream.bufferedReader(Charsets.UTF_8).readLines().map { it.drop(3).substringAfter(" -> ").trim('"') }.toSet()
+        p.waitFor(); s
+    }
+    val zone = java.time.ZoneId.of("Asia/Seoul")
+    fun inst(s: String) = try { java.time.OffsetDateTime.parse(s).toInstant() } catch (e: Exception) { null }
+    fun show(i: java.time.Instant?) = i?.let { java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(zone).format(it) } ?: "-"
+    val now = java.time.Instant.now()
+
+    class Row(val item: SpecItem, val state: String, val verified: java.time.Instant?, val changed: java.time.Instant?, val files: List<String>)
+    val rows = items.map { item ->
+        val tokens = item.evidence.filter { it != "수동" }
+        val files = item.code.flatMap { resolveCode(root, it, classFiles, tracked) }.distinct()
+        val changed = files.mapNotNull { f -> if (f in dirty) now else lastChange[f]?.let { inst(it) } }.maxOrNull()
+        val failed = tokens.any { ev[it]?.result == "FAIL" }
+        val conf = confirmed[item.id]
+        val verified = conf?.let { inst(it.time) }
+        // "다시 확인" when the related code's content differs from what was confirmed (commit times do not matter)
+        val state = when {
+            failed -> "실패"
+            conf == null -> "기록 없음"
+            conf.fingerprint != current[item.id] -> "다시 확인"
+            else -> "정상"
+        }
+        Row(item, state, verified, changed, files)
+    }
+    val sb = StringBuilder("# 명세 상태\n\n")
+    sb.append("> `./gradlew specStatus`가 만든 파일입니다(테스트·하네스가 끝날 때마다 `specVerify`가 다시 만듭니다). 손으로 고치지 마세요. 규칙은 AGENT.md \"Docs\".\n")
+    sb.append("> 만든 시각: ${show(now)} (KST)\n\n")
+    val order = listOf("실패", "다시 확인", "기록 없음", "정상")
+    sb.append("| 상태 | 항목 수 | 뜻 |\n|---|---|---|\n")
+    val meaning = mapOf("실패" to "증거(테스트·하네스·정적 검사)가 마지막 실행에서 실패", "다시 확인" to "확인한 뒤 관련 코드의 내용이 바뀜",
+        "기록 없음" to "아직 확인 기록이 없음(증거가 확인 뒤 다시 통과하지 않았거나, 수동 항목은 specConfirm 전)", "정상" to "확인한 내용 그대로")
+    order.forEach { s -> sb.append("| $s | ${rows.count { it.state == s }} | ${meaning[s]} |\n") }
+    order.forEach { s ->
+        val list = rows.filter { it.state == s }.sortedWith(compareBy<Row>({ it.verified ?: java.time.Instant.EPOCH }, { it.item.id }))
+        if (list.isEmpty()) return@forEach
+        sb.append("\n## $s\n\n| ID | 서술 | 증거 | 확인 | 코드 변경 | 문서 |\n|---|---|---|---|---|---|\n")
+        list.forEach { r ->
+            val text = r.item.text.replace("|", "\\|").let { if (it.length > 70) it.take(67) + "..." else it }
+            sb.append("| ${r.item.id} | $text | ${r.item.evidence.joinToString(", ") { if (it == "수동") it else "`$it`" }} | ${show(r.verified)} | ${show(r.changed)} | [${r.item.doc}](../../${r.item.doc}#L${r.item.line}) |\n")
+        }
+    }
+    // signals worth a look (reported, not failed): a rule decided in several places, a spec row bundling several
+    // behaviours, a file owning many behaviours
+    val signals = mutableListOf<String>()
+    rows.forEach { r ->
+        val byDir = r.files.groupBy { it.substringBeforeLast("/") }.filter { it.value.size >= 3 }
+        byDir.forEach { (dir, fs) -> signals += "| ${r.item.id} | 같은 패키지에 관련 파일 ${fs.size}개 — 규칙이 겹쳤을 수 있음 | `$dir` |" }
+        val modules = r.files.map { it.substringBefore("/") }.toSet()
+        if (modules.size >= 3) signals += "| ${r.item.id} | 모듈 ${modules.size}개에 걸침 — 명세 줄을 나눌 후보 | ${modules.sorted().joinToString(", ")} |"
+    }
+    rows.filter { it.item.code.isNotEmpty() }
+        .groupBy { r -> resolveCode(root, r.item.code.first(), classFiles, tracked).firstOrNull() ?: r.item.code.first() }
+        .filter { it.value.size >= 6 }
+        .forEach { (owner, rs) -> signals += "| ${rs.map { it.item.id }.sorted().joinToString(", ")} | 한 파일이 주인인 항목 ${rs.size}개 — 맡은 일이 많음 | `$owner` |" }
+    if (signals.isNotEmpty()) {
+        sb.append("\n## 의심 신호\n\n실패가 아니라 다시 볼 곳입니다. 관련 코드의 첫 번째가 주인(규칙이 정해지는 곳)입니다.\n\n| 항목 | 신호 | 위치 |\n|---|---|---|\n")
+        signals.forEach { sb.append(it).append('\n') }
+    }
+    sb.append("\n## 파일별 명세\n\n코드 파일을 고치기 전에 그 파일이 지는 명세 항목을 봅니다.\n\n")
+    rows.flatMap { r -> r.files.map { it to r.item.id } }.groupBy({ it.first }, { it.second }).toSortedMap().forEach { (f, ids) ->
+        sb.append("- `").append(f).append("` — ").append(ids.distinct().sorted().joinToString(", ")).append('\n')
+    }
+    return sb.toString()
+}
+
+fun writeSpecStatus(root: File) {
+    val f = File(root, "docs/spec/STATUS.md")
+    f.parentFile.mkdirs()
+    f.writeText(specStatusText(root))
+}
+
+/**
+ * Confirms, with the current content fingerprint, every spec item whose evidence all passed and all ran again since
+ * its last confirmation, at least one of them in this run ([ranNow]). Items with 수동 are confirmed only by specConfirm.
+ */
+fun confirmFromEvidence(root: File, ranNow: Set<String>) {
+    if (ranNow.isEmpty()) return
+    val tracked = trackedFiles(root)
+    val items = specItems(root, tracked)
+    val ev = readEvidence(File(root, "docs/spec/evidence.tsv"))
+    val confirmed = readConfirmed(root)
+    val fp = specFingerprints(root, items, tracked)
+    val now = java.time.Instant.now().toString()
+    items.forEach { item ->
+        val tokens = item.evidence.filter { it != "수동" }
+        if (tokens.isEmpty() || "수동" in item.evidence) return@forEach
+        if (tokens.any { ev[it]?.result != "PASS" } || tokens.none { it in ranNow }) return@forEach
+        val prev = confirmed[item.id]
+        if (prev != null && tokens.any { (ev[it]?.lastRun ?: "") < prev.time }) return@forEach
+        confirmed[item.id] = Confirmation(fp[item.id] ?: "", now, "evidence")
+    }
+    writeConfirmed(root, confirmed)
+}
+
+tasks.register("specVerify") {
+    group = "verification"
+    description = "Records the evidence results of the last JUnit and harness runs in docs/spec/evidence.tsv and rewrites docs/spec/STATUS.md"
+    val root = rootDir
+    doLast {
+        val file = File(root, "docs/spec/evidence.tsv")
+        val m = readEvidence(file)
+        val ranNow = mutableSetOf<String>()
+        fun record(token: String, run: String, pass: Boolean) {
+            val old = m[token]
+            if (old != null && old.lastRun >= run) return
+            m[token] = EvidenceRecord(run, if (pass) "PASS" else "FAIL", if (pass) run else old?.lastPass.orEmpty())
+            ranNow += token
+        }
+        // JUnit: one suite per test class
+        fileTree(root) { include("**/build/test-results/**/TEST-*.xml"); exclude("**/node_modules/**", "**/.gradle/**") }.forEach { x ->
+            val head = x.useLines { s -> s.take(3).joinToString(" ") }
+            fun attr(n: String) = Regex("""\b$n="([^"]*)"""").find(head)?.groupValues?.get(1)
+            val name = attr("name") ?: return@forEach
+            val ts = attr("timestamp") ?: return@forEach
+            val run = (if (ts.endsWith("Z")) ts else ts + "Z").let { java.time.Instant.parse(it).toString() }
+            val pass = (attr("failures") ?: "0") == "0" && (attr("errors") ?: "0") == "0"
+            record(name.substringAfterLast('.').substringBefore('$'), run, pass)
+        }
+        // the in-game harness report (the run dir is outside the repo, see dev-environment.md)
+        val report = File(root.parentFile, ".gradle/mc-run/editor-test-report.txt")
+        if (report.exists()) {
+            val run = java.time.Instant.ofEpochMilli(report.lastModified()).toString()
+            val line = Regex("""^\s+([a-z0-9_]+\.[a-z0-9_.]+)\s+apply=""")
+            report.readLines().forEach { l ->
+                line.find(l)?.let { record(it.groupValues[1], run, Regex("""\sPASS\b""").containsMatchIn(l)) }
+            }
+        }
+        writeEvidence(file, m)
+        confirmFromEvidence(root, ranNow)
+        writeSpecStatus(root)
+        logger.lifecycle("specVerify: ${ranNow.size} new evidence results, docs/spec/STATUS.md rewritten")
+    }
+}
+
+tasks.register("specConfirm") {
+    group = "verification"
+    description = "Records a manual check of spec items: ./gradlew specConfirm -Pid=GUI-EDIT-03[,ID...] [-Pnote=...]"
+    val root = rootDir
+    val ids = (findProperty("id") as String?).orEmpty()
+    val note = (findProperty("note") as String?).orEmpty()
+    doLast {
+        if (ids.isBlank()) throw GradleException("specConfirm: pass -Pid=ID[,ID...]")
+        val tracked = trackedFiles(root)
+        val items = specItems(root, tracked)
+        val known = items.map { it.id }.toSet()
+        val wanted = ids.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        wanted.filter { it !in known }.takeIf { it.isNotEmpty() }?.let { throw GradleException("specConfirm: unknown spec ids $it") }
+        val fp = specFingerprints(root, items, tracked)
+        val confirmed = readConfirmed(root)
+        val now = java.time.Instant.now().toString()
+        val by = "manual" + if (note.isBlank()) "" else ": " + note.replace('\t', ' ')
+        wanted.forEach { confirmed[it] = Confirmation(fp[it] ?: "", now, by) }
+        writeConfirmed(root, confirmed)
+        writeSpecStatus(root)
+        logger.lifecycle("specConfirm: ${wanted.joinToString()} confirmed")
+    }
+}
+
+tasks.register("specStatus") {
+    group = "documentation"
+    description = "Rewrites docs/spec/STATUS.md: failing, changed-since-confirmed and unconfirmed spec items, and spec items per file"
+    val root = rootDir
+    doLast { writeSpecStatus(root); logger.lifecycle("specStatus: docs/spec/STATUS.md rewritten") }
+}
+
+// every test run and harness run records its evidence
+subprojects {
+    tasks.matching { it.name == "test" }.configureEach { finalizedBy(rootProject.tasks.named("specVerify")) }
+    if (hasProperty("editorTest")) tasks.matching { it.name == "runClient" }.configureEach { finalizedBy(rootProject.tasks.named("specVerify")) }
 }
 
 tasks.register("fileMap") {
@@ -328,9 +620,53 @@ tasks.register("staticAudit") {
                 .forEach { problems += "$p: names $it, which is not in the repo (or add it to docs/external-names.txt)" }
         }
 
+        // 11. spec items: unique ids, evidence that exists, related code that resolves
+        run {
+            val items = specItems(root, tracked)
+            val testNames = tracked.filter { it.contains("/src/test/") && it.endsWith(".java") }
+                .map { it.substringAfterLast("/").removeSuffix(".java") }.toSet()
+            val harness = File(root, "gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/util/testing/HarnessRegistry.java")
+            // harness cases: the names HarnessRegistry lists and every new Case("...") the case families define
+            val caseNames = (Regex(""""([a-z0-9_]+\.[a-z0-9_.]+)"""").findAll(harness.takeIf { it.exists() }?.readText().orEmpty())
+                .map { it.groupValues[1] } +
+                tracked.filter { it.contains("/util/testing/") && it.endsWith(".java") }.flatMap { p ->
+                    Regex("""new Case\(\s*"([a-z0-9_]+\.[a-z0-9_.]+)"""").findAll(File(root, p).readText()).map { it.groupValues[1] }.toList()
+                }).toSet()
+            val classFiles = classFileIndex(tracked)
+            items.groupBy { it.id }.filter { it.value.size > 1 }.forEach { (id, dup) ->
+                problems += "spec $id: defined ${dup.size} times (${dup.joinToString { "${it.doc}:${it.line}" }})"
+            }
+            items.forEach { s ->
+                val at = "${s.doc}:${s.line} ${s.id}"
+                if (s.evidence.isEmpty()) problems += "$at: no 증거 (a test class, a harness case, or 수동)"
+                s.evidence.filter { it != "수동" }.forEach { e ->
+                    val known = e == "staticAudit" || if (Regex("""[a-z0-9_]+\.[a-z0-9_.]+""").matches(e)) e in caseNames else e in testNames
+                    if (!known) problems += "$at: evidence $e is neither a test class nor a registered harness case"
+                }
+                if (s.code.isEmpty()) problems += "$at: no 관련 코드"
+                s.code.filter { resolveCode(root, it, classFiles, tracked).isEmpty() }
+                    .forEach { problems += "$at: related code $it matches no class or path" }
+            }
+        }
+
         if (problems.isNotEmpty()) {
             problems.sorted().forEach { logger.error(it) }
+            run {
+                val evf = File(root, "docs/spec/evidence.tsv")
+                val m = readEvidence(evf)
+                m["staticAudit"] = EvidenceRecord(java.time.Instant.now().toString(), "FAIL", m["staticAudit"]?.lastPass.orEmpty())
+                writeEvidence(evf, m)
+            }
             throw GradleException("staticAudit: ${problems.size} problem(s)")
+        }
+        // a clean run is evidence for spec items that cite staticAudit
+        run {
+            val evf = File(root, "docs/spec/evidence.tsv")
+            val m = readEvidence(evf)
+            val now = java.time.Instant.now().toString()
+            m["staticAudit"] = EvidenceRecord(now, "PASS", now)
+            writeEvidence(evf, m)
+            confirmFromEvidence(root, setOf("staticAudit"))
         }
         logger.lifecycle("staticAudit: no problems")
     }

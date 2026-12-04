@@ -40,6 +40,29 @@
   - **WorldEdit 호환 별칭(`we_compat.json`)도 별도 파일로 뺍니다 [정함]**: 모드에 기본으로 싣지 않고, 다른 프리셋 묶음처럼 받아서 넣을 때만 씁니다.
   - **프리셋을 명령에서 부르는 문법**: 아직 정하지 않음. `$이름`으로 부릅니다 [정함]. 프리셋의 패턴·마스크와 `/bp args` 변수는 한 이름 공간입니다. 문법 전체는 [패턴·마스크 문법 설계](../PATTERN_GRAMMAR_DESIGN.md).
 
+| ID | 서술 | 증거 | 관련 코드 |
+|---|---|---|---|
+| GS-PRIN-01 | GUI 버튼이 하는 일은 모두 서버 명령 트리에서 실제 `/bp` 명령까지 파싱되는 명령 하나로 `bp_command` 패킷에 실려 간다 | `commands.gui_buttons_parse` | `GuiEditorPackets`, `MainScreenCommandRouter` |
+| GS-PRIN-02 | 명령어로 할 수 있는 일은 GUI에서 최소한 명령 팔레트로 닿는다(`/`로 시작하는 입력은 그 명령으로 실행) | 수동 | `PaletteCatalog`, `MainScreenCommandRouter`, `BuildPaliEditorScreen` |
+| GS-PRIN-03 | GUI에서 만든 프리셋은 명령어에서 이름으로 부를 수 있다 | 수동 | `PresetPackService`, `ArgsService`, `PalettePresetManager` |
+| GS-PRIN-04 | 재료 칸은 패턴 프리셋 이름을 그대로 받는다 | 수동 | `ArgsService`, `ImGuiWidgets` |
+| GS-PRIN-05 | 명령 팔레트는 사용자 별칭을 받아 실행한다 | 수동 | `CommandAliasRegistry`, `PaletteCatalog` |
+| GS-PRIN-06 | 별칭은 타입 있는 인자 자리(`{radius:int=8}`)를 받아 채우고, 빠진 인자는 기본값을 쓴다 | `AliasArgsTest` | `AliasArgs`, `CommandAliasRegistry` |
+| GS-PRESET-01 | BP는 블록 팔레트·변형 스튜디오·갑옷 거치대 자세 프리셋을 기본으로 싣지 않는다(기본으로 싣는 것은 기능 프리셋뿐) | 수동 | `PalettePresetManager`, `DeformPresetStore` |
+| GS-PRESET-02 | 각 프리셋 자리에는 빈 슬롯과 "지금 것 저장하기"가 있고, 비어 있으면 저장하는 법을 빈 상태 안내로 알려 준다 | 수동 | `PalettePresetManager`, `DeformPresetStore`, `gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui/panels` |
+| GS-PRESET-03 | 사용자 프리셋과 배포용 프리셋은 같은 JSON 형식(`buildpali_presets`, 종류별 칸 patterns·masks·deform·poses·tools·aliases·macros)이고, 칸을 비워도 읽는다 | `PresetPackManagerTest` | `PresetPackCodec`, `PresetPack` |
+| GS-PRESET-04 | 지금의 별칭 내보내기 파일(`buildpali_aliases`)도 프리셋 묶음으로 그대로 가져온다 | `PresetPackManagerTest` | `PresetPackCodec`, `PresetPackManager` |
+| GS-PRESET-05 | 프리셋 폴더(`config/buildpali/presets/`)에 넣은 파일을 읽는다 | `PresetPackManagerTest` | `PresetPackManager`, `PresetPackService` |
+| GS-PRESET-06 | `alias_exports/`와 클라이언트의 `palette_presets/*.txt`는 프리셋 묶음 형식으로 옮긴다 | 수동 | `PresetPackService`, `PalettePresetManager`, `AliasCommands` |
+| GS-PRESET-07 | `/bp sys preset`의 list, info, import, export, enable, disable, remove로 묶음을 다룬다 | 수동 | `PresetCommands`, `PresetPackManager` |
+| GS-PRESET-08 | `/bp sys alias export·import`는 같은 형식의 별칭 칸만 다룬다 | 수동 | `AliasCommands`, `PresetPackCodec` |
+| GS-PRESET-09 | GUI의 각 프리셋 자리에서 내보내기와 가져오기를 할 수 있다 | 수동 | `gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui/panels`, `PalettePresetManager` |
+| GS-PRESET-10 | 가져온 프리셋에는 출처(파일 이름)를 표시한다 | 수동 | `PresetPackManager`, `PresetCommands` |
+| GS-PRESET-11 | 묶음 단위로 끄거나 지울 수 있고, 끈 묶음의 패턴은 찾아지지 않으며 다시 읽어도 꺼진 채로 남는다 | `PresetPackManagerTest` | `PresetPackManager`, `PresetCommands` |
+| GS-PRESET-12 | 가져올 때 같은 이름이 있으면 덮어쓰지 않고 충돌로 알려 묻는다 | `PresetPackManagerTest` | `PresetPackManager`, `PresetCommands` |
+| GS-PRESET-13 | WorldEdit 호환 별칭(`we_compat.json`)은 모드에 싣지 않고, 받아서 넣을 때만 쓴다 | 수동 | `examples/presets/we_compat.json`, `PresetAliasLoader` |
+| GS-PRESET-14 | 프리셋은 명령에서 `$이름`으로 부르고, 프리셋의 패턴·마스크와 `/bp args` 변수는 한 이름 공간이다 | 수동 | `ArgsService`, `PresetPackService`, `PresetPackManager` |
+
 ## 0. 사용자 모델 [정함]
 
 2026-12-01 검토에서 정한 내용입니다.
@@ -106,6 +129,40 @@
   - 설정의 **"섹션 열기: 도크 / 팝업"**(기본값 도크)을 팝업으로 바꾸면, 팔레트에서 고른 섹션을 도크로 가지 않고 그 섹션만 담은 작은 팝업으로 엽니다. 팝업 규칙(어둡게 하지 않음, 포커스 가져감, Esc·바깥 클릭·실행으로 닫힘)을 따릅니다. 지금 구현의 `SectionModal`이 이 팝업 쪽에 해당합니다. 지금 구현(`BuildPaliCommandPaletteModal`)도 어둡게 하지 않고 바깥 클릭으로 닫히므로 동작은 거의 같고, 명세에서 모달로 분류하던 것을 바로잡은 것입니다.
 - 패널 배치는 고정입니다. 나누기·옮기기·띄우기는 구형의 잔재라 넣지 않습니다(1절). 사용자가 바꾸는 배치는 도크 폭과 접기/펼치기뿐입니다.
 - 내부 패널 종류(`PanelType` 32개)는 구현 사정이고 사용자에게 드러내지 않습니다. 명세와 화면 ID는 위 세 자리 기준으로 적습니다.
+
+| ID | 서술 | 증거 | 관련 코드 |
+|---|---|---|---|
+| GS-STAGE-01 | 명령 팔레트와 단축키는 기본/고급 단계와 상관없이 모든 화면에 닿는다 | 수동 | `PaletteCatalog`, `BuildPaliKeybindingManager` |
+| GS-STAGE-02 | 각 패널과 도구 옵션 아래에 '고급' 펼치기가 있고, 펼친 상태는 화면별로 기억한다 | 수동 | `ImGuiWidgets`, `ImGuiToolOptionsPanel`, `EditorSettingsState` |
+| GS-STAGE-03 | 설정의 '항상 전부 보기'를 켜면 모든 펼치기가 열리고 고급 전용 패널과 창이 도크·메뉴에 나타난다 | 수동 | `EditorSettingsState`, `ImGuiToolOptionsPanel`, `ImGuiRightPanels` |
+| GS-STAGE-04 | '항상 전부 보기'가 꺼져 있어도 고급 창과 패널은 명령 팔레트로 열린다 | 수동 | `PaletteCatalog`, `EditorScreenId` |
+| GS-TOOL-01 | 도구 옵션의 기본은 도구당 3개 이하(위 표의 기본 1-3)이고, 나머지는 '고급' 펼치기 안에 있다. 재료는 세지 않는다 | 수동 | `ImGuiToolOptionsPanel`, `LeftToolCatalog` |
+| GS-TOOL-02 | 대칭은 도구 옵션이 아니라 도구 아래 공통 동작 줄의 켜고 끄기로, 모든 도구에 걸린다 | 수동 | `ImGuiToolOptionsPanel` |
+| GS-MASK-01 | 기본 화면의 마스크는 '적용할 블록' 칸이고, 블록을 칩으로 고른 뒤 "고른 것만"과 "고른 것 빼고" 중 하나를 정한다 | 수동 | `ImGuiToolOptionsPanel`, `ImGuiWidgets` |
+| GS-MASK-02 | 마스크 문법 입력(`!air`, `#leaves` 등)과 조건 조립 창은 고급이다 | 수동 | `ImGuiToolOptionsPanel`, `EditorScreenId` |
+| GS-MASK-03 | '적용할 블록' 칸은 칠하기 도구와 채우기 섹션에서는 기본에, 다른 도구에서는 고급 안에 있다 | 수동 | `ImGuiToolOptionsPanel` |
+| GS-MASK-04 | 칩으로 나타낼 수 없는 마스크 문법이 들어 있으면 기본 칸은 그 문법을 읽기 전용으로 보여 주고 "고급에서 편집"으로 안내한다 | 수동 | `ImGuiToolOptionsPanel`, `ImGuiWidgets` |
+| GS-LAYOUT-01 | 처음 배치의 왼쪽 도크는 위에서부터 재료 칸, 명령 카테고리, 동적 바로가기, 도구 옵션이고 선택 작업은 선택 영역이 있을 때만 보인다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiLayoutBoard` |
+| GS-LAYOUT-02 | 재료 칸을 누르면 패턴 창(카탈로그·즐겨찾기·미리 만든 패턴·최근 블록)이 열리고, 상단바의 패턴 버튼도 같은 창을 연다 | 수동 | `ImGuiOverlayPanels`, `EditorScreenId` |
+| GS-LAYOUT-03 | 작업 블록은 레이아웃 편집에서 표시 여부, 배치 슬롯(좌측 도크·상단 컨텍스트 바·우측 도크·플로팅 창), 순서를 바꾸고 JSON으로 내보내고 가져온다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiLayoutBoard` |
+| GS-LAYOUT-04 | 좌측 명령 카테고리는 고정 6분류(선택, 편집, 도형, 조각·지형, 칠하기, 생성)이고, 분류를 누르면 도구·하위 모드가 1단계만 펼쳐진다 | 수동 | `LeftToolCatalog`, `ImGuiToolsetLauncher` |
+| GS-LAYOUT-05 | 동적 바로가기는 처음에 비어 있고 빈 상태 안내만 보인다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiToolsetLauncher` |
+| GS-LAYOUT-06 | 도구, 도구 프리셋, `/bp` 명령·별칭·매크로, 화면 열기를 우클릭 또는 핀으로 동적 바로가기에 꽂고 뺀다 | 수동 | `EditorWorkspaceLayout`, `ImGuiToolsetLauncher` |
+| GS-LAYOUT-07 | 도구 옵션 위치는 설정에서 좌측 도크 인라인(기본), 상단 컨텍스트 바, 뷰포트 플로팅 창, 우측 도크 하단 중에서 고른다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiToolOptionsPanel` |
+| GS-LAYOUT-08 | 선택 영역이 없으면 선택 작업 자리에 "영역을 먼저 고르세요" 빈 상태 안내가 보인다 | 수동 | `ImGuiLayoutBoard`, `EditorWorkspaceLayout` |
+| GS-LAYOUT-09 | 우측 활동은 넷(살펴보기, 라이브러리, 월드와 작업, AI)이고, 모든 우측 패널은 정확히 한 활동에 속한다 | `EditorScreenIdTest`, `ui.activities_cover_panels` | `EditorScreenId`, `ImGuiRightPanels` |
+| GS-LAYOUT-10 | 작업 모니터는 월드와 작업의 패널 하나이고 작업 모니터 모달은 없다 | 수동 | `EditorScreenId`, `ImGuiRightPanels` |
+| GS-LAYOUT-11 | 패널 나누기·옮기기·띄우기는 없고, 사용자가 바꾸는 패널 배치는 도크 폭과 접기/펼치기뿐이다 | 수동 | `ImGuiLayoutState`, `EditorWorkspaceLayout` |
+| GS-OVL-01 | 팝업은 뒤를 어둡게 하지 않고 키보드 포커스를 가져가며, Esc·바깥 클릭·실행으로 닫힌다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
+| GS-OVL-02 | 모달은 뒤를 어둡게 하고 키보드 포커스를 가져가며, Esc와 확인/취소로 닫힌다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
+| GS-OVL-03 | 창은 뒤를 어둡게 하지 않고 누를 때만 키보드 포커스를 받으며, 닫기 버튼으로 닫힌다 | 수동 | `ImGuiWindowManager` |
+| GS-OVL-04 | 팝업 바깥을 클릭하면 팝업만 닫히고 그 클릭은 뷰포트로 넘어가지 않는다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen`, `MouseInputRouter` |
+| GS-PAL-01 | 명령 팔레트는 상단바 검색 칸 바로 아래에 팝업으로 뜨고, 열리면 입력 칸에 포커스가 가며 뒤를 어둡게 하지 않는다 | 수동 | `BuildPaliEditorScreen`, `ImGuiWindowManager` |
+| GS-PAL-02 | 팔레트에서 실행하면 팔레트가 닫히고, 실행한 것이 창이나 패널을 열면 포커스가 그쪽으로 간다 | 수동 | `BuildPaliEditorScreen`, `PaletteCatalog` |
+| GS-PAL-03 | 팔레트에서 선택 작업 섹션을 고르면 창을 띄우지 않고 좌측 도크의 그 섹션을 펼쳐 첫 입력 칸에 포커스를 준다 | 수동 | `PaletteCatalog`, `BuildPaliEditorScreen` |
+| GS-PAL-04 | 고른 섹션이 접힌 좌측 도크나 고급 펼치기 안에 있으면 도크와 펼치기를 연다 | 수동 | `PaletteCatalog`, `ImGuiLayoutState` |
+| GS-PAL-05 | 선택 영역이 없어 섹션이 숨겨져 있으면 그 자리의 빈 상태 안내에 포커스를 준다 | 수동 | `PaletteCatalog`, `ImGuiLayoutBoard` |
+| GS-PAL-06 | 설정 "섹션 열기: 도크 / 팝업"(기본 도크)을 팝업으로 바꾸면 팔레트에서 고른 섹션만 담은 작은 팝업이 팝업 규칙대로 열린다 | 수동 | `EditorSettingsState`, `PaletteCatalog`, `ImGuiWindowManager` |
 
 ## 1. 화면 골격
 
@@ -262,6 +319,20 @@
 - **큰 고스트**: 칸 수가 한도(설정에서 바꿈)를 넘으면 블록 고스트를 바깥 표면의 단색과 테두리로 바꿔 그립니다. 상태 색은 그대로 둡니다. 바꿔 그리는 동안 상태바에 한 줄로 알립니다.
 - **지금 구현과의 차이**: 블록 고스트·테두리·지움 빨간 상자는 있습니다(`GhostMesh`, `SelectionSkin`, `GhostRemovals`). 의미 색은 렌더러마다 따로 정해져 있고(검증, 조각), 건너뜀·덮어씀 표시, 무늬, 큰 고스트 바꿔 그리기는 없습니다.
 
+| ID | 서술 | 증거 | 관련 코드 |
+|---|---|---|---|
+| GS-GHOST-01 | 놓일 것(도형, 브러시, 붙여넣기, 끌어 옮기기·복제, 글자, 나무·지물, 구조물, 그라데이션, 멀티플레이 튜토리얼)은 반투명 실제 블록 고스트로 그리고, 고스트 칸은 실제로 놓이는 칸과 같다 | `ghost.matches_placed` | `GhostMesh`, `GhostPreviewRenderer`, `ClipboardPasteGhostRenderer`, `GradientGhost` |
+| GS-GHOST-02 | 상태(지워질 곳, 땅 보호로 건너뛸 곳, 겹쳐 덮어쓸 곳, 검증 결과, 마술봉·마스크가 고를 곳, 조각 미리보기)는 고정 의미 색의 단색 칸으로 그린다 | 수동 | `EditorFixedColors`, `GhostRemovals`, `VerificationRenderer`, `SculptPreviewRenderer` |
+| GS-GHOST-03 | 범위(선택 영역, 붙여넣기 상자, 편집할 수 있는 땅, 브러시 반경, 서버 한도, 모양 있는 선택의 겉면)는 테마 색 테두리로 그린다 | 수동 | `PreviewPalette`, `SelectionSkin` |
+| GS-GHOST-04 | 의미 색은 테마와 상관없이 고정이다: 지움 빨강, 건너뜀 회색, 덮어씀 노랑, 검증의 틀림 빨강·빠짐 주황·맞음 초록 | 수동 | `EditorFixedColors`, `VerificationRenderer` |
+| GS-GHOST-05 | 상태 색에는 색맹을 위한 무늬가 있다: 지움은 X, 건너뜀은 빗금 | 수동 | `EditorFixedColors`, `GhostSemanticOverlay`, `GhostRemovals` |
+| GS-GHOST-06 | 공기가 아닌 칸을 바꾸는 칸은 블록 고스트 위에 옅은 노란 테두리를 두고, 이 표시는 기본 켜짐이며 설정에서 끈다 | 수동 | `EditorFixedColors`, `GhostMesh`, `EditorSettingsState` |
+| GS-GHOST-07 | 상태가 놓일 것보다 앞선다: 땅 보호로 건너뛸 칸은 블록 고스트 대신 회색 빗금 칸, 지워질 칸은 빨간 X 칸으로 보인다 | 수동 | `GhostSemanticOverlay`, `ClientProtectionStore`, `GhostMesh` |
+| GS-GHOST-08 | 범위 테두리는 벽 뒤로 흐리게 비친다 | 수동 | `SeeThroughLines`, `SelectionSkin` |
+| GS-GHOST-09 | 블록 고스트와 색 고스트는 지형에 가려진다 | 수동 | `GhostMesh`, `GhostRemovals` |
+| GS-GHOST-10 | 고스트 칸 수가 한도(설정에서 바꿈)를 넘으면 블록 고스트를 바깥 표면의 단색과 테두리로 바꿔 그리고, 상태 색은 그대로 둔다 | 수동 | `GhostMesh`, `EditorSettingsState` |
+| GS-GHOST-11 | 큰 고스트를 바꿔 그리는 동안 상태바에 한 줄로 알린다 | 수동 | `GhostMesh`, `EditorHudRenderer` |
+
 ## 8. 단축키 (기본값)
 
 원본은 `BuildPaliKeybindingManager.buildDefaultSpecs()`입니다. 범위가 "전역"인 키는 에디터 밖 게임 화면에서도, "에디터"인 키는 에디터 안에서만 동작합니다.
@@ -298,6 +369,19 @@
     - **건축 레시피 없앰**: 미리 만든 건축물 목록은 설계 원칙 2에 어긋나므로 목표 화면에 두지 않습니다. 서버 명령을 남길지는 따로 정합니다.
     - **영역 정보는 역할 나누기**: 좌측 선택 섹션은 크기 한 줄과 늘이기·줄이기 같은 조작만, 우측 '영역 정보'는 중심·Pos1/2·블록 분포 같은 살펴보기만 맡습니다.
     - **내부에서만 겹치는 것**: `BRUSH`/`TERRAIN`은 빠른 도구(조각·지형)로, `CREATIVE`/`INVENTORY`/`PALETTE_MANAGER`/`CUSTOM_COLLECTION`/`PATTERN`은 재료 창으로, `NBT_EDITOR`는 12번의 편집 창으로 정리됩니다. 모달만 여는 `SETTINGS` 패널은 없앱니다(설정은 상단바와 명령 팔레트로). 작업 모니터 중복은 0절에서 정함.
+
+    | ID | 서술 | 증거 | 관련 코드 |
+    |---|---|---|---|
+    | GS-DUP-01 | 속성, 블록 상태, 3D 검사기는 살펴보기의 '바라보는 블록' 패널 하나에 있다 | 수동 | `EditorScreenId`, `ImGuiRightPanels` |
+    | GS-DUP-02 | '바라보는 블록'의 기본은 이름·위치·블록 상태와 빠른 전환이고, 블록 엔티티면 요약과 '편집'이 나온다 | 수동 | `ImGuiRightPanels` |
+    | GS-DUP-03 | '바라보는 블록'의 고급은 물성 값(경도·폭발 저항·밝기·불투명), 선택 영역에서 같은 블록 찾기, NBT 트리다 | 수동 | `ImGuiRightPanels` |
+    | GS-DUP-04 | 라이브러리의 '기록' 패널 위쪽은 내 작업(실행 취소 단계, 스냅샷), 아래쪽(고급)은 월드 변경 기록(찾기와 시간 되돌리기)이다 | 수동 | `ImGuiRightPanels`, `EditorScreenId` |
+    | GS-DUP-05 | 월드 변경 기록은 살펴보기에 따로 나오지 않는다 | 수동 | `EditorScreenId` |
+    | GS-DUP-06 | 미리 만든 건축물 목록(건축 레시피)은 GUI 목표 화면에 없다 | 수동 | `EditorScreenId`, `PaletteCatalog` |
+    | GS-DUP-07 | 좌측 선택 섹션은 영역 크기 한 줄과 늘이기·줄이기 같은 조작만 보여 준다 | 수동 | `ImGuiToolOptionsPanel`, `ImGuiLayoutBoard` |
+    | GS-DUP-08 | 우측 '영역 정보'는 중심, Pos1/Pos2, 블록 분포 같은 살펴보기만 보여 준다 | 수동 | `ImGuiRightPanels` |
+    | GS-DUP-09 | 설정을 여는 패널은 없고, 설정은 상단바와 명령 팔레트로 연다 | 수동 | `EditorScreenId`, `PaletteCatalog` |
+
 3. **모달인가 도크인가**: 스튜디오 모달 5개(치환·변형·흩뿌리기·다중 그라데이션·매크로)와 섹션 창은 작업 중에 월드를 보면서 써야 할 수도 있습니다. 패널 띄우기는 없애기로 했으므로(0절) 선택지는 섹션, 팝업, 모달, 창입니다. **[정함]** 아래 표대로.
 
     기준:
@@ -333,6 +417,22 @@
     - 클릭한 창이 맨 앞으로 오고 키보드 포커스를 받습니다. Esc는 포커스가 있는 창 하나만 닫습니다.
     - 새 창은 앞 창과 겹치지 않게 조금씩 비켜 열립니다. 창은 뷰포트 밖(도크 위)으로 끌 수 없습니다.
     - 에디터를 다시 열 때 창을 복원할지는 설정 **"닫을 때 열려 있던 창 다시 열기"**(테마 페이지)로 정합니다. 끄든 켜든 창마다 위치와 입력하던 값은 기억합니다.
+
+    | ID | 서술 | 증거 | 관련 코드 |
+    |---|---|---|---|
+    | GS-WIN-01 | 위에 뜨는 화면의 종류는 위 표대로다: 명령 팔레트·선택기·클립보드 기록·섹션 팝업은 팝업, 설정·마스크 조립·스키매틱 목록·내보내기·확인은 모달, 패턴·단축키 표·변형·흩뿌리기·다중 그라데이션·매크로·엔티티 편집·블록 엔티티 편집은 창 | `EditorScreenIdTest` | `EditorScreenId`, `ImGuiWindowManager` |
+    | GS-WIN-02 | 블록 치환은 따로 뜨지 않고 채우기 섹션의 '바꾸기' 고급에 있다 | 수동 | `ImGuiToolOptionsPanel`, `EditorScreenId` |
+    | GS-WIN-03 | 창은 뷰포트 오른쪽 위에 열리고 끌어서 옮길 수 있으며 도크에 붙지 않는다 | 수동 | `ImGuiWindowManager` |
+    | GS-WIN-04 | 창은 여러 개를 함께 열 수 있고, 모달이 열려도 밑의 창은 닫히지 않는다 | `ImGuiWindowManagerTest`, `ui.window_stack_and_escape` | `ImGuiWindowManager` |
+    | GS-WIN-05 | 같은 창은 하나만 열리고, 이미 열린 창을 다시 열면 맨 앞으로 온다 | 수동 | `ImGuiWindowManager` |
+    | GS-WIN-06 | 클릭한 창이 맨 앞으로 오고 키보드 포커스를 받는다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
+    | GS-WIN-07 | Esc는 팝업, 모달, 포커스가 있는 창 순서로 한 번에 하나만 닫는다 | `ImGuiWindowManagerTest`, `ui.window_stack_and_escape` | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
+    | GS-WIN-08 | 새 창은 앞 창과 겹치지 않게 조금씩 비켜 열린다 | `ImGuiWindowManagerTest` | `ImGuiWindowManager` |
+    | GS-WIN-09 | 창은 뷰포트 밖(도크 위)으로 끌 수 없다 | 수동 | `ImGuiWindowManager` |
+    | GS-WIN-10 | 설정 "닫을 때 열려 있던 창 다시 열기"(테마 페이지)를 켜면 에디터를 다시 열 때 그 창들이 다시 열린다 | `ImGuiWindowManagerTest` | `ImGuiWindowManager`, `EditorSettingsState`, `BuildPaliEditorScreen` |
+    | GS-WIN-11 | 다시 연 창은 설정과 상관없이 마지막 위치에 열린다 | `ImGuiWindowManagerTest` | `ImGuiWindowManager` |
+    | GS-WIN-12 | 다시 연 창은 설정과 상관없이 입력하던 값을 유지한다 | 수동 | `ImGuiWindowManager`, `ImGuiOverlayPanels` |
+
 4. **글자 키의 주인** **[정함]** (2026-12-01):
     - **포커스 하나가 받음**: 키는 키보드 포커스를 가진 곳 하나가 받습니다. 순서는 텍스트 칸 → 팝업 → 모달 → 창 → 도크 → 뷰포트입니다.
     - **편집 키는 텍스트 입력 중이 아니면 동작**: 도크의 버튼을 누른 뒤나 창을 클릭한 뒤에도 R·G·E 같은 편집 키(8절 '에디터' 범위)는 그대로 동작합니다. 모달이 열려 있으면 편집 키는 꺼집니다.
@@ -340,6 +440,20 @@
     - **입력 칸의 Enter·Esc·Tab**: Enter는 값을 적용하고 포커스를 뷰포트로 돌려 바로 편집 키를 쓸 수 있게 합니다. Esc는 고치던 값을 되돌리고 포커스만 풀며, 창이나 에디터를 닫지 않습니다(한 번 더 누르면 0절의 닫기 순서). Tab은 다음 칸입니다.
     - **E 키**: 에디터는 화면을 띄운 상태라 Minecraft 인벤토리 키와 부딪히지 않습니다. 바꿀 것 없음.
     - **구현 메모**: 지금은 텍스트 포커스 검사가 세 핸들러(`MainScreenGlobalKeyHandler`, `MainScreenGizmoKeyHandler`, `MainScreenInputCoordinator`)에 흩어져 있고, 기준도 `textInputFocused()`와 `AiChatView.isChatInputFocused()` 둘입니다. 한 곳의 판단으로 모읍니다. ImGui에서는 "키보드를 점유함"(`WantCaptureKeyboard`)이 아니라 "텍스트 입력 중"(`WantTextInput`)으로 판단해야 합니다. 앞의 것은 창이나 도크에 포커스만 있어도 참이 되어 편집 키를 막습니다.
+
+    | ID | 서술 | 증거 | 관련 코드 |
+    |---|---|---|---|
+    | GS-KEY-01 | 키는 키보드 포커스를 가진 곳 하나가 받고, 순서는 텍스트 칸, 팝업, 모달, 창, 도크, 뷰포트다 | 수동 | `BuildPaliEditorScreen`, `ImGuiInputBridge`, `ImGuiWindowManager` |
+    | GS-KEY-02 | 텍스트 입력 중이 아니면 도크 버튼을 누른 뒤나 창을 클릭한 뒤에도 편집 키(8절 '에디터' 범위)가 동작한다 | 수동 | `BuildPaliEditorScreen`, `ImGuiInputBridge` |
+    | GS-KEY-03 | 모달이 열려 있으면 편집 키는 동작하지 않는다 | 수동 | `BuildPaliEditorScreen`, `ImGuiWindowManager` |
+    | GS-KEY-04 | 텍스트 입력 중에는 Ctrl+P, Alt+1~5, F1, F6/Shift+F6만 단축키로 받는다 | 수동 | `BuildPaliEditorScreen`, `ImGuiInputBridge`, `BuildPaliKeybindingManager` |
+    | GS-KEY-05 | 텍스트 입력 중 글자, Shift+글자(Shift+T 포함), 숫자, Backspace는 입력으로 간다 | 수동 | `BuildPaliEditorScreen`, `ImGuiInputBridge` |
+    | GS-KEY-06 | 텍스트 입력 중 Ctrl+C/X/V/Z/Y/A는 에디터 동작이 아니라 텍스트 편집이다 | 수동 | `BuildPaliEditorScreen`, `ImGuiInputBridge` |
+    | GS-KEY-07 | 입력 칸에서 Enter는 값을 적용하고 포커스를 뷰포트로 돌려 바로 편집 키를 쓸 수 있게 한다 | 수동 | `ImGuiWidgets`, `BuildPaliEditorScreen` |
+    | GS-KEY-08 | 입력 칸에서 Esc는 고치던 값을 되돌리고 포커스만 풀며, 창이나 에디터를 닫지 않는다 | 수동 | `BuildPaliEditorScreen`, `ImGuiWidgets` |
+    | GS-KEY-09 | 입력 칸에서 Tab은 다음 칸으로 간다 | 수동 | `ImGuiWidgets` |
+    | GS-KEY-10 | 텍스트 입력 중인지는 한 곳에서 ImGui의 "텍스트 입력 중"(`WantTextInput`)으로 판단하고, "키보드를 점유함"(`WantCaptureKeyboard`)으로 판단하지 않는다 | 수동 | `ImGuiInputBridge`, `BuildPaliEditorScreen`, `EditorCameraFlightHandler`, `PrecisionZoom` |
+
 5. **권한과 서버 상태** **[정함]** (2026-12-01):
     - **에디터 열기 권한 `buildpali.editor`** (기본 OP 레벨 2): 지금은 열기 권한이 없어 누구나 열 수 있습니다. 서버는 이 노드를 권한 요약에 넣고, 없으면 에디터가 열리지 않고 "에디터를 열 권한이 없습니다 (buildpali.editor)" 토스트만 보입니다. 튜토리얼과 초기 설정도 열리지 않습니다. 노드 표는 [서버 관리 가이드](../user-guides/SERVER_ADMIN_GUIDE.md)에 추가합니다.
     - **싱글플레이 주인은 항상 허용**: 치트 허용을 끈 월드에서도 월드 주인은 열기와 모든 기능이 됩니다. LAN으로 열어 들어온 다른 플레이어는 서버 규칙(권한 노드와 OP 레벨)을 따릅니다.
@@ -359,6 +473,32 @@
     - **BuildPali가 없는 서버에서는 에디터를 열지 않음**: 에디터 단축키를 누르면 "이 서버에서는 BuildPali를 쓸 수 없습니다" 토스트만 보입니다. 판단은 서버가 BP 채널을 받는지(`ClientPlayNetworking.canSend`)로 합니다. 설정과 프리셋 관리는 게임 설정 화면 쪽 길로 열 수 있어야 하는지는 따로 정합니다.
     - **서버 한도는 맞추고 이유 표시**: 슬라이더는 지금처럼 한도에서 멈추고(`ServerLimits`), 끝에 한도를 표시합니다. 입력 칸에 한도를 넘는 값을 치면 한도로 맞추고 칸 아래에 "서버 한도 64" 같은 한 줄을 보여 줍니다.
     - **지금 구현과의 차이**: 권한 요약을 보내는 패킷이 없습니다(새로 필요). GUI에는 BP 서버 여부 검사가 없습니다(`canSend`는 core의 썸네일 업로드 한 곳뿐). 바닐라 서버에서 지금 버튼을 누르면 어떻게 되는지는 실행해 보지 않았습니다.
+
+    | ID | 서술 | 증거 | 관련 코드 |
+    |---|---|---|---|
+    | GS-PERM-01 | 서버는 에디터 열기 권한 `buildpali.editor`(기본 OP 레벨 2)를 권한 요약에 넣는다 | 수동 | `PermissionSyncService`, `PermissionService` |
+    | GS-PERM-02 | `buildpali.editor`가 없으면 에디터가 열리지 않고 "에디터를 열 권한이 없습니다 (buildpali.editor)" 토스트만 보인다 | 수동 | `GuiManager`, `ClientPermissionStore` |
+    | GS-PERM-03 | 에디터 열기 권한이 없으면 튜토리얼과 초기 설정도 열리지 않는다 | 수동 | `GuiManager`, `EditorTutorialManager` |
+    | GS-PERM-04 | 싱글플레이 월드 주인은 치트 허용을 끈 월드에서도 에디터 열기와 모든 기능이 된다 | 수동 | `PermissionService`, `PermissionSyncService` |
+    | GS-PERM-05 | LAN으로 들어온 다른 플레이어는 서버 규칙(권한 노드와 OP 레벨)을 따른다 | 수동 | `PermissionService` |
+    | GS-PERM-06 | 서버는 접속할 때와 권한·땅 보호 설정이 바뀔 때 권한 요약을 보내고, 클라이언트는 받은 요약대로 노드마다 허용을 판정한다 | `ClientPermissionStoreTest` | `PermissionSyncService`, `SelectionCustomPayloads`, `ClientPermissionStore` |
+    | GS-PERM-07 | 권한 없는 버튼·도구·섹션은 숨기지 않고 흐리게 자물쇠와 함께 보인다 | 수동 | `ClientPermissionStore`, `ImGuiToolsetLauncher`, `ImGuiWidgets` |
+    | GS-PERM-08 | 권한 없는 기능을 누르면 명령을 보내지 않고 필요한 권한 노드 이름을 알려 준다 | 수동 | `ClientPermissionStore`, `MainScreenCommandRouter` |
+    | GS-PERM-09 | 명령 팔레트도 권한 없는 항목에 같은 자물쇠 표시를 한다 | 수동 | `PaletteCatalog`, `ClientPermissionStore` |
+    | GS-PERM-10 | BuildPali가 없는 서버에서는 에디터 단축키를 눌러도 에디터가 열리지 않고 "이 서버에서는 BuildPali를 쓸 수 없습니다" 토스트만 보인다 | 수동 | `GuiManager`, `GuiEditorPackets` |
+    | GS-PERM-11 | 슬라이더는 서버 한도에서 멈추고 끝에 한도를 표시한다 | 수동 | `ServerLimits`, `ImGuiWidgets` |
+    | GS-PERM-12 | 입력 칸에 서버 한도를 넘는 값을 치면 한도로 맞추고 칸 아래에 "서버 한도 64" 같은 한 줄을 보여 준다 | 수동 | `ServerLimits`, `ImGuiWidgets` |
+    | GS-PROT-01 | 땅 보호 연동은 서버 설정으로 켜고 기본은 꺼져 있다 | 수동 | `BuildPaliConfig`, `FabricLandProtectionService` |
+    | GS-PROT-02 | 땅 보호가 켜지면 편집은 그 플레이어가 지을 수 없는 블록만 건너뛰고, 작업 전체를 거절하지 않는다 | `LandProtectionGuardTest` | `LandProtectionGuard`, `FabricWorldAccess`, `FabricLandProtectionService` |
+    | GS-PROT-03 | 실행 취소 기록에는 실제로 바뀐 블록만 남는다 | `LandProtectionGuardTest` | `LandProtectionGuard`, `FabricWorldAccess` |
+    | GS-PROT-04 | 보호 검사는 Logic의 계약 하나와 플랫폼별 어댑터로 묻고, Fabric은 Common Protection API를 지원하는 땅 보호 모드에 묻는다 | 수동 | `LandProtectionChecker`, `FabricLandProtectionService` |
+    | GS-PROT-05 | 어댑터가 없거나 보호 모드가 답하지 않으면 편집을 잘라 내지 않는다 | `LandProtectionGuardTest` | `FabricLandProtectionService`, `LandProtectionGuard` |
+    | GS-PROT-06 | 땅 보호를 켰는데 연결된 보호 모드가 없으면 서버 시작 로그에 "땅 보호 검사: 연결된 곳 없음"을 남긴다 | 수동 | `FabricLandProtectionService` |
+    | GS-PROT-07 | 편집 결과에 "남의 땅이라 N개 블록을 건너뜀"을 보여 준다 | 수동 | `SessionEditRunner`, `ShapeCommandExecutor`, `FabricWorldAccess` |
+    | GS-PROT-08 | 관리자 우회 권한 `buildpali.bypass.protection`(기본 OP 레벨 4)이 있으면 땅 보호를 건너뛰지 않는다 | 수동 | `FabricLandProtectionService`, `PermissionSyncService` |
+    | GS-PROT-09 | 땅 보호가 켜진 서버에서는 `buildpali.tutorial.apply` 없이도 튜토리얼이 실제로 쓰고, 쓰기는 평소 편집처럼 잘려 들어간다 | `EditorTutorialManagerTest` | `ClientPermissionStore`, `EditorTutorialManager` |
+    | GS-PROT-10 | 미리보기에서 땅 보호로 건너뛸 블록과 편집할 수 있는 범위를 보여 준다(7절 고스트 규칙) | 수동 | `GhostSemanticOverlay`, `ClientProtectionStore`, `SelectionCustomPayloads` |
+
 6. **처음 쓰는 사람** (2026-12-01). 지금은 첫 실행 안내가 없고 상태바 마우스 안내, F1 단축키 표, 화면마다 제각각인 빈 상태 문구만 있습니다.
     - **[정함] 첫 실행은 간단한 초기 설정부터**: 에디터를 처음 열면 몇 가지 설정을 먼저 고릅니다. 모든 단계에 '건너뛰기'와 '기본값으로 시작'이 있습니다.
     - **[정함] 설정 파일의 플래그 하나**: 초기 설정을 마치거나 건너뛰면 설정 파일에 완료 표시가 남습니다. 기존 설정 파일을 복사해 오면 이 표시도 따라오므로 초기 설정이 다시 뜨지 않습니다.
@@ -379,23 +519,82 @@
       - **튜토리얼도 명령으로 엽니다**(설계 원칙 3): 설정, F1 단축키 표, 명령 팔레트, 명령어 모두에서 같은 파트 목록을 엽니다.
       - **빈 상태 문구 규칙**: 사과("없습니다") 대신 무엇을 하면 되는지와 그 행동 버튼. 예: 클립보드가 비었으면 "선택 영역을 Ctrl+C로 복사하면 여기에 쌓입니다"와 '선택 도구' 버튼.
     - **[정함] 실행한 명령 보여 주기(설계 원칙 3)**: 기록 패널의 작업 줄마다 그 명령을 보여 주고, 누르면 복사하거나 명령 팔레트에 넣습니다. 실행 직후 상태바에 명령을 잠깐 보여 주며, 설정에서 끌 수 있습니다. 명령어를 배우는 길이기도 합니다.
+
+    | ID | 서술 | 증거 | 관련 코드 |
+    |---|---|---|---|
+    | GS-FIRST-01 | 에디터를 처음 열면 초기 설정부터 보인다 | 수동 | `ImGuiOverlayPanels`, `EditorSettingsState` |
+    | GS-FIRST-02 | 초기 설정의 모든 단계에 '건너뛰기'와 '기본값으로 시작'이 있다 | 수동 | `ImGuiOverlayPanels` |
+    | GS-FIRST-03 | 초기 설정을 마치거나 건너뛰면 설정 파일에 완료 표시가 남고, 그 설정 파일을 복사해 온 곳에서는 초기 설정이 다시 뜨지 않는다 | 수동 | `EditorConfigPersistenceManager`, `EditorSettingsState`, `ImGuiOverlayPanels` |
+    | GS-FIRST-04 | 완료 표시가 없어도 설정 파일이 이미 있으면 기존 사용자로 보고 초기 설정을 띄우지 않으며 완료 표시만 남긴다 | 수동 | `EditorConfigPersistenceManager` |
+    | GS-FIRST-05 | 초기 설정 항목은 넷(단축키 프리셋, 카메라 조작 방식, 에디터 크기(배율), '항상 전부 보기')이고 AI 연결은 없다 | 수동 | `ImGuiOverlayPanels`, `KeymapPresetManager` |
+    | GS-FIRST-06 | 초기 설정에서 고른 항목은 고르는 즉시 뒤의 에디터에 반영된다 | 수동 | `ImGuiOverlayPanels`, `EditorSettingsState` |
+    | GS-FIRST-07 | AI 연결은 AI 패널을 처음 열 때 묻는다 | 수동 | `ImGuiRightPanels` |
+    | GS-FIRST-08 | 튜토리얼은 언제나 건너뛸 수 있다(Esc로 닫힘) | `ui.tutorial_parts_and_callout` | `EditorTutorialManager`, `BuildPaliEditorScreen` |
+    | GS-FIRST-09 | 설정에서 튜토리얼을 파트별로 다시 연다 | 수동 | `EditorTutorialManager`, `ImGuiOverlayPanels` |
+    | GS-FIRST-10 | 튜토리얼은 따로 화면을 띄우지 않고 실제 에디터 안에서 진행 중인 단계의 자리를 강조하고 화면 안의 말풍선으로 할 일을 알려 준다 | `ui.tutorial_parts_and_callout` | `EditorTutorialManager`, `ImGuiOverlayPanels` |
+    | GS-FIRST-11 | 튜토리얼 파트는 선택, 도형, 브러시, 재료·패턴, 클립보드, 명령어·별칭·프리셋(그리고 Axiom 전환)이고 단계마다 강조할 자리가 있다 | `EditorTutorialManagerTest` | `EditorTutorialManager` |
+    | GS-FIRST-12 | 튜토리얼은 파트마다 진행 상태를 기억한다 | `EditorTutorialManagerTest` | `EditorTutorialManager`, `EditorSettingsState` |
+    | GS-FIRST-13 | 초기 설정의 Axiom 전환 버튼은 오른쪽 Shift로 열기·닫기, Axiom 키맵과 마우스, 왼쪽 도구 격자와 접힌 오른쪽 도크를 적용한다 | 수동 | `KeymapPresetManager`, `ImGuiOverlayPanels`, `EditorWorkspaceLayout` |
+    | GS-FIRST-14 | 카메라 설정에서 클릭·드래그·휠 조합을 고치고, 레이아웃 설정에서 도구 배치만 다시 적용할 수 있다 | 수동 | `ImGuiOverlayPanels`, `EditorWorkspaceLayout` |
+    | GS-FIRST-15 | 멀티플레이에서 튜토리얼 결과는 고스트 블록으로만 보이고 월드에 쓰지 않는다(`buildpali.tutorial.apply`도 땅 보호도 없을 때) | `EditorTutorialManagerTest` | `ClientPermissionStore`, `EditorTutorialManager` |
+    | GS-FIRST-16 | 고스트로만 보일 때 실행 버튼은 "여기서 실제로 하면 이렇게 됩니다"로 바뀌고, 실제 결과가 필요한 단계는 설명으로 대신한다 | 수동 | `EditorTutorialManager`, `ImGuiOverlayPanels` |
+    | GS-FIRST-17 | 실제로 쓰는 튜토리얼은 끝에 튜토리얼이 만든 블록을 되돌릴지 묻는다 | 수동 | `EditorTutorialManager` |
+    | GS-FIRST-18 | `buildpali.tutorial.apply`(기본 OP 레벨 4)가 있는 플레이어는 서버에서도 튜토리얼 결과를 월드에 쓴다 | `EditorTutorialManagerTest` | `ClientPermissionStore`, `PermissionSyncService`, `EditorTutorialManager` |
+    | GS-FIRST-19 | 초기 설정이 끝나도 튜토리얼은 저절로 시작하지 않고, 끝 화면에서 "기본 튜토리얼 해 보기"와 "바로 시작" 중에 고른다 | 수동 | `ImGuiOverlayPanels`, `EditorTutorialManager` |
+    | GS-FIRST-20 | 설정, F1 단축키 표, 명령 팔레트, 명령어 모두에서 같은 튜토리얼 파트 목록을 연다 | 수동 | `EditorTutorialManager`, `PaletteCatalog`, `SysCommands` |
+    | GS-FIRST-21 | 빈 상태 문구는 사과 대신 무엇을 하면 되는지와 그 행동 버튼을 보여 준다 | 수동 | `gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui/panels` |
+    | GS-FIRST-22 | 기록 패널의 작업 줄마다 그 명령이 보이고, 누르면 복사하거나 명령 팔레트에 넣는다 | 수동 | `ImGuiRightPanels`, `MainScreenCommandRouter` |
+    | GS-FIRST-23 | GUI에서 실행한 직후 상태바에 그 명령을 잠깐 보여 주고, 설정에서 끌 수 있다 | 수동 | `MainScreenCommandRouter`, `EditorSettingsState`, `EditorHudRenderer` |
+    | GS-FIRST-24 | 튜토리얼이 월드에 실제로 쓰는 단계는 평소 명령과 같은 길로 가므로 그 기능의 권한(`buildpali.edit` 등)이 없으면 쓰지 않는다 | 수동 | `EditorTutorialManager`, `MainScreenCommandRouter` |
+
 7. **좁은 화면과 배율** **[정함]** (2026-12-01):
     - **배율은 지금 규칙 유지**: 에디터 배율은 Minecraft GUI 배율과 따로이고 1.0~4.0 소수 배율입니다(`EditorGuiScale`). 자동이면 논리 화면 960×540 이상, 못 되면 최소 640×360을 목표로 고릅니다.
     - **도크는 지금 규칙 유지**: 폭 130~360, 뷰포트 최소 160. 논리 폭이 720보다 좁으면 도크는 한 번에 하나만 펼칩니다(한쪽을 열면 반대쪽이 접힘). 새로 생긴 창(9절 3번)은 뷰포트보다 커지지 않고, 뷰포트가 좁으면 뷰포트를 덮는 크기로 열립니다.
     - **작은 화면 모드**: 배율 1.0으로도 640×360에 못 미치면(창 모드로 작게 띄운 경우 등) 도크를 모두 접고 상단바와 뷰포트만 남깁니다. 도구와 패널은 팝업으로 열립니다. 창을 키우면 원래 배치로 돌아갑니다.
     - **에디터 UI 글꼴은 TTF만**: 기본은 내장 SUIT, 설정에서 사용자 글꼴(TTF/OTF). 소수 배율에서도 깨끗하므로 한글 짝수 배율 제약은 에디터 UI에서 없어집니다. UI 기호 규칙(`checkUiSymbols`)은 "쓰는 글꼴에 있는 글자만"으로 바뀝니다. 뷰포트 안의 라벨(자 길이, 메모)은 게임 글꼴을 유지하므로 그쪽에는 지금 규칙이 남습니다.
     - **확인 필요**: 한글 11,172자를 여러 크기로 아틀라스에 미리 굽으면 큽니다. 쓰는 글자만 그때그때 굽는 방식(ImGui의 동적 글꼴 아틀라스)을 imgui-java 버전이 지원하는지 봐야 합니다.
+
+    | ID | 서술 | 증거 | 관련 코드 |
+    |---|---|---|---|
+    | GS-NARROW-01 | 에디터 배율은 Minecraft GUI 배율과 따로이고 1.0~4.0 소수 배율이다 | `EditorGuiScaleTest` | `EditorGuiScale`, `MinecraftClientGuiScaleMixin` |
+    | GS-NARROW-02 | 자동 배율은 논리 화면 960×540 이상을 목표로, 못 되면 최소 640×360을 목표로 고른다 | `EditorGuiScaleTest` | `EditorGuiScale` |
+    | GS-NARROW-03 | 도크 폭은 130~360이고 뷰포트는 최소 160을 남긴다 | `ImGuiLayoutStateTest` | `ImGuiLayoutState` |
+    | GS-NARROW-04 | 논리 폭이 720보다 좁으면 도크는 한 번에 하나만 펼쳐진다(한쪽을 열면 반대쪽이 접힘) | `ImGuiLayoutStateTest` | `ImGuiLayoutState` |
+    | GS-NARROW-05 | 창은 뷰포트보다 커지지 않고, 뷰포트가 좁으면 뷰포트를 덮는 크기로 열린다 | `ImGuiWindowManagerTest` | `ImGuiWindowManager` |
+    | GS-NARROW-06 | 배율 1.0으로도 640×360에 못 미치면 작은 화면 모드로 도크를 모두 접고 상단바와 뷰포트만 남기며, 도구와 패널은 팝업으로 열린다 | 수동 | `ImGuiLayoutState`, `EditorGuiScale`, `ImGuiWindowManager` |
+    | GS-NARROW-07 | 창을 키워 작은 화면 모드를 벗어나면 원래 배치로 돌아간다 | 수동 | `ImGuiLayoutState` |
+    | GS-NARROW-08 | 에디터 UI 글꼴은 TTF/OTF만 쓰고, 기본은 내장 SUIT, 설정에서 사용자 글꼴을 고른다 | 수동 | `ImGuiFontManager`, `EditorSettingsState` |
+    | GS-NARROW-09 | 뷰포트 안의 라벨(자 길이, 메모)은 게임 글꼴을 쓴다 | 수동 | `gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/render` |
+
 8. **명령 팔레트에서 화면 찾기** **[정함]** (2026-12-01):
     - **찾는 이름은 넷**: 화면 ID(영어 하나, 이 명세의 화면 ID), 번역된 이름, 한글 초성(예: `ㅅㅌ` → 선택), 언어 파일에 둔 찾기 키워드 몇 개. 모두 퍼지 검색(`gui/common`의 `FuzzyMatcher`)으로 맞춥니다. 키워드는 언어마다 따로 두므로 영어 사용자와 한국어 사용자가 각자 칠 낱말을 찾습니다.
     - **코드에 박힌 별칭 목록은 없앱니다**: `BuildPaliSubScreenRouter`의 패널별 영어 별칭(최대 7개)은 화면 ID와 키워드로 바뀝니다.
     - **화면 열기도 명령**: 지금 "사용할 수 없음"만 답하는 `/bp sys gui`를 `/bp sys gui open <화면ID>`로 바꿉니다. 그러면 사용자는 기존 별칭(`/bp sys alias`)으로 화면에 아무 이름이나 붙일 수 있고, 명령 팔레트는 사용자 별칭도 함께 보여 줍니다. 팔레트에서 화면을 여는 것도 이 명령을 실행한 것으로 기록에 남습니다(설계 원칙 3).
     - 정렬은 최근에 쓴 것, 자주 쓴 것이 먼저입니다(지금 팔레트의 '최근' 동작 유지).
+
+    | ID | 서술 | 증거 | 관련 코드 |
+    |---|---|---|---|
+    | GS-FIND-01 | 명령 팔레트는 화면을 화면 ID(영어), 번역된 이름, 언어 파일의 찾기 키워드로 퍼지 검색해 찾는다 | 수동 | `PaletteCatalog`, `FuzzyMatcher` |
+    | GS-FIND-02 | 명령 팔레트는 한글 초성으로도 화면을 찾는다(`ㅅㅌ` → 선택) | 수동 | `PaletteCatalog` |
+    | GS-FIND-03 | 찾기 키워드는 언어마다 따로 있어 각 언어 사용자가 칠 낱말로 찾는다 | 수동 | `PaletteCatalog`, `GuiText` |
+    | GS-FIND-04 | 코드에 박힌 패널별 영어 별칭 목록은 없고, 화면 ID와 키워드만 쓴다 | 수동 | `PaletteCatalog` |
+    | GS-FIND-05 | `/bp sys gui open <화면ID>`로 화면을 연다 | 수동 | `SysCommands`, `EditorScreenId`, `BuildPaliEditorScreen` |
+    | GS-FIND-06 | 사용자가 화면 열기 명령에 붙인 별칭(`/bp sys alias`)을 명령 팔레트가 함께 보여 준다 | 수동 | `PaletteCatalog`, `CommandAliasRegistry` |
+    | GS-FIND-07 | 팔레트에서 화면을 여는 것도 `/bp sys gui open` 명령을 실행한 것으로 기록에 남는다 | 수동 | `PaletteCatalog`, `MainScreenCommandRouter` |
+    | GS-FIND-08 | 팔레트 결과는 최근에 쓴 것, 자주 쓴 것이 먼저 나온다 | 수동 | `PaletteCatalog` |
 9. **이름 정리** **[정함]** (2026-12-01): 아래 '용어집'을 둡니다.
     - 개념 하나에 한국어 낱말 하나와 영어 ID 하나. UI, 문서, 명령 도움말에 같은 낱말만 씁니다. 내부 이름(클래스·상수·화면 ID)은 영어 ID를 따릅니다.
     - 라이브러리 이름은 클래스 이름에서 뺍니다(`BuildPaliOwoMainScreen` 등, ImGui로 옮길 때). 비어 있는 `LeftActivity` 같은 껍데기는 지웁니다. `CAT_BRIDGE`는 `CAT_PERFORMANCE`로.
     - 라벨에 `&`, `+` 같은 기호를 쓰지 않습니다('라이브러리 & 월드', '채팅+에이전트').
     - 용어집의 '쓰지 않는 낱말'이 언어 파일에 나오면 `staticAudit`이 실패하게 합니다.
     - **명령 구조**: 사용자가 만드는 것(별칭·변수·프리셋·매크로)은 모두 `/bp sys` 아래에 둡니다. `/bp args`는 `/bp sys args`로 옮기고, 옛 명령은 한동안 같은 동작으로 남기되 도움말에는 새 이름만 보입니다.
+
+    | ID | 서술 | 증거 | 관련 코드 |
+    |---|---|---|---|
+    | GS-NAME-01 | 용어집의 '쓰지 않는 낱말'이 언어 파일(`ko_kr.json`)에 나오면 `staticAudit`이 실패한다 | 수동 | `gradle/conventions/static-audit.gradle.kts` |
+    | GS-NAME-02 | UI 라벨에 `&`, `+` 같은 기호를 쓰지 않는다 | 수동 | `gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/lang` |
+    | GS-NAME-03 | 사용자가 만드는 것(별칭·변수·프리셋·매크로)의 명령은 모두 `/bp sys` 아래에 있다 | 수동 | `SysCommands`, `ArgsCommands`, `AliasCommands`, `PresetCommands` |
+    | GS-NAME-04 | `/bp args`는 `/bp sys args`로 옮기고, 옛 `/bp args`는 같은 동작으로 남되 도움말에는 새 이름만 보인다 | 수동 | `ArgsCommands`, `SysCommands` |
 10. **기본/고급 분류** (제안, 검토 중). 정한 것: 고급 여는 길(0절). 월드의 능력 가운데 노클립·먼 거리 손 닿기·강제 놓기는 기본 토글로, 블록 업데이트 끄기처럼 월드에 영향이 큰 능력과 단면 보기는 고급으로. 도구 옵션은 도구당 기본 3개 이하, 마스크는 블록 고르기가 기본(0절). 아래 표의 나머지 칸은 아직 제안.
 
     | 자리 | 기본 | 고급 |
@@ -403,6 +602,13 @@
     | 왼쪽 | 재료 칸, 도구 12개와 자주 쓰는 옵션, 선택 작업의 선택·채우기·마스크 입력 | 도구별 세부 옵션, 선택 작업의 오브젝트·그라데이션·색 필터·속성 필터, 마스크 조립 |
     | 오른쪽 | 살펴보기의 속성·영역 정보, 라이브러리의 스키매틱·클립보드·기록, 월드의 시간·게임 규칙, 작업 진행, AI 대화 | 블록 상태, 엔티티, 조합법, 월드 세부 화면(침대·농장·몹·서버·플레이어), 능력, 단면, 시스템 상태, 채널 대화 |
     | 창 | 명령 팔레트, 설정, 확인, 선택기, 패턴, 단축키 표, 스키매틱 목록 | 블록 치환·변형·흩뿌리기·다중 그라데이션 스튜디오, NBT 편집기, 자세, 매크로, 클립보드 기록, 내보내기 |
+
+    정한 부분만 항목으로 둡니다(나머지 칸은 제안):
+
+    | ID | 서술 | 증거 | 관련 코드 |
+    |---|---|---|---|
+    | GS-ADV-01 | 노클립, 먼 거리 손 닿기, 강제 놓기는 기본 화면의 토글이다 | 수동 | `ImGuiRightPanels` |
+    | GS-ADV-02 | 블록 업데이트 끄기처럼 월드에 영향이 큰 능력과 단면 보기는 고급이다 | 수동 | `ImGuiRightPanels` |
 
 11. ~~**섹션을 팝업으로 여는 길**~~ → 설정의 "섹션 열기: 도크 / 팝업"으로 정함(0절).
 12. **블록 엔티티·엔티티 편집** **[정함]** 아래 제안대로 (2026-12-01): 지금은 속성 패널, NBT 편집기 모달, 엔티티 패널, 자세 모달로 흩어져 있습니다. 기능을 먼저 정하고 화면 배치를 정합니다.
@@ -430,12 +636,40 @@
     - **디스플레이 만들기**: 글자 디스플레이와 유형별 속성을 더하고, 공통 고급 속성은 고급 펼치기에 둡니다. 만드는 곳은 엔티티 패널(살펴보기)입니다.
     - **엔티티 세기·지우기**: 선택 영역에 하는 일이므로 선택 작업 섹션(고급)으로 옮깁니다.
     - 복사에 엔티티를 포함할지는 클립보드 쪽 결정으로 남깁니다(서버는 이미 됨, GUI에 켜는 곳만 없음). 블록 보기 보조는 이번 범위에 넣지 않습니다.
+
+    | ID | 서술 | 증거 | 관련 코드 |
+    |---|---|---|---|
+    | GS-ENT-01 | 디스플레이·마커·갑옷 거치대는 월드에서 클릭해 고르고, 선택 영역 기즈모와 같은 조작으로 옮기고 돌리고 크기를 바꾼다 | 수동 | `EntityGizmoController`, `EntityGizmoRenderer`, `EntityGizmoMath` |
+    | GS-ENT-02 | 월드에서 엔티티를 고르면 '엔티티 편집' 창 하나가 열려 그 엔티티와 맞춰지고, Esc로 차례로 풀린다 | `gizmo.entity_editor_sync` | `EntityGizmoController`, `ImGuiOverlayPanels`, `ImGuiWindowManager` |
+    | GS-ENT-03 | 엔티티를 우클릭하거나 살펴보기에서 골라도 같은 '엔티티 편집' 창이 열린다 | 수동 | `ImGuiOverlayPanels`, `ImGuiRightPanels`, `EditorScreenId` |
+    | GS-ENT-04 | '엔티티 편집' 창의 내용은 대상 유형에 따라 바뀐다: 디스플레이는 속성과 변형 값, 갑옷 거치대는 자세(있는 거치대도), 마커는 NBT | 수동 | `ImGuiOverlayPanels` |
+    | GS-ENT-05 | 일반 NBT 직접 입력은 '엔티티 편집' 창의 고급 펼치기에 있다 | 수동 | `ImGuiOverlayPanels` |
+    | GS-ENT-06 | 자세 모달과 NBT 편집기 모달은 따로 없고 엔티티 편집·블록 엔티티 편집 창으로 합쳐져 있다 | 수동 | `EditorScreenId`, `ImGuiOverlayPanels` |
+    | GS-ENT-07 | 바라보는 블록이 블록 엔티티면 속성 패널에 요약과 '편집'이 나오고, 누르면 '블록 엔티티 편집' 창이 열린다 | 수동 | `ImGuiRightPanels`, `ImGuiOverlayPanels`, `EditorScreenId` |
+    | GS-ENT-08 | '블록 엔티티 편집' 창은 표지판 글처럼 유형별 칸이 기본이고, SNBT 직접 입력이 고급이다 | 수동 | `ImGuiOverlayPanels` |
+    | GS-ENT-09 | 디스플레이 만들기는 살펴보기의 엔티티 패널에서 하고, 글자 디스플레이와 유형별 속성이 있으며 공통 고급 속성은 고급 펼치기에 있다 | 수동 | `ImGuiRightPanels` |
+    | GS-ENT-10 | 엔티티 세기·지우기는 선택 작업 섹션(고급)에 있다 | 수동 | `ImGuiToolOptionsPanel`, `ImGuiLayoutBoard` |
+
 13. **저장한 시점은 뷰포트 위 탭 줄** **[정함]** (2026-12-01):
     - 브라우저 탭처럼 뷰포트 위쪽에 '기본' 탭과 저장한 시점들, 끝에 `+`를 둡니다. 탭을 누르면 그 시점으로 갑니다(편집 카메라가 켜져 있으면 카메라, 아니면 플레이어 이동 — 지금 `SavedViewStore`와 같음). 끌어서 순서 바꾸기, 가운데 클릭으로 닫기(지우기 아님, 목록에 남음), 우클릭으로 이름 바꾸기·위치 고정(핀)·지우기.
     - **시점은 위치와 보이기 레이어를 기억합니다**: 위치·방향·차원에 더해, 그림 도구의 레이어처럼 무엇을 보일지(단면 보기 높이, 메모 보이기, 선택·고스트 보이기, 대칭면 보이기)를 시점마다 저장합니다. 탭을 바꾸면 보이는 것도 바뀝니다. 선택 영역과 도구는 시점과 상관없습니다.
     - 월드 패널의 시점 목록과 카메라 경로 그림(`LiveCameraWaypointCanvas`)은 이 탭 줄로 옮기며 없앱니다. 메모 목록은 '메모 보이기' 레이어와 함께 탭의 우클릭 메뉴(또는 살펴보기)로 갑니다.
     - 좁은 화면(7번)에서는 탭이 넘치면 '나머지' 펼침 하나로 접습니다. 작은 화면 모드에서는 현재 시점 이름 하나만 보입니다.
     - 참고: Axiom 문서(2025-07-31판)의 Views는 게임 화면 위 탭(`+`로 추가), 위치만 저장, 위치·월드 고정(핀)입니다. 레이어처럼 보이기 상태를 저장하는 것은 BP의 추가입니다.
+
+    | ID | 서술 | 증거 | 관련 코드 |
+    |---|---|---|---|
+    | GS-VIEW-01 | 뷰포트 위쪽에 '기본' 탭, 저장한 시점 탭들, 끝에 `+`가 있는 탭 줄이 있다 | 수동 | `BuildPaliEditorScreen`, `SavedViewStore` |
+    | GS-VIEW-02 | 시점 탭을 누르면 그 시점으로 간다(편집 카메라가 켜져 있으면 카메라, 아니면 플레이어가 같은 자리·방향으로 이동) | `views.saved_view_round_trip` | `SavedViewStore`, `BuildPaliEditorScreen` |
+    | GS-VIEW-03 | 탭을 끌어서 순서를 바꾼다 | `SavedViewStoreTest` | `SavedViewStore`, `BuildPaliEditorScreen` |
+    | GS-VIEW-04 | 탭을 가운데 클릭하면 탭만 닫히고 시점은 목록에 남는다 | 수동 | `BuildPaliEditorScreen`, `SavedViewStore` |
+    | GS-VIEW-05 | 탭을 우클릭하면 이름 바꾸기, 위치 고정(핀), 지우기를 할 수 있다 | 수동 | `BuildPaliEditorScreen`, `SavedViewStore` |
+    | GS-VIEW-06 | 시점은 위치·방향·차원과 보이기 레이어(단면 보기 높이, 메모, 선택·고스트, 대칭면)를 함께 저장한다 | `SavedViewStoreTest` | `SavedViewStore` |
+    | GS-VIEW-07 | 탭을 바꾸면 보이기 레이어도 바뀌고, 선택 영역과 도구는 그대로다 | 수동 | `SavedViewStore`, `BuildPaliEditorScreen` |
+    | GS-VIEW-08 | 월드 패널에는 시점 목록과 카메라 경로 그림이 없다(탭 줄로 옮김) | 수동 | `ImGuiRightPanels` |
+    | GS-VIEW-09 | 좁은 화면에서 탭이 넘치면 '나머지' 펼침 하나로 접힌다 | 수동 | `BuildPaliEditorScreen`, `ImGuiLayoutState` |
+    | GS-VIEW-10 | 작은 화면 모드에서는 탭 줄 대신 현재 시점 이름 하나만 보인다 | 수동 | `BuildPaliEditorScreen`, `ImGuiLayoutState` |
+
 14. **우측 도크: 장면은 두고 빠른 줄로 건너뛰기** **[정함]** (2026-12-01):
     - **월드 장면 유지**: 글자 없이 둘러보고 찾아가는 월드 장면(`WorldSlice`: 시계를 누르면 해를 끄는 `TimeDial`, 침대·농장·몹·서버·플레이어를 누르면 규칙 타일 세부 화면)은 그대로 둡니다. 설계 방향은 '글자 없는 조작 그림'이고, 다른 우측 패널도 이 방향을 따릅니다.
     - **빠른 줄**: 우측 도크 맨 위에 아이콘 칩 한 줄을 둡니다. 어느 활동 탭이든 보입니다. 장면·세부 화면의 타일이나 다이얼, 설정 항목은 우클릭 또는 핀으로 이 줄에 고정합니다. 칩은 누르면 토글, 값이 있는 것은 끌어서 바꾸고 누르면 숫자 입력. 이름은 툴팁. 기본 칩은 시간, 날씨, 노클립, 먼 거리 손 닿기, 강제 놓기, 격자 맞추기이고 사용자가 빼고 더합니다.
@@ -448,6 +682,23 @@
       - **장면은 Minecraft 버전마다 따로 그립니다 [정함]**: 버전마다 규칙과 그 버전다운 모습이 다르므로 장면을 조금씩 다르게 그립니다. 유지보수가 늘어나는 것은 감수합니다. 부담을 줄이기 위해 그리는 코드(블록·아이템·몹·하늘·클릭 영역 처리)는 공통으로 두고, 버전마다 다른 것(격자 배치, 물건과 그 규칙, 세부 화면으로 가는 물건)은 버전별 데이터로 둡니다(제안). 하네스는 "서버가 보낸 규칙이 모두 장면이나 '모든 규칙' 목록 어딘가에 있는지"를 버전마다 확인합니다.
       - **키보드 이동**: Tab이나 방향키로 장면 속 물건 사이를 옮기고 Space로 켜고 끕니다. 포커스가 간 물건은 마우스를 올렸을 때처럼 윤곽과 이름을 보입니다.
       - **ImGui 이전 방식**: 장면 그림(게임 텍스처, 아이템, 몹 박스)은 게임 렌더러로 텍스처에 그리고, ImGui에는 그 이미지와 클릭 영역 목록만 넘깁니다. 그림 코드는 로더별 플랫폼 쪽에 남습니다. 빠른 줄 고정(핀)과 시점의 보이기 레이어도 같은 클릭 영역 목록을 씁니다.
+
+    | ID | 서술 | 증거 | 관련 코드 |
+    |---|---|---|---|
+    | GS-WORLD-01 | 월드 장면의 시계 다이얼을 돌리면 서버의 시간이 바뀌고 하늘이 따라 바뀐다 | 수동 | `TimeDialCanvas`, `TimeDialMath`, `WorldSliceCanvas` |
+    | GS-WORLD-02 | 월드 장면의 물건(침대·농장·몹·서버·플레이어)을 누르면 그 규칙 타일 세부 화면이 열리고, 거기서 바꾼 규칙이 서버에 들어간다 | 수동 | `SliceLayout`, `WorldSliceCanvas`, `ImGuiRightPanels` |
+    | GS-WORLD-03 | 우측 도크 맨 위에 아이콘 칩 한 줄(빠른 줄)이 있고, 어느 활동 탭에서든 보인다 | 수동 | `ImGuiRightPanels` |
+    | GS-WORLD-04 | 장면·세부 화면의 타일이나 다이얼, 설정 항목을 우클릭 또는 핀으로 빠른 줄에 고정한다 | 수동 | `ImGuiRightPanels`, `WorldSliceCanvas` |
+    | GS-WORLD-05 | 빠른 줄의 칩은 누르면 토글하고, 값이 있는 칩은 끌어서 바꾸거나 누르면 숫자를 입력하며, 이름은 툴팁으로 보인다 | 수동 | `ImGuiRightPanels`, `ImGuiWidgets` |
+    | GS-WORLD-06 | 빠른 줄의 기본 칩은 시간, 날씨, 노클립, 먼 거리 손 닿기, 강제 놓기, 격자 맞추기이고, 사용자가 빼고 더한다 | 수동 | `ImGuiRightPanels` |
+    | GS-WORLD-07 | 규칙·능력·시간 같은 값은 명령 팔레트에서 이름이나 초성으로 찾아 바로 바꾼다 | 수동 | `PaletteCatalog`, `WorldRuleStore` |
+    | GS-WORLD-08 | 월드 패널에는 장면만 남고, 애니메이션 다시 짓기(그래프와 버튼)는 선택 작업 섹션의 고급에 있다 | 수동 | `ImGuiRightPanels`, `ImGuiToolOptionsPanel` |
+    | GS-WORLD-09 | 장면에서 꺼진 물건은 흐림에 더해 흑백과 작은 사선 표시로 보인다 | 수동 | `WorldSliceCanvas` |
+    | GS-WORLD-10 | 장면 구석의 목록 보기 버튼이 '모든 규칙' 목록(아이콘, 짧은 이름, 찾기 칸)을 열고, 장면에 자리가 없는 규칙·버전별 규칙·숫자 규칙이 여기 나온다 | 수동 | `ImGuiRightPanels`, `WorldRuleStore` |
+    | GS-WORLD-11 | 서버가 보낸 규칙은 모두 장면이나 '모든 규칙' 목록 어딘가에 있다(장면에 없는 규칙은 목록에 자동으로 들어감) | `world.all_rules_covered` | `WorldRuleStore`, `SliceLayout`, `ImGuiRightPanels` |
+    | GS-WORLD-12 | 장면은 Minecraft 버전마다 따로 그린다 | 수동 | `SliceLayout`, `WorldSliceCanvas` |
+    | GS-WORLD-13 | Tab이나 방향키로 장면 속 물건 사이를 옮기고 Space로 켜고 끄며, 포커스가 간 물건은 윤곽과 이름을 보인다 | 수동 | `WorldSliceCanvas`, `ImGuiRightPanels` |
+    | GS-WORLD-14 | 장면 그림은 게임 렌더러로 텍스처에 그리고, ImGui에는 그 이미지와 클릭 영역 목록만 넘긴다 | 수동 | `ImGuiRightPanels`, `WorldSliceCanvas`, `ImGuiSceneFramebuffer` |
 
 ## 용어집 [정함]
 

@@ -1,6 +1,6 @@
 # BuildPali 명령어 완전 레퍼런스
 
-**최종 업데이트**: 2026-09-30  
+**최종 업데이트**: 2026-12-05  
 **상태**: docs 완전 통합 (모든 명령어 최신 - object 및 ai 모듈 포함)
 
 ---
@@ -15,6 +15,10 @@
 - LuckPerms 같은 권한 모드가 허용/거부하면 그 답을 따르고, 설정이 없으면 OP 레벨 2(일부 3)로 판단합니다.
 - 노드 목록, 노드 이름 바꾸기, 함께 쓰는 모드: [서버 관리 가이드](SERVER_ADMIN_GUIDE.md)
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-PERM-01 | 각 카테고리는 권한 노드(`buildpali.<카테고리>`)로 막힌다. 권한 모드가 허용/거부하면 그 답을 따르고, 답이 없으면 OP 레벨 2로 판단한다 | `permissions.mod_answers_decide` | `BuildPaliCoreFabricMod`, `EditCommands`, `GenCommands` |
+
 ---
 
 ## 명령어 목록
@@ -26,6 +30,12 @@
 /bp help <category> <cmd>    # 단일 명령어 도움말
 /bp sys info                 # 버전, 메모리, 실행 중인 편집 작업
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-HELP-01 | `/bp help`는 카테고리 목록, `/bp help <경로>`는 그 카테고리나 명령의 도움말을 보여 준다 | `help.bare_equals_help` | `HelpCommands`, `HelpTreeResolver`, `HelpPageFormatter` |
+| CMD-HELP-02 | 하위 명령 없이 카테고리나 명령만 치면(`/bp sys`, `/bp edit move`) 그 도움말이 나온다 | `help.bare_equals_help` | `HelpCommands`, `EditCommands` |
+| CMD-HELP-03 | 등록된 모든 명령에 도움말 항목이 있다 | `help.covers_every_command` | `HelpRegistry`, `HelpDefaultCategories` |
 
 ---
 
@@ -40,16 +50,16 @@
 |------|------|------|
 | **왼쪽 클릭** | pos1 설정 | 블록 직접 클릭 |
 | **오른쪽 클릭** | pos2 설정 | 블록 직접 클릭 |
-| **Shift+왼쪽 클릭** | hpos1 설정 | 최대 512블록 (레이트레이싱) |
-| **Shift+오른쪽 클릭** | hpos2 설정 | 최대 512블록 (레이트레이싱) |
+| **Shift+왼쪽 클릭** | 멀리 있는 블록을 pos1으로 | `/bp tool range` 거리 (기본 256, 최대 1024) |
+| **Shift+오른쪽 클릭** | 멀리 있는 블록을 pos2로 | `/bp tool range` 거리 (기본 256, 최대 1024) |
 
 ```bash
 /bp sel pos1              # 현재 위치를 pos1으로
 /bp sel pos2              # 현재 위치를 pos2로
 /bp sel pos1 <x> <y> <z>  # 좌표로 pos1 지정
 
-/bp sel hpos1             # 바라보는 블록을 pos1으로 (장거리)
-/bp sel hpos2             # 바라보는 블록을 pos2로 (장거리)
+/bp sel hpos1             # 바라보는 블록을 pos1으로 (최대 256블록)
+/bp sel hpos2             # 바라보는 블록을 pos2로 (최대 256블록)
 
 /bp sel info              # 선택 영역 정보
 
@@ -64,11 +74,22 @@
 /bp sel contract <량> [방향]  # 축소
 /bp sel shift <량> [방향]     # 이동
 
-# 방향: up, down, north, south, east, west, me (플레이어 시선)
+# 방향: up, down, north, south, east, west, me (생략하거나 me면 바라보는 수평 방향: 동서남북 중 하나)
 # 예시:
 /bp sel expand 10 up         # 위로 10블록 확장
 /bp sel shift 5              # 바라보는 방향으로 5블록 이동
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-SEL-01 | `/bp sel wand`는 선택 도구(나무 도끼)를 준다. 블록을 왼쪽 클릭하면 pos1, 오른쪽 클릭하면 pos2 | 수동 | `WandEventHandler`, `SelCommandExecutor` |
+| CMD-SEL-02 | 선택 도구를 든 채 Shift+클릭하면 `/bp tool range` 거리(기본 256, 최대 1024) 안의 바라보는 블록이 pos1/pos2가 된다 | `wand.far_pos1` | `LongRangeClickHandler`, `ToolTrace`, `WandEventHandler` |
+| CMD-SEL-03 | `sel pos1`/`pos2`는 인자가 없으면 플레이어 위치, `<x> <y> <z>`가 있으면 그 좌표를 점으로 정한다 | `sel.trim_to_blocks` | `SelCommandExecutor`, `SelCommands` |
+| CMD-SEL-04 | `sel hpos1`/`hpos2`는 256블록 안의 바라보는 블록을 점으로 정하고, 블록이 없으면 거절한다 | 수동 | `SelCommandExecutor` |
+| CMD-SEL-05 | `sel info`(`size`)는 선택 영역 정보를 보여 준다 | 수동 | `SelCommandExecutor`, `SelCommands` |
+| CMD-SEL-06 | `sel sphere <cx cy cz r>`, `sel cyl <cx cy cz r h>`는 반지름·높이 1~512로 그 모양을 선택한다 | `gen.maze_in_cylinder_selection` | `SelGeometryHandler`, `SelCommands` |
+| CMD-SEL-07 | `sel expand`/`contract`/`shift <양> [방향]`: 방향은 up/down/north/south/east/west/me, 생략하거나 me면 바라보는 수평 방향, 모르는 방향은 거절 | `selection.expand`, `SelectionExpandContractTest` | `SelectionOperations`, `SelTransformHandler`, `SelCommands` |
+| CMD-SEL-08 | expand/contract는 pos1이 어느 모서리든 이름 붙은 면을 움직이고, contract는 상자를 뒤집지 않는다 | `SelectionExpandContractTest` | `SelectionOperations`, `SelTransformHandler` |
 
 ---
 
@@ -83,6 +104,10 @@
 /bp edit set 30%stone,30%dirt,40%grass_block # 가중치 패턴
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-EDIT-01 | `edit set <패턴>`은 선택 영역 전체를 패턴으로 채우고, 같은 플레이어의 편집은 보낸 순서대로 적용된다 | `selection.set`, `edit.jobs_apply_in_order` | `SetSelectionCommand`, `EditCommandExecutors`, `EditCommands` |
+
 ---
 
 ### 편집 명령 (Edit - /bp edit)
@@ -94,39 +119,69 @@
 #### 1. 기본 채우기 / 교체
 ```bash
 /bp edit set <패턴> [x1 y1 z1 x2 y2 z2]           # 영역 전체 채우기
-/bp edit replace <대상> <교체> [x1 y1 z1 x2 y2 z2] # 특정 블록을 교체 (대상 생략 시 공기 제외 전체 교체)
+/bp edit replace <대상> <교체> [x1 y1 z1 x2 y2 z2] # 특정 블록을 교체
+/bp edit replace <교체>                          # 공기가 아닌 블록 전부를 교체
 /bp edit overlay <패턴>                           # 노출된 표면 바로 위에 패턴 한 겹 덮기
-/bp edit naturalize                              # 상단 1칸=잔디, 하단 3칸=흙, 그 밑=돌로 자동 자연화
+/bp edit naturalize                              # 맨 위 1칸=잔디, 그 아래 2칸=흙 (나머지는 그대로)
 /bp edit lay <패턴>                               # 영역 내 각 수직 기둥의 최상단 블록을 패턴으로 치환
 /bp edit air                                     # 선택 영역을 즉시 공기로 채우기 (//air)
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-EDIT-02 | `set`, `replace`, `walls`, `faces`, `outline`, `center`, `line`은 끝에 `x1 y1 z1 x2 y2 z2`를 붙이면 선택 영역 대신 그 상자에 실행한다 | 수동 | `EditCommandExecutors`, `EditCommands` |
+| CMD-EDIT-03 | `edit replace <대상> <교체>`는 대상에 맞는 블록만 바꾸고, 인자가 하나면 공기가 아닌 블록 전부를 바꾼다 | `edit.replace_exact_and_type` | `ReplaceSelectionCommand`, `EditCommandExecutors` |
+| CMD-EDIT-04 | `edit overlay <패턴>`은 각 기둥의 맨 위 블록 바로 위에 패턴을 한 겹 놓는다 | `SelectionAndEnvCommandsTest` | `OverlaySelectionCommand`, `EditCommandExecutors` |
+| CMD-EDIT-05 | `edit naturalize`는 각 기둥의 맨 위를 잔디, 그 아래 2칸을 흙으로 바꾼다 | 수동 | `NaturalizeSelectionCommand`, `EditCommandExecutors` |
+| CMD-EDIT-06 | `edit lay <패턴>`은 각 기둥의 맨 위 블록을 패턴으로 바꾼다 | `fawe.lay_and_recursive` | `LaySelectionCommand`, `EditCommands` |
+| CMD-EDIT-07 | `edit air`는 `edit set air`와 같다 | 수동 | `EditCommands` |
 
 #### 2. 구조 윤곽 및 중공
 ```bash
 /bp edit walls <패턴> [x1 y1 z1 x2 y2 z2]         # 4면 수직 벽면만 채우기
 /bp edit faces <패턴> [x1 y1 z1 x2 y2 z2]         # 상하/좌우/앞뒤 6면 모두 감싸기
-/bp edit outline <패턴> [x1 y1 z1 x2 y2 z2]       # 바운딩 박스의 12개 모서리 골조만 생성
+/bp edit outline <패턴> [x1 y1 z1 x2 y2 z2]       # faces와 같음: 6면 모두 감싸기
 /bp edit center <패턴> [x1 y1 z1 x2 y2 z2]        # 선택 영역의 기하학적 중심점 블록 배치
 /bp edit line <패턴> [x1 y1 z1 x2 y2 z2]          # pos1에서 pos2로 이어지는 직선(Bresenham) 긋기
 /bp edit hollow [두께]                            # 속 비우기 (두께: 1~10, 기본값: 1)
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-EDIT-08 | `edit walls`는 옆 4면, `edit faces`와 `edit outline`은 6면 모두를 패턴으로 채운다 | `selection.walls` | `WallsSelectionCommand`, `FacesSelectionCommand`, `OutlineSelectionCommand` |
+| CMD-EDIT-09 | `edit center`는 선택 영역 가운데 블록(짝수 길이 축에서는 2칸)을 채운다 | `SelectionAndEnvCommandsTest` | `CenterSelectionCommand`, `EditCommandExecutors` |
+| CMD-EDIT-10 | `edit line`은 pos1에서 pos2까지 직선을 긋는다 | 수동 | `LineSelectionCommand`, `EditCommandExecutors` |
+| CMD-EDIT-11 | `edit hollow [두께 1~10, 기본 1]`은 겉 두께만 남기고 속을 비운다 | 수동 | `HollowSelectionCommand`, `EditCommands` |
+
 #### 3. 이동, 복제, 돌출 (Move / Stack / Clone / Extrude)
 ```bash
-/bp edit move <거리> [방향] [-s]                 # 블록 이동 (거리: 1~1000, 기본 방향: me)
+/bp edit move <거리> [방향] [-s] [-a]            # 블록 이동 (거리: 1~1000, 기본 방향: me)
 /bp edit stack <횟수> [방향] [-s]                # 연속 반복 적재 (횟수: 1~100, 기본 방향: me)
 /bp edit clone <거리> [방향] [-s]                # 원본 유지한 채 지정 오프셋에 복제본 생성
 /bp edit extrude <거리> <방향>                   # 면 돌출/함몰 (거리: -64~64, 방향: north/south/east/west/up/down)
 
 # 방향 인수: north, south, east, west, up, down, me (플레이어 시선)
 # -s 플래그: 실행 후 선택 영역(Selection)도 함께 이동
+# -a 플래그(move만): 선택 영역의 공기는 옮기지 않음 (도착 자리의 블록이 남음)
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-EDIT-12 | `edit move <1~1000> [방향]`은 블록을 옮기고 원래 자리는 비운다. 방향 생략 시 me | `selection.move` | `MoveSelectionCommand`, `EditCommands` |
+| CMD-EDIT-13 | `edit stack <1~100> [방향]`은 선택 영역을 그 방향으로 이어 붙여 반복한다 | `selection.stack` | `StackSelectionCommand`, `EditCommands` |
+| CMD-EDIT-14 | `edit clone <1~1000> [방향]`은 원본을 남긴 채 그만큼 떨어진 곳에 복제본을 놓는다 | `selection.clone` | `CloneSelectionCommand`, `EditCommands` |
+| CMD-EDIT-15 | move/stack/clone의 `-s`는 선택 영역도 함께 옮기고, move의 `-a`는 선택 영역의 공기를 옮기지 않는다 | 수동 | `EditCommands`, `MoveSelectionCommand` |
+| CMD-EDIT-16 | `edit extrude <-64~64> <방향>`은 그 방향 면을 돌출(양수)하거나 함몰(음수)시킨다 | 수동 | `EditCommandExecutors`, `EditCommands` |
 
 #### 4. 회전 및 반전 (In-place Transform)
 ```bash
 /bp edit rotate <각도>                           # 선택 영역 중심 기준 제자리 회전 (-270 ~ 270도)
 /bp edit flip <x|y|z>                            # 선택 영역 중심 기준 제자리 반전 (축 지정)
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-EDIT-17 | `edit rotate <-270~270>`와 `edit flip <축>`은 선택 영역 중심에서 제자리 회전·반전한다 | `gizmo.rotate_inplace`, `gizmo.flip_inplace` | `ClipboardTransformService`, `EditCommands` |
 
 #### 5. 자연 효과 및 생태계
 ```bash
@@ -139,14 +194,28 @@
 /bp edit snowsmooth [반복] [최대적재]             # 눈 층 적설 스무딩 (반복: 1~10, 최대적재: 0~8)
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-EDIT-18 | `edit green`은 노출된 흙을 잔디로, `edit snow`는 노출된 표면에 눈 한 겹, `edit thaw`는 눈과 얼음만 없앤다 | `SelectionAndEnvCommandsTest` | `GreenSelectionCommand`, `SnowSelectionCommand`, `ThawSelectionCommand` |
+| CMD-EDIT-19 | `edit flora [1~100, 기본 10]`은 땅 위에 꽃·풀을, `edit forest [수종, 기본 tree] [0~100, 기본 5]`는 나무를 심는다 | `gen.flora_and_forest`, `FloraSelectionCommandTest` | `FloraSelectionCommand`, `EditCommands` |
+| CMD-EDIT-20 | `edit smooth [1~10, 기본 1]`은 지형 표면 높낮이를 그 횟수만큼 고른다 | 수동 | `SmoothSelectionCommand`, `EditCommands` |
+| CMD-EDIT-21 | `edit snowsmooth [반복 1~10] [최대적재 0~8]`은 눈 층 높이를 고른다 | `edit.snowsmooth`, `SnowSmootherTest` | `SnowSmoother`, `EditCommands` |
+
 #### 6. 월드 상태 및 물리 갱신
 ```bash
 /bp edit fall                                    # 허공에 떠 있는 모래/자갈 등 중력 블록 낙하 처리
 /bp edit update [shapes|physics]                 # 블록 연결 상태(펜스/유리판) 또는 물리 갱신
 /bp edit fixblocks                               # 인접 블록 연결 모양 자동 보정
-/bp edit light                                   # 선택 영역 주변 광원(Light) 강제 재계산
+/bp edit light                                   # 선택 영역 크기만 알려 줌 (빛을 다시 계산하지 않음: /bp util fixlighting 사용)
 /bp edit regen                                   # 선택 영역을 월드 시드 기반 순수 원형으로 지형 재생성
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-EDIT-22 | `edit fall`은 선택 영역에서 떠 있는 블록을 기둥마다 아래로 떨어뜨린다 | 수동 | `FallSelectionCommand`, `EditCommands` |
+| CMD-EDIT-23 | `edit update`(=`shapes`, `fixblocks`)는 블록 연결 모양을, `update physics`는 물리까지 갱신한다 | `edit.update_shapes` | `EditCommandExecutors`, `EditCommands` |
+| CMD-EDIT-24 | `edit light`는 선택 영역 크기만 알려 주고 빛은 다시 계산하지 않는다 | 수동 | `LightSelectionCommand`, `EditCommandExecutors` |
+| CMD-EDIT-25 | `edit regen`은 선택 영역을 월드 시드로 처음 지형으로 되돌린다 | `edit.regen_restores_terrain` | `EditCommandExecutors`, `EditCommands` |
 
 #### 7. 변형 및 교환 (Deform / Swap / Remap)
 ```bash
@@ -156,6 +225,12 @@
 # 예: /bp edit deform "y+=sin(x/5)*3"            # 사인파 지형 왜곡
 # 예: /bp edit deform "x^2+y^2+z^2 < 200"        # 구형 절삭
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-EDIT-26 | `edit swap <블록1> <블록2>`는 선택 영역에서 두 블록 종류를 맞바꾼다 | 수동 | `SwapSelectionCommand`, `EditCommandExecutors` |
+| CMD-EDIT-27 | `edit remap <원재질> <대상재질>`(또는 `원>대상`)은 재질 패밀리를 통째로 바꾼다 | `MaterialRemapperTest` | `MaterialRemapper`, `RemapSelectionCommand`, `EditCommandExecutors` |
+| CMD-EDIT-28 | `edit deform <식>`: 대입식(`y+=...`)이면 각 칸이 옮겨진 점의 블록을 가져오고, 참/거짓 식이면 거짓인 칸을 깎는다. 틀린 문장은 이름을 대며 거절 | `edit.deform_moves_blocks`, `DeformExpressionTest` | `DeformSelectionCommand`, `DeformExpression` |
 
 #### 마스크 (Mask) — 편집 필터 (유틸리티)
 ```bash
@@ -169,17 +244,23 @@
 # !air               → 공기 아닌 블록
 # stone,dirt         → stone 또는 dirt
 # !stone,dirt        → stone과 dirt가 아닌 블록
-# y>64               → Y=64 이상
+# y>64               → Y가 64보다 큼 (65부터)
 # y<128              → Y=128 미만
 # y=64..128          → Y=64~128 범위
-# mask1 & mask2      → AND 조합
+# mask1 & mask2      → AND 조합 (공백도 AND)
 # mask1 | mask2      → OR 조합
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-MASK-01 | `util mask <식>`은 편집 마스크를 정하고 인자 없이 치면 해제한다. 틀린 식은 저장 전에 거절 | `gen.maze_under_mask`, `MaskPatternSyntaxTest` | `UtilCommandExecutor`, `MaskParser` |
+| CMD-MASK-02 | `util gmask <식>`은 모든 선택 영역 편집에 적용되고, 인자 없이 치면 해제한다 | `mask.gmask_limits_set` | `UtilCommandExecutor`, `MaskParser` |
+| CMD-MASK-03 | 마스크 식은 블록 목록, `!`, `y>`, `y<`, `y=a..b`, `&`(또는 공백, 둘 다), 세로 막대(둘 중 하나)를 받는다. `y>64`는 64 초과, `y<128`은 미만 | `MaskTest`, `MaskPatternSyntaxTest` | `MaskParser`, `Masks` |
 
 #### 통계 (유틸리티)
 ```bash
 /bp util count <블록>                 # 선택 영역 내 특정 블록/패턴 수
-/bp util distr [-d]                   # 블록 종류별 분포 통계 (-d: 블록 상태 포함)
+/bp util distr [-d|-c]                # 블록 종류별 분포 통계 (-d: 블록 상태 포함, -c: 클립보드)
 /bp util searchitem <검색어> [페이지]  # 블록/아이템 ID·이름 검색
 
 # 예시
@@ -190,25 +271,30 @@
 /bp util searchitem stone 2           # 검색 결과 2페이지
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-STAT-01 | `util count <블록>`은 선택 영역의 그 블록 수, `util distr`는 종류별 분포를 많은 순으로 보여 준다(`-d` 상태 포함, `-c` 클립보드) | `SelectionAndEnvCommandsTest` | `UtilAnalysisHandler`, `CountSelectionCommand`, `DistrSelectionCommand` |
+| CMD-STAT-02 | `util searchitem <검색어> [페이지]`는 정확히 맞는 것을 먼저 놓고 페이지로 나눠 보여 준다 | `ChunkAndToolCommandsTest` | `UtilSearchItemHandler`, `UtilCommands` |
+
 ---
 
 ### 도형 생성
 
-- 모든 도형은 플레이어 위치에 생깁니다.
+- 도형은 배치 위치에 생깁니다. 기본은 플레이어 위치이고 `/bp util placement`로 바꿀 수 있습니다.
 - 끝에 `h` 또는 `hollow`를 붙이면 속이 빈 도형이 됩니다.
-- `<x> <y> <z>` 좌표를 받는 도형(구, 반구, 피라미드, 원)은 그 위치에 놓을 수 있습니다.
+- 모든 도형은 끝에 `<x> <y> <z>`를 붙이면 그 위치에 놓입니다.
 
-| 도형 | 명령 | 빈 도형 | 좌표 |
+| 도형 | 명령 | 범위 | 빈 도형 |
 |---|---|---|---|
-| 구 | `/bp shape sphere <블록> [반지름]` |  | `<x> <y> <z>` |
-| 원기둥 | `/bp shape cylinder <블록> <반지름> <높이>` (`cyl`) |  | - |
-| 원뿔 | `/bp shape cone <블록> <반지름> <높이>` |  | - |
-| 피라미드 | `/bp shape pyramid <블록> <크기>` |  | `<x> <y> <z>` |
-| 토러스 | `/bp shape torus <블록> <주반경> <부반경>` |  | - |
-| 반구 | `/bp shape dome <블록> <반지름>` |  | `<x> <y> <z>` |
-| 원 | `/bp shape circle <블록> <반지름> [축]` |  (테두리) | `<x> <y> <z>` |
-| 타원체 | `/bp shape ellipsoid <블록> <rx> <ry> <rz>` |  | - |
-| 직육면체 | `/bp shape cuboid <블록> <너비> <높이> <깊이>` |  | - |
+| 구 | `/bp shape sphere <블록> <반지름>` | 반지름 0.1~1000 | 속 빔 |
+| 원기둥 | `/bp shape cylinder <블록> <반지름> <높이>` (`cyl`) | 반지름 0.1~1000, 높이 1~1000 | 속 빔 |
+| 원뿔 | `/bp shape cone <블록> <반지름> <높이>` | 반지름 0.1~1000, 높이 1~1000 | 속 빔 |
+| 피라미드 | `/bp shape pyramid <블록> <크기>` | 1~500 | 속 빔 |
+| 토러스 | `/bp shape torus <블록> <주반경> <부반경>` | 1~500, 0.1~100 | 속 빔 |
+| 반구 | `/bp shape dome <블록> <반지름>` | 0.1~1000 | 속 빔 |
+| 원 | `/bp shape circle <블록> <반지름> [축]` | 0.1~1000 | 테두리 |
+| 타원체 | `/bp shape ellipsoid <블록> <rx> <ry> <rz>` | 각 0.1~500 | 속 빔 |
+| 직육면체 | `/bp shape cuboid <블록> <너비> <높이> <깊이>` | 각 1~256 | 속 빔 |
 
 ```bash
 /bp shape sphere stone 10
@@ -221,6 +307,14 @@
 /bp shape cuboid stone 10 20 15 hollow
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-SHAPE-01 | `shape sphere/cylinder(cyl)/cone/pyramid/torus/dome/circle/ellipsoid/cuboid`는 표의 인자·범위로 도형을 만든다 | `shape.sphere`, `shape.cylinder`, `shape.torus` | `ShapeCommands`, `ShapeCommandExecutor`, `SphereShapeCommand` |
+| CMD-SHAPE-02 | 끝에 `h`나 `hollow`를 붙이면 속이 빈 도형(원은 테두리)이 된다 | `shape.hollow_sphere` | `ShapeCommands`, `ShapeCommandExecutor` |
+| CMD-SHAPE-03 | 모든 도형은 끝의 `<x> <y> <z>` 자리에 놓이고, 없으면 배치 위치(기본 플레이어 위치, `/bp util placement`)에 놓인다 | `util.placement_pos1` | `ShapeCommandExecutor`, `UtilSubcommandExecutors` |
+| CMD-SHAPE-04 | 블록 자리에는 패턴, `$변수`, 상태가 붙은 블록, 옛 숫자 ID를 쓸 수 있다 | `ShapeBlockResolverTest` | `ShapeBlockResolver`, `PatternArgumentType` |
+| CMD-SHAPE-05 | `shape circle`만 축(x, y(기본), z)을 받는다 | 수동 | `CircleShapeCommand`, `ShapeCommands` |
+
 - 원기둥과 원뿔은 늘 세로(Y축)입니다.
 - 반구는 늘 위쪽입니다.
 - 블록 자리에는 패턴(`50%stone,50%glass`, `$변수`)을 쓸 수 있습니다.
@@ -232,12 +326,20 @@
 /bp shape pumpkins <반지름> [밀도]
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-SHAPE-06 | `shape flora/forest/pumpkins`는 반지름 1~100 안에 식물·나무·호박을 밀도만큼 놓는다 | `gen.pumpkins` | `ShapeCommands`, `ShapeCommandExecutor` |
+
 ### 좌표와 영역 지정
 
-- `/bp shape ...` 명령은 기본적으로 플레이어 위치를 기준으로 실행됩니다. 특정 좌표에 배치하려면 명령 끝에 `<x> <y> <z>`를 추가하세요.
+- `/bp shape ...` 명령은 기본적으로 배치 위치(보통 플레이어 위치)를 기준으로 실행됩니다. 특정 좌표에 배치하려면 명령 끝에 `<x> <y> <z>`를 추가하세요.
   - 예: `/bp shape sphere stone 10 100 64 200`
 - 편집 명령(`/bp edit set`, `replace`, `walls` 등)은 선택 영역이 필요합니다. `/bp sel wand`로 pos1/pos2를 지정한 뒤 실행하세요.
 - 콘솔/커맨드 블럭에서 실행할 때도 동일하게 숫자 좌표를 명시하거나, 명령 전에 선택 영역을 만들어둬야 합니다.
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-COORD-01 | 선택 영역이 필요한 편집 명령은 선택 영역이 없으면 실행하지 않고 거절 메시지를 보낸다 | `cmd.refusals_and_sys_answers` | `SelectionCommandContext`, `ShapeCommandExecutor` |
 
 ---
 
@@ -258,37 +360,50 @@
 /bp clip cut -b                    # 바이옴 포함 잘라내기
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-CLIP-01 | `clip copy`는 선택 영역을 플레이어 발 위치 기준으로 복사한다(`-e` 엔티티, `-b` 바이옴, `-eb` 둘 다) | `clipboard.copy_paste` | `BasicClipboardActionHandler`, `ClipboardEngine`, `EntityClipboardHandler` |
+| CMD-CLIP-02 | `clip lazycopy`는 붙여넣는 순간의 원본을 읽는다. 선택 영역이 없거나 너무 크면 거절 | `clip.lazycopy_reads_at_paste` | `ClipboardEngine`, `ClipCommands` |
+| CMD-CLIP-03 | `clip cut`은 복사한 뒤 원본을 공기로 바꾼다(`-e`, `-b`) | 수동 | `BasicClipboardActionHandler` |
+
 #### 2. 붙여넣기 (Paste) 및 고급 플래그
 ```bash
-/bp clip paste                     # 현재 플레이어 위치(origin 기준)에 붙여넣기
-
-# 플래그 옵션 (단독 및 다중 조합 가능):
-/bp clip paste -a                  # [-a] 공기(Air) 블록 무시 (기존 배경 블록 보존)
-/bp clip paste -o                  # [-o] 원본 복사 위치(Origin)에 그대로 붙여넣기
-/bp clip paste -s                  # [-s] 붙여넣은 영역을 자동으로 선택 영역(Selection)으로 지정
-/bp clip paste -n                  # [-n] 히스토리(Undo)를 생성하지 않음 (대규모 작업 시 메모리 절약)
-
-# 복합 플래그 예시:
-/bp clip paste -a -o               # 원본 위치에 공기 제외하고 덮어쓰기
-/bp clip paste -a -o -s            # 원본 위치에 공기 제외 붙여넣고 즉시 영역 선택
+/bp clip paste                     # 클립보드의 가장 작은 모서리를 플레이어가 선 블록에 맞춰 붙여넣기
+/bp clip paste -a                  # [-a] 클립보드의 공기 칸은 건너뜀 (기존 블록 보존)
 ```
+
+`-o`, `-s`, `-n`과 그 조합(`-a -o`, `-a -o -s`, `-o -a`)도 입력은 받지만 지금은 효과가 없습니다(`-a`가 들어 있으면 공기 무시만 적용). `-n`을 붙여도 편집 기록은 남습니다. 자세한 것은 [클립보드 가이드](CLIPBOARD_GUIDE.md).
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-CLIP-04 | `clip paste`는 클립보드의 가장 작은 모서리를 플레이어가 선 블록에 맞춰 붙여넣는다 | `clipboard.copy_paste` | `ClipboardEngine`, `BasicClipboardActionHandler` |
+| CMD-CLIP-05 | `clip paste -a`는 클립보드의 공기 칸을 건너뛰고, `-o`·`-s`·`-n`은 받기만 하고 효과가 없다 | 수동 | `BasicClipboardActionHandler`, `ClipCommands` |
 
 #### 3. 클립보드 변형 및 관리 (Transform & Manage)
 ```bash
-/bp clip rotate <각도>             # 클립보드 회전 (-360~360도, 주로 90, 180, 270, -90)
-/bp clip flip [방향]               # 클립보드 반전 (기본값: me - 시선 방향)
-/bp clip share <플레이어>          # 다른 접속자에게 현재 클립보드 전송 및 공유
-/bp clip info                      # 클립보드 크기(X×Y×Z), 블록 수, 원점(Origin) 정보
+/bp clip rotate <각도> [축]        # 클립보드를 Y축으로 회전 (-360~360도; 축 인자는 받지만 지금은 무시)
+/bp clip flip [방향]               # 클립보드 반전 (생략하면 동서 반전)
+/bp clip info                      # 클립보드 블록 수
 /bp clip clear                     # 클립보드 메모리 비우기
 ```
+
+`/bp clip share <플레이어>`는 등록돼 있지만 지금은 동작하지 않습니다(클립보드 가이드의 이름 슬롯 절 참고).
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-CLIP-06 | `clip rotate <-360~360>`은 클립보드를 Y축으로 돌리고 블록 방향도 돌린다(축 인자는 무시) | `clipboard.rotate`, `ClipboardTransformTest` | `ClipboardEngine`, `BasicClipboardActionHandler` |
+| CMD-CLIP-08 | `clip info`는 블록 수를 알리고, `clip clear`는 클립보드를 비운다 | `clipboard.preview_follows_load` | `BasicClipboardActionHandler`, `ClipCommands` |
 
 #### 4. flip 방향 옵션
 | 방향 인수 | 설명 |
 | :--- | :--- |
-| `me` (또는 생략) | 플레이어가 바라보는 시선 방향 기준 반전 |
-| `north`, `south`, `n`, `s` | Z축 기준 반전 (남북 뒤집기) |
-| `east`, `west`, `e`, `w` | X축 기준 반전 (동서 뒤집기) |
-| `up`, `down`, `u`, `d` | Y축 기준 반전 (상하 뒤집기) |
+| `z`, `north`, `south` | 남북 뒤집기 |
+| `y`, `up`, `down` | 상하 뒤집기 |
+| 그 밖의 값 (`x`, `east`, `west`, `me`, 생략) | 동서 뒤집기 (시선 방향을 보지 않음. `n` `s` `u` `d` 같은 줄임말도 동서로 처리) |
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-CLIP-09 | `clip flip`은 z/north/south면 남북, y/up/down이면 상하, 그 밖의 값(생략 포함)이면 동서로 뒤집는다 | 수동 | `ClipboardTransformService`, `BasicClipboardActionHandler` |
 
 #### 5. 이름 기반 슬롯 관리
 ```bash
@@ -297,6 +412,10 @@
 /bp clip slots                     # 저장된 슬롯 목록 및 용량 확인
 /bp clip delete <이름>             # 슬롯 삭제
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-CLIP-10 | `clip save/load/slots/delete <이름>`은 클립보드를 이름 붙은 슬롯에 저장·불러오기·목록·삭제한다 | 수동 | `NamedSlotClipboardHandler`, `ClipCommands` |
 
 ---
 
@@ -307,6 +426,7 @@
 #### 미로 (Maze) — 선택 영역 필요
 ```bash
 /bp gen maze <벽 패턴> [방크기] [벽두께] [옵션...] [x y z]
+# 방크기 1~50(기본 5), 벽두께 1~10(기본 1). 옵션을 쓰려면 방크기와 벽두께를 먼저 적어야 함
 # 벽 패턴: 블록 하나(stone) 또는 섞임(50%stone,50%andesite), 상태 포함(oak_leaves[persistent=true])
 
 # 옵션 (순서 자유)
@@ -346,6 +466,24 @@
 /bp gen maze stone 3 1 -e n,s -g gold_block -p red_carpet,first   # 첫 입구(북쪽)에서 목표까지
 /bp gen maze stone_bricks 2 1 -l 3 -m stone_bricks/mossy_stone_bricks/cracked_stone_bricks   # 층마다 다른 벽
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-MAZE-01 | `gen maze <벽 패턴> [방크기 1~50, 기본 5] [벽두께 1~10, 기본 1]`는 선택 영역 높이의 벽으로 미로를 만든다. 벽 패턴은 섞임·상태를 받는다 | `gen.maze_pattern_walls`, `MazeSelectionCommandTest` | `MazeSelectionCommand`, `GenMazeAndShapeCommandHandler`, `GenExecutionHelper` |
+| CMD-MAZE-02 | 옵션은 순서가 자유롭고, 블록 자리 입구는 음수 좌표도 받으며, 조준점 `x y z`는 맨 끝에 온다 | `MazeSelectionCommandTest` | `MazeSelectionCommand` |
+| CMD-MAZE-03 | `-a`는 7가지 알고리즘. 원형·잘린 선택 모양·여러 층에서 div/eller/bsp는 dfs로 만들고 결과 메시지에 적는다 | `MazeStyleTest`, `MazeCutAndPathTest` | `MazeSelectionCommand`, `MazeGenerator` |
+| CMD-MAZE-04 | `-s`는 rect/circle/half/quarter. 원기둥·타원체·다각형 선택이면 미로가 그 모양을 따른다 | `gen.maze_in_cylinder_selection`, `gen.maze_quarters_round_pond`, `PolarMazeTest` | `MazeSelectionCommand`, `MazeGenerator` |
+| CMD-MAZE-05 | `-e`는 입구 개수(0은 닫힘) 또는 방위·각도·블록 자리·in 목록, 여러 층이면 `층:위치`. 없으면 1층 무작위 1개 | `MazeEntrancesTest`, `gen.maze_seed_and_doors` | `MazeSelectionCommand` |
+| CMD-MAZE-06 | `-l`은 선택 높이를 층으로 나누고(층마다 3 이상), `-v`는 위층 길 비율(기본 2), `-c`는 비계(기본) 또는 사다리(원형은 비계) | `gen.maze_three_levels`, `MazeLevelsTest`, `gen.maze_hard_ladders_goal` | `MazeSelectionCommand`, `MazeGenerator` |
+| CMD-MAZE-07 | `-w`는 문 너비(기본 2), `-r`은 시드: 같은 시드면 같은 미로이고 결과 메시지에 시드가 나온다 | `gen.maze_seed_and_doors`, `MazeStyleTest` | `MazeSelectionCommand` |
+| CMD-MAZE-08 | `-b`는 막다른 곳을 그 비율만큼 뚫어 순환 길을 만든다(기본 0) | `MazeExtrasTest` | `MazeSelectionCommand`, `MazeGenerator` |
+| CMD-MAZE-09 | `-g`는 입구에서 가장 먼 방에 목표 블록, `-p`는 거기서 가장 가까운 출구(`,first`면 첫 입구)까지 정답 길. 입구가 없으면 길을 깔지 않고, 0.2칸보다 높은 블록이면 경고 | `gen.maze_solution_path`, `gen.maze_solution_path_levels`, `MazeCutAndPathTest` | `MazeSelectionCommand` |
+| CMD-MAZE-10 | `-m`은 층마다 벽 재질(아래층부터, 모자라면 처음부터 다시) | `gen.maze_level_materials` | `MazeSelectionCommand` |
+| CMD-MAZE-11 | `-d easy/normal/hard`는 나머지 옵션을 채우고, 직접 쓴 옵션이 우선한다. hard는 후보 중 가장 어려운 것을 재서 고른다 | `MazeExtrasTest`, `gen.maze_hard_ladders_goal` | `MazeSelectionCommand` |
+| CMD-MAZE-12 | 마스크가 켜져 있으면 마스크가 허락한 곳에 맞춰 만들고, 남는 방이 둘보다 적거나 바깥 둘레에 방이 없으면 거절한다 | `gen.maze_under_mask`, `gen.maze_round_cut_by_mask` | `MazeSelectionCommand`, `MazeGenerator` |
+| CMD-MAZE-13 | 순환 길(`-b`)이 없으면 모든 방이 정확히 한 길로 이어진다(여러 층 포함) | `PolarMazeTest`, `MazeLevelsTest` | `MazeGenerator`, `MazeSelectionCommand` |
+| CMD-MAZE-14 | GUI 미로 도구의 미리보기는 서버와 같은 계산이고, 켜면 시드가 정해져 그대로 생성하면 같은 미로가 된다(선택 모양은 반영, 마스크는 미반영) | `gen.maze_preview_is_the_maze`, `gen.maze_preview_cut_shape` | `MazeGenerator`, `MazeSelectionCommand` |
+
 > 선택 영역(pos1/pos2)을 먼저 설정해야 합니다. 원기둥·타원체·다각형 선택이면 미로가 그 모양을 따릅니다(방과 둘레 벽이 통째로 들어가는 칸만 씀). 벽 높이는 선택 영역 높이입니다.
 > 마스크가 켜져 있으면 상자·선택 모양 미로는 마스크가 허락한 곳에 맞춰 만들어집니다(벽에 틈이 생기지 않음). 원형·반원·사분원은 선택 모양이나 마스크가 자른 방을 빼고, 남은 방 중 가장 큰 덩어리로 만듭니다. 빠진 방과 맞닿은 곳에는 벽이 남아 틈이 생기지 않습니다. 남는 방이 둘보다 적거나 바깥 둘레에 방이 하나도 없으면 거절합니다.
 > div·eller는 꽉 찬 상자에서만 쓸 수 있습니다. 원형 미로나 잘린 선택 모양에서는 dfs로 만들고, 결과 메시지에 그렇게 적습니다. 원형 미로에 사다리를 고르면 벽이 휘어 있어 비계를 씁니다(이것도 메시지에 나옴).
@@ -356,7 +494,7 @@
 ```bash
 /bp gen generate <블록패턴> <수학식>
 
-# 수학식: 상대 좌표 (rx, ry, rz) 기준, 참인 위치에 블록 배치
+# 수학식: x, y, z는 선택 영역 중심에서 잰 상대 좌표. 식이 참인 위치에 블록 배치
 # 예시
 /bp gen generate stone x^2+y^2+z^2<100          # 구
 /bp gen generate glass x^2+y^2<50               # 원기둥
@@ -365,31 +503,45 @@
 /bp gen generate stone y < sin(x/5)*5           # 사인파 경계
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-GEN-01 | `gen generate <패턴> <식>`은 선택 영역 중심 기준 x, y, z로 식이 참인 칸에 패턴을 놓고, `/bp util timeout`을 넘으면 멈춘다 | `util.timeout_stops_generate`, `ExpressionParserTest` | `GenerateSelectionCommand`, `GenTerrainCommandHandler` |
+
 #### 레이어 적용 (Layers) — 선택 영역 필요
 ```bash
 /bp gen layers <레이어정의>
 
-# 레이어정의: y=start-end:block,y=start-end:block,...  (Y 좌표 범위로 블록 지정)
+# 레이어정의: y=start-end:block,y=start-end:block,...  (Y 좌표 범위로 블록 지정, `y=`는 생략 가능, Y는 0 이상의 정수만)
 # 예시
 /bp gen layers y=0-10:stone,y=11-20:dirt,y=21-50:grass_block
 /bp gen layers 0-5:bedrock,6-30:stone,31-60:dirt,61-64:grass_block
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-GEN-02 | `gen layers`는 `[y=]시작-끝:블록` 항목마다 그 Y 범위를 채우고, 형식이 틀린 항목은 거절한다 | 수동 | `LayersSelectionCommand`, `GenTerrainCommandHandler` |
+
 #### 높이맵 적용 (Heightmap)
 ```bash
-/bp gen heightmap <파일> <블록패턴> [최대높이]
+/bp gen heightmap <파일> <블록패턴> [최대높이] [x y z]
 
-# 파일: 높이맵 이미지 파일 (PNG, JPG)
+# 파일: 게임 폴더 buildpali/heightmaps/ 의 이미지 (PNG, JPG, BMP, GIF; 확장자 생략 가능)
+# 최대높이: 1~256 (기본 255)
+# 선택 영역이 있고 좌표가 없으면 선택 영역 바닥에 이미지를 늘려 맞춤, 아니면 이미지 크기로 좌표(또는 배치 위치) 중심에
 # 예시
 /bp gen heightmap mountain.png stone 100
 /bp gen heightmap terrain.jpg dirt,grass 200
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-GEN-03 | `gen heightmap <파일> <패턴> [최대높이]`는 픽셀 밝기만큼 높은 기둥을 세운다. 선택 영역이 있으면 그 바닥에 맞추고, 너무 크면 거절 | `gen.heightmap_image_and_brush` | `Heightmaps`, `GenTerrainCommandHandler` |
+
 #### 노이즈 지형 (Noise) — 선택 영역 필요
 ```bash
 /bp gen noise <타입> [스케일]
 
-# 타입: perlin, simplex, ridged, billow, voronoi, cellular, value
+# 타입: ridged, billow, voronoi(= cellular), 그 밖의 이름(perlin, simplex, value 등)은 모두 펄린 노이즈
 # 스케일: 0.01~100 (높을수록 거친 지형, 기본=1.0)
 # 예시
 /bp gen noise perlin 1.0                # 부드러운 Perlin 지형
@@ -398,16 +550,24 @@
 /bp gen noise billow 1.5               # 구름 모양 지형
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-GEN-04 | `gen noise <타입> [0.01~100, 기본 1.0]`는 선택 영역 지표를 노이즈로 올리고 내린다. ridged/billow/voronoi(cellular) 외의 이름은 펄린 | 수동 | `NoiseSelectionCommand`, `WorldEditCommandsHelper` |
+
 #### 광석 생성 (Ore) — 선택 영역 필요
 ```bash
 /bp gen ore <블록> <크기> [개수]
 
 # 크기: 광맥 반지름 (1~64)
-# 개수: 생성할 광맥 수 (기본=1)
+# 개수: 생성할 광맥 수 (1~256, 기본=1)
 # 예시
 /bp gen ore diamond_ore 3 10           # 반지름 3의 다이아 광맥 10개
 /bp gen ore iron_ore 5 20              # 반지름 5의 철 광맥 20개
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-GEN-05 | `gen ore <블록> <1~64> [1~256, 기본 1]`은 선택 영역의 고체 블록 속에 둥근 광맥을 흩어 놓는다 | 수동 | `OreSelectionCommand`, `GenMazeAndShapeCommandHandler` |
 
 #### 동굴 생성 (Caves) — 선택 영역 필요
 ```bash
@@ -420,6 +580,10 @@
 /bp gen caves 0.8                      # 많은 동굴
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-GEN-06 | `gen caves [0.1~1.0, 기본 0.5]`는 선택 영역의 고체 블록에 노이즈 동굴을 판다 | 수동 | `CavesSelectionCommand`, `GenMazeAndShapeCommandHandler` |
+
 #### 나무 생성 (Tree)
 ```bash
 /bp gen tree <타입> [x y z]
@@ -431,15 +595,23 @@
 /bp gen tree mega_spruce 100 64 200    # 좌표 지정
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-GEN-07 | `gen tree <타입> [x y z]`는 13가지 나무를 플레이어 위치나 좌표에 기른다 | `TreeShapeGeneratorTest` | `TreeShapeCommand`, `GenMazeAndShapeCommandHandler` |
+
 #### 바이옴 설정 (GenerateBiome)
 ```bash
-/bp gen generatebiome <바이옴>
+/bp gen generatebiome <바이옴> [x y z [반경]]   # 선택 영역의 바이옴을 바꿈. 좌표를 주면 그 점 주변(반경 0~64)
 
 # 예시
 /bp gen generatebiome forest
 /bp gen generatebiome desert
 /bp gen generatebiome swamp
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-GEN-08 | `gen generatebiome <바이옴>`은 선택 영역의 바이옴을 바꾸고, `x y z [반경 0~64]`를 주면 그 점 주변을 바꾼다 | 수동 | `ShapeCommandExecutor`, `GenTerrainCommandHandler`, `GenExecutionHelper` |
 
 ---
 
@@ -455,7 +627,7 @@
 /bp sys alias info <이름>
 /bp sys alias list
 /bp sys alias remove <이름>
-/bp sys alias clear
+/bp sys alias clear confirm     # clear만 치면 확인 안내만 나옴
 
 # 예시
 /bp sys alias add stone10 bp shape sphere stone 10
@@ -466,6 +638,15 @@
 /bp glassball 20            # → /bp shape sphere glass 20 hollow
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-ALIAS-01 | `sys alias add <이름> <명령>`으로 만든 별칭은 `/bp <이름>`으로 실행되고, `info`·`list`·`remove`로 보고 지운다 | `commands.alias_info_transfer_palette`, `AliasStoreTest` | `AliasMutationCommandHandler`, `AliasCommands`, `AliasQueryCommandHandler` |
+| CMD-ALIAS-02 | 별칭의 인자 자리(`{이름:타입=기본값}`)는 부를 때 준 값이나 기본값으로 채운다 | `AliasArgsTest`, `commands.alias_args_one_way` | `AliasArgs`, `AliasContext` |
+| CMD-ALIAS-03 | `sys alias clear`는 확인 안내만 하고, `clear confirm`이어야 모두 지운다 | 수동 | `AliasCommands`, `AliasMutationCommandHandler` |
+| CMD-ALIAS-04 | 기본 명령어 이름은 별칭 이름으로 거절된다 | 수동 | `CommandUtils`, `AliasMutationCommandHandler` |
+| CMD-ALIAS-05 | 별칭은 재시작 후에도 남는다 | `AliasStoreTest` | `CommandAliasRegistry`, `AliasCommands` |
+| CMD-ALIAS-06 | `config/buildpali/presets/`의 팩 JSON은 별칭으로 읽히고 `sys preset list`에 나온다. 목록·정보는 권한 없이도 된다 | `CommandAliasRegistryTest`, `PresetCommandsTest` | `PresetPackCodec`, `PresetCommands`, `CommandAliasRegistry` |
+
 **제한사항**: 기본 명령어 이름(set, sphere, undo 등)은 별칭으로 사용 불가
 
 ---
@@ -473,11 +654,16 @@
 ### 실행 취소 / 다시 실행
 
 ```bash
-/bp history undo              # 마지막 작업 취소
-/bp history undo <횟수>       # 여러 작업 취소
-/bp history redo              # 다시 실행
-/bp history redo <횟수>
+/bp history undo                     # 마지막 작업 취소 (선택 영역 변경이든 블록 편집이든)
+/bp history undo <종류> [횟수]       # 종류: auto, block, sel, all / 횟수 1~1000 (예: undo block 3)
+/bp history redo                     # 다시 실행
+/bp history redo <종류> [횟수]
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-HIST-01 | `history undo`/`redo`는 마지막 작업(선택 영역 변경 또는 블록 편집)을 되돌리고, 편집이 아직 돌거나 대기 중이면 그 편집을 되돌린다 | `history.undo_big_chunk_edit`, `HistoryServiceImplTest` | `UnifiedHistoryHandler`, `HistoryCommands` |
+| CMD-HIST-02 | `history undo <auto/block/sel/all> [1~1000]`는 그 종류를 그 횟수만큼 되돌리고, 모르는 종류는 거절한다 | `edit.section_fill_undo` | `UnifiedHistoryHandler`, `HistoryCommands` |
 
 ---
 
@@ -493,6 +679,10 @@
 /bp util speed 0.5           # 절반 속도
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-SPEED-01 | `util speed`는 현재 속도를 보여 주고, `<0.1~10>`은 걷기·비행 속도를 정하며, `reset`은 1.0으로 되돌린다 | 수동 | `UtilPlayerConfigHandler`, `UtilCommands` |
+
 ---
 
 ### 작업 관리
@@ -506,6 +696,11 @@
 /bp sys job cancel [id|all]    # 작업 취소(변경 롤백)
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-JOB-01 | `sys job status`/`list`는 내 작업 대기열과 활성 작업을 보여 준다 | `cmd.refusals_and_sys_answers` | `JobControlCommands`, `PlayerJobControlManager` |
+| CMD-JOB-02 | `pause`/`resume`/`stop`/`cancel [id/all]`: stop은 바뀐 블록을 남기고 cancel은 되돌린다. 없는 id에는 그렇다고 답한다 | `jobs.monitor_live`, `cmd.refusals_and_sys_answers` | `PlayerJobControlManager`, `JobControlCommands` |
+
 ---
 
 ### 성능
@@ -515,6 +710,12 @@
 /bp sys threads       # 스레드 수, 편집 작업 스레드 수, 내 대기열
 /bp sys report        # 진단 보고서를 파일로 저장
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-SYS-01 | `sys info`는 버전, Java, 메모리, 실행 중인 편집 작업을 보여 준다 | `cmd.refusals_and_sys_answers` | `SysConfig`, `SysCommands` |
+| CMD-SYS-02 | `sys threads`는 스레드 수와 내 대기열을 보기만 하고, 스레드 수를 바꾸는 명령은 없다 | 수동 | `SysCommands` |
+| CMD-SYS-03 | `sys report`는 게임 폴더 `buildpali/reports/report-<날짜시각>.txt`에 진단 보고서를 쓴다 | `sel.toggleeditwand_report` | `SysReport`, `SysCommands` |
 
 ---
 
@@ -532,6 +733,10 @@
 | 랜덤 | `stone,dirt,sand` | 균등 분포 |
 | 가중치 | `50%stone,50%dirt` | 비율 지정 |
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-PAT-01 | 패턴은 블록 ID(네임스페이스·모드 블록 포함), 쉼표 목록(균등), `N%블록`(가중치)을 받는다 | `MaskPatternSyntaxTest`, `FawePatternSyntaxTest` | `PatternParser`, `PatternArgumentType` |
+
 ---
 
 ## 팁
@@ -541,6 +746,10 @@
 /bp shape sphere [TAB]              # 블록 목록
 /bp shape sphere minecraft:oa[TAB]  # oak 관련 필터
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-PAT-02 | 블록·패턴 자리에서 Tab을 누르면 입력한 글자로 거른 블록 목록이 나온다 | 수동 | `PatternSuggestionProvider`, `BlockSuggestionProvider` |
 
 ### 이동 속도 권장값
 - 기본: 1.0
@@ -579,6 +788,10 @@
 /bp util mask "%25"                        # 25% 확률
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-MASK-04 | 마스크는 `#existing`, `#surface`, `#wall`, `#underground`, `#noise[..]`, `#offset[..]`, `%N`(확률)을 받는다 | `mask.we_space_and_surface`, `MaskPatternSyntaxTest` | `MaskParser`, `MaskBinding` |
+
 ### 패턴
 ```bash
 /bp edit set #clipboard                    # 클립보드 내용을 공간적 패턴으로
@@ -588,6 +801,10 @@
 /bp edit set "%2%grass_block"              # 상위 2레이어 표면만
 /bp edit set "#perlin[0.05](stone,dirt,grass_block)"  # 노이즈 패턴 (새)
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-PAT-03 | 패턴은 `#clipboard`(`@[x,y,z]` 이동 가능), `##`(지금 블록 유지), `#hand`, `#biome`, `%N%패턴`(위 N겹), `#perlin[배율](목록)`을 받는다 | `MaskPatternSyntaxTest`, `pattern.fawe_shade_biome_radius` | `PatternParser` |
 
 ### 선택
 ```bash
@@ -602,26 +819,48 @@
 /bp sel expandvert                        # 전체 높이로 확장
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-SEL-09 | `sel fuzzy [max]`는 이어진 같은 블록을 선택한다(기본 50,000, 최대 500,000) | `FuzzySelectorOptionsTest` | `SelFuzzyHandler`, `SelTransformHandler` |
+| CMD-SEL-10 | `sel ellipsoid <cx cy cz rx ry rz>`는 반지름 1~512로 타원체를 선택한다 | `schem.nbt_keeps_copy_shape` | `SelGeometryHandler`, `SelCommands` |
+| CMD-SEL-11 | `sel grow [1~64]`는 선택 영역을 이웃 블록으로 넓힌다 | 수동 | `SelTransformHandler`, `SelCommands` |
+| CMD-SEL-12 | `sel union`/`intersect`/`subtract`는 지금 선택 영역과 저장된 영역(`sel store`)을 합치고 겹치고 뺀다 | `selection.union_fills_only_boxes` | `SelStorageHandler`, `SelCommands` |
+| CMD-SEL-13 | `sel expandvert`는 선택 영역을 월드 전체 높이로 늘린다 | 수동 | `SelTransformHandler` |
+
 ### 유틸리티 (위치/분석/도구)
 ```bash
-/bp util drain [radius]                   # 물/용암 제거
+/bp util drain <radius>                   # 물/용암 제거 (반경 1~256)
 /bp util fill <pattern> <r> [depth]       # 구멍 채우기
-/bp util removeabove/removebelow          # 상/하 블록 제거
-/bp util extinguish [radius]              # 불 끄기
+/bp util removeabove <size> [height]      # 위쪽 블록 제거 (size 1~256, height 1~384, 기본 256)
+/bp util removebelow <size> [height]      # 아래쪽 블록 제거
+/bp util extinguish [radius]              # 불 끄기 (ex, 반경 1~200, 기본 40)
 /bp edit fall                             # 중력 시뮬레이션 (선택 영역)
-/bp util butcher [radius] [-p/-n/-a]     # 몹 제거
-/bp util fixlighting                      # 조명 갱신
+/bp util butcher [radius] [-r]           # 적대적 몹 제거 (반경 생략·0 이하는 128, -r은 갑옷 거치대까지)
+/bp util fixlighting                      # 선택 영역 빛 다시 계산 (light)
 /bp util distr -d                         # 블록 상태까지 세부 분포 (새)
 # 블록 엔티티 NBT 보기/편집: 편집기의 NBT 패널
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-UTIL-01 | `util drain <1~256>`은 주변의 물과 용암을 없앤다 | `util.drain` | `UtilEditEngine`, `UtilCommandExecutor` |
+| CMD-UTIL-02 | `util fill <패턴> <반경> [깊이]`는 주변 구멍을 채운다 | 수동 | `UtilCommandExecutor`, `UtilCommands` |
+| CMD-UTIL-03 | `util removeabove`/`removebelow <크기> [높이]`는 위·아래 블록을 없앤다 | `util.removeabove` | `UtilEditEngine`, `UtilCommandExecutor` |
+| CMD-UTIL-04 | `util extinguish`(`ex`) `[1~200, 기본 40]`은 주변 불을 끈다 | `util.extinguish` | `UtilSubcommandExecutors`, `UtilCommands` |
+| CMD-UTIL-05 | `util butcher [반경] [-r]`은 적대적 몹만 없앤다. 반경 생략·0 이하는 128, `-r`은 갑옷 거치대까지 | 수동 | `UtilEntityCleanupHandler`, `UtilCommandExecutor` |
+| CMD-UTIL-06 | `util fixlighting`(`light`)은 선택 영역의 빛을 다시 계산하고, 선택 영역이 없으면 거절한다 | 수동 | `UtilCommandExecutor`, `EditOperations` |
+
 ### 스냅샷
 ```bash
-/bp history snapshot [name]               # 선택 영역 스냅샷 저장
+/bp history snapshot [name]               # 선택 영역 스냅샷 저장 (이름 생략 시 default)
 /bp history restore [name]                # 스냅샷 복원
 /bp history snapshots                     # 목록
 /bp history delsnap <name>               # 삭제
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-SNAP-01 | `history snapshot [이름]`은 선택 영역을 블록 상태째 저장하고, `restore [이름]`은 되돌리며, `snapshots`는 목록, `delsnap`은 삭제 | `history.snapshot_keeps_state`, `history.snap_select_restore`, `SnapshotSelectionTest` | `HistorySnapshotHandler`, `SnapshotManager`, `HistoryCommands` |
 
 ### 클립보드
 ```bash
@@ -641,9 +880,24 @@
 /bp schem materials                       # 클립보드 재료 목록
 /bp schem verify start <파일> [x y z]     # 설계도대로 지었는지 표시 (3D I/O 모듈)
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-SCHEM-01 | `schem save <이름>`은 클립보드를 `config/buildpali/schematics/<이름>.nbt`(바닐라 구조물 파일)로 저장하고 `schem load`로 다시 읽는다 | `schem.cli_roundtrip`, `schem.vanilla_places_our_nbt` | `SchemIOCommandHandler`, `SchematicManagerState` |
+| CMD-SCHEM-02 | 3D I/O 모듈이 있으면 `schem load`가 `.schem` `.schematic` `.litematic`도 읽는다 | `schem.reads_litematic`, `schem.worldedit_interop` | `SchemIOCommandHandler`, `SchematicCommands` |
+| CMD-SCHEM-03 | `schem list`는 WorldEdit 폴더의 파일도 읽기 전용으로 함께 보여 준다 | 수동 | `SchematicManagerState`, `SchemIOCommandHandler` |
+| CMD-SCHEM-04 | `schem export <이름> [-f]`는 WorldEdit 폴더에 `.schem`으로 내보낸다(3D I/O 모듈) | `schem.export_to_worldedit` | `SchemIOCommandHandler`, `SchematicManagerState` |
+| CMD-SCHEM-05 | `schem code [이름]`은 `bpstruct1:` 공유 코드를 만든다 | `schem.code_install` | `SchemIOCommandHandler` |
+| CMD-SCHEM-06 | `schem formats`는 읽고 쓰는 형식, `schem materials`는 클립보드 재료 목록을 보여 준다 | 수동 | `SchemCommands`, `SchemMaterialsExecutor` |
+| CMD-SCHEM-07 | `schem verify start <파일> [x y z]`는 설계도대로 지었는지 표시한다(3D I/O 모듈) | 수동 | `SchematicCommands` |
+
 - 저장 형식은 바닐라 구조물 파일(`.nbt`)입니다. 구조물 블록과 `/place template`도 이 파일을 읽습니다.
 - 구·원기둥·올가미로 복사하면 그 모양 안의 칸만 저장되어, 붙여 넣을 때 모양 밖은 그대로 남습니다. `.schem`은 상자 하나를 채우는 형식이라 빈칸이 공기로 저장됩니다.
 - 2026-10 이전의 `.bpschem` 파일과 `bpschem1:` 공유 코드는 더 이상 열리지 않습니다.
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-SCHEM-08 | 구·원기둥·올가미로 복사한 설계도는 그 모양 안의 칸만 저장되어, 붙여 넣을 때 모양 밖은 그대로 남는다 | `schem.nbt_keeps_copy_shape` | `SchemIOCommandHandler`, `SchematicManagerState` |
 
 ### Curve / Gen
 ```bash
@@ -652,8 +906,16 @@
 /bp gen maze stone 3 1 -a prim -s circle   # 미로 (7 알고리즘, 4 모양, 입구·층 옵션)
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-CURVE-01 | `gen curve waypoint [x y z]`는 곡선 점을 더하고, `gen curve run <패턴> [장력 0~1] [두께]`는 점들을 잇는 곡선을 만든다 | 수동 | `GenCurveCommandHandler`, `CurveCommandHandler` |
+
 > **스크립팅 대신 매크로**: `/bp sys macro record <이름>` → 실행 → `/bp sys macro stop`  
 > 재생: `/bp sys macro play <이름>` | 목록: `/bp sys macro list`
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-MACRO-01 | `sys macro record <이름>` 뒤의 명령이 `stop`까지 기록되고 `play`로 재생된다. 기록한 매크로는 재시작 후에도 남는다 | `MacroStorageTest` | `MacroService`, `MacroCommands`, `MacroStorage` |
 
 ---
 
@@ -682,6 +944,11 @@
 - **type**: `smooth`, `erode`, `raise`, `lower`
 - **radius**: 브러시 반경 (기본값: 5, 최대: 50)
 - **intensity**: 강도 (기본값: 0.5, 범위: 0.0~1.0)
+- 설정만 저장합니다. `/bp terrain apply`로 플레이어 위치에 적용합니다.
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-TERR-01 | `terrain brush <smooth/erode/raise/lower> [1~50, 기본 5] [0~1, 기본 0.5]`는 설정만 저장하고, `terrain apply`가 플레이어 위치에 적용한다 | `TerrainCommandsTest`, `TerrainBrushesTest` | `TerrainCommands` |
 
 #### 지형 생성
 ```bash
@@ -691,6 +958,10 @@
 - **radius**: 생성 반경 (기본값: 32, 최대: 128)
 - **seed**: 노이즈 생성 시드 (기본값: 현재 시간)
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-TERR-02 | `terrain generate <perlin/simplex/flat> [1~128, 기본 32] [시드]`는 플레이어 둘레에 지형을 만들고, 모르는 타입은 거절한다 | `TerrainCommandsTest`, `TerrainGenerationNoiseTest` | `TerrainCommands` |
+
 ---
 
 ### 네비게이션 명령어
@@ -698,6 +969,10 @@
 #### 나침반 사용
 - **왼쪽 클릭**: `/bp nav jumpto <x> <y> <z>`
 - **오른쪽 클릭**: `/bp nav thru <x> <y> <z>`
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-NAV-01 | 나침반 왼쪽 클릭은 조준한 블록으로 `nav jumpto`, 오른쪽 클릭은 `nav thru`를 실행한다(멀리 있는 블록도) | `tool.compass_far_jump` | `CompassEventHandler`, `LongRangeClickHandler`, `NavCommands` |
 
 ---
 
@@ -719,6 +994,11 @@
   ```
 - 결과: `stone,dirt,grass_block`으로 치환
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-ARGS-01 | 명령 속 `$이름`은 `sys args add`로 정한 값으로 바뀐다. 단어 안에서도 되고 `[n]`은 n번째, `?`는 무작위 하나, `$$`는 `$` 그대로, 없는 이름은 남기고 알려 준다 | `ArgsServiceTest` | `ArgsService`, `ArgsCommands` |
+| CMD-ARGS-02 | 변수는 `config/buildpali_args.json`에 저장되어 재시작 후에도 남는다 | `ArgsServiceTest` | `ArgsService`, `CommandRegistryState` |
+
 ---
 
 ### 성능 및 부작용 제어
@@ -729,6 +1009,11 @@
 /bp util perf [effect] [state]        # 조명/이웃 갱신 등 배치 부작용 제어
 ```
 - 대규모 편집 시 불필요한 블록 갱신/조명 계산을 줄여 처리 속도를 높입니다.
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-PERF-01 | `util fast`는 인자 없이 켜고 끄고, `on`/`off`로 정한다 | `edit.section_fill`, `jobs.monitor_live` | `UtilPlayerConfigHandler`, `UtilCommands` |
+| CMD-PERF-02 | `util perf`는 인자 없이 상태를 보여 주고, `<효과/all> <상태>`로 조명·이웃 갱신 같은 부작용을 정한다 | `util.perf_side_effects` | `UtilSubcommandExecutors`, `SideEffects` |
 
 ---
 
@@ -748,6 +1033,11 @@
 /bp object info                # 선택된 객체의 크기, 블록 수, 경계 정보 확인
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-OBJ-01 | `object scan [5~50, 기본 15]`은 주변의 이어진 구조물을 객체로 찾는다 | `object.move_keeps_state_and_undoes` | `ObjectScanCommandHandler`, `VoxelObjectSessionManager` |
+| CMD-OBJ-02 | `object list/select/target/next/prev/deselect/info`로 객체를 고르고 정보를 본다 | 수동 | `ObjectSelectionCommandHandler`, `VoxelObjectSessionManager` |
+
 #### 2. 객체 조작 및 변형
 ```bash
 # 객체 상대 이동 (선택적 -copy 옵션으로 복사 이동 지원)
@@ -759,7 +1049,7 @@
 # 축 기준 반전 (x, y, z)
 /bp object flip <axis>
 
-# 객체 복제 (오프셋 지정 가능)
+# 객체 복제 (오프셋 지정 가능, 생략하면 0 0 0이라 제자리)
 /bp object clone [dx] [dy] [dz]
 
 # 객체 삭제 (공기 블록으로 치환)
@@ -774,6 +1064,15 @@
 # 객체 구조 및 연결성 분석
 /bp object analyze
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-OBJ-03 | `object move <dx dy dz>`(각 -256~256)는 선택한 객체를 블록 상태째 옮기고 되돌릴 수 있다. `-copy`면 원본을 남긴다 | `object.move_keeps_state_and_undoes`, `VoxelObjectModifierTest` | `ObjectModificationCommandHandler`, `VoxelObjectModifier` |
+| CMD-OBJ-04 | `object rotate <-360~360>`은 방향 속성까지 돌리고, `object flip <x/y/z>`는 뒤집는다 | `VoxelObjectModifierTest` | `VoxelObjectModifier`, `ObjectModificationCommandHandler` |
+| CMD-OBJ-05 | `object clone [dx dy dz]`는 오프셋만큼 떨어진 곳에 복제한다(생략하면 0 0 0) | 수동 | `ObjectModificationCommandHandler` |
+| CMD-OBJ-06 | `object delete`는 객체를 공기로 바꾸고, `object replace <from> <to>`는 객체 안의 블록만 바꾼다 | `VoxelObjectModifierTest` | `ObjectModificationCommandHandler`, `VoxelObjectModifier` |
+| CMD-OBJ-07 | `object recipe repeat <1~100>`은 객체 배치 레시피를 반복한다 | `VoxelObjectModifierTest` | `ObjectModificationCommandHandler`, `VoxelObjectModifier` |
+| CMD-OBJ-08 | `object analyze`는 객체의 구조와 연결성을 알려 준다 | 수동 | `ObjectModificationCommandHandler` |
 
 ---
 
@@ -793,6 +1092,10 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 /bp ai reset                   # 현재 세션 대화 및 상태 초기화
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-AI-01 | `ai chat/agent/approve/reject/status/reload/reset`으로 AI와 대화하고 제안을 승인·거절한다 | 수동 | `AiCommands`, `AiAgentHandler` |
+
 #### 2. 다단계 건축 플래너 (Multi-Step Plan)
 ```bash
 /bp ai plan start [force] <goal>       # 목표 기반 건축 계획 생성 (대형 작업 시 force)
@@ -805,6 +1108,10 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 /bp ai plan auto <true|false>          # 각 단계를 자동으로 연속 실행할지 설정
 /bp ai plan feedback <message>         # 실행 결과에 대한 피드백 전송
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-AI-02 | `ai plan start/large [force] <goal>`로 계획을 만들고 `refine/finalize/status/execute/next/auto/feedback`으로 진행한다 | 수동 | `AiPlanHandler`, `AiCommands` |
 
 #### 3. 모듈 & 파이프라인 (Build Modules)
 ```bash
@@ -827,6 +1134,11 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 /bp ai prompts reset <id>              # 메모리 안 덮어쓰기 지우기
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-AI-03 | `ai module list/info/run/run-until`과 `ai pipeline list/run/run-until/define`이 등록되어 있고, run-until의 max(1~20, 기본 5)는 목표 앞에 온다 | `ModuleCommandsTreeTest` | `ModuleCommands`, `PipelineSubCommandHandler` |
+| CMD-AI-04 | `ai prompts list/reload/show/reset`으로 모듈 프롬프트를 보고 다시 읽는다 | `ModuleCommandsTreeTest` | `PromptsSubCommandHandler`, `ModuleCommands` |
+
 #### 4. AI 전용 히스토리
 ```bash
 /bp ai history list                    # AI 생성 작업 기록 조회
@@ -834,6 +1146,10 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 /bp ai history redo [count]            # AI 작업 다시 실행 (1~50회)
 /bp ai history clear                   # AI 히스토리 비우기
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-AI-05 | `ai history undo/redo [1~50]`은 AI가 한 작업만 되돌리거나 다시 하고, `list`·`clear`로 기록을 보고 비운다 | 수동 | `AiHistoryHandler`, `AiCommands` |
 
 #### 5. 실시간 설정 관리
 ```bash
@@ -847,6 +1163,10 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 /bp ai config maxTokens <count>        # 최대 출력 토큰 수
 ```
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-AI-06 | `ai config`는 설정 요약을, `ai config <키> <값>`은 그 설정을 바꾼다 | 수동 | `AiConfigHandler`, `AiCommands` |
+
 #### 6. 건축 분석 및 품질 평가
 ```bash
 /bp ai evaluate [scores]               # 선택 영역 건축물 품질 평가 감사
@@ -854,6 +1174,10 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 /bp ai analyzeTree                     # 구조물/나무 프랙탈 분석
 /bp ai strategy status                 # 전략별 성능 및 성공률 모니터링
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-AI-07 | `ai evaluate/colorvariance/analyzeTree/strategy status`는 선택 영역 건축물과 전략 성과를 분석해 알려 준다 | 수동 | `AiCommands` |
 
 #### 7. MCP 도구 서버 (`/bp ai mcp`)
 ```bash
@@ -866,3 +1190,9 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 /bp ai mcp reject <id>                 # MCP 편집 제안 거절(폐기)
 /bp ai mcp trace [on|off]              # 옵트인 로컬 MCP 트레이스 기록 확인 및 전환
 ```
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-MCP-01 | `ai mcp start [포트]`는 127.0.0.1에 MCP 서버를 연다(기본 포트 25580). `status`·`stop`으로 보고 멈춘다 | `FabricMcpServiceTest`, `mcp.propose_ghost_apply_and_reject` | `AiMcpHandler`, `FabricMcpService`, `McpServerConfig` |
+| CMD-MCP-02 | 외부 에이전트의 편집 제안은 `proposals`로 보고 `approve`·`apply`·`reject`로 처리한다 | `FabricMcpServiceTest`, `mcp.propose_ghost_apply_and_reject` | `FabricMcpService`, `AiMcpHandler` |
+| CMD-MCP-03 | `ai mcp trace [on/off]`는 로컬 트레이스 기록을 보여 주거나 켜고 끈다 | `FabricMcpServiceTest` | `FabricMcpService`, `AiMcpHandler` |
