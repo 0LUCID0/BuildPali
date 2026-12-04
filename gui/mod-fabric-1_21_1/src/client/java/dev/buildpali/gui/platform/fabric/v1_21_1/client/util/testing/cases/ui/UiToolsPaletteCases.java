@@ -223,14 +223,15 @@ public final class UiToolsPaletteCases {
                 stSeen = "tool " + st.activeTool + ";";
                 st.textToolText = "BP";
                 st.textToolFloor = false;
-                st.shapePreviewMaterial = "gold_block";
+                // the text tool places the material slot's material (the shared CurrentMaterial)
+                CurrentMaterial.set("gold_block");
                 TextToolLogic.place(regionMin(217).add(2, 1, 6));
             },
             () -> {
                 int gold = serverCount(217, "minecraft:gold_block");
                 EditorState st = EditorState.get();
                 st.deactivateActiveTool();
-                st.shapePreviewMaterial = "stone";
+                CurrentMaterial.set("stone");
                 boolean ok = "tool text_place;".equals(stSeen) && gold > 0;
                 return (ok ? "PASS " : "FAIL ") + stSeen + " gold=" + gold;
             }, 1));
@@ -448,8 +449,11 @@ public final class UiToolsPaletteCases {
             },
             () -> {
                 Matcher m = Pattern.compile("screen (\\d+), left dock (\\d+) -> (\\d+), right edge (\\d+) -> (\\d+)").matcher(spSeen);
+                // the left dock grew, and the right dock's outer edge stayed where it was (the activity rail sits
+                //     beyond it, so its edge is not the screen's)
                 boolean ok = m.find() && Integer.parseInt(m.group(3)) - Integer.parseInt(m.group(2)) >= 30
-                    && Math.abs(Integer.parseInt(m.group(5)) - Integer.parseInt(m.group(1))) <= 2;
+                    && Integer.parseInt(m.group(4)) > 0
+                    && Math.abs(Integer.parseInt(m.group(5)) - Integer.parseInt(m.group(4))) <= 2;
                 return (ok ? "PASS " : "FAIL ") + spSeen;
             }, 0));
 

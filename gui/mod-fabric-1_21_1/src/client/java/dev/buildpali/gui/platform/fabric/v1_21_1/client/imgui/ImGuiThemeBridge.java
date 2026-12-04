@@ -20,8 +20,25 @@ public final class ImGuiThemeBridge {
         dirty = true;
     }
 
+    /**
+     * Every style change repaints ImGui and is saved: the preset, the overridden tokens, the name and the accent go
+     * into the editor settings and the settings file, as the owo screen's style handler did (without it a theme set
+     * in the settings came back as the default on the next start).
+     */
     public static void attachListener() {
-        EditorStyle.setOnChange(() -> dirty = true);
+        EditorStyle.setOnChange(() -> {
+            dirty = true;
+            persist();
+        });
+    }
+
+    private static void persist() {
+        var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+        st.selectedThemePreset = EditorStyle.preset();
+        st.styleOverrides = EditorStyle.exportAll();
+        st.styleName = EditorStyle.name();
+        st.uiAccentColor = EditorStyle.get(EditorStyle.Token.ACCENT);
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
     }
 
     public static void syncIfNeeded() {

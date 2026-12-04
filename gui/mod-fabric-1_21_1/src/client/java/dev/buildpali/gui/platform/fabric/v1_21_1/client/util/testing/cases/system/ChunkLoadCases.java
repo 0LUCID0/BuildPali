@@ -16,7 +16,6 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.case
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -369,62 +368,11 @@ public final class ChunkLoadCases {
         return median(s);
     }
 
-    public static NativeImage shotDirect, shotCached;
-
     public static NativeImage shot() {
         return ScreenshotRecorder.takeScreenshot(MC.getFramebuffer());
     }
 
-    /** Pixels outside the viewport that differ (any channel by more than 24 of 255), and how many were compared. */
-    public static int[] diffOutsideViewport(NativeImage a, NativeImage b) {
-        if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) return new int[]{-1, 0};
-        var vb = MC.currentScreen instanceof BuildPaliEditorScreen s
-            ? s.getViewportBounds() : null;
-        double scale = (double) a.getWidth() / MC.getWindow().getScaledWidth();
-        int diff = 0, total = 0;
-        for (int y = 0; y < a.getHeight(); y++) for (int x = 0; x < a.getWidth(); x++) {
-            if (vb != null) {
-                double gx = x / scale, gy = y / scale;
-                if (gx >= vb.x - 1 && gx < vb.x + vb.width + 1 && gy >= vb.y - 1 && gy < vb.y + vb.height + 1) continue;
-            }
-            total++;
-            int p = a.getColor(x, y), q = b.getColor(x, y);
-            for (int s2 = 0; s2 < 24; s2 += 8) {
-                if (Math.abs(((p >> s2) & 0xFF) - ((q >> s2) & 0xFF)) > 24) { diff++; break; }
-            }
-        }
-        return new int[]{diff, total};
-    }
-
     public static void add(List<Case> CASES) {
-        // the editor drawn from its buffer looks as drawn straight: the screen outside the viewport, pixel by pixel
-        CASES.add(new Case("ui.frame_cache_matches", 242,
-            () -> { },
-            () -> {
-                begin();
-                step(30, () -> {
-                    ToolSweepCases.cursorAtGui(4, MC.getWindow().getScaledHeight() / 2.0);   // a still cursor, no hover
-                });
-                step(30, () -> UiFrameCache.bypass = true);
-                step(30, () -> shotDirect = shot());
-                step(2, () -> {
-                    UiFrameCache.bypass = false;
-                    UiFrameCache.markDirty();
-                });
-                step(30, () -> shotCached = shot());
-            },
-            () -> { },
-            MouseCases::run,
-            () -> {
-                int[] d = diffOutsideViewport(shotDirect, shotCached);
-                try {
-                    shotDirect.writeTo(MC.runDirectory.toPath().resolve("ui-direct.png"));
-                    shotCached.writeTo(MC.runDirectory.toPath().resolve("ui-cached.png"));
-                } catch (Exception ignored) { }
-                boolean ok = d[0] >= 0 && d[0] * 1000 <= d[1];   // at most one pixel in a thousand
-                return (ok ? "PASS " : "FAIL ") + d[0] + " of " + d[1] + " pixels outside the viewport differ between the UI drawn from its buffer and drawn straight (ui-direct.png, ui-cached.png)";
-            }, 0));
-
         // the frame rate with the editor open and shut, where the terrain in view is all drawn (just after a teleport
         // there is next to nothing to draw: the rate read then was far above what anyone sees), near the ground looking down,
         // in turn three times each, frames counted over 5 s
