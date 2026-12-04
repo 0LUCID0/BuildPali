@@ -112,4 +112,77 @@ class BlockPatternModelShareTest {
         BlockPatternModel m = of("33.3%stone,66.7%dirt");
         assertEquals("33.3%stone,66.7%dirt", m.toPatternString());
     }
+
+    @Test
+    void multiTypePatternsRoundTripCleanly() {
+        BlockPatternModel grad = of("#gradient[-y][deepslate,tuff,stone,andesite][dither][smooth]");
+        assertEquals(BlockPatternModel.PatternType.GRADIENT, grad.getPatternType());
+        assertEquals("-y", grad.getGradientAxis());
+        assertTrue(grad.isGradientDither());
+        assertTrue(grad.isGradientSmooth());
+        assertEquals(4, grad.getEntries().size());
+        assertEquals("#gradient[-y][deepslate,tuff,stone,andesite][dither][smooth]", grad.toPatternString());
+
+        BlockPatternModel perlin = of("#perlin[0.08][60%stone_bricks,40%mossy_stone_bricks]");
+        assertEquals(BlockPatternModel.PatternType.PERLIN, perlin.getPatternType());
+        assertEquals(0.08, perlin.getNoiseScale(), 1e-4);
+        assertEquals("#perlin[0.08][60%stone_bricks,40%mossy_stone_bricks]", perlin.toPatternString());
+
+        BlockPatternModel simplex = of("#simplex[0.12][70%dirt,30%coarse_dirt]");
+        assertEquals(BlockPatternModel.PatternType.SIMPLEX, simplex.getPatternType());
+        assertEquals("#simplex[0.12][70%dirt,30%coarse_dirt]", simplex.toPatternString());
+
+        BlockPatternModel voronoi = of("#voronoi[0.05][50%oak_planks,50%spruce_planks]");
+        assertEquals(BlockPatternModel.PatternType.VORONOI, voronoi.getPatternType());
+        assertEquals("#voronoi[0.05][50%oak_planks,50%spruce_planks]", voronoi.toPatternString());
+
+        BlockPatternModel lin1 = of("#linear[stone,bricks,deepslate]");
+        assertEquals(BlockPatternModel.PatternType.LINEAR, lin1.getPatternType());
+        assertEquals(1, lin1.getLinearDims());
+        assertEquals("#linear[stone,bricks,deepslate]", lin1.toPatternString());
+
+        BlockPatternModel lin2 = of("#linear2d[stone,bricks][3][3]");
+        assertEquals(BlockPatternModel.PatternType.LINEAR, lin2.getPatternType());
+        assertEquals(2, lin2.getLinearDims());
+        assertEquals(3, lin2.getLinearScale());
+        assertEquals("#linear2d[stone,bricks][3][3]", lin2.toPatternString());
+
+        BlockPatternModel lin3 = of("#linear3d[stone,bricks][2][2][2]");
+        assertEquals(BlockPatternModel.PatternType.LINEAR, lin3.getPatternType());
+        assertEquals(3, lin3.getLinearDims());
+        assertEquals(2, lin3.getLinearScale());
+        assertEquals("#linear3d[stone,bricks][2][2][2]", lin3.toPatternString());
+
+        BlockPatternModel scatter = of("#scatter[0.25](50%poppy,50%dandelion)");
+        assertEquals(BlockPatternModel.PatternType.SCATTER, scatter.getPatternType());
+        assertEquals(0.25, scatter.getScatterDensity(), 1e-4);
+        assertEquals("#scatter[0.25](50%poppy,50%dandelion)", scatter.toPatternString());
+
+        BlockPatternModel surface = of("%3%75%grass_block,25%moss_block");
+        assertEquals(BlockPatternModel.PatternType.SURFACE, surface.getPatternType());
+        assertEquals(3, surface.getSurfaceDepth());
+        assertEquals("%3%75%grass_block,25%moss_block", surface.toPatternString());
+    }
+
+    @Test
+    void blockStatesWithCommasAndEntryMutationsWork() {
+        BlockPatternModel m = of("oak_stairs[facing=east,half=top],stone");
+        assertEquals(2, m.getEntries().size());
+        assertEquals("oak_stairs[facing=east,half=top]", m.getEntries().get(0).getBlockId());
+        assertEquals("50%oak_stairs[facing=east,half=top],50%stone", m.toPatternString());
+
+        m.moveEntry(0, 1);
+        assertEquals("stone", m.getEntries().get(0).getBlockId());
+
+        m.replaceEntry(0, "andesite");
+        assertEquals("50%andesite,50%oak_stairs[facing=east,half=top]", m.toPatternString());
+
+        m.setSpecialPattern("#hand");
+        assertEquals("#hand", m.toPatternString());
+        m.addShare("granite");
+        assertEquals("granite", m.toPatternString());
+
+        m.setSingleBlock("cobblestone");
+        assertEquals("cobblestone", m.toPatternString());
+    }
 }

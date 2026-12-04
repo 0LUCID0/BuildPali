@@ -47,6 +47,7 @@ public final class EditLimits {
             "max_volume=" + (c != null ? c.getMaxSelectionVolume() : 10_000_000),
             "clipboard_max=" + (c != null ? c.getClipboardMaxBlocks() : 500_000),
             "history_max=" + (c != null ? c.getHistoryMaxSize() : 20),
-            "undo_max=" + (c != null ? c.getHistoryMaxUndoCount() : 20));
+            "undo_max=" + (c != null ? c.getHistoryMaxUndoCount() : 20),
+            "land_protection=" + (c != null && c.isLandProtection() ? 1 : 0));
     }
 }

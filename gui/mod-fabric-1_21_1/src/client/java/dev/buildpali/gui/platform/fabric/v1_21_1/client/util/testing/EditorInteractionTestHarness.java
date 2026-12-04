@@ -12,7 +12,7 @@ import dev.buildpali.gui.integration.BrushCommandHelper;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.testing.EditorTestPlan;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.texture.NativeImage;
@@ -59,8 +59,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStor
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.PanelViews;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -287,7 +285,7 @@ public final class EditorInteractionTestHarness {
                 }
                 case OPEN_EDITOR -> {
                     LOGGER.info("[EditorTest] Opening BuildPali editor screen");
-                    client.setScreen(new BuildPaliOwoMainScreen());
+                    client.setScreen(new BuildPaliEditorScreen());
                     phase = Phase.RUN;
                     waitTicks = 20;
                 }
@@ -397,7 +395,7 @@ public final class EditorInteractionTestHarness {
         if (Boolean.getBoolean("buildpali.editorTest.layout") || Boolean.getBoolean("buildpali.editorTest.layoutShots")
                 || Boolean.getBoolean("buildpali.editorTest.layoutTools")) {
             LOGGER.info("[EditorTest] layout audit instead of the cases");
-            client.setScreen(new BuildPaliOwoMainScreen());
+            client.setScreen(new BuildPaliEditorScreen());
             phase = Phase.LAYOUT;
             waitTicks = 40;
             return;
@@ -550,7 +548,7 @@ public final class EditorInteractionTestHarness {
      *     documented and parsing, every help page, every icon loading). Fast; a failure means a wiring gap.</li>
      * <li>{@code INTEGRATION}: an operation through the real path, a packet or a command (or a player's click packet)
      *     to the server, checked on the world it changed, then undone and compared cell by cell.</li>
-     * <li>{@code E2E}: the screens a player uses, clicks, scrolls, typing and keys on the real owo UI (and the
+     * <li>{@code E2E}: the screens a player uses, clicks, scrolls, typing and keys on the real ImGui UI (and the
      *     viewport's gizmo and camera), checked on what the server then did and what the screen shows.</li>
      * </ul>
      * A full run goes level by level (contract, integration, e2e), each in {@link #RUN_ORDER}'s order;

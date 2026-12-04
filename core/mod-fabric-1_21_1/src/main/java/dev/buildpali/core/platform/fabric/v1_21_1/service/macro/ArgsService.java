@@ -140,6 +140,17 @@ public class ArgsService {
         save();
     }
 
+    private static volatile java.util.function.Function<String, String> presetLookup;
+    private static volatile java.util.function.Supplier<Map<String, String>> presetListSupplier;
+
+    public static void setPresetLookup(java.util.function.Function<String, String> lookup) {
+        presetLookup = lookup;
+    }
+
+    public static void setPresetListSupplier(java.util.function.Supplier<Map<String, String>> supplier) {
+        presetListSupplier = supplier;
+    }
+
     /**
      * 인자 가져오기
      */
@@ -153,7 +164,14 @@ public class ArgsService {
             if (val != null) return val;
         }
 
-        // 2. 전역 인자 확인
+        // 2. 활성 통합 프리셋 팩의 patterns / masks 확인 ($이름 공유 네임스페이스)
+        var pLookup = presetLookup;
+        if (pLookup != null) {
+            String presetVal = pLookup.apply(nameLower);
+            if (presetVal != null) return presetVal;
+        }
+
+        // 3. 전역 인자 확인
         String globalVal = globalArgs.get(nameLower);
         if (globalVal != null) return globalVal;
 
@@ -192,8 +210,14 @@ public class ArgsService {
     public Map<String, String> listArgs(String playerId) {
         Map<String, String> result = new LinkedHashMap<>();
 
-        // 전역 인자 먼저 (덮어쓰기 가능)
+        // 전역 인자 먼저 (프리셋/플레이어 인자가 우선)
         result.putAll(globalArgs);
+
+        var ps = presetListSupplier;
+        if (ps != null) {
+            Map<String, String> pMap = ps.get();
+            if (pMap != null) result.putAll(pMap);
+        }
 
         // 플레이어 인자
         Map<String, String> playerArg = playerArgs.get(playerId);
@@ -311,25 +335,53 @@ public class ArgsService {
     }
 
     private static double weight(String item) {
-        int pct = item.indexOf('%');
+        String trimmed = item.trim();
+        int pct = trimmed.indexOf('%');
         if (pct > 0) {
             try {
-                return Double.parseDouble(item.substring(0, pct).trim());
+                return Double.parseDouble(trimmed.substring(0, pct).trim());
+            } catch (NumberFormatException ignored) {}
+        }
+        int colon = trailingRatioColon(trimmed);
+        if (colon > 0) {
+            try {
+                return Double.parseDouble(trimmed.substring(colon + 1).trim());
             } catch (NumberFormatException ignored) {}
         }
         return 1;
     }
 
     private static String unweighted(String item) {
-        int pct = item.indexOf('%');
-        String s = item;
+        String s = item.trim();
+        int pct = s.indexOf('%');
         if (pct > 0) {
             try {
-                Double.parseDouble(item.substring(0, pct).trim());
-                s = item.substring(pct + 1);
+                Double.parseDouble(s.substring(0, pct).trim());
+                return s.substring(pct + 1).trim();
             } catch (NumberFormatException ignored) {}
         }
-        return s.trim();
+        int colon = trailingRatioColon(s);
+        if (colon > 0) {
+            try {
+                Double.parseDouble(s.substring(colon + 1).trim());
+                return s.substring(0, colon).trim();
+            } catch (NumberFormatException ignored) {}
+        }
+        return s;
+    }
+
+    private static int trailingRatioColon(String item) {
+        int depth = 0;
+        int lastColon = -1;
+        for (int i = 0; i < item.length(); i++) {
+            char c = item.charAt(i);
+            if (c == '[' || c == '{') depth++;
+            else if ((c == ']' || c == '}') && depth > 0) depth--;
+            else if (c == ':' && depth == 0) lastColon = i;
+        }
+        if (lastColon <= 0 || lastColon >= item.length() - 1) return -1;
+        String suffix = item.substring(lastColon + 1).trim();
+        return suffix.matches("\\d+(?:\\.\\d+)?") ? lastColon : -1;
     }
 
     /**

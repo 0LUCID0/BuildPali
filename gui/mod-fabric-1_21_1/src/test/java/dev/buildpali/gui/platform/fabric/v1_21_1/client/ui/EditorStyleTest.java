@@ -92,6 +92,10 @@ class EditorStyleTest {
 
         assertEquals(0xFFFFFFFF, EditorStyle.contrastTextOn(0xFF101010));
         assertEquals(0xFF1A1A1A, EditorStyle.contrastTextOn(0xFFF2EEE9));
+        for (int gray = 0; gray <= 255; gray++) {
+            int background = 0xFF000000 | gray * 0x010101;
+            assertTrue(contrastRatio(EditorStyle.contrastTextOn(background), background) >= 4.5);
+        }
 
         assertEquals(0xFF000000, EditorStyle.blend(0xFF000000, 0xFFFFFFFF, 0f));
         assertEquals(0xFFFFFFFF, EditorStyle.blend(0xFF000000, 0xFFFFFFFF, 1f));
@@ -171,6 +175,21 @@ class EditorStyleTest {
         EditorStyle.load(3, "", 0, 100, "");
         assertEquals(EditorStyle.LIGHT, EditorStyle.preset());
         EditorStyle.setPreset(EditorStyle.DARK);
+    }
+
+    @Test
+    void exportEmitsOverridesInCanonicalTokenOrder() {
+        EditorStyle.setPreset(EditorStyle.DARK);
+        EditorStyle.setOverride(EditorStyle.Token.CHIP_ARMED, 0xFF111111);
+        EditorStyle.setOverride(EditorStyle.Token.TEXT, 0xFF222222);
+        EditorStyle.setOverride(EditorStyle.Token.WINDOW_BG, 0xFF333333);
+
+        String exported = EditorStyle.export();
+        int winIdx = exported.indexOf("window_bg=FF333333");
+        int txtIdx = exported.indexOf("text=FF222222");
+        int chipIdx = exported.indexOf("chip_armed=FF111111");
+        assertTrue(winIdx > 0 && txtIdx > winIdx && chipIdx > txtIdx,
+            "export() must emit overridden tokens in Token enum declaration order: " + exported);
     }
 
     private static double contrastRatio(int fg, int bg) {

@@ -27,7 +27,7 @@ public final class SimilarBlocks {
         List<FaceFeatures> faces = new ArrayList<>();
         int self = -1;
         for (Block b : BlockTextureColors.buildingBlocks()) {
-            if (b != block && CandidateFilter.excluded(b, CandidateFilter.EXCLUDED)) continue;
+            if (b != block && BlockCandidateFilter.excluded(b, BlockCandidateFilter.EXCLUDED)) continue;
             if (b == block) self = pool.size();
             pool.add(b);
             faces.add(BlockFaceTable.face(b.getDefaultState(), Direction.UP));

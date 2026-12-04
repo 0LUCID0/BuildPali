@@ -1,16 +1,22 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraController;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.BrushToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.Vec3d;
 
 /**
  * Handles mouse events within the 3D editor viewport: camera rotation/pan/dolly,
@@ -37,8 +43,8 @@ public final class ViewportMouseInteractionHandler {
     }
 
     public ViewportBounds getViewportBounds() {
-        if (client != null && client.currentScreen instanceof BuildPaliOwoMainScreen) {
-            return ((BuildPaliOwoMainScreen) client.currentScreen).getViewportBounds();
+        if (client != null && client.currentScreen instanceof EditorUiSurface surface) {
+            return surface.getViewportBounds();
         }
         int width = client != null && client.currentScreen != null ? client.currentScreen.width : 0;
         int height = client != null && client.currentScreen != null ? client.currentScreen.height : 0;
@@ -92,44 +98,64 @@ public final class ViewportMouseInteractionHandler {
 
     public boolean handleViewportDrag(double mouseX, double mouseY, int button) {
         ViewportBounds viewport = getViewportBounds();
-        if (!isInCenterArea(mouseX, mouseY, viewport.x, viewport.y, viewport.width, viewport.height)) {
-            return false;
-        }
-
-        boolean altDown = Screen.hasAltDown();
-        boolean dragPaintTool = EditorState.get().isDragPaintTool();
-
-        // AXIOM 스타일: 도구가 arm 되어 있으면 좌드래그는 카메라 회전이 아니라 연속 적용
-        if (button == 0 && !altDown && dragPaintTool) {
+        EditorState st = EditorState.get();
+        if (button == 0 && st.isDragPaintTool()) {
             stateManager.lastMouseX = mouseX;
             stateManager.lastMouseY = mouseY;
             activeToolHandler.handleActiveToolDrag(mouseX, mouseY, viewport);
             return true;
         }
-
-        if (altDown || button == 1 || button == 2 || !dragPaintTool) {
-            double dx = mouseX - stateManager.lastMouseX;
-            double dy = mouseY - stateManager.lastMouseY;
-
-            if (button == 0) {
-                cameraController.handleRotation(client, mouseX, mouseY);
-            } else if (button == 2) {
-                cameraController.handlePan(client, dx, dy);
-            } else if (button == 1) {
-                if (dragPaintTool) {
-                    cameraController.handleRotation(client, mouseX, mouseY);
-                } else {
-                    // pulling the mouse toward you (down) comes closer, as the dolly drag does in other 3D editors
-                    cameraController.handleDolly(client, dy);
-                }
-            }
-
-            stateManager.lastMouseX = mouseX;
-            stateManager.lastMouseY = mouseY;
+        if (button == 0 && "minecraft".equals(st.mouseScheme) && (st.activeTool == null || st.activeTool.isBlank())) {
+            dragCamera(ViewportBindings.Action.LOOK, mouseX, mouseY);
             return true;
         }
-
         return false;
+    }
+
+    public void dragCamera(ViewportBindings.Action action, double x, double y) {
+        EditorState st = EditorState.get();
+        double dx = x - stateManager.lastMouseX;
+        double dy = y - stateManager.lastMouseY;
+        double lx = st.mouseInvertX ? -dx : dx;
+        double ly = st.mouseInvertY ? -dy : dy;
+        if (action == ViewportBindings.Action.ORBIT && !EditorCameraManager.isActive()) EditorCameraManager.enable(client, true);
+        if (EditorCameraManager.isActive()) {
+            switch (action) {
+                case ORBIT -> {
+                    if (!EditorCameraManager.isOrbiting()) EditorCameraManager.beginOrbit(resolveOrbitPivot());
+                    EditorCameraManager.handleOrbit(lx, ly, null);
+                }
+                case LOOK -> EditorCameraManager.handleLook(lx * 1.5, ly * 1.5);
+                case PAN -> EditorCameraManager.handlePan(st.mousePanInvert ? dx : -dx, st.mousePanInvert ? -dy : dy);
+                case DOLLY -> EditorCameraManager.handleDolly(st.mouseDollyInvert ? dy : -dy);
+                default -> { }
+            }
+        } else {
+            switch (action) {
+                case LOOK -> cameraController.handleRotation(client, stateManager.lastMouseX + lx, stateManager.lastMouseY + ly);
+                case PAN -> cameraController.handlePan(client, st.mousePanInvert ? -dx : dx, st.mousePanInvert ? -dy : dy);
+                case DOLLY -> cameraController.handleDolly(client, st.mouseDollyInvert ? -dy : dy);
+                default -> { }
+            }
+        }
+        stateManager.lastMouseX = x;
+        stateManager.lastMouseY = y;
+    }
+
+    private static Vec3d resolveOrbitPivot() {
+        BlockHitResult hit = ViewportRaycastManager.getCurrentHit();
+        if (hit != null && hit.getType() == HitResult.Type.BLOCK) {
+            return Vec3d.ofCenter(hit.getBlockPos());
+        }
+        EditorState st = EditorState.get();
+        if (st.selectionPos1 != null && st.selectionPos2 != null) {
+            return new Vec3d(
+                (st.selectionPos1.getX() + st.selectionPos2.getX()) * 0.5 + 0.5,
+                (st.selectionPos1.getY() + st.selectionPos2.getY()) * 0.5 + 0.5,
+                (st.selectionPos1.getZ() + st.selectionPos2.getZ()) * 0.5 + 0.5
+            );
+        }
+        return EditorCameraManager.position().add(EditorCameraManager.forward().multiply(12.0));
     }
 
     private static boolean panelRefreshQueued;
@@ -139,15 +165,7 @@ public final class ViewportMouseInteractionHandler {
      * value it was built with, so it showed one radius and the tool used another).
      */
     private static void refreshPanelSoon() {
-        if (panelRefreshQueued) return;
-        panelRefreshQueued = true;
-        MinecraftClient.getInstance().send(() -> {
-            panelRefreshQueued = false;
-            if (MinecraftClient.getInstance().currentScreen
-                    instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
-                scr.rebuildAllDockTabs();
-            }
-        });
+        // ImGui renders live EditorState values every frame.
     }
 
     public boolean handleViewportScroll(double mouseX, double mouseY, double vertical) {
@@ -159,20 +177,31 @@ public final class ViewportMouseInteractionHandler {
                 est.showToast(GuiText.tr("gui.toast.catenary_wheel", est.catenarySlack).getString(), false);
                 return true;
             }
-            if (net.minecraft.client.gui.screen.Screen.hasControlDown()
+            int chord = ViewportBindings.chord(3, Screen.hasShiftDown(), Screen.hasControlDown(), Screen.hasAltDown());
+            boolean zoom = ViewportBindings.get(est.mouseScheme, est.viewportBindings, ViewportBindings.Action.ZOOM) == chord;
+            if (!zoom && Screen.hasControlDown()
                     && ("left_brush".equals(est.activeTool) || "shape".equals(est.activeTool))) {
                 int delta = vertical > 0 ? 1 : -1;
                 if ("left_brush".equals(est.activeTool)) {
                     est.brushRadius = Math.clamp(est.brushRadius + delta, 1, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.brushRadius());
-                    // as the slider does: the server's brush takes the new radius (it kept painting the old one)
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.BrushPanelView.reconfigureBrush(est);
+                    BrushToolLogic.reconfigureBrush(est);
                 } else {
                     est.shapePreviewRadius = Math.clamp(est.shapePreviewRadius + delta, 1, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.shapeRadius());
                 }
                 refreshPanelSoon();
                 return true;
             }
-            cameraController.handleDolly(client, -vertical);
+            if (EditorCameraManager.isActive()) {
+                if (zoom) {
+                    EditorCameraManager.handleDolly(vertical * 12.0);
+                } else {
+                    EditorCameraManager.handleScrollSpeed(vertical, client);
+                }
+                return true;
+            }
+            if (zoom || (est.viewportBindings == null && "minecraft".equals(est.mouseScheme) && chord == 3)) {
+                cameraController.handleDolly(client, -vertical);
+            }
             return true;
         }
         return false;

@@ -25,7 +25,7 @@ BuildPali는 Fabric Permissions API(`me.lucko:fabric-permissions-api` 0.3.1)로 
 | `buildpali.shape` | 2 | 도형 (`/bp shape`) |
 | `buildpali.gen` | 2 | 생성 (`/bp gen`) |
 | `buildpali.clip` | 2 | 클립보드 (`/bp clip`) |
-| `buildpali.schem` | 2 | 회로도 (`/bp schem`) |
+| `buildpali.schem` | 2 | 스키매틱 (`/bp schem`) |
 | `buildpali.brush` | 2 | 브러시 |
 | `buildpali.sculpt` | 2 | 조형 도구 |
 | `buildpali.terrain` | 2 | 지형 도구 |
@@ -36,7 +36,11 @@ BuildPali는 Fabric Permissions API(`me.lucko:fabric-permissions-api` 0.3.1)로 
 | `buildpali.alias.listall` | 2 | 모든 별칭 목록 |
 | `buildpali.alias.admin` | 2 | 다른 플레이어 별칭 실행/관리 |
 | `buildpali.args.global` | 2 | 전역 `$변수` 설정 |
+| `buildpali.preset.manage` | 2 | 서버 공용 프리셋 팩 가져오기·내보내기·활성화·비활성화·삭제. 목록과 상세 정보는 권한 없이 조회할 수 있음 |
+| `buildpali.editor` | 2 | 에디터 화면 열기 |
 | `buildpali.ai` | 2 | AI 명령 |
+| `buildpali.bypass.protection` | 4 | 땅 보호 건너뛰기 우회 |
+| `buildpali.tutorial.apply` | 4 | 멀티플레이 튜토리얼 실제 월드 적용 |
 
 LuckPerms 예:
 ```bash
@@ -59,7 +63,17 @@ buildpali.history,server.region.undo
 
 > 2026-10-06 이전에는 이 파일을 읽기만 하고 적용하지 않았습니다.
 
-권한 판정은 2초 동안 캐시합니다(`-Dbp.perm.cache.ttl_ms=<밀리초>`로 변경). 권한 모드에서 바꾼 값은 늦어도 그 시간 안에 적용됩니다.
+권한 판정은 2초 동안 캐시합니다(`-Dbp.perm.cache.ttl_ms=<밀리초>`로 변경). 권한 모드에서 바꾼 값은 늦어도 그 시간 안에 적용되며, 접속 중인 클라이언트 에디터의 잠금 표시(`permissions_summary` 패킷)도 함께 갱신됩니다.
+
+- **싱글플레이:** 치트 허용을 꺼도 월드 주인은 에디터 열기와 모든 기능을 사용할 수 있습니다. LAN으로 접속한 다른 플레이어는 위 표의 OP 레벨·권한 모드 규칙을 따릅니다.
+
+### 땅 보호 연동 (`landProtection`)
+
+개인 땅·클레임 모드(Common Protection API 지원 모드: Flan, FTB Chunks, ItsOurs 등)가 설치된 멀티플레이 서버에서 남의 땅을 수정하지 않도록 편집 범위를 자동으로 잘라 낼 수 있습니다.
+
+- `config/buildpali-core.json` 또는 `/bp sys config landProtection true`로 켭니다(기본값 `false`).
+- 켜면 편집 대상 블록마다 권한을 검사해 남의 땅은 건너뛰고, 완료 시 건너뛴 개수를 알립니다. 건너뛴 블록은 실행 취소(`/bp undo`) 기록에 남지 않습니다.
+- `buildpali.bypass.protection`(기본 OP 레벨 4)이 있으면 건너뛰지 않고 모두 수정합니다.
 
 ---
 

@@ -2,7 +2,9 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.menu;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.FunctionalBlocksPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabPanelManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIFeedbackRenderer;
@@ -144,10 +146,10 @@ public class MenuServiceModule {
                 if (client == null) {
                     return;
                 }
-                if (client.currentScreen instanceof BuildPaliOwoMainScreen main) {
-                    main.modals().openSettingsModal();
+                if (client.currentScreen instanceof EditorUiSurface surface) {
+                    surface.openScreen(EditorScreenId.SETTINGS.id);
                 } else {
-                    BuildPaliOwoMainScreen.openWithSettingsModal(client);
+                    BuildPaliEditorScreen.openWithSettingsModal(client);
                 }
                 break;
             case 2: // 테마 전환

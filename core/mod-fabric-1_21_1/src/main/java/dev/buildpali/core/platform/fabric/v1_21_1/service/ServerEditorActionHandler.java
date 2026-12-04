@@ -29,12 +29,53 @@ import net.minecraft.util.math.ChunkPos;
 public final class ServerEditorActionHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-editor-actions");
+    private static final java.util.Map<java.util.UUID, Long> LAST_PROTECTION_QUERY_MS = new java.util.concurrent.ConcurrentHashMap<>();
 
     private ServerEditorActionHandler() {}
 
     public static void handle(ServerPlayerEntity player, EditorActionPayload p) {
         if (player == null || p == null) return;
         try {
+            boolean skipArgSub = "world".equals(p.tool()) || "camera".equals(p.tool()) || "registry".equals(p.tool())
+                || "protection".equals(p.tool()) || "schem".equals(p.tool()) || "builder".equals(p.tool())
+                || "entity".equals(p.tool())
+                || ("op".equals(p.tool()) && ("entity_pose".equals(p.action()) || "display_adv".equals(p.action())
+                    || "display_spawn".equals(p.action()) || "display_edit".equals(p.action())));
+            if (!skipArgSub) {
+                String blk = p.block();
+                String msk = p.mask();
+                if ((blk != null && blk.indexOf('$') >= 0) || (msk != null && msk.indexOf('$') >= 0)) {
+                    var args = dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService.getInstance();
+                    String pid = player.getUuidAsString();
+                    String resolvedBlk = (blk != null && blk.indexOf('$') >= 0) ? args.resolveArgs(pid, blk) : blk;
+                    String resolvedMsk = (msk != null && msk.indexOf('$') >= 0) ? args.resolveArgs(pid, msk) : msk;
+                    p = new EditorActionPayload(p.tool(), p.action(), p.brushType(),
+                        resolvedBlk, p.radius(), p.amount(), p.center(), resolvedMsk);
+                }
+            }
+            if ("protection".equals(p.tool()) && "query".equals(p.action())) {
+                long now = System.currentTimeMillis();
+                Long prev = LAST_PROTECTION_QUERY_MS.put(player.getUuid(), now);
+                if (prev != null && (now - prev) < 80L) return;
+                String raw = p.block() == null ? "" : p.block().trim();
+                String[] parts = raw.split(",");
+                int sx = 1, sy = 1, sz = 1;
+                if (parts.length == 3) {
+                    try {
+                        sx = Math.clamp(Integer.parseInt(parts[0].trim()), 1, 64);
+                        sy = Math.clamp(Integer.parseInt(parts[1].trim()), 1, 64);
+                        sz = Math.clamp(Integer.parseInt(parts[2].trim()), 1, 64);
+                    } catch (NumberFormatException ignored) {
+                        return;
+                    }
+                }
+                BlockPos origin = p.center() != null ? p.center() : BlockPos.ORIGIN;
+                byte[] bits = dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService
+                    .sampleBlockedBitset(player.getServerWorld(), player, origin, sx, sy, sz);
+                net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                    new SelectionCustomPayloads.ProtectionPreviewPayload(origin, sx, sy, sz, bits));
+                return;
+            }
             if ("op".equals(p.tool())) {
                 EditorOpActionDispatcher.handleOp(player, p);
                 return;
@@ -63,6 +104,10 @@ public final class ServerEditorActionHandler {
             if ("registry".equals(p.tool()) && "list".equals(p.action())) {
                 // the ids a picker lists: read-only, so no permission beyond being in the editor
                 String kind = p.block() == null ? "" : p.block().trim();
+                if ("permissions".equals(kind)) {
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionSyncService.sendTo(player, true);
+                    return;
+                }
                 if ("limits".equals(kind)) {
                     // the editor's sliders and Ctrl+wheel stop where this server does (EditLimits)
                     net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,

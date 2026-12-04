@@ -179,6 +179,9 @@ public class PatternParser {
             // "50%stone" alone is a list of one (WorldEdit): always that block
             Matcher weighted = SINGLE_WEIGHTED.matcher(trimmed);
             if (weighted.matches()) return parse(weighted.group(1), blockResolver);
+            // Canonical ratio on a single entry ("stone:3") -> parse base block
+            String[] singleRatio = splitTrailingRatio(trimmed);
+            if (singleRatio != null) return parse(singleRatio[0], blockResolver);
             // Single block pattern (may carry a state: oak_stairs[facing=east,half=bottom])
             Block block = blockResolver.resolve(trimmed);
             if (block == null) {
@@ -193,7 +196,8 @@ public class PatternParser {
             part = part.trim();
             if (part.isEmpty()) continue;
 
-            // Check for weight prefix (e.g., "50%stone")
+            String[] ratio = splitTrailingRatio(part);
+            // Check for weight prefix (e.g., "50%stone") or canonical ratio suffix (e.g., "stone:3")
             if (part.contains("%")) {
                 hasWeights = true;
                 int percentIndex = part.indexOf('%');
@@ -208,6 +212,21 @@ public class PatternParser {
                     Block block = blockResolver.resolve(blockName);
                     if (block == null) {
                         throw new InputException("msg.parse.pattern.unknown_block", "Unknown block: " + blockName, "block", blockName);
+                    }
+                    weightedBlocks.add(new WeightedPattern.WeightedBlock(block, weight));
+                } catch (NumberFormatException e) {
+                    throw new InputException("msg.parse.pattern.invalid_weight_pattern", "Invalid weight in pattern: " + part, "part", part).withCause(e);
+                }
+            } else if (ratio != null) {
+                hasWeights = true;
+                try {
+                    double weight = Double.parseDouble(ratio[1]);
+                    if (weight <= 0 || Double.isNaN(weight) || Double.isInfinite(weight)) {
+                        throw new InputException("msg.parse.pattern.invalid_weight_pattern", "Invalid weight in pattern: " + part, "part", part);
+                    }
+                    Block block = blockResolver.resolve(ratio[0]);
+                    if (block == null) {
+                        throw new InputException("msg.parse.pattern.unknown_block", "Unknown block: " + ratio[0], "block", ratio[0]);
                     }
                     weightedBlocks.add(new WeightedPattern.WeightedBlock(block, weight));
                 } catch (NumberFormatException e) {
@@ -242,6 +261,35 @@ public class PatternParser {
     private static String lower0(String s) {
         return s.toLowerCase(Locale.ROOT);
     }
+
+    /**
+     * Splits canonical ratio syntax ({@code stone:3}, {@code oak_stairs[facing=north]:2.5}) outside brackets/braces.
+     * Returns {@code null} for plain namespaced ids like {@code minecraft:stone} whose suffix is non-numeric.
+     */
+    static String[] splitTrailingRatio(String part) {
+        if (part == null || part.isEmpty()) return null;
+        int bracketDepth = 0;
+        int braceDepth = 0;
+        int lastColon = -1;
+        for (int i = 0; i < part.length(); i++) {
+            char c = part.charAt(i);
+            if (c == '[') bracketDepth++;
+            else if (c == ']' && bracketDepth > 0) bracketDepth--;
+            else if (c == '{') braceDepth++;
+            else if (c == '}' && braceDepth > 0) braceDepth--;
+            else if (c == ':' && bracketDepth == 0 && braceDepth == 0) {
+                lastColon = i;
+            }
+        }
+        if (lastColon <= 0 || lastColon >= part.length() - 1) return null;
+        String base = part.substring(0, lastColon).trim();
+        String suffix = part.substring(lastColon + 1).trim();
+        if (base.isEmpty() || !RATIO_NUMBER.matcher(suffix).matches()) return null;
+        return new String[]{base, suffix};
+    }
+
+    private static final java.util.regex.Pattern RATIO_NUMBER = java.util.regex.Pattern.compile(
+        "\\d+(?:\\.\\d+)?");
 
     /** A weight in front of a single entry: 50%stone. */
     private static final java.util.regex.Pattern SINGLE_WEIGHTED = java.util.regex.Pattern.compile(

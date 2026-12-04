@@ -6,6 +6,10 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
  */
 public class EditorSettingsState {
 
+    public enum CloseKeyMode { ESCAPE, OPEN, CUSTOM }
+    public CloseKeyMode closeKeyMode = CloseKeyMode.ESCAPE;
+    public int customCloseKey = -1;
+
     public enum GizmoRenderStyle {
         ARROW,
         VOXEL
@@ -49,6 +53,20 @@ public class EditorSettingsState {
     public double shiftSpeedMultiplier = 2.5; // 2.0 ~ 8.0
 
     // Mouse: the viewport drags' scheme (camera.MouseScheme) and their directions
+    public int[] viewportBindings;
+    public boolean compactWorkspace;
+    public boolean classicMenuBar;
+    public float uiAnimationSpeed = 1f;
+
+    public static float validAnimationSpeed(float speed) {
+        return speed == 0f || speed == 0.5f || speed == 2f ? speed : 1f;
+    }
+
+    public float animationAlpha(float rate, float seconds) {
+        float speed = validAnimationSpeed(uiAnimationSpeed);
+        return speed == 0f ? 1f : (float) -Math.expm1(-rate * seconds * speed);
+    }
+    public String keymapBase;
     public String mouseScheme = "minecraft";
     public boolean mouseInvertX = false, mouseInvertY = false;
     /** Middle-drag pan reversed: off, the view moves the way the mouse goes; on, the world follows the cursor. */
@@ -67,6 +85,36 @@ public class EditorSettingsState {
     public String editorCustomFont = "";
     /** Whether shape, brush and paste previews are drawn in the world. */
     public boolean ghostPreview = true;
+    /** Draws a pale-yellow outline over existing non-air blocks that will be overwritten (§7). */
+    public boolean ghostHighlightOverwrite = true;
+    /** Block count above which block-model ghosts switch to simplified outer surface + outline (§7). */
+    public int ghostSimplifyThreshold = 5000;
+    /** Shows all tool options without Basic/Advanced collapsing per GUI_SCREEN_SPEC.md §9.10. */
+    public boolean alwaysShowAllOptions = false;
+    /** Opens section items selected from Command Palette as a popup instead of focusing the left dock. */
+    public boolean sectionOpenAsPopup = false;
+    /** Shows the last executed /bp command pill inside the bottom status bar (Principle 3 / spec §9.6). */
+    public boolean showCommandInStatusBar = true;
+    /** Reopens independent editor windows that were open when the editor was last closed (spec §9.3). */
+    public boolean reopenWindowsOnOpen = false;
+    /** Whether the first-run 4-item onboarding wizard has been completed or skipped (null in old files -> treated true). */
+    public Boolean onboardingCompleted = Boolean.FALSE;
+    /** Comma-separated completed tutorial part IDs (spec §9.6). */
+    public String completedTutorialParts = "";
+    /** Comma-separated pinned items in the Right Dock top Quick Bar (built-in ids or {@code rule:<name>}). */
+    public String rightQuickBarItems = "time,weather,noclip,reach,force_place,grid_snap";
+    /** Large number notation style: comma, kr_hangul, kr_hanja, en_short, scientific, engineering, abc. */
+    public String numberFormatStyle = "comma";
+    /** Decimal digits shown in compact/scientific large-number formats (0..4). */
+    public int numberFormatDecimals = 2;
+    /** Trims trailing fractional zeros (e.g. 1.50M -> 1.5M, 2.00만 -> 2만). */
+    public boolean numberFormatTrimZeros = true;
+    /** Grouping/decimal separator preset: dot (1,234.56), comma (1.234,56), space (1 234.56), none (1234.56). */
+    public String numberFormatDecimalSep = "dot";
+    /** Minimum absolute value before applying compact/unit notation (0..1_000_000_000). */
+    public int numberFormatThreshold = 1000;
+    /** Serialized workspace block layout and dynamic pinned shortcuts JSON. */
+    public String workspaceLayoutJson = "";
 
     // AI Agent
     /** The provider: 0 Google Gemini, 1 Anthropic Claude, 2 OpenAI (their OpenAI-style APIs), 3 a local server. */
@@ -95,6 +143,8 @@ public class EditorSettingsState {
 
     /** 모든 모달 설정 카테고리 상태를 표준 디폴트로 초기화 */
     public void resetDefaults() {
+        closeKeyMode = CloseKeyMode.ESCAPE;
+        customCloseKey = -1;
         flightSpeed = 1.0;
 
         wandItemId = "minecraft:wooden_axe";
@@ -120,6 +170,11 @@ public class EditorSettingsState {
 
         shiftSpeedMultiplier = 2.5;
         mouseScheme = "minecraft";
+        viewportBindings = null;
+        compactWorkspace = false;
+        classicMenuBar = false;
+        uiAnimationSpeed = 1f;
+        keymapBase = null;
         mouseInvertX = false;
         mouseInvertY = false;
         mousePanInvert = false;
@@ -128,6 +183,20 @@ public class EditorSettingsState {
         selectedGridSnap = 0;
         editorCustomFont = "";
         ghostPreview = true;
+        ghostHighlightOverwrite = true;
+        ghostSimplifyThreshold = 5000;
+        alwaysShowAllOptions = false;
+        sectionOpenAsPopup = false;
+        showCommandInStatusBar = true;
+        reopenWindowsOnOpen = false;
+        onboardingCompleted = Boolean.TRUE;
+        rightQuickBarItems = "time,weather,noclip,reach,force_place,grid_snap";
+        numberFormatStyle = "comma";
+        numberFormatDecimals = 2;
+        numberFormatTrimZeros = true;
+        numberFormatDecimalSep = "dot";
+        numberFormatThreshold = 1000;
+        workspaceLayoutJson = "";
         gizmoRenderStyle = GizmoRenderStyle.ARROW;
         overlapResolutionPolicy = OverlapResolutionPolicy.ASK;
 

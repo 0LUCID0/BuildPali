@@ -1,10 +1,3 @@
-import java.util.zip.ZipInputStream
-import java.util.zip.ZipOutputStream
-import java.util.zip.ZipEntry
-import java.io.FileInputStream
-import java.io.ByteArrayInputStream
-import java.io.FileOutputStream
-
 plugins {
     id("fabric-loom")
     `java-library`
@@ -103,74 +96,9 @@ loom {
 }
 
 
-// ====== owo-lib 패치 ======
-// Korean 문자 경로 문제를 피하기 위해 Gradle user home에 저장
-val patchedOwoLibOutputFile = File(gradle.gradleUserHomeDir, "caches/buildpali-patched/owo-lib-patched.jar")
-run {
-    if (!patchedOwoLibOutputFile.exists()) {
-        // modCompileOnly는 이미 wispforest 저장소를 사용하므로 여기서 owo-lib를 찾음
-        // 또는 Gradle 캐시에서 직접 찾기
-        val owoLibJar = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/io.wispforest/owo-lib/0.12.15.4+1.21")
-            .walkTopDown().maxDepth(3)
-            .firstOrNull { it.name.endsWith(".jar") && !it.name.contains("sources") }
-        try {
-            val originalJar = owoLibJar
-            if (originalJar != null) {
-                patchedOwoLibOutputFile.parentFile.mkdirs()
-                val zipIn = ZipInputStream(FileInputStream(originalJar))
-                val zipOut = ZipOutputStream(FileOutputStream(patchedOwoLibOutputFile))
-                try {
-                    var entry = zipIn.nextEntry
-                    var endecJiJBytes: ByteArray? = null
-                    while (entry != null) {
-                        val bytes = zipIn.readBytes()
-                        val newEntry = ZipEntry(entry.name)
-                        zipOut.putNextEntry(newEntry)
-                        if (entry.name == "owo.mixins.json") {
-                            val original = String(bytes, Charsets.UTF_8)
-                            var patched = original
-                            for (mixin in listOf(
-                                "DataResultMixin\$DataResultErrorMixin",
-                                "DataResultMixin",
-                                "NbtCompoundMixin",
-                                "ClientConfigurationNetworkHandlerMixin",
-                                "ClientConnectionMixin",
-                                "ServerCommonNetworkHandlerAccessor",
-                                "recipe_remainders.CraftingResultSlotMixin",
-                                "recipe_remainders.RecipeManagerMixin"
-                            )) {
-                                patched = patched.replace(",\n    \"$mixin\"", "").replace("\"$mixin\",\n    ", "").replace("\"$mixin\"", "")
-                            }
-                            zipOut.write(patched.toByteArray(Charsets.UTF_8))
-                            logger.lifecycle("[gui] owo-lib patched")
-                        } else {
-                            // endec JiJ는 인라인하지 않음 (FabricLoaderImpl classloader 오류 방지)
-                            zipOut.write(bytes)
-                        }
-                        zipOut.closeEntry()
-                        entry = zipIn.nextEntry
-                    }
-                    if (endecJiJBytes != null) {
-                        val endecZipIn = ZipInputStream(ByteArrayInputStream(endecJiJBytes))
-                        var endecEntry = endecZipIn.nextEntry
-                        while (endecEntry != null) {
-                            if (endecEntry.name.endsWith(".class") && !endecEntry.isDirectory) {
-                                try { zipOut.putNextEntry(ZipEntry(endecEntry.name)); zipOut.write(endecZipIn.readBytes()); zipOut.closeEntry() } catch (e: Exception) { }
-                            }
-                            endecEntry = endecZipIn.nextEntry
-                        }
-                        endecZipIn.close()
-                    }
-                } finally { zipIn.close(); zipOut.finish(); zipOut.close() }
-            }
-        } catch (e: Exception) { logger.warn("[gui] patch failed: ${e.message}") }
-    }
-}
-
 repositories {
     mavenCentral()
     maven("https://maven.fabricmc.net/")
-    maven("https://maven.wispforest.io")
 }
 
 dependencies {
@@ -224,12 +152,20 @@ dependencies {
     modCompileOnly("me.lucko:fabric-permissions-api:0.3.1")
     // and in dev runs: the core jar copied there is the dev one, without the jars a release nests
     modLocalRuntime("me.lucko:fabric-permissions-api:0.3.1")
-    // External GUI framework (non-vanilla): Owo UI
-    // 컴파일용: modCompileOnlyApi는 main+client 양쪽 source set에 compile classpath 노출
-    // 런타임용: 패치된 버전을 prepareModsFolder에서 mods 폴더로 복사
-    modCompileOnlyApi("io.wispforest:owo-lib:0.12.15.4+1.21") {
-        exclude(group = "net.fabricmc.fabric-api")
+    // External GUI framework (non-vanilla): Dear ImGui (imgui-java)
+    val imguiVersion = rootProject.property("imgui_java_version").toString()
+    implementation("io.github.spair:imgui-java-binding:$imguiVersion")
+    include("io.github.spair:imgui-java-binding:$imguiVersion")
+    implementation("io.github.spair:imgui-java-lwjgl3:$imguiVersion") {
+        exclude(group = "org.lwjgl") // MUST exclude so we use Minecraft 1.21.1's LWJGL 3.3.3
     }
+    include("io.github.spair:imgui-java-lwjgl3:$imguiVersion")
+    runtimeOnly("io.github.spair:imgui-java-natives-windows:$imguiVersion")
+    include("io.github.spair:imgui-java-natives-windows:$imguiVersion")
+    runtimeOnly("io.github.spair:imgui-java-natives-linux:$imguiVersion")
+    include("io.github.spair:imgui-java-natives-linux:$imguiVersion")
+    runtimeOnly("io.github.spair:imgui-java-natives-macos:$imguiVersion")
+    include("io.github.spair:imgui-java-natives-macos:$imguiVersion")
 
     // Dev runtime-only UI helper (not bundled into mod jars)
     // modmenu는 mods 폴더 방식으로 로드 (modLocalRuntime 대신 FabricLoaderImpl classloader 충돌 방지)
@@ -303,9 +239,9 @@ tasks.register("prepareModsFolder") {
         val modsDir = rootProject.file("../.gradle/mc-run/mods")
         modsDir.mkdirs()
 
-        // 기존 mods 폴더에서 buildpali-* jar 제거 (다른 버전의 jar 충돌 방지)
+        // 기존 mods 폴더에서 buildpali-* 및 잔존 owo-lib-* jar 제거 (충돌 방지)
         modsDir.listFiles()
-            ?.filter { it.isFile && it.name.startsWith("buildpali-") }
+            ?.filter { it.isFile && (it.name.startsWith("buildpali-") || it.name.startsWith("owo-lib-")) }
             ?.forEach { it.delete() }
 
         fun latestJarIn(dir: File): File? {
@@ -348,32 +284,6 @@ tasks.register("prepareModsFolder") {
             modMenuJar.copyTo(modsDir.resolve(modMenuJar.name), overwrite = true)
             println("[gui] Copied modmenu")
         }
-
-        // 패치된 owo-lib (DataResultMixin/NbtCompoundMixin 제거)를 mods 폴더에 복사
-        // modImplementation(files(...))은 FabricLoaderImpl classloader 오류 유발하므로 mods 폴더 방식 사용
-        if (patchedOwoLibOutputFile.exists()) {
-            patchedOwoLibOutputFile.copyTo(modsDir.resolve("owo-lib-patched.jar"), overwrite = true)
-            println("[gui] Copied patched owo-lib -> owo-lib-patched.jar")
-        } else {
-            println("[gui] WARN: Patched owo-lib not found, run will fail with DataResultMixin")
-        }
-
-        // endec를 mods 폴더에 직접 복사 (MapCarrier 클래스 제공)
-        // owo-lib의 JiJ endec 추출이 Korean 경로 문제로 실패할 수 있으므로 직접 제공
-        // 현재 미사용 — 필요 시 아래 주석 해제
-        /*
-        val endecRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/io.wispforest/endec")
-        val endecJar = if (endecRepoDir.exists()) {
-            endecRepoDir.walkTopDown().maxDepth(4)
-                .firstOrNull { f -> f.isFile && f.name.startsWith("endec-") && f.name.endsWith(".jar") && !f.name.contains("sources") }
-        } else null
-        if (endecJar != null) {
-            endecJar.copyTo(modsDir.resolve(endecJar.name), overwrite = true)
-            println("[gui] Copied ${endecJar.name}")
-        } else {
-            println("[gui] WARN: endec jar not found in Gradle cache")
-        }
-        */
 
         fun copyIfPresent(source: File, destName: String = source.name) {
             if (source.exists()) {

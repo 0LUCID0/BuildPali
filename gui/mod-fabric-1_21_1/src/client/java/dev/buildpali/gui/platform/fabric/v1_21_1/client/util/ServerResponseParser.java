@@ -58,6 +58,11 @@ public final class ServerResponseParser {
         "(Undo|Redo)(?:ne)?[:\\s]+(.+?)(?:\\s+\\(([\\d,]+)\\s+blocks?\\))?$",
         Pattern.CASE_INSENSITIVE);
 
+    /** "/bp sys gui open <screenId>" 응답 */
+    private static final Pattern GUI_OPEN = Pattern.compile(
+        "(?:Opening GUI|GUI 열기):\\s*([a-z0-9_.-]+)",
+        Pattern.CASE_INSENSITIVE);
+
     /** "/bp" 명령 결과 ([BP] / [BuildPali] 전용) */
     private static final Pattern BP_RESULT = Pattern.compile(
         "\\[(?:BP|BuildPali)]\\s+(.+)",
@@ -197,7 +202,27 @@ public final class ServerResponseParser {
             return;
         }
 
-        // 6. BuildPali 전용 응답
+        // 6. BuildPali GUI 열기 응답 (/bp sys gui [open <screen>])
+        Matcher gm = GUI_OPEN.matcher(text);
+        if (gm.find()) {
+            String targetScreen = gm.group(1).trim().toLowerCase(java.util.Locale.ROOT);
+            net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+            if (mc != null) {
+                mc.execute(() -> {
+                    if (!dev.buildpali.gui.GuiManager.canOpenOnCurrentServer(mc)) return;
+                    if (!(mc.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen)) {
+                        dev.buildpali.gui.GuiManager.getInstance().openMainGui();
+                    }
+                    if (!"editor".equals(targetScreen) && !targetScreen.isBlank()
+                        && mc.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen scr) {
+                        scr.openScreen(targetScreen);
+                    }
+                });
+            }
+            return;
+        }
+
+        // 7. BuildPali 전용 응답
         m = BP_RESULT.matcher(text);
         if (m.find()) {
             String content = m.group(1).trim();

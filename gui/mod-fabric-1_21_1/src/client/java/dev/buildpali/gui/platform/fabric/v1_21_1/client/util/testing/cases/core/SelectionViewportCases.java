@@ -8,7 +8,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld;
 import java.nio.file.Files;
 import dev.buildpali.gui.integration.GuiEditorPackets;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 import java.util.List;
@@ -35,8 +35,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.core.Component;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -91,7 +89,7 @@ public final class SelectionViewportCases {
                 switch (rzStep) {
                     case 0 -> {   // the cursor off the middle, on the ground below: what it is on
                         if (rzTicks < 10) return false;
-                        var bounds = MC.currentScreen instanceof BuildPaliOwoMainScreen scr ? scr.getViewportBounds() : null;
+                        var bounds = MC.currentScreen instanceof EditorUiSurface scr ? scr.getViewportBounds() : null;
                         int w = MC.getWindow().getScaledWidth(), h = MC.getWindow().getScaledHeight();
                         double mx = bounds != null ? bounds.x + bounds.width * 0.7 : w * 0.7, my = bounds != null ? bounds.y + bounds.height * 0.65 : h * 0.65;
                         ViewportRaycastManager.update(MC, mx, my, w, h, bounds);
@@ -108,7 +106,7 @@ public final class SelectionViewportCases {
                     }
                     case 1 -> {   // zoomed: the reach grew, the same block under the cursor
                         if (rzTicks < 20) return false;
-                        var bounds = MC.currentScreen instanceof BuildPaliOwoMainScreen scr ? scr.getViewportBounds() : null;
+                        var bounds = MC.currentScreen instanceof EditorUiSurface scr ? scr.getViewportBounds() : null;
                         ViewportRaycastManager.update(MC, rzMouse[0], rzMouse[1], (int) rzMouse[2], (int) rzMouse[3], bounds);
                         var hit = ViewportRaycastManager.getCurrentHit();
                         BlockPos now = hit == null ? null : hit.getBlockPos();
@@ -549,9 +547,9 @@ public final class SelectionViewportCases {
                 rayResult = null;
                 rayRetries = 0;
                 rayInterfered = false;
-                if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return;
+                if (!(MC.currentScreen instanceof EditorUiSurface scr)) return;
                 var vb = scr.getViewportBounds();
-                double s = (double) MC.getWindow().getWidth() / scr.width;
+                double s = (double) MC.getWindow().getWidth() / MC.currentScreen.width;
                 // lower right of the viewport, 0.7 of a GUI unit past a whole unit: both old errors pull up-left here
                 rayPx = Math.floor(vb.x + vb.width * 0.8) * s + 0.7 * s;
                 rayPy = Math.floor(vb.y + vb.height * 0.8) * s + 0.7 * s;

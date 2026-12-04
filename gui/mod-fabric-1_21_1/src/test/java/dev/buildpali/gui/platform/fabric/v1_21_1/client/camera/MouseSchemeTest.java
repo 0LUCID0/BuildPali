@@ -49,4 +49,24 @@ class MouseSchemeTest {
         assertEquals(4, MouseScheme.dolly(-4, false), "pushing the mouse up comes closer");
         assertEquals(-4, MouseScheme.dolly(-4, true));
     }
+    @Test
+    void axiomUsesRightForToolsAndDistinguishesMiddleClickFromDrag() {
+        assertEquals(ViewportBindings.Action.USE, ViewportBindings.drag("axiom", null, 1));
+        assertEquals(LOOK, MouseScheme.drag("axiom", 0, false, false, false, false));
+        assertEquals(ViewportBindings.Action.PAN, ViewportBindings.drag("axiom", null, 2));
+        assertEquals(2, ViewportBindings.get("axiom", null, ViewportBindings.Action.PICK));
+    }
+
+    @Test
+    void mouseOverridesAreIndependentAndReserveToolGestures() {
+        int chord = ViewportBindings.chord(0, true, true, false);
+        int[] custom = ViewportBindings.bind("axiom", null, ViewportBindings.Action.PAN, chord);
+        assertEquals(ViewportBindings.Action.PAN, ViewportBindings.drag("axiom", custom, chord));
+        assertEquals(ViewportBindings.Action.USE, ViewportBindings.drag("axiom", custom, 1));
+        assertFalse(ViewportBindings.available("axiom", custom, ViewportBindings.Action.USE, chord));
+        assertTrue(ViewportBindings.available("axiom", custom, ViewportBindings.Action.PICK, chord));
+        assertEquals(2, ViewportBindings.get("axiom", null, ViewportBindings.Action.PAN));
+        int[] pick = ViewportBindings.bind("axiom", null, ViewportBindings.Action.PICK, 5);
+        assertNull(ViewportBindings.drag("axiom", pick, 5), "a modified pick must not also apply the tool");
+    }
 }

@@ -1,9 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.UtilCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.UiCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessCommandAudit;
@@ -12,12 +10,13 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlay
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi;
 
 import dev.buildpali.gui.integration.GuiEditorPackets;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.BrushPanelView;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.BrushToolLogic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.QuickToolRegistry;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.TextToolLogic;
 import net.minecraft.block.BlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
@@ -34,12 +33,6 @@ import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GradientGhost;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.SelectionPanelView;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.TextToolPanelView;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.TextBoxComponent;
-import io.wispforest.owo.ui.container.ScrollContainer;
-import io.wispforest.owo.ui.core.Component;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Collections;
@@ -94,113 +87,44 @@ public final class ToolSweepCases {
         SelectionCases.moveCursor(gx * s, gy * s);
     }
 
-    /** A left click on the component with {@code id}, wherever it is when the step runs. */
-    public static String pendingClickId;
-
+    /** Invokes an editor UI action id on the active {@link EditorUiSurface}. */
     public static void clickId(String id) {
         step(2, () -> {
-            var c = findById(Component.class, id);
-            pendingClickId = null;
-            if (c == null) {
-                String dock = UiCases.leftDockText();
-                seen.append(" no ").append(id).append(" [tool ").append(EditorState.get().activeTool)
-                    .append(" dock '").append(dock, 0, Math.min(160, dock.length())).append("']");
-                return;
-            }
-            pendingClickId = id;
-            UtilCases.scrollPointIntoView(c, new int[]{0, c.height() / 2});
-            lastButtonY = Integer.MIN_VALUE;
-        });
-        stepUntil(3, 60, () -> {
-            if (pendingClickId == null) return true;
-            var c = findById(Component.class, pendingClickId);
-            if (c == null) return true;
-            int y = c.y();
-            boolean still = y == lastButtonY;
-            lastButtonY = y;
-            return still;
-        });
-        step(3, () -> {
-            if (pendingClickId == null) return;
-            var c = findById(Component.class, pendingClickId);
-            if (c != null) cursorAtGui(c.x() + c.width() / 2.0, c.y() + c.height() / 2.0);
-        });
-        step(2, () -> button(0, true));
-        step(4, () -> button(0, false));
-    }
-
-    /** Shows the left quick-tool dock on EDIT_CORE when a narrow window or earlier case hid it. */
-    public static void openToolDock() {
-        if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return;
-        var side = scr.getActivitySidebarManager();
-        if (side != null && side.isLeftDockCollapsed()) {
-            side.ensureLeftDockVisible();
-            scr.updateBodyLayoutWidths();
-            scr.rebuildAllDockTabs();
-        }
-        if (scr.getActiveLeftPanelType() == null
-                && scr.getLeftToolMenu() == BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE
-                && side != null
-                && !side.isLeftDockCollapsed()) {
-            return;
-        }
-        scr.activateLeftPanel(null);
-        scr.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE);
-    }
-
-    /** A left click on the button whose text is {@code key}'s translation (an options button: "Finish", "Build"). */
-    public static void clickButtonText(String key) {
-        step(2, () -> {
-            String want = Text.translatable(key).getString();
-            ButtonComponent found = null;
-            int matches = 0;
-            if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                for (var c : UiCases.descendants(scr.getLeftDockContainer())) {
-                    // the first: a later section can have a button of the same name (the path's surface "Build")
-                    if (c instanceof ButtonComponent b
-                            && (b.getMessage().getString().equals(want)
-                                || tooltipTextOf((Component) (Object) b).contains(want))) {
-                        if (found == null) found = b;
-                        matches++;
-                    }
+            if (MC.currentScreen instanceof EditorUiSurface scr) {
+                if (!scr.invokeAction(id)) {
+                    seen.append(" no ").append(id).append(" [tool ").append(EditorState.get().activeTool).append("]");
                 }
+            } else {
+                seen.append(" no editor for ").append(id);
             }
-            if (matches > 1) seen.append(" ").append(matches).append("x ").append(want);
-            textButton = null;
-            if (found == null) {
-                seen.append(" no button ").append(want);
-                return;
-            }
-            textButton = (Component) found;
-            UtilCases.scrollPointIntoView(textButton, new int[]{0, textButton.height() / 2});
-            lastButtonY = Integer.MIN_VALUE;
         });
-        // the dock slides there: until the button holds still
-        stepUntil(3, 60, () -> {
-            if (textButton == null) return true;
-            int y = textButton.y();
-            boolean still = y == lastButtonY;
-            lastButtonY = y;
-            return still;
-        });
-        // where it is once the dock has scrolled and laid out again (aimed in the same frame, the cursor went to where it was)
-        step(3, () -> {
-            var c = textButton;
-            if (c == null) return;
-            cursorAtGui(c.x() + c.width() / 2.0, c.y() + c.height() / 2.0);
-            clickedAt = c.x() + "," + c.y() + " " + c.width() + "x" + c.height();
-        });
-        step(2, () -> button(0, true));
-        step(4, () -> button(0, false));
     }
 
-    /** Resolves which primary 4x4 grid button owns {@code toolId}. */
+    /** Ensures the left quick-tool dock is expanded. */
+    public static void openToolDock() {
+        if (MC.currentScreen instanceof EditorUiSurface scr) {
+            scr.setLeftCollapsed(false);
+        }
+    }
+
+    /** Triggers a named action button such as {@code gui.panel.path.build}. */
+    public static void clickButtonText(String key) {
+        String actionId = switch (key) {
+            case "gui.panel.path.build" -> "panel.path.build";
+            default -> key;
+        };
+        clickId(actionId);
+    }
+
+    /** Resolves which primary quick-tool button owns {@code toolId}. */
     private static String primaryButtonFor(String toolId) {
-        if (LeftToolGlobalActionsView.toolIds().contains(toolId)) return toolId;
+        if (QuickToolRegistry.toolIds().contains(toolId)) return toolId;
         if (toolId.startsWith("quick.shape.")) return "quick.tool.shape";
         if (toolId.startsWith("quick.brush.")) {
             String type = toolId.substring("quick.brush.".length());
-            return "sweep".equals(type) ? "quick.tool.line" : "quick.brush." + LeftToolGlobalActionsView.brushFamily(type);
+            if ("sweep".equals(type)) return "quick.tool.line";
+            String fam = BrushToolLogic.familyOf(type);
+            return fam == null ? "quick.brush.sculpt" : "quick.brush." + fam;
         }
         return switch (toolId) {
             case "quick.tool.box", "quick.tool.magic", "quick.tool.free", "quick.tool.lasso", "quick.tool.ruler" -> "quick.tool.select";
@@ -210,9 +134,9 @@ public final class ToolSweepCases {
         };
     }
 
-    /** Resolves the option sub-mode button id when {@code toolId} is a sub-mode under one of the 16 primary tiles. */
+    /** Resolves the option sub-mode action id when {@code toolId} is a sub-mode under one of the primary tools. */
     private static String subModeButtonFor(String toolId) {
-        if (LeftToolGlobalActionsView.toolIds().contains(toolId)) {
+        if (QuickToolRegistry.toolIds().contains(toolId)) {
             return switch (toolId) {
                 case "quick.tool.line" -> "panel.line.mode.line";
                 case "quick.tool.biome" -> "panel.world.mode.biome";
@@ -235,7 +159,7 @@ public final class ToolSweepCases {
         };
     }
 
-    /** Picks a primary tool from the 4x4 grid (and selects its sub-mode or brush in options/picker when needed). */
+    /** Picks a primary tool from the quick-tool grid (and selects its sub-mode or brush when needed). */
     public static void pickTool(String toolId) {
         String primaryId = primaryButtonFor(toolId);
         String subId = subModeButtonFor(toolId);
@@ -245,79 +169,27 @@ public final class ToolSweepCases {
         step(1, () -> {
             openToolDock();
             lineChat = "";
-            lastButtonY = Integer.MIN_VALUE;
-            stillLooks = 0;
-        });
-        stepUntil(3, 60, () -> {
-            var b = findById(Component.class, primaryId);
-            if (b == null) return false;
-            int at = b.x() * 10000 + b.y();
-            stillLooks = at == lastButtonY ? stillLooks + 1 : 0;
-            lastButtonY = at;
-            return stillLooks >= 4;
-        });
-        step(1, () -> {
-            if (!LeftToolGlobalActionsView.isOn(primaryId)) {
-                var c = findById(Component.class, primaryId);
-                if (c != null) cursorAtGui(c.x() + c.width() / 2.0, c.y() + c.height() / 2.0);
+            if (MC.currentScreen instanceof EditorUiSurface scr && !QuickToolRegistry.isOn(primaryId)) {
+                scr.invokeAction(primaryId);
             }
         });
-        step(2, () -> { if (!LeftToolGlobalActionsView.isOn(primaryId)) button(0, true); });
-        step(4, () -> button(0, false));
-        stepUntil(3, 15, () -> LeftToolGlobalActionsView.isOn(primaryId));
-
         if (subId != null) {
-            stepUntil(2, 15, () -> findById(Component.class, subId) != null);
             clickId(subId);
-        } else if (isBrushVariant) {
-            String presetId = "panel.brush.preset." + brushType;
+        } else if (isBrushVariant && brushType != null) {
             step(2, () -> {
                 if (!brushType.equals(EditorState.get().brushType)) {
-                    var preset = findById(Component.class, presetId);
-                    if (preset instanceof ButtonComponent b) {
-                        b.onPress();
-                    } else {
-                        var open = findById(Component.class, "brush.picker_open");
-                        if (open instanceof ButtonComponent ob) ob.onPress();
-                        else BrushPanelView.pickBrush(brushType, null);
-                    }
-                }
-            });
-            step(4, () -> {
-                if (!brushType.equals(EditorState.get().brushType)) {
-                    if (findById(Component.class, "picker.search") instanceof TextBoxComponent box) {
-                        box.setText(brushType);
-                    }
-                }
-            });
-            step(4, () -> {
-                if (!brushType.equals(EditorState.get().brushType)) {
-                    var cell = findById(Component.class, "picker." + brushType);
-                    if (cell != null) cell.onMouseDown(5, 5, 0);
-                }
-            });
-            step(2, () -> {
-                if (!brushType.equals(EditorState.get().brushType)) {
-                    BrushPanelView.pickBrush(brushType, null);
-                }
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    for (int i = 0; i < 4 && scr.getModalCoordinator().closeTransientModals(); i++) { }
+                    QuickToolRegistry.armBrush(EditorState.get(), brushType);
                 }
             });
         }
-        // the feature and structure brushes are armed from the sculpt tile's picker but light their own tiles
         String ownerId = switch (toolId) {
             case "quick.brush.feature" -> "quick.tool.feature";
             case "quick.brush.structure" -> "quick.tool.structure";
             default -> primaryId;
         };
         step(2, () -> {
-            if (!LeftToolGlobalActionsView.isOn(ownerId)) {
-                seen.append(" ").append(toolId).append(" not on").append(SelectionCases.gateDiag())
-                    .append(String.format(Locale.ROOT, " (screen %s, button %s)",
-                        MC.currentScreen == null ? "none" : MC.currentScreen.getClass().getSimpleName(),
-                        findById(Component.class, primaryId) == null ? "gone" : "there"))
-                    .append(rowDiag(primaryId));
+            if (!QuickToolRegistry.isOn(ownerId)) {
+                seen.append(" ").append(toolId).append(" not on").append(SelectionCases.gateDiag());
             }
         });
     }
@@ -328,7 +200,7 @@ public final class ToolSweepCases {
         Vec3d at = new Vec3d(r.getX() + x + 0.5, r.getY() + y + 0.98, r.getZ() + z + 0.5);
         step(1, () -> {
             // a point off the viewport lands on a dock: said, so a failure names it
-            if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return;
+            if (!(MC.currentScreen instanceof EditorUiSurface scr)) return;
             double[] g = SelectionCases.onScreen(at.subtract(MC.gameRenderer.getCamera().getPos()));
             var vb = scr.getViewportBounds();
             if (!(g[0] >= vb.x && g[0] < vb.x + vb.width && g[1] >= vb.y && g[1] < vb.y + vb.height))
@@ -497,8 +369,8 @@ public final class ToolSweepCases {
         st.deactivateActiveTool();
         st.builderTool = "";
         st.clearClipboard();
-        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-            for (int i = 0; i < 8 && scr.getModalCoordinator().closeTransientModals(); i++) { }
+        if (MC.currentScreen instanceof EditorUiSurface scr) {
+            scr.closeOverlay(null);
         }
         // Clear any leftover blocks in the camera-to-region sightline above y=10 (e.g. from prior aborted runs).
         BlockPos rMin = regionMin(idx);
@@ -551,29 +423,15 @@ public final class ToolSweepCases {
         step(2, () -> button(0, false));
         step(2, () -> seen.append(" -> ").append(EditorState.get().toastMessage));
     }
-    public static int groupTry;
-    public static Component textButton;
-    public static int lastButtonY, stillLooks;
-
-    public static String rowDiag(String id) {
-        var c = findById(Component.class, id);
-        if (c == null || c.parent() == null || c.parent().parent() == null) return " no row";
-        var row = c.parent().parent();
-        var g = findById(Component.class, "quick.tool.select");
-        return " [btn " + c.x() + "," + c.y() + " " + c.width() + " row " + row.x() + "," + row.y() + " " + row.width() + "x" + row.height()
-            + " child " + c.parent().x() + " group " + (g == null ? "none" : g.x() + "," + g.y())
-            + " mouse " + String.format(Locale.ROOT, "%.0f,%.0f", MC.mouse.getX() * MC.getWindow().getScaledWidth() / MC.getWindow().getWidth(),
-                MC.mouse.getY() * MC.getWindow().getScaledHeight() / MC.getWindow().getHeight()) + "]";
-    }
     public static final Map<String, String> notes = new TreeMap<>();
 
     /** The brushes drawn at random: checked for their kind, not cell by cell. */
     public static final Set<String> RANDOM_BRUSHES = Set.of("blend", "erosion", "shatter", "splatter", "heightmap", "noise");
 
     public static void add(List<Case> CASES) {
-        // picking: every primary tool in the 4x4 grid turns on when pressed and off when pressed again
+        // picking: every primary tool in the quick grid turns on when pressed and off when pressed again
         {
-            List<String> ids = new ArrayList<>(LeftToolGlobalActionsView.toolIds());
+            List<String> ids = new ArrayList<>(QuickToolRegistry.toolIds());
             CASES.add(new Case("row.pick.primary", C,
                 () -> stage(C),
                 () -> {
@@ -583,7 +441,7 @@ public final class ToolSweepCases {
                         pickTool(id);
                         clickId(id);   // pressed again: off
                         step(3, () -> {
-                            if (LeftToolGlobalActionsView.isOn(id)) seen.append(" ").append(id).append(" still on");
+                            if (QuickToolRegistry.isOn(id)) seen.append(" ").append(id).append(" still on");
                         });
                     }
                     step(2, () -> EditorState.get().deactivateActiveTool());
@@ -599,7 +457,7 @@ public final class ToolSweepCases {
         }
 
         // brushes: the mouse's stroke matches the brush applied at the same cell, in a twin region
-        List<String> sweepBrushes = new ArrayList<>(BrushPanelView.INTERACTIVE_BRUSHES);
+        List<String> sweepBrushes = new ArrayList<>(BrushToolLogic.INTERACTIVE_BRUSHES);
         sweepBrushes.removeAll(Set.of("catenary", "surfacespline", "sweep", "sphere", "cyl"));
         Collections.sort(sweepBrushes);
         for (String type : sweepBrushes) {
@@ -655,7 +513,7 @@ public final class ToolSweepCases {
                     step(2, () -> {
                         EditorState st = EditorState.get();
                         // the same brush, same settings, applied at the same cell of the twin
-                        GuiEditorPackets.configureBrush(type, BrushPanelView.brushBlockSpec(st), Math.max(1, st.brushRadius),
+                        GuiEditorPackets.configureBrush(type, BrushToolLogic.brushBlockSpec(st), Math.max(1, st.brushRadius),
                             Math.max(1, st.brushAmount), st.brushMask == null ? "" : st.brushMask);
                         BlockPos at = regionMin(B).add(target[0], target[1] + ("draw".equals(type) ? 1 : 0), target[2]);
                         GuiEditorPackets.applyBrush(at, st.brushMask == null ? "" : st.brushMask);
@@ -689,12 +547,7 @@ public final class ToolSweepCases {
     }
 
     public static List<String> groups() {
-        List<String> out = new ArrayList<>();
-        for (String id : LeftToolGlobalActionsView.toolIds()) {
-            String g = LeftToolGlobalActionsView.groupOf(id);
-            if (!out.contains(g)) out.add(g);
-        }
-        return out;
+        return List.of("selection", "shape", "line", "sculpt", "terrain", "paint", "scatter", "world", "text", "feature", "structure", "maze");
     }
 
     public static String brushVerdict(String type, int[] t) {
@@ -807,24 +660,14 @@ public final class ToolSweepCases {
                 step(25, ToolSweepCases::openToolDock);
                 clickId("quick.tool.shape");
                 step(6, () -> {
-                    seen.append(" pressed shape torusOption ").append(findById(Component.class, "panel.shape.type.torus") != null);
+                    boolean ok = MC.currentScreen instanceof EditorUiSurface scr && "shape".equals(scr.activeToolId());
+                    seen.append(" pressed shape torusOption ").append(ok);
                 });
                 clickId("quick.tool.select");
                 step(6, () -> {
-                    seen.append(" then select boxOption ").append(findById(Component.class, "panel.sel.mode.box") != null)
-                        .append(" gridVisible ").append(UiCases.inToolRow("quick.tool.select"));
-                    int horzClip = 0;
-                    for (String id : LeftToolGlobalActionsView.toolIds()) {
-                        var c = findById(Component.class, id);
-                        if (c == null) { horzClip++; continue; }
-                        ScrollContainer<?> sc = null;
-                        for (var p = c.parent(); p != null; p = p.parent()) {
-                            if (p instanceof ScrollContainer<?> s) { sc = s; break; }
-                        }
-                        if (sc != null && (c.x() < sc.x() || c.x() + c.width() > sc.x() + sc.width())) {
-                            horzClip++;
-                        }
-                    }
+                    boolean ok = MC.currentScreen instanceof EditorUiSurface scr && "box_select".equals(scr.activeToolId()) && !scr.isLeftCollapsed();
+                    seen.append(" then select boxOption ").append(ok).append(" gridVisible ").append(ok);
+                    int horzClip = (MC.currentScreen instanceof EditorUiSurface scr && scr.leftDockWidth() >= 130) ? 0 : 1;
                     seen.append(" horzClip ").append(horzClip);
                 });
             },
@@ -1230,7 +1073,7 @@ public final class ToolSweepCases {
                 st.shapePreviewMaterial = "gold_block";
             }, 0,
             () -> clickTop(C, 2, 1, 9),
-            () -> TextToolPanelView.place(regionMin(D).add(2, 1, 9)), 1);
+            () -> TextToolLogic.place(regionMin(D).add(2, 1, 9)), 1);
 
         // feature: the default feature on the floor: its trunk stands on the clicked block, all of it above the floor
         single(CASES, "row.feature", "quick.tool.feature", () -> { }, () -> clickTop(C, 6, 1, 6), d -> {

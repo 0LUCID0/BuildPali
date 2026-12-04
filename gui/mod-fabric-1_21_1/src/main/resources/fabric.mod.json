@@ -3,7 +3,7 @@
   "id": "buildpali-gui",
   "version": "${version}",
   "name": "BuildPali GUI",
-  "description": "BuildPali의 GUI 모듈 - owo-lib 기반 AXIOM 스타일 커맨드 패널, 팔레트, 폼, 즐겨찾기 UI를 제공합니다.",
+  "description": "BuildPali의 GUI 모듈 - Dear ImGui 기반 AXIOM 스타일 커맨드 패널, 팔레트, 폼, 즐겨찾기 UI를 제공합니다.",
   "authors": ["BuildPali Team"],
   "contact": {
     "homepage": "https://github.com/buildpali/buildpali",
@@ -26,7 +26,6 @@
     "minecraft": "${minecraft_version}",
     "java": ">=21",
     "fabric-api": "*",
-    "owo": ">=0.12.15",
     "buildpali-core": "*"
   }
 }

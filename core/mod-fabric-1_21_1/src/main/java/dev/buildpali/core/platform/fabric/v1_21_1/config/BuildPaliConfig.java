@@ -41,6 +41,8 @@ public class BuildPaliConfig {
     // FastAsyncWorldEdit's way of writing: a block goes straight into its chunk section (see FabricWorldAccess).
     // Everyone's default; /bp util fast on|off sets it per player.
     private boolean fastEdits = true;
+    // Clips edits against Common Protection API claims on multiplayer servers (default false; /bp sys config landProtection true)
+    private boolean landProtection = false;
 
     // Selection settings
     private int maxSelectionVolume = 10_000_000;  // 1000만 블록
@@ -179,6 +181,14 @@ public class BuildPaliConfig {
 
     public void setFastEdits(boolean fastEdits) {
         this.fastEdits = fastEdits;
+    }
+
+    public boolean isLandProtection() {
+        return landProtection;
+    }
+
+    public void setLandProtection(boolean landProtection) {
+        this.landProtection = landProtection;
     }
 
     public int getClipboardMaxBlocks() {

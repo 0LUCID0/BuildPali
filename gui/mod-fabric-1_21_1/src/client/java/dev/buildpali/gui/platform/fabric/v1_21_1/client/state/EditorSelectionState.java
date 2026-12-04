@@ -18,6 +18,10 @@ public class EditorSelectionState extends EditorSettingsState {
     // ── 선택 영역 HUD ───────────────────────────────────
     public boolean showSelectionHud = true;
     public boolean showGizmo = true; // 3D selection gizmo overlay
+    /** Whether symmetry mirror planes are shown in the viewport (§9.13 Saved Views layer). */
+    public boolean showSymmetryPlanes = true;
+    /** Optional view-level slice Y level stored per saved view (§9.13; null = disabled). */
+    public Integer viewSliceHeight = null;
     /** 화면 좌하단 히스토리 타임라인 오버레이 표시 여부 (Phase C-3). */
     public boolean showHistoryTimeline = true;
     public String  selectionSize    = "";
@@ -69,7 +73,8 @@ public class EditorSelectionState extends EditorSettingsState {
             int dx = Math.abs(selectionPos2.getX() - selectionPos1.getX()) + 1;
             int dy = Math.abs(selectionPos2.getY() - selectionPos1.getY()) + 1;
             int dz = Math.abs(selectionPos2.getZ() - selectionPos1.getZ()) + 1;
-            this.selectionSize = dx + " × " + dy + " × " + dz + " (" + GuiText.tr("gui.server_parser.blocks_count", (dx*dy*dz)).getString() + ")";
+            long vol = (long) dx * dy * dz;
+            this.selectionSize = dx + " × " + dy + " × " + dz + " (" + GuiText.tr("gui.server_parser.blocks_count", vol).getString() + ")";
             this.hasSelection = true;
         }
     }

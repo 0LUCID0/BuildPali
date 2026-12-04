@@ -40,11 +40,11 @@ import dev.buildpali.core.logic.texture.FaceOrientation;
 import dev.buildpali.core.logic.texture.NameAnalogy;
 import dev.buildpali.core.logic.texture.PaletteShift;
 import dev.buildpali.core.logic.texture.TextureSimilarity;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockCandidateFilter;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.SimilarBlocks;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.GradientToolView;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.GradientToolLogic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.PaletteReplaceLogic;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.Comparator;
@@ -340,7 +340,7 @@ public final class FaceTableCases {
                         }
                     }
                     for (int k = 1; k < ladder.size() - 1; k++) {
-                        if (CandidateFilter.isFunctional(ladder.get(k))) {
+                        if (BlockCandidateFilter.isFunctional(ladder.get(k))) {
                             fails.add(name + " has the device " + Registries.BLOCK.getId(ladder.get(k)).getPath());
                         }
                     }
@@ -378,13 +378,13 @@ public final class FaceTableCases {
                         name, ids(ladder), ls, mine, myMax, ids(byColour), control, controlMax, ms));
                 }
                 // the control: with every candidate flag off, the dirt to moss ladder takes devices again (copper bulbs)
-                var saved = EnumSet.copyOf(CandidateFilter.EXCLUDED);
-                CandidateFilter.EXCLUDED.clear();
+                var saved = EnumSet.copyOf(BlockCandidateFilter.EXCLUDED);
+                BlockCandidateFilter.EXCLUDED.clear();
                 surfaceNow = GradientBuilder.Surface.FLOOR;
                 List<Block> open = GradientBuilder.buildGradient(Blocks.DIRT, Blocks.MOSS_BLOCK, 4, null).blocks;
-                CandidateFilter.EXCLUDED.addAll(saved);
+                BlockCandidateFilter.EXCLUDED.addAll(saved);
                 boolean devices = false;
-                for (Block x : open) devices |= CandidateFilter.isFunctional(x);
+                for (Block x : open) devices |= BlockCandidateFilter.isFunctional(x);
                 if (!devices) fails.add("with the flags off dirt>moss took no device " + ids(open) + " (the flag shows nothing)");
                 info.append(" | flags off, dirt>moss_block: ").append(ids(open));
                 return (fails.isEmpty() ? "PASS ends, rungs, no repeats, no devices (and with the flags off devices come back), greys one way, colourful ladders keep their colour, jumps within the limit"
@@ -430,30 +430,30 @@ public final class FaceTableCases {
                         var st = EditorState.get();
                         if (st.selectionPos1 == null || !st.selectionPos1.equals(r.add(1, 1, 1)) || st.selectionPos2 == null
                             || !st.selectionPos2.equals(r.add(6, 1, 6))) return false;
-                        countsBefore = PaletteReplaceView.counted();
-                        PaletteReplaceView.analyze();
+                        countsBefore = PaletteReplaceLogic.counted();
+                        PaletteReplaceLogic.analyze();
                         paletteStep = 10;
                         return false;
                     }
                     case 10 -> {
                         // the server's count came back
-                        if (PaletteReplaceView.counted() <= countsBefore) return false;
+                        if (PaletteReplaceLogic.counted() <= countsBefore) return false;
                         var st = EditorState.get();
                         StringBuilder c = new StringBuilder();
-                        for (var row : PaletteReplaceView.ROWS) {
+                        for (var row : PaletteReplaceLogic.ROWS) {
                             c.append(row.id.replace("minecraft:", "")).append('=').append(row.count).append(' ');
                             row.target = row.id.equals("minecraft:stone") ? "dirt" : row.id.equals("minecraft:dirt") ? "stone" : "";
                         }
                         paletteCounts = c.toString().trim();
-                        PaletteReplaceView.apply(st);
+                        PaletteReplaceLogic.apply(st);
                         paletteStep = 2;
                         return false;
                     }
                     case 2 -> {
                         if (bpJobs() != 0 || !serverHas(r.add(1, 1, 1), "minecraft:stone") || !serverHas(r.add(6, 1, 6), "minecraft:dirt")) return false;
                         // the suggestion: the rows as counted before the swap, stone becoming deepslate
-                        var rows = PaletteReplaceView.ROWS;
-                        PaletteReplaceView.Row stone = null, dirt = null;
+                        var rows = PaletteReplaceLogic.ROWS;
+                        PaletteReplaceLogic.Row stone = null, dirt = null;
                         for (var row : rows) {
                             row.target = "";
                             if (row.id.equals("minecraft:stone")) stone = row;
@@ -461,7 +461,7 @@ public final class FaceTableCases {
                         }
                         if (stone != null && dirt != null) {
                             stone.target = "deepslate";
-                            PaletteReplaceView.suggest(stone);
+                            PaletteReplaceLogic.suggest(stone);
                             paletteSuggested = dirt.target;
                         }
                         return true;
@@ -486,7 +486,7 @@ public final class FaceTableCases {
                 FaceFeatures suggFace = sugg == null ? null : BlockFaceTable.face(sugg.getDefaultState(), Direction.UP);
                 boolean darker = suggFace != null && sugg != Blocks.DIRT && suggFace.l < dirtFace.l - 2
                     && sugg.getDefaultState().isOpaqueFullCube(EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
-                boolean noDevice = sugg != null && !CandidateFilter.isFunctional(sugg);
+                boolean noDevice = sugg != null && !BlockCandidateFilter.isFunctional(sugg);
                 boolean ok = counted && wrong == 0 && darker && noDevice;
                 return (ok ? "PASS" : "FAIL") + " counted [" + paletteCounts + "]; the swap left " + wrong + " of 36 cells wrong (0: stone and dirt"
                     + " traded places, no chain); with stone>deepslate dirt was offered " + paletteSuggested
@@ -513,8 +513,8 @@ public final class FaceTableCases {
                 List<Block> byColour = new ArrayList<>(BlockTextureColors.buildingBlocks());
                 byColour.remove(Blocks.STONE_BRICKS);
                 byColour.removeIf(b -> top(b) == null
-                    || CandidateFilter.excluded(b,
-                        CandidateFilter.EXCLUDED));
+                    || BlockCandidateFilter.excluded(b,
+                        BlockCandidateFilter.EXCLUDED));
                 byColour.sort(Comparator.comparingDouble(b -> GradientLadder.colourStep(sb, top(b))));
                 byColour = byColour.subList(0, Math.min(6, byColour.size()));
                 int planks = 0, bricks = 0, colourBricks = 0;
@@ -544,10 +544,10 @@ public final class FaceTableCases {
                     } catch (RuntimeException e) {
                         continue;
                     }
-                    if (!CandidateFilter.byBehaviour(b)) continue;
+                    if (!BlockCandidateFilter.byBehaviour(b)) continue;
                     String id = Registries.BLOCK.getId(b).getPath();
                     caught.add(id);
-                    if (!CandidateFilter.isListedDevice(b)
+                    if (!BlockCandidateFilter.isListedDevice(b)
                         && !b.getDefaultState().hasBlockEntity()) notListed.add(id);
                 }
                 boolean redstone = caught.contains("redstone_block") && caught.contains("observer") && caught.contains("target");
@@ -592,13 +592,13 @@ public final class FaceTableCases {
                         st.gradientCurve = 0;
                         st.gradientStops = new ArrayList<>(List.of("minecraft:white_glazed_terracotta",
                             "minecraft:light_gray_glazed_terracotta", "minecraft:gray_glazed_terracotta"));
-                        orientStops = GradientToolView.oriented(st, a, b, st.gradientStops);
+                        orientStops = GradientToolLogic.oriented(st, a, b, st.gradientStops);
                         // the seams of the picks and of all facing north, on the face that shows, along the run
-                        Direction shown = GradientToolView.shownFace(st.selectionPos1, st.selectionPos2);
-                        var toward = GradientToolView.edgeFor(shown, Direction.UP);
+                        Direction shown = GradientToolLogic.shownFace(st.selectionPos1, st.selectionPos2);
+                        var toward = GradientToolLogic.edgeFor(shown, Direction.UP);
                         orientCost = seams(orientStops, shown, toward);
                         orientDefaultCost = seams(st.gradientStops, shown, toward);
-                        GradientToolView.apply(st, a, b);
+                        GradientToolLogic.apply(st, a, b);
                         orientStep = 1;
                         return false;
                     }
@@ -687,14 +687,14 @@ public final class FaceTableCases {
                     }
                     case 1 -> {
                         if (++sphereWait < 10) return false;   // the command is queued behind nothing: a few ticks
-                        sphereCountsBefore = PaletteReplaceView.counted();
-                        PaletteReplaceView.analyze();
+                        sphereCountsBefore = PaletteReplaceLogic.counted();
+                        PaletteReplaceLogic.analyze();
                         sphereStep = 2;
                         return false;
                     }
                     case 2 -> {
-                        if (PaletteReplaceView.counted() <= sphereCountsBefore) return false;
-                        var rows = PaletteReplaceView.ROWS;
+                        if (PaletteReplaceLogic.counted() <= sphereCountsBefore) return false;
+                        var rows = PaletteReplaceLogic.ROWS;
                         sphereCounted = rows.size() == 1 && rows.get(0).id.equals("minecraft:stone") ? rows.get(0).count : -2;
                         runCommand("edit set gold_block");
                         sphereStep = 3;
@@ -768,16 +768,16 @@ public final class FaceTableCases {
                     if (x.equals(y)) continue;
                     Block from = block(x + "_concrete"), to = block(y + "_concrete");
                     tries++;
-                    var t = PaletteReplaceView.suggestFor(block(x + "_terracotta"), from, to, pools);
+                    var t = PaletteReplaceLogic.suggestFor(block(x + "_terracotta"), from, to, pools);
                     if (t != null && t.block() == block(y + "_terracotta")) terraHit++;
                     if (t != null && t.byName()) terraName++;
-                    var wl = PaletteReplaceView.suggestFor(block(x + "_wool"), from, to, pools);
+                    var wl = PaletteReplaceLogic.suggestFor(block(x + "_wool"), from, to, pools);
                     if (wl != null && wl.block() == block(y + "_wool")) woolHit++;
                     if (wl != null && wl.byName()) woolName++;
                     Block gx = block(x + "_glazed_terracotta");
                     if (gx == null) continue;
                     glazedTries++;
-                    var g = PaletteReplaceView.suggestFor(gx, from, to, pools);
+                    var g = PaletteReplaceLogic.suggestFor(gx, from, to, pools);
                     if (g != null && g.byName()) {
                         glazedName++;
                         if (glazedPassed.length() < 300) glazedPassed.append(String.format(Locale.ROOT, " %s>%s(%.1f/%.1f)", x, y,
@@ -792,7 +792,7 @@ public final class FaceTableCases {
                 for (String x : COLOURS) for (String fam : new String[]{"_terracotta", "_wool", "_glazed_terracotta"}) {
                     Block src = block(x + fam);
                     if (src == null) continue;
-                    var c = PaletteReplaceView.suggestFor(src,
+                    var c = PaletteReplaceLogic.suggestFor(src,
                         block("red_concrete"), block("oak_planks"), pools);
                     if (c != null && c.byName()) controlName++;
                 }
@@ -801,7 +801,7 @@ public final class FaceTableCases {
                 int woodOk = 0;
                 String[] shapes = {"oak_stairs", "oak_slab", "oak_fence", "oak_log", "stripped_oak_log"};
                 for (String sh : shapes) {
-                    var c = PaletteReplaceView.suggestFor(block(sh),
+                    var c = PaletteReplaceLogic.suggestFor(block(sh),
                         block("oak_planks"), block("spruce_planks"), pools);
                     String want = sh.replace("oak", "spruce");
                     boolean ok = c != null && c.byName() && c.block() == block(want);
@@ -891,8 +891,8 @@ public final class FaceTableCases {
                 List<FaceFeatures> faces = new ArrayList<>();
                 List<Block> cubes = new ArrayList<>();
                 for (Block b : BlockTextureColors.buildingBlocks()) {
-                    if (CandidateFilter.excluded(b,
-                        CandidateFilter.EXCLUDED)) continue;
+                    if (BlockCandidateFilter.excluded(b,
+                        BlockCandidateFilter.EXCLUDED)) continue;
                     cubes.add(b);
                     faces.add(top(b));
                 }
@@ -1150,4 +1150,3 @@ public final class FaceTableCases {
         return s.toString();
     }
 }
-

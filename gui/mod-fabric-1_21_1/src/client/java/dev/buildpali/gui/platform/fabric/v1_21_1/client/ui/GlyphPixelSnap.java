@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import net.minecraft.client.MinecraftClient;
 
 /**
@@ -22,7 +22,7 @@ public final class GlyphPixelSnap {
     /** The fractional GUI scale glyphs should snap to now, or {@code 0} when nothing should change. */
     public static double activeScale() {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc == null || mc.getWindow() == null || !(mc.currentScreen instanceof BuildPaliOwoMainScreen)) return 0.0;
+        if (mc == null || mc.getWindow() == null || !(mc.currentScreen instanceof EditorUiSurface)) return 0.0;
         double scale = mc.getWindow().getScaleFactor();
         return isFractional(scale) ? scale : 0.0;
     }

@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Ghost;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.VertexBuffer;
@@ -22,10 +23,12 @@ import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -74,14 +77,23 @@ final class GhostMesh {
 
     /** Builds it from {@code cells} (relative position to block, null blocks skipped), in alpha {@code alpha}. */
     void buildBlocks(Object key, Map<BlockPos, BlockState> cells, float alpha) {
-        upload(key, prepareBlocks(cells, alpha));
+        buildBlocks(key, cells, null, alpha);
+    }
+
+    /** Builds it from {@code cells}, letting {@code skipped} override placement/removal (§7 state > placement). */
+    void buildBlocks(Object key, Map<BlockPos, BlockState> cells, Set<BlockPos> skipped, float alpha) {
+        upload(key, prepareBlocks(cells, skipped, alpha));
+    }
+
+    static Prepared prepareBlocks(Map<BlockPos, BlockState> cells, float alpha) {
+        return prepareBlocks(cells, null, alpha);
     }
 
     /**
      * The vertices for {@link #buildBlocks}, worked out on any thread (the block models are read only, as the game's own
      * chunk builders read them); {@link #upload} puts them on the GPU on the render thread.
      */
-    static Prepared prepareBlocks(Map<BlockPos, BlockState> cells, float alpha) {
+    static Prepared prepareBlocks(Map<BlockPos, BlockState> cells, Set<BlockPos> skipped, float alpha) {
         RenderLayer blockLayer = RenderLayer.getEntityTranslucent(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE);
         Map<RenderLayer, LayerBuilder> buckets = new LinkedHashMap<>();
         List<PreparedLayer> ready = new ArrayList<>();
@@ -106,14 +118,19 @@ final class GhostMesh {
             };
             MatrixStack m = new MatrixStack();
             List<BlockPos> removed = new ArrayList<>();
+            List<BlockPos> skippedList = new ArrayList<>();
             for (Map.Entry<BlockPos, BlockState> e : cells.entrySet()) {
+                BlockPos p = e.getKey();
+                if (skipped != null && skipped.contains(p)) {
+                    skippedList.add(p);
+                    continue;
+                }
                 if (e.getValue() == null) continue;
                 if (e.getValue().isAir()) {
                     // air: a block there now that the edit takes away (GhostRemovals puts these in), not nothing
-                    removed.add(e.getKey());
+                    removed.add(p);
                     continue;
                 }
-                BlockPos p = e.getKey();
                 m.push();
                 m.translate(p.getX(), p.getY(), p.getZ());
                 try {
@@ -122,14 +139,12 @@ final class GhostMesh {
                 }
                 m.pop();
             }
-            if (!removed.isEmpty()) {
-                RenderLayer quads = RenderLayer.getDebugQuads();
-                BufferAllocator allocator = new BufferAllocator(removed.size() * 24 * 16 + 256);
-                BufferBuilder builder = new BufferBuilder(allocator, quads.getDrawMode(), quads.getVertexFormat());
-                LayerBuilder bucket = new LayerBuilder(quads, allocator, builder, builder);
-                buckets.put(quads, bucket);
-                for (BlockPos p : removed) removalBox(builder, p);
+            if (skipped != null) {
+                for (BlockPos sp : skipped) {
+                    if (!cells.containsKey(sp)) skippedList.add(sp);
+                }
             }
+            appendSemanticLayers(buckets, removed, skippedList);
             for (LayerBuilder bucket : buckets.values()) {
                 BuiltBuffer built = bucket.builder.endNullable();
                 if (built != null) {
@@ -155,14 +170,162 @@ final class GhostMesh {
         }
     }
 
+    private static void appendSemanticLayers(Map<RenderLayer, LayerBuilder> buckets,
+                                             Collection<BlockPos> removed, Collection<BlockPos> skipped) {
+        int remCount = removed != null ? removed.size() : 0;
+        int skipCount = skipped != null ? skipped.size() : 0;
+        if (remCount == 0 && skipCount == 0) return;
+
+        RenderLayer quads = RenderLayer.getDebugQuads();
+        BufferAllocator quadAlloc = new BufferAllocator((remCount + skipCount) * 24 * 16 + 256);
+        BufferBuilder quadBuilder = new BufferBuilder(quadAlloc, quads.getDrawMode(), quads.getVertexFormat());
+        buckets.put(quads, new LayerBuilder(quads, quadAlloc, quadBuilder, quadBuilder));
+        if (remCount > 0) {
+            for (BlockPos p : removed) colorBox(quadBuilder, p, Ghost.REMOVE_FILL, 0.004f);
+        }
+        if (skipCount > 0) {
+            for (BlockPos p : skipped) colorBox(quadBuilder, p, Ghost.SKIP_FILL, 0.0045f);
+        }
+
+        RenderLayer linesLayer = RenderLayer.getLines();
+        BufferAllocator lineAlloc = new BufferAllocator((remCount + skipCount) * 24 * 32 + 256);
+        BufferBuilder lineBuilder = new BufferBuilder(lineAlloc, linesLayer.getDrawMode(), linesLayer.getVertexFormat());
+        buckets.put(linesLayer, new LayerBuilder(linesLayer, lineAlloc, lineBuilder, lineBuilder));
+        if (remCount > 0) {
+            float rr = Ghost.r(Ghost.REMOVE_PATTERN), rg = Ghost.g(Ghost.REMOVE_PATTERN),
+                rb = Ghost.b(Ghost.REMOVE_PATTERN), ra = Ghost.a(Ghost.REMOVE_PATTERN);
+            for (BlockPos p : removed) removalPatternBox(lineBuilder, p, rr, rg, rb, ra);
+        }
+        if (skipCount > 0) {
+            float sr = Ghost.r(Ghost.SKIP_PATTERN), sg = Ghost.g(Ghost.SKIP_PATTERN),
+                sb = Ghost.b(Ghost.SKIP_PATTERN), sa = Ghost.a(Ghost.SKIP_PATTERN);
+            for (BlockPos p : skipped) skipPatternBox(lineBuilder, p, sr, sg, sb, sa);
+        }
+    }
+
+    /** Standalone semantic state mesh (removed red+X and/or protected-skip gray+hatch). */
+    void buildSemanticCells(Object key, Collection<BlockPos> removed, Collection<BlockPos> skipped) {
+        Map<RenderLayer, LayerBuilder> buckets = new LinkedHashMap<>();
+        List<PreparedLayer> ready = new ArrayList<>();
+        try {
+            appendSemanticLayers(buckets, removed, skipped);
+            for (LayerBuilder bucket : buckets.values()) {
+                BuiltBuffer built = bucket.builder.endNullable();
+                if (built != null) {
+                    ready.add(new PreparedLayer(bucket.layer, bucket.allocator, built));
+                } else {
+                    bucket.allocator.close();
+                }
+            }
+            upload(key, new Prepared(ready));
+        } catch (RuntimeException e) {
+            for (LayerBuilder bucket : buckets.values()) {
+                boolean transferred = ready.stream().anyMatch(pl -> pl.allocator == bucket.allocator);
+                if (!transferred) bucket.allocator.close();
+            }
+            for (PreparedLayer pl : ready) pl.close();
+            throw e;
+        }
+    }
+
+    /** Outset pale-yellow wireframe outlines for blocks that will overwrite existing non-air world blocks (§7). */
+    void buildOverwriteOutlines(Object key, Collection<BlockPos> cells) {
+        if (cells == null || cells.isEmpty()) {
+            upload(key, new Prepared(List.of()));
+            return;
+        }
+        float r = Ghost.r(Ghost.OVERWRITE_OUTLINE), g = Ghost.g(Ghost.OVERWRITE_OUTLINE),
+            b = Ghost.b(Ghost.OVERWRITE_OUTLINE), a = Ghost.a(Ghost.OVERWRITE_OUTLINE);
+        upload(key, prepareSingle(RenderLayer.getLines(), cells.size() * 24 * 28 + 256, consumer -> {
+            MatrixStack m = new MatrixStack();
+            float e = 0.005f;
+            for (BlockPos p : cells) {
+                WorldRenderer.drawBox(m, consumer,
+                    p.getX() - e, p.getY() - e, p.getZ() - e,
+                    p.getX() + 1 + e, p.getY() + 1 + e, p.getZ() + 1 + e,
+                    r, g, b, a);
+            }
+            return null;
+        }));
+    }
+
     /**
-     * A removed block: a red see-through box a hair bigger than the block, so it shows on the block's faces (the block
-     * is still there in the world) without flickering against them.
+     * Simplified large-ghost representation (§7): outer-surface solid translucent hull + outer bounding box outline,
+     * keeping state overlays separate.
      */
-    private static void removalBox(VertexConsumer c, BlockPos p) {
-        float e = 0.004f;
-        float x0 = p.getX() - e, y0 = p.getY() - e, z0 = p.getZ() - e, x1 = p.getX() + 1 + e, y1 = p.getY() + 1 + e, z1 = p.getZ() + 1 + e;
-        int col = PreviewPalette.removalColor();
+    void buildLargeFallback(Object key, Collection<BlockPos> cells, int surfaceArgb,
+                            float lineR, float lineG, float lineB, float lineA) {
+        if (cells == null || cells.isEmpty()) {
+            upload(key, new Prepared(List.of()));
+            return;
+        }
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet packed = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(cells.size() * 2);
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        for (BlockPos p : cells) {
+            packed.add(p.asLong());
+            minX = Math.min(minX, p.getX()); minY = Math.min(minY, p.getY()); minZ = Math.min(minZ, p.getZ());
+            maxX = Math.max(maxX, p.getX()); maxY = Math.max(maxY, p.getY()); maxZ = Math.max(maxZ, p.getZ());
+        }
+
+        List<PreparedLayer> ready = new ArrayList<>(2);
+        RenderLayer quads = RenderLayer.getDebugQuads();
+        BufferAllocator quadAlloc = new BufferAllocator(Math.max(256, Math.min(cells.size(), 30_000) * 6 * 4 * 16 / 3 + 256));
+        BufferBuilder quadBuilder = new BufferBuilder(quadAlloc, quads.getDrawMode(), quads.getVertexFormat());
+        try {
+            float e = 0.004f;
+            int[][] dirs = { {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0} };
+            it.unimi.dsi.fastutil.longs.LongIterator it = packed.iterator();
+            while (it.hasNext()) {
+                long l = it.nextLong();
+                int x = BlockPos.unpackLongX(l), y = BlockPos.unpackLongY(l), z = BlockPos.unpackLongZ(l);
+                float x0 = x - e, y0 = y - e, z0 = z - e, x1 = x + 1 + e, y1 = y + 1 + e, z1 = z + 1 + e;
+                float[][] faces = {
+                    {x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1}, {x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0},
+                    {x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0}, {x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1},
+                    {x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0}, {x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1} };
+                for (int f = 0; f < 6; f++) {
+                    if (packed.contains(BlockPos.asLong(x + dirs[f][0], y + dirs[f][1], z + dirs[f][2]))) continue;
+                    for (int i = 0; i < 12; i += 3) quadBuilder.vertex(faces[f][i], faces[f][i + 1], faces[f][i + 2]).color(surfaceArgb);
+                }
+            }
+            BuiltBuffer quadBuilt = quadBuilder.endNullable();
+            if (quadBuilt != null) {
+                ready.add(new PreparedLayer(quads, quadAlloc, quadBuilt));
+            } else {
+                quadAlloc.close();
+            }
+
+            RenderLayer linesLayer = RenderLayer.getLines();
+            BufferAllocator lineAlloc = new BufferAllocator(24 * 32 + 256);
+            BufferBuilder lineBuilder = new BufferBuilder(lineAlloc, linesLayer.getDrawMode(), linesLayer.getVertexFormat());
+            try {
+                float be = 0.01f;
+                WorldRenderer.drawBox(new MatrixStack(), lineBuilder,
+                    minX - be, minY - be, minZ - be,
+                    maxX + 1 + be, maxY + 1 + be, maxZ + 1 + be,
+                    lineR, lineG, lineB, lineA);
+                BuiltBuffer lineBuilt = lineBuilder.endNullable();
+                if (lineBuilt != null) {
+                    ready.add(new PreparedLayer(linesLayer, lineAlloc, lineBuilt));
+                } else {
+                    lineAlloc.close();
+                }
+            } catch (RuntimeException ex) {
+                lineAlloc.close();
+                throw ex;
+            }
+            upload(key, new Prepared(ready));
+        } catch (RuntimeException ex) {
+            if (ready.stream().noneMatch(pl -> pl.allocator == quadAlloc)) quadAlloc.close();
+            for (PreparedLayer pl : ready) pl.close();
+            throw ex;
+        }
+    }
+
+    private static void colorBox(VertexConsumer c, BlockPos p, int col, float e) {
+        float x0 = p.getX() - e, y0 = p.getY() - e, z0 = p.getZ() - e;
+        float x1 = p.getX() + 1 + e, y1 = p.getY() + 1 + e, z1 = p.getZ() + 1 + e;
         float[][] faces = {
             {x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1}, {x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0},
             {x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0}, {x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1},
@@ -170,6 +333,44 @@ final class GhostMesh {
         for (float[] f : faces) {
             for (int i = 0; i < 12; i += 3) c.vertex(f[i], f[i + 1], f[i + 2]).color(col);
         }
+    }
+
+    /** Colorblind X pattern drawn on all 6 faces of a removed block cell (§7). */
+    private static void removalPatternBox(VertexConsumer c, BlockPos p, float r, float g, float b, float a) {
+        float e = 0.006f;
+        float x0 = p.getX() - e, y0 = p.getY() - e, z0 = p.getZ() - e;
+        float x1 = p.getX() + 1 + e, y1 = p.getY() + 1 + e, z1 = p.getZ() + 1 + e;
+        addLine(c, x0, y0, z0, x1, y0, z1, r, g, b, a); addLine(c, x1, y0, z0, x0, y0, z1, r, g, b, a);
+        addLine(c, x0, y1, z0, x1, y1, z1, r, g, b, a); addLine(c, x1, y1, z0, x0, y1, z1, r, g, b, a);
+        addLine(c, x0, y0, z0, x1, y1, z0, r, g, b, a); addLine(c, x1, y0, z0, x0, y1, z0, r, g, b, a);
+        addLine(c, x0, y0, z1, x1, y1, z1, r, g, b, a); addLine(c, x1, y0, z1, x0, y1, z1, r, g, b, a);
+        addLine(c, x0, y0, z0, x0, y1, z1, r, g, b, a); addLine(c, x0, y1, z0, x0, y0, z1, r, g, b, a);
+        addLine(c, x1, y0, z0, x1, y1, z1, r, g, b, a); addLine(c, x1, y1, z0, x1, y0, z1, r, g, b, a);
+    }
+
+    /** Colorblind diagonal hatch pattern drawn on all 6 faces of a protected/skipped block cell (§7). */
+    private static void skipPatternBox(VertexConsumer c, BlockPos p, float r, float g, float b, float a) {
+        float e = 0.0065f;
+        float x0 = p.getX() - e, y0 = p.getY() - e, z0 = p.getZ() - e;
+        float x1 = p.getX() + 1 + e, y1 = p.getY() + 1 + e, z1 = p.getZ() + 1 + e;
+        float xm = (x0 + x1) * 0.5f, ym = (y0 + y1) * 0.5f, zm = (z0 + z1) * 0.5f;
+        addLine(c, x0, y0, zm, xm, y0, z1, r, g, b, a); addLine(c, xm, y0, z0, x1, y0, zm, r, g, b, a);
+        addLine(c, x0, y1, zm, xm, y1, z1, r, g, b, a); addLine(c, xm, y1, z0, x1, y1, zm, r, g, b, a);
+        addLine(c, x0, ym, z0, xm, y1, z0, r, g, b, a); addLine(c, xm, y0, z0, x1, ym, z0, r, g, b, a);
+        addLine(c, x0, ym, z1, xm, y1, z1, r, g, b, a); addLine(c, xm, y0, z1, x1, ym, z1, r, g, b, a);
+        addLine(c, x0, ym, z0, x0, y1, zm, r, g, b, a); addLine(c, x0, y0, zm, x0, ym, z1, r, g, b, a);
+        addLine(c, x1, ym, z0, x1, y1, zm, r, g, b, a); addLine(c, x1, y0, zm, x1, ym, z1, r, g, b, a);
+    }
+
+    private static void addLine(VertexConsumer c, float x0, float y0, float z0, float x1, float y1, float z1,
+                                float r, float g, float b, float a) {
+        float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+        float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        float nx = len > 1e-6f ? dx / len : 0f;
+        float ny = len > 1e-6f ? dy / len : 1f;
+        float nz = len > 1e-6f ? dz / len : 0f;
+        c.vertex(x0, y0, z0).color(r, g, b, a).normal(nx, ny, nz);
+        c.vertex(x1, y1, z1).color(r, g, b, a).normal(nx, ny, nz);
     }
 
     /**

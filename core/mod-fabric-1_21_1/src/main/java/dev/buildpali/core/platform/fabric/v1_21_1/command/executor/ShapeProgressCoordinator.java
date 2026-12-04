@@ -145,6 +145,24 @@ public final class ShapeProgressCoordinator {
             String jobName,
             AtomicInteger totalBlocksRef,
             long startTime) {
+        handleSuccess(source, player, workQueue, releaseSlot, sessionId, isRunning, isCancelled, speedFutureRef,
+            scheduler, jobName, totalBlocksRef, startTime, 0L);
+    }
+
+    public static void handleSuccess(
+            ServerCommandSource source,
+            ServerPlayerEntity player,
+            PlayerWorkQueue workQueue,
+            Runnable releaseSlot,
+            String sessionId,
+            AtomicBoolean isRunning,
+            AtomicBoolean isCancelled,
+            AtomicReference<ScheduledFuture<?>> speedFutureRef,
+            Scheduler scheduler,
+            String jobName,
+            AtomicInteger totalBlocksRef,
+            long startTime,
+            long skippedBlocks) {
 
         LOGGER.trace("[IDLE] ========== COMPLETION START ==========");
         LOGGER.trace("[IDLE] Job: " + jobName);
@@ -208,6 +226,10 @@ public final class ShapeProgressCoordinator {
             "job", jobName,
             "count", String.valueOf(totalBlocks),
             "time", String.format("%.2f", elapsedSeconds)), false);
+        if (skippedBlocks > 0) {
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.protection.skipped_blocks",
+                "count", String.valueOf(skippedBlocks)), false);
+        }
 
         LOGGER.trace("[IDLE] Releasing the job's slot");
         releaseSlot.run();

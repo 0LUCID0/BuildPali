@@ -1,0 +1,693 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
+
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiContextManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiMinecraftOverlay;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import imgui.ImDrawList;
+import imgui.ImGui;
+import imgui.ImVec2;
+import imgui.flag.ImGuiCol;
+import imgui.flag.ImGuiInputTextFlags;
+import imgui.type.ImFloat;
+import imgui.type.ImInt;
+import imgui.type.ImString;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Shared "text-less, NOT text-no" Dear ImGui primitives reproducing BuildPali's authentic
+ * dark obsidian surface hierarchy, 1px borders, accent banners, bordered icon tiles, toggle switches,
+ * and icon+label cards while rendering 16x16 white line icons via GPU texture IDs.
+ */
+public final class ImGuiWidgets {
+
+    private static String activePatternEditId = null;
+    private static ImString patternEditBuf = new ImString("", 256);
+    private static boolean focusPatternEditPending = false;
+    private static int patternEditOpenedFrame = -1;
+    private static String activeNumEditId = null;
+    private static ImString numEditBuf = new ImString("", 64);
+
+    private ImGuiWidgets() {}
+
+    /** Cancels any active inline material-bar text edit; returns true if one was open. */
+    public static boolean cancelPatternEdit() {
+        if (activePatternEditId == null) return false;
+        activePatternEditId = null;
+        focusPatternEditPending = false;
+        return true;
+    }
+
+    public static float[] argbFloats(int argb) {
+        return new float[] {
+            ((argb >>> 16) & 0xFF) / 255.0f,
+            ((argb >>> 8) & 0xFF) / 255.0f,
+            (argb & 0xFF) / 255.0f,
+            ((argb >>> 24) & 0xFF) / 255.0f
+        };
+    }
+
+    /** Returns the OpenGL texture ID for a bundled Minecraft texture, or {@code 0L} when unavailable. */
+    public static long iconGlId(Identifier iconId) {
+        if (iconId == null) return 0L;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null || mc.getTextureManager() == null) return 0L;
+        AbstractTexture tex = mc.getTextureManager().getTexture(iconId);
+        if (tex == null) return 0L;
+        return tex.getGlId();
+    }
+
+    public static boolean iconButton(String id, Identifier icon, String tooltipTitle, String tooltipDetail, boolean active) {
+        return iconButtonSized(id, icon, 16.0f, tooltipTitle, tooltipDetail, active);
+    }
+
+    public static boolean iconToggle(String id, Identifier icon, String tooltipTitle, boolean state) {
+        return iconButtonSized(id, icon, 16.0f, tooltipTitle, null, state);
+    }
+
+    public static boolean iconButtonSized(String id, Identifier icon, float size, String tooltipTitle, String tooltipDetail, boolean active) {
+        long glId = iconGlId(icon);
+        int tintArgb = active ? 0xFFFFFFFF : EditorStyle.get(EditorStyle.Token.TEXT);
+        float[] tint = argbFloats(tintArgb);
+        if (active) {
+            ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
+            ImGui.pushStyleColor(ImGuiCol.ButtonHovered, ImGui.getColorU32(ImGuiCol.SliderGrabActive));
+        }
+        boolean clicked;
+        if (glId > 0L) {
+            clicked = ImGui.imageButton(id, glId, size, size, 0f, 0f, 1f, 1f, 0f, 0f, 0f, 0f,
+                tint[0], tint[1], tint[2], tint[3]);
+        } else {
+            String fb = tooltipTitle != null && !tooltipTitle.isEmpty() ? tooltipTitle.substring(0, Math.min(2, tooltipTitle.length())) : "?";
+            clicked = ImGui.smallButton(txt(fb) + id);
+        }
+        if (active) {
+            ImGui.popStyleColor(2);
+        }
+        if (ImGui.isItemHovered()) {
+            tooltip(tooltipTitle, tooltipDetail);
+        }
+        return clicked;
+    }
+
+    /** Crisp BuildPali square bordered icon tile (20..28px) with centered 16x16 white line icon. */
+    public static boolean iconTile(String id, Identifier icon, float tileSize, String tooltipTitle, String tooltipDetail, boolean active) {
+        return iconTileWithEdge(id, icon, tileSize, tooltipTitle, tooltipDetail, active, -1);
+    }
+
+    /**
+     * Bordered icon tile with optional outer-rail edge accent bar ({@code edgeSide}: {@code -1} none,
+     * {@code 0} left edge, {@code 1} right edge).
+     */
+    public static boolean iconTileWithEdge(String id, Identifier icon, float tileSize,
+                                           String tooltipTitle, String tooltipDetail, boolean active, int edgeSide) {
+        ImVec2 pos = ImGui.getCursorScreenPos();
+        boolean clicked = ImGui.invisibleButton(id, tileSize, tileSize);
+        boolean hovered = ImGui.isItemHovered();
+
+        ImDrawList dl = ImGui.getWindowDrawList();
+        int fill = EditorStyle.get(active
+            ? (hovered ? EditorStyle.Token.CHIP_ARMED_HOVERED : EditorStyle.Token.CHIP_ARMED)
+            : (hovered ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.BUTTON));
+        int border = EditorStyle.get(active ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER);
+        dl.addRectFilled(pos.x, pos.y, pos.x + tileSize, pos.y + tileSize, ImGuiThemeBridge.abgr(fill), 2.0f);
+        dl.addRect(pos.x, pos.y, pos.x + tileSize, pos.y + tileSize, ImGuiThemeBridge.abgr(border), 2.0f);
+        if (active && (edgeSide == 0 || edgeSide == 1)) {
+            int accent = ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.ACCENT));
+            float ix0 = edgeSide == 1 ? pos.x + tileSize - 2.0f : pos.x;
+            dl.addRectFilled(ix0, pos.y + 2.0f, ix0 + 2.0f, pos.y + tileSize - 2.0f, accent, 0.0f);
+        }
+
+        long glId = iconGlId(icon);
+        if (glId > 0L) {
+            float iconSize = Math.min(16.0f, Math.max(10.0f, tileSize - 4.0f));
+            float ix = pos.x + (float) Math.floor((tileSize - iconSize) * 0.5f);
+            float iy = pos.y + (float) Math.floor((tileSize - iconSize) * 0.5f);
+            int tint = active ? 0xFFFFFFFF : EditorStyle.get(EditorStyle.Token.TEXT);
+            dl.addImage(glId, ix, iy, ix + iconSize, iy + iconSize, 0f, 0f, 1f, 1f, ImGuiThemeBridge.abgr(tint));
+        }
+
+        if (hovered) {
+            tooltip(tooltipTitle, tooltipDetail);
+        }
+        return clicked;
+    }
+
+    /**
+     * Bordered icon tile that dims and renders a small lock badge when {@code locked} is true (§9.5).
+     */
+    public static boolean iconTileLocked(String id, Identifier icon, float tileSize,
+                                         String tooltipTitle, String tooltipDetail,
+                                         boolean active, boolean locked, String requiredNode) {
+        if (!locked) {
+            return iconTile(id, icon, tileSize, tooltipTitle, tooltipDetail, active);
+        }
+        ImVec2 pos = ImGui.getCursorScreenPos();
+        boolean clicked = ImGui.invisibleButton(id, tileSize, tileSize);
+        boolean hovered = ImGui.isItemHovered();
+
+        ImDrawList dl = ImGui.getWindowDrawList();
+        int fill = EditorStyle.get(hovered ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.BUTTON);
+        int border = EditorStyle.get(EditorStyle.Token.BORDER);
+        dl.addRectFilled(pos.x, pos.y, pos.x + tileSize, pos.y + tileSize,
+            ImGuiThemeBridge.abgr((fill & 0x00FFFFFF) | 0x66000000), 2.0f);
+        dl.addRect(pos.x, pos.y, pos.x + tileSize, pos.y + tileSize,
+            ImGuiThemeBridge.abgr((border & 0x00FFFFFF) | 0x80000000), 2.0f);
+
+        long glId = iconGlId(icon);
+        if (glId > 0L) {
+            float iconSize = Math.min(16.0f, Math.max(10.0f, tileSize - 4.0f));
+            float ix = pos.x + (float) Math.floor((tileSize - iconSize) * 0.5f);
+            float iy = pos.y + (float) Math.floor((tileSize - iconSize) * 0.5f);
+            int tint = (EditorStyle.get(EditorStyle.Token.TEXT) & 0x00FFFFFF) | 0x70000000;
+            dl.addImage(glId, ix, iy, ix + iconSize, iy + iconSize, 0f, 0f, 1f, 1f, ImGuiThemeBridge.abgr(tint));
+        }
+        long lockGlId = iconGlId(GuiIconResources.LOCK);
+        if (lockGlId > 0L) {
+            float lockSize = Math.min(9.0f, Math.max(7.0f, tileSize * 0.4f));
+            float lx = pos.x + tileSize - lockSize - 1.0f;
+            float ly = pos.y + tileSize - lockSize - 1.0f;
+            int lockColor = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+            dl.addImage(lockGlId, lx, ly, lx + lockSize, ly + lockSize, 0f, 0f, 1f, 1f,
+                ImGuiThemeBridge.abgr(lockColor));
+        }
+        if (hovered) {
+            String lockNote = dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.tr(
+                "gui.permission.locked_hint", requiredNode == null ? "" : requiredNode).getString();
+            String combined = tooltipDetail == null || tooltipDetail.isBlank()
+                ? lockNote : tooltipDetail + "\n" + lockNote;
+            tooltip(tooltipTitle, combined);
+        }
+        return clicked;
+    }
+
+    /** Dock header strip matching {@code PANEL_HEADER_BG} with localized title and right-aligned gear/close icons. */
+    public static void panelHeaderBar(String title, Runnable onSettings, Runnable onClose) {
+        float w = Math.max(80f, ImGui.getContentRegionAvail().x);
+        float h = 17f;
+        float textH = ImGui.getTextLineHeight();
+        float btnSize = 14f;
+        int btnCount = (onSettings != null ? 1 : 0) + (onClose != null ? 1 : 0);
+        float btnsW = btnCount > 0 ? btnCount * btnSize + (btnCount - 1) * 2f + 4f : 0f;
+
+        ImVec2 pos = ImGui.getCursorScreenPos();
+        ImDrawList dl = ImGui.getWindowDrawList();
+        dl.addRectFilled(pos.x - 4f, pos.y - 3f, pos.x + w + 4f, pos.y + h,
+            ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.PANEL_HEADER_BG)), 0f);
+        dl.addLine(pos.x - 4f, pos.y + h, pos.x + w + 4f, pos.y + h,
+            ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.SEPARATOR)), 1.0f);
+
+        float ty = pos.y + (float) Math.floor((h - 3f - textH) * 0.5f);
+        dl.pushClipRect(pos.x, pos.y - 2f, Math.max(pos.x + 8f, pos.x + w - btnsW), pos.y + h, true);
+        dl.addText(pos.x + 1f, ty, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), txt(title));
+        dl.popClipRect();
+
+        float rightX = pos.x + w - (btnCount * btnSize + Math.max(0, btnCount - 1) * 2f);
+        float btnY = pos.y + (float) Math.floor((h - 3f - btnSize) * 0.5f);
+        ImGui.setCursorScreenPos(Math.max(pos.x, rightX), btnY);
+        if (onSettings != null) {
+            if (iconTile("##ph_set_" + title, GuiIconResources.icon16("settings"), btnSize,
+                tr("gui.menu.settings", "Settings"), null, false)) {
+                onSettings.run();
+            }
+            if (onClose != null) ImGui.sameLine(0, 2f);
+        }
+        if (onClose != null) {
+            if (iconTile("##ph_cls_" + title, GuiIconResources.icon16("close"), btnSize,
+                tr("gui.common.close", "Close"), null, false)) {
+                onClose.run();
+            }
+        }
+        ImGui.setCursorScreenPos(pos.x, pos.y + h + 1f);
+    }
+
+    /** Signature BuildPali blue active-tool header banner matching {@code Pattern Brush} / {@code 도형 스탬프}. */
+    public static void activeToolBanner(Identifier icon, String title) {
+        float w = Math.max(80f, ImGui.getContentRegionAvail().x);
+        float textH = ImGui.getTextLineHeight();
+        float h = Math.max(17f, textH + 4f);
+        ImVec2 pos = ImGui.getCursorScreenPos();
+        ImDrawList dl = ImGui.getWindowDrawList();
+        dl.addRectFilled(pos.x, pos.y, pos.x + w, pos.y + h,
+            ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.CHIP_ARMED)), 2.0f);
+        dl.addRect(pos.x, pos.y, pos.x + w, pos.y + h,
+            ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.ACCENT)), 2.0f);
+
+        long glId = iconGlId(icon);
+        float textOffset = 5f;
+        if (glId > 0L) {
+            float iy = pos.y + (float) Math.floor((h - 13f) * 0.5f);
+            dl.addImage(glId, pos.x + 4f, iy, pos.x + 17f, iy + 13f, 0f, 0f, 1f, 1f, 0xFFFFFFFF);
+            textOffset = 21f;
+        }
+        float ty = pos.y + (float) Math.floor((h - textH) * 0.5f);
+        dl.pushClipRect(pos.x + textOffset, pos.y + 1f, pos.x + w - 4f, pos.y + h - 1f, true);
+        dl.addText(pos.x + textOffset, ty, 0xFFFFFFFF, txt(title));
+        dl.popClipRect();
+        ImGui.dummy(w, h);
+    }
+
+    /** Signature BuildPali accent section bar ({@code SECTION_BG} strip + {@code ACCENT} title text). */
+    public static void sectionAccentHeader(String title) {
+        float w = Math.max(80f, ImGui.getContentRegionAvail().x);
+        float textH = ImGui.getTextLineHeight();
+        float h = Math.max(15f, textH + 3f);
+        ImVec2 pos = ImGui.getCursorScreenPos();
+        ImDrawList dl = ImGui.getWindowDrawList();
+        dl.addRectFilled(pos.x, pos.y, pos.x + w, pos.y + h,
+            ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.SECTION_BG)), 2.0f);
+        float ty = pos.y + (float) Math.floor((h - textH) * 0.5f);
+        dl.pushClipRect(pos.x + 4f, pos.y + 1f, pos.x + w - 4f, pos.y + h - 1f, true);
+        dl.addText(pos.x + 4f, ty, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.ACCENT)), txt(title));
+        dl.popClipRect();
+        ImGui.dummy(w, h);
+    }
+
+    /** BuildPali pill toggle row (label on left, off/on text + pill switch on right). */
+    public static boolean toggleSwitchRow(String id, String label, boolean value) {
+        float w = Math.max(90f, ImGui.getContentRegionAvail().x);
+        float textH = ImGui.getTextLineHeight();
+        float h = Math.max(16f, textH + 3f);
+        ImVec2 pos = ImGui.getCursorScreenPos();
+        boolean clicked = ImGui.invisibleButton(id, w, h);
+        boolean hovered = ImGui.isItemHovered();
+
+        ImDrawList dl = ImGui.getWindowDrawList();
+        int rowBg = hovered ? EditorStyle.get(EditorStyle.Token.SECTION_BG) : EditorStyle.get(EditorStyle.Token.PANEL_HEADER_BG);
+        dl.addRectFilled(pos.x, pos.y, pos.x + w, pos.y + h, ImGuiThemeBridge.abgr(rowBg), 2.0f);
+
+        String stateTxt = value ? tr("gui.common.on") : tr("gui.common.off");
+        ImVec2 stSize = ImGui.calcTextSize(txt(stateTxt));
+        float switchW = 22f;
+        float switchH = 10f;
+        float sx = pos.x + w - switchW - 5f;
+        float sy = pos.y + (float) Math.floor((h - switchH) * 0.5f);
+        float stateX = sx - stSize.x - 5f;
+        float ty = pos.y + (float) Math.floor((h - textH) * 0.5f);
+
+        dl.pushClipRect(pos.x + 4f, pos.y + 1f, Math.max(pos.x + 8f, stateX - 4f), pos.y + h - 1f, true);
+        dl.addText(pos.x + 5f, ty, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), txt(label));
+        dl.popClipRect();
+
+        dl.addText(stateX, ty, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)), txt(stateTxt));
+
+        int trackCol = EditorStyle.get(value ? EditorStyle.Token.CHIP_ARMED : EditorStyle.Token.ACTIVITY_BAR);
+        int borderCol = EditorStyle.get(value ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER);
+        dl.addRectFilled(sx, sy, sx + switchW, sy + switchH, ImGuiThemeBridge.abgr(trackCol), 5.0f);
+        dl.addRect(sx, sy, sx + switchW, sy + switchH, ImGuiThemeBridge.abgr(borderCol), 5.0f);
+        float knobX = value ? (sx + switchW - 5.0f) : (sx + 5.0f);
+        dl.addCircleFilled(knobX, sy + switchH * 0.5f, 3.5f, 0xFFFFFFFF);
+        return clicked;
+    }
+
+    /**
+     * Proportional Minecraft block pattern bar matching BuildPali's original {@code PatternBar}:
+     * colored block segments, queued 3D Minecraft block icons via {@link ImGuiMinecraftOverlay}, and crisp shares.
+     */
+    public static boolean patternBar(String id, String pattern, float width, float height) {
+        float w = Math.max(40f, width);
+        float h = Math.max(16f, height);
+        ImVec2 pos = ImGui.getCursorScreenPos();
+        boolean clicked = ImGui.invisibleButton(id, w, h);
+        boolean hovered = ImGui.isItemHovered();
+
+        ImDrawList dl = ImGui.getWindowDrawList();
+        int wellBg = EditorStyle.get(EditorStyle.Token.WINDOW_BG);
+        int border = EditorStyle.get(hovered ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER);
+        dl.addRectFilled(pos.x, pos.y, pos.x + w, pos.y + h, ImGuiThemeBridge.abgr(wellBg), 2.0f);
+
+        BlockPatternModel model = new BlockPatternModel();
+        model.loadFromPatternString(pattern == null || pattern.isBlank() ? "stone" : pattern);
+        double total = model.getTotalWeight();
+        List<BlockPatternModel.PatternEntry> entries = model.getEntries();
+
+        List<double[]> segs = new ArrayList<>();
+        if (total > 0) {
+            float inner = Math.max(1f, w - 2f);
+            double acc = 0.0;
+            float lastX = 1f;
+            int lastShown = -1;
+            for (int i = 0; i < entries.size(); i++) {
+                if (entries.get(i).getWeight() > 0) lastShown = i;
+            }
+            for (int i = 0; i < entries.size(); i++) {
+                double wt = entries.get(i).getWeight();
+                if (wt <= 0) continue;
+                acc += wt;
+                float right = (i == lastShown) ? (w - 1f) : (1f + Math.round(inner * acc / total));
+                if (right > lastX) {
+                    segs.add(new double[]{i, lastX, right});
+                }
+                lastX = right;
+            }
+        }
+
+        float textH = ImGui.getTextLineHeight();
+        int divCol = ImGuiThemeBridge.abgr(EditorStyle.withAlpha(wellBg, 0xAA));
+        for (double[] s : segs) {
+            int idx = (int) s[0];
+            float sx0 = pos.x + (float) s[1];
+            float sx1 = pos.x + (float) s[2];
+            var entry = entries.get(idx);
+            int color = EditorStyle.withAlpha(BlockColorHelper.getColor(entry.getBlockId()), 0xFF);
+            dl.addRectFilled(sx0, pos.y + 1f, sx1, pos.y + h - 1f, ImGuiThemeBridge.abgr(color), 0f);
+            if ((float) s[2] < w - 1f) {
+                dl.addLine(sx1 - 1f, pos.y + 1f, sx1 - 1f, pos.y + h - 1f, divCol, 1.0f);
+            }
+
+            float segW = sx1 - sx0;
+            float iconPx = Math.min(14f, Math.max(10f, h - 4f));
+            String share = shareText(model, entry.getWeight());
+            ImVec2 ts = ImGui.calcTextSize(txt(share));
+            boolean showText = segW >= ts.x + 4f;
+            boolean showIcon = segW >= iconPx + 4f + (showText ? ts.x + 2f : 0f);
+            float used = (showIcon ? iconPx : 0f) + (showIcon && showText ? 2f : 0f) + (showText ? ts.x : 0f);
+            float left = sx0 + Math.max(2f, (segW - used) * 0.5f);
+            if (showIcon) {
+                float iy = pos.y + (float) Math.floor((h - iconPx) * 0.5f);
+                ImGuiMinecraftOverlay.submitBlock(entry.getBlockId(), left, iy, iconPx);
+                left += iconPx + 2f;
+            }
+            if (showText) {
+                float ty = pos.y + (float) Math.floor((h - textH) * 0.5f);
+                int fg = EditorStyle.contrastTextOn(color);
+                dl.pushClipRect(sx0 + 1f, pos.y + 1f, sx1 - 1f, pos.y + h - 1f, true);
+                dl.addText(left, ty, ImGuiThemeBridge.abgr(fg), txt(share));
+                dl.popClipRect();
+            }
+        }
+        dl.addRect(pos.x, pos.y, pos.x + w, pos.y + h, ImGuiThemeBridge.abgr(border), 2.0f);
+        if (hovered) {
+            tooltip(pattern == null || pattern.isBlank() ? "stone" : pattern, tr("gui.pattern.bar.open_tip").replace("%%", "%"));
+        }
+        return clicked;
+    }
+
+    /**
+     * Click-to-edit material bar: renders {@link #patternBar} until clicked, then swaps inline to a focused
+     * text box. Returns the edited non-blank pattern string on Enter or blur commit, else {@code null}.
+     */
+    public static String editablePatternBar(String id, String pattern, float width, float height) {
+        if (patternEditBuf == null) patternEditBuf = new ImString("", 256);
+        if (!id.equals(activePatternEditId)) {
+            if (patternBar(id, pattern, width, height)) {
+                activePatternEditId = id;
+                patternEditBuf.set(pattern == null ? "" : pattern);
+                focusPatternEditPending = true;
+                patternEditOpenedFrame = ImGui.getFrameCount();
+            }
+            return null;
+        }
+
+        if (focusPatternEditPending) {
+            ImGui.setKeyboardFocusHere();
+            focusPatternEditPending = false;
+        }
+        ImGui.setNextItemWidth(Math.max(40f, width));
+        int flags = ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll;
+        boolean enter = ImGui.inputText("##pat_txt_" + id, patternEditBuf, flags);
+        boolean committed = enter || ImGui.isItemDeactivatedAfterEdit();
+        if (committed) {
+            activePatternEditId = null;
+            String next = patternEditBuf.get().trim();
+            return next.isEmpty() ? null : next;
+        }
+        if (!ImGui.isItemActive() && ImGui.getFrameCount() > patternEditOpenedFrame + 2) {
+            activePatternEditId = null;
+        }
+        return null;
+    }
+
+    private static String shareText(BlockPatternModel m, double weight) {
+        if (BlockPatternModel.integerMode) return String.valueOf(Math.round(weight));
+        double pct = m.getTotalWeight() > 0 ? weight / m.getTotalWeight() * 100.0 : 0.0;
+        return Math.abs(pct - Math.round(pct)) < 0.05 ? Math.round(pct) + "%" : String.format(Locale.ROOT, "%.1f%%", pct);
+    }
+
+    /** Labeled integer control with right-aligned directly typeable box + slider and {@code [-]} / {@code [+]} steppers. */
+    public static boolean stepperSliderInt(String id, String label, ImInt value, int min, int max) {
+        boolean changed = false;
+        float availW = Math.max(90f, ImGui.getContentRegionAvail().x);
+        float boxW = Math.min(54f, Math.max(40f, availW * 0.34f));
+        float rowStartX = ImGui.getCursorPosX();
+
+        ImGui.alignTextToFramePadding();
+        ImGui.text(txt(label));
+        ImGui.sameLine();
+        float targetX = rowStartX + availW - boxW;
+        if (targetX > ImGui.getCursorPosX()) {
+            ImGui.setCursorPosX(targetX);
+        }
+        if (editableIntBox("st_" + id, value, min, max, boxW)) {
+            changed = true;
+        }
+
+        if (smallButton("-##dec_" + id)) {
+            if (value.get() > min) {
+                value.set(value.get() - 1);
+                changed = true;
+            }
+        }
+        ImGui.sameLine(0, 3f);
+        ImGui.setNextItemWidth(Math.max(50f, availW - 44f));
+        if (ImGui.sliderInt("##sl_" + id, value.getData(), min, max, "")) {
+            changed = true;
+        }
+        ImGui.sameLine(0, 3f);
+        if (smallButton("+##inc_" + id)) {
+            if (value.get() < max) {
+                value.set(value.get() + 1);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    /** Labeled float control with right-aligned directly typeable text box and full-width slider. */
+    public static boolean stepperSliderFloat(String id, String label, ImFloat value, float min, float max, String fmt) {
+        boolean changed = false;
+        float availW = Math.max(90f, ImGui.getContentRegionAvail().x);
+        float boxW = Math.min(60f, Math.max(44f, availW * 0.36f));
+        float rowStartX = ImGui.getCursorPosX();
+
+        ImGui.alignTextToFramePadding();
+        ImGui.text(txt(label));
+        ImGui.sameLine();
+        float targetX = rowStartX + availW - boxW;
+        if (targetX > ImGui.getCursorPosX()) {
+            ImGui.setCursorPosX(targetX);
+        }
+        ImGui.setNextItemWidth(boxW);
+        ImString committed = new ImString("", 64);
+        if (editableNumberText("##num_" + id, String.format(Locale.ROOT, fmt, value.get()), committed)) {
+            Float parsed = parseFiniteFloat(committed.get());
+            if (parsed != null) {
+                value.set(Math.max(min, Math.min(max, parsed)));
+                changed = true;
+            }
+        }
+
+        ImGui.setNextItemWidth(availW);
+        if (ImGui.sliderFloat("##sl_" + id, value.getData(), min, max, "")) {
+            changed = true;
+        }
+        return changed;
+    }
+
+    /** Three side-by-side directly typeable float text boxes for 3-axis vectors (e.g., Euler joint rotations). */
+    public static boolean editableFloat3(String id, float[] values, float min, float max, String fmt) {
+        boolean changed = false;
+        float availW = Math.max(120f, ImGui.getContentRegionAvail().x);
+        float eachW = Math.max(36f, (availW - 8f) / 3.0f);
+        for (int k = 0; k < 3; k++) {
+            if (k > 0) ImGui.sameLine(0, 4f);
+            ImGui.setNextItemWidth(eachW);
+            ImString committed = new ImString("", 64);
+            if (editableNumberText("##ef3_" + k + "_" + id, String.format(Locale.ROOT, fmt, values[k]), committed)) {
+                Float parsed = parseFiniteFloat(committed.get());
+                if (parsed != null) {
+                    values[k] = Math.max(min, Math.min(max, parsed));
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
+    /** Directly typeable compact integer box (commits on Enter or focus leave, clamped to {@code [min, max]}). */
+    public static boolean editableIntBox(String id, ImInt value, int min, int max, float width) {
+        ImGui.setNextItemWidth(width);
+        ImString committed = new ImString("", 64);
+        if (editableNumberText("##num_" + id, String.valueOf(value.get()), committed)) {
+            String raw = committed.get().trim();
+            if (!raw.isEmpty()) {
+                try {
+                    long parsed = Long.parseLong(raw);
+                    if (parsed > max) {
+                        notifyClampedToLimit(max);
+                    }
+                    value.set((int) Math.max(min, Math.min(max, parsed)));
+                    return true;
+                } catch (NumberFormatException ignored) {
+                    try {
+                        double asDouble = Double.parseDouble(raw);
+                        if (Double.isFinite(asDouble)) {
+                            long rounded = Math.round(asDouble);
+                            if (rounded > max) {
+                                notifyClampedToLimit(max);
+                            }
+                            value.set((int) Math.max(min, Math.min(max, rounded)));
+                            return true;
+                        }
+                    } catch (NumberFormatException ignored2) {
+                        // Invalid text restores the current value next frame.
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void notifyClampedToLimit(int limit) {
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager.getInstance().showToast(
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.tr("gui.limits.clamped_hint", limit).getString(),
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager.ToastType.WARNING
+        );
+    }
+
+    private static boolean editableNumberText(String id, String currentFormatted, ImString outCommitted) {
+        if (numEditBuf == null) numEditBuf = new ImString("", 64);
+        boolean editing = id.equals(activeNumEditId);
+        ImString buf = editing ? numEditBuf : new ImString(currentFormatted, 64);
+        int flags = ImGuiInputTextFlags.CharsDecimal
+            | ImGuiInputTextFlags.EnterReturnsTrue
+            | ImGuiInputTextFlags.AutoSelectAll;
+        boolean enter = ImGui.inputText(id, buf, flags);
+        if (ImGui.isItemActivated()) {
+            activeNumEditId = id;
+            numEditBuf.set(buf.get());
+        }
+        if (enter || ImGui.isItemDeactivatedAfterEdit()) {
+            activeNumEditId = null;
+            outCommitted.set(buf.get());
+            return true;
+        }
+        if (editing && !ImGui.isItemActive()) {
+            activeNumEditId = null;
+        }
+        return false;
+    }
+
+    private static Float parseFiniteFloat(String text) {
+        if (text == null) return null;
+        String raw = text.trim();
+        if (raw.isEmpty()) return null;
+        try {
+            float parsed = Float.parseFloat(raw);
+            return Float.isFinite(parsed) ? parsed : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** Bordered vertical icon+label card matching BuildPali's Brush Picker cards. */
+    public static boolean iconCardButton(String id, Identifier icon, String label, float w, float h, boolean active) {
+        ImVec2 pos = ImGui.getCursorScreenPos();
+        boolean clicked = ImGui.invisibleButton(id, w, h);
+        boolean hovered = ImGui.isItemHovered();
+
+        ImDrawList dl = ImGui.getWindowDrawList();
+        int fill = EditorStyle.get(active
+            ? EditorStyle.Token.CHIP_ARMED
+            : (hovered ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.BUTTON));
+        int border = EditorStyle.get(active ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER);
+        dl.addRectFilled(pos.x, pos.y, pos.x + w, pos.y + h, ImGuiThemeBridge.abgr(fill), 3.0f);
+        dl.addRect(pos.x, pos.y, pos.x + w, pos.y + h, ImGuiThemeBridge.abgr(border), 3.0f);
+
+        long glId = iconGlId(icon);
+        if (glId > 0L) {
+            float ix = pos.x + (w - 16f) * 0.5f;
+            float iy = pos.y + 8f;
+            int tint = active ? 0xFFFFFFFF : EditorStyle.get(EditorStyle.Token.TEXT);
+            dl.addImage(glId, ix, iy, ix + 16f, iy + 16f, 0f, 0f, 1f, 1f, ImGuiThemeBridge.abgr(tint));
+        }
+        String lbl = txt(label);
+        ImVec2 ts = ImGui.calcTextSize(lbl);
+        float tx = pos.x + Math.max(4f, (w - ts.x) * 0.5f);
+        dl.addText(tx, pos.y + h - ts.y - 6f, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), lbl);
+        return clicked;
+    }
+
+    /** Renders a compact icon + directly typeable integer box (top bar & compact strips). */
+    public static boolean iconDragInt(String id, Identifier icon, String tooltipTitle, ImInt value, int min, int max, float width) {
+        long glId = iconGlId(icon);
+        if (glId > 0L) {
+            float[] tint = argbFloats(EditorStyle.get(EditorStyle.Token.TEXT_MUTED));
+            ImGui.pushStyleColor(ImGuiCol.Button, 0f, 0f, 0f, 0f);
+            ImGui.pushStyleColor(ImGuiCol.ButtonHovered, 0f, 0f, 0f, 0f);
+            ImGui.pushStyleColor(ImGuiCol.ButtonActive, 0f, 0f, 0f, 0f);
+            ImGui.imageButton("##lbl_" + id, glId, 14f, 14f, 0f, 0f, 1f, 1f,
+                0f, 0f, 0f, 0f, tint[0], tint[1], tint[2], tint[3]);
+            ImGui.popStyleColor(3);
+            if (ImGui.isItemHovered()) {
+                tooltip(tooltipTitle, min + ".." + max);
+            }
+            ImGui.sameLine(0, 3f);
+        }
+        boolean changed = editableIntBox(id, value, min, max, width);
+        if (ImGui.isItemHovered()) {
+            tooltip(tooltipTitle, min + ".." + max);
+        }
+        return changed;
+    }
+
+    public static void tooltip(String title, String detail) {
+        if ((title == null || title.isBlank()) && (detail == null || detail.isBlank())) return;
+        ImGui.beginTooltip();
+        if (title != null && !title.isBlank()) {
+            ImGui.textUnformatted(txt(title));
+        }
+        if (detail != null && !detail.isBlank()) {
+            ImGui.pushStyleColor(ImGuiCol.Text, ImGui.getColorU32(ImGuiCol.TextDisabled));
+            ImGui.textUnformatted(txt(detail));
+            ImGui.popStyleColor();
+        }
+        ImGui.endTooltip();
+    }
+
+    public static String txt(String s) {
+        String r = s == null ? "" : s;
+        ImGuiContextManager.ensureText(r);
+        return r;
+    }
+
+    public static String tr(String key) {
+        String s = Text.translatable(key).getString();
+        ImGuiContextManager.ensureText(s);
+        return s;
+    }
+
+    public static String tr(String key, Object... args) {
+        if (args != null && args.length == 0) {
+            return tr(key);
+        }
+        String s = dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.tr(key, args).getString();
+        ImGuiContextManager.ensureText(s);
+        return s;
+    }
+
+    public static boolean smallButton(String label) {
+        ImGuiContextManager.ensureText(label);
+        return ImGui.smallButton(label);
+    }
+}

@@ -326,11 +326,6 @@ fun registerPrepareModsTask(
                     println("  [WARN] jar not found for $modulePath")
                 }
             }
-            val patchedOwoLib = File(gradle.gradleUserHomeDir, "caches/buildpali-patched/owo-lib-patched.jar")
-            if (patchedOwoLib.exists()) {
-                patchedOwoLib.copyTo(modsDir.resolve("owo-lib-patched.jar"), overwrite = true)
-                println("  Copied owo-lib-patched.jar")
-            }
             modMenuJar().let { it.copyTo(modsDir.resolve(it.name), overwrite = true); println("  Copied ${it.name}") }
             val axiomLib = project(":gui:mod-fabric-1_21_1").projectDir.resolve("libs/axiom-fabric-1.21.1.jar")
             if (axiomLib.exists()) {
@@ -351,18 +346,12 @@ val prepareAllModsForServer = registerPrepareModsTask(
 // ─── prepareExternalModsForClient ─────────────────────────────────────────────
 tasks.register("prepareExternalModsForClient") {
     group = "application"
-    description = "Copies only external mods (owo-lib, modmenu, axiom) to shared mods folder"
+    description = "Copies external mods (modmenu, axiom, worldedit) to shared mods folder"
     dependsOn("cleanSharedMods")
 
     doLast {
         val modsDir = rootProject.file("../.gradle/mc-run/mods")
         modsDir.mkdirs()
-
-        val patchedOwoLib = File(gradle.gradleUserHomeDir, "caches/buildpali-patched/owo-lib-patched.jar")
-        if (patchedOwoLib.exists()) {
-            patchedOwoLib.copyTo(modsDir.resolve("owo-lib-patched.jar"), overwrite = true)
-            println("  Copied owo-lib-patched.jar")
-        }
 
         modMenuJar().let { it.copyTo(modsDir.resolve(it.name), overwrite = true); println("  Copied ${it.name}") }
 

@@ -80,15 +80,15 @@ public class GradientBuilder {
         if (steps > 20) steps = 20; // 최대 20단계
 
         // the player's candidate flags; a wall always leaves out blocks with a front apart or mixed sides
-        EnumSet<CandidateFilter.Flag> flags = EnumSet.copyOf(CandidateFilter.EXCLUDED);
-        if (surface == Surface.WALL) flags.add(CandidateFilter.Flag.FRONT);
+        EnumSet<BlockCandidateFilter.Flag> flags = EnumSet.copyOf(BlockCandidateFilter.EXCLUDED);
+        if (surface == Surface.WALL) flags.add(BlockCandidateFilter.Flag.FRONT);
         List<Block> blocks = new ArrayList<>();
         blocks.add(startBlock);
         blocks.add(endBlock);
         for (Block b : BlockTextureColors.buildingBlocks()) {
             if (b == startBlock || b == endBlock) continue;
             if (filterMaterial != null && ColorFilterSystem.getBlockColor(b).material != filterMaterial) continue;
-            if (CandidateFilter.excluded(b, flags)) continue;
+            if (BlockCandidateFilter.excluded(b, flags)) continue;
             blocks.add(b);
         }
         List<FaceFeatures> faces = new ArrayList<>(blocks.size());

@@ -110,6 +110,25 @@ tasks.register("staticAudit") {
             }
         }
 
+        // 7. §9.9 Korean glossary banned terms across all module ko_kr.json files
+        val bannedGlossaryTerms = listOf(
+            "히스토리", "회로도", "홀로그램", "물체", "그러데이션",
+            "속성 검사기", "속성 편집기", "라이브러리 & 월드", "채팅+에이전트", "AI 코파일럿", "3D 입출력"
+        )
+        fileTree(root) {
+            include("**/src/main/resources/assets/*/lang/ko_kr.json")
+            exclude(auditExcludes)
+        }.forEach { langFile ->
+            langFile.readLines().forEachIndexed { idx, line ->
+                if (line.contains("\"gui.palette.kw.")) return@forEachIndexed
+                for (term in bannedGlossaryTerms) {
+                    if (line.contains(term)) {
+                        problems += "${rel(langFile)}:${idx + 1}: §9.9 banned glossary term '$term'"
+                    }
+                }
+            }
+        }
+
         if (problems.isNotEmpty()) {
             problems.sorted().forEach { logger.error(it) }
             throw GradleException("staticAudit: ${problems.size} problem(s)")

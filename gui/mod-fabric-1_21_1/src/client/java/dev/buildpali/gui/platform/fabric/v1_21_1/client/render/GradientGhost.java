@@ -7,7 +7,7 @@ import dev.buildpali.api.world.impl.SimpleBlock;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.GradientToolView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.GradientToolLogic;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.math.MatrixStack;
@@ -24,7 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockCandidateFilter;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.state.property.Property;
 
@@ -70,7 +70,7 @@ public final class GradientGhost {
         BlockPos b = target();
         if (b == null) return;
         BlockPos min = min(f.selectionPos1, f.selectionPos2), max = max(f.selectionPos1, f.selectionPos2);
-        List<String> stops = GradientToolView.oriented(f, f.gradientA, b, stops(f, f.gradientA, b));
+        List<String> stops = GradientToolLogic.oriented(f, f.gradientA, b, stops(f, f.gradientA, b));
         Object k = List.of(f.gradientA, b, min, max, stops, f.gradientSphere, f.gradientCurve, f.gradientCut, f.gradientDither, f.gradientFill);
         if (!k.equals(key) && (key == null || System.nanoTime() - lastBuild > MIN_REBUILD_NANOS)) {
             MinecraftClient mc = MinecraftClient.getInstance();
@@ -113,7 +113,7 @@ public final class GradientGhost {
         double ax = f.gradientA.getX() + 0.5, ay = f.gradientA.getY() + 0.5, az = f.gradientA.getZ() + 0.5;
         double bx = target.getX() + 0.5, by = target.getY() + 0.5, bz = target.getZ() + 0.5;
         for (int i = 0; i < n; i++) {
-            var curve = GradientToolView.curve(f);
+            var curve = GradientToolLogic.curve(f);
             double t0 = curve.inverse(i / (double) n), t1 = curve.inverse((i + 1) / (double) n);
             float[] c = rgb(stops.get(i));
             SelectionHandleRenderer.segment(m, lines, ax + (bx - ax) * t0, ay + (by - ay) * t0, az + (bz - az) * t0,
@@ -133,7 +133,7 @@ public final class GradientGhost {
         }
         for (int i = 0; i < n - 1; i++) {
             float[] c = rgb(stops.get(i));
-            ring(m, lines, ax, ay, az, r * GradientToolView.curve(f).inverse((i + 1) / (double) n), 0, c[0], c[1], c[2], 1f);
+            ring(m, lines, ax, ay, az, r * GradientToolLogic.curve(f).inverse((i + 1) / (double) n), 0, c[0], c[1], c[2], 1f);
             drawn++;
         }
         ringRadius = r;
@@ -181,9 +181,9 @@ public final class GradientGhost {
         int dx = Math.abs(b.getX() - a.getX()), dy = Math.abs(b.getY() - a.getY()), dz = Math.abs(b.getZ() - a.getZ());
         boolean wall = dy >= Math.max(dx, dz);
         Object k = List.of(Objects.toString(f.gradientFrom), Objects.toString(f.gradientTo), f.gradientSteps, wall,
-            CandidateFilter.EXCLUDED.toString());
+            BlockCandidateFilter.EXCLUDED.toString());
         if (!k.equals(ladderKey)) {
-            ladderStops = GradientToolView.ladder(f, a, b);
+            ladderStops = GradientToolLogic.ladder(f, a, b);
             ladderKey = k;
         }
         return ladderStops;
@@ -200,7 +200,7 @@ public final class GradientGhost {
         if (volume > MAX_VOLUME || stops == null || stops.size() < 2) return null;
         Pattern pattern;
         try {
-            pattern = PatternParser.parse(GradientToolView.pattern(f, a, b, stops),
+            pattern = PatternParser.parse(GradientToolLogic.pattern(f, a, b, stops),
                 name -> SimpleBlock.of(name.contains(":") ? name : "minecraft:" + name));
         } catch (RuntimeException e) {
             return null;

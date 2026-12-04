@@ -5,13 +5,13 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.VertexSorter;
 import dev.buildpali.core.logic.util.ThumbnailRaytracer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.FluidBlock;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.SimpleFramebuffer;
 import net.minecraft.client.gl.VertexBuffer;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.DiffuseLighting;
@@ -118,7 +118,7 @@ public final class BlueprintPreview3DRenderer {
      * {@code [x, y, w, h]}. Returns {@code false} if nothing renderable is loaded yet.
      */
     public static boolean draw(
-        OwoUIDrawContext ctx,
+        DrawContext ctx,
         Map<BlockPos, Integer> blocks,
         int x,
         int y,

@@ -14,8 +14,6 @@
     "CameraMixin",
     "BulldozerMixin",
     "ClientNoClipMixin",
-    "OwoButtonTextFitMixin",
-    "OwoScissorEdgeMixin",
     "TextFieldEditorThemeMixin",
     "MinecraftClientGuiScaleMixin",
     "TextRendererEditorFontMixin",

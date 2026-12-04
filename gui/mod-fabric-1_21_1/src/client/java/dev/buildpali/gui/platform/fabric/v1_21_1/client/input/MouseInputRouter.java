@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraController;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.contextmenu.ContextMenuClickHandler;
@@ -16,7 +17,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 
 import java.util.List;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import net.minecraft.text.Text;
 
 /**
@@ -62,6 +63,10 @@ public final class MouseInputRouter {
             return true;
         }
 
+        if (button == 1 && dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.isGrabbing()) {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.cancelGrab();
+            return true;
+        }
         if (button == 1 && SelectionGrabHandler.isGrabbing()) {
             SelectionGrabHandler.cancelGrab();
             return true;
@@ -108,6 +113,12 @@ public final class MouseInputRouter {
 
             panelTabHandler.handlePanelFocusing(mouseX, mouseY, tabManagers);
 
+            // 엔티티 기즈모 핸들 우선 (선택된 엔티티 핸들 위에 있을 때)
+            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.getHoveredHit() != null
+                    && dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.onLeftClick(mouseX, mouseY)) {
+                return true;
+            }
+
             // 기즈모 핸들 직접 드래그 (AXIOM식): 호버 중인 축/면 핸들을 눌러 grab 시작
             if (!SelectionGrabHandler.isGrabbing()) {
                 SelectionGrabHandler.tick();   // what's under the cursor now, not as of the last tick
@@ -120,11 +131,19 @@ public final class MouseInputRouter {
                 }
             }
 
+            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.onLeftClick(mouseX, mouseY)) {
+                return true;
+            }
+
             EditorState.get().resetDragPaint();
             viewportHandler.beginStrokeIfPainting(mouseX, mouseY);
             if (activeToolHandler.handleActiveToolClick(mouseX, mouseY, viewportHandler.getViewportBounds())) return true;
 
         } else if (button == 1) {
+            if (client != null && client.currentScreen instanceof EditorUiSurface surface
+                    && dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.onRightClick(mouseX, mouseY, surface)) {
+                return true;
+            }
             if (stateManager.dragStartSlotForSplit != -1 && stateManager.dragButton == 0) {
                 dragSplitHandler.cancelDragSplit();
                 return true;
@@ -178,6 +197,12 @@ public final class MouseInputRouter {
 
     public boolean handleMouseDrag(double mouseX, double mouseY, int button, List<TabManager> tabManagers) {
         ViewportRaycastManager.refreshNow();
+        if (button == 0 && dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.isGrabbing()) {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.onMouseDrag();
+            stateManager.lastMouseX = mouseX;
+            stateManager.lastMouseY = mouseY;
+            return true;
+        }
         // 기즈모 grab 중이면 화면 델타를 그랩 핸들러로 (카메라 회전보다 우선)
         if (button == 0 && SelectionGrabHandler.isGrabbing()) {
             SelectionGrabHandler.onMouseMove(mouseX - stateManager.lastMouseX, mouseY - stateManager.lastMouseY);
@@ -213,6 +238,10 @@ public final class MouseInputRouter {
         return viewportHandler.handleViewportDrag(mouseX, mouseY, button);
     }
 
+    public void dragCamera(ViewportBindings.Action action, double x, double y) {
+        viewportHandler.dragCamera(action, x, y);
+    }
+
     public boolean handleMouseScroll(double mouseX, double mouseY, double vertical, List<TabManager> tabManagers) {
         if (ItemPropertiesPanel.isVisible()) {
             if (ItemPropertiesPanel.handleScroll(mouseX, mouseY, vertical)) {
@@ -229,6 +258,10 @@ public final class MouseInputRouter {
             return true;
         }
 
+        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.onScroll(vertical)) {
+            return true;
+        }
+
         if (viewportHandler.handleViewportScroll(mouseX, mouseY, vertical)) {
             return true;
         }
@@ -238,6 +271,14 @@ public final class MouseInputRouter {
 
     public boolean handleMouseRelease(double mouseX, double mouseY, int button, List<TabManager> tabManagers) {
         ViewportRaycastManager.refreshNow();
+        if (button == 0 && dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.isGrabbing()) {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.onMouseRelease();
+            return true;
+        }
+        if (button == 1 && dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.isGrabbing()) {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.cancelGrab();
+            return true;
+        }
         if (button == 0 && SelectionGrabHandler.isGrabbing()) {
             SelectionGrabHandler.onMouseMove(0, 0);   // where the cursor was let go, not the move before it
             SelectionGrabHandler.endGrab();

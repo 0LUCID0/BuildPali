@@ -1,0 +1,36 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class EntityGizmoMathTest {
+
+    @Test
+    void moveAndWheelStepsFollowModifiers() {
+        assertEquals(0.0625, EntityGizmoMath.snapMoveStep(false, false), 1e-9);
+        assertEquals(1.0, EntityGizmoMath.snapMoveStep(true, false), 1e-9);
+        assertEquals(0.01, EntityGizmoMath.snapMoveStep(false, true), 1e-9);
+
+        assertEquals(0.0625, EntityGizmoMath.snapWheelStep(false, false), 1e-9);
+        assertEquals(1.0, EntityGizmoMath.snapWheelStep(true, false), 1e-9);
+        assertEquals(0.25, EntityGizmoMath.snapWheelStep(false, true), 1e-9);
+    }
+
+    @Test
+    void snapValueAndAngleQuantizePredictably() {
+        assertEquals(0.125, EntityGizmoMath.snapValue(0.13, 0.0625), 1e-9);
+        assertEquals(2.0, EntityGizmoMath.snapValue(1.7, 1.0), 1e-9);
+
+        assertEquals(15.0, EntityGizmoMath.snapAngle(14.0, false), 1e-9);
+        assertEquals(-30.0, EntityGizmoMath.snapAngle(331.0, false), 1e-9);
+        assertEquals(14.0, EntityGizmoMath.snapAngle(14.2, true), 1e-9);
+    }
+
+    @Test
+    void formatSpecsUseRootLocale() {
+        assertEquals("pos=0.0625,-1.0000,0.2500", EntityGizmoMath.formatMoveDeltaSpec(0.0625, -1.0, 0.25));
+        assertEquals("rot=0.00,90.00,0.00", EntityGizmoMath.formatRotateDeltaSpec(1, 90.0));
+        assertEquals("scale=1.5000,1.5000,1.5000", EntityGizmoMath.formatUniformScaleSpec(1.5));
+    }
+}

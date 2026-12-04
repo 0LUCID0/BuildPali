@@ -12,6 +12,7 @@
 |------|---------------------------|
 | [`docs/STRUCTURE.md`](STRUCTURE.md) | 멀티모듈 구조, `:api` 공유 계약 원칙, 모듈 간 의존성 다이어그램, 색상 책임 분리(`EditorStyle` vs `EditorFixedColors`) 및 패키지 경계 |
 | [`docs/guides/ARCHITECTURE_RUNTIME.md`](guides/ARCHITECTURE_RUNTIME.md) | 런타임 편집 파이프라인, 스레드 모델, 비동기 배치 처리 흐름 |
+| [멀티버전·멀티로더 도구 선택 가이드](guides/MULTIPLATFORM_TOOLING.md) | 대상별 빌드·검증·배포 도구의 필요성, 선택 기준과 권장 적용 순서 |
 | [`docs/guides/dev-environment.md`](guides/dev-environment.md) | JDK 21 / UTF-8 / Windows 클래스패스 설정, 멀티모드 실행 태스크, `-P`/`-D` 실행 옵션 및 GUI 하네스 플래그 |
 | [`docs/guides/DEVELOPER_PITFALLS.md`](guides/DEVELOPER_PITFALLS.md) | owo-lib, Mixin, Fabric 런타임에서 실제 발생했던 함정과 재발 방지 규칙 |
 | [`docs/guides/MOD_COMPATIBILITY.md`](guides/MOD_COMPATIBILITY.md) | 외부 모드(Sodium, Iris, WorldEdit, Axiom 등) 호환성 및 충돌 방지 지침 |

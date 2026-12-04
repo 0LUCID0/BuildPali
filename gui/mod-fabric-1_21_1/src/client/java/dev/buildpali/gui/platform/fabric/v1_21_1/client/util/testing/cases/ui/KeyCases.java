@@ -10,7 +10,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManag
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.PrecisionZoom;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.GizmoLayout;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.util.math.BlockPos;
@@ -80,8 +81,8 @@ public final class KeyCases {
         return isBlock(regionMin(C).add(x, y, z), "minecraft:gold_block");
     }
 
-    public static BuildPaliOwoMainScreen editor() {
-        return MC.currentScreen instanceof BuildPaliOwoMainScreen s ? s : null;
+    public static EditorUiSurface editor() {
+        return MC.currentScreen instanceof EditorUiSurface s ? s : null;
     }
 
     public static void add(List<Case> CASES) {
@@ -209,22 +210,22 @@ public final class KeyCases {
         keyCase(CASES, "row.keys.palette_open_close", () -> { }, 0, () -> {
             step(5, () -> { });
             key(GLFW.GLFW_KEY_P, CTRL);
-            step(4, () -> note("ctrlP " + (editor() != null && editor().getModalCoordinator().isCommandPaletteOpen())));
+            step(4, () -> note("ctrlP " + (editor() != null && editor().isScreenOpen(EditorScreenId.COMMAND_PALETTE.id))));
             key(GLFW.GLFW_KEY_ESCAPE, 0);
-            step(4, () -> note("esc " + (editor() != null && !editor().getModalCoordinator().isCommandPaletteOpen())));
+            step(4, () -> note("esc " + (editor() != null && !editor().isScreenOpen(EditorScreenId.COMMAND_PALETTE.id))));
             key(GLFW.GLFW_KEY_K, CTRL);
-            step(4, () -> note("ctrlK " + (editor() != null && editor().getModalCoordinator().isCommandPaletteOpen())));
+            step(4, () -> note("ctrlK " + (editor() != null && editor().isScreenOpen(EditorScreenId.COMMAND_PALETTE.id))));
             key(GLFW.GLFW_KEY_ESCAPE, 0);
-            step(4, () -> note("esc " + (editor() != null && !editor().getModalCoordinator().isCommandPaletteOpen())));
+            step(4, () -> note("esc " + (editor() != null && !editor().isScreenOpen(EditorScreenId.COMMAND_PALETTE.id))));
         }, "ctrlP true esc true ctrlK true esc true");
 
         // F1: the key sheet opens; F1 again: shut
         keyCase(CASES, "row.keys.f1_key_sheet", () -> { }, 0, () -> {
             step(5, () -> { });
             key(GLFW.GLFW_KEY_F1, 0);
-            step(4, () -> note("open " + (editor() != null && editor().getModalCoordinator().dialogs().isKeybindCheatSheetModalOpen())));
+            step(4, () -> note("open " + (editor() != null && editor().isScreenOpen(EditorScreenId.KEYBIND_SHEET.id))));
             key(GLFW.GLFW_KEY_F1, 0);
-            step(4, () -> note("shut " + (editor() != null && !editor().getModalCoordinator().dialogs().isKeybindCheatSheetModalOpen())));
+            step(4, () -> note("shut " + (editor() != null && !editor().isScreenOpen(EditorScreenId.KEYBIND_SHEET.id))));
         }, "open true shut true");
 
         // F4: the free camera; W held flies it forward along its look; Backspace brings it back to the player; F4: off

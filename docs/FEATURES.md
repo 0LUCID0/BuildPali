@@ -39,7 +39,7 @@
 
 읽을 때 주의할 점:
 - **하네스에 기대는 비율이 있습니다.** 검증된 125개 중 JUnit 증거가 있는 것은 73개이고, 나머지는 하네스 케이스만 증거로 둡니다. 하네스는 CI가 돌리지 않으므로, CI가 지키는 진행도는 58%입니다.
-- GUI 100%는 "Axiom 기능마다 하네스 케이스가 하나 이상 있다"는 뜻이며, 9개 항목은 JUnit 단위 테스트(`DockLayoutStateTest`, `EditorGuiScaleTest`, `RightActivityTest`, `ToastNotificationManagerTest` 등)도 함께 갖춥니다.
+- GUI 100%는 "Axiom 기능마다 하네스 케이스가 하나 이상 있다"는 뜻이며, 9개 항목은 JUnit 단위 테스트(`ImGuiLayoutStateTest`, `EditorGuiScaleTest`, `RightActivityTest`, `ToastNotificationManagerTest` 등)도 함께 갖춥니다.
 - MCP(`ai:logic`, `ai:mod-fabric-1_21_1`)는 v1 도구 서버·HTTP 전송·토큰 인증·제안/승인·`mcp:` 히스토리 격리·고정 스키마(`v1`)·사전 3D 구조 무결성 검사(`McpStructureIntegrityValidator`)·Fabric 런타임 배선(`/bp ai mcp`)·S2C 고스트 블록 미리보기 연동(`FabricMcpGhostBridge`)이 구현되었으며 JUnit(`McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`, `McpGoldenEvaluationTest`, `McpPelicanBenchmarkTest`)과 인게임 하네스(`mcp.propose_ghost_apply_and_reject`)로 검증되었습니다.
 
 ## 1. 선택
@@ -211,22 +211,22 @@ SC-01이 "일부"인 이유: `/bp` 명령으로 된 스크립트만 실행합니
 | GUI-03 | 면 밀어내기·깎기 | Axiom Extrude | 완료 | 통합 | `gizmo.extrude_out`, `gizmo.extrude_carve`, `mouse.face_extrudes` |
 | GUI-04 | 상자 선택 끌기 | Axiom Box Select | 완료 | 통합 | `mouse.box_select_drag`, `mouse.box_face_resize` |
 | GUI-05 | 편집 카메라 | Axiom Editor Camera | 완료 | 통합 | `camera.editor_cam_moves_view`, `camera.chunks_follow_camera`, `FirstPersonBuilderModeTest` |
-| GUI-06 | 저장한 시점 | Axiom Views | 완료 | 통합 | `views.saved_view_round_trip` |
+| GUI-06 | 저장한 시점 | Axiom Views | 완료 | 통합 | `views.saved_view_round_trip`, `SavedViewStoreTest` |
 | GUI-07 | 조각 모드·클릭 바꾸기 | Axiom Sculpt / Replace | 완료 | 통합 | `tools.sculpt_mode`, `tools.click_replace` |
 | GUI-08 | 대칭 | Axiom Symmetry | 완료 | 통합 | `tool.symmetry_mirrors_shape`, `tool.symmetry_rotate4` |
 | GUI-09 | 경로 도구 | Axiom Path Tool | 완료 | 통합 | `tool.path_curve` |
 | GUI-10 | 글자 도구 | Axiom Text Tool | 완료 | 통합 | `tool.text_places_letters`, `ui.text_tool` |
 | GUI-11 | 바이옴 칠하기 | Axiom Biome Painting | 완료 | 통합 | `tool.biome_paint_undo`, `biome.panel_picks_biome`, `BiomeAutocompleteTest` |
-| GUI-12 | 월드 속성(시간·게임 규칙) | Axiom World Properties | 완료 | 통합 | `world.properties_panel`, `world.time_field`, `world.block_rules` |
+| GUI-12 | 월드 속성(시간·게임 규칙) | Axiom World Properties | 완료 | 통합 | `world.properties_panel`, `world.time_field`, `world.block_rules`, `world.all_rules_covered` |
 | GUI-13 | 능력(손 닿는 거리·노클립·강제 놓기 등) | Axiom Capabilities | 완료 | 통합 | `capabilities.reach_replace_angel_tinker`, `capabilities.no_clip`, `capabilities.force_place`, `capabilities.phantom`, `capabilities.no_updates`, `capabilities.bulldozer_fastplace` |
 | GUI-14 | 단면 보기 | Axiom Slice | 완료 | 통합 | `world.slice_rules`, `SliceLayoutTest` |
-| GUI-15 | 디스플레이 엔티티 | Axiom Display Entity | 완료 | 통합 | `display.place_remove_undo`, `display.rotate_selection` |
+| GUI-15 | 디스플레이 엔티티 | Axiom Display Entity | 완료 | 통합 | `display.place_remove_undo`, `display.rotate_selection`, `gizmo.entity_editor_sync`, `EntityGizmoMathTest` |
 | GUI-16 | NBT 편집기 | Axiom NBT 편집 | 완료 | 통합 | `nbt.editor_roundtrip`, `ItemPropertyValidatorTest` |
 | GUI-17 | 메모(주석) | Axiom Annotations | 완료 | 통합 | `annotations.pin_and_draw` |
 | GUI-18 | 블록 팔레트·스포이트 | Axiom Block Palette | 완료 | 통합 | `palette.pick_block`, `mouse.eyedropper_and_click_replace`, `ui.palette_hub`, `BlockPatternModelShareTest` |
 | GUI-19 | 핫바 기록 | Axiom Hotbar History | 완료 | 통합 | `creative.hotbar_history`, `BlockHistoryManagerTest` |
 | GUI-20 | 단축키 | Axiom 단축키 | 완료 | 통합 | `keys.ctrl_c_ctrl_v`, `keys.r_rotates_clipboard`, `BuildPaliKeybindingManagerTest` |
-| GUI-21 | 도킹 창·패널·화면 크기 대응 | Axiom 에디터 UI | 완료 | 통합 | `ui.every_panel_and_modal_opens`, `ui.responsive_and_viewport_bar`, `ui.dock_split_move_float`, `DockLayoutStoreTest`, `DockZoneManagerTest`, `ResponsiveLayoutMathTest`, `DockLayoutStateTest`, `ActivitySidebarLayoutCalculatorTest`, `RightActivityTest`, `EditorGuiScaleTest`, `FocusManagerTest` |
+| GUI-21 | 도킹 창·패널·화면 크기 대응 | Axiom 에디터 UI | 완료 | 통합 | `ui.every_panel_and_modal_opens`, `ui.window_stack_and_escape`, `ui.permission_lock_gate`, `ui.tutorial_parts_and_callout`, `ui.responsive_and_viewport_bar`, `DockLayoutStoreTest`, `DockZoneManagerTest`, `ResponsiveLayoutMathTest`, `ImGuiLayoutStateTest`, `ImGuiWindowManagerTest`, `EditorScreenIdTest`, `ClientPermissionStoreTest`, `EditorTutorialManagerTest`, `BasicMaskChipCodecTest`, `ActivitySidebarLayoutCalculatorTest`, `RightActivityTest`, `EditorGuiScaleTest`, `FocusManagerTest` |
 | GUI-22 | 작업 모니터·설정 | (BP) | 완료 | 통합 | `jobs.monitor_live`, `settings.pages_apply`, `ToastQueueTest`, `ToastNotificationManagerTest`, `EditorStyleTest`, `AiProjectManagerTest` |
 
 GUI 영역의 기준 목록은 Axiom 공개 기능 설명에서 뽑은 것이고, 하네스 케이스가 있는 기능을 먼저 적었습니다. 하네스 케이스가 없는 Axiom 기능을 빠뜨렸을 수 있습니다(AUDITS의 "보지 않은 것").

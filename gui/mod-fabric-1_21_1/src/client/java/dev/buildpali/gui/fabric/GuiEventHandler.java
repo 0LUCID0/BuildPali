@@ -75,6 +75,27 @@ public class GuiEventHandler {
         return binding.getBoundKeyLocalizedText().getString();
     }
 
+    public static boolean matchesOpenKey(int key, int scan) {
+        return openGuiBinding != null && !openGuiBinding.isUnbound() && openGuiBinding.matchesKey(key, scan);
+    }
+
+    public static boolean isOpenKeyHeld(long window) {
+        if (openGuiBinding == null || openGuiBinding.isUnbound()) return false;
+        InputUtil.Key key = KeyBindingHelper.getBoundKeyOf(openGuiBinding);
+        return key.getCategory() == InputUtil.Type.KEYSYM && InputUtil.isKeyPressed(window, key.getCode());
+    }
+
+    public static boolean matchesOpenMouse(int button) {
+        return openGuiBinding != null && openGuiBinding.matchesMouse(button);
+    }
+
+    public static void useRightShiftToOpen() {
+        if (openGuiBinding == null) return;
+        openGuiBinding.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_RIGHT_SHIFT));
+        KeyBinding.updateKeysByCode();
+        MinecraftClient.getInstance().options.write();
+    }
+
     public static String getOpenGuiKeyName() {
         return keyName(openGuiBinding, "B");
     }
@@ -232,8 +253,8 @@ public class GuiEventHandler {
         }
 
         // 기존: GUI 토글
-        if (openGuiBinding.wasPressed()) {
-            GuiManager.getInstance().toggleGui();
+        if (openGuiBinding.wasPressed() && !GuiManager.getInstance().isGuiOpen()) {
+            GuiManager.getInstance().openMainGui();
         }
 
         // 게임 화면(GUI 닫힌 상태)에서만 작동하는 키들
@@ -265,8 +286,9 @@ public class GuiEventHandler {
                 }
             }
 
-            // SelectionGrabHandler 매 틱 업데이트
+            // SelectionGizmo & EntityGizmo 매 틱 업데이트
             SelectionGrabHandler.tick();
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.tick();
 
             boolean ctrl  = InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_LEFT_CONTROL)
                          || InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_RIGHT_CONTROL);

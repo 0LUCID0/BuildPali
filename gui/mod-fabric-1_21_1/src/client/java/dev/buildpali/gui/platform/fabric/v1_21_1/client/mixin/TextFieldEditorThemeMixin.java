@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.mixin;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -28,7 +28,7 @@ public abstract class TextFieldEditorThemeMixin {
     }
 
     private static boolean buildpali$inEditor() {
-        return MinecraftClient.getInstance().currentScreen instanceof BuildPaliOwoMainScreen;
+        return MinecraftClient.getInstance().currentScreen instanceof BuildPaliEditorScreen;
     }
 
     @Redirect(method = "renderWidget", at = @At(value = "INVOKE",

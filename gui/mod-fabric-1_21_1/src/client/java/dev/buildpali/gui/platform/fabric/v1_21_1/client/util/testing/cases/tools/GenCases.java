@@ -9,7 +9,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorl
 
 import dev.buildpali.gui.integration.GenCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import net.minecraft.util.math.BlockPos;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -36,9 +37,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastMan
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.core.Component;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -662,20 +660,17 @@ public final class GenCases {
             () -> biomeStep = 0,
             () -> {
                 EditorState.get().deactivateActiveTool();
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.activateRightPanel(DockablePanel.PanelType.BIOME);
+                openScreen(EditorScreenId.QUICK_BIOME.id);
             },
             () -> { },
             () -> {
                 biomeStep++;
                 if (biomeStep == 6) {
-                    // the biome card opens the picker (it was a button under the card)
-                    var open = findById(Component.class, "biome.picker_open");
-                    if (open != null) open.onMouseDown(5, 5, 0);
+                    invokeAction("biome.picker_open");
                 }
                 if (biomeStep == 16) {
                     screenshot("editor-test-biome-panel.png");
-                    var cell = findById(Component.class, "picker.minecraft:desert");
-                    if (cell != null) cell.onMouseDown(5, 5, 0);
+                    invokeAction("picker.minecraft:desert");
                 }
                 return biomeStep > 22;
             },
@@ -1057,7 +1052,7 @@ public final class GenCases {
                 EditorState.get().showGizmo = true;
                 EditorState.get().showSelectionHud = true;
                 EditorCameraManager.disable(MC, true);
-                MC.setScreen(new BuildPaliOwoMainScreen());
+                MC.setScreen(new BuildPaliEditorScreen());
                 var quarterShot = (aiShots != null && aiShots.size() > 1) ? aiShots.get(1).shot() : null;
                 String sizeStr = quarterShot != null ? ((int)quarterShot.width() + "x" + (int)quarterShot.height() + "x" + (int)quarterShot.depth()) : "ok";
                 return "PASS AI Master watchtower built via AI pipeline and 4 angles captured (" + sizeStr + ")";

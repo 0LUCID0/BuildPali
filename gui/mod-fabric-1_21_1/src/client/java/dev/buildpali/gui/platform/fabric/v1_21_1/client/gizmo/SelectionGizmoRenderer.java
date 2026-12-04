@@ -168,7 +168,7 @@ public final class SelectionGizmoRenderer {
     }
 
     /** Renders a small cube centered at (x, y, z) with half-size s. */
-    private static void drawCornerCube(BufferBuilder bb, Matrix4f m,
+    static void drawCornerCube(BufferBuilder bb, Matrix4f m,
                                         float x, float y, float z, float s,
                                         float r, float g, float b, float a) {
         float x1 = x-s, y1 = y-s, z1 = z-s;
@@ -223,7 +223,7 @@ public final class SelectionGizmoRenderer {
     }
 
     /** Draws a thick line stem between two points along an axis. */
-    private static void drawStemLine(BufferBuilder bb, Matrix4f m,
+    static void drawStemLine(BufferBuilder bb, Matrix4f m,
                                      float x1, float y1, float z1,
                                      float x2, float y2, float z2,
                                      float th, float r, float g, float b, float a) {
@@ -274,7 +274,7 @@ public final class SelectionGizmoRenderer {
      * Draws a 3D rotation ring around a given center.
      * axis: 0=X (YZ plane), 1=Y (XZ plane), 2=Z (XY plane)
      */
-    private static void drawRotationRing(BufferBuilder bb, Matrix4f m,
+    static void drawRotationRing(BufferBuilder bb, Matrix4f m,
                                          float cx, float cy, float cz,
                                          float radius, float width, int axis,
                                          float r, float g, float b, float a) {
@@ -283,7 +283,7 @@ public final class SelectionGizmoRenderer {
     }
 
     /** A cone from a ring (radius {@code radius}, across axis {@code k}) at {@code base} to {@code tip}, shaded round. */
-    private static void drawCone(BufferBuilder bb, Matrix4f m, double[] base, double[] tip, int k, float radius,
+    static void drawCone(BufferBuilder bb, Matrix4f m, double[] base, double[] tip, int k, float radius,
                                  float r, float g, float b, float a) {
         int n = 16;
         int[] uv = GizmoLayout.plane(k);
@@ -309,7 +309,7 @@ public final class SelectionGizmoRenderer {
     }
 
     /** Part of a ring across axis {@code k}: from {@code fromDeg} through {@code sweepDeg} (either way). */
-    private static void drawArc(BufferBuilder bb, Matrix4f m, float cx, float cy, float cz, float radius, float width, int k,
+    static void drawArc(BufferBuilder bb, Matrix4f m, float cx, float cy, float cz, float radius, float width, int k,
                                 double fromDeg, double sweepDeg, float r, float g, float b, float a) {
         int n = Math.max(2, (int) Math.ceil(Math.abs(sweepDeg) / 5));
         int[] uv = GizmoLayout.plane(k);
@@ -330,7 +330,7 @@ public final class SelectionGizmoRenderer {
     }
 
     /** A square (half-size {@code hs}) on the plane of axes {@code uv} at {@code c}, seen from both sides. */
-    private static void drawPlate(BufferBuilder bb, Matrix4f m, double[] c, int[] uv, float hs, float r, float g, float b, float a) {
+    static void drawPlate(BufferBuilder bb, Matrix4f m, double[] c, int[] uv, float hs, float r, float g, float b, float a) {
         double[][] q = new double[4][];
         int[][] du = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
         for (int i = 0; i < 4; i++) {

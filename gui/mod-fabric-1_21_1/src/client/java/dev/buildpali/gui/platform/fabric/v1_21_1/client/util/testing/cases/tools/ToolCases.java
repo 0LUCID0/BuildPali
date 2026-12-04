@@ -8,10 +8,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlay
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
-
 import dev.buildpali.gui.integration.GuiEditorPackets;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
@@ -21,7 +20,6 @@ import java.util.ArrayList;
 import java.util.List;
 import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -42,12 +40,6 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
-import io.wispforest.owo.ui.base.BaseOwoScreen;
-import io.wispforest.owo.ui.component.LabelComponent;
-import io.wispforest.owo.ui.container.ScrollContainer;
-import io.wispforest.owo.ui.core.Component;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
-import io.wispforest.owo.ui.core.ParentComponent;
 import java.util.concurrent.TimeUnit;
 import net.minecraft.client.gui.screen.Screen;
 
@@ -64,45 +56,17 @@ public final class ToolCases {
     public static String clentWhy = "";
     public static String clentPrep = "";
 
-    /** The right dock's first row's text: which panel it holds. */
-    public static String firstRightRow(BuildPaliOwoMainScreen scr) {
-        var dock = scr.getRightDockContainer();
-        if (dock == null) return "no dock";
-        for (var child : dock.children()) {
-            if (!(child instanceof ScrollContainer<?> sc) || sc.children().isEmpty()) continue;
-            Component first = sc.children().get(0);
-            for (var c : UiCases.descendants(first)) {
-                if (c instanceof LabelComponent l && !l.text().getString().isBlank()) {
-                    return "dock shows '" + l.text().getString() + "'";
-                }
-            }
-            return "dock shows '" + first.getClass().getSimpleName() + "'";
-        }
-        return "no scroll";
+    /** The right dock's active panel identifier. */
+    public static String firstRightRow(EditorUiSurface scr) {
+        if (scr == null) return "no dock";
+        return "dock shows '" + scr.activeRightActivityId() + "/" + scr.activeRightPanelId() + "'";
     }
 
-    /** "right shown [WORLD, *BIOME] left hidden [...]": each dock's tabs, * on the active one. For a failure line. */
+    /** "right shown [WORLD] left hidden [...]": each dock's state. For a failure line. */
     public static String dockTabs() {
-        if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr) || scr.getTabStateManager() == null) return "no editor";
-        StringBuilder sb = new StringBuilder();
-        var side = scr.getActivitySidebarManager();
-        for (String dock : new String[]{"right", "left"}) {
-            var m = scr.getTabStateManager().getTabManager(dock);
-            boolean hidden = side != null && (dock.equals("right") ? side.isRightDockCollapsed() : side.isLeftDockCollapsed());
-            sb.append(dock).append(hidden ? " hidden [" : " shown [");
-            if (m != null) {
-                var tabs = m.getTabs();
-                for (int i = 0; i < tabs.size(); i++) {
-                    var t = tabs.get(i);
-                    if (i > 0) sb.append(", ");
-                    if (i == m.getActiveTabIndex()) sb.append('*');
-                    sb.append(t.panel == null ? t.name : String.valueOf(t.panel.panelType));
-                    if (t.disabled) sb.append("(off)");
-                }
-            }
-            sb.append("] ");
-        }
-        return sb.toString().trim();
+        if (!(MC.currentScreen instanceof EditorUiSurface scr)) return "no editor";
+        return "right " + (scr.isRightCollapsed() ? "hidden" : "shown") + " [" + scr.activeRightPanelId() + "]"
+            + " left " + (scr.isLeftCollapsed() ? "hidden" : "shown") + " [" + scr.activeToolId() + "]";
     }
     /** tool.modelling_surfaces: the Catmull-Rom control net. */
     public static List<BlockPos> modellingNet = List.of();
@@ -112,45 +76,18 @@ public final class ToolCases {
     public static int stackerClickTick = -1;
 
     /**
-     * Who could take a click at (x, y) on the editor screen: the owo component chain under
-     * it and every legacy dock panel whose bounds contain it. Diagnostics only.
+     * Who could take a click at (x, y) on the editor screen: the ImGui regions whose bounds contain it.
      */
     public static String whatIsUnder(double x, double y) {
-        StringBuilder sb = new StringBuilder();
-        try {
-            var f = BaseOwoScreen.class.getDeclaredField("uiAdapter");
-            f.setAccessible(true);
-            var adapter = (OwoUIAdapter<?>) f.get(MC.currentScreen);
-            Component c = adapter.rootComponent;
-            sb.append("owo[");
-            for (int depth = 0; c != null && depth < 24; depth++) {
-                sb.append(c.getClass().getSimpleName());
-                if (c.id() != null) sb.append('#').append(c.id());
-                sb.append('>');
-                if (!(c instanceof ParentComponent pc)) break;
-                Component next = pc.childAt((int) x, (int) y);
-                if (next == null || next == c) break;
-                c = next;
+        if (!(MC.currentScreen instanceof EditorUiSurface scr)) return "no editor";
+        StringBuilder sb = new StringBuilder("imgui[");
+        for (EditorUiSurface.RegionSnapshot r : scr.captureLayoutSnapshot()) {
+            if (r.visible() && x >= r.x() && x < r.x() + r.width() && y >= r.y() && y < r.y() + r.height()) {
+                sb.append(r.id()).append('@').append(r.x()).append(',').append(r.y())
+                  .append(' ').append(r.width()).append('x').append(r.height()).append(';');
             }
-            sb.append(']');
-        } catch (Throwable t) {
-            sb.append("owo?").append(t.getClass().getSimpleName());
         }
-        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) try {
-            TabManager[] managers = scr.getAllTabManagers();
-            sb.append(" legacy[");
-            if (managers != null) for (TabManager m : managers) {
-                if (m == null) continue;
-                var panel = m.getActivePanel();
-                if (panel != null && panel.isMouseOver(x, y)) {
-                    sb.append(panel.panelType).append('@').append(panel.x).append(',').append(panel.y)
-                      .append(' ').append(panel.width).append('x').append(panel.height).append(';');
-                }
-            }
-            sb.append(']');
-        } catch (Throwable t) {
-            sb.append(" legacy?").append(t.getClass().getSimpleName()).append(':').append(t.getMessage());
-        }
+        sb.append(']');
         return sb.toString();
     }
 
@@ -567,27 +504,21 @@ public final class ToolCases {
                 }
                 // start from no tool: an earlier case's armed tool shows the chip as "■" (and pressing it disarms)
                 EditorState.get().deactivateActiveTool();
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    // activateRightPanel opens the right dock itself (also one the layout hid)
+                if (MC.currentScreen instanceof EditorUiSurface scr) {
                     worldSidebarOpened = false;
-                    scr.activateLeftPanel(null);
-                    // the biome/spray button in the 4x4 grid, then the clentaminator mode toggle in its options
-                    var clent = UiCases.toolButton("quick.tool.biome");
-                    if (clent != null) clent.onPress();
-                    var modeBtn = findButtonById("panel.world.mode.clent");
-                    if (modeBtn != null) modeBtn.onPress();
-                    clentPrep = (clent != null && modeBtn != null) ? "prep opened the clent options" : "prep found no clentaminator button";
+                    boolean ok = scr.invokeAction("quick.tool.biome");
+                    boolean modeOk = scr.invokeAction("panel.world.mode.clent");
+                    clentPrep = (ok && modeOk) ? "prep opened the clent options" : "prep found no clentaminator action";
                 } else {
                     clentPrep = "prep saw " + (MC.currentScreen == null ? "no screen" : MC.currentScreen.getClass().getSimpleName());
                 }
             },
             () -> {
                 var st = EditorState.get();
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr0) clentPrep += "; act " + firstRightRow(scr0);
-                var chip = findButtonById("panel.clent.mode.terrain");
-                if (chip != null) chip.onPress();
+                if (MC.currentScreen instanceof EditorUiSurface scr0) clentPrep += "; act " + firstRightRow(scr0);
+                boolean chipOk = MC.currentScreen instanceof EditorUiSurface scr && scr.invokeAction("panel.clent.mode.terrain");
                 clentArmed = "clentaminator".equals(st.activeTool) && "terrain".equals(st.clentMode);
-                clentWhy = clentArmed ? "" : " (chip " + (chip == null ? "not found" : "found") + ", tool=" + st.activeTool
+                clentWhy = clentArmed ? "" : " (chip " + (chipOk ? "ok" : "missing") + ", tool=" + st.activeTool
                     + ", mode=" + st.clentMode + ", " + clentPrep + ", " + dockTabs() + ")";
                 BlockPos r = regionMin(114);
                 st.clentGround = "sand";
@@ -632,8 +563,8 @@ public final class ToolCases {
                     && sv.getOverworld().getBlockState(r.add(7, 2, 8)).isAir() && sv.getOverworld().getBlockState(r.add(7, 3, 8)).isAir()
                     && sv.getOverworld().getBlockState(r.add(9, 2, 8)).isAir(), false);
                 if (worldSidebarOpened
-                        && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    scr.toggleRightSidebarCollapse();
+                        && MC.currentScreen instanceof EditorUiSurface scr) {
+                    scr.setRightCollapsed(!scr.isRightCollapsed());
                 }
                 return (clentArmed && sand && edgeKept && buildKept && plants == 6 && noTall && crop && cleared)
                     ? "PASS the panel chip armed the Clentaminator; it sprayed sand, grass and flowers, grown wheat on wet"
@@ -818,7 +749,7 @@ public final class ToolCases {
                     String toastBefore = st.toastMessage;
                     boolean consumed = MC.currentScreen.mouseClicked(cx, cy, 0);
                     MC.currentScreen.mouseReleased(cx, cy, 0);
-                    String vb = MC.currentScreen instanceof BuildPaliOwoMainScreen scr
+                    String vb = MC.currentScreen instanceof EditorUiSurface scr
                             ? scr.getViewportBounds().x + "," + scr.getViewportBounds().y + " "
                               + scr.getViewportBounds().width + "x" + scr.getViewportBounds().height
                             : MC.currentScreen.getClass().getSimpleName();

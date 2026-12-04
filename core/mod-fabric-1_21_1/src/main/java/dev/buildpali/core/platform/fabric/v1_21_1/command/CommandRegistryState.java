@@ -79,18 +79,8 @@ public final class CommandRegistryState {
 
     public static void loadPresets() {
         if (presetStorageDir != null) {
-            Map<String, String> presets = PresetAliasLoader.loadPresetsFromDirectory(
-                presetStorageDir,
-                CommandRegistryState.class.getClassLoader(),
-                "presets/we_compat.json",
-                "we_compat.json"
-            );
-            PresetAliasLoader.registerIntoRegistry(
-                presets,
-                PresetAliasLoader.DEFAULT_PRESET_OWNER,
-                "Presets",
-                aliasRegistry
-            );
+            dev.buildpali.core.platform.fabric.v1_21_1.service.macro.PresetPackService.getInstance()
+                .init(presetStorageDir, aliasRegistry);
         }
     }
 

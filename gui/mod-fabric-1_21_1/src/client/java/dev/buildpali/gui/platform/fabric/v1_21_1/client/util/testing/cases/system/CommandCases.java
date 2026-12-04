@@ -37,8 +37,8 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSubScreenRouter;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.BuildPaliCommandDropdownManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteCatalog;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.CommandCenterRouter;
 import java.util.ArrayDeque;
 import java.util.HashMap;
@@ -353,7 +353,7 @@ public final class CommandCases {
                     // listed entry and each kind of typed entry, through their one router. Its cmd: and
                     // tool: entries sent /bp words no command takes, and the schematic entry an unknown panel.
                     List<String> entries = new ArrayList<>();
-                    for (var item : BuildPaliCommandDropdownManager.getAllDropdownItems()) entries.add(item.command());
+                    for (var item : PaletteCatalog.entries(editor())) if (item.command() != null) entries.add(item.command());
                     entries.addAll(List.of("jump:io|load:audit", ":tp 0 64 0", ">sel info", "/bp sel info", "bp sel info",
                         "sel info", "@sel", "tool:sculpt", "tool:extrude"));
                     for (String e : entries) {
@@ -361,7 +361,7 @@ public final class CommandCases {
                         switch (a.kind()) {
                             case BP -> sent.add(a.arg());
                             case PANEL -> {
-                                if (!BuildPaliSubScreenRouter.knows(a.arg())) sent.add("(command-centre entry " + e + " opens no panel)");
+                                if (EditorScreenId.find(a.arg()) == null) sent.add("(command-centre entry " + e + " opens no panel)");
                             }
                             case VANILLA -> vanillaSent.add(a.arg());
                             default -> { }
@@ -736,4 +736,3 @@ public final class CommandCases {
             }, 0));
     }
 }
-

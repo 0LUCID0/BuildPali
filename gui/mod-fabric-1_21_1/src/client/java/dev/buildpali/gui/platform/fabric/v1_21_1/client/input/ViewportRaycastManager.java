@@ -82,10 +82,6 @@ public final class ViewportRaycastManager {
         } else {
             cursorInViewport = true;
         }
-        if (cursorInViewport && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.DockLayoutState.get()
-                .isFloatingHit(mouseX, mouseY, screenWidth, screenHeight)) {
-            cursorInViewport = false;
-        }
 
         Camera camera = client.gameRenderer != null ? client.gameRenderer.getCamera() : null;
         if (camera == null) return;

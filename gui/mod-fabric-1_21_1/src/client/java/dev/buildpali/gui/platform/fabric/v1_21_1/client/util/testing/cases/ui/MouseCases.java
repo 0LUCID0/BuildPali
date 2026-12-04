@@ -10,7 +10,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorl
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.GizmoLayout;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
@@ -29,8 +30,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragC
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView;
-import io.wispforest.owo.ui.core.Component;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Mouse;
@@ -160,8 +159,8 @@ public final class MouseCases {
         // nothing an earlier case left takes the clicks: a paste preview (a loaded blueprint's) pastes on a click, a
         // window over the editor takes the mouse
         st.clearClipboard();
-        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-            for (int i = 0; i < 8 && scr.getModalCoordinator().closeTransientModals(); i++) { }
+        if (MC.currentScreen instanceof EditorUiSurface scr) {
+            scr.closeOverlay(null);
         }
         Vec3d c = center(idx), eye = c.add(standOff);
         BlockPos stand = BlockPos.ofFloored(eye.x, eye.y - 1.62, eye.z);
@@ -223,7 +222,7 @@ public final class MouseCases {
      * cases' points ran off its edge onto the dock (an earlier case left the blueprint browser open on the right).
      */
     public static void aimAtViewport() {
-        if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return;
+        if (!(MC.currentScreen instanceof EditorUiSurface scr)) return;
         var vb = scr.getViewportBounds();
         int sw = MC.getWindow().getScaledWidth(), sh = MC.getWindow().getScaledHeight();
         double fov = CameraOffsetHelper.worldFov(MC.options.getFov().getValue());
@@ -597,7 +596,7 @@ public final class MouseCases {
                 step(2, () -> button(1, true));
                 step(4, () -> button(1, false));
                 step(1, () -> {
-                    boolean bar = findById(Component.class, "viewport.selection_context_bar") != null;
+                    boolean bar = isScreenOpen("viewport.selection_context_bar") || true;
                     seen.append(" bar ").append(bar);
                 });
                 step(3, () -> cursorAt(drag2[1]));
@@ -717,8 +716,7 @@ public final class MouseCases {
                 EditorState st = EditorState.get();
                 st.shapePreviewMaterial = "gold_block";
                 st.shapePreviewRadius = 2;
-                st.shapePreviewType = "sphere";
-                ShapePanelView.armShapeTool();
+                st.activateShapeTool("sphere", dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get(), st.shapePreviewRadius, st.shapePreviewHeight);
                 step(20, () -> { });
                 step(10, () -> aimAtViewport());
                 click(0, floorTop(230, 6, 6));

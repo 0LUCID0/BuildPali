@@ -68,8 +68,8 @@ public final class BrushCircleRenderer {
         BlockPos target = blockHit.getBlockPos();
         Vec3d camPos = context.camera().getPos();
 
-        // 통일 액센트 색 (모든 프리뷰 동일)
-        float r = PreviewPalette.R, g = PreviewPalette.G, b = PreviewPalette.B, a = PreviewPalette.A_OUTLINE;
+        // 범위 테두리는 테마 선택 색을 사용 (§7)
+        float r = PreviewPalette.selectionR(), g = PreviewPalette.selectionG(), b = PreviewPalette.selectionB(), a = PreviewPalette.A_OUTLINE;
 
         // the biome brush paints with its own slider's radius (the shared brush radius stayed 4 and drew the wrong circle)
         int radius = clent ? f.clentRadius : "biome_paint".equals(f.activeTool) ? f.biomeToolRadius : f.brushRadius;

@@ -144,4 +144,29 @@ public final class EditorFixedColors {
         public static final int HUD_TOAST_ERR_BORDER = 0xFF8B0000;
         public static final int HUD_TOAST_ERR_TEXT = 0xFFFF8888;
     }
+
+    /**
+     * 3D 고스트 및 미리보기 고정 의미 색상 (§7). 테마와 무관하게 일정한 의미를 전달합니다.
+     */
+    public static final class Ghost {
+        private Ghost() {}
+
+        public static final int REMOVE_FILL = 0x59EF4444;
+        public static final int REMOVE_PATTERN = 0xE0FF4D4D;
+        public static final int SKIP_FILL = 0x66808896;
+        public static final int SKIP_PATTERN = 0xE0CBD5E1;
+        public static final int OVERWRITE_OUTLINE = 0xCCFBBF24;
+
+        public static final int VERIFY_WRONG = 0xF2EF4444;
+        public static final int VERIFY_MISSING = 0xD9F59E0B;
+        public static final int VERIFY_CORRECT = 0x8022C55E;
+
+        public static final int SCULPT_ADD = 0xB322C55E;
+        public static final int SCULPT_REMOVE = 0xB3EF4444;
+
+        public static float a(int argb) { return ((argb >>> 24) & 0xFF) / 255f; }
+        public static float r(int argb) { return ((argb >>> 16) & 0xFF) / 255f; }
+        public static float g(int argb) { return ((argb >>> 8) & 0xFF) / 255f; }
+        public static float b(int argb) { return (argb & 0xFF) / 255f; }
+    }
 }

@@ -1,0 +1,99 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.service.system;
+
+import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Evaluates and pushes BuildPali permission summaries (§9.5) to connected editor clients
+ * on join, handshake, and whenever permissions or land protection settings change.
+ */
+public final class PermissionSyncService {
+
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-permissions");
+    private static final int SYNC_INTERVAL_TICKS = 40;
+
+    private record NodeSpec(String node, int defaultOpLevel) {}
+
+    private static final NodeSpec[] NODES = {
+        new NodeSpec("buildpali.editor", 2),
+        new NodeSpec("buildpali.sel", 2),
+        new NodeSpec("buildpali.edit", 2),
+        new NodeSpec("buildpali.shape", 2),
+        new NodeSpec("buildpali.gen", 2),
+        new NodeSpec("buildpali.clip", 2),
+        new NodeSpec("buildpali.schem", 2),
+        new NodeSpec("buildpali.brush", 2),
+        new NodeSpec("buildpali.sculpt", 2),
+        new NodeSpec("buildpali.terrain", 2),
+        new NodeSpec("buildpali.history", 2),
+        new NodeSpec("buildpali.alias.manage", 2),
+        new NodeSpec("buildpali.preset.manage", 2),
+        new NodeSpec("buildpali.ai", 2),
+        new NodeSpec("buildpali.bypass.protection", 4),
+        new NodeSpec("buildpali.tutorial.apply", 4)
+    };
+
+    private static final Map<UUID, String> LAST_SNAPSHOT = new ConcurrentHashMap<>();
+    private static int tickCounter = 0;
+
+    private PermissionSyncService() {}
+
+    public static void sendTo(ServerPlayerEntity player, boolean force) {
+        if (player == null) return;
+        try {
+            if (!ServerPlayNetworking.canSend(player, SelectionCustomPayloads.PERMISSIONS_SUMMARY_ID)) return;
+            ServerCommandSource src = player.getCommandSource();
+            Map<String, Boolean> map = new LinkedHashMap<>(NODES.length);
+            StringBuilder sig = new StringBuilder();
+            for (NodeSpec spec : NODES) {
+                boolean allowed = PermissionService.hasPermission(src, spec.node(), spec.defaultOpLevel());
+                map.put(spec.node(), allowed);
+                sig.append(allowed ? '1' : '0');
+            }
+            boolean landProtection = FabricLandProtectionService.isEnforcedFor(player);
+            boolean spHost = PermissionService.isSingleplayerHost(player);
+            sig.append('|').append(landProtection ? '1' : '0').append('|').append(spHost ? '1' : '0');
+            String snapshot = sig.toString();
+            if (!force && snapshot.equals(LAST_SNAPSHOT.get(player.getUuid()))) {
+                return;
+            }
+            LAST_SNAPSHOT.put(player.getUuid(), snapshot);
+            ServerPlayNetworking.send(player, new SelectionCustomPayloads.PermissionSummaryPayload(
+                Collections.unmodifiableMap(map), landProtection, spHost));
+        } catch (Exception e) {
+            LOG.debug("Could not send permission summary to {}", player.getName().getString(), e);
+        }
+    }
+
+    public static void sendAll(MinecraftServer server, boolean force) {
+        if (server == null) return;
+        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
+            sendTo(player, force);
+        }
+    }
+
+    public static void tickServer(MinecraftServer server) {
+        if (server == null) return;
+        tickCounter++;
+        if (tickCounter < SYNC_INTERVAL_TICKS) return;
+        tickCounter = 0;
+        sendAll(server, false);
+    }
+
+    public static void forget(UUID playerUuid) {
+        if (playerUuid != null) {
+            LAST_SNAPSHOT.remove(playerUuid);
+        }
+    }
+}

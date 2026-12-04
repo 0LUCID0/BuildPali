@@ -6,8 +6,9 @@ import net.minecraft.registry.Registries;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.text.Text;
 
 /**
@@ -93,7 +94,7 @@ public class CreativeCategoryManager {
     }
 
     private static final CreativeCategory[] CATEGORY_ORDER = CreativeCategory.values();
-    private final EnumMap<CreativeCategory, Boolean> categoryEnabled = new EnumMap<>(CreativeCategory.class);
+    private final Map<CreativeCategory, Boolean> categoryEnabled = new LinkedHashMap<>();
     private List<ItemStack> cachedCreativeItems = List.of();
     private long cachedCategoryMask = -1;
 
@@ -114,7 +115,7 @@ public class CreativeCategoryManager {
     /**
      * 카테고리 활성화 맵 반환
      */
-    public EnumMap<CreativeCategory, Boolean> getEnabledMap() {
+    public Map<CreativeCategory, Boolean> getEnabledMap() {
         return categoryEnabled;
     }
 

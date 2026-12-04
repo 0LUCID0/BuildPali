@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.mixin;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
@@ -28,7 +28,7 @@ public abstract class MinecraftClientGuiScaleMixin {
     @ModifyArg(method = "onResolutionChanged",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/util/Window;setScaleFactor(D)V"))
     private double buildpali$editorGuiScale(double gameScale) {
-        if (currentScreen instanceof BuildPaliOwoMainScreen) return EditorGuiScale.forWindow(window, forcesUnicodeFont());
+        if (currentScreen instanceof BuildPaliEditorScreen) return EditorGuiScale.forWindow(window, false);
         return gameScale;
     }
 

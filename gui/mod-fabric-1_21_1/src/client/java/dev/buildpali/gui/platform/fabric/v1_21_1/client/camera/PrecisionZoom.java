@@ -1,7 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.camera;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;
@@ -10,7 +10,6 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys;
 import java.util.Locale;
-import net.minecraft.client.gui.widget.TextFieldWidget;
 
 /**
  * Precision zoom: while its key is held in the editor (C), the view narrows to {@link #ZOOM} times, toward the cursor -
@@ -58,8 +57,8 @@ public final class PrecisionZoom {
 
     private static boolean held(MinecraftClient client) {
         if (heldForTest) return true;
-        if (!(client.currentScreen instanceof BuildPaliOwoMainScreen screen)) return false;
-        if (screen.getFocused() instanceof TextFieldWidget) return false;   // typing
+        if (!(client.currentScreen instanceof EditorUiSurface screen)) return false;
+        if (screen.isTextInputActive()) return false;   // typing
         var entry = BuildPaliKeybindingManager.get().getEntry("precision_zoom");
         if (entry == null) return false;
         long window = client.getWindow().getHandle();

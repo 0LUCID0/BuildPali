@@ -2,7 +2,9 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service.system;
 
 import dev.buildpali.core.logic.permission.PermissionMapper;
 import me.lucko.fabric.api.permissions.v0.Permissions;
+import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
@@ -45,18 +47,25 @@ public final class PermissionService {
         return mapper.getPermission(node).orElse(node);
     }
 
+    /** Returns true when {@code player} is the integrated singleplayer world host. */
+    public static boolean isSingleplayerHost(ServerPlayerEntity player) {
+        return player != null
+            && player.getServer() != null
+            && player.getServer().isSingleplayer()
+            && player.getServer().isHost(player.getGameProfile());
+    }
+
     public static boolean hasPermission(ServerCommandSource source, String node, int fallbackLevel) {
         if (source == null) return false;
+        var player = source.getPlayer();
         if (node == null || node.isBlank()) {
             try {
-                return source.hasPermissionLevel(fallbackLevel);
+                return (fallbackLevel <= 4 && isSingleplayerHost(player)) || source.hasPermissionLevel(fallbackLevel);
             } catch (Throwable t) {
                 return false;
             }
         }
-        String actor = "console";
-        var player = source.getPlayer();
-        if (player != null) actor = player.getUuidAsString();
+        String actor = player != null ? player.getUuidAsString() : "console";
         String key = node + "|" + fallbackLevel + "|" + actor;
 
         long ttlMs = 2000L;
@@ -70,11 +79,18 @@ public final class PermissionService {
 
         boolean allowed;
         try {
-            allowed = Permissions.check(source, serverNode(node), fallbackLevel);
+            TriState value = Permissions.getPermissionValue(source, serverNode(node));
+            if (value != TriState.DEFAULT) {
+                allowed = value.get();
+            } else if (fallbackLevel <= 4 && isSingleplayerHost(player)) {
+                allowed = true;
+            } else {
+                allowed = source.hasPermissionLevel(fallbackLevel);
+            }
         } catch (Throwable t) {
             // the API missing would be a broken install (it is bundled): the operator level, said once in debug
             LOG.debug("Permission check for {} failed; operator level {} used", node, fallbackLevel, t);
-            allowed = source.hasPermissionLevel(fallbackLevel);
+            allowed = (fallbackLevel <= 4 && isSingleplayerHost(player)) || source.hasPermissionLevel(fallbackLevel);
         }
         CACHE.put(key, new Cached(allowed, now + Math.max(100L, ttlMs)));
         return allowed;

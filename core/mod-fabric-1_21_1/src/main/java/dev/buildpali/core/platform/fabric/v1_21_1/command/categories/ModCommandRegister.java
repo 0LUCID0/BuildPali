@@ -54,6 +54,7 @@ public final class ModCommandRegister {
         MacroCommands.register(sys, dispatcher);
         ArgsCommands.register(sys, dispatcher);
         AliasCommands.register(sys, dispatcher);
+        PresetCommands.register(sys, dispatcher);
         bp.then(sys);
 
         // Non-selection utilities & Navigation

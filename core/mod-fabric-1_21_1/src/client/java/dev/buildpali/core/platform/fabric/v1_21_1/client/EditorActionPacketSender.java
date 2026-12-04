@@ -37,6 +37,15 @@ public final class EditorActionPacketSender {
         }
     }
 
+    /** Returns true when the connected server supports the BuildPali editor action channel. */
+    public static boolean canSend() {
+        try {
+            return ClientPlayNetworking.canSend(EditorActionPayload.ID);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** Convenience for stroke_begin / stroke_end (no target). */
     public static void stroke(String action) {
         send("brush", action, "sphere", "stone", 1, 1, BlockPos.ORIGIN, "");

@@ -92,7 +92,32 @@ public class PalettePresetManager {
         PalettePreset preset = new PalettePreset(name, blockIds, description);
         presets.put(name, preset);
 
-        return savePresetToFile(preset);
+        boolean ok = savePresetToFile(preset);
+        saveUnifiedPatternsPack();
+        return ok;
+    }
+
+    private static Path unifiedPacksDir() {
+        return presetsDirectory != null ? presetsDirectory.getParent().resolve("presets") : Path.of("config", "buildpali", "presets");
+    }
+
+    private static void saveUnifiedPatternsPack() {
+        try {
+            Path file = unifiedPacksDir().resolve("user_patterns.json");
+            Files.createDirectories(file.getParent());
+            com.google.gson.JsonObject root = new com.google.gson.JsonObject();
+            root.addProperty("buildpali_presets", 1);
+            root.addProperty("name", "user_patterns");
+            com.google.gson.JsonObject pats = new com.google.gson.JsonObject();
+            for (PalettePreset p : presets.values()) {
+                if (!p.blockIds.isEmpty()) {
+                    pats.addProperty(p.name, String.join(",", p.blockIds));
+                }
+            }
+            root.add("patterns", pats);
+            Files.writeString(file, new com.google.gson.GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(root), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Exception ignored) {
+        }
     }
 
     /**
@@ -161,14 +186,10 @@ public class PalettePresetManager {
     }
 
     /**
-     * 파일에서 프리셋 로드
+     * 파일에서 프리셋 로드 (레거시 palette_presets/*.txt + 통합 presets/*.json 모두 읽기)
      */
     private static void loadPresets() {
-        if (presetsDirectory == null) return;
-
-        try {
-            if (!Files.exists(presetsDirectory)) return;
-
+        if (presetsDirectory != null && Files.exists(presetsDirectory)) {
             try (var stream = Files.list(presetsDirectory)) {
                 stream.filter(path -> path.toString().endsWith(".txt"))
                     .forEach(path -> {
@@ -178,10 +199,49 @@ public class PalettePresetManager {
                             LOGGER.error("Failed to load preset from {}", path, e);
                         }
                     });
+            } catch (IOException e) {
+                LOGGER.error("Failed to load legacy presets", e);
             }
+        }
+        Path packsDir = unifiedPacksDir();
+        if (Files.isDirectory(packsDir)) {
+            try (var stream = Files.list(packsDir)) {
+                stream.filter(path -> path.toString().endsWith(".json")
+                        && !"preset_state.json".equals(path.getFileName().toString()))
+                    .forEach(PalettePresetManager::loadUnifiedPatternsFromPack);
+            } catch (IOException e) {
+                LOGGER.error("Failed to load unified pattern packs", e);
+            }
+        }
+    }
 
-        } catch (IOException e) {
-            LOGGER.error("Failed to load presets", e);
+    private static void loadUnifiedPatternsFromPack(Path file) {
+        try {
+            String raw = Files.readString(file, java.nio.charset.StandardCharsets.UTF_8);
+            com.google.gson.JsonElement el = com.google.gson.JsonParser.parseString(raw);
+            if (!el.isJsonObject()) return;
+            com.google.gson.JsonObject root = el.getAsJsonObject();
+            if (!root.has("patterns") || !root.get("patterns").isJsonObject()) return;
+            String packName = root.has("name") ? root.get("name").getAsString() : file.getFileName().toString();
+            for (var e : root.getAsJsonObject("patterns").entrySet()) {
+                if (!e.getValue().isJsonPrimitive()) continue;
+                String pat = e.getValue().getAsString();
+                List<String> ids = new ArrayList<>();
+                for (String token : pat.split(",")) {
+                    String blk = token.trim();
+                    int pct = blk.indexOf('%');
+                    if (pct >= 0) blk = blk.substring(pct + 1).trim();
+                    int colon = blk.lastIndexOf(':');
+                    if (colon > 0 && blk.substring(colon + 1).trim().matches("\\d+(?:\\.\\d+)?")) {
+                        blk = blk.substring(0, colon).trim();
+                    }
+                    if (!blk.isEmpty()) ids.add(blk);
+                }
+                if (!ids.isEmpty()) {
+                    presets.putIfAbsent(e.getKey(), new PalettePreset(e.getKey(), ids, packName));
+                }
+            }
+        } catch (Exception ignored) {
         }
     }
 

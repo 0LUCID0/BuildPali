@@ -152,6 +152,7 @@ repositories {
     mavenCentral()
     maven("https://maven.terraformersmc.com/releases/")
     maven("https://maven.wispforest.io")
+    maven("https://maven.nucleoid.xyz/")
     // Additional repos can be added here
 }
 
@@ -176,6 +177,22 @@ dependencies {
     // NOTE: core must NOT depend on 3dio, ai, terrain, or gui.
     // Those modules depend on core — not the other way around.
 
+    // The all-mods run (runAllModsClient, and the IDE's "All BuildPali Mods Client") puts the other modules on the
+    // classpath as output folders only, so the plain libraries they nest in their release jars (include(...), e.g.
+    // gui's imgui-java) were missing there: opening the editor crashed with NoClassDefFoundError imgui/type/ImString.
+    // Dev-run only (localRuntime: not published, not nested in core's jar). Non-transitive, as include nests them:
+    // imgui-java-lwjgl3 would otherwise pull a newer LWJGL over Minecraft's 3.3.3.
+    val devRuntimeConfig = if (configurations.findByName("localRuntime") != null) "localRuntime" else "runtimeOnly"
+    otherMods.forEach { modName ->
+        rootProject.project("$modName:mod-fabric-1_21_1").configurations.findByName("include")
+            ?.dependencies
+            ?.withType<ExternalModuleDependency>()
+            ?.forEach { nested ->
+                val coords = "${nested.group}:${nested.name}:${nested.version}"
+                add(devRuntimeConfig, coords) { isTransitive = false }
+            }
+    }
+
     // Fabric + Minecraft dependencies (using version-specific SSOT)
     minecraft("com.mojang:minecraft:$mcVersion")
     // yarn with BakedQuad.getColorIndex() named getTintIndex, as in every module: the dev runs share one mods folder
@@ -191,6 +208,8 @@ dependencies {
     // getCommandSource and crash on 1.21.1 (their metadata does not say so).
     modImplementation("me.lucko:fabric-permissions-api:0.3.1")
     include("me.lucko:fabric-permissions-api:0.3.1")
+    modImplementation("eu.pb4:common-protection-api:${rootProject.property("common_protection_api_version")}")
+    include("eu.pb4:common-protection-api:${rootProject.property("common_protection_api_version")}")
     // Dev runtime-only UI helper (not bundled into our mod jars)
     // modmenu�� mods ������ ���� �ε� (modLocalRuntime�� FabricLoaderImpl classloader ���� ����)
     // owo-lib ?� allMods run???�함?��? ?�음:

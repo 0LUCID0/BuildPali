@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.VerificationStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Ghost;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -112,32 +113,35 @@ public final class VerificationRenderer {
 
         int drawn = 0;
 
-        // Wrong blocks — RED
+        // Wrong blocks — fixed semantic RED
+        float wr = Ghost.r(Ghost.VERIFY_WRONG), wg = Ghost.g(Ghost.VERIFY_WRONG), wb = Ghost.b(Ghost.VERIFY_WRONG), wa = Ghost.a(Ghost.VERIFY_WRONG);
         for (BlockPos p : wrongPositions) {
             if (drawn++ >= MAX_HIGHLIGHTS) break;
             double px = p.getX(), py = p.getY(), pz = p.getZ();
             WorldRenderer.drawBox(matrices, lines,
                 px, py, pz, px + 1.0, py + 1.0, pz + 1.0,
-                1.0f, 0.15f, 0.15f, 0.95f);
+                wr, wg, wb, wa);
         }
 
-        // Missing blocks — ORANGE
+        // Missing blocks — fixed semantic ORANGE
+        float mr = Ghost.r(Ghost.VERIFY_MISSING), mg = Ghost.g(Ghost.VERIFY_MISSING), mb = Ghost.b(Ghost.VERIFY_MISSING), ma = Ghost.a(Ghost.VERIFY_MISSING);
         for (BlockPos p : missingPositions) {
             if (drawn++ >= MAX_HIGHLIGHTS) break;
             double px = p.getX(), py = p.getY(), pz = p.getZ();
             WorldRenderer.drawBox(matrices, lines,
                 px, py, pz, px + 1.0, py + 1.0, pz + 1.0,
-                1.0f, 0.60f, 0.10f, 0.85f);
+                mr, mg, mb, ma);
         }
 
-        // Correct blocks — GREEN (optional)
+        // Correct blocks — fixed semantic GREEN (optional)
         if (showCorrect) {
+            float cr = Ghost.r(Ghost.VERIFY_CORRECT), cg = Ghost.g(Ghost.VERIFY_CORRECT), cb = Ghost.b(Ghost.VERIFY_CORRECT), ca = Ghost.a(Ghost.VERIFY_CORRECT);
             for (BlockPos p : correctPositions) {
                 if (drawn++ >= MAX_HIGHLIGHTS) break;
                 double px = p.getX(), py = p.getY(), pz = p.getZ();
                 WorldRenderer.drawBox(matrices, lines,
                     px, py, pz, px + 1.0, py + 1.0, pz + 1.0,
-                    0.20f, 0.90f, 0.20f, 0.50f);
+                    cr, cg, cb, ca);
             }
         }
 

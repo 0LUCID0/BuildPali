@@ -474,4 +474,105 @@ public final class SelectionCustomPayloads {
     public record RegistryIdsPayload(String kind, List<String> ids) implements CustomPayload {
         @Override public Id<? extends CustomPayload> getId() { return REGISTRY_IDS_ID; }
     }
+
+    // ── Permission summary (§9.5) ─────────────────────────────────────────────
+
+    public static final CustomPayload.Id<PermissionSummaryPayload> PERMISSIONS_SUMMARY_ID =
+        new CustomPayload.Id<>(Identifier.of("buildpali", "permissions_summary"));
+
+    private static final int MAX_PERMISSION_ENTRIES = 128;
+
+    public static final PacketCodec<PacketByteBuf, PermissionSummaryPayload> PERMISSIONS_SUMMARY_CODEC =
+        PacketCodec.of(
+            (payload, buf) -> {
+                try {
+                    Map<String, Boolean> map = payload != null && payload.permissions() != null ? payload.permissions() : Map.of();
+                    int n = Math.min(map.size(), MAX_PERMISSION_ENTRIES);
+                    buf.writeVarInt(n);
+                    int written = 0;
+                    for (Map.Entry<String, Boolean> e : map.entrySet()) {
+                        if (written >= n) break;
+                        buf.writeString(e.getKey() == null ? "" : e.getKey(), 128);
+                        buf.writeBoolean(Boolean.TRUE.equals(e.getValue()));
+                        written++;
+                    }
+                    buf.writeBoolean(payload != null && payload.landProtectionActive());
+                    buf.writeBoolean(payload != null && payload.singleplayerHost());
+                } catch (Throwable t) {
+                    buf.writeVarInt(0);
+                    buf.writeBoolean(false);
+                    buf.writeBoolean(false);
+                }
+            },
+            buf -> {
+                try {
+                    int n = Math.max(0, Math.min(MAX_PERMISSION_ENTRIES, buf.readVarInt()));
+                    Map<String, Boolean> map = new java.util.LinkedHashMap<>(n);
+                    for (int i = 0; i < n; i++) {
+                        String key = buf.readString(128);
+                        boolean val = buf.readBoolean();
+                        if (!key.isEmpty()) map.put(key, val);
+                    }
+                    boolean landProtection = buf.readBoolean();
+                    boolean spHost = buf.readBoolean();
+                    return new PermissionSummaryPayload(map, landProtection, spHost);
+                } catch (Throwable t) {
+                    return new PermissionSummaryPayload(Map.of(), false, false);
+                }
+            }
+        );
+
+    public record PermissionSummaryPayload(Map<String, Boolean> permissions, boolean landProtectionActive,
+                                           boolean singleplayerHost) implements CustomPayload {
+        @Override public Id<? extends CustomPayload> getId() { return PERMISSIONS_SUMMARY_ID; }
+    }
+
+    // ── Land protection preview bitset (§7 / §9.5) ────────────────────────────
+
+    public static final CustomPayload.Id<ProtectionPreviewPayload> PROTECTION_PREVIEW_ID =
+        new CustomPayload.Id<>(Identifier.of("buildpali", "protection_preview"));
+
+    private static final int MAX_PROTECTION_BYTES = 65536;
+
+    public static final PacketCodec<PacketByteBuf, ProtectionPreviewPayload> PROTECTION_PREVIEW_CODEC =
+        PacketCodec.of(
+            (payload, buf) -> {
+                try {
+                    BlockPos origin = payload != null && payload.origin() != null ? payload.origin() : BlockPos.ORIGIN;
+                    buf.writeBlockPos(origin);
+                    buf.writeVarInt(payload != null ? payload.sizeX() : 0);
+                    buf.writeVarInt(payload != null ? payload.sizeY() : 0);
+                    buf.writeVarInt(payload != null ? payload.sizeZ() : 0);
+                    byte[] bits = payload != null && payload.blockedBits() != null ? payload.blockedBits() : new byte[0];
+                    int len = Math.min(bits.length, MAX_PROTECTION_BYTES);
+                    buf.writeVarInt(len);
+                    if (len > 0) buf.writeBytes(bits, 0, len);
+                } catch (Throwable t) {
+                    buf.writeBlockPos(BlockPos.ORIGIN);
+                    buf.writeVarInt(0);
+                    buf.writeVarInt(0);
+                    buf.writeVarInt(0);
+                    buf.writeVarInt(0);
+                }
+            },
+            buf -> {
+                try {
+                    BlockPos origin = buf.readBlockPos();
+                    int sx = Math.max(0, Math.min(64, buf.readVarInt()));
+                    int sy = Math.max(0, Math.min(64, buf.readVarInt()));
+                    int sz = Math.max(0, Math.min(64, buf.readVarInt()));
+                    int len = Math.max(0, Math.min(MAX_PROTECTION_BYTES, buf.readVarInt()));
+                    byte[] bits = new byte[len];
+                    if (len > 0) buf.readBytes(bits);
+                    return new ProtectionPreviewPayload(origin, sx, sy, sz, bits);
+                } catch (Throwable t) {
+                    return new ProtectionPreviewPayload(BlockPos.ORIGIN, 0, 0, 0, new byte[0]);
+                }
+            }
+        );
+
+    public record ProtectionPreviewPayload(BlockPos origin, int sizeX, int sizeY, int sizeZ,
+                                           byte[] blockedBits) implements CustomPayload {
+        @Override public Id<? extends CustomPayload> getId() { return PROTECTION_PREVIEW_ID; }
+    }
 }

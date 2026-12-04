@@ -15,7 +15,7 @@ public class CommandAliasRegistry {
     private final AliasMemoryStore storage = new AliasMemoryStore();
 
     public CommandAliasRegistry() {
-        this(true);
+        this(false);
     }
 
     public CommandAliasRegistry(boolean loadDefaultPresets) {

@@ -1,17 +1,10 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import net.minecraft.text.Text;
-
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Consumer;
 
 /**
- * Real-time category keyword search and matching engine for Settings Modal.
+ * Real-time category keyword search and matching engine for the ImGui Settings modal.
  */
 public final class SettingsCategorySearchEngine {
 
@@ -36,73 +29,16 @@ public final class SettingsCategorySearchEngine {
 
     private SettingsCategorySearchEngine() {}
 
-    public static void applyCatHighlight(ButtonComponent btn, int catIndex, int selectedCategory) {
-        boolean active = selectedCategory == catIndex;
-        btn.setMessage(EditorStyle.styledButtonText(btn.getMessage(), active));
-        btn.renderer(EditorStyle.chip(active));
-        btn.textShadow(false);
-        UIButtonStyler.markCustomRenderer(btn);
-    }
-
-    public static boolean categoryMatches(int catIndex, String query, List<ButtonComponent> catButtons) {
+    public static boolean categoryMatches(int catIndex, String query, List<String> categoryTitles) {
         if (catIndex < 0 || catIndex >= CATEGORY_KEYWORDS.length) return false;
         if (query == null || query.isBlank()) return true;
-        if (catButtons != null && catIndex < catButtons.size()) {
-            String title = catButtons.get(catIndex).getMessage().getString().toLowerCase(Locale.ROOT);
+        if (categoryTitles != null && catIndex < categoryTitles.size()) {
+            String title = categoryTitles.get(catIndex).toLowerCase(Locale.ROOT);
             if (title.contains(query) || (title.length() >= 3 && query.contains(title))) return true;
         }
         for (String kw : CATEGORY_KEYWORDS[catIndex]) {
             if (kw.contains(query) || (kw.length() >= 3 && query.contains(kw))) return true;
         }
         return false;
-    }
-
-    public static boolean filterCategories(
-            String query,
-            List<ButtonComponent> catButtons,
-            int selectedCategory,
-            Consumer<Integer> onCategorySelect
-    ) {
-        String searchFilter = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        AccordionSection.setExpandAllSearching(!searchFilter.isEmpty());
-
-        if (searchFilter.isEmpty()) {
-            for (int i = 0; i < catButtons.size(); i++) {
-                applyCatHighlight(catButtons.get(i), i, selectedCategory);
-            }
-            return true;
-        }
-
-        int firstMatch = -1;
-        for (int i = 0; i < catButtons.size(); i++) {
-            boolean matches = categoryMatches(i, searchFilter, catButtons);
-            ButtonComponent btn = catButtons.get(i);
-            if (matches) {
-                if (firstMatch == -1) firstMatch = i;
-                boolean sel = selectedCategory == i;
-                if (sel) {
-                    btn.setMessage(EditorStyle.styledButtonText(btn.getMessage(), true));
-                    btn.renderer(EditorStyle.chip(true));
-                } else {
-                    int tintIdle = EditorStyle.tone(Token.BUTTON, Token.ACCENT, 0.22f);
-                    int tintHover = EditorStyle.tone(Token.BUTTON_HOVERED, Token.ACCENT, 0.28f);
-                    btn.setMessage(EditorStyle.styledTextOn(btn.getMessage(), tintIdle));
-                    btn.renderer((ctx, b, d) -> EditorStyle.drawSemanticButtonChrome(
-                            ctx, b, tintIdle, tintHover, EditorStyle.get(Token.ACCENT)));
-                }
-            } else {
-                btn.setMessage(Text.literal(btn.getMessage().getString())
-                        .styled(s -> s.withColor(EditorStyle.get(Token.TEXT_MUTED))));
-                btn.renderer((ctx, b, d) -> EditorStyle.drawSemanticButtonChrome(
-                        ctx, b, EditorStyle.get(Token.BUTTON_DISABLED), EditorStyle.get(Token.BUTTON), EditorStyle.get(Token.SEPARATOR)));
-            }
-            btn.textShadow(false);
-            UIButtonStyler.markCustomRenderer(btn);
-        }
-
-        if (firstMatch != -1 && !categoryMatches(selectedCategory, searchFilter, catButtons)) {
-            onCategorySelect.accept(firstMatch);
-        }
-        return firstMatch != -1;
     }
 }

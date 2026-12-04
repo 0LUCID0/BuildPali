@@ -13,6 +13,10 @@ public final class ViewportBounds {
         this.height = Math.max(0, height);
     }
 
+    public boolean contains(double px, double py) {
+        return px >= x && px < x + width && py >= y && py < y + height;
+    }
+
     public static ViewportBounds fromReserved(int screenWidth, int screenHeight, int toolbarHeight, int leftReserved, int rightReserved) {
         int x = Math.max(0, leftReserved);
         int y = Math.max(0, toolbarHeight);

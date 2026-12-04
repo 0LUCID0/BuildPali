@@ -3,7 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.BrushPanelView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.BrushToolLogic;
 
 /**
  * The material: one pattern ("stone", "60%stone,40%andesite") that every tool builds with. It used to be three - the
@@ -37,7 +37,7 @@ public final class CurrentMaterial {
                 ws.patternWeights[i] = i < entries.size() ? entries.get(i).getWeight() : 0;
             }
         }
-        if ("left_brush".equals(st.activeTool)) BrushPanelView.reconfigureBrush(st);
+        if ("left_brush".equals(st.activeTool)) BrushToolLogic.reconfigureBrush(st);
         GhostPreviewRenderer.invalidateCache();
     }
 }

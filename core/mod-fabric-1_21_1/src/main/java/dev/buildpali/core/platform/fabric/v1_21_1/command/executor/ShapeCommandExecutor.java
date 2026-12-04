@@ -346,9 +346,10 @@ public final class ShapeCommandExecutor {
                             // counts what it put in the world (an undo's writes too: it said the box's size).
                             long wrote = placed.getAsLong();
                             if (wrote > 0) totalBlocksRef.set((int) Math.min(Integer.MAX_VALUE, wrote));
+                            long skipped = worldAccess instanceof FabricWorldAccess fwa ? fwa.getProtectionSkippedCount() : 0L;
                             ShapeProgressCoordinator.handleSuccess(source, player, workQueue, slot::release, sessionId,
                                 isRunning, isCancelled, speedFutureRef, scheduler, jobName,
-                                totalBlocksRef, startTime);
+                                totalBlocksRef, startTime, skipped);
                         } else {
                             // a refusal (bad syntax, no selection, a route to no engine command) used to
                             // end like a success: "complete, 0 blocks", and never why

@@ -130,7 +130,34 @@ public final class SysCommands {
         sys.then(CommandManager.literal("info")
             .executes(ctx -> SysConfig.info(ctx.getSource())));
 
-        // /bp sys gui - Open GUI (placeholder)
+        // /bp sys gui [open [screen]] — Opens the BuildPali editor or a specific screen id
+        sys.then(CommandManager.literal("gui")
+            .executes(ctx -> {
+                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.gui_open", "screen", "editor"), false);
+                return 1;
+            })
+            .then(CommandManager.literal("open")
+                .executes(ctx -> {
+                    ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.gui_open", "screen", "editor"), false);
+                    return 1;
+                })
+                .then(CommandManager.argument("screen", StringArgumentType.word())
+                    .executes(ctx -> {
+                        String screenId = StringArgumentType.getString(ctx, "screen");
+                        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.gui_open", "screen", screenId), false);
+                        return 1;
+                    })))
+            .then(CommandManager.literal("tutorial")
+                .executes(ctx -> {
+                    ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.gui_open", "screen", "tutorial"), false);
+                    return 1;
+                })
+                .then(CommandManager.argument("part", StringArgumentType.word())
+                    .executes(ctx -> {
+                        String part = StringArgumentType.getString(ctx, "part");
+                        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.gui_open", "screen", "tutorial." + part), false);
+                        return 1;
+                    }))));
         // /bp sys trace [on|off] — WorldEdit's /we trace: which handler took each click, and where
         sys.then(CommandManager.literal("trace")
             .executes(ctx -> trace(ctx, null))
@@ -173,16 +200,10 @@ public final class SysCommands {
         sys.then(CommandManager.literal("report")
             .executes(ctx -> SysReport.write(ctx.getSource())));
 
-        sys.then(CommandManager.literal("gui")
-            .executes(ctx -> {
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.gui.not_available"), false);
-                return 1;
-            }));
-
         // /bp sys menu - alias for gui
         sys.then(CommandManager.literal("menu")
             .executes(ctx -> {
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.gui.not_available"), false);
+                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.gui_open", "screen", "editor"), false);
                 return 1;
             }));
 

@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraController;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
@@ -49,6 +50,10 @@ public class GuiInputDispatcher {
     public boolean handleMouseDrag(double mouseX, double mouseY, int button,
                                    List<TabManager> tabManagers) {
         return mouseInputRouter.handleMouseDrag(mouseX, mouseY, button, tabManagers);
+    }
+
+    public void dragCamera(ViewportBindings.Action action, double x, double y) {
+        mouseInputRouter.dragCamera(action, x, y);
     }
 
     public boolean handleMouseScroll(double mouseX, double mouseY, double vertical,

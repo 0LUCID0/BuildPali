@@ -13,7 +13,8 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtSizeTracker;
 
 import dev.buildpali.gui.integration.GuiEditorPackets;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import net.minecraft.util.math.BlockPos;
 import java.io.File;
 import java.nio.file.Files;
@@ -592,12 +593,9 @@ public final class SchemCases {
                 GuiEditorPackets.schemList();
                 SchematicListStore.setSelected("harness_thumb.nbt");
                 GuiEditorPackets.schemLoad("harness_thumb.nbt");
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    // the docks start collapsed; open the right one so the screenshot shows the panel
-                    // activateRightPanel opens the dock (also one the layout hid); flipping the user's
-                    // collapse here left it shut for the cases after
+                if (MC.currentScreen instanceof EditorUiSurface scr) {
                     thumbSidebarOpened = false;
-                    scr.activateRightPanel(DockablePanel.PanelType.IO);
+                    scr.openScreen(EditorScreenId.IO.id);
                 }
             },
             () -> isBlock(regionMin(63).add(1, 1, 1), "minecraft:gold_block")
@@ -605,8 +603,8 @@ public final class SchemCases {
             () -> {
                 screenshot("editor-test-thumbnail.png");
                 if (thumbSidebarOpened
-                        && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    scr.toggleRightSidebarCollapse();            // leave the layout as it was
+                        && MC.currentScreen instanceof EditorUiSurface scr) {
+                    scr.setRightCollapsed(true);
                 }
                 var t = SchematicListStore.getThumbnail();
                 if (t == null || !"harness_thumb.nbt".equals(t.name())) return "FAIL no thumbnail for the picked blueprint: " + t;
@@ -697,9 +695,7 @@ public final class SchemCases {
             () -> {
                 SchematicListStore.setSelected("harness_rich.nbt");
                 GuiEditorPackets.schemLoad("harness_rich.nbt");
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    scr.modals().openSchematicBrowserModal();
-                }
+                openScreen(EditorScreenId.SCHEMATIC_BROWSER.id);
             },
             () -> SchematicListStore.getEntries().stream().anyMatch(e -> "harness_rich.nbt".equals(e.name())),
             () -> {
@@ -732,9 +728,7 @@ public final class SchemCases {
                     cornersClear = (img.getColor(0, 0) >>> 24) == 0
                             && (img.getColor(img.getWidth() - 1, img.getHeight() - 1) >>> 24) == 0;
                 }
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    scr.modals().closeSchematicBrowserModal();
-                }
+                closeOverlay(EditorScreenId.SCHEMATIC_BROWSER.id);
                 try { Files.deleteIfExists(schemDir().resolve("harness_rich.nbt")); } catch (IOException ignored) {}
                 GuiEditorPackets.schemList();
                 onServer(sv -> {
@@ -806,11 +800,11 @@ public final class SchemCases {
                 // not marked as picked: on the harness's small window the picture would push the
                 // folder rows below the fold of the screenshot
                 SchematicListStore.setFolder("harness_dir/");
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                if (MC.currentScreen instanceof EditorUiSurface scr) {
                     // activateRightPanel opens the dock (also one the layout hid); flipping the user's
                     // collapse here left it shut for the cases after
                     folderSidebarOpened = false;
-                    scr.activateRightPanel(DockablePanel.PanelType.IO);
+                    scr.openScreen(EditorScreenId.IO.id);
                 }
             },
             () -> {},
@@ -826,8 +820,8 @@ public final class SchemCases {
                 SchematicListStore.setFolder("");
                 SchematicListStore.setSelected("");
                 if (folderSidebarOpened
-                        && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
-                    scr.toggleRightSidebarCollapse();
+                        && MC.currentScreen instanceof EditorUiSurface scr) {
+                    scr.setRightCollapsed(!scr.isRightCollapsed());
                 }
                 try {   // a name with a space, as WorldEdit's folder can hold (next case)
                     Path lib = Path.of("config", "buildpali", "schematics");

@@ -1,16 +1,16 @@
 package dev.buildpali.gui;
 
+import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import net.minecraft.text.Text;
 
 /**
  * Central manager for BuildPali GUI system.
- *
- * <p>메인 화면을 {@link BuildPaliOwoMainScreen} (BaseOwoScreen 기반)으로 교체.
- * 기존 {@code BuildPaliCommandScreen} 은 하위 호환성 유지를 위해 보존.
- * 레거시 {@code BuildPaliGuiScreen} 은 Phase A-3 에서 제거됨
- * ({@link BuildPaliOwoMainScreen} 이 내부적으로 {@code DockablePanel} 인프라를 그대로 재사용).</p>
  */
 public class GuiManager {
     private static GuiManager instance;
@@ -31,13 +31,36 @@ public class GuiManager {
     }
 
     /**
-     * 메인 GUI 열기.
-     * owo-lib 기반 {@link BuildPaliOwoMainScreen} 사용.
+     * Checks §9.5 server gate: allows singleplayer, offline/harness contexts, or servers supporting the
+     * BuildPali editor packet channel; blocks vanilla multiplayer servers with a clear warning toast.
      */
+    public static boolean canOpenOnCurrentServer(MinecraftClient mc) {
+        if (mc == null || mc.getNetworkHandler() == null) {
+            return true;
+        }
+        if (!mc.isIntegratedServerRunning() && !GuiEditorPackets.isServerSupported()) {
+            String msg = GuiText.tr("gui.server.not_installed").getString();
+            ToastNotificationManager.getInstance().showToast(msg, ToastNotificationManager.ToastType.WARNING);
+            if (mc.player != null) {
+                mc.player.sendMessage(Text.literal(msg), true);
+            }
+            return false;
+        }
+        if (!ClientPermissionStore.canOpenEditor()) {
+            String msg = GuiText.tr("gui.permission.denied_editor", "buildpali.editor").getString();
+            ToastNotificationManager.getInstance().showToast(msg, ToastNotificationManager.ToastType.WARNING);
+            if (mc.player != null) {
+                mc.player.sendMessage(Text.literal(msg), true);
+            }
+            return false;
+        }
+        return true;
+    }
+
+    /** Opens the Dear ImGui main editor screen ({@link BuildPaliEditorScreen}). */
     public void openMainGui() {
-        // BuildPaliOwoMainScreen 으로 교체
-        // (BaseOwoScreen extends Screen — cast 안전)
-        currentScreen = new BuildPaliOwoMainScreen();
+        if (!canOpenOnCurrentServer(client)) return;
+        currentScreen = new BuildPaliEditorScreen();
         client.setScreen(currentScreen);
     }
 

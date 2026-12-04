@@ -6,7 +6,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.Pane
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
-import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Collections;
@@ -21,7 +20,8 @@ public final class PanelIcons {
 
     private PanelIcons() {}
 
-    private static final Map<PanelType, Identifier> PANELS = new EnumMap<>(PanelType.class);
+    // LinkedHashMap instead of EnumMap: avoids ArrayIndexOutOfBoundsException if PanelType grows across hotswaps.
+    private static final Map<PanelType, Identifier> PANELS = new LinkedHashMap<>();
     /** Work sections by their header's lang key. */
     private static final Map<String, String> SECTIONS = new LinkedHashMap<>();
 

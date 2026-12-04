@@ -43,7 +43,11 @@ APPROVED_DYNAMIC_PREFIXES = (
     "gui.ai.provider_short.opt", "gui.settings.ai.model.opt", "gui.palette_replace.by_",
     "gui.picker.", "gui.feature.", "gui.palette_preset.", "gui.panel.", "gui.biome.", "gui.structure.",
     "gui.brush.", "gui.shape.", "gui.sel.", "gui.keymap.", "gui.settings.", "gui.tools.", "gui.dropdown.",
-    "gui.candidate.", "gui.terrain.mesh.", "gui.ai.style.", "gui.maze.",
+    "gui.candidate.", "gui.terrain.mesh.", "gui.ai.style.", "gui.maze.", "gui.palette.kw.",
+)
+GLOSSARY_BANNED_KO = (
+    "히스토리", "회로도", "홀로그램", "물체", "그러데이션",
+    "속성 검사기", "속성 편집기", "라이브러리 & 월드", "채팅+에이전트", "AI 코파일럿", "3D 입출력",
 )
 
 
@@ -194,6 +198,7 @@ def analyze_wiring(pairs: list[dict], java_findings: dict) -> dict:
     unused_by_module: dict[str, list[str]] = {}
     self_echo_keys: list[dict] = []
     untranslated_ko: list[dict] = []
+    glossary_violations: list[dict] = []
     en_value_to_keys: dict[str, list[str]] = {}
 
     for p in pairs:
@@ -201,6 +206,13 @@ def analyze_wiring(pairs: list[dict], java_findings: dict) -> dict:
         en_data: dict[str, str] = p.pop("enData")
         ko_data: dict[str, str] = p.pop("koData")
         unused: list[str] = []
+
+        for k, v_ko in sorted(ko_data.items()):
+            if k.startswith("gui.palette.kw.") or not isinstance(v_ko, str):
+                continue
+            hit = [w for w in GLOSSARY_BANNED_KO if w in v_ko]
+            if hit:
+                glossary_violations.append({"module": mod, "key": k, "terms": hit, "value": v_ko})
 
         for k, v_en in sorted(en_data.items()):
             s_en = str(v_en).strip()
@@ -226,7 +238,7 @@ def analyze_wiring(pairs: list[dict], java_findings: dict) -> dict:
 
     duplicate_en_groups = [
         {"value": val, "keys": keys}
-        for val, keys in sorted(en_value_to_keys.items(), key=lambda kv: -len(kv[1]))
+        for idx, (val, keys) in enumerate(sorted(en_value_to_keys.items(), key=lambda kv: -len(kv[1])))
         if len(keys) >= 3
     ]
 
@@ -238,6 +250,7 @@ def analyze_wiring(pairs: list[dict], java_findings: dict) -> dict:
         "selfEchoOrBlank": self_echo_keys,
         "untranslatedKo": untranslated_ko,
         "duplicateEnGroups": duplicate_en_groups,
+        "glossaryViolations": glossary_violations,
     }
 
 
@@ -307,6 +320,10 @@ def print_markdown(report: dict) -> None:
     print(f"- Duplicate English values (>= 3 keys sharing identical text): {len(w.get('duplicateEnGroups', []))}")
     for g in w.get("duplicateEnGroups", [])[:8]:
         print(f"  - `{g['value']}` -> {g['keys'][:5]}")
+    glossary_hits = w.get("glossaryViolations", [])
+    print(f"- Glossary banned-term hits (§9.9): **{len(glossary_hits)}**")
+    for gv in glossary_hits[:15]:
+        print(f"  - `{gv['module']}:{gv['key']}` ({', '.join(gv['terms'])}) = `{gv['value']}`")
 
 
 def main() -> int:
@@ -314,6 +331,7 @@ def main() -> int:
     parser.add_argument("--root", default=".", help="Repository root directory")
     parser.add_argument("--module", default=None, help="Filter by top-level module (gui, core, ai, 3dio, terrain)")
     parser.add_argument("--json", action="store_true", help="Emit JSON output")
+    parser.add_argument("--strict-glossary", action="store_true", help="Exit non-zero if any §9.9 banned term is found")
     args = parser.parse_args()
 
     report = run_audit(Path(args.root).resolve(), args.module)
@@ -321,6 +339,8 @@ def main() -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
         print_markdown(report)
+    if args.strict_glossary and report.get("wiring", {}).get("glossaryViolations"):
+        return 1
     return 0
 
 

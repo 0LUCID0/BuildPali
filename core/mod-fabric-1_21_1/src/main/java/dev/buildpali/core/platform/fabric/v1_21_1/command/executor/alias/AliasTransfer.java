@@ -120,11 +120,18 @@ public final class AliasTransfer {
         String data = StringArgumentType.getString(ctx, "data").trim();
         String json = data;
         if (!data.startsWith("{")) {
-            // a file name in config/buildpali/alias_exports (only there: no path out of it)
-            Path f = dir().resolve(data.endsWith(".json") ? data : data + ".json").normalize();
+            // a file name in config/buildpali/alias_exports or config/buildpali/presets (no path traversal)
+            String rel = data.endsWith(".json") ? data : data + ".json";
+            Path f = dir().resolve(rel).normalize();
             if (!f.startsWith(dir()) || !Files.isRegularFile(f)) {
-                source.sendError(BuildPaliCoreFabricMod.msg("alias.import.no_file", "file", data));
-                return 0;
+                Path presetsDir = FabricLoader.getInstance().getConfigDir().resolve("buildpali").resolve("presets");
+                Path presetCandidate = presetsDir.resolve(rel).normalize();
+                if (presetCandidate.startsWith(presetsDir) && Files.isRegularFile(presetCandidate)) {
+                    f = presetCandidate;
+                } else {
+                    source.sendError(BuildPaliCoreFabricMod.msg("alias.import.no_file", "file", data));
+                    return 0;
+                }
             }
             try {
                 json = Files.readString(f, StandardCharsets.UTF_8);

@@ -203,15 +203,24 @@ final class EditorOpActionDispatcher {
                 Math.clamp(p.radius(), 5, 1600) / 100f, p.amount());
             return;
         }
-        if ("display_edit".equals(action) || "display_delete".equals(action)) {
+        if ("display_edit".equals(action) || "display_delete".equals(action)
+                || "entity_xform".equals(action) || "entity_dup".equals(action) || "entity_del".equals(action)
+                || "entity_pose".equals(action) || "display_adv".equals(action)) {
             UUID id;
             try {
                 id = UUID.fromString(p.mask() == null ? "" : p.mask().trim());
             } catch (IllegalArgumentException e) {
                 return;
             }
-            if ("display_delete".equals(action)) DisplayEdits.delete(player, id);
-            else DisplayEdits.edit(player, id, p.block(), Math.clamp(p.radius(), 5, 1600) / 100f, p.amount());
+            switch (action) {
+                case "display_delete", "entity_del" -> DisplayEdits.delete(player, id);
+                case "display_edit" -> DisplayEdits.edit(player, id, p.block(), Math.clamp(p.radius(), 5, 1600) / 100f, p.amount());
+                case "entity_xform" -> DisplayEdits.transform(player, id, p.block());
+                case "entity_dup" -> DisplayEdits.duplicate(player, id);
+                case "entity_pose" -> DisplayEdits.applyArmorStandPose(player, id, p.block());
+                case "display_adv" -> DisplayEdits.editDisplayAdvanced(player, id, p.brushType(), p.block());
+                default -> { }
+            }
             return;
         }
         if ("palette_count".equals(action)) {
@@ -508,6 +517,7 @@ final class EditorOpActionDispatcher {
         return switch (op) {
             case "rotate_sel", "rotate_display", "extrude_sel", "flip_sel", "state_flip", "sign_text", "autoshade",
                  "palette_replace", "palette_count", "distort", "shatter", "display_spawn", "display_edit", "display_delete",
+                 "entity_xform", "entity_dup", "entity_del", "entity_pose", "display_adv",
                  "cap_reach", "cap_speed", "cap_replace", "cap_angel", "cap_tinker", "cap_force", "cap_flag",
                  "entity_count", "entity_remove", "entity_summon" -> "buildpali.edit";
             case "clentaminate" -> "buildpali.brush";

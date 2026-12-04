@@ -391,6 +391,55 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         // Register client-side attack block callback for Shift+Left click
         AttackBlockCallback.EVENT.register(BuildPaliCoreFabricModClient::onAttackBlock);
 
+        // ── Permission summary S2C receiver (§9.5) ──
+        try {
+            ClientPlayNetworking.registerGlobalReceiver(
+                SelectionCustomPayloads.PERMISSIONS_SUMMARY_ID,
+                (payload, context) -> {
+                    try {
+                        Class<?> storeClass = Class.forName(
+                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore");
+                        storeClass.getMethod("set", Map.class, boolean.class, boolean.class)
+                            .invoke(null, payload.permissions(), payload.landProtectionActive(), payload.singleplayerHost());
+                    } catch (Exception failure) {
+                        LOGGER.debug("Could not hand permission summary to the editor (is the GUI mod there?)", failure);
+                    }
+                }
+            );
+        } catch (Exception e) {
+            LOGGER.warn("Could not register permission-summary receiver", e);
+        }
+
+        // ── Land protection preview S2C receiver (§7 / §9.5) ──
+        try {
+            ClientPlayNetworking.registerGlobalReceiver(
+                SelectionCustomPayloads.PROTECTION_PREVIEW_ID,
+                (payload, context) -> {
+                    try {
+                        Class<?> storeClass = Class.forName(
+                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientProtectionStore");
+                        storeClass.getMethod("set", BlockPos.class, int.class, int.class, int.class, byte[].class)
+                            .invoke(null, payload.origin(), payload.sizeX(), payload.sizeY(), payload.sizeZ(),
+                                payload.blockedBits());
+                    } catch (Exception failure) {
+                        LOGGER.debug("Could not hand protection preview to the editor (is the GUI mod there?)", failure);
+                    }
+                }
+            );
+        } catch (Exception e) {
+            LOGGER.warn("Could not register protection-preview receiver", e);
+        }
+
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            try {
+                Class.forName("dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore")
+                    .getMethod("reset").invoke(null);
+                Class.forName("dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientProtectionStore")
+                    .getMethod("clear").invoke(null);
+            } catch (Exception ignored) {
+            }
+        });
+
         // Register client-side use item callback for Shift+Right click on air
         UseItemCallback.EVENT.register(BuildPaliCoreFabricModClient::onUseItem);
 

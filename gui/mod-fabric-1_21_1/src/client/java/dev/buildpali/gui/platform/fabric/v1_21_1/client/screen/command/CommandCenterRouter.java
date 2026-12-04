@@ -1,23 +1,15 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
-
+import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ChatScreen;
 
 import java.util.Locale;
 
 /**
- * What an entry of the command centre (the header bar's box and its Ctrl+P dropdown) or of the
- * command palette does: open a panel, run a /bp command, run a vanilla command, or toggle sculpt
- * mode. One table for both, which had drifted apart: the header sent its {@code cmd:} and
- * {@code tool:} entries as /bp words no command takes, and the palette sent /bp sculpt and
- * /bp extrude, neither of which exists.
- *
- * <p>Entries: {@code jump:<panel>} and {@code @<panel>} open a panel ({@code jump:io|load:<name>}
- * loads that schematic), {@code tool:<name>} a tool, {@code cmd:<command>} and {@code >command} a
- * /bp command, {@code :tp x y z} teleports, {@code /command} runs it as typed, anything else is a
- * /bp command.
+ * Routes Command Centre / Command Palette actions cleanly without owo-lib dependencies.
  */
 public final class CommandCenterRouter {
 
@@ -49,7 +41,6 @@ public final class CommandCenterRouter {
         return bp(in);
     }
 
-    /** A /bp line with its "bp " taken off; with nothing left, chat opens on "/bp ". */
     private static Action bp(String command) {
         String c = command.trim();
         if (c.startsWith("/")) c = c.substring(1).trim();
@@ -58,7 +49,6 @@ public final class CommandCenterRouter {
         return c.isEmpty() ? new Action(Kind.OPEN_CHAT, "/bp ") : new Action(Kind.BP, c);
     }
 
-    /** Sculpt mode (the V key), the selection pulled out a block the way you look, the terrain brushes. */
     private static Action tool(String name) {
         return switch (name) {
             case "sculpt" -> new Action(Kind.SCULPT_TOGGLE, "");
@@ -68,7 +58,6 @@ public final class CommandCenterRouter {
         };
     }
 
-    /** up or down when the player looks steeply, else the horizontal way they face. */
     private static String lookDirection() {
         var player = MinecraftClient.getInstance().player;
         if (player == null) return "north";
@@ -77,14 +66,24 @@ public final class CommandCenterRouter {
         return player.getHorizontalFacing().asString();
     }
 
-    public static void run(BuildPaliOwoMainScreen screen, Action action) {
-        if (screen == null || action == null) return;
+    public static void run(EditorUiSurface screen, Action action) {
+        if (action == null) return;
+        MinecraftClient client = MinecraftClient.getInstance();
         switch (action.kind()) {
-            case PANEL -> screen.openOwoPanelScreen(action.arg());
-            case BP -> screen.sendPaletteCommand("bp " + action.arg());
-            case VANILLA -> screen.sendPaletteCommand(action.arg());
+            case PANEL -> {
+                if (screen != null) screen.openScreen(action.arg());
+            }
+            case BP -> GuiEditorPackets.bpCommand(action.arg());
+            case VANILLA -> {
+                if (client != null && client.getNetworkHandler() != null) {
+                    String cmd = action.arg().startsWith("/") ? action.arg().substring(1) : action.arg();
+                    client.getNetworkHandler().sendChatCommand(cmd);
+                }
+            }
             case SCULPT_TOGGLE -> SculptModeHandler.toggle();
-            case OPEN_CHAT -> screen.openChatWithPrefill(action.arg());
+            case OPEN_CHAT -> {
+                if (client != null) client.setScreen(new ChatScreen(action.arg()));
+            }
             case NOTHING -> { }
         }
     }

@@ -12,12 +12,11 @@ import net.minecraft.text.Text;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.FeatureToolView;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.GradientToolView;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.StructureToolView;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.TextToolPanelView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.FeatureToolLogic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.GradientToolLogic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.StructureToolLogic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.TextToolLogic;
 import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.registry.Registries;
 
@@ -110,10 +109,14 @@ public final class ActiveToolExecutionHandler {
                 } else {
                     BlockPos end = bhr.getBlockPos();
                     String pat = state.linePattern == null || state.linePattern.isBlank() ? "stone" : state.linePattern.trim();
-                    // 임시 선택 영역 지정 후 edit line 실행
-                    GuiEditorPackets.selectPos(1, state.lineStart);
-                    GuiEditorPackets.selectPos(2, end);
-                    GuiEditorPackets.bpCommand("edit line " + pat);
+                    if (state.pathThickness > 0) {
+                        GuiEditorPackets.path(java.util.List.of(state.lineStart, end), pat, state.pathThickness, 0.0);
+                    } else {
+                        // 임시 선택 영역 지정 후 edit line 실행
+                        GuiEditorPackets.selectPos(1, state.lineStart);
+                        GuiEditorPackets.selectPos(2, end);
+                        GuiEditorPackets.bpCommand("edit line " + pat);
+                    }
                     state.showToast(Text.translatable("gui.toast.line_done", pat).getString(), false);
                     state.lineStart = null;
                 }
@@ -127,10 +130,6 @@ public final class ActiveToolExecutionHandler {
                     if (bhr == null || bhr.getType() == HitResult.Type.MISS) return true;
                     MazePreview.pickWayAt(bhr.getBlockPos());
                     state.showToast(GuiText.tr("gui.toast.maze_way_picked", bhr.getBlockPos().getX(), bhr.getBlockPos().getZ()).getString(), false);
-                    if (MinecraftClient.getInstance().currentScreen
-                            instanceof BuildPaliOwoMainScreen scr) {
-                        scr.rebuildAllDockTabs();
-                    }
                     return true;
                 }
                 // the maze the preview shows: on the selection (a half or quarter faces the block clicked), or with
@@ -150,7 +149,7 @@ public final class ActiveToolExecutionHandler {
                     state.showToast(GuiText.tr("gui.toast.gradient_tool_start", state.gradientA.getX(), state.gradientA.getY(),
                         state.gradientA.getZ()).getString(), false);
                 } else {
-                    GradientToolView.apply(state, state.gradientA, bhr.getBlockPos());
+                    GradientToolLogic.apply(state, state.gradientA, bhr.getBlockPos());
                     state.gradientA = null;
                 }
                 return true;
@@ -300,14 +299,14 @@ public final class ActiveToolExecutionHandler {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 BlockPos p = bhr.getBlockPos().offset(bhr.getSide());
-                GuiEditorPackets.bpCommand(StructureToolView.placeCommand(state.structureId, p));
+                GuiEditorPackets.bpCommand(StructureToolLogic.placeCommand(state.structureId, p));
                 return true;
             }
 
             case "text_place": {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
-                TextToolPanelView.place(bhr.getBlockPos());
+                TextToolLogic.place(bhr.getBlockPos());
                 return true;
             }
 
@@ -315,7 +314,7 @@ public final class ActiveToolExecutionHandler {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 BlockPos p = bhr.getBlockPos().offset(bhr.getSide());   // on the face clicked, as a tree is planted
-                GuiEditorPackets.bpCommand(FeatureToolView.placeCommand(state.featureId, p));
+                GuiEditorPackets.bpCommand(FeatureToolLogic.placeCommand(state.featureId, p));
                 return true;
             }
 

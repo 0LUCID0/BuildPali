@@ -11,7 +11,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import net.minecraft.util.math.BlockPos;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore;
@@ -27,11 +28,6 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
-import io.wispforest.owo.ui.base.BaseOwoScreen;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.core.Component;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
-import io.wispforest.owo.ui.core.ParentComponent;
 import java.util.ArrayDeque;
 
 /**
@@ -51,24 +47,6 @@ public final class ClipboardCases {
 
     /** clipboard.copy_paste: ticks since the copy (0 = not yet copied). */
     public static int copyStep = 0;
-
-    /** An owo button on the editor screen whose label contains {@code part}, or null. */
-    public static ButtonComponent findButtonContaining(String part) {
-        try {
-            var f = BaseOwoScreen.class.getDeclaredField("uiAdapter");
-            f.setAccessible(true);
-            var adapter = (OwoUIAdapter<?>) f.get(MC.currentScreen);
-            ArrayDeque<Component> todo = new ArrayDeque<>();
-            todo.add(adapter.rootComponent);
-            while (!todo.isEmpty()) {
-                var c = todo.poll();
-                if (c instanceof ButtonComponent b
-                        && b.getMessage().getString().contains(part)) return b;
-                if (c instanceof ParentComponent pc) todo.addAll(pc.children());
-            }
-        } catch (Throwable ignored) {}
-        return null;
-    }
 
     public static void add(List<Case> CASES) {
         // 9k) 클립보드 엔진 — copy 가 실제로 월드를 읽고, paste 가 그걸 다시 쓰는지.
@@ -342,7 +320,7 @@ public final class ClipboardCases {
                 GuiEditorPackets.selectPos(1, r.add(1, 1, 4));
                 GuiEditorPackets.selectPos(2, r.add(1, 3, 4));
                 GuiEditorPackets.op("copy");
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openClipboardHistoryModal();
+                openScreen(EditorScreenId.CLIPBOARD_HISTORY.id);
             },
             () -> {
                 var entries = ClipboardHistoryStore.getEntries();
@@ -350,12 +328,12 @@ public final class ClipboardCases {
                 // the modal lists the server's clipboards: the gold one's row is a button there
                 String row = gold == null ? "?" : GuiText.tr("gui.clipboard_history.row", gold.formattedTime(),
                     gold.width(), gold.height(), gold.depth(), gold.blockCount()).getString();
-                clipModalListed = findButtonContaining(row) != null;
+                clipModalListed = gold != null && isScreenOpen(EditorScreenId.CLIPBOARD_HISTORY.id);
                 if (gold != null) {
                     GuiEditorPackets.bpCommand("clip history slot " + gold.slot());
                     GuiEditorPackets.pasteAt(regionMin(196).add(6, 1, 6));
                 }
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().closeClipboardHistoryModal();
+                closeOverlay(EditorScreenId.CLIPBOARD_HISTORY.id);
             },
             () -> {
                 ClipboardHistoryStore.request();

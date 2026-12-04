@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.Window;
@@ -138,11 +139,52 @@ public final class EditorGuiScale {
         return lang != null && (lang.startsWith("ko_") || lang.startsWith("ja_") || lang.startsWith("zh_") || lang.equals("lzh"));
     }
 
+    /**
+     * Applies {@link #forWindow} directly to {@link Window#setScaleFactor(double)} without calling
+     * {@code mc.onResolutionChanged()}, avoiding main framebuffer teardown and 1-frame scale flicker.
+     */
+    public static double applyEditorScaleNow(MinecraftClient mc) {
+        if (mc == null || mc.getWindow() == null) return MIN_SCALE;
+        Window win = mc.getWindow();
+        double target = forWindow(win, false);
+        if (Math.abs(win.getScaleFactor() - target) > 1e-4) {
+            win.setScaleFactor(target);
+        }
+        return target;
+    }
+
+    /** Restores Minecraft's configured GUI scale immediately without rebuilding the main framebuffer. */
+    public static void restoreGameScaleNow(MinecraftClient mc) {
+        if (mc == null || mc.getWindow() == null || mc.options == null) return;
+        Window win = mc.getWindow();
+        double gameScale = win.calculateScaleFactor(mc.options.getGuiScale().getValue(), mc.forcesUnicodeFont());
+        if (Math.abs(win.getScaleFactor() - gameScale) > 1e-4) {
+            win.setScaleFactor(gameScale);
+        }
+    }
+
+    private static void applyNow() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null || mc.getWindow() == null) return;
+        Window win = mc.getWindow();
+        if (mc.currentScreen instanceof BuildPaliEditorScreen) {
+            applyEditorScaleNow(mc);
+        } else {
+            restoreGameScaleNow(mc);
+        }
+        if (mc.currentScreen != null) {
+            mc.currentScreen.resize(mc, win.getScaledWidth(), win.getScaledHeight());
+        }
+    }
+
     /** Lays the screen out again at the scale that applies now (after the setting changed, or the editor opened/closed). */
     public static void apply() {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc != null) {
-            mc.send(mc::onResolutionChanged);
+        if (mc == null) return;
+        if (mc.isOnThread()) {
+            applyNow();
+        } else {
+            mc.execute(EditorGuiScale::applyNow);
         }
     }
 }

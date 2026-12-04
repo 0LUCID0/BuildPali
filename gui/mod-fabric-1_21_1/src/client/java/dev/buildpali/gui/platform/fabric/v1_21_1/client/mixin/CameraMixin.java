@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
 import net.minecraft.client.MinecraftClient;
 
 /**
@@ -48,7 +48,7 @@ public abstract class CameraMixin {
 
     /**
      * 에디터 카메라 모드에서 뷰포트 시야 차단 방지:
-     * 메인 에디터 화면(BuildPaliOwoMainScreen)이 열려 있거나 카메라가 플레이어 위치와 가까운 경우(3블록 이내),
+     * 메인 에디터 화면(BuildPaliEditorScreen)이 열려 있거나 카메라가 플레이어 위치와 가까운 경우(3블록 이내),
      * 플레이어 3D 모델(마네킹)이 중앙 뷰포트를 가리지 않도록 1인칭(false)으로 처리합니다.
      */
     @Inject(method = "isThirdPerson", at = @At("HEAD"), cancellable = true)
@@ -56,7 +56,7 @@ public abstract class CameraMixin {
         if (EditorCameraManager.isActive()) {
             MinecraftClient client = MinecraftClient.getInstance();
             if (client != null) {
-                if (client.currentScreen instanceof BuildPaliOwoMainScreen) {
+                if (client.currentScreen instanceof BuildPaliEditorScreen) {
                     cir.setReturnValue(false);
                     return;
                 }

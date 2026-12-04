@@ -9,6 +9,13 @@ public final class GhostStats {
     private static long texturedNanos;
     private static int texturedFrames;
 
+    private static volatile boolean simplifiedActive;
+    private static volatile int simplifiedBlocks;
+    private static volatile int simplifiedThreshold;
+    private static boolean frameSawSimplified;
+    private static int frameMaxBlocks;
+    private static int frameThreshold;
+
     private GhostStats() {
     }
 
@@ -17,9 +24,44 @@ public final class GhostStats {
         texturedFrames++;
     }
 
+    static void beginFrame() {
+        frameSawSimplified = false;
+        frameMaxBlocks = 0;
+        frameThreshold = 0;
+    }
+
+    static void markSimplified(int blocks, int threshold) {
+        frameSawSimplified = true;
+        if (blocks >= frameMaxBlocks) {
+            frameMaxBlocks = blocks;
+            frameThreshold = threshold;
+        }
+    }
+
+    static void endFrame() {
+        simplifiedActive = frameSawSimplified;
+        simplifiedBlocks = frameMaxBlocks;
+        simplifiedThreshold = frameThreshold;
+    }
+
+    public static boolean isSimplifiedActive() {
+        return simplifiedActive;
+    }
+
+    public static int simplifiedBlocks() {
+        return simplifiedBlocks;
+    }
+
+    public static int simplifiedThreshold() {
+        return simplifiedThreshold;
+    }
+
     public static void reset() {
         texturedNanos = 0;
         texturedFrames = 0;
+        simplifiedActive = false;
+        simplifiedBlocks = 0;
+        simplifiedThreshold = 0;
     }
 
     /** The ghosts' mean time a frame, in microseconds (0 if none drawn). */

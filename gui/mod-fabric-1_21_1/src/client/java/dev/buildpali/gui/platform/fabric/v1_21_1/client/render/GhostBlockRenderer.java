@@ -17,6 +17,7 @@ import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
@@ -25,8 +26,13 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The viewport's block ghosts, one place for all: the shape tool's and the sphere brushes' (in their material, or as
@@ -41,19 +47,101 @@ public final class GhostBlockRenderer {
 
     /** Past this many surface cells a shape's ghost isn't drawn (its bounding box still is). */
     private static final int MAX_SHAPE_CELLS = 20000;
+    private static final int MAX_STATE_LOOKUPS = 10_000;
 
     private static final GhostMesh SHAPE_BLOCKS = GhostMesh.blocks();
     private static final GhostMesh SHAPE_OUTLINES = GhostMesh.outlines();
     private static final GhostMesh PASTE = GhostMesh.blocks();
     private static final GhostMesh DRAG = GhostMesh.blocks();
-    /** The blocks a paste's air takes away where it lands now (red); keyed by the clipboard and the anchor. */
+    /** The blocks a paste's air takes away where it lands now (red+X); keyed by the clipboard and the anchor. */
     private static final GhostMesh PASTE_REMOVED = GhostMesh.blocks();
-    private static Object[] pasteRemovedKey = new Object[2];
-    /** The blocks a shape in air takes away (red); keyed by its cells and centre. */
+    private static Object[] pasteRemovedKey = new Object[3];
+    /** The blocks a shape in air takes away (red+X); keyed by its cells and centre. */
     private static final GhostMesh SHAPE_REMOVED = GhostMesh.blocks();
-    private static Object[] shapeRemovedKey = new Object[2];
-    /** The shape ghost's key: its cells (the same array while unchanged) and its block. */
-    private static Object[] shapeKey = new Object[2];
+    private static Object[] shapeRemovedKey = new Object[3];
+    /** Overwrite outlines (pale yellow wireframe on existing non-air cells replaced by placed blocks). */
+    private static final GhostMesh SHAPE_OVERWRITE = GhostMesh.outlines();
+    private static Object[] shapeOverwriteKey = new Object[3];
+    private static final GhostMesh PASTE_OVERWRITE = GhostMesh.outlines();
+    private static Object[] pasteOverwriteKey = new Object[3];
+    private static final GhostMesh DRAG_OVERWRITE = GhostMesh.outlines();
+    private static Object[] dragOverwriteKey = new Object[3];
+    /** Standalone protection-skipped state meshes (gray + hatch) used over simplified or air ghosts. */
+    private static final GhostMesh SHAPE_SKIPPED = GhostMesh.outlines();
+    private static Object[] shapeSkippedKey = new Object[3];
+    private static final GhostMesh PASTE_SKIPPED = GhostMesh.outlines();
+    private static Object[] pasteSkippedKey = new Object[3];
+    private static final GhostMesh DRAG_SKIPPED = GhostMesh.outlines();
+    private static Object[] dragSkippedKey = new Object[3];
+    /** Simplified large-ghost fallbacks (outer surface + bounding box outline). */
+    private static final GhostMesh PASTE_FALLBACK = GhostMesh.outlines();
+    private static final GhostMesh DRAG_FALLBACK = GhostMesh.outlines();
+    /** Cached skipped sets & revisions to avoid rebuilding block-model meshes when anchor moves outside claims. */
+    private static Object[] shapeKey = new Object[4];
+    private static Set<BlockPos> pasteBlocksSkipped = Set.of();
+    private static Object pasteBlocksSrc;
+    private static Set<BlockPos> dragBlocksSkipped = Set.of();
+    private static Object dragBlocksSrc;
+
+    private static Set<BlockPos> computeSkippedCells(Iterable<BlockPos> relCells, BlockPos anchor) {
+        if (!GhostSemanticOverlay.hasProtectedSkipPredicate() || anchor == null) {
+            return Set.of();
+        }
+        Set<BlockPos> skipped = new HashSet<>();
+        int checked = 0;
+        for (BlockPos rel : relCells) {
+            if (++checked > MAX_STATE_LOOKUPS) break;
+            BlockPos worldPos = anchor.add(rel);
+            if (GhostSemanticOverlay.isProtectedSkipped(worldPos)) {
+                skipped.add(rel);
+            }
+        }
+        return skipped.isEmpty() ? Set.of() : skipped;
+    }
+
+    private static List<BlockPos> computeOverwriteCells(Iterable<BlockPos> relCells, BlockPos anchor, Set<BlockPos> excluded) {
+        ClientWorld world = MinecraftClient.getInstance().world;
+        if (world == null || anchor == null) return List.of();
+        List<BlockPos> out = new ArrayList<>();
+        BlockPos.Mutable mut = new BlockPos.Mutable();
+        int checked = 0;
+        for (BlockPos rel : relCells) {
+            if (++checked > MAX_STATE_LOOKUPS) break;
+            if (excluded != null && excluded.contains(rel)) continue;
+            mut.set(anchor.getX() + rel.getX(), anchor.getY() + rel.getY(), anchor.getZ() + rel.getZ());
+            try {
+                if (!world.getBlockState(mut).isAir()) {
+                    out.add(rel);
+                }
+            } catch (RuntimeException ignored) {
+            }
+        }
+        return out;
+    }
+
+    private static Object[] drawSkippedOverlay(GhostMesh mesh, Object[] key, Object what, BlockPos anchor,
+                                               Set<BlockPos> skipped, MatrixStack matrices, Vec3d cam) {
+        if (skipped == null || skipped.isEmpty()) return key;
+        long rev = GhostSemanticOverlay.revision();
+        if (key[0] != what || !anchor.equals(key[1]) || !Long.valueOf(rev).equals(key[2]) || !mesh.builtFor(key)) {
+            key = new Object[]{what, anchor, rev};
+            mesh.buildSemanticCells(key, List.of(), skipped);
+        }
+        mesh.draw(matrices, cam, anchor);
+        return key;
+    }
+
+    private static Object[] drawOverwriteOverlay(GhostMesh mesh, Object[] key, Object what, BlockPos anchor,
+                                                 Iterable<BlockPos> relCells, Set<BlockPos> excluded,
+                                                 MatrixStack matrices, Vec3d cam) {
+        long rev = GhostSemanticOverlay.revision();
+        if (key[0] != what || !anchor.equals(key[1]) || !Long.valueOf(rev).equals(key[2]) || !mesh.builtFor(key)) {
+            key = new Object[]{what, anchor, rev};
+            mesh.buildOverwriteOutlines(key, computeOverwriteCells(relCells, anchor, excluded));
+        }
+        mesh.draw(matrices, cam, anchor);
+        return key;
+    }
 
     /**
      * The cells of a paste that are air: inside the clipboard's box, with no block of its own (the server sends only
@@ -77,13 +165,18 @@ public final class GhostBlockRenderer {
         return air;
     }
 
-    /** Draws {@code mesh}: the cells of {@code cleared} with a block in the world now, red, rebuilt when the key changes. */
+    /** Draws {@code mesh}: the cells of {@code cleared} with a block in the world now, red+X, rebuilt when the key changes. */
     private static Object[] drawRemoved(GhostMesh mesh, Object[] key, Object what, BlockPos anchor,
+                                        Set<BlockPos> skipped,
                                         java.util.function.Supplier<Iterable<BlockPos>> cleared, MatrixStack matrices, Vec3d cam) {
-        if (key[0] != what || !anchor.equals(key[1]) || !mesh.builtFor(key)) {
-            key = new Object[]{what, anchor};
+        long rev = GhostSemanticOverlay.revision();
+        if (key[0] != what || !anchor.equals(key[1]) || !Long.valueOf(rev).equals(key[2]) || !mesh.builtFor(key)) {
+            key = new Object[]{what, anchor, rev};
             Map<BlockPos, BlockState> cells = new HashMap<>();
             GhostRemovals.add(cells, anchor, cleared.get());
+            if (skipped != null && !skipped.isEmpty()) {
+                for (BlockPos sp : skipped) cells.remove(sp);
+            }
             mesh.buildBlocks(key, cells, PreviewPalette.A_BLOCK);
         }
         mesh.draw(matrices, cam, anchor);
@@ -103,7 +196,7 @@ public final class GhostBlockRenderer {
         }
         MinecraftClient mc = MinecraftClient.getInstance();
         return mc != null
-                && mc.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen
+                && mc.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface
                 && "paste_place".equals(f.activeTool);
     }
 
@@ -113,10 +206,17 @@ public final class GhostBlockRenderer {
     }
 
     private static void render(WorldRenderContext context) {
-        if (!EditorState.get().ghostPreview) return;
+        if (!EditorState.get().ghostPreview) {
+            GhostStats.reset();
+            return;
+        }
         long t0 = System.nanoTime();
         renderGhosts(context);
         GhostStats.textured(System.nanoTime() - t0);
+    }
+
+    private static int simplifyLimit(EditorState f) {
+        return f != null ? Math.max(500, Math.min(50_000, f.ghostSimplifyThreshold)) : 5000;
     }
 
     private static void renderGhosts(WorldRenderContext context) {
@@ -124,12 +224,14 @@ public final class GhostBlockRenderer {
         MatrixStack matrices = context.matrixStack();
         if (matrices == null) return;
         Vec3d cam = context.camera().getPos();
+        int limit = simplifyLimit(f);
+        GhostStats.beginFrame();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         try {
             // 1. the shape / sphere brush ghost
             try {
-                if (GhostPreviewRenderer.active(f)) renderShape(matrices, cam, f);
+                if (GhostPreviewRenderer.active(f)) renderShape(matrices, cam, f, limit);
             } catch (Throwable t) {
                 // Ignore transient matrix or state errors in subpass
             }
@@ -140,10 +242,31 @@ public final class GhostBlockRenderer {
                     Map<BlockPos, Integer> blocks = ClipboardGhostStore.getBlocks();
                     BlockPos anchor = pasteAnchor();
                     if (!blocks.isEmpty() && anchor != null) {
-                        if (!PASTE.builtFor(blocks)) PASTE.buildBlocks(blocks, resolve(blocks), PreviewPalette.A_BLOCK);
-                        PASTE.draw(matrices, cam, anchor);
-                        pasteRemovedKey = drawRemoved(PASTE_REMOVED, pasteRemovedKey, blocks, anchor,
-                            () -> clipboardAir(blocks), matrices, cam);
+                        Set<BlockPos> skipped = computeSkippedCells(blocks.keySet(), anchor);
+                        if (blocks.size() > limit) {
+                            GhostStats.markSimplified(blocks.size(), limit);
+                            if (!PASTE_FALLBACK.builtFor(blocks)) {
+                                PASTE_FALLBACK.buildLargeFallback(blocks, blocks.keySet(), PreviewPalette.ghostSurfaceFillColor(),
+                                    PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_OUTLINE);
+                            }
+                            PASTE_FALLBACK.draw(matrices, cam, anchor);
+                            pasteRemovedKey = drawRemoved(PASTE_REMOVED, pasteRemovedKey, blocks, anchor, skipped,
+                                () -> clipboardAir(blocks), matrices, cam);
+                            pasteSkippedKey = drawSkippedOverlay(PASTE_SKIPPED, pasteSkippedKey, blocks, anchor, skipped, matrices, cam);
+                        } else {
+                            if (!PASTE.builtFor(blocks) || pasteBlocksSrc != blocks || !skipped.equals(pasteBlocksSkipped)) {
+                                pasteBlocksSrc = blocks;
+                                pasteBlocksSkipped = skipped;
+                                PASTE.buildBlocks(blocks, resolve(blocks), skipped, PreviewPalette.A_BLOCK);
+                            }
+                            PASTE.draw(matrices, cam, anchor);
+                            pasteRemovedKey = drawRemoved(PASTE_REMOVED, pasteRemovedKey, blocks, anchor, skipped,
+                                () -> clipboardAir(blocks), matrices, cam);
+                            if (f.ghostHighlightOverwrite) {
+                                pasteOverwriteKey = drawOverwriteOverlay(PASTE_OVERWRITE, pasteOverwriteKey, blocks, anchor,
+                                    blocks.keySet(), skipped, matrices, cam);
+                            }
+                        }
                     } else {
                         ClipboardPasteGhostRenderer.renderPastePreview(context, f, anchor);
                     }
@@ -171,12 +294,32 @@ public final class GhostBlockRenderer {
                 if (offset != null && f.selectionPos1 != null && f.selectionPos2 != null) {
                     Map<BlockPos, Integer> drag = ClipboardGhostStore.getDragBlocks();
                     if (!drag.isEmpty()) {
-                        if (!DRAG.builtFor(drag)) DRAG.buildBlocks(drag, resolve(drag), PreviewPalette.A_BLOCK_DRAG);
                         BlockPos min = new BlockPos(
                             Math.min(f.selectionPos1.getX(), f.selectionPos2.getX()),
                             Math.min(f.selectionPos1.getY(), f.selectionPos2.getY()),
                             Math.min(f.selectionPos1.getZ(), f.selectionPos2.getZ()));
-                        DRAG.draw(matrices, cam, min.add(offset[0], offset[1], offset[2]));
+                        BlockPos dragAnchor = min.add(offset[0], offset[1], offset[2]);
+                        Set<BlockPos> skipped = computeSkippedCells(drag.keySet(), dragAnchor);
+                        if (drag.size() > limit) {
+                            GhostStats.markSimplified(drag.size(), limit);
+                            if (!DRAG_FALLBACK.builtFor(drag)) {
+                                DRAG_FALLBACK.buildLargeFallback(drag, drag.keySet(), PreviewPalette.ghostSurfaceFillColor(),
+                                    PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_OUTLINE);
+                            }
+                            DRAG_FALLBACK.draw(matrices, cam, dragAnchor);
+                            dragSkippedKey = drawSkippedOverlay(DRAG_SKIPPED, dragSkippedKey, drag, dragAnchor, skipped, matrices, cam);
+                        } else {
+                            if (!DRAG.builtFor(drag) || dragBlocksSrc != drag || !skipped.equals(dragBlocksSkipped)) {
+                                dragBlocksSrc = drag;
+                                dragBlocksSkipped = skipped;
+                                DRAG.buildBlocks(drag, resolve(drag), skipped, PreviewPalette.A_BLOCK_DRAG);
+                            }
+                            DRAG.draw(matrices, cam, dragAnchor);
+                            if (f.ghostHighlightOverwrite) {
+                                dragOverwriteKey = drawOverwriteOverlay(DRAG_OVERWRITE, dragOverwriteKey, drag, dragAnchor,
+                                    drag.keySet(), skipped, matrices, cam);
+                            }
+                        }
                     }
                 }
             } catch (Throwable t) {
@@ -211,52 +354,57 @@ public final class GhostBlockRenderer {
             } catch (Throwable t) {
             }
         } finally {
+            GhostStats.endFrame();
             RenderSystem.disableBlend();
         }
     }
 
     /**
      * The shape tool's or a sphere brush's ghost, one layer: in its material when it names a block (a brush's block,
-     * not the shape panel's) and fits the cell budget, else as a stride-sampled LOD outline round the surface cells.
+     * not the shape panel's) and fits the threshold budget, else as a simplified outer surface + outline hull.
      */
-    private static void renderShape(MatrixStack matrices, Vec3d cam, EditorState f) {
+    private static void renderShape(MatrixStack matrices, Vec3d cam, EditorState f, int limit) {
         BlockPos center = GhostPreviewRenderer.center();
         BlockPos[] cells = GhostPreviewRenderer.surface();
         if (center == null || cells.length == 0) return;
 
-        boolean lodOutlineOnly = cells.length > MAX_SHAPE_CELLS;
+        int cellLimit = Math.min(MAX_SHAPE_CELLS, limit);
+        boolean simplified = cells.length > cellLimit;
         String material = GhostPreviewRenderer.isSphereBrush(f) ? f.brushBlock : f.shapePreviewMaterial;
         String first = firstBlock(material);
-        if (!lodOutlineOnly && first != null && (first.equals("air") || first.equals("minecraft:air"))) {
-            // a shape in air takes blocks away: those standing in it, red (its outline where nothing stands)
-            shapeRemovedKey = drawRemoved(SHAPE_REMOVED, shapeRemovedKey, cells, center, () -> java.util.Arrays.asList(cells), matrices, cam);
-            if (!SHAPE_REMOVED.isEmpty()) return;
+        Set<BlockPos> skipped = computeSkippedCells(Arrays.asList(cells), center);
+
+        if (!simplified && first != null && (first.equals("air") || first.equals("minecraft:air"))) {
+            // a shape in air takes blocks away: those standing in it, red+X; protection-skipped cells show gray+hatch
+            shapeRemovedKey = drawRemoved(SHAPE_REMOVED, shapeRemovedKey, cells, center, skipped, () -> Arrays.asList(cells), matrices, cam);
+            shapeSkippedKey = drawSkippedOverlay(SHAPE_SKIPPED, shapeSkippedKey, cells, center, skipped, matrices, cam);
+            if (!SHAPE_REMOVED.isEmpty() || !skipped.isEmpty()) return;
         }
-        BlockState state = lodOutlineOnly ? null : stateOf(material);
+        BlockState state = simplified ? null : stateOf(material);
         if (state != null) {
-            if (shapeKey[0] != cells || !state.equals(shapeKey[1]) || !SHAPE_BLOCKS.builtFor(shapeKey)) {
-                shapeKey = new Object[]{cells, state};
+            if (shapeKey[0] != cells || !state.equals(shapeKey[1]) || !skipped.equals(shapeKey[2]) || !SHAPE_BLOCKS.builtFor(shapeKey)) {
+                shapeKey = new Object[]{cells, state, skipped, Long.valueOf(GhostSemanticOverlay.revision())};
                 Map<BlockPos, BlockState> at = new HashMap<>(cells.length * 2);
                 for (BlockPos p : cells) at.put(p, state);
-                SHAPE_BLOCKS.buildBlocks(shapeKey, at, PreviewPalette.A_BLOCK);
+                SHAPE_BLOCKS.buildBlocks(shapeKey, at, skipped, PreviewPalette.A_BLOCK);
             }
             if (!SHAPE_BLOCKS.isEmpty()) {
                 SHAPE_BLOCKS.draw(matrices, cam, center);
+                if (f.ghostHighlightOverwrite) {
+                    shapeOverwriteKey = drawOverwriteOverlay(SHAPE_OVERWRITE, shapeOverwriteKey, cells, center,
+                        Arrays.asList(cells), skipped, matrices, cam);
+                }
                 return;
             }
         }
-        if (lodOutlineOnly) {
-            // a big shape: one see-through skin over all its surface (built once per shape). It drew a line box on
-            // every few cells instead - an even field of holes, hard on the eyes (and unpleasant to look at for anyone
-            // bothered by clusters of holes)
+        if (simplified) {
+            GhostStats.markSimplified(cells.length, cellLimit);
             if (!SHAPE_HULL.builtFor(cells)) {
-                it.unimi.dsi.fastutil.longs.LongOpenHashSet set = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(cells.length * 2);
-                for (BlockPos p : cells) set.add(p.asLong());
-                int argb = (0x38 << 24) | (Math.round(PreviewPalette.ghostR() * 255) << 16)
-                    | (Math.round(PreviewPalette.ghostG() * 255) << 8) | Math.round(PreviewPalette.ghostB() * 255);
-                SHAPE_HULL.buildHull(cells, set, argb);
+                SHAPE_HULL.buildLargeFallback(cells, Arrays.asList(cells), PreviewPalette.ghostSurfaceFillColor(),
+                    PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_OUTLINE);
             }
             SHAPE_HULL.draw(matrices, cam, center);
+            shapeSkippedKey = drawSkippedOverlay(SHAPE_SKIPPED, shapeSkippedKey, cells, center, skipped, matrices, cam);
             return;
         }
         // Fallback to outline if no block state or if block state has no model
@@ -265,6 +413,7 @@ public final class GhostBlockRenderer {
                 PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_GHOST);
         }
         SHAPE_OUTLINES.draw(matrices, cam, center);
+        shapeSkippedKey = drawSkippedOverlay(SHAPE_SKIPPED, shapeSkippedKey, cells, center, skipped, matrices, cam);
     }
 
     /** A big shape's ghost: the skin over its surface cells. */

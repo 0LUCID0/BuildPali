@@ -8,8 +8,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.EnumSet;
 import java.util.Locale;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.LeftActivity;
+import java.util.Set;
 
 /**
  * 도크 탭 레이아웃 영속성 전담 저장소 (Dock Layout Store).
@@ -17,6 +18,25 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.activity.LeftActi
  */
 public final class DockLayoutStore {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-dock-layout-store");
+    private static final Set<DockablePanel.PanelType> LEFT_SIDE_PANELS = EnumSet.of(
+        DockablePanel.PanelType.BRUSH,
+        DockablePanel.PanelType.SHAPE,
+        DockablePanel.PanelType.TERRAIN,
+        DockablePanel.PanelType.GENERATE,
+        DockablePanel.PanelType.BIOME,
+        DockablePanel.PanelType.SELECTION,
+        DockablePanel.PanelType.MASK,
+        DockablePanel.PanelType.OPERATIONS,
+        DockablePanel.PanelType.OBJECT,
+        DockablePanel.PanelType.GRADIENT_BUILDER,
+        DockablePanel.PanelType.COLOR_FILTER,
+        DockablePanel.PanelType.PROPERTY_FILTER,
+        DockablePanel.PanelType.INVENTORY,
+        DockablePanel.PanelType.CREATIVE,
+        DockablePanel.PanelType.PALETTE_MANAGER,
+        DockablePanel.PanelType.CUSTOM_COLLECTION,
+        DockablePanel.PanelType.PATTERN
+    );
 
     private DockLayoutStore() {}
 
@@ -80,7 +100,7 @@ public final class DockLayoutStore {
         // the studio, selection and palette panels open in the left dock now: a saved right tab of one is dropped,
         // so a layout saved before the split comes back with them on the left (sizes and the rest as they were)
         right.getTabs().removeIf(t -> t != null && t.panel != null
-            && LeftActivity.isLeft(t.panel.panelType));
+            && LEFT_SIDE_PANELS.contains(t.panel.panelType));
 
         DockablePanel template = left.getActivePanel();
         if (template == null) {

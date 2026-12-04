@@ -5,6 +5,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Can
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.LargeNumberFormatter;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -334,7 +335,7 @@ public final class EditorHudRenderer {
                     ? Text.translatable("gui.hud.time.min", ago / 60).getString()
                     : Text.translatable("gui.hud.time.hour", ago / 3600).getString();
             String line = Text.translatable("gui.hud.time.ago_format",
-                agoStr, abbrev(e.description()), String.valueOf(e.blockCount())).getString();
+                agoStr, abbrev(e.description()), LargeNumberFormatter.format(e.blockCount())).getString();
             ctx.drawTextWithShadow(tr, line, cx, cy, cValue());
             cy += LINE_H;
         }

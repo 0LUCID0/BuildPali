@@ -1,17 +1,12 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Sky;
-import io.wispforest.owo.ui.component.TextBoxComponent;
-import io.wispforest.owo.ui.core.Component;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
 
 /**
- * 빌드빨리 (BuildPali) 시간 다이얼({@link TimeDial}) 및 {@link WorldSlice} 하늘 팔레트·2D 프리미티브 렌더러.
- *
- * <p>하늘/태양/달/날씨 물리 시뮬레이션 색상은 {@link EditorFixedColors.Sky}(고정 도메인 색상)에서,
- * 다이얼 주변 버튼·입력 플레이트 표면 색상은 {@link EditorStyle}(변경 가능 테마 색상)에서 조회합니다.</p>
+ * Sky palette and 2D primitive renderer for {@link TimeDialCanvas} and {@link WorldSliceCanvas}.
  */
 final class TimeDialRenderer {
 
@@ -21,7 +16,7 @@ final class TimeDialRenderer {
 
     static {
         for (int i = 0; i < STEPS; i++) {
-            double h = Math.cos(i * 2 * Math.PI / STEPS);   // 1 at the top (noon), -1 at the bottom (midnight)
+            double h = Math.cos(i * 2 * Math.PI / STEPS);
             double day = smoothstep(-0.2, 0.3, h);
             int base = lerp(NIGHT, SKY_DAY, day);
             double glow = Math.max(0, 1 - Math.abs(h + 0.02) / 0.28) * 0.85;
@@ -31,7 +26,7 @@ final class TimeDialRenderer {
 
     private TimeDialRenderer() {}
 
-    static void drawSkyRing(OwoUIDrawContext ctx, int cx, int cy, int r, int ri, int[] sky) {
+    static void drawSkyRing(DrawContext ctx, int cx, int cy, int r, int ri, int[] sky) {
         int r2 = r * r, ri2 = ri * ri;
         for (int dy = -r; dy <= r; dy++) {
             int runStart = 0, runColor = 0;
@@ -65,11 +60,11 @@ final class TimeDialRenderer {
         }
     }
 
-    static int drawMarks(OwoUIDrawContext ctx, int cx, int cy, int mid, int[] marks, boolean dragging,
+    static int drawMarks(DrawContext ctx, int cx, int cy, int mid, int[] marks, boolean dragging,
                          int phase, int[] sky, int mouseX, int mouseY) {
         int hovered = -1;
         for (int i = 0; i < marks.length; i++) {
-            double a = TimeDial.angleOf(marks[i]);
+            double a = TimeDialCanvas.angleOf(marks[i]);
             int mx = cx + (int) Math.round(mid * Math.sin(a));
             int my = cy - (int) Math.round(mid * Math.cos(a));
             boolean over = !dragging && (mouseX - mx) * (mouseX - mx) + (mouseY - my) * (mouseY - my) <= 49;
@@ -78,9 +73,9 @@ final class TimeDialRenderer {
                 disc(ctx, mx, my, 6, Sky.MARK_HOVER_GLOW);
             }
             switch (i) {
-                case 1 -> GameArt.sunOrMoon(ctx, true, 0, mx, my, 10);        // noon
-                case 3 -> GameArt.sunOrMoon(ctx, false, phase, mx, my, 10);   // midnight
-                default -> {  // sunrise / sunset: the sun half under the horizon
+                case 1 -> GameArt.sunOrMoon(ctx, true, 0, mx, my, 10);
+                case 3 -> GameArt.sunOrMoon(ctx, false, phase, mx, my, 10);
+                default -> {
                     GameArt.sunOrMoon(ctx, true, 0, mx, my, 9);
                     ctx.fill(mx - 6, my + 1, mx + 7, my + 6, sky[i == 0 ? STEPS * 3 / 4 : STEPS / 4]);
                     ctx.fill(mx - 6, my + 1, mx + 7, my + 2, Sky.HORIZON_LINE);
@@ -90,7 +85,7 @@ final class TimeDialRenderer {
         return hovered;
     }
 
-    static void drawHandle(OwoUIDrawContext ctx, int cx, int cy, int mid, double a, boolean dragging, int[] sky) {
+    static void drawHandle(DrawContext ctx, int cx, int cy, int mid, double a, boolean dragging, int[] sky) {
         int hx = cx + (int) Math.round(mid * Math.sin(a));
         int hy = cy - (int) Math.round(mid * Math.cos(a));
         int hr = dragging ? 6 : 5;
@@ -99,8 +94,8 @@ final class TimeDialRenderer {
         disc(ctx, hx, hy, hr - 3, sky[(int) Math.floorMod(Math.round(a / (2 * Math.PI) * STEPS), (long) STEPS)]);
     }
 
-    static void weatherIcon(OwoUIDrawContext ctx, int i, int wx, int wy, boolean now, boolean over) {
-        int h = TimeDial.ICON / 2;
+    static void weatherIcon(DrawContext ctx, int i, int wx, int wy, boolean now, boolean over) {
+        int h = TimeDialCanvas.ICON / 2;
         int bg = now ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED)
             : over ? EditorStyle.get(EditorStyle.Token.BUTTON) : EditorStyle.get(EditorStyle.Token.PILL_BG);
         ctx.fill(wx - h - 1, wy - h - 1, wx + h + 2, wy + h + 2, bg);
@@ -131,8 +126,8 @@ final class TimeDialRenderer {
         if (dim != 0) ctx.fill(wx - h - 1, wy - h - 1, wx + h + 2, wy + h + 2, dim);
     }
 
-    static void flowIcon(OwoUIDrawContext ctx, int i, int wx, int wy, boolean on, boolean over) {
-        int h = TimeDial.ICON / 2;
+    static void flowIcon(DrawContext ctx, int i, int wx, int wy, boolean on, boolean over) {
+        int h = TimeDialCanvas.ICON / 2;
         int bg = on ? EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED)
             : over ? EditorStyle.get(EditorStyle.Token.BUTTON) : EditorStyle.get(EditorStyle.Token.PILL_BG);
         ctx.fill(wx - h - 1, wy - h - 1, wx + h + 2, wy + h + 2, bg);
@@ -158,13 +153,13 @@ final class TimeDialRenderer {
         if (!on && !over) ctx.fill(wx - h - 1, wy - h - 1, wx + h + 2, wy + h + 2, Sky.WEATHER_DIM_OVERLAY);
     }
 
-    static void cloud(OwoUIDrawContext ctx, int cx, int cy, int color) {
+    static void cloud(DrawContext ctx, int cx, int cy, int color) {
         disc(ctx, cx - 2, cy + 1, 2, color);
         disc(ctx, cx + 1, cy, 3, color);
         ctx.fill(cx - 4, cy + 1, cx + 5, cy + 3, color);
     }
 
-    static void arrow(OwoUIDrawContext ctx, int ax, int ay, int arrowW, int arrowH, boolean up, int mouseX, int mouseY) {
+    static void arrow(DrawContext ctx, int ax, int ay, int arrowW, int arrowH, boolean up, int mouseX, int mouseY) {
         boolean over = Math.abs(mouseX - ax) <= arrowW / 2 && Math.abs(mouseY - ay) <= arrowH / 2 + 1;
         if (over) ctx.fill(ax - arrowW / 2, ay - arrowH / 2 - 1, ax + arrowW / 2 + 1, ay + arrowH / 2 + 2,
             EditorStyle.get(EditorStyle.Token.BUTTON));
@@ -176,16 +171,9 @@ final class TimeDialRenderer {
         }
     }
 
-    static Component plate(OwoUIDrawContext ctx, TextBoxComponent box, int left, int mouseX, int mouseY) {
-        if (box == null) return null;
-        Component c = (Component) (Object) box;
-        boolean typing = box.isFocused();
-        boolean lit = typing || c.isInBoundingBox(mouseX, mouseY);
-        int x0 = c.x() - left, x1 = c.x() + c.width() + 1, y0 = c.y() - 1, y1 = c.y() + c.height() + 1;
+    static void plate(DrawContext ctx, int x0, int y0, int x1, int y1, boolean lit) {
         ctx.fill(x0, y0, x1, y1, lit ? EditorStyle.get(EditorStyle.Token.BUTTON) : EditorStyle.get(EditorStyle.Token.PILL_BG));
-        ctx.fill(x0, y1 - 1, x1, y1, typing ? Sky.WEATHER_SUN_GOLD
-            : lit ? EditorStyle.get(EditorStyle.Token.BORDER) : EditorStyle.get(EditorStyle.Token.SEPARATOR));
-        return c;
+        ctx.fill(x0, y1 - 1, x1, y1, lit ? EditorStyle.get(EditorStyle.Token.BORDER) : EditorStyle.get(EditorStyle.Token.SEPARATOR));
     }
 
     static int skyAt(int i, float rain, float thunder, float flash) {
@@ -216,7 +204,7 @@ final class TimeDialRenderer {
         return MinecraftClient.getInstance().textRenderer;
     }
 
-    static void smallText(OwoUIDrawContext ctx, String text, int tx, int ty, float scale, int color) {
+    static void smallText(DrawContext ctx, String text, int tx, int ty, float scale, int color) {
         ctx.getMatrices().push();
         ctx.getMatrices().translate(tx, ty, 0);
         ctx.getMatrices().scale(scale, scale, 1);
@@ -224,7 +212,7 @@ final class TimeDialRenderer {
         ctx.getMatrices().pop();
     }
 
-    static void disc(OwoUIDrawContext ctx, int cx, int cy, int r, int color) {
+    static void disc(DrawContext ctx, int cx, int cy, int r, int color) {
         for (int dy = -r; dy <= r; dy++) {
             int hw = (int) Math.floor(Math.sqrt(r * r - dy * dy + 0.5));
             ctx.fill(cx - hw, cy + dy, cx + hw + 1, cy + dy + 1, color);

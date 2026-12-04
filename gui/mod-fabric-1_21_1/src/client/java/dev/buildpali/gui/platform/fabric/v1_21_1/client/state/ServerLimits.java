@@ -1,7 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 
-import net.minecraft.client.MinecraftClient;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,12 +15,7 @@ public final class ServerLimits {
 
     static {
         RegistryIdStore.listen(kind -> {
-            if (!KIND.equals(kind)) return;
-            // the panels were built with the defaults: build them again with this server's limits
-            if (MinecraftClient.getInstance().currentScreen
-                    instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
-                scr.rebuildAllDockTabs();
-            }
+            // ImGui renders live limits directly every frame; no widget tree rebuild needed.
         });
     }
 

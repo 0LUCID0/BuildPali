@@ -24,6 +24,34 @@ public final class FavoriteBlocks {
         return List.copyOf(BLOCKS);
     }
 
+    public static boolean contains(String blockId) {
+        String norm = normalizeBlockId(blockId);
+        return !norm.isEmpty() && BLOCKS.contains(norm);
+    }
+
+    /** Toggles favorite status; returns {@code true} if added, {@code false} if removed or blank. */
+    public static boolean toggle(String blockId) {
+        String norm = normalizeBlockId(blockId);
+        if (norm.isEmpty()) return false;
+        if (BLOCKS.remove(norm)) {
+            return false;
+        }
+        BLOCKS.add(0, norm);
+        if (BLOCKS.size() > 32) {
+            BLOCKS.remove(BLOCKS.size() - 1);
+        }
+        return true;
+    }
+
+    private static String normalizeBlockId(String blockId) {
+        if (blockId == null || blockId.isBlank()) return "";
+        String s = blockId.trim();
+        int bracket = s.indexOf('[');
+        if (bracket >= 0) s = s.substring(0, bracket).trim();
+        if (s.isEmpty()) return "";
+        return s.contains(":") ? s : "minecraft:" + s;
+    }
+
     /** Adds the block the viewport looks at; says so (or that nothing is looked at). */
     public static void addLookedAt() {
         var target = CommandContextHelper.getCrosshairTarget();

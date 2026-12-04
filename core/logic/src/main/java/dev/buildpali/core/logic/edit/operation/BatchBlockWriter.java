@@ -5,6 +5,7 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.palette.GlobalBlockPalette;
 import dev.buildpali.core.logic.pos.PackedPos;
+import dev.buildpali.core.logic.protection.ProtectedWorldAccess;
 
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -78,6 +79,12 @@ class BatchBlockWriter {
                 int x = PackedPos.unpackX(packedPos);
                 int y = PackedPos.unpackY(packedPos);
                 int z = PackedPos.unpackZ(packedPos);
+                if (worldAccess instanceof ProtectedWorldAccess) {
+                    ProtectedWorldAccess pwa = (ProtectedWorldAccess) worldAccess;
+                    if (pwa.isProtectionActive() && !pwa.canWriteBlock(x, y, z)) {
+                        continue;
+                    }
+                }
                 BlockPos3i pos = new BlockPos3i(x, y, z);
 
                 Block before = worldAccess.getBlock(pos);

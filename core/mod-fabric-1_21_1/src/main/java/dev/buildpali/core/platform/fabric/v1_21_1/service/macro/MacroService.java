@@ -22,6 +22,11 @@ public class MacroService {
 
     // 전역 매크로 (admin 전용)
     private final Map<String, List<String>> globalMacros = new ConcurrentHashMap<>();
+    private volatile Map<String, List<String>> presetMacros = Map.of();
+
+    void setPresetMacros(Map<String, List<String>> macros) {
+        presetMacros = Map.copyOf(macros);
+    }
 
     private Path storagePath = null;
 
@@ -121,6 +126,7 @@ public class MacroService {
         }
         // 전역 매크로 확인
         List<String> global = globalMacros.get(macroName);
+        if (global == null) global = presetMacros.get(macroName);
         if (global != null) {
             return new ArrayList<>(global);
         }
@@ -138,6 +144,9 @@ public class MacroService {
         }
         // 전역 매크로도 표시 (접두사로 구분)
         for (String name : globalMacros.keySet()) {
+            result.add("[G] " + name);
+        }
+        for (String name : presetMacros.keySet()) {
             result.add("[G] " + name);
         }
         return result;
@@ -163,7 +172,7 @@ public class MacroService {
         List<String> commands = getMacro(playerId, macroName);
         if (commands == null) return null;
 
-        boolean isGlobal = globalMacros.containsKey(macroName);
+        boolean isGlobal = globalMacros.containsKey(macroName) || presetMacros.containsKey(macroName);
         return new MacroInfo(macroName, commands.size(), isGlobal, commands);
     }
 

@@ -21,35 +21,14 @@ class CommandAliasRegistryTest {
     }
 
     @Test
-    void testPresetsLoadedFromResourceByDefault() {
-        // Selection
-        assertTrue(registry.hasAlias("wand"));
-        assertTrue(registry.hasAlias("pos1"));
-        assertTrue(registry.hasAlias("pos2"));
-        assertTrue(registry.hasAlias("expand"));
-
-        // Edit
-        assertTrue(registry.hasAlias("set"));
-        assertTrue(registry.hasAlias("replace"));
-        assertTrue(registry.hasAlias("walls"));
-
-        // Shapes
-        assertTrue(registry.hasAlias("sphere"));
-        assertTrue(registry.hasAlias("cyl"));
-
-        // Clipboard & History
-        assertTrue(registry.hasAlias("copy"));
-        assertTrue(registry.hasAlias("paste"));
-        assertTrue(registry.hasAlias("undo"));
-        assertTrue(registry.hasAlias("redo"));
-
-        assertEquals("bp edit set", registry.resolveAlias("set"));
-        assertEquals("bp sel wand", registry.resolveAlias("wand"));
-        assertEquals("bp history undo", registry.resolveAlias("undo"));
+    void startsWithoutPackAliases() {
+        assertTrue(registry.getAllAliasesWithOwners().isEmpty());
     }
 
     @Test
     void testPlayerCanOverridePresetAlias() {
+        PresetAliasLoader.registerIntoRegistry(java.util.Collections.singletonMap("set", "bp edit set"),
+            PresetAliasLoader.DEFAULT_PRESET_OWNER, "Presets", registry);
         String p1 = "uuid-player-1";
         assertEquals("bp edit set", registry.resolveAliasForOwner(p1, "set"));
 
@@ -77,16 +56,9 @@ class CommandAliasRegistryTest {
     @Test
     void testPresetDirectorySyncAndLoading(@TempDir Path tempDir) throws Exception {
         Path presetDir = tempDir.resolve("presets");
-        Map<String, String> loaded = PresetAliasLoader.loadPresetsFromDirectory(
-            presetDir,
-            getClass().getClassLoader(),
-            "presets/we_compat.json",
-            "we_compat.json"
-        );
-
-        assertNotNull(loaded);
-        assertTrue(loaded.size() >= 40);
-        assertTrue(Files.exists(presetDir.resolve("we_compat.json")));
+        assertTrue(PresetAliasLoader.loadPresetsFromDirectory(presetDir, null, null, null).isEmpty());
+        Files.write(presetDir.resolve("we_compat.json"), "{\"set\":\"bp edit set\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        Map<String, String> loaded = PresetAliasLoader.loadPresetsFromDirectory(presetDir, null, null, null);
         assertEquals("bp edit set", loaded.get("set"));
     }
 }

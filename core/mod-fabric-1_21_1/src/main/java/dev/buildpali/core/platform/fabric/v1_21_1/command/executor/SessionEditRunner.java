@@ -53,12 +53,9 @@ public final class SessionEditRunner {
     public record Change(BlockPos3i pos, String blockId) {}
 
     /** Creates a fresh history-aware BatchQueue bound to the player's world and tick budget. */
-    private static BatchQueue newBatchQueue(ServerPlayerEntity player) {
-        String playerId = player.getUuidAsString();
-        ServerWorld world = (ServerWorld) player.getWorld();
-        Scheduler scheduler = new FabricScheduler(player.getServer());
-        WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, playerId);
+    private static BatchQueue newBatchQueue(ServerPlayerEntity player, WorldAccess worldAccess) {
         HistoryService history = CommandServices.getHistoryService();
+        Scheduler scheduler = new FabricScheduler(player.getServer());
         return ShapeCommandExecutor.withTickBudget(history != null
             ? new HistoryAwareBatchQueue(scheduler, worldAccess, history, true)
             : new BatchQueueImpl(scheduler, worldAccess));
@@ -69,7 +66,7 @@ public final class SessionEditRunner {
         String playerId = player.getUuidAsString();
         ServerWorld world = (ServerWorld) player.getWorld();
         WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, playerId);
-        BatchQueue batchQueue = newBatchQueue(player);
+        BatchQueue batchQueue = newBatchQueue(player, worldAccess);
         // patterns see the block they replace and the player (hand, #clipboard, ^type)
         PatternBindings.bindFor(player);
         return new AsyncEditSession(playerId, batchQueue).setPatternEnvironment(worldAccess::getBlock,
@@ -91,15 +88,16 @@ public final class SessionEditRunner {
         if (totalBlocks == 0) return 0;
 
         inOrder(player, () -> {
-            BatchQueue queue = newBatchQueue(player);
+            FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), player.getUuidAsString());
+            BatchQueue queue = newBatchQueue(player, worldAccess);
             List<CompletableFuture<?>> futures = new ArrayList<>(batches.size());
             for (PackedBatchOperation batch : batches) {
                 if (batch != null && batch.getBlockCount() > 0) {
                     futures.add(queue.submit(batch));
                 }
             }
-            return CompletableFuture.allOf(
-                futures.toArray(new CompletableFuture[0]));
+            return CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]))
+                .whenComplete((r, e) -> notifySkipped(player, worldAccess.getProtectionSkippedCount()));
         });
         return totalBlocks;
     }
@@ -112,14 +110,19 @@ public final class SessionEditRunner {
     public static int apply(ServerPlayerEntity player, List<Change> changes) {
         if (player == null || changes == null || changes.isEmpty()) return 0;
         inOrder(player, () -> {
-            AsyncEditSession session = newSession(player);
+            String playerId = player.getUuidAsString();
+            FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
+            BatchQueue batchQueue = newBatchQueue(player, worldAccess);
+            PatternBindings.bindFor(player);
+            AsyncEditSession session = new AsyncEditSession(playerId, batchQueue)
+                .setPatternEnvironment(worldAccess::getBlock, SessionPatternContext.of(worldAccess, playerId));
             for (Change c : changes) {
                 if (c == null || c.pos() == null) continue;
                 String id = c.blockId() == null || c.blockId().isBlank() ? "minecraft:air" : c.blockId();
                 if (!id.contains(":")) id = "minecraft:" + id;
                 session.setBlock(c.pos(), new FabricBlockImpl(id));
             }
-            return session.commit();
+            return session.commit().whenComplete((r, e) -> notifySkipped(player, worldAccess.getProtectionSkippedCount()));
         });
         return changes.size();
     }
@@ -128,11 +131,27 @@ public final class SessionEditRunner {
     public static int apply(ServerPlayerEntity player, Consumer<AsyncEditSession> filler) {
         if (player == null || filler == null) return -1;
         inOrder(player, () -> {
-            AsyncEditSession session = newSession(player);
+            String playerId = player.getUuidAsString();
+            FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
+            BatchQueue batchQueue = newBatchQueue(player, worldAccess);
+            PatternBindings.bindFor(player);
+            AsyncEditSession session = new AsyncEditSession(playerId, batchQueue)
+                .setPatternEnvironment(worldAccess::getBlock, SessionPatternContext.of(worldAccess, playerId));
             filler.accept(session);
-            return session.commit();
+            return session.commit().whenComplete((r, e) -> notifySkipped(player, worldAccess.getProtectionSkippedCount()));
         });
         return 0;
+    }
+
+    private static void notifySkipped(ServerPlayerEntity player, long skipped) {
+        if (player == null || skipped <= 0) return;
+        var srv = player.getServer();
+        Runnable send = () -> player.sendMessage(
+            dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(
+                "msg.protection.skipped_blocks", "count", String.valueOf(skipped)),
+            false);
+        if (srv != null && !srv.isOnThread()) srv.execute(send);
+        else send.run();
     }
 
     /**

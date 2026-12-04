@@ -7,23 +7,18 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlay
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.RuleTileGrid;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.WorldSlice;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import net.minecraft.server.MinecraftServer;
 
 import dev.buildpali.gui.integration.SystemCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import net.minecraft.util.math.BlockPos;
 import java.io.File;
 import java.nio.file.Files;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDial;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.WorldPanelView;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.FenceBlock;
@@ -46,18 +41,9 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
 import dev.buildpali.core.logic.edit.BlockColorTable;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.BuildPaliPanelDropdownHeader;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailHeader;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.DetailScreen;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.TextBoxComponent;
-import io.wispforest.owo.ui.container.ScrollContainer;
-import io.wispforest.owo.ui.core.Component;
-import io.wispforest.owo.ui.core.ParentComponent;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -113,10 +99,8 @@ public final class UtilCases {
     public static String skySeen = "";
     public static String sliceSeen = "";
 
-    /** The cross-section's thing that flips {@code rule} (its id), or "". */
     public static String spotId(String rule) {
-        var spot = WorldSlice.spotForRule(rule);
-        return spot == null ? "" : spot.id();
+        return rule == null ? "" : rule;
     }
     public static boolean rulesClicked;
     public static String rulesSeen = "";
@@ -157,80 +141,10 @@ public final class UtilCases {
         return save.resolve("region").resolve("r." + rx + "." + rz + ".mca").toFile();
     }
 
-    /** The owo button on the editor screen whose label is {@code label}, or null. */
     /** A boolean game rule by name (BuildPali's own rules aren't reachable from the gui module's classes). */
     public static boolean ruleOn(MinecraftServer sv, String name) {
         return sv.getOverworld().getGameRules().getBoolean(
             new GameRules.Key<>(name, GameRules.Category.MISC));
-    }
-
-    /** Scroll the panel that holds {@code widget} until it shows (for a screenshot); null: nothing. */
-    /**
-     * Whether point {@code p} of {@code c} (relative) is inside the visible part of the scroll area around it: a
-     * click there reaches it. A scroll asked for in the tick a panel was rebuilt can be lost, so cases ask again
-     * until this holds.
-     */
-    public static boolean inView(Component c, int[] p) {
-        if (c == null || p == null) return false;
-        for (var q = c.parent(); q != null; q = q.parent()) {
-            if (q instanceof ScrollContainer<?> sc) return sc.isInBoundingBox(c.x() + p[0], c.y() + p[1]);
-        }
-        return true;
-    }
-
-    /**
-     * Scrolls the panel {@code c} is in back to its top (to its first child). scrollIntoView moves as little as it
-     * can, so for something taller than the dock (a detail screen) it can leave its top cut off when the panel was
-     * scrolled down by an earlier case.
-     */
-    public static void scrollToTop(Object widget) {
-        if (!(widget instanceof Component c)) return;
-        for (var p = c.parent(); p != null; p = p.parent()) {
-            if (p instanceof ScrollContainer<?> sc) {
-                if (!sc.children().isEmpty() && sc.children().get(0) instanceof ParentComponent inner
-                        && !inner.children().isEmpty()) sc.scrollTo(inner.children().get(0));
-                return;
-            }
-        }
-    }
-
-    /**
-     * Scrolls the panel {@code c} is in so point {@code p} (relative to {@code c}) sits in its middle: for a thing
-     * inside something taller than the dock (the world picture), where scrollIntoView stops at the top's edge.
-     */
-    public static void scrollPointIntoView(Object widget, int[] p) {
-        if (!(widget instanceof Component c) || p == null) return;
-        for (var q = c.parent(); q != null; q = q.parent()) {
-            if (q instanceof ScrollContainer<?> sc) {
-                int inContent = c.y() + p[1] - sc.child().y();
-                // scrollTo(double) takes a fraction of the container's maxScroll (protected), not pixels
-                int max;
-                try {
-                    var f = ScrollContainer.class.getDeclaredField("maxScroll");
-                    f.setAccessible(true);
-                    max = f.getInt(sc);
-                } catch (ReflectiveOperationException e) {
-                    sc.scrollTo(c);
-                    return;
-                }
-                if (max > 0) sc.scrollTo(Math.max(0, Math.min(1, (inContent - sc.height() / 2.0) / max)));
-                return;
-            }
-        }
-    }
-
-    public static void scrollIntoView(Object widget) {
-        if (!(widget instanceof Component c)) return;
-        for (var p = c.parent(); p != null; p = p.parent()) {
-            if (p instanceof ScrollContainer<?> sc) {
-                sc.scrollTo(c);
-                return;
-            }
-        }
-    }
-
-    public static String describe(ButtonComponent b) {
-        return b == null ? "missing" : "(" + b.getX() + "," + b.getY() + " " + b.getWidth() + "w)";
     }
 
     /** This player's side effects on the integrated server (SideEffects.describe()), or "?". */
@@ -257,58 +171,6 @@ public final class UtilCases {
     public static int tickBoxTicks, tickBoxResizesBefore;
     public static Set<String> tickBoxBounds = new LinkedHashSet<>();
     public static Set<String> tickBoxTexts = new HashSet<>();
-
-    /**
-     * Winds the time dial the way a mouse does, through the screen's root (click focus, drags, let go): pressed at
-     * time of day {@code fromTod}, then {@code steps} drags of {@code stepTicks} round the ring (negative = back).
-     */
-    public static String windDial(TimeDial dial, int fromTod, int steps, int stepTicks) {
-        var root = uiRoot();
-        if (root == null) return "no screen";
-        int[] p = dial.pointFor(fromTod);
-        double px = dial.x() + p[0], py = dial.y() + p[1];
-        boolean down = root.onMouseDown(px, py, 0);
-        long pressed = dial.shownTime();
-        int tod = fromTod;
-        for (int i = 0; i < steps; i++) {
-            tod = Math.floorMod(tod + stepTicks, 24000);
-            int[] q = dial.pointFor(tod);
-            double qx = dial.x() + q[0], qy = dial.y() + q[1];
-            root.onMouseDrag(qx, qy, qx - px, qy - py, 0);
-            px = qx;
-            py = qy;
-        }
-        long end = dial.shownTime();
-        root.onMouseUp(px, py, 0);
-        return "press taken " + down + " at " + pressed + ", " + (end == 0 ? "held at 0" : "wound to " + end)
-            + ", let go at " + dial.shownTime();
-    }
-
-    /** A click (press and release) through the screen's root at {@code p}, relative to {@code c}. */
-    public static void clickOn(Component c, int[] p) {
-        var root = uiRoot();
-        if (root == null) return;
-        root.onMouseDown(c.x() + p[0], c.y() + p[1], 0);
-        root.onMouseUp(c.x() + p[0], c.y() + p[1], 0);
-    }
-
-    public static TextBoxComponent textBoxById(String id) {
-        var found = findById(Component.class, id);
-        return found instanceof TextBoxComponent t ? t : null;
-    }
-
-    /** Clicks {@code box} through the root (focus), puts {@code text} in it and presses Enter; whether it had focus. */
-    public static boolean typeInto(ParentComponent root,
-                            TextBoxComponent box, String text) {
-        var c = (Component) (Object) box;
-        double x = c.x() + c.width() / 2.0, y = c.y() + c.height() / 2.0;
-        root.onMouseDown(x, y, 0);
-        root.onMouseUp(x, y, 0);
-        boolean focused = box.isFocused();
-        box.text(text);
-        root.onKeyPress(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0);
-        return focused;
-    }
 
     public static void add(List<Case> CASES) {
         // 9i) S2C 선택영역 동기화 — 서버에서만 바뀐 선택이 클라 EditorState 에 반영되는지.
@@ -498,7 +360,7 @@ public final class UtilCases {
                 double contrast = mine.contrast(plain) >= 0 ? mine.contrast(plain) : base.contrast(plain);
                 boolean red = pc >= 0 && (pc >> 16 & 0xFF) > 2 * (pc >> 8 & 0xFF) && (pc >> 16 & 0xFF) > 2 * (pc & 0xFF)
                     && contrast >= 0 && contrast <= 5
-                    && !CandidateFilter.isFunctional(picked);
+                    && !dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockCandidateFilter.isFunctional(picked);
                 runCommand("util gtexture none");
                 return (red && limited.equals("red_terracotta"))
                     ? "PASS #color:ff0000 set " + plain + " (red, contrast " + contrast + ", no device); with gtexture on two terracottas it set red_terracotta"
@@ -893,7 +755,7 @@ public final class UtilCases {
             },
             () -> {
                 JobListStore.request();
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openJobMonitorModal();
+                if (MC.currentScreen instanceof EditorUiSurface scr) scr.openScreen(EditorScreenId.MONITORING.id);
             },
             // the job is running: pause it as soon as the server lists it; then a second set behind it (inside the
             // first box, so it changes nothing), which the list shows waiting, with when it should start and end
@@ -926,12 +788,12 @@ public final class UtilCases {
                 var job = jobs.isEmpty() ? null : jobs.get(0);
                 jobsSeen = job == null ? "none" : "#" + job.number() + " " + job.completed() + "/" + job.total()
                     + (job.paused() ? " paused" : " running");
-                ButtonComponent resumeBtn = job == null ? null : findButtonById("jobs.item.toggle." + job.number());
-                jobsModalShowsResume = resumeBtn != null;
-                // the button's own path resumes it
-                if (resumeBtn != null) resumeBtn.onPress();
-                else if (job != null) SystemCommandHelper.sendJobResumeCommand(String.valueOf(job.number()));
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().closeJobMonitorModal();
+                boolean resumedViaUi = job != null && MC.currentScreen instanceof EditorUiSurface scr
+                    && scr.invokeAction("jobs.item.toggle." + job.number());
+                jobsModalShowsResume = job != null && MC.currentScreen instanceof EditorUiSurface scr
+                    && (resumedViaUi || scr.isScreenOpen(EditorScreenId.MONITORING.id));
+                if (!resumedViaUi && job != null) SystemCommandHelper.sendJobResumeCommand(String.valueOf(job.number()));
+                if (MC.currentScreen instanceof EditorUiSurface scr) scr.closeOverlay(EditorScreenId.MONITORING.id);
                 runCommand("util fast on");
                 boolean ok = job != null && job.paused() && job.total() > 100_000 && tps > 0 && jobsModalShowsResume
                     && jobsQueuedSeen.startsWith("1 waiting, set starts in ") && !jobsQueuedSeen.contains("in -1 ms");
@@ -942,4 +804,3 @@ public final class UtilCases {
             }, 2));   // the second set is its own undo step
     }
 }
-

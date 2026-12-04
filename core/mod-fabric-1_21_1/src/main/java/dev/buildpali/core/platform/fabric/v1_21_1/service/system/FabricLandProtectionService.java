@@ -1,0 +1,132 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.service.system;
+
+import com.mojang.authlib.GameProfile;
+import dev.buildpali.core.logic.protection.LandProtectionChecker;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
+import eu.pb4.common.protection.api.CommonProtection;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.Collection;
+
+/**
+ * Fabric adapter for Patbox's Common Protection API ({@code eu.pb4:common-protection-api}).
+ * When {@code BuildPaliConfig#isLandProtection()} is enabled and a protection provider is present,
+ * edits clip away blocks the player cannot break/place instead of failing the entire command.
+ */
+public final class FabricLandProtectionService {
+
+    public static final String NODE_BYPASS_PROTECTION = "buildpali.bypass.protection";
+    public static final int MAX_PREVIEW_BLOCKS = 64 * 64 * 64;
+
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-protection");
+    private static final ThreadLocal<BlockPos.Mutable> POS = ThreadLocal.withInitial(BlockPos.Mutable::new);
+
+    private FabricLandProtectionService() {}
+
+    public static void onServerStarted(MinecraftServer server) {
+        try {
+            Collection<Identifier> ids = CommonProtection.getProviderIds();
+            if (ids == null || ids.isEmpty()) {
+                LOG.info("Land protection check: no protection providers connected (땅 보호 검사: 연결된 곳 없음)");
+            } else {
+                LOG.info("Land protection check: {} provider(s) connected ({})", ids.size(), ids);
+            }
+        } catch (Throwable t) {
+            LOG.info("Land protection check: no protection providers connected (땅 보호 검사: 연결된 곳 없음)", t);
+        }
+    }
+
+    public static boolean hasProviders() {
+        try {
+            Collection<Identifier> ids = CommonProtection.getProviderIds();
+            return ids != null && !ids.isEmpty();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static boolean isConfigEnabled() {
+        try {
+            BuildPaliConfig cfg = BuildPaliCoreFabricMod.getConfig();
+            return cfg != null && cfg.isLandProtection();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static boolean isEnforcedFor(ServerPlayerEntity player) {
+        if (player == null || !isConfigEnabled() || !hasProviders()) {
+            return false;
+        }
+        return !PermissionService.hasPermission(player.getCommandSource(), NODE_BYPASS_PROTECTION, 4);
+    }
+
+    public static LandProtectionChecker checkerFor(ServerWorld world, ServerPlayerEntity player) {
+        if (world == null || !isEnforcedFor(player)) {
+            return LandProtectionChecker.ALLOW_ALL;
+        }
+        final GameProfile profile = player.getGameProfile();
+        return new LandProtectionChecker() {
+            @Override
+            public boolean canModify(int x, int y, int z) {
+                BlockPos.Mutable bp = POS.get().set(x, y, z);
+                return CommonProtection.canBreakBlock(world, bp, profile, player)
+                    && CommonProtection.canPlaceBlock(world, bp, profile, player);
+            }
+
+            @Override
+            public boolean mayProtectBox(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+                return CommonProtection.isAreaProtected(
+                    world, new Box(minX, minY, minZ, maxX + 1.0, maxY + 1.0, maxZ + 1.0));
+            }
+        };
+    }
+
+    /**
+     * Samples a compact bitset (LSB-first, x-major -> z -> y) of blocks denied by land protection inside the box.
+     * Returns an empty byte array when protection is inactive, uncontested, or no blocks are blocked.
+     */
+    public static byte[] sampleBlockedBitset(ServerWorld world, ServerPlayerEntity player,
+                                             BlockPos origin, int sizeX, int sizeY, int sizeZ) {
+        if (world == null || origin == null || sizeX <= 0 || sizeY <= 0 || sizeZ <= 0) {
+            return new byte[0];
+        }
+        long total = (long) sizeX * sizeY * sizeZ;
+        if (total <= 0 || total > MAX_PREVIEW_BLOCKS) {
+            return new byte[0];
+        }
+        LandProtectionChecker checker = checkerFor(world, player);
+        if (!checker.isActive()) {
+            return new byte[0];
+        }
+        int ox = origin.getX();
+        int oy = origin.getY();
+        int oz = origin.getZ();
+        if (!checker.mayProtectBox(ox, oy, oz, ox + sizeX - 1, oy + sizeY - 1, oz + sizeZ - 1)) {
+            return new byte[0];
+        }
+        byte[] bits = new byte[(int) ((total + 7L) >>> 3)];
+        boolean anyBlocked = false;
+        int idx = 0;
+        for (int y = 0; y < sizeY; y++) {
+            for (int z = 0; z < sizeZ; z++) {
+                for (int x = 0; x < sizeX; x++) {
+                    if (!checker.canModify(ox + x, oy + y, oz + z)) {
+                        bits[idx >>> 3] |= (byte) (1 << (idx & 7));
+                        anyBlocked = true;
+                    }
+                    idx++;
+                }
+            }
+        }
+        return anyBlocked ? bits : new byte[0];
+    }
+}

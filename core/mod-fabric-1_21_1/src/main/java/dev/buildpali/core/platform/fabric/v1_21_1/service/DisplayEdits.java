@@ -7,18 +7,25 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.MarkerEntity;
+import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.decoration.DisplayEntity;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtFloat;
 import net.minecraft.nbt.NbtHelper;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
@@ -176,12 +183,250 @@ public final class DisplayEdits {
         record(player, new EntityChange(world, before, snapshot(d), id, player.getUuidAsString(), "Edit display"));
     }
 
+    public static boolean isManagedEntity(Entity e) {
+        return e instanceof DisplayEntity || e instanceof ArmorStandEntity || e instanceof MarkerEntity;
+    }
+
     public static void delete(ServerPlayerEntity player, UUID id) {
         ServerWorld world = player.getServerWorld();
-        if (!(world.getEntity(id) instanceof DisplayEntity d)) return;
+        Entity e = world.getEntity(id);
+        if (!isManagedEntity(e)) return;
+        NbtCompound before = snapshot(e);
+        e.discard();
+        record(player, new EntityChange(world, before, null, id, player.getUuidAsString(), "Remove entity"));
+    }
+
+    /** Duplicates a Display, ArmorStand, or Marker entity with a fresh UUID and undo entry (§9.12). */
+    public static void duplicate(ServerPlayerEntity player, UUID id) {
+        ServerWorld world = player.getServerWorld();
+        Entity src = world.getEntity(id);
+        if (!isManagedEntity(src)) return;
+        NbtCompound copyNbt = snapshot(src);
+        copyNbt.remove("UUID");
+        Entity copy = EntityType.loadEntityWithPassengers(copyNbt, world, ent -> {
+            ent.refreshPositionAndAngles(src.getX() + 0.5, src.getY(), src.getZ(), src.getYaw(), src.getPitch());
+            return ent;
+        });
+        if (copy == null || !world.spawnNewEntityAndPassengers(copy)) return;
+        record(player, new EntityChange(world, null, snapshot(copy), copy.getUuid(),
+            player.getUuidAsString(), "Duplicate entity"));
+    }
+
+    /**
+     * Applies position delta/absolute, rotation delta/absolute, display scale multiplier, or transform reset (§9.12).
+     * Spec pairs separated by {@code ;}: {@code pos=dx,dy,dz}, {@code abs=1}, {@code rot=rx,ry,rz},
+     * {@code rot_abs=1}, {@code scale=sx,sy,sz}, {@code reset=1}.
+     */
+    public static void transform(ServerPlayerEntity player, UUID id, String spec) {
+        ServerWorld world = player.getServerWorld();
+        Entity e = world.getEntity(id);
+        if (!isManagedEntity(e) || spec == null || spec.isBlank()) return;
+
+        Map<String, String> kv = parseKv(spec);
+        NbtCompound before = snapshot(e);
+        NbtCompound after = before.copy();
+
+        double nx = e.getX(), ny = e.getY(), nz = e.getZ();
+        float nyaw = e.getYaw(), npitch = e.getPitch();
+
+        if ("1".equals(kv.get("reset")) && e instanceof DisplayEntity d) {
+            String kind = displayKindOf(d);
+            after.put("transformation", transformation(1.0f, kind));
+            nyaw = 0f;
+            npitch = 0f;
+            NbtList rot = new NbtList();
+            rot.add(NbtFloat.of(0f));
+            rot.add(NbtFloat.of(0f));
+            after.put("Rotation", rot);
+        }
+
+        double[] posVals = parseDoubles(kv.get("pos"), 3);
+        if (posVals != null) {
+            boolean abs = "1".equals(kv.get("abs"));
+            nx = abs ? posVals[0] : nx + posVals[0];
+            ny = abs ? posVals[1] : ny + posVals[1];
+            nz = abs ? posVals[2] : nz + posVals[2];
+            if (!Double.isFinite(nx) || !Double.isFinite(ny) || !Double.isFinite(nz)) return;
+        }
+
+        double[] rotVals = parseDoubles(kv.get("rot"), 3);
+        if (rotVals != null) {
+            boolean rotAbs = "1".equals(kv.get("rot_abs"));
+            if (e instanceof DisplayEntity d) {
+                NbtCompound tr = ensureTransformation(after, displayKindOf(d));
+                Quaternionf q = rotAbs ? new Quaternionf() : readQuat(tr, "left_rotation");
+                if (rotVals[1] != 0.0) q.mul(turn("y", rotVals[1]));
+                if (rotVals[0] != 0.0) q.mul(turn("x", rotVals[0]));
+                if (rotVals[2] != 0.0) q.mul(turn("z", rotVals[2]));
+                q.normalize();
+                tr.put("left_rotation", floats(q.x, q.y, q.z, q.w));
+            } else {
+                nyaw = rotAbs ? (float) rotVals[1] : nyaw + (float) rotVals[1];
+                npitch = MathHelper.clamp(rotAbs ? (float) rotVals[0] : npitch + (float) rotVals[0], -90f, 90f);
+                nyaw = MathHelper.wrapDegrees(nyaw);
+                NbtList rot = new NbtList();
+                rot.add(NbtFloat.of(nyaw));
+                rot.add(NbtFloat.of(npitch));
+                after.put("Rotation", rot);
+            }
+        }
+
+        double[] scaleMul = parseDoubles(kv.get("scale"), 3);
+        if (scaleMul != null && e instanceof DisplayEntity d) {
+            NbtCompound tr = ensureTransformation(after, displayKindOf(d));
+            float[] cur = readVec3(tr, "scale", 1f);
+            float sx = MathHelper.clamp(cur[0] * (float) scaleMul[0], 0.05f, 16.0f);
+            float sy = MathHelper.clamp(cur[1] * (float) scaleMul[1], 0.05f, 16.0f);
+            float sz = MathHelper.clamp(cur[2] * (float) scaleMul[2], 0.05f, 16.0f);
+            tr.put("scale", floats(sx, sy, sz));
+        }
+
+        NbtList posList = new NbtList();
+        posList.add(net.minecraft.nbt.NbtDouble.of(nx));
+        posList.add(net.minecraft.nbt.NbtDouble.of(ny));
+        posList.add(net.minecraft.nbt.NbtDouble.of(nz));
+        after.put("Pos", posList);
+
+        e.readNbt(after);
+        e.refreshPositionAndAngles(nx, ny, nz, nyaw, npitch);
+        e.setHeadYaw(nyaw);
+        record(player, new EntityChange(world, before, snapshot(e), id, player.getUuidAsString(), "Transform entity"));
+    }
+
+    /** Applies pose & visibility flags from SNBT onto an existing {@link ArmorStandEntity} (§9.12). */
+    public static void applyArmorStandPose(ServerPlayerEntity player, UUID id, String snbt) {
+        ServerWorld world = player.getServerWorld();
+        if (!(world.getEntity(id) instanceof ArmorStandEntity stand) || snbt == null || snbt.isBlank()) return;
+        NbtCompound patch;
+        try {
+            patch = StringNbtReader.parse(snbt);
+        } catch (Exception e) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", e), false);
+            return;
+        }
+        NbtCompound before = snapshot(stand);
+        NbtCompound after = before.copy();
+        for (String key : new String[]{"ShowArms", "NoBasePlate", "Small", "Invisible", "NoGravity", "Pose"}) {
+            if (patch.contains(key)) {
+                after.put(key, patch.get(key).copy());
+            }
+        }
+        stand.readNbt(after);
+        record(player, new EntityChange(world, before, snapshot(stand), id, player.getUuidAsString(), "Pose armor stand"));
+    }
+
+    /** Edits common/type-specific advanced properties on a {@link DisplayEntity} (§9.12). */
+    public static void editDisplayAdvanced(ServerPlayerEntity player, UUID id, String kindHint, String spec) {
+        ServerWorld world = player.getServerWorld();
+        if (!(world.getEntity(id) instanceof DisplayEntity d) || spec == null || spec.isBlank()) return;
+        Map<String, String> kv = parseKv(spec);
         NbtCompound before = snapshot(d);
-        d.discard();
-        record(player, new EntityChange(world, before, null, id, player.getUuidAsString(), "Remove display"));
+        NbtCompound after = before.copy();
+        String kind = displayKindOf(d);
+
+        String content = kv.get("content");
+        if (content != null && !content.isBlank()) {
+            if (!fill(player, world, after, kind, content)) return;
+        }
+        String bb = kv.get("billboard");
+        if (bb != null && ("fixed".equals(bb) || "vertical".equals(bb) || "horizontal".equals(bb) || "center".equals(bb))) {
+            after.putString("billboard", bb);
+        }
+        if (kv.containsKey("view_range")) {
+            try {
+                after.putFloat("view_range", MathHelper.clamp(Float.parseFloat(kv.get("view_range")), 0.05f, 16.0f));
+            } catch (NumberFormatException ignored) {}
+        }
+        if (kv.containsKey("interp")) {
+            try {
+                after.putInt("interpolation_duration", MathHelper.clamp(Integer.parseInt(kv.get("interp")), 0, 100));
+            } catch (NumberFormatException ignored) {}
+        }
+        if (kv.containsKey("bright_b") && kv.containsKey("bright_s")) {
+            try {
+                int b = Integer.parseInt(kv.get("bright_b"));
+                int s = Integer.parseInt(kv.get("bright_s"));
+                if (b < 0 || s < 0) {
+                    after.remove("brightness");
+                } else {
+                    NbtCompound bright = new NbtCompound();
+                    bright.putInt("block", MathHelper.clamp(b, 0, 15));
+                    bright.putInt("sky", MathHelper.clamp(s, 0, 15));
+                    after.put("brightness", bright);
+                }
+            } catch (NumberFormatException ignored) {}
+        }
+        if (d instanceof DisplayEntity.TextDisplayEntity) {
+            if (kv.containsKey("line_width")) {
+                try {
+                    after.putInt("line_width", MathHelper.clamp(Integer.parseInt(kv.get("line_width")), 20, 600));
+                } catch (NumberFormatException ignored) {}
+            }
+            if (kv.containsKey("shadow")) after.putBoolean("shadow", "1".equals(kv.get("shadow")));
+            if (kv.containsKey("see_through")) after.putBoolean("see_through", "1".equals(kv.get("see_through")));
+        }
+        d.readNbt(after);
+        record(player, new EntityChange(world, before, snapshot(d), id, player.getUuidAsString(), "Edit display options"));
+    }
+
+    private static String displayKindOf(DisplayEntity d) {
+        if (d instanceof DisplayEntity.BlockDisplayEntity) return "block";
+        if (d instanceof DisplayEntity.ItemDisplayEntity) return "item";
+        return "text";
+    }
+
+    private static Map<String, String> parseKv(String spec) {
+        Map<String, String> map = new LinkedHashMap<>();
+        for (String part : spec.split("[;\n]")) {
+            int eq = part.indexOf('=');
+            if (eq <= 0) continue;
+            map.put(part.substring(0, eq).trim().toLowerCase(Locale.ROOT), part.substring(eq + 1).trim());
+        }
+        return map;
+    }
+
+    private static double[] parseDoubles(String csv, int count) {
+        if (csv == null || csv.isBlank()) return null;
+        String[] parts = csv.split(",");
+        if (parts.length < count) return null;
+        double[] out = new double[count];
+        for (int i = 0; i < count; i++) {
+            try {
+                out[i] = Double.parseDouble(parts[i].trim());
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return out;
+    }
+
+    private static NbtCompound ensureTransformation(NbtCompound entityNbt, String kind) {
+        if (entityNbt.contains("transformation", NbtElement.COMPOUND_TYPE)) {
+            return entityNbt.getCompound("transformation").copy();
+        }
+        NbtCompound fresh = transformation(1.0f, kind);
+        entityNbt.put("transformation", fresh);
+        return fresh;
+    }
+
+    private static Quaternionf readQuat(NbtCompound tr, String key) {
+        if (tr.contains(key, NbtElement.LIST_TYPE)) {
+            NbtList list = tr.getList(key, NbtElement.FLOAT_TYPE);
+            if (list.size() >= 4) {
+                return new Quaternionf(list.getFloat(0), list.getFloat(1), list.getFloat(2), list.getFloat(3));
+            }
+        }
+        return new Quaternionf();
+    }
+
+    private static float[] readVec3(NbtCompound tr, String key, float def) {
+        if (tr.contains(key, NbtElement.LIST_TYPE)) {
+            NbtList list = tr.getList(key, NbtElement.FLOAT_TYPE);
+            if (list.size() >= 3) {
+                return new float[]{list.getFloat(0), list.getFloat(1), list.getFloat(2)};
+            }
+        }
+        return new float[]{def, def, def};
     }
 
     /** The entity's data with its type id, so it can be spawned back. */

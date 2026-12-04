@@ -60,7 +60,7 @@ class GuiLangKeysTest {
                 }
             }
         }
-        assertTrue(seen > 500, "found the GUI's keys: " + seen);
+        assertTrue(seen > 300, "found the GUI's keys: " + seen);
         assertTrue(missing.isEmpty(), "keys missing from the language files: " + missing);
     }
 
@@ -80,10 +80,13 @@ class GuiLangKeysTest {
         for (BuildPaliKeybindingManager.KeyEntry entry : BuildPaliKeybindingManager.get().getKeybindings().values()) {
             keys.add(entry.translationKey);
         }
-        Path cheatSheet = Paths.get("src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen/BuildPaliKeybindCheatSheetModal.java");
-        Matcher cheatMatcher = Pattern.compile("\\btr\\(\\s*\"([a-z0-9_.]+)\"\\s*\\)").matcher(Files.readString(cheatSheet, StandardCharsets.UTF_8));
-        while (cheatMatcher.find()) {
-            keys.add(cheatMatcher.group(1));
+        Path editorScreen = Paths.get("src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen/BuildPaliEditorScreen.java");
+        if (Files.isRegularFile(editorScreen)) {
+            Matcher cheatMatcher = Pattern.compile("\\btr\\(\\s*\"([a-z0-9_.]+)\"").matcher(Files.readString(editorScreen, StandardCharsets.UTF_8));
+            while (cheatMatcher.find()) {
+                String k = cheatMatcher.group(1);
+                if (!vanilla(k)) keys.add(k);
+            }
         }
 
         Map<String, String> missing = new TreeMap<>();

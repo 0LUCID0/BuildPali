@@ -20,6 +20,8 @@ class AliasStoreTest {
     @Test
     void presetsAreListedOnce() {
         CommandAliasRegistry reg = new CommandAliasRegistry();
+        PresetAliasLoader.registerIntoRegistry(java.util.Collections.singletonMap("set", "bp edit set"),
+            PresetAliasLoader.DEFAULT_PRESET_OWNER, "Presets", reg);
         int entries = reg.getAllAliasesWithOwners().size();
         Set<String> names = new HashSet<>();
         for (CommandAliasRegistry.AliasWithOwner a : reg.getAllAliasesWithOwners().values()) names.add(a.aliasName);

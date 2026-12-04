@@ -14,7 +14,7 @@ import java.util.List;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases.*;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.UiFrameCache;
 import java.lang.reflect.Method;
@@ -229,11 +229,11 @@ public final class ChunkLoadCases {
         // inside the editor's drawing: which game call it is in (where its time goes)
         for (int i = 0; i < tr.length; i++) {
             if (!tr[i].getClassName().startsWith("dev.buildpali")) continue;
-            if (!tr[i].getClassName().contains("GuiIconResources") && !tr[i].getClassName().contains("MicroIconButton")
-                && !tr[i].getClassName().contains("BuildPaliOwoMainScreen")) break;
+            if (!tr[i].getClassName().contains("GuiIconResources") && !tr[i].getClassName().contains("ImGui")
+                && !tr[i].getClassName().contains("BuildPaliEditorScreen")) break;
             for (int j = i - 1; j >= 0; j--) {
                 String cn = tr[j].getClassName();
-                if (cn.startsWith("net.minecraft") || cn.startsWith("com.mojang") || cn.startsWith("io.wispforest") || cn.startsWith("net.caffeinemc")) {
+                if (cn.startsWith("net.minecraft") || cn.startsWith("com.mojang") || cn.startsWith("imgui") || cn.startsWith("net.caffeinemc")) {
                     // the outermost game call under the editor's frame, and the leaf
                     return "ui>" + cn.replaceAll(".*\\.", "") + "." + tr[j].getMethodName() + " leaf " + tr[0].getClassName().replaceAll(".*\\.", "") + "." + tr[0].getMethodName();
                 }
@@ -279,8 +279,8 @@ public final class ChunkLoadCases {
     /** The editor open or shut, settled 3 s, then the frames drawn over 5 s by the clock. */
     public static void measureFps(boolean open) {
         step(2, () -> {
-            if (open && !(MC.currentScreen instanceof BuildPaliOwoMainScreen))
-                MC.setScreen(new BuildPaliOwoMainScreen());
+            if (open && !(MC.currentScreen instanceof BuildPaliEditorScreen))
+                MC.setScreen(new BuildPaliEditorScreen());
             if (!open && MC.currentScreen != null) MC.setScreen(null);
             t0 = System.currentTimeMillis();
         });
@@ -315,8 +315,8 @@ public final class ChunkLoadCases {
 
     public static void timeLoad(BlockPos at, boolean open) {
         step(2, () -> {
-            if (open && !(MC.currentScreen instanceof BuildPaliOwoMainScreen))
-                MC.setScreen(new BuildPaliOwoMainScreen());
+            if (open && !(MC.currentScreen instanceof BuildPaliEditorScreen))
+                MC.setScreen(new BuildPaliEditorScreen());
             if (!open && MC.currentScreen != null) MC.setScreen(null);
         });
         step(2, () -> {
@@ -378,7 +378,7 @@ public final class ChunkLoadCases {
     /** Pixels outside the viewport that differ (any channel by more than 24 of 255), and how many were compared. */
     public static int[] diffOutsideViewport(NativeImage a, NativeImage b) {
         if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) return new int[]{-1, 0};
-        var vb = MC.currentScreen instanceof BuildPaliOwoMainScreen s
+        var vb = MC.currentScreen instanceof BuildPaliEditorScreen s
             ? s.getViewportBounds() : null;
         double scale = (double) a.getWidth() / MC.getWindow().getScaledWidth();
         int diff = 0, total = 0;
@@ -467,7 +467,7 @@ public final class ChunkLoadCases {
                     measureFps(true);
                     measureFps(false);
                 }
-                step(2, () -> MC.setScreen(new BuildPaliOwoMainScreen()));
+                step(2, () -> MC.setScreen(new BuildPaliEditorScreen()));
                 step(20, () -> { });
                 backHome(243);
             },
@@ -510,7 +510,7 @@ public final class ChunkLoadCases {
                 }
                 step(2, () -> {
                     samplingState = -1;
-                    MC.setScreen(new BuildPaliOwoMainScreen());
+                    MC.setScreen(new BuildPaliEditorScreen());
                 });
                 step(20, () -> { });
                 backHome(241);

@@ -118,7 +118,7 @@ public final class MaskRecipe {
                 case SEES_SKY: t = "#brightness[15][15][sky]"; break;
                 case BIOME: t = "$" + w; break;
                 case RANDOM: t = "%" + Math.max(1, Math.min(100, a)); break;
-                default: t = w; break;
+                default: t = what == null ? "" : what.trim(); break;
             }
             return (not ? "!" : "") + t;
         }

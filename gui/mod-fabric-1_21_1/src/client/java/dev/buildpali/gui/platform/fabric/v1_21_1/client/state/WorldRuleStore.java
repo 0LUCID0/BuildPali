@@ -57,4 +57,9 @@ public final class WorldRuleStore {
     public static synchronized long version() {
         return version;
     }
+
+    /** Returns a sorted snapshot of all game rules reported by the server. */
+    public static synchronized Map<String, String> snapshot() {
+        return new java.util.TreeMap<>(values);
+    }
 }

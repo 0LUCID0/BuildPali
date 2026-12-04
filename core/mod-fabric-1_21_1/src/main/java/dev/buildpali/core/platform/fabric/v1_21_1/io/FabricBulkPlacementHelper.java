@@ -4,6 +4,7 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.operation.BulkBlockWriter;
 import dev.buildpali.core.logic.pos.PackedPos;
+import dev.buildpali.core.logic.protection.LandProtectionGuard;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.LegacyNbtFixer;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
@@ -53,16 +54,19 @@ class FabricBulkPlacementHelper {
     private final ServerWorld world;
     private final SideEffects.Settings effects;
     private final FabricChunkAccessHelper chunkHelper;
+    private final LandProtectionGuard protectionGuard;
 
     private boolean heightmapsDropped = false;
     private boolean skyDropped = false;
 
     FabricBulkPlacementHelper(FabricWorldAccess worldAccess, ServerWorld world,
-                              SideEffects.Settings effects, FabricChunkAccessHelper chunkHelper) {
+                              SideEffects.Settings effects, FabricChunkAccessHelper chunkHelper,
+                              LandProtectionGuard protectionGuard) {
         this.worldAccess = worldAccess;
         this.world = world;
         this.effects = effects;
         this.chunkHelper = chunkHelper;
+        this.protectionGuard = protectionGuard != null ? protectionGuard : LandProtectionGuard.ALLOW_ALL;
     }
 
     int writeBulkNow(long[] positions, int[] ids, Block[] palette, int from, int to, BulkBlockWriter.ChangeSink changes) {
@@ -101,6 +105,7 @@ class FabricBulkPlacementHelper {
             if (block == null) continue;
             int x = PackedPos.unpackX(p), y = PackedPos.unpackY(p), z = PackedPos.unpackZ(p);
             if (y < bottom || y >= top) continue;
+            if (protectionGuard.isActive() && !protectionGuard.canModifyAndCount(x, y, z)) continue;
             BlockState st = states[id];
             if (st == null) {
                 carriesData[id] = FabricBlockStates.blockEntityNbt(block) != null;
@@ -139,7 +144,9 @@ class FabricBulkPlacementHelper {
             long sectionKey = p & PackedPos.SECTION_MASK;
             if (sectionKey != lastSection) {
                 lastSection = sectionKey;
-                if (to - i >= 4096 && !st.hasBlockEntity() && fillsSection(positions, ids, i, cells)) {
+                boolean sectionProtected = protectionGuard.isActive()
+                    && protectionGuard.mayProtectBox(x & ~15, y & ~15, z & ~15, (x & ~15) + 15, (y & ~15) + 15, (z & ~15) + 15);
+                if (!sectionProtected && to - i >= 4096 && !st.hasBlockEntity() && fillsSection(positions, ids, i, cells)) {
                     int changed = fillSection(chunk, si, st, block, positions, i, heightmaps, lightChecks, lighting, changes);
                     if (changed >= 0) {
                         if (changed > 0) {

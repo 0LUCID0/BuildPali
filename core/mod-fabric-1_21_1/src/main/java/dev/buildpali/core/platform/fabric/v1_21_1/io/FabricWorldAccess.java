@@ -6,8 +6,11 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.EntityData;
 import dev.buildpali.api.world.impl.SimpleBlock;
 import dev.buildpali.core.logic.edit.operation.BulkBlockWriter;
+import dev.buildpali.core.logic.protection.LandProtectionGuard;
+import dev.buildpali.core.logic.protection.ProtectedWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilPlayerConfigHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
@@ -38,7 +41,7 @@ import java.util.List;
  * Minimal WorldAccess adapter for Fabric server worlds.
  * Provides get/set using block resource IDs and preserves state properties where possible.
  */
-public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
+public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, ProtectedWorldAccess {
     private final ServerWorld world;
     private final SideEffects.Settings effects;
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-world-io");
@@ -50,6 +53,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
     private final AtomicInteger pending = new AtomicInteger();
     private final AtomicLong placed = new AtomicLong();
     private final boolean fast;
+    private final LandProtectionGuard protectionGuard;
 
     static final Map<BlockState, PlatformBlock> BLOCK_OF_STATE = new ConcurrentHashMap<>();
     static final Map<Block, BlockState> STATE_OF_BLOCK = Collections.synchronizedMap(new IdentityHashMap<>());
@@ -71,24 +75,57 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
     }
 
     public FabricWorldAccess(ServerWorld world, SideEffects.Settings effects, boolean fast) {
+        this(world, effects, fast, LandProtectionGuard.ALLOW_ALL);
+    }
+
+    public FabricWorldAccess(ServerWorld world, SideEffects.Settings effects, boolean fast, LandProtectionGuard protectionGuard) {
         this.world = world;
         this.effects = effects;
         this.fast = fast
             && !effects.on(SideEffects.Effect.NEIGHBORS)
             && !effects.on(SideEffects.Effect.UPDATE)
             && !effects.on(SideEffects.Effect.VALIDATION);
+        this.protectionGuard = protectionGuard != null ? protectionGuard : LandProtectionGuard.ALLOW_ALL;
         this.chunkHelper = new FabricChunkAccessHelper(world);
-        this.bulkHelper = new FabricBulkPlacementHelper(this, world, effects, this.chunkHelper);
+        this.bulkHelper = new FabricBulkPlacementHelper(this, world, effects, this.chunkHelper, this.protectionGuard);
         registerDrain();
     }
 
     public static FabricWorldAccess forPlayer(ServerWorld world, String playerId) {
+        LandProtectionGuard guard = LandProtectionGuard.ALLOW_ALL;
+        if (world != null && playerId != null) {
+            try {
+                var srv = world.getServer();
+                if (srv != null) {
+                    var player = srv.getPlayerManager().getPlayer(java.util.UUID.fromString(playerId));
+                    if (player != null) {
+                        guard = new LandProtectionGuard(FabricLandProtectionService.checkerFor(world, player));
+                    }
+                }
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
         return new FabricWorldAccess(world, SideEffects.of(playerId),
-            UtilPlayerConfigHandler.isFastMode(playerId));
+            UtilPlayerConfigHandler.isFastMode(playerId), guard);
     }
 
     public boolean isFast() {
         return fast;
+    }
+
+    @Override
+    public boolean isProtectionActive() {
+        return protectionGuard.isActive();
+    }
+
+    @Override
+    public boolean canWriteBlock(int x, int y, int z) {
+        return protectionGuard.canModifyAndCount(x, y, z);
+    }
+
+    @Override
+    public long getProtectionSkippedCount() {
+        return protectionGuard.skippedCount();
     }
 
     private static void registerDrain() {

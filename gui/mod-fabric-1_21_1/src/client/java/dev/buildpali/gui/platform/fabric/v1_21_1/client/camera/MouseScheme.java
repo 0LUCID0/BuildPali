@@ -2,7 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.camera;
 
 /**
  * What the viewport's drags and wheel do with the editor camera, one place for the viewport
- * (MainScreenMouseHandler) and the guide that names them (the status bar, the settings page). The key presets change
+ * (BuildPaliEditorScreen viewport input) and the guide that names them (the status bar, the settings page). The key presets change
  * keys only; this is the mouse's own setting.
  * <ul>
  *   <li><b>minecraft</b> (the default): a drag turns the view as moving the mouse does in Minecraft - right drag, or
@@ -20,12 +20,13 @@ public final class MouseScheme {
     public enum Action { NONE, LOOK, ORBIT, PAN, DOLLY }
 
     public static final String MINECRAFT = "minecraft", BLENDER = "blender";
-    public static final String[] SCHEMES = { MINECRAFT, BLENDER };
+    public static final String AXIOM = "axiom";
+    public static final String[] SCHEMES = { MINECRAFT, BLENDER, AXIOM };
 
     private MouseScheme() {}
 
     public static String normalize(String scheme) {
-        return BLENDER.equals(scheme) ? BLENDER : MINECRAFT;
+        return AXIOM.equals(scheme) ? AXIOM : BLENDER.equals(scheme) ? BLENDER : MINECRAFT;
     }
 
     /**
@@ -33,21 +34,16 @@ public final class MouseScheme {
      * the tool's otherwise, and NONE here leaves it to the tool).
      */
     public static Action drag(String scheme, int button, boolean alt, boolean shift, boolean ctrl, boolean noTool) {
-        if (BLENDER.equals(normalize(scheme))) {
-            return switch (button) {
-                case 2 -> ctrl ? Action.DOLLY : shift ? Action.PAN : Action.ORBIT;
-                case 1 -> Action.LOOK;
-                case 0 -> alt ? Action.ORBIT : Action.NONE;
-                default -> Action.NONE;
-            };
-        }
-        // Shift and Ctrl are flying keys here (down, boost), held with WASD as in Minecraft: no drag needs them. Alt,
-        // free in Minecraft, is the camera's: Alt + left orbits, Alt + right moves forward / back (as Maya, Unity and
-        // Unreal), and the middle button pans with or without it
-        return switch (button) {
-            case 2 -> Action.PAN;
-            case 1 -> alt ? Action.DOLLY : Action.LOOK;
-            case 0 -> alt ? Action.ORBIT : noTool ? Action.LOOK : Action.NONE;
+        if (button < 0 || button > 2) return Action.NONE;
+        if (BLENDER.equals(scheme) && alt && button == 0) return Action.ORBIT;
+        var action = ViewportBindings.drag(scheme, null, ViewportBindings.chord(button, shift, ctrl, alt));
+        if (action == null) return Action.NONE;
+        return switch (action) {
+            case LOOK -> Action.LOOK;
+            case ORBIT -> Action.ORBIT;
+            case PAN -> Action.PAN;
+            case DOLLY -> Action.DOLLY;
+            case USE -> MINECRAFT.equals(normalize(scheme)) && noTool ? Action.LOOK : Action.NONE;
             default -> Action.NONE;
         };
     }

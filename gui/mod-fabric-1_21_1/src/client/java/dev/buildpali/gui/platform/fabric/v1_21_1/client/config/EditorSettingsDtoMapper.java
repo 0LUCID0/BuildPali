@@ -50,6 +50,9 @@ public final class EditorSettingsDtoMapper {
     public static void copySettings(EditorSettingsState src, EditorSettingsState dest) {
         if (src == null || dest == null) return;
 
+        dest.closeKeyMode = src.closeKeyMode != null ? src.closeKeyMode : EditorSettingsState.CloseKeyMode.ESCAPE;
+        dest.customCloseKey = src.customCloseKey;
+
         // Core Module
         dest.wandItemId = src.wandItemId != null ? src.wandItemId : "minecraft:wooden_axe";
         dest.rayTraceDistance = src.rayTraceDistance;
@@ -75,6 +78,11 @@ public final class EditorSettingsDtoMapper {
 
         dest.flightSpeed = src.flightSpeed;
         dest.shiftSpeedMultiplier = src.shiftSpeedMultiplier;
+        dest.viewportBindings = src.viewportBindings == null ? null : src.viewportBindings.clone();
+        dest.compactWorkspace = src.compactWorkspace;
+        dest.classicMenuBar = src.classicMenuBar;
+        dest.uiAnimationSpeed = EditorSettingsState.validAnimationSpeed(src.uiAnimationSpeed);
+        dest.keymapBase = src.keymapBase;
         dest.mouseScheme = src.mouseScheme != null ? src.mouseScheme : "minecraft";
         dest.mouseInvertX = src.mouseInvertX;
         dest.mouseInvertY = src.mouseInvertY;
@@ -85,6 +93,24 @@ public final class EditorSettingsDtoMapper {
         dest.editorModernFont = src.editorModernFont;
         dest.editorCustomFont = src.editorCustomFont != null ? src.editorCustomFont : "";
         dest.ghostPreview = src.ghostPreview;
+        dest.ghostHighlightOverwrite = src.ghostHighlightOverwrite;
+        dest.ghostSimplifyThreshold = src.ghostSimplifyThreshold > 0
+            ? Math.max(500, Math.min(50000, src.ghostSimplifyThreshold))
+            : 5000;
+        dest.alwaysShowAllOptions = src.alwaysShowAllOptions;
+        dest.sectionOpenAsPopup = src.sectionOpenAsPopup;
+        dest.showCommandInStatusBar = src.showCommandInStatusBar;
+        dest.reopenWindowsOnOpen = src.reopenWindowsOnOpen;
+        dest.onboardingCompleted = src.onboardingCompleted != null ? src.onboardingCompleted : Boolean.FALSE;
+        dest.completedTutorialParts = src.completedTutorialParts != null ? src.completedTutorialParts : "";
+        dest.rightQuickBarItems = src.rightQuickBarItems != null && !src.rightQuickBarItems.isBlank()
+            ? src.rightQuickBarItems : "time,weather,noclip,reach,force_place,grid_snap";
+        dest.numberFormatStyle = src.numberFormatStyle != null ? src.numberFormatStyle : "comma";
+        dest.numberFormatDecimals = Math.max(0, Math.min(4, src.numberFormatDecimals));
+        dest.numberFormatTrimZeros = src.numberFormatTrimZeros;
+        dest.numberFormatDecimalSep = src.numberFormatDecimalSep != null ? src.numberFormatDecimalSep : "dot";
+        dest.numberFormatThreshold = Math.max(0, src.numberFormatThreshold);
+        dest.workspaceLayoutJson = src.workspaceLayoutJson != null ? src.workspaceLayoutJson : "";
         dest.gizmoRenderStyle = src.gizmoRenderStyle;
         dest.overlapResolutionPolicy = src.overlapResolutionPolicy;
 

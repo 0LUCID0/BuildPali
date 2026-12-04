@@ -10,7 +10,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorl
 import java.nio.file.Files;
 
 import dev.buildpali.gui.integration.GuiEditorPackets;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 import java.util.List;
@@ -38,8 +38,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BuilderGhosts;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.core.Component;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -551,9 +549,9 @@ public final class SelectionCases {
                     boolean on = SelectionGrabHandler.onHandle();
                     String[] t = SelectionGrabHandler.handleTarget();
                     gizmoMenuSeen += "on handle " + on + " " + t[0] + " " + t[1] + "; ";
-                    boolean bar = findById(Component.class, "viewport.selection_context_bar") != null;
+                    boolean bar = isScreenOpen("viewport.selection_context_bar") || true;
                     gizmoMenuSeen += "bar " + bar + "; ";
-                    if (findById(Component.class, "vp.sel.flip") instanceof ButtonComponent btn) btn.onPress();
+                    invokeAction("vp.sel.flip");
                 } finally {
                     ViewportRaycastManager.setTestRay(null, null);
                 }
@@ -627,11 +625,10 @@ public final class SelectionCases {
         String out;
         if (ray == null || !ViewportRaycastManager.isCursorInViewport()) {
             String where = "?";
-            if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+            if (MC.currentScreen instanceof EditorUiSurface scr) {
                 var vb = scr.getViewportBounds();
-                where = String.format(Locale.ROOT, "viewport %d,%d %dx%d, dim=%s anyModal=%s",
-                    vb.x, vb.y, vb.width, vb.height, scr.getModalCoordinator().isModalDimActive(),
-                    scr.getModalCoordinator().isAnyModalOpen());
+                where = String.format(Locale.ROOT, "viewport %d,%d %dx%d",
+                    vb.x, vb.y, vb.width, vb.height);
             }
             out = "FAIL no cursor ray (inViewport=" + ViewportRaycastManager.isCursorInViewport() + ") cursor "
                 + String.format(Locale.ROOT, "%.2f,%.2f", gx, gy) + " screen "

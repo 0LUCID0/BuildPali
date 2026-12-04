@@ -1,15 +1,10 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.core.Surface;
-
-import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Arrays;
-import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
-import java.util.function.IntSupplier;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
@@ -80,7 +75,8 @@ public final class EditorStyle {
     @SuppressWarnings("unchecked")
     private static final Map<Token, Integer>[] OVERRIDES_BY_PRESET = new Map[PRESETS.length];
     static {
-        for (int i = 0; i < OVERRIDES_BY_PRESET.length; i++) OVERRIDES_BY_PRESET[i] = new EnumMap<>(Token.class);
+        // LinkedHashMap instead of EnumMap: JVM hotswap can add Token constants without resizing an EnumMap array.
+        for (int i = 0; i < OVERRIDES_BY_PRESET.length; i++) OVERRIDES_BY_PRESET[i] = new LinkedHashMap<>();
     }
 
     /** The current preset's overrides. */
@@ -98,7 +94,7 @@ public final class EditorStyle {
     /** The colour of {@code t} now: the override, else the preset's; the window background takes the opacity. */
     public static int get(Token t) {
         Integer o = ov().get(t);
-        int c = o != null ? o : PRESETS[preset][t.ordinal()];
+        int c = o != null ? o : presetColor(t);
         if (t == Token.WINDOW_BG && opacityPercent < 100) {
             int a = (c >>> 24) * Math.max(10, opacityPercent) / 100;
             c = (a << 24) | (c & 0x00FFFFFF);
@@ -107,7 +103,9 @@ public final class EditorStyle {
     }
 
     public static int presetColor(Token t) {
-        return PRESETS[preset][t.ordinal()];
+        int[] row = PRESETS[preset];
+        int idx = t.ordinal();
+        return idx < row.length ? row[idx] : row[0];
     }
 
     public static boolean isOverridden(Token t) {
@@ -120,12 +118,6 @@ public final class EditorStyle {
 
     public static String name() {
         return name;
-    }
-
-    /** A background filled with {@code t}'s colour, read each frame. */
-    public static Surface surface(Token t) {
-        return (context, component) -> context.fill(component.x(), component.y(),
-            component.x() + component.width(), component.y() + component.height(), get(t));
     }
 
     /** Current window GUI scale factor as an exact double (>= 0.5), returning 1.0 in headless test runs. */
@@ -142,16 +134,6 @@ public final class EditorStyle {
     /** Executes {@code physicalDraw} in physical-pixel coordinates (1 unit = 1 screen pixel) on integer scales > 1, or logical pixels at 1x/fractional scales. */
     public static void withPhysicalPixels(DrawContext ctx, IntConsumer physicalDraw) {
         EditorStyleChrome.withPhysicalPixels(ctx, physicalDraw);
-    }
-
-    /** Crisp physical-1px rectangular bordered surface resolving {@code fill} and {@code border} per frame. */
-    public static Surface borderedSurface(Token fill, Token border) {
-        return EditorStyleChrome.borderedSurface(fill, border);
-    }
-
-    /** Crisp rectangular card with dynamic fill, physical-1px outline and slim left accent bar. */
-    public static Surface accentStripeSurface(IntSupplier fillFn, IntSupplier borderFn, IntSupplier stripeFn) {
-        return EditorStyleChrome.accentStripeSurface(fillFn, borderFn, stripeFn);
     }
 
     /** Whether the active theme background is bright (e.g. light paper preset). */
@@ -184,13 +166,15 @@ public final class EditorStyle {
 
     /** High-contrast foreground colour (near-black or white) readable on {@code bgArgb}. */
     public static int contrastTextOn(int bgArgb) {
-        double lum = (0.299 * ((bgArgb >>> 16) & 0xFF) + 0.587 * ((bgArgb >>> 8) & 0xFF) + 0.114 * (bgArgb & 0xFF)) / 255.0;
-        return lum > 0.55 ? 0xFF1A1A1A : 0xFFFFFFFF;
+        double lum = 0.2126 * linearChannel(bgArgb >>> 16)
+            + 0.7152 * linearChannel(bgArgb >>> 8) + 0.0722 * linearChannel(bgArgb);
+        if ((lum + 0.05) / (linearChannel(0x1A) + 0.05) >= 4.5) return 0xFF1A1A1A;
+        return 1.05 / (lum + 0.05) >= 4.5 ? 0xFFFFFFFF : 0xFF000000;
     }
 
-    /** Renders a panel header surface with an active accent top line if {@code isActive.getAsBoolean()} is true. */
-    public static Surface panelHeaderSurface(BooleanSupplier isActive) {
-        return EditorStyleChrome.panelHeaderSurface(isActive);
+    private static double linearChannel(int channel) {
+        double s = (channel & 0xFF) / 255.0;
+        return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
     }
 
     /** Renders a crisp physical-1px focus outline using the current theme's accent colour. */
@@ -204,50 +188,9 @@ public final class EditorStyle {
         EditorStyleChrome.drawChamferedFrame(ctx, x, y, w, h, bg, border, topHighlight);
     }
 
-    /** Subtle elevated card background for dock option cards (layered above WINDOW_BG across all 4 presets). */
-    public static Surface softCardSurface() {
-        return EditorStyleChrome.softCardSurface();
-    }
-
-    /** Background color used by {@link #softBadgeSurface()} so callers can match contrast text automatically. */
+    /** Background color used for tinted active-tool badges so callers can match contrast text automatically. */
     public static int softBadgeBgArgb() {
         return tone(Token.CHIP_ARMED, Token.PANEL_HEADER_BG, 0.35f);
-    }
-
-    /** Tinted active-tool header badge with a crisp left accent indicator stripe. */
-    public static Surface softBadgeSurface() {
-        return EditorStyleChrome.softBadgeSurface();
-    }
-
-    /** Renders chamfered modern button/tile chrome with hover state, physical-hairline active bar, and focus outline. */
-    public static void drawModernButtonChrome(DrawContext context, ButtonComponent button, boolean armed) {
-        EditorStyleChrome.drawModernButtonChrome(context, button, armed);
-    }
-
-    /** A modern chamfered button in the palette's button colours, read each frame, with focus outline when focused. */
-    public static ButtonComponent.Renderer button() {
-        return (context, button, delta) -> EditorStyleChrome.drawModernButtonChrome(context, button, false);
-    }
-
-    /** Renders a tool chip: armed in the chip colours with an accent stripe, otherwise a chamfered button. */
-    public static ButtonComponent.Renderer chip(boolean armed) {
-        if (!armed) return button();
-        return (context, button, delta) -> EditorStyleChrome.drawModernButtonChrome(context, button, true);
-    }
-
-    /** Crisp modal dialog card surface using POPUP_BG and a physical-1px BORDER outline. */
-    public static Surface modalCardSurface() {
-        return borderedSurface(Token.POPUP_BG, Token.BORDER);
-    }
-
-    /** Elevated modal section surface with a physical-1px SEPARATOR border, distinct from POPUP_BG. */
-    public static Surface modalSectionSurface() {
-        return EditorStyleChrome.modalSectionSurface();
-    }
-
-    /** Inset well surface (scroll areas, code/metadata boxes) using WINDOW_BG and physical-1px SEPARATOR border. */
-    public static Surface modalInsetSurface() {
-        return borderedSurface(Token.WINDOW_BG, Token.SEPARATOR);
     }
 
     /** WCAG-AA readable semantic Danger text color for the current theme. */
@@ -275,26 +218,6 @@ public final class EditorStyle {
         };
     }
 
-    /** Renders chamfered semantic button chrome with hover, disabled, top bevel highlight, and focus outline. */
-    public static void drawSemanticButtonChrome(DrawContext context, ButtonComponent button,
-                                                int idleBg, int hoverBg, int borderColor) {
-        EditorStyleChrome.drawSemanticButtonChrome(context, button, idleBg, hoverBg, borderColor);
-    }
-
-    /** Theme-adaptive Primary CTA button renderer using CHIP_ARMED tokens. */
-    public static ButtonComponent.Renderer primaryButton() {
-        return chip(true);
-    }
-
-    /** Theme-consistent semantic Danger button renderer for destructive modal actions. */
-    public static ButtonComponent.Renderer dangerButton() {
-        return (context, button, delta) -> drawSemanticButtonChrome(
-            context, button,
-            EditorFixedColors.Semantic.DANGER_PRESSED,
-            EditorFixedColors.Semantic.DANGER_HOVER,
-            EditorFixedColors.Semantic.DANGER);
-    }
-
     /** Returns {@code text} tinted for maximum legibility on neutral or armed theme buttons. */
     public static Text styledButtonText(Text text, boolean armed) {
         return styledTextOn(text, get(armed ? Token.CHIP_ARMED : Token.BUTTON));
@@ -307,7 +230,7 @@ public final class EditorStyle {
         return Text.literal(text.getString()).styled(s -> s.withColor(fg));
     }
 
-    /** Returns {@code text} tinted for maximum legibility on {@link #dangerButton()} chrome. */
+    /** Returns {@code text} tinted for maximum legibility on danger chrome. */
     public static Text styledDangerText(Text text) {
         return styledTextOn(text, EditorFixedColors.Semantic.DANGER_PRESSED);
     }
@@ -325,7 +248,7 @@ public final class EditorStyle {
     }
 
     public static void setOverride(Token t, int argb) {
-        if (argb == PRESETS[preset][t.ordinal()]) ov().remove(t);
+        if (argb == presetColor(t)) ov().remove(t);
         else ov().put(t, argb);
         changed();
     }
@@ -366,8 +289,11 @@ public final class EditorStyle {
         StringBuilder sb = new StringBuilder("BPStyle1");
         if (!name.isEmpty()) sb.append(";name=").append(name.replace(";", ",").replace("=", "-"));
         sb.append(";preset=").append(PRESET_KEYS[preset]);
-        for (Map.Entry<Token, Integer> e : ov().entrySet()) {
-            sb.append(';').append(e.getKey().key).append('=').append(String.format(Locale.ROOT, "%08X", e.getValue()));
+        for (Token t : Token.values()) {
+            Integer val = ov().get(t);
+            if (val != null) {
+                sb.append(';').append(t.key).append('=').append(String.format(Locale.ROOT, "%08X", val));
+            }
         }
         return sb.toString();
     }
@@ -383,7 +309,7 @@ public final class EditorStyle {
         if (!s.startsWith("BPStyle1")) return "not a BuildPali style (it starts with BPStyle1)";
         int newPreset = 0;
         String newName = "";
-        Map<Token, Integer> newOverrides = new EnumMap<>(Token.class);
+        Map<Token, Integer> newOverrides = new LinkedHashMap<>();
         for (String part : s.split(";")) {
             int eq = part.indexOf('=');
             if (eq <= 0) continue;

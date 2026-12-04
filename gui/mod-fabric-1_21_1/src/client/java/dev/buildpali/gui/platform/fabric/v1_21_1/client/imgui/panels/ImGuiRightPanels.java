@@ -1,0 +1,1151 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
+
+import dev.buildpali.gui.integration.ClipboardCommandHelper;
+import dev.buildpali.gui.integration.CommandContextHelper;
+import dev.buildpali.gui.integration.EditCommandHelper;
+import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.integration.SelectionCommandHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiChatMessage;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiMinecraftOverlay;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiSceneFramebuffer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardHistoryStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.NbtViewStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.SliceLayout;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDialCanvas;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDialMath;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.WorldSliceCanvas;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.LargeNumberFormatter;
+import imgui.ImGui;
+import imgui.ImVec2;
+import imgui.flag.ImGuiCol;
+import imgui.flag.ImGuiKey;
+import imgui.type.ImBoolean;
+import imgui.type.ImInt;
+import imgui.type.ImString;
+import net.minecraft.block.BlockState;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.registry.Registries;
+import net.minecraft.text.Text;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.editableIntBox;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconTile;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.sectionAccentHeader;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.smallButton;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.stepperSliderInt;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.toggleSwitchRow;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.tr;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.txt;
+
+/**
+ * Modular Right Dock renderer restoring BuildPali's accent section headers, toggle switches,
+ * crisp 16x16 icon tiles, Minecraft 3D block inspector, and the 3-mode World Panel
+ * (Interactive {@link WorldSliceCanvas} + {@link TimeDialCanvas}, Icon Grid, and Searchable List).
+ */
+public final class ImGuiRightPanels {
+
+    public enum WorldViewMode {
+        INTERACTIVE,
+        ICON,
+        LIST
+    }
+
+    private static final Map<String, String> DETAIL_OF = Map.of(
+        "bed", "bed",
+        "ticks", "farm",
+        "snow", "farm",
+        "steve", "steve",
+        "mobs", "mobs",
+        "server", "server"
+    );
+
+    private final ImString ioSearch = new ImString("", 64);
+    private final ImString worldRuleFilter = new ImString("", 64);
+    private final ImString aiInput = new ImString("", 512);
+    private final ImGuiSceneFramebuffer worldSceneFbo = new ImGuiSceneFramebuffer();
+    private final Map<String, Boolean> panelAdvancedOpen = new HashMap<>();
+
+    private int historyFindRadius = 8;
+    private int historyFindMinutes = 30;
+    private int historyScope = 0;
+    private boolean clipboardIncludeEntities = false;
+
+    private int quickTimeIdx = 0;
+    private int quickWeatherIdx = 0;
+    private WorldViewMode worldViewMode = WorldViewMode.INTERACTIVE;
+    private boolean dialOpen = false;
+    private String worldDetail = null;
+    private boolean rulesRequested = false;
+
+    private int sceneHoverLocalX = -1;
+    private int sceneHoverLocalY = -1;
+    private boolean sceneHovered = false;
+    private int dialHoverLocalX = -1;
+    private int dialHoverLocalY = -1;
+    private boolean dialHovered = false;
+
+    private final WorldSliceCanvas sliceCanvas = new WorldSliceCanvas(
+        WorldRuleStore::on,
+        WorldRuleStore::number,
+        (rule, on) -> setBooleanRule(rule, on),
+        spotId -> {
+            String d = DETAIL_OF.get(spotId);
+            worldDetail = d != null && d.equals(worldDetail) ? null : d;
+        },
+        () -> worldDetail,
+        t -> GuiEditorPackets.world("time", String.valueOf(t)),
+        w -> GuiEditorPackets.world("weather", w),
+        () -> dialOpen = !dialOpen,
+        () -> dialOpen
+    );
+
+    private final TimeDialCanvas timeDialCanvas = new TimeDialCanvas(
+        t -> GuiEditorPackets.world("time", String.valueOf(t)),
+        w -> GuiEditorPackets.world("weather", w),
+        WorldRuleStore::on,
+        (rule, on) -> setBooleanRule(rule, on)
+    );
+
+    public void dispose() {
+        worldSceneFbo.dispose();
+    }
+
+    public void setWorldViewMode(WorldViewMode mode) {
+        if (mode != null) {
+            this.worldViewMode = mode;
+        }
+    }
+
+    public WorldViewMode worldViewMode() {
+        return worldViewMode;
+    }
+
+    /**
+     * Renders the native Minecraft {@link WorldSliceCanvas} or {@link TimeDialCanvas} into an offscreen
+     * framebuffer before ImGui starts its frame so Blaze3D and ImGui never contend over GL state.
+     */
+    public void prepareWorldSceneFbo(DrawContext context, EditorScreenId activeRightPanel,
+                                     boolean rightCollapsed, double scaleFactor, float partialTicks) {
+        if (rightCollapsed || activeRightPanel != EditorScreenId.WORLD || worldViewMode != WorldViewMode.INTERACTIVE) {
+            return;
+        }
+        if (dialOpen) {
+            worldSceneFbo.render(context, TimeDialCanvas.WIDTH, TimeDialCanvas.HEIGHT, scaleFactor,
+                ctx -> timeDialCanvas.draw(ctx, dialHoverLocalX, dialHoverLocalY, dialHovered, partialTicks));
+        } else if (worldDetail == null) {
+            worldSceneFbo.render(context, WorldSliceCanvas.W, WorldSliceCanvas.TOTAL_H, scaleFactor,
+                ctx -> sliceCanvas.draw(ctx, sceneHoverLocalX, sceneHoverLocalY, sceneHovered, partialTicks));
+        }
+    }
+
+    private static final String DEFAULT_QUICK_BAR_ITEMS = "time,weather,noclip,reach,force_place,grid_snap";
+    private static final List<String> QUICK_BAR_PRESET_IDS = List.of(
+        "time", "weather", "noclip", "reach", "force_place", "grid_snap",
+        "rule:keepInventory", "rule:doMobSpawning", "rule:doFireTick",
+        "rule:doDaylightCycle", "rule:doWeatherCycle", "rule:buildpaliDoBlockGravity"
+    );
+
+    private static List<String> parseQuickBarItems(EditorState st) {
+        String raw = st != null && st.rightQuickBarItems != null ? st.rightQuickBarItems : DEFAULT_QUICK_BAR_ITEMS;
+        LinkedHashSet<String> items = new LinkedHashSet<>();
+        for (String part : raw.split(",")) {
+            String trimmed = part.trim();
+            if (!trimmed.isEmpty()) items.add(trimmed);
+        }
+        return new ArrayList<>(items);
+    }
+
+    private static void saveQuickBarItems(EditorState st, List<String> items) {
+        if (st == null) return;
+        st.rightQuickBarItems = String.join(",", items);
+        EditorConfigPersistenceManager.autoSaveSettings();
+    }
+
+    private static boolean hasQuickBarRule(EditorState st, String rule) {
+        return parseQuickBarItems(st).contains("rule:" + rule);
+    }
+
+    private static void toggleQuickBarRule(EditorState st, String rule) {
+        if (st == null) return;
+        String id = "rule:" + rule;
+        List<String> items = parseQuickBarItems(st);
+        if (items.contains(id)) items.remove(id);
+        else items.add(id);
+        saveQuickBarItems(st, items);
+    }
+
+    private static void drawRulePinContextMenu(EditorState st, String rule) {
+        if (ImGui.beginPopupContextItem("##ctx_qr_" + rule)) {
+            boolean pinned = hasQuickBarRule(st, rule);
+            if (ImGui.menuItem(tr(pinned ? "gui.quickbar.unpin_from_bar" : "gui.quickbar.pin_to_bar"))) {
+                toggleQuickBarRule(st, rule);
+            }
+            ImGui.endPopup();
+        }
+    }
+
+    private static String quickBarItemLabel(String id) {
+        return switch (id) {
+            case "time" -> tr("gui.quickbar.time");
+            case "weather" -> tr("gui.quickbar.weather");
+            case "noclip" -> tr("gui.cap.noclip");
+            case "reach" -> tr("gui.cap.reach");
+            case "force_place" -> tr("gui.cap.force_place");
+            case "grid_snap" -> tr("gui.quickbar.grid_snap");
+            default -> id.startsWith("rule:") ? quickRuleDisplay(id.substring(5)) : id;
+        };
+    }
+
+    private static String quickRuleDisplay(String rule) {
+        for (SliceLayout.Spot s : SliceLayout.SPOTS) {
+            if (!s.drawer() && rule.equals(s.what())) {
+                return Text.translatable(WorldSliceCanvas.labelKey(s)).getString();
+            }
+        }
+        String key = "gamerule." + rule;
+        String t = Text.translatable(key).getString();
+        return key.equals(t) ? rule : t;
+    }
+
+    private static String quickRuleIcon(String rule) {
+        for (SliceLayout.Spot s : SliceLayout.SPOTS) {
+            if (!s.drawer() && rule.equals(s.what())) {
+                return spotIcon(s.id());
+            }
+        }
+        return "globe";
+    }
+
+    /** Spec §9.14 customizable pinned quick bar rendered at the top of Right Dock across all 4 activities. */
+    public void drawPinnedQuickBar(EditorState st) {
+        List<String> items = parseQuickBarItems(st);
+        float availW = Math.max(80f, ImGui.getContentRegionAvail().x);
+        int cols = Math.max(4, (int) Math.floor((availW + 2f) / 20f));
+        String removeId = null;
+
+        for (int i = 0; i < items.size(); i++) {
+            String id = items.get(i);
+            if (i % cols != 0) ImGui.sameLine(0, 2f);
+            boolean clicked = false;
+            String tipDetail = tr("gui.quickbar.unpin_hint");
+            switch (id) {
+                case "time" -> {
+                    String[] times = {"1000", "6000", "13000"};
+                    String[] timeKeys = {"gui.panel.world.sunrise", "gui.panel.world.noon", "gui.panel.world.midnight"};
+                    clicked = iconTile("##qb_" + i + "_time", GuiIconResources.icon16("sun"), 18f,
+                        tr("gui.quickbar.time") + ": " + tr(timeKeys[quickTimeIdx]), "/bp util time", false);
+                    if (clicked) {
+                        quickTimeIdx = (quickTimeIdx + 1) % times.length;
+                        GuiEditorPackets.world("time", times[quickTimeIdx]);
+                    }
+                }
+                case "weather" -> {
+                    String[] weathers = {"clear", "rain", "thunder"};
+                    String[] weatherKeys = {"gui.panel.world.clear", "gui.panel.world.rain", "gui.panel.world.thunder"};
+                    clicked = iconTile("##qb_" + i + "_weather", GuiIconResources.icon16("droplet"), 18f,
+                        tr("gui.quickbar.weather") + ": " + tr(weatherKeys[quickWeatherIdx]), "/bp util weather", false);
+                    if (clicked) {
+                        quickWeatherIdx = (quickWeatherIdx + 1) % weathers.length;
+                        GuiEditorPackets.world("weather", weathers[quickWeatherIdx]);
+                    }
+                }
+                case "noclip" -> {
+                    if (iconTile("##qb_" + i + "_noclip", GuiIconResources.icon16("wall_pass_arrow"), 18f,
+                        tr("gui.cap.noclip"), tipDetail, CapabilityState.noClip)) {
+                        CapabilityState.setNoClip(!CapabilityState.noClip);
+                    }
+                }
+                case "reach" -> {
+                    if (iconTile("##qb_" + i + "_reach", GuiIconResources.icon16("expand"), 18f,
+                        tr("gui.cap.reach"), tipDetail, CapabilityState.infiniteReach)) {
+                        CapabilityState.setInfiniteReach(!CapabilityState.infiniteReach);
+                    }
+                }
+                case "force_place" -> {
+                    if (iconTile("##qb_" + i + "_force", GuiIconResources.icon16("place"), 18f,
+                        tr("gui.cap.force_place"), tipDetail, CapabilityState.forcePlace)) {
+                        CapabilityState.forcePlace = !CapabilityState.forcePlace;
+                    }
+                }
+                case "grid_snap" -> {
+                    if (st != null && iconTile("##qb_" + i + "_snap", GuiIconResources.icon16("grid"), 18f,
+                        tr("gui.quickbar.grid_snap"), tipDetail, st.selectedGridSnap > 0)) {
+                        st.selectedGridSnap = st.selectedGridSnap > 0 ? 0 : 1;
+                    }
+                }
+                default -> {
+                    if (id.startsWith("rule:")) {
+                        String rule = id.substring(5);
+                        boolean on = Boolean.TRUE.equals(WorldRuleStore.on(rule));
+                        if (iconTile("##qb_" + i + "_" + rule, GuiIconResources.icon16(quickRuleIcon(rule)), 18f,
+                            quickRuleDisplay(rule), tr(on ? "gui.common.on" : "gui.common.off") + " | " + tipDetail, on)) {
+                            setBooleanRule(rule, !on);
+                        }
+                    }
+                }
+            }
+            if (ImGui.beginPopupContextItem("##qb_ctx_" + i)) {
+                if (ImGui.menuItem(tr("gui.layout.unpin"))) {
+                    removeId = id;
+                }
+                ImGui.endPopup();
+            }
+        }
+        if (removeId != null) {
+            items.remove(removeId);
+            saveQuickBarItems(st, items);
+        }
+
+        if (items.size() % cols != 0) ImGui.sameLine(0, 2f);
+        if (iconTile("##qb_add", GuiIconResources.icon16("plus"), 18f, tr("gui.quickbar.customize"), null, false)) {
+            ImGui.openPopup("##BPQuickBarAddPopup");
+        }
+        if (ImGui.beginPopup("##BPQuickBarAddPopup")) {
+            for (String candidate : QUICK_BAR_PRESET_IDS) {
+                boolean pinned = items.contains(candidate);
+                if (ImGui.menuItem(txt((pinned ? "* " : "") + quickBarItemLabel(candidate)) + "##qba_" + candidate)) {
+                    List<String> updated = new ArrayList<>(items);
+                    if (pinned) updated.remove(candidate);
+                    else updated.add(candidate);
+                    saveQuickBarItems(st, updated);
+                }
+            }
+            ImGui.separator();
+            if (ImGui.menuItem(tr("gui.quickbar.reset_defaults"))) {
+                saveQuickBarItems(st, Arrays.asList(DEFAULT_QUICK_BAR_ITEMS.split(",")));
+            }
+            ImGui.endPopup();
+        }
+    }
+
+    public static String activityIcon(EditorScreenId.RightGroup group) {
+        return switch (group) {
+            case INSPECTOR -> "target_ray";
+            case LIBRARY -> "folder";
+            case WORLD_JOBS -> "globe";
+            case AI -> "chat_hammer";
+        };
+    }
+
+    public static String panelIcon(EditorScreenId panel) {
+        return switch (panel) {
+            case TARGET -> "target_ray";
+            case REGION_INFO -> "region";
+            case ENTITY_MANAGER -> "person";
+            case IO -> "package";
+            case CLIPBOARD -> "copy";
+            case HISTORY -> "history";
+            case WORLD -> "biome";
+            case MONITORING -> "monitoring";
+            case AI -> "chat";
+            default -> "tools";
+        };
+    }
+
+    public void drawPanelBody(
+        EditorScreenId panel,
+        EditorState st,
+        Set<String> visibleControlIds,
+        Consumer<String> openScreen,
+        Predicate<String> invokeAction,
+        Consumer<String> openPaletteWithCommand
+    ) {
+        if (panel == null) return;
+        switch (panel) {
+            case TARGET -> drawTargetPanel(st, openScreen);
+            case REGION_INFO -> drawRegionInfoPanel(st);
+            case ENTITY_MANAGER -> drawEntityManagerPanel(st, openScreen);
+            case IO -> drawIoPanel(openScreen);
+            case CLIPBOARD -> drawClipboardPanel(st, openScreen);
+            case HISTORY -> drawHistoryPanel(st, openScreen, openPaletteWithCommand);
+            case WORLD -> drawWorldPanel(st, visibleControlIds);
+            case MONITORING -> drawMonitoringPanel(visibleControlIds, invokeAction);
+            case AI -> drawAiPanel();
+            default -> ImGui.textWrapped(txt(panel.id));
+        }
+    }
+
+    private boolean drawPanelAdvancedToggle(EditorState st, String panelKey) {
+        if (st != null && st.alwaysShowAllOptions) {
+            return true;
+        }
+        boolean open = Boolean.TRUE.equals(panelAdvancedOpen.get(panelKey));
+        ImGui.spacing();
+        if (smallButton(tr(open ? "gui.tools.advanced_hide" : "gui.tools.advanced_show") + "##padv_" + panelKey)) {
+            open = !open;
+            panelAdvancedOpen.put(panelKey, open);
+        }
+        return open;
+    }
+
+    private void drawTargetPanel(EditorState st, Consumer<String> openScreen) {
+        sectionAccentHeader(tr("gui.panel.properties.title"));
+        MinecraftClient mc = MinecraftClient.getInstance();
+        BlockHitResult hit = ViewportRaycastManager.getCurrentHit();
+        if (hit == null || hit.getType() != HitResult.Type.BLOCK || mc == null || mc.world == null) {
+            ImGui.textDisabled(tr("gui.panel.properties.none"));
+            return;
+        }
+        BlockPos pos = hit.getBlockPos();
+        BlockState bs = mc.world.getBlockState(pos);
+        String blockId = Registries.BLOCK.getId(bs.getBlock()).toString();
+        ImVec2 bp = ImGui.getCursorScreenPos();
+        ImGuiMinecraftOverlay.submitBlock(blockId, bp.x, bp.y + 1f, 16f);
+        ImGui.dummy(18f, 18f);
+        ImGui.sameLine(0, 4f);
+        ImGui.textWrapped(txt(blockId.replace("minecraft:", "")));
+        ImGui.textDisabled(txt(pos.getX() + ", " + pos.getY() + ", " + pos.getZ()));
+        for (var prop : bs.getProperties()) {
+            ImGui.textDisabled(txt(prop.getName() + "=" + bs.get(prop)));
+            ImGui.sameLine(0, 4f);
+            if (smallButton("~" + "##flip_" + prop.getName())) {
+                GuiEditorPackets.stateFlip(pos, prop.getName());
+            }
+        }
+        if (mc.world.getBlockEntity(pos) != null) {
+            ImGui.textDisabled(tr("gui.panel.target.be_present"));
+        }
+        ImGui.spacing();
+        if (iconTile("##tgt_nbt", GuiIconResources.icon16("code"), 22f,
+            tr("gui.panel.properties.edit_be"), null, false)) {
+            openScreen.accept(EditorScreenId.BLOCK_ENTITY_EDITOR.id);
+        }
+
+        if (drawPanelAdvancedToggle(st, "target")) {
+            float hardness = bs.getHardness(mc.world, pos);
+            float blast = bs.getBlock().getBlastResistance();
+            int light = bs.getLuminance();
+            ImGui.textDisabled(tr("gui.panel.target.physical", hardness, blast, light));
+            ImGui.textDisabled(tr(bs.isOpaque() ? "gui.panel.target.opaque_yes" : "gui.panel.target.opaque_no"));
+            if (smallButton(tr("gui.panel.target.count_in_sel") + "##tgt_cnt")) {
+                GuiEditorPackets.bpCommand("/bp edit count " + blockId);
+            }
+            NbtViewStore.View nbt = NbtViewStore.last();
+            if (nbt != null && nbt.snbt() != null && !nbt.snbt().isBlank()) {
+                ImGui.textWrapped(txt(nbt.snbt()));
+            }
+        }
+    }
+
+    private void drawRegionInfoPanel(EditorState st) {
+        sectionAccentHeader(tr("gui.panel.region_info.title"));
+        if (st == null || st.selectionPos1 == null || st.selectionPos2 == null) {
+            ImGui.textDisabled(tr("gui.work.no_selection_short"));
+            return;
+        }
+        BlockPos p1 = st.selectionPos1;
+        BlockPos p2 = st.selectionPos2;
+        int w = Math.abs(p2.getX() - p1.getX()) + 1;
+        int h = Math.abs(p2.getY() - p1.getY()) + 1;
+        int d = Math.abs(p2.getZ() - p1.getZ()) + 1;
+        long vol = (long) w * h * d;
+        ImGui.text(txt("Pos1: " + p1.getX() + ", " + p1.getY() + ", " + p1.getZ()));
+        ImGui.text(txt("Pos2: " + p2.getX() + ", " + p2.getY() + ", " + p2.getZ()));
+        ImGui.text(tr("gui.panel.region_info.dims", w, h, d, vol));
+        ImGui.spacing();
+        if (iconTile("##reg_size", GuiIconResources.icon16("info"), 22f, tr("gui.panel.region.size"), "/bp sel size", false)) {
+            SelectionCommandHelper.sendRegionSizeCommand();
+        }
+        ImGui.sameLine(0, 4f);
+        if (iconTile("##reg_center", GuiIconResources.icon16("center"), 22f, tr("gui.panel.region.center"), "/bp sel center", false)) {
+            SelectionCommandHelper.sendRegionCenterCommand();
+        }
+        ImGui.sameLine(0, 4f);
+        if (iconTile("##reg_distr", GuiIconResources.icon16("filter_color"), 22f, tr("gui.panel.region.distr"), "/bp edit distr", false)) {
+            EditCommandHelper.sendRegionDistrCommand();
+        }
+    }
+
+    private void drawEntityManagerPanel(EditorState st, Consumer<String> openScreen) {
+        sectionAccentHeader(tr("gui.panel.entity.header"));
+        MinecraftClient mc = MinecraftClient.getInstance();
+        int count = 0;
+        if (mc != null && mc.world != null) {
+            for (var ignored : mc.world.getEntities()) count++;
+        }
+        ImGui.text(tr("gui.panel.entity.nearby_count", count));
+        if (iconTile("##ent_edit", GuiIconResources.icon16("armor_stand"), 22f,
+            tr("gui.panel.entity.open_editor"), null, false)) {
+            openScreen.accept(EditorScreenId.ENTITY_EDITOR.id);
+        }
+        ImGui.sameLine(0, 4f);
+        if (iconTile("##ent_butcher", GuiIconResources.icon16("butcher"), 22f,
+            tr("gui.entity.butcher_items"), "/bp util butcher items", false)) {
+            GuiEditorPackets.bpCommand("/bp util butcher items");
+        }
+
+        ImGui.spacing();
+        ImGui.textDisabled(tr("gui.panel.entity.create_display"));
+        BlockPos aim = CommandContextHelper.getCrosshairTarget();
+        BlockPos spawnAt = aim != null ? aim.up() : (mc != null && mc.player != null ? mc.player.getBlockPos() : BlockPos.ORIGIN);
+        String[] kinds = {"block", "item", "text"};
+        String[] kindKeys = {"gui.panel.display.block", "gui.panel.display.item", "gui.panel.display.text"};
+        float scale = st != null ? Math.max(0.1f, st.displayScaleTenths / 10.0f) : 1.0f;
+        int yaw = st != null ? st.displayYaw : 0;
+        for (int i = 0; i < kinds.length; i++) {
+            if (i > 0) ImGui.sameLine(0, 3f);
+            if (smallButton(tr(kindKeys[i]) + "##ent_disp_" + kinds[i])) {
+                String content = "text".equals(kinds[i]) ? "Text" : CurrentMaterial.get();
+                GuiEditorPackets.displaySpawn(spawnAt, kinds[i], content, scale, yaw);
+                if (st != null) st.displayKind = kinds[i];
+                openScreen.accept(EditorScreenId.ENTITY_EDITOR.id);
+            }
+        }
+    }
+
+    private void drawIoPanel(Consumer<String> openScreen) {
+        sectionAccentHeader(tr("gui.panel.io.header"));
+        if (iconTile("##io_save", GuiIconResources.icon16("save"), 22f, tr("gui.panel.io.save"), "/bp schem save", false)) {
+            GuiEditorPackets.schemSaveSelection("quick_save");
+        }
+        ImGui.sameLine(0, 3f);
+        if (iconTile("##io_browser", GuiIconResources.icon16("folder"), 22f, tr(EditorScreenId.SCHEMATIC_BROWSER.langKey), null, false)) {
+            openScreen.accept(EditorScreenId.SCHEMATIC_BROWSER.id);
+        }
+        ImGui.sameLine(0, 3f);
+        if (iconTile("##io_export", GuiIconResources.icon16("export"), 22f, tr("gui.export_modal.title"), null, false)) {
+            openScreen.accept(EditorScreenId.EXPORT.id);
+        }
+        ImGui.sameLine(0, 3f);
+        if (iconTile("##io_refresh", GuiIconResources.icon16("refresh"), 22f, tr("gui.common.refresh"), "/bp schem list", false)) {
+            GuiEditorPackets.schemList();
+        }
+
+        ImGui.setNextItemWidth(Math.max(80f, ImGui.getContentRegionAvail().x));
+        ImGui.inputTextWithHint("##io_q", tr("gui.panel.io.search"), ioSearch);
+        String q = ioSearch.get().toLowerCase(Locale.ROOT);
+        for (SchematicListStore.Entry e : SchematicListStore.getEntries()) {
+            if (!q.isEmpty() && !e.name().toLowerCase(Locale.ROOT).contains(q)) continue;
+            if (ImGui.selectable(txt(e.name() + " (" + e.size() + ")"), e.name().equals(SchematicListStore.getSelected()))) {
+                SchematicListStore.setSelected(e.name());
+                GuiEditorPackets.schemLoad(e.name());
+            }
+        }
+    }
+
+    private void drawClipboardPanel(EditorState st, Consumer<String> openScreen) {
+        sectionAccentHeader(tr("gui.panel.clip.header"));
+        if (iconTile("##cp_copy", GuiIconResources.icon16("copy"), 22f, tr("gui.panel.actions.copy"),
+            clipboardIncludeEntities ? "/bp clip copy -e" : "/bp clip copy", false)) {
+            performClipboardCopy(st);
+        }
+        ImGui.sameLine(0, 3f);
+        if (iconTile("##cp_paste", GuiIconResources.icon16("paste"), 22f, tr("gui.panel.actions.paste"),
+            clipboardIncludeEntities ? "/bp clip paste -e" : "/bp clip paste", false)) {
+            if (clipboardIncludeEntities) {
+                GuiEditorPackets.bpCommand("/bp clip paste -e");
+            } else {
+                EditorState.get().armPastePlacement();
+            }
+        }
+        ImGui.sameLine(0, 3f);
+        if (iconTile("##cp_rot", GuiIconResources.icon16("rotate"), 22f, tr("gui.panel.clip.rotate"), "/bp clip rotate 90", false)) {
+            ClipboardCommandHelper.sendRotateCommand(90);
+        }
+        ImGui.sameLine(0, 3f);
+        if (iconTile("##cp_flip", GuiIconResources.icon16("flip"), 22f, tr("gui.panel.clip.flip"), "/bp clip flip", false)) {
+            ClipboardCommandHelper.sendFlipCommand("look");
+        }
+        ImGui.sameLine(0, 3f);
+        if (iconTile("##cp_hist", GuiIconResources.icon16("history"), 22f, tr("gui.clipboard_history.title"), "/bp clip history", false)) {
+            ClipboardHistoryStore.request();
+            openScreen.accept(EditorScreenId.CLIPBOARD_HISTORY.id);
+        }
+
+        ImBoolean incEnt = new ImBoolean(clipboardIncludeEntities);
+        if (ImGui.checkbox(tr("gui.panel.clip.include_entities"), incEnt)) {
+            clipboardIncludeEntities = incEnt.get();
+        }
+
+        ImGui.spacing();
+        List<ClipboardHistoryStore.ClipboardEntry> entries = ClipboardHistoryStore.getEntries();
+        if (entries.isEmpty()) {
+            ImGui.textWrapped(tr("gui.panel.clipboard.empty_hint"));
+            if (st != null && st.hasSelection) {
+                if (smallButton(tr("gui.panel.actions.copy") + "##cp_empty_act")) {
+                    performClipboardCopy(st);
+                }
+            } else if (smallButton(tr("gui.panel.history.start_select") + "##cp_empty_sel")) {
+                openScreen.accept("quick.tool.select");
+            }
+        } else {
+            for (var ce : entries) {
+                String lbl = "#" + ce.slot() + " " + ce.width() + "x" + ce.height() + "x" + ce.depth()
+                    + " (" + LargeNumberFormatter.format(ce.blockCount()) + ")";
+                if (ImGui.selectable(txt(lbl) + "##ce_" + ce.slot(), ce.current())) {
+                    GuiEditorPackets.bpCommand("/bp clip history slot " + ce.slot());
+                }
+            }
+        }
+    }
+
+    private void performClipboardCopy(EditorState st) {
+        if (!clipboardIncludeEntities) {
+            ClipboardCommandHelper.sendCopyCommandWithTracking();
+            return;
+        }
+        GuiEditorPackets.bpCommand("/bp clip copy -e");
+        if (st != null && st.selectionPos1 != null && st.selectionPos2 != null) {
+            int cw = Math.abs(st.selectionPos2.getX() - st.selectionPos1.getX()) + 1;
+            int ch = Math.abs(st.selectionPos2.getY() - st.selectionPos1.getY()) + 1;
+            int cd = Math.abs(st.selectionPos2.getZ() - st.selectionPos1.getZ()) + 1;
+            st.setClipboard(cw, ch, cd);
+            st.showToast(tr("gui.toast.clip_copy_dim", cw, ch, cd), false);
+        } else if (st != null) {
+            st.showToast(tr("gui.toast.clip_copy"), false);
+        }
+    }
+
+    private void drawHistoryPanel(
+        EditorState st,
+        Consumer<String> openScreen,
+        Consumer<String> openPaletteWithCommand
+    ) {
+        sectionAccentHeader(tr("gui.panel.history.title"));
+        if (iconTile("##h_undo", GuiIconResources.icon16("undo"), 22f, tr("gui.panel.actions.undo"), "/bp history undo", false)) {
+            ClipboardCommandHelper.sendUndoCommand();
+        }
+        ImGui.sameLine(0, 3f);
+        if (iconTile("##h_redo", GuiIconResources.icon16("redo"), 22f, tr("gui.panel.actions.redo"), "/bp history redo", false)) {
+            ClipboardCommandHelper.sendRedoCommand();
+        }
+        ImGui.sameLine(0, 3f);
+        if (iconTile("##h_snap", GuiIconResources.icon16("save"), 22f, tr("gui.panel.history.snapshot"), "/bp history snapshot", false)) {
+            ClipboardCommandHelper.sendSnapshotCommand("");
+        }
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+        ImGui.spacing();
+        List<String> undo = HistoryListStore.undoRows();
+        if (undo.isEmpty()) {
+            ImGui.textWrapped(tr("gui.panel.history.empty"));
+            if (smallButton(tr("gui.panel.history.start_select") + "##h_empty_sel")) {
+                openScreen.accept("quick.tool.select");
+            }
+        } else {
+            for (int i = 0; i < undo.size(); i++) {
+                String row = undo.get(i);
+                if (ImGui.selectable(txt(row) + "##hr_" + i)) {
+                    if (mc != null && mc.keyboard != null) {
+                        mc.keyboard.setClipboard(row);
+                    }
+                    EditorState.get().showToast(tr("gui.toast.copied", row), false);
+                }
+            }
+        }
+
+        ImGui.separator();
+        ImGui.textDisabled(tr("gui.panel.history.cmd_log"));
+        List<GuiEditorPackets.CommandLogEntry> cmdLog = GuiEditorPackets.commandLog();
+        if (!cmdLog.isEmpty()) {
+            ImGui.sameLine(0, 6f);
+            if (smallButton(tr("gui.panel.history.cmd_log_copy_all") + "##hcl_all")) {
+                StringBuilder all = new StringBuilder();
+                for (int i = 0; i < cmdLog.size(); i++) {
+                    if (i > 0) all.append('\n');
+                    all.append(cmdLog.get(i).command());
+                }
+                if (mc != null && mc.keyboard != null) {
+                    mc.keyboard.setClipboard(all.toString());
+                }
+                EditorState.get().showToast(tr("gui.toast.copied", cmdLog.size() + " cmds"), false);
+            }
+            ImGui.sameLine(0, 4f);
+            if (smallButton(tr("gui.panel.history.cmd_log_clear") + "##hcl_clr")) {
+                GuiEditorPackets.clearCommandLog();
+                cmdLog = List.of();
+            }
+        }
+        if (ImGui.beginChild("##h_cmd_log", 0f, 112f, true)) {
+            if (cmdLog.isEmpty()) {
+                ImGui.textDisabled(tr("gui.panel.history.cmd_log_empty"));
+            } else {
+                var zone = java.time.ZoneId.systemDefault();
+                for (int i = 0; i < cmdLog.size(); i++) {
+                    GuiEditorPackets.CommandLogEntry entry = cmdLog.get(i);
+                    var lt = java.time.Instant.ofEpochMilli(entry.timestampMs()).atZone(zone).toLocalTime();
+                    String ts = String.format(Locale.ROOT, "%02d:%02d:%02d", lt.getHour(), lt.getMinute(), lt.getSecond());
+                    if (smallButton(">##hcp_" + i)) {
+                        if (openPaletteWithCommand != null) {
+                            openPaletteWithCommand.accept(entry.command());
+                        }
+                    }
+                    if (ImGui.isItemHovered()) {
+                        ImGuiWidgets.tooltip(tr("gui.panel.history.cmd_to_palette"), entry.command());
+                    }
+                    ImGui.sameLine(0, 4f);
+                    if (ImGui.selectable(txt("[" + ts + "] " + entry.command()) + "##hcl_" + i)) {
+                        if (mc != null && mc.keyboard != null) {
+                            mc.keyboard.setClipboard(entry.command());
+                        }
+                        EditorState.get().showToast(tr("gui.toast.copied", entry.command()), false);
+                    }
+                    if (ImGui.isItemHovered()) {
+                        ImGuiWidgets.tooltip(entry.command(), tr("gui.status.cmd_copy_tip"));
+                    }
+                }
+            }
+        }
+        ImGui.endChild();
+
+        if (drawPanelAdvancedToggle(st, "history")) {
+            ImGui.separator();
+            ImGui.textDisabled(tr("gui.panel.history.world_changes"));
+            String[] scopeKeys = {
+                "gui.panel.history.scope.nearby",
+                "gui.panel.history.scope.target",
+                "gui.panel.history.scope.selection"
+            };
+            for (int i = 0; i < scopeKeys.length; i++) {
+                if (i > 0) ImGui.sameLine(0, 3f);
+                boolean act = historyScope == i;
+                if (act) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
+                if (smallButton(tr(scopeKeys[i]) + "##hsc_" + i)) {
+                    historyScope = i;
+                }
+                if (act) ImGui.popStyleColor();
+            }
+
+            ImGui.alignTextToFramePadding();
+            ImGui.textDisabled(tr("gui.panel.history.radius"));
+            ImGui.sameLine(0, 4f);
+            ImInt rad = new ImInt(historyFindRadius);
+            if (editableIntBox("h_rad", rad, 0, 64, 42f)) {
+                historyFindRadius = rad.get();
+            }
+            ImGui.sameLine(0, 6f);
+            ImGui.alignTextToFramePadding();
+            ImGui.textDisabled(tr("gui.panel.history.minutes"));
+            ImGui.sameLine(0, 4f);
+            ImInt mins = new ImInt(historyFindMinutes);
+            if (editableIntBox("h_min", mins, 1, 1440, 46f)) {
+                historyFindMinutes = mins.get();
+            }
+
+            BlockPos scopePos = null;
+            if (historyScope == 0) {
+                scopePos = mc != null && mc.player != null ? mc.player.getBlockPos() : BlockPos.ORIGIN;
+            } else if (historyScope == 1) {
+                BlockHitResult hit = ViewportRaycastManager.getCurrentHit();
+                if (hit != null && hit.getType() == HitResult.Type.BLOCK) {
+                    scopePos = hit.getBlockPos();
+                } else {
+                    scopePos = mc != null && mc.player != null ? mc.player.getBlockPos() : BlockPos.ORIGIN;
+                }
+            }
+            if (smallButton(tr("gui.history.find") + "##h_wfind")) {
+                if (scopePos == null) {
+                    CommandContextHelper.sendCommand("history find " + Math.max(0, historyFindRadius) + " " + Math.max(1, historyFindMinutes) + " sel");
+                } else {
+                    ClipboardCommandHelper.sendHistoryFindCommand(historyFindRadius, historyFindMinutes, scopePos);
+                }
+            }
+            ImGui.sameLine(0, 4f);
+            if (smallButton(tr("gui.panel.history.rollback") + "##h_wroll")) {
+                ClipboardCommandHelper.sendHistoryRestoreCommand(false, historyFindMinutes, historyFindRadius, scopePos);
+            }
+            ImGui.sameLine(0, 4f);
+            if (smallButton(tr("gui.panel.history.rerun") + "##h_wrer")) {
+                ClipboardCommandHelper.sendHistoryRestoreCommand(true, historyFindMinutes, historyFindRadius, scopePos);
+            }
+        }
+    }
+
+    private void drawWorldPanel(EditorState st, Set<String> visibleControlIds) {
+        if (!rulesRequested) {
+            rulesRequested = true;
+            GuiEditorPackets.world("rules", "");
+        }
+
+        float availW = Math.max(80f, ImGui.getContentRegionAvail().x);
+        ImVec2 hdrPos = ImGui.getCursorScreenPos();
+        sectionAccentHeader(tr("gui.panel.world.header"));
+        float hdrH = Math.max(15f, ImGui.getTextLineHeight() + 3f);
+        float btnSz = 13f;
+        float btnY = hdrPos.y + (float) Math.floor((hdrH - btnSz) * 0.5f);
+        float btnX = hdrPos.x + availW - (btnSz * 3f + 4f + 2f);
+        ImGui.setCursorScreenPos(btnX, btnY);
+        if (iconTile("##wm_interactive", GuiIconResources.icon16("display"), btnSz,
+            tr("gui.panel.world.mode.interactive"), null, worldViewMode == WorldViewMode.INTERACTIVE)) {
+            worldViewMode = WorldViewMode.INTERACTIVE;
+        }
+        ImGui.sameLine(0, 2f);
+        if (iconTile("##wm_icon", GuiIconResources.icon16("grid"), btnSz,
+            tr("gui.panel.world.mode.icon"), null, worldViewMode == WorldViewMode.ICON)) {
+            worldViewMode = WorldViewMode.ICON;
+        }
+        ImGui.sameLine(0, 2f);
+        if (iconTile("##wm_list", GuiIconResources.icon16("list_view"), btnSz,
+            tr("gui.panel.world.mode.list"), null, worldViewMode == WorldViewMode.LIST)) {
+            worldViewMode = WorldViewMode.LIST;
+        }
+        ImGui.setCursorScreenPos(hdrPos.x, hdrPos.y + hdrH + 2f);
+        ImGui.dummy(availW, 0f);
+
+        switch (worldViewMode) {
+            case INTERACTIVE -> drawWorldInteractiveMode(st, visibleControlIds);
+            case ICON -> drawWorldIconMode(st);
+            case LIST -> drawWorldListMode(st);
+        }
+    }
+
+    private void drawWorldInteractiveMode(EditorState st, Set<String> visibleControlIds) {
+        visibleControlIds.add("world.view.interactive");
+        float availW = Math.max(80f, ImGui.getContentRegionAvail().x);
+        if (dialOpen) {
+            if (iconTile("##dial_back", GuiIconResources.icon16("back"), 18f, tr("gui.panel.world.back_to_slice"), null, false)) {
+                dialOpen = false;
+                return;
+            }
+            ImGui.sameLine(0, 4f);
+            ImGui.text(tr("gui.panel.world.slice.clock"));
+
+            float drawW = Math.min(availW, TimeDialCanvas.WIDTH);
+            float drawH = TimeDialCanvas.HEIGHT * (drawW / TimeDialCanvas.WIDTH);
+            float padX = Math.max(0f, (availW - drawW) * 0.5f);
+            if (padX > 0.5f) {
+                ImGui.setCursorPosX(ImGui.getCursorPosX() + padX);
+            }
+            ImVec2 p = ImGui.getCursorScreenPos();
+            long tex = worldSceneFbo.textureId();
+            if (tex > 0L) {
+                ImGui.image(tex, drawW, drawH, 0f, 1f, 1f, 0f);
+                ImGui.setCursorScreenPos(p.x, p.y);
+            }
+            ImGui.invisibleButton("##world_dial_hit", drawW, drawH);
+            boolean hov = ImGui.isItemHovered();
+            ImVec2 mp = ImGui.getMousePos();
+            float invScale = TimeDialCanvas.WIDTH / Math.max(1f, drawW);
+            dialHoverLocalX = Math.round((mp.x - p.x) * invScale);
+            dialHoverLocalY = Math.round((mp.y - p.y) * invScale);
+            dialHovered = hov;
+            if (ImGui.isItemActivated()) {
+                timeDialCanvas.onMouseDown(dialHoverLocalX, dialHoverLocalY, 0);
+            }
+            if (ImGui.isItemActive() && ImGui.isMouseDragging(0, 0f)) {
+                timeDialCanvas.onMouseDrag(dialHoverLocalX, dialHoverLocalY, 0);
+            }
+            if (timeDialCanvas.isDragging() && ImGui.isMouseReleased(0)) {
+                timeDialCanvas.onMouseUp(0);
+            }
+
+            long shown = timeDialCanvas.shownTime();
+            ImInt hr = new ImInt(TimeDialCanvas.hourOf(shown));
+            ImInt mn = new ImInt(TimeDialCanvas.minuteOf(shown));
+            float dialBoxW = Math.max(40f, availW * 0.45f);
+            if (editableIntBox("dial_h", hr, 0, 23, dialBoxW)) {
+                timeDialCanvas.setClock(hr.get(), mn.get());
+            }
+            ImGui.sameLine(0, 4f);
+            if (editableIntBox("dial_m", mn, 0, 59, dialBoxW)) {
+                timeDialCanvas.setClock(hr.get(), mn.get());
+            }
+            return;
+        }
+
+        if (worldDetail != null) {
+            drawWorldDetailDrawer(st);
+            return;
+        }
+
+        float drawW = Math.min(availW, WorldSliceCanvas.W);
+        float drawH = WorldSliceCanvas.TOTAL_H * (drawW / WorldSliceCanvas.W);
+        float padX = Math.max(0f, (availW - drawW) * 0.5f);
+        if (padX > 0.5f) {
+            ImGui.setCursorPosX(ImGui.getCursorPosX() + padX);
+        }
+        ImVec2 p = ImGui.getCursorScreenPos();
+        long tex = worldSceneFbo.textureId();
+        if (tex > 0L) {
+            ImGui.image(tex, drawW, drawH, 0f, 1f, 1f, 0f);
+            ImGui.setCursorScreenPos(p.x, p.y);
+        }
+        ImGui.invisibleButton("##world_slice_hit", drawW, drawH);
+        boolean hov = ImGui.isItemHovered();
+        ImVec2 mp = ImGui.getMousePos();
+        float invScale = WorldSliceCanvas.W / Math.max(1f, drawW);
+        sceneHoverLocalX = Math.round((mp.x - p.x) * invScale);
+        sceneHoverLocalY = Math.round((mp.y - p.y) * invScale);
+        sceneHovered = hov;
+        if (ImGui.isItemActivated()) {
+            sliceCanvas.clearFocus();
+            sliceCanvas.onMouseDown(sceneHoverLocalX, sceneHoverLocalY, 0);
+        }
+        if (ImGui.isItemActive() && ImGui.isMouseDragging(0, 0f)) {
+            sliceCanvas.onMouseDrag(sceneHoverLocalX, sceneHoverLocalY, 0);
+        }
+        if (sliceCanvas.isDragging() && ImGui.isMouseReleased(0)) {
+            sliceCanvas.onMouseUp(0);
+        }
+        if (ImGui.isWindowFocused() && !ImGui.getIO().getWantTextInput()) {
+            if (ImGui.isKeyPressed(ImGuiKey.RightArrow, false) || ImGui.isKeyPressed(ImGuiKey.Tab, false)) {
+                sliceCanvas.cycleFocus(1);
+            } else if (ImGui.isKeyPressed(ImGuiKey.LeftArrow, false)) {
+                sliceCanvas.cycleFocus(-1);
+            } else if (ImGui.isKeyPressed(ImGuiKey.Space, false) || ImGui.isKeyPressed(ImGuiKey.Enter, false)) {
+                sliceCanvas.activateFocused();
+            } else if (ImGui.isKeyPressed(ImGuiKey.Escape, false)) {
+                sliceCanvas.clearFocus();
+            }
+        }
+        String cap = sliceCanvas.currentCaption(sceneHoverLocalX, sceneHoverLocalY, sceneHovered);
+        ImGui.textDisabled(txt(cap));
+    }
+
+    private void drawWorldDetailDrawer(EditorState st) {
+        if (iconTile("##wd_back", GuiIconResources.icon16("back"), 18f, tr("gui.panel.world.back_to_slice"), null, false)) {
+            worldDetail = null;
+            return;
+        }
+        ImGui.sameLine(0, 4f);
+        ImGui.text(tr(worldSliceKey(worldDetail)));
+        switch (worldDetail) {
+            case "steve" -> drawRuleToggleList(st,
+                "naturalRegeneration", "buildpaliPlayerInvulnerability", "fallDamage",
+                "drowningDamage", "freezeDamage", "fireDamage"
+            );
+            case "bed" -> {
+                drawRuleToggleList(st, "doInsomnia", "doImmediateRespawn", "keepInventory", "enderPearlsVanishOnDeath");
+                drawRuleNumber("spawnRadius", 10, 0, 128);
+                drawRuleNumber("spawnChunkRadius", 2, 0, 32);
+                drawRuleNumber("playersSleepingPercentage", 100, 0, 100);
+            }
+            case "farm" -> {
+                drawRuleToggleList(st, "doVinesSpread", "buildpaliDoTrampleFarmland");
+                drawRuleNumber("randomTickSpeed", 3, 0, 1000);
+                drawRuleNumber("snowAccumulationHeight", 1, 0, 8);
+            }
+            case "mobs" -> {
+                drawRuleToggleList(st, "doMobSpawning", "mobGriefing", "doMobLoot");
+                drawRuleNumber("maxEntityCramming", 24, 0, 256);
+            }
+            case "server" -> {
+                drawRuleToggleList(st, "disableElytraMovementCheck");
+                drawRuleNumber("maxCommandChainLength", 65536, 0, 1_000_000);
+                drawRuleNumber("commandModificationBlockLimit", 32768, 1, 1_000_000);
+            }
+            default -> worldDetail = null;
+        }
+    }
+
+    private void drawWorldIconMode(EditorState st) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        String clk = mc != null && mc.world != null ? TimeDialMath.clock(mc.world.getTimeOfDay()) : "12:00";
+        ImGui.text(txt(clk));
+        ImGui.sameLine(0, 6f);
+        if (iconTile("##wi_dawn", GuiIconResources.icon16("sun"), 20f, tr("gui.panel.world.sunrise"), "/bp util time 1000", false)) GuiEditorPackets.world("time", "1000");
+        ImGui.sameLine(0, 2f);
+        if (iconTile("##wi_noon", GuiIconResources.icon16("light_bulb"), 20f, tr("gui.panel.world.noon"), "/bp util time 6000", false)) GuiEditorPackets.world("time", "6000");
+        ImGui.sameLine(0, 2f);
+        if (iconTile("##wi_night", GuiIconResources.icon16("star"), 20f, tr("gui.panel.world.midnight"), "/bp util time 13000", false)) GuiEditorPackets.world("time", "13000");
+        ImGui.sameLine(0, 4f);
+        if (iconTile("##wi_clear", GuiIconResources.icon16("globe"), 20f, tr("gui.panel.world.clear"), "/bp util weather clear", false)) GuiEditorPackets.world("weather", "clear");
+        ImGui.sameLine(0, 2f);
+        if (iconTile("##wi_rain", GuiIconResources.icon16("droplet"), 20f, tr("gui.panel.world.rain"), "/bp util weather rain", false)) GuiEditorPackets.world("weather", "rain");
+        ImGui.sameLine(0, 2f);
+        if (iconTile("##wi_thun", GuiIconResources.icon16("snowflake"), 20f, tr("gui.panel.world.thunder"), "/bp util weather thunder", false)) GuiEditorPackets.world("weather", "thunder");
+
+        ImGui.spacing();
+        float availW = Math.max(80f, ImGui.getContentRegionAvail().x);
+        int cols = Math.max(4, (int) Math.floor((availW + 3f) / 25f));
+        int idx = 0;
+        for (SliceLayout.Spot s : SliceLayout.SPOTS) {
+            if (s.drawer()) continue;
+            if (idx % cols != 0) ImGui.sameLine(0, 3f);
+            boolean on = Boolean.TRUE.equals(WorldRuleStore.on(s.what()));
+            String title = Text.translatable(WorldSliceCanvas.labelKey(s)).getString();
+            String state = tr(on ? "gui.common.on" : "gui.common.off");
+            if (iconTile("##wir_" + s.id() + "_" + idx, GuiIconResources.icon16(spotIcon(s.id())), 22f,
+                title, state, on)) {
+                setBooleanRule(s.what(), !on);
+            }
+            drawRulePinContextMenu(st, s.what());
+            idx++;
+        }
+    }
+
+    private void drawWorldListMode(EditorState st) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        String clk = mc != null && mc.world != null ? TimeDialMath.clock(mc.world.getTimeOfDay()) : "12:00";
+        ImGui.text(tr("gui.panel.world.time_fmt", clk));
+        ImGui.sameLine(0, 6f);
+        if (iconTile("##wl_day", GuiIconResources.icon16("sun"), 18f, tr("gui.panel.world.sunrise"), null, false)) GuiEditorPackets.world("time", "1000");
+        ImGui.sameLine(0, 2f);
+        if (iconTile("##wl_noon", GuiIconResources.icon16("light_bulb"), 18f, tr("gui.panel.world.noon"), null, false)) GuiEditorPackets.world("time", "6000");
+        ImGui.sameLine(0, 2f);
+        if (iconTile("##wl_night", GuiIconResources.icon16("star"), 18f, tr("gui.panel.world.midnight"), null, false)) GuiEditorPackets.world("time", "13000");
+        ImGui.sameLine(0, 4f);
+        if (iconTile("##wl_clear", GuiIconResources.icon16("globe"), 18f, tr("gui.panel.world.clear"), null, false)) GuiEditorPackets.world("weather", "clear");
+        ImGui.sameLine(0, 2f);
+        if (iconTile("##wl_rain", GuiIconResources.icon16("droplet"), 18f, tr("gui.panel.world.rain"), null, false)) GuiEditorPackets.world("weather", "rain");
+
+        ImGui.setNextItemWidth(Math.max(80f, ImGui.getContentRegionAvail().x));
+        ImGui.inputTextWithHint("##wr_filter", tr("gui.panel.world.rule_search"), worldRuleFilter);
+        String q = worldRuleFilter.get().toLowerCase(Locale.ROOT);
+        for (Map.Entry<String, String> e : WorldRuleStore.snapshot().entrySet()) {
+            if (!q.isEmpty() && !e.getKey().toLowerCase(Locale.ROOT).contains(q)) continue;
+            String val = e.getValue();
+            if ("true".equals(val) || "false".equals(val)) {
+                boolean on = "true".equals(val);
+                if (toggleSwitchRow("##rule_" + e.getKey(), e.getKey(), on)) {
+                    setBooleanRule(e.getKey(), !on);
+                }
+                drawRulePinContextMenu(st, e.getKey());
+            } else {
+                try {
+                    int curNum = Integer.parseInt(val);
+                    int maxBound = Math.max(1000, Math.abs(curNum) * 2);
+                    drawRuleNumber(e.getKey(), curNum, 0, maxBound);
+                } catch (NumberFormatException nfe) {
+                    ImGui.textDisabled(txt(e.getKey() + " = " + val));
+                }
+            }
+        }
+    }
+
+    private static void drawRuleToggleList(EditorState st, String... rules) {
+        for (String rule : rules) {
+            boolean on = Boolean.TRUE.equals(WorldRuleStore.on(rule));
+            if (toggleSwitchRow("##det_" + rule, rule, on)) {
+                setBooleanRule(rule, !on);
+            }
+            drawRulePinContextMenu(st, rule);
+        }
+    }
+
+    private static void drawRuleNumber(String rule, int fallback, int min, int max) {
+        Integer cur = WorldRuleStore.number(rule);
+        ImInt val = new ImInt(Math.max(min, Math.min(max, cur != null ? cur : fallback)));
+        ImGui.alignTextToFramePadding();
+        ImGui.text(txt(rule));
+        ImGui.sameLine(0, 6f);
+        if (editableIntBox("rule_" + rule, val, min, max, Math.max(54f, ImGui.getContentRegionAvail().x))) {
+            String v = String.valueOf(val.get());
+            WorldRuleStore.assume(rule, v);
+            GuiEditorPackets.world("gamerule", rule + " " + v);
+        }
+    }
+
+    private static void setBooleanRule(String rule, boolean next) {
+        String val = next ? "true" : "false";
+        WorldRuleStore.assume(rule, val);
+        GuiEditorPackets.world("gamerule", rule + " " + val);
+    }
+
+    private static String spotIcon(String spotId) {
+        return switch (spotId) {
+            case "regen" -> "regen";
+            case "invuln" -> "person";
+            case "insomnia" -> "winged_block";
+            case "fall" -> "fall";
+            case "drown" -> "droplet";
+            case "freeze" -> "snowflake";
+            case "fire_dmg", "fire_tick", "lava" -> "sparkles";
+            case "trample", "vines", "vines2" -> "rule_growth";
+            case "keep" -> "chest";
+            case "pearl" -> "globe";
+            case "gravity" -> "gravity";
+            case "arrow" -> "target_ray";
+            case "creeper", "grief", "loot" -> "rule_mobs";
+            case "drops" -> "cracked_block";
+            case "cart" -> "blocks";
+            case "water" -> "pour_bucket";
+            case "craft" -> "tools";
+            case "respawn" -> "spawn";
+            default -> "command";
+        };
+    }
+
+    private void drawMonitoringPanel(Set<String> visibleControlIds, Predicate<String> invokeAction) {
+        sectionAccentHeader(tr("gui.panel.monitoring.title"));
+        JobListStore.requestIfStale(500);
+        ImGui.text(tr("gui.panel.monitoring.stats", JobListStore.tps(), JobListStore.waiting()));
+        List<JobListStore.Job> jobs = JobListStore.jobs();
+        if (jobs.isEmpty()) {
+            ImGui.textDisabled(tr("gui.panel.monitoring.empty"));
+            return;
+        }
+        for (var job : jobs) {
+            String btnId = "jobs.item.toggle." + job.number();
+            visibleControlIds.add(btnId);
+            float frac = Math.max(0f, Math.min(1f, job.percent() / 100.0f));
+            ImGui.text(txt("#" + job.number() + " " + job.name()));
+            ImGui.progressBar(frac, Math.max(60f, ImGui.getContentRegionAvail().x - 28f), 14f, job.percent() + "%");
+            ImGui.sameLine(0, 4f);
+            if (iconTile("##" + btnId,
+                GuiIconResources.icon16(job.paused() ? "play" : "pause"), 20f,
+                tr(job.paused() ? "gui.panel.monitoring.resume" : "gui.panel.monitoring.pause"), null, !job.paused())) {
+                invokeAction.test(btnId);
+            }
+        }
+    }
+
+    private void drawAiPanel() {
+        sectionAccentHeader(tr("gui.panel.ai.title"));
+        AiSessionManager ai = AiSessionManager.getInstance();
+        float availH = Math.max(80f, ImGui.getContentRegionAvail().y - 34f);
+        if (ImGui.beginChild("##ai_hist", 0f, availH, false)) {
+            for (AiChatMessage msg : ai.getMessages()) {
+                String prefix = tr(msg.role == AiChatMessage.Role.USER ? "gui.panel.ai.user_prefix" : "gui.panel.ai.bot_prefix");
+                ImGui.textWrapped(txt(prefix + (msg.content == null ? "" : msg.content)));
+            }
+        }
+        ImGui.endChild();
+
+        float inputW = Math.max(60f, ImGui.getContentRegionAvail().x - 52f);
+        ImGui.setNextItemWidth(inputW);
+        ImGui.inputTextWithHint("##ai_in", tr("gui.ai.placeholder"), aiInput);
+        ImGui.sameLine(0, 3f);
+        if (iconTile("##ai_send", GuiIconResources.icon16("play"), 20f, tr("gui.panel.ai.send"), null, ai.isProcessing())) {
+            String prompt = aiInput.get().trim();
+            if (!prompt.isEmpty()) {
+                ai.submitPrompt(prompt);
+                aiInput.set("");
+            }
+        }
+        ImGui.sameLine(0, 3f);
+        if (iconTile("##ai_clr", GuiIconResources.icon16("trash"), 20f, tr("gui.panel.ai.clear_chat"), null, false)) {
+            ai.clearHistory();
+        }
+    }
+
+    private static String worldSliceKey(String detail) {
+        if (detail == null) return "gui.panel.world.header";
+        return switch (detail) {
+            case "steve" -> "gui.panel.world.slice.steve";
+            case "bed" -> "gui.panel.world.slice.bed";
+            case "farm", "ticks" -> "gui.panel.world.slice.ticks";
+            case "mobs" -> "gui.panel.world.slice.mobs";
+            case "server" -> "gui.panel.world.slice.server";
+            case "clock" -> "gui.panel.world.slice.clock";
+            case "snow" -> "gui.panel.world.slice.snow";
+            default -> "gui.panel.world.header";
+        };
+    }
+}

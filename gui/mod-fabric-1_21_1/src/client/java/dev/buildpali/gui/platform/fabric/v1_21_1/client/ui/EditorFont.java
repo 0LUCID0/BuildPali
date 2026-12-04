@@ -2,7 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.accessor.FontStorageAccessor;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.accessor.TextRendererAccessor;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.Font;
@@ -60,7 +60,7 @@ public final class EditorFont {
             return false;
         }
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc == null || !(mc.currentScreen instanceof BuildPaliOwoMainScreen)) {
+        if (mc == null || !(mc.currentScreen instanceof EditorUiSurface)) {
             return false;
         }
         EditorState st = EditorState.get();

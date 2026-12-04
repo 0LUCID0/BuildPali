@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Ghost;
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.shape.MeshDeformEngine;
@@ -259,15 +260,17 @@ public final class SculptPreviewRenderer {
             renderBrushCursor(matrices, lines, hover, hoveredRadius, hoveredShape);
         }
 
-        // 2. Active block changes preview (when holding click)
+        // 2. Active block changes preview (when holding click) — fixed semantic state colors (§7)
         if (!preview.isEmpty()) {
+            float ar = Ghost.r(Ghost.SCULPT_ADD), ag = Ghost.g(Ghost.SCULPT_ADD), ab = Ghost.b(Ghost.SCULPT_ADD), aa = Ghost.a(Ghost.SCULPT_ADD);
+            float rr = Ghost.r(Ghost.SCULPT_REMOVE), rg = Ghost.g(Ghost.SCULPT_REMOVE), rb = Ghost.b(Ghost.SCULPT_REMOVE), ra = Ghost.a(Ghost.SCULPT_REMOVE);
             for (PreviewBlock pb : preview) {
                 BlockPos p = pb.pos();
                 double x = p.getX(), y = p.getY(), z = p.getZ();
                 if (pb.add())
-                    WorldRenderer.drawBox(matrices, lines, x, y, z, x + 1, y + 1, z + 1, 0.1f, 1.0f, 0.1f, 0.7f);
+                    WorldRenderer.drawBox(matrices, lines, x, y, z, x + 1, y + 1, z + 1, ar, ag, ab, aa);
                 else
-                    WorldRenderer.drawBox(matrices, lines, x, y, z, x + 1, y + 1, z + 1, 1.0f, 0.1f, 0.1f, 0.7f);
+                    WorldRenderer.drawBox(matrices, lines, x, y, z, x + 1, y + 1, z + 1, rr, rg, rb, ra);
             }
         }
 
@@ -281,7 +284,7 @@ public final class SculptPreviewRenderer {
         double cz = center.getZ() + 0.5;
         double r  = radius + 0.5;
 
-        float cr = PreviewPalette.R, cg = PreviewPalette.G, cb = PreviewPalette.B, ca = PreviewPalette.A_OUTLINE;
+        float cr = PreviewPalette.selectionR(), cg = PreviewPalette.selectionG(), cb = PreviewPalette.selectionB(), ca = PreviewPalette.A_OUTLINE;
 
         switch (shape != null ? shape.toLowerCase(Locale.ROOT) : "sphere") {
             case "cube" -> {

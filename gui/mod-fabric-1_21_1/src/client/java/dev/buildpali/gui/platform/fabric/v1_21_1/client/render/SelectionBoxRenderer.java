@@ -258,7 +258,7 @@ public final class SelectionBoxRenderer {
 
             // 9. Symmetry Mirror
             BlockPos mo = MirrorModeManager.origin();
-            if (mo != null && f.anyMirror()) {
+            if (mo != null && f.anyMirror() && f.showSymmetryPlanes) {
                 SymmetryMirrorRenderer.renderMirrorPlanes(matrices, consumers, mo, f.mirrorX, f.mirrorY, f.mirrorZ, f.symmetryRotation);
             }
 

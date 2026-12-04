@@ -1,39 +1,32 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
-import io.wispforest.owo.ui.component.ButtonComponent;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * An on/off lever, in place of a pair of opposite buttons ("X off" | "X on"): the label on the
- * left, the state word and a switch on the right; a click (or Enter/Space) flips it.
- *
- * <p>The state is read every frame from {@code state}, so the lever follows the world without a
- * rebuild. Null means not known yet: the knob sits in the middle and a click does nothing. The
- * label is the button's message, so the harness finds a lever by it like any button.</p>
+ * An on/off lever backed by vanilla {@link ButtonWidget}: the label on the left, the state word
+ * and a switch on the right; a click (or Enter/Space) flips it.
  */
-public class LeverComponent extends ButtonComponent {
+public class LeverComponent extends ButtonWidget {
 
     private final Supplier<Boolean> state;
     private final Consumer<Boolean> onSet;
     private final String onWord;
     private final String offWord;
-    /** Where the knob is drawn: 0 off side, 1 on side; slides to where the state says. */
     private float knob = -1f;
     private long lastNanos;
-    /** Just the switch, no label or state word (a row in a list, where the row says what it is). */
     private boolean compact;
 
-    /** The switch's capsule size. */
     public static final int SWITCH_W = 24, SWITCH_H = 12;
 
     public LeverComponent(Text label, Supplier<Boolean> state, Consumer<Boolean> onSet) {
-        super(label, b -> ((LeverComponent) b).flip());
+        super(0, 0, 120, 18, label, b -> ((LeverComponent) b).flip(), DEFAULT_NARRATION_SUPPLIER);
         this.state = state;
         this.onSet = onSet;
         this.onWord = Text.translatable("gui.panel.sym.on").getString();

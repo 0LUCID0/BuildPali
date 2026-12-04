@@ -11,7 +11,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.Reader;
-import java.io.Writer;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.StandardCopyOption;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,7 +30,11 @@ import java.util.Arrays;
 public final class EditorConfigPersistenceManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("BuildPali-SettingsConfig");
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    // A reload can move settings fields. Keep reflective adapters local to one operation.
+    private static Gson settingsJson() {
+        return new GsonBuilder().setPrettyPrinting().create();
+    }
+
     public static final Path CONFIG_PATH = Paths.get("config", "buildpali-editor-settings.json");
     private static boolean initialized = false;
 
@@ -41,7 +46,7 @@ public final class EditorConfigPersistenceManager {
             });
     private static final AtomicInteger AUTO_SAVE_SEQ = new AtomicInteger();
 
-    private static final String[] USER_PATTERN_PRESETS = new String[4];
+    private static String[] USER_PATTERN_PRESETS = new String[6];
 
     /** 단축키 직렬화용 DTO (하위 호환성 유지) */
     public static class KeyConfigDto extends EditorSettingsDtoMapper.KeyConfigDto {
@@ -65,6 +70,7 @@ public final class EditorConfigPersistenceManager {
     }
 
     public static synchronized void setUserPatternPreset(int index, String pattern) {
+        if (USER_PATTERN_PRESETS.length < 6) USER_PATTERN_PRESETS = Arrays.copyOf(USER_PATTERN_PRESETS, 6);
         if (index >= 0 && index < USER_PATTERN_PRESETS.length) {
             USER_PATTERN_PRESETS[index] = pattern;
             autoSaveSettings();
@@ -109,13 +115,16 @@ public final class EditorConfigPersistenceManager {
 
         try (Reader reader = Files.newBufferedReader(CONFIG_PATH, StandardCharsets.UTF_8)) {
             EditorSettingsDtoMapper.EditorSettingsFileDto dto =
-                    GSON.fromJson(reader, EditorSettingsDtoMapper.EditorSettingsFileDto.class);
+                    settingsJson().fromJson(reader, EditorSettingsDtoMapper.EditorSettingsFileDto.class);
             if (dto == null || dto.settings == null) {
                 LOGGER.warn("Invalid editor settings file, skipping load.");
                 return;
             }
 
-            // 1. EditorSettingsState 복원
+            // 1. EditorSettingsState 복원 (기존 설정 파일에 onboardingCompleted가 없으면 이미 사용 중인 사용자로 간주하여 건너뜀)
+            if (dto.settings.onboardingCompleted == null) {
+                dto.settings.onboardingCompleted = Boolean.TRUE;
+            }
             EditorSettingsDtoMapper.copySettings(dto.settings, target);
             String oldKey = EditorBackendSyncManager.oldEditorFileKey();
             target.aiApiKey = oldKey != null ? oldKey : readAiApiKey();
@@ -153,8 +162,17 @@ public final class EditorConfigPersistenceManager {
             EditorSettingsDtoMapper.EditorSettingsFileDto dto =
                     EditorSettingsDtoMapper.buildDto(EditorState.get(), USER_PATTERN_PRESETS, BuildPaliKeybindingManager.get());
 
-            try (Writer writer = Files.newBufferedWriter(CONFIG_PATH, StandardCharsets.UTF_8)) {
-                GSON.toJson(dto, writer);
+            String json = settingsJson().toJson(dto);
+            Path staging = Files.createTempFile(parent, "buildpali-editor-settings-", ".tmp");
+            try {
+                Files.writeString(staging, json, StandardCharsets.UTF_8);
+                try {
+                    Files.move(staging, CONFIG_PATH, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException ignored) {
+                    Files.move(staging, CONFIG_PATH, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } finally {
+                Files.deleteIfExists(staging);
             }
 
             // 백엔드 AI 및 Core 모듈 설정 동기화

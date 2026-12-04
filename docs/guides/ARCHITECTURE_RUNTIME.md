@@ -144,7 +144,7 @@ BuildPali의 쓰기는 기본적으로 이웃에 알리지 않습니다(`Placeme
 - Fabric Permissions API에 물어보고, 답이 없으면 노드의 기본 OP 레벨로 판단합니다.
 - 판정은 2초 동안 캐시됩니다.
 - `permissions.csv`로 바꾼 노드 이름은 `PermissionMapper`가 적용합니다.
-- GUI 패킷 op 중 엔진을 직접 부르는 것은 `ServerEditorActionHandler.directOpNode`에 노드가 있어야 합니다(2026-09-12 이전에는 회전, 붙여넣기, 회로도 op가 권한 검사 없이 열려 있었습니다).
+- GUI 패킷 op 중 엔진을 직접 부르는 것은 `ServerEditorActionHandler.directOpNode`에 노드가 있어야 합니다(2026-09-12 이전에는 회전, 붙여넣기, 스키매틱 op가 권한 검사 없이 열려 있었습니다).
 
 자세한 노드 표는 [서버 관리 가이드](user-guides/SERVER_ADMIN_GUIDE.md)를 보세요.
 

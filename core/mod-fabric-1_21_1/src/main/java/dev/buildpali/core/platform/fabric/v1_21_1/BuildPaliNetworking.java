@@ -49,6 +49,7 @@ final class BuildPaliNetworking {
                     srv.execute(() -> {
                         try {
                             VisualizerNetworkHandler.markPlayerAsMod(player.getUuid());
+                            dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionSyncService.sendTo(player, true);
                             logger.debug("Visualizer handshake from {} (v{}, ts={}, flags={})",
                                 player.getName().getString(), payload.version(), payload.timestamp(), payload.flags());
                         } catch (Exception e) {
@@ -67,6 +68,8 @@ final class BuildPaliNetworking {
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.HISTORY_LIST_ID, SelectionCustomPayloads.HISTORY_LIST_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.WORLD_RULES_ID, SelectionCustomPayloads.WORLD_RULES_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.REGISTRY_IDS_ID, SelectionCustomPayloads.REGISTRY_IDS_CODEC);
+            PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.PERMISSIONS_SUMMARY_ID, SelectionCustomPayloads.PERMISSIONS_SUMMARY_CODEC);
+            PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.PROTECTION_PREVIEW_ID, SelectionCustomPayloads.PROTECTION_PREVIEW_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.JOBS_ID, SelectionCustomPayloads.JOBS_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.CLIP_HISTORY_ID, SelectionCustomPayloads.CLIP_HISTORY_CODEC);
             PayloadTypeRegistry.playS2C().register(NbtViewPayload.ID, NbtViewPayload.CODEC);
@@ -140,6 +143,8 @@ final class BuildPaliNetworking {
                 BlockColorTable.forget(playerUuid);
                 VoxelObjectArchiveService.getInstance()
                     .forgetPendingRequests(playerUuid);
+                dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionSyncService
+                    .forget(handler.getPlayer().getUuid());
             });
 
             // C2S textured BPT1 thumbnail upload for freshly saved .bpobj object archives

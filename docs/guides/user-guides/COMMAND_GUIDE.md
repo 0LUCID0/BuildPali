@@ -443,6 +443,8 @@
 
 ---
 
+원하는 서버에서 WorldEdit 호환 별칭이나 예제 돌 패턴을 사용하려면 [선택 설치용 팩](../../../examples/presets)의 해당 JSON을 서버의 `config/buildpali/presets/`에 넣고 서버를 시작하세요. 설치한 팩은 `/bp sys preset list`에서 확인할 수 있습니다.
+
 ### 별칭 (Alias)
 
 자주 쓰는 명령어를 짧은 이름으로 저장

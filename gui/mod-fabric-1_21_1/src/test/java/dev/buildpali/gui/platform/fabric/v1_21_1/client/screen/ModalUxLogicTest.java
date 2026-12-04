@@ -1,10 +1,11 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.core.logic.expression.DeformExpression;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.Abstract3DMeshCanvas;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.color.BuildPaliMultiGradientModal;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.color.BuildPaliMultiGradientModal.GradientStop;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.MeshLineClipper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.MultiGradientLogic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.MultiGradientLogic.GradientStop;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.SettingsCategorySearchEngine;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.KeyComboParser;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -18,16 +19,16 @@ class ModalUxLogicTest {
     void clipLineClipsCrossingAndHugeSegments() {
         assertArrayEquals(
                 new int[]{10, 20, 80, 90},
-                Abstract3DMeshCanvas.clipLine(10, 20, 80, 90, 0, 0, 100, 100)
+                MeshLineClipper.clipLine(10, 20, 80, 90, 0, 0, 100, 100)
         );
         assertArrayEquals(
                 new int[]{0, 50, 100, 50},
-                Abstract3DMeshCanvas.clipLine(-50, 50, 150, 50, 0, 0, 100, 100)
+                MeshLineClipper.clipLine(-50, 50, 150, 50, 0, 0, 100, 100)
         );
-        assertNull(Abstract3DMeshCanvas.clipLine(-50, -10, -10, -50, 0, 0, 100, 100));
-        assertNull(Abstract3DMeshCanvas.clipLine(0, 0, 10, 10, 100, 0, 50, 100));
+        assertNull(MeshLineClipper.clipLine(-50, -10, -10, -50, 0, 0, 100, 100));
+        assertNull(MeshLineClipper.clipLine(0, 0, 10, 10, 100, 0, 50, 100));
 
-        int[] extreme = Abstract3DMeshCanvas.clipLine(-100_000, -100_000, 100_000, 100_000, 0, 0, 100, 100);
+        int[] extreme = MeshLineClipper.clipLine(-100_000, -100_000, 100_000, 100_000, 0, 0, 100, 100);
         assertNotNull(extreme);
         assertTrue(extreme[0] >= 0 && extreme[0] <= 100);
         assertTrue(extreme[1] >= 0 && extreme[1] <= 100);
@@ -51,13 +52,13 @@ class ModalUxLogicTest {
     void cheatSheetParsesSlashAndPlusCombos() {
         assertEquals(
                 List.of(List.of("Tab"), List.of("Shift", "Tab")),
-                BuildPaliKeybindCheatSheetModal.parseKeyComboGroups("Tab / Shift + Tab")
+                KeyComboParser.parseKeyComboGroups("Tab / Shift + Tab")
         );
         assertEquals(
                 List.of(List.of("Ctrl", "Shift", "P")),
-                BuildPaliKeybindCheatSheetModal.parseKeyComboGroups("Ctrl + Shift + P")
+                KeyComboParser.parseKeyComboGroups("Ctrl + Shift + P")
         );
-        assertTrue(BuildPaliKeybindCheatSheetModal.parseKeyComboGroups("   ").isEmpty());
+        assertTrue(KeyComboParser.parseKeyComboGroups("   ").isEmpty());
     }
 
     @Test
@@ -80,7 +81,7 @@ class ModalUxLogicTest {
         );
         assertEquals(
                 List.of("deepslate", "stone", "smooth_stone"),
-                BuildPaliMultiGradientModal.buildOrderedStopIds(stops)
+                MultiGradientLogic.buildOrderedStopIds(stops)
         );
     }
 }

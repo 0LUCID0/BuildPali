@@ -75,6 +75,7 @@ public class GuiClientInitializer implements ClientModInitializer {
             SchematicProgressTracker.onClientTick();
         });
         SelectionGizmoRenderer.register();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoRenderer.register();
         VerificationRenderer.register();
         VlmCritiqueOverlayRenderer.register();
         SchematicProgressHud.register();

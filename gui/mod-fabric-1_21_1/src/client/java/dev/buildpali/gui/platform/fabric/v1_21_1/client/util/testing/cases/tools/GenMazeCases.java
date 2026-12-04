@@ -8,7 +8,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld;
 import dev.buildpali.gui.integration.GenCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import net.minecraft.util.math.BlockPos;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -34,9 +36,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastMan
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.ShapePanelView;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.core.Component;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -119,7 +118,7 @@ public final class GenMazeCases {
                 BlockPos c = mazeCentre();
                 screenshot("maze-quarters-pond.png");
                 MC.options.hudHidden = false;
-                MC.setScreen(new BuildPaliOwoMainScreen());
+                MC.setScreen(new BuildPaliEditorScreen());
                 StringBuilder fails = new StringBuilder(), info = new StringBuilder();
                 String[] names = {"NE", "NW", "SE", "SW"};
                 int[][] boxes = mazeBoxes();
@@ -416,12 +415,12 @@ public final class GenMazeCases {
                 // a 1920 x 1080 window (a usual screen; the harness's own is small), the groups folded
                 mazeShotSize = new int[]{MC.getWindow().getWidth(), MC.getWindow().getHeight()};
                 MC.getWindow().setWindowedSize(1920, 1080);
-                ShapePanelView.showMazeSection(-1);
+                invokeAction("maze.section.-1");
                 // the maze tool in hand: its options in the tool column, its preview on the selection
                 MazePreview.settings.levels = 1;
                 MazePreview.settings.on = true;
                 EditorState.get().activateMazeTool();
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.GENERATE);
+                openScreen(EditorScreenId.QUICK_MAZE.id);
                 // the editor's own camera too, looking at the selection
                 EditorCameraManager.setView(
                     Vec3d.ofCenter(regionMin(330).add(9, 15, 27)), 180f, 40f);
@@ -430,13 +429,13 @@ public final class GenMazeCases {
             () -> {
                 // folded first, then the biggest group (ways in, goal, path) open for the second picture
                 screenshot("maze-panel.png");
-                ShapePanelView.showMazeSection(2);
-                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.GENERATE);
+                invokeAction("maze.section.2");
+                openScreen(EditorScreenId.QUICK_MAZE.id);
             },
             () -> playerNear(regionMin(330).add(9, 15, 27), 2.5) && ++mazeShotWait > 60,
             () -> {
                 screenshot("maze-panel-details.png");
-                ShapePanelView.showMazeSection(-1);
+                invokeAction("maze.section.-1");
                 if (mazeShotSize != null) MC.getWindow().setWindowedSize(mazeShotSize[0], mazeShotSize[1]);
                 int drawn = MazePreview.drawn();
                 EditorState.get().deactivateActiveTool();

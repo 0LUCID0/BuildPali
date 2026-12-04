@@ -1,13 +1,12 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiInputBridge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.GuiInputDispatcher;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.AiChatView;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.InputUtil;
-import org.lwjgl.glfw.GLFW;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
+import net.minecraft.client.MinecraftClient;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * 에디터 카메라 비행 및 뷰포트 자유 비행 키보드 제어 핸들러 (EditorCameraFlightHandler)
@@ -18,33 +17,25 @@ public final class EditorCameraFlightHandler {
 
     private static long lastFrameNanos;
 
-    /**
-     * Seconds since the last frame that flew, by the clock (at most a tenth: a stall does not jump the view). The
-     * render's delta is how far the game is into its tick, not the frame's length: flying by it went at the frame rate.
-     */
     private static float frameSeconds() {
         long now = System.nanoTime();
         long last = lastFrameNanos;
         lastFrameNanos = now;
-        if (last == 0 || now - last > 250_000_000L) return 0.0f;   // the first frame of a flight
+        if (last == 0 || now - last > 250_000_000L) return 0.0f;
         return (float) Math.min(0.1, (now - last) / 1e9);
     }
 
     public static void handleFlight(
             MinecraftClient client,
-            BuildPaliOwoMainScreen mainScreen,
-            BuildPaliModalCoordinator modalCoordinator,
+            EditorUiSurface surface,
             GuiInputDispatcher inputDispatcher,
             float delta
     ) {
         if (client == null) return;
+        boolean inputFocused = (surface != null && surface.isTextInputActive()) || ImGuiInputBridge.isTextInputActive();
 
-        // 에디터 카메라 활성화 시 WASD/Space/Shift 비행 처리
         if (EditorCameraManager.isActive()) {
             long window = client.getWindow().getHandle();
-            boolean inputFocused = modalCoordinator.isAnyModalOpen()
-                    || AiChatView.isChatInputFocused()
-                    || (mainScreen != null && mainScreen.getInputCoordinator().textInputFocused());
             if (!inputFocused) {
                 boolean fwd = HeldKeys.flies(window, GLFW.GLFW_KEY_W);
                 boolean bwd = HeldKeys.flies(window, GLFW.GLFW_KEY_S);
@@ -62,8 +53,7 @@ public final class EditorCameraFlightHandler {
         } else if (client.player != null
                 && inputDispatcher != null
                 && ViewportRaycastManager.isCursorInViewport()
-                && !modalCoordinator.isAnyModalOpen()
-                && !AiChatView.isChatInputFocused()) {
+                && !inputFocused) {
             // 에디터 자유 비행: 커서가 중앙 뷰포트 위에 있을 때만 WASD/Space/Shift 로 본체(=시점) 이동
             long window = client.getWindow().getHandle();
             boolean fwd = HeldKeys.flies(window, GLFW.GLFW_KEY_W);

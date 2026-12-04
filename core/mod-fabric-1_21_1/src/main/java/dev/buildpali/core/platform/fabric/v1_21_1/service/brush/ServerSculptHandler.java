@@ -1,9 +1,11 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.brush;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.protection.LandProtectionGuard;
 import dev.buildpali.core.logic.shape.MeshDeformEngine;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.UtilCommands;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload;
@@ -277,11 +279,13 @@ public final class ServerSculptHandler {
             Set<ChunkPos> affectedChunks = new HashSet<>();
             PatternSampler sampler = new PatternSampler(material);
             BlockPos.Mutable mcPos = new BlockPos.Mutable();
+            LandProtectionGuard guard = new LandProtectionGuard(FabricLandProtectionService.checkerFor(world, player));
 
             for (MeshDeformEngine.BlockChange c : changes) {
                 BlockPos3i p = c.pos();
                 mcPos.set(p.getX(), p.getY(), p.getZ());
                 if (!world.isInBuildLimit(mcPos)) continue;
+                if (guard.isActive() && !guard.canModifyAndCount(p.getX(), p.getY(), p.getZ())) continue;
                 try {
                     String id = c.isRemoval() ? "minecraft:air" : sampler.sample();
                     BlockState state = stateCache.computeIfAbsent(id, k -> {
@@ -327,6 +331,12 @@ public final class ServerSculptHandler {
                         wc.setNeedsSaving(true);
                     }
                 }
+            }
+            if (guard.skippedCount() > 0) {
+                player.sendMessage(
+                    dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(
+                        "msg.protection.skipped_blocks", "count", String.valueOf(guard.skippedCount())),
+                    false);
             }
 
         } catch (Exception e) {

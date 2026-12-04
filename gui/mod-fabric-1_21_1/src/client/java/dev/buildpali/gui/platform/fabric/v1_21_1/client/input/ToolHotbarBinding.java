@@ -101,7 +101,7 @@ public final class ToolHotbarBinding {
                 SculptPreviewRenderer.setEnabled(!SculptPreviewRenderer.isEnabled());
                 f.showToast(SculptPreviewRenderer.isEnabled() ? Text.translatable("gui.hotbar.preview_on").getString() : Text.translatable("gui.hotbar.preview_off").getString(), false);
             }
-            case 8 ->     // Alt+9 — Open GUI (BuildPaliOwoMainScreen via GuiManager)
+            case 8 ->     // Alt+9 — Open GUI (BuildPaliEditorScreen via GuiManager)
                 mc.execute(() -> GuiManager.getInstance().openMainGui());
         }
     }

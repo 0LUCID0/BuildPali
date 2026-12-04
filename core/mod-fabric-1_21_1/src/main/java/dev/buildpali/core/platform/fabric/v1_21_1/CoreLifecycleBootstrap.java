@@ -20,6 +20,7 @@ import java.util.function.Supplier;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasSync;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionSyncService;
 import net.minecraft.util.Identifier;
 import org.slf4j.LoggerFactory;
 
@@ -53,15 +54,19 @@ final class CoreLifecycleBootstrap {
         logger.debug("Tool event handlers registered");
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> BuildPaliServerLifecycle.onServerStarted(server, logger));
-        // the aliases a joining player can run, for their editor's command palette
+        // the aliases and permission summary a joining player has, for their editor's command palette & locks
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-            server.execute(() -> AliasSync.sendTo(handler.getPlayer())));
+            server.execute(() -> {
+                AliasSync.sendTo(handler.getPlayer());
+                PermissionSyncService.sendTo(handler.getPlayer(), true);
+            }));
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> BuildPaliServerLifecycle.onServerStopping(server, logger));
         DeferredLighting.register();
         UtilPregenHandler.register();
 
         try {
             ServerTickEvents.END_SERVER_TICK.register(server -> {
+                PermissionSyncService.tickServer(server);
                 var br = BuildPaliServerLifecycle.getBridge();
                 if (br != null) {
                     try {

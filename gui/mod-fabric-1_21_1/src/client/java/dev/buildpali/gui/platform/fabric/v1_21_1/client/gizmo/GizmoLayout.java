@@ -32,15 +32,38 @@ public final class GizmoLayout {
     }
 
     private GizmoLayout(BlockPos p1, BlockPos p2, double scale) {
+        this(Math.min(p1.getX(), p2.getX()), Math.min(p1.getY(), p2.getY()), Math.min(p1.getZ(), p2.getZ()),
+            Math.max(p1.getX(), p2.getX()) + 1, Math.max(p1.getY(), p2.getY()) + 1, Math.max(p1.getZ(), p2.getZ()) + 1,
+            scale);
+    }
+
+    private GizmoLayout(double minX, double minY, double minZ,
+                        double maxX, double maxY, double maxZ, double scale) {
         this.scale = scale;
-        lo = new double[]{Math.min(p1.getX(), p2.getX()), Math.min(p1.getY(), p2.getY()), Math.min(p1.getZ(), p2.getZ())};
-        hi = new double[]{Math.max(p1.getX(), p2.getX()) + 1, Math.max(p1.getY(), p2.getY()) + 1, Math.max(p1.getZ(), p2.getZ()) + 1};
-        center = new double[]{(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2};
-        half = new double[]{(hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, (hi[2] - lo[2]) / 2};
+        lo = new double[]{minX, minY, minZ};
+        hi = new double[]{maxX, maxY, maxZ};
+        center = new double[]{(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0, (lo[2] + hi[2]) / 2.0};
+        half = new double[]{(hi[0] - lo[0]) / 2.0, (hi[1] - lo[1]) / 2.0, (hi[2] - lo[2]) / 2.0};
     }
 
     public static GizmoLayout of(BlockPos p1, BlockPos p2) {
         return new GizmoLayout(p1, p2);
+    }
+
+    /** Floating-point bounding-box gizmo layout for entities (§9.12). */
+    public static GizmoLayout ofBox(double minX, double minY, double minZ,
+                                    double maxX, double maxY, double maxZ, Vec3d cam) {
+        double loX = Math.min(minX, maxX), hiX = Math.max(minX, maxX);
+        double loY = Math.min(minY, maxY), hiY = Math.max(minY, maxY);
+        double loZ = Math.min(minZ, maxZ), hiZ = Math.max(minZ, maxZ);
+        if (cam == null) {
+            return new GizmoLayout(loX, loY, loZ, hiX, hiY, hiZ, 1.0);
+        }
+        double dx = Math.max(Math.max(loX - cam.x, 0), cam.x - hiX);
+        double dy = Math.max(Math.max(loY - cam.y, 0), cam.y - hiY);
+        double dz = Math.max(Math.max(loZ - cam.z, 0), cam.z - hiZ);
+        double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return new GizmoLayout(loX, loY, loZ, hiX, hiY, hiZ, Math.max(0.4, InteractionReach.gizmoScale(d)));
     }
 
     /**

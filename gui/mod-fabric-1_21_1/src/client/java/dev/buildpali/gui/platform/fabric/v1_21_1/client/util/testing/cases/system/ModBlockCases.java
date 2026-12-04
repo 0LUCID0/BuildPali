@@ -10,13 +10,13 @@ import dev.buildpali.core.logic.edit.BlockColorTable;
 import dev.buildpali.core.logic.edit.BlockColors;
 import dev.buildpali.core.logic.texture.FaceFeatures;
 import dev.buildpali.core.logic.texture.TextureSimilarity;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CandidateFilter;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockCandidateFilter;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.GradientBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.SimilarBlocks;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorUpload;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockFaceTable;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.PaletteReplaceView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.PaletteReplaceLogic;
 import net.minecraft.block.Block;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.registry.Registries;
@@ -39,14 +39,15 @@ import dev.buildpali.core.logic.edit.Oklab;
 import dev.buildpali.core.logic.texture.GradientLadder;
 import dev.buildpali.core.logic.texture.NameAnalogy;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteCatalog;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteEntry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDial;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels.LeftToolGlobalActionsView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDialMath;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.QuickToolRegistry;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -108,7 +109,7 @@ public final class ModBlockCases {
                 }
                 // the time dial's text: three-quarters only for Latin-font lines
                 String[] ko = {"12,345", "3시간 25분"}, en = {"12,345", "3h 25m"}, glyph = {"★ 12,345", "3h 25m"};
-                Function<String[], Float> dialScale = TimeDial::gameTimeScale;
+                Function<String[], Float> dialScale = TimeDialMath::gameTimeScale;
                 if (dialScale.apply(ko) != 1f || dialScale.apply(glyph) != 1f || dialScale.apply(en) != 0.75f) wrong.add("dial text scale");
                 if (GuiText.needsUnicodeFont("Build tool éàü")) wrong.add("Latin accents taken for unicode");
                 return wrong.isEmpty() ? "PASS auto keeps the unicode font at even scales (1080p: Korean 2, English 3; 4K: 4), never 1;"
@@ -124,13 +125,13 @@ public final class ModBlockCases {
             () -> {
                 // what each 16px icon stands for where the GUI builds its lists: the tool row and the command centre
                 StringBuilder out = new StringBuilder();
-                for (String[] u : LeftToolGlobalActionsView.iconUses()) {
+                for (String[] u : QuickToolRegistry.iconUses()) {
                     out.append("toolrow.").append(u[0]).append('\t').append(u[1]).append('\t')
                         .append(Text.translatable(u[2]).getString()).append('\t').append(u[3]).append('\n');
                 }
                 MinecraftClient mc = MinecraftClient.getInstance();
-                var scr = mc.currentScreen instanceof BuildPaliOwoMainScreen s ? s
-                    : new BuildPaliOwoMainScreen();
+                var scr = mc.currentScreen instanceof BuildPaliEditorScreen s ? s
+                    : new BuildPaliEditorScreen();
                 int palette = 0;
                 for (var e : PaletteCatalog.entries(scr)) {
                     if (e.icon() == null || e.kind() == PaletteEntry.Kind.COMMAND) continue;
@@ -145,7 +146,7 @@ public final class ModBlockCases {
                 } catch (IOException e) {
                     return "FAIL " + e;
                 }
-                return "PASS icon map written (tool row " + LeftToolGlobalActionsView.iconUses().size()
+                return "PASS icon map written (tool row " + QuickToolRegistry.iconUses().size()
                     + ", command centre " + palette + ")";
             }, 0));
         CASES.add(new Case("bench.symbol_ui_shots", 254,
@@ -157,22 +158,22 @@ public final class ModBlockCases {
             () -> { },
             () -> {
                 MinecraftClient mc = MinecraftClient.getInstance();
-                if (!(mc.currentScreen instanceof BuildPaliOwoMainScreen scr)) {
-                    if (shotTicks++ == 0) mc.setScreen(new BuildPaliOwoMainScreen());
+                if (!(mc.currentScreen instanceof BuildPaliEditorScreen scr)) {
+                    if (shotTicks++ == 0) mc.setScreen(new BuildPaliEditorScreen());
                     return shotTicks > 200;
                 }
                 shotTicks++;
                 switch (shotStep) {
                     case 0 -> {
                         if (shotTicks < 20) return false;
-                        scr.activateRightPanel(DockablePanel.PanelType.AI);
+                        scr.openScreen(EditorScreenId.AI.id);
                         shotStep = 1;
                         shotTicks = 0;
                     }
                     case 1 -> {
                         if (shotTicks < 10) return false;
                         HarnessUi.screenshot("symbol-ui-ai.png");
-                        mc.setScreen(new BuildPaliOwoMainScreen());
+                        mc.setScreen(new BuildPaliEditorScreen());
                         return true;
                     }
                     default -> { return true; }
@@ -452,7 +453,7 @@ public final class ModBlockCases {
         });
         // the tool row: groups and tools all apart
         Map<String, List<String>> rowByIcon = new TreeMap<>();
-        for (String[] u : LeftToolGlobalActionsView.iconUses()) {
+        for (String[] u : QuickToolRegistry.iconUses()) {
             rowByIcon.computeIfAbsent(u[3], k -> new ArrayList<>()).add(u[1]);
         }
         rowByIcon.forEach((icon, ids) -> { if (ids.size() > 1) fails.add("tool row shares " + icon + ": " + ids); });
@@ -889,7 +890,7 @@ public final class ModBlockCases {
             if (pick == null) { fails.add("#color picked nothing for " + c); continue; }
             if (pick.startsWith(mod + ":")) modPicks++;
             Block pb = Registries.BLOCK.get(Identifier.of(pick));
-            if (CandidateFilter.isFunctional(pb)) devices++;
+            if (BlockCandidateFilter.isFunctional(pb)) devices++;
             if (picks.length() < 400) picks.append(' ').append(c).append("->").append(pick.replace("minecraft:", ""));
         }
         double colourMs = (System.nanoTime() - tc) / 1e6 / colours.length;
@@ -912,7 +913,7 @@ public final class ModBlockCases {
                     if (src == null || want == null) continue;
                     tries++;
                     rows++;
-                    var s = PaletteReplaceView.suggestFor(src, block("minecraft:" + x + "_concrete"), block("minecraft:" + y + "_concrete"), pools);
+                    var s = PaletteReplaceLogic.suggestFor(src, block("minecraft:" + x + "_concrete"), block("minecraft:" + y + "_concrete"), pools);
                     if (s != null && s.byName()) byName++;
                     if (s != null && s.block() == want) right++;
                     else if (missed.size() < 4) missed.add(String.format(Locale.ROOT, form, x) + ">" + (s == null ? "none" : Registries.BLOCK.getId(s.block()).getPath()));
@@ -925,19 +926,19 @@ public final class ModBlockCases {
             Block src = block(mod + ":" + x + "_concrete_tiles");
             if (src == null) continue;
             controlTries++;
-            var s = PaletteReplaceView.suggestFor(src, block("minecraft:red_concrete"), block("minecraft:oak_planks"), pools);
+            var s = PaletteReplaceLogic.suggestFor(src, block("minecraft:red_concrete"), block("minecraft:oak_planks"), pools);
             if (s != null && s.byName()) controlByName++;
         }
         // a row with no name to go by: the colour search over every cube
         long tn = System.nanoTime();
         Block anyMod = null;
         for (Block b : building) if (Registries.BLOCK.getId(b).getNamespace().equals(mod) && top(b) != null) { anyMod = b; break; }
-        var free = anyMod == null ? null : PaletteReplaceView.suggestFor(anyMod, block("minecraft:stone"), block("minecraft:deepslate"), new HashMap<>());
+        var free = anyMod == null ? null : PaletteReplaceLogic.suggestFor(anyMod, block("minecraft:stone"), block("minecraft:deepslate"), new HashMap<>());
         double freeMs = (System.nanoTime() - tn) / 1e6;
         // the next row of the same shape: the family's candidates are kept
         long tn2 = System.nanoTime();
-        if (anyMod != null) PaletteReplaceView.suggestFor(anyMod, block("minecraft:stone"), block("minecraft:deepslate"), pools);
-        if (anyMod != null) PaletteReplaceView.suggestFor(anyMod, block("minecraft:stone"), block("minecraft:deepslate"), pools);
+        if (anyMod != null) PaletteReplaceLogic.suggestFor(anyMod, block("minecraft:stone"), block("minecraft:deepslate"), pools);
+        if (anyMod != null) PaletteReplaceLogic.suggestFor(anyMod, block("minecraft:stone"), block("minecraft:deepslate"), pools);
         double nextMs = (System.nanoTime() - tn2) / 1e6 / 2;
         out.append(String.format(Locale.ROOT, " | palette by name: %d/%d right (%d by name, %.2f ms a row) missed %s; control red concrete>oak planks"
             + " %d/%d by name; a row by colour over every cube %.0f ms the first (%s>%s), %.1f ms the next", right, tries, byName, rowMs, missed, controlByName, controlTries,

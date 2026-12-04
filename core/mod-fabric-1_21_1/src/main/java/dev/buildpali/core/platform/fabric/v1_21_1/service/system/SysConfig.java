@@ -78,6 +78,7 @@ public final class SysConfig {
         }
         new BuildPaliConfigLoader(FabricLoader.getInstance().getConfigDir()).save(fresh);
         BuildPaliConfig now = BuildPaliCoreFabricMod.reloadConfig();
+        PermissionSyncService.sendAll(source.getServer(), true);
         String shown = GSON.toJsonTree(now).getAsJsonObject().get(key).getAsString();
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.config.set", "key", key, "value", shown), false);
         return 1;

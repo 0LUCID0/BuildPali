@@ -11,7 +11,7 @@ WorldEdit + Axiom 수준의 편집기이면서, **AI가 쓰기 좋은 환경**�
 기능별 구현·검증 상태와 증거는 [FEATURES](FEATURES.md)가 원본입니다. 요약:
 
 - WorldEdit 대체(영역 1~12): 90개 기능 중 90개 검증(JUnit 증거 52개; `UT-10` `/bp util searchitem` 포함).
-- Axiom형 GUI(영역 13): 22개 모두 하네스 케이스가 있으며, 그중 9개는 JUnit 단위 테스트(`DockLayoutStateTest`, `EditorGuiScaleTest`, `RightActivityTest`, `ToastNotificationManagerTest` 등) 증거도 함께 갖춥니다.
+- Axiom형 GUI(영역 13): 22개 모두 하네스 케이스가 있으며, 그중 9개는 JUnit 단위 테스트(`EditorGuiScaleTest`, `RightActivityTest`, `ToastNotificationManagerTest` 등) 증거도 함께 갖춥니다.
 - AI: `/bp ai`는 5개 중 5개 검증(`AI-05` `FeedbackLoopTest` 포함). MCP 도구 서버(`ai:logic`, `ai:mod-fabric-1_21_1`)는 v1 어댑터·스키마·HTTP+Bearer 인증·제안/승인·사전 3D 구조 무결성 검사(`McpStructureIntegrityValidator`)·`mcp:` 히스토리 격리·Fabric 런타임 배선(`/bp ai mcp`)·클라이언트 고스트 블록 미리보기(`FabricMcpGhostBridge`)가 단위 테스트(`McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`, `McpGoldenEvaluationTest`, `McpPelicanBenchmarkTest`)와 인게임 하네스(`mcp.propose_ghost_apply_and_reject`)로 검증되었습니다.
 - 로더·버전: Fabric 1.21.1 완성 수준. Forge 모듈은 다버전 확장 단계용 빈 껍데기입니다.
 
@@ -40,10 +40,8 @@ BP가 LLM을 부르는 구조를 뒤집어, BP가 MCP 서버가 되고 모델은
 - 원격 모델의 출력을 학습에 쓰기 전에 그 모델의 이용 약관을 확인합니다.
 - 기반 모델은 시작하는 시점에 고릅니다.
 
-### 4. 에디터 독 분리 및 레이아웃 유연화 (구현됨)
-3-칼럼 고정 구조(`좌측 도구 | 3D 뷰포트 | 우측 패널`)의 안정성과 최소 40% 뷰포트 보장은 유지하면서, 작업 흐름에 맞게 레이아웃을 유연하게 구성합니다.
-- **선행·1단계 (구현됨) — `DockLayoutState` · 좌↔우 이동 · 상하 2분할 · 워크스페이스 프리셋:** `DockLayoutState` SSOT 모델과 `DockLayoutStateTest`를 추가하고, 패널 헤더에서 좌↔우 도크 이동 및 우측 도크 상하 2분할(예: 월드뷰 + 작업/AI 동시 열람, `MIN_SPLIT_HEIGHT = 360` 소형 해상도 자동 접힘 가드 포함), `Ctrl+P` 커맨드 팔레트의 `건축 / 월드 / AI / 집중` 워크스페이스 프리셋을 지원합니다.
-- **2단계 (구현됨) — 경량 플로팅(분리) 패널:** 패널 헤더 또는 커맨드 팔레트(`workspace:toggle_float`)에서 패널을 뷰포트 위 이동식 창(`BuildPaliFloatingPanelOverlay`)으로 분리/복귀할 수 있으며, 타이틀바 드래그 이동·화면 경계 클램핑·`ViewportRaycastManager` 및 `DockZoneManager` 가림 판정 연동이 완료되었습니다.
+### 4. 에디터 화면 구조 (재설계)
+패널 나누기·좌우 옮기기·띄우기와 워크스페이스 프리셋은 2026-12에 없앴습니다. 패널 배치는 고정이고 사용자가 바꾸는 것은 도크 폭과 접기뿐입니다. 목표 화면 구조(빠른 줄, 시점 탭, 팝업·모달·창)는 [GUI 화면 명세](guides/gui-development/GUI_SCREEN_SPEC.md)를 따릅니다.
 
 ### 5. 다버전·다로더
 MC 버전과 로더(Forge 포함)는 BP가 확장할 때 함께 진행합니다. SulfurFrame의 다로더 지원도 이때 같이 합니다.

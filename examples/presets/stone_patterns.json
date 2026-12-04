@@ -1,0 +1,9 @@
+{
+  "buildpali_presets": 1,
+  "name": "stone_patterns",
+  "patterns": {
+    "stone_mix": "50%stone,30%andesite,20%cobblestone",
+    "weathered_bricks": "#perlin[0.08][60%stone_bricks,25%mossy_stone_bricks,15%cracked_stone_bricks]",
+    "stone_gradient": "#gradient[y][deepslate,tuff,stone,andesite]"
+  }
+}

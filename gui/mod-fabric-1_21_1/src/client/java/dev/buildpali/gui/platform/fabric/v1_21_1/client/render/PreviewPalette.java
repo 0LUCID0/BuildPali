@@ -57,8 +57,16 @@ public final class PreviewPalette {
      */
     public static final float A_BLOCK_GRADIENT = 0.75f;
 
-    /** A block the edit takes away (it becomes air): red, see-through, over the block still standing. */
+    /** A block the edit takes away (it becomes air): fixed red semantic color, theme-independent. */
     public static int removalColor() {
-        return 0x59FF3B3B;
+        return dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Ghost.REMOVE_FILL;
+    }
+
+    /** Translucent outer-surface fill color for simplified large ghosts using the theme ghost color. */
+    public static int ghostSurfaceFillColor() {
+        return (0x38 << 24)
+            | (Math.round(ghostR() * 255) << 16)
+            | (Math.round(ghostG() * 255) << 8)
+            | Math.round(ghostB() * 255);
     }
 }
