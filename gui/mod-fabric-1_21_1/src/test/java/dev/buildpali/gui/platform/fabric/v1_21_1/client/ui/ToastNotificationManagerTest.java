@@ -6,6 +6,10 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks toast notifications: queueing, concurrent limit, lifecycle and fade, and their size on small and large
+ * screens.
+ */
 @DisplayName("ToastNotificationManager Queue, Lifecycle & Layout Tests")
 class ToastNotificationManagerTest {
 

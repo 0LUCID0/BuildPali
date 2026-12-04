@@ -16,6 +16,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins the parametric shapes: catenary arch, flared eaves, spiral stair, hyperboloid tower, dome, torus and extruded polygon. */
 public class ParametricFormSynthesizerTests {
 
     @Test

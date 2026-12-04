@@ -5,6 +5,10 @@ import org.junit.jupiter.api.Test;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.Action.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks which mouse buttons orbit, pan and use tools in each mouse scheme, inversion, and that overrides never take
+ * tool gestures.
+ */
 class MouseSchemeTest {
 
     @Test

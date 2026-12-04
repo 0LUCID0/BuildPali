@@ -10,6 +10,7 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins that the 7-layer master orchestrator runs every subagent layer in order and emits real commands, also when LLM-driven. */
 @DisplayName("MasterSubagentOrchestrator 7-Layer Generation Tests")
 class MasterSubagentOrchestratorTest {
 

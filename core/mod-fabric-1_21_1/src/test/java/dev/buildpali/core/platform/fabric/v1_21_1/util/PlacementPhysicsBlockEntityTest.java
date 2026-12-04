@@ -17,6 +17,9 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that clearing a container removes its loot table before its items, and that non-containers and null are ignored.
+ */
 class PlacementPhysicsBlockEntityTest {
 
     @Test

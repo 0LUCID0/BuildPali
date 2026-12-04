@@ -16,9 +16,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Utility for transforming schematic/clipboard block-entity NBT and JSON metadata
- * during Y-axis rotations (coordinates, facing/rotation properties, container slots,
- * and embedded sign JSON components).
+ * Rotates block-entity data with its blocks so a turned clipboard keeps chests, signs and banners pointing the right way.
+ *
+ * <p>Handles block-entity NBT and JSON metadata during Y-axis rotations (coordinates, facing/rotation properties,
+ * container slots, and embedded sign JSON components).
+ *
+ * <p>Parts: NBT stream read/write entry points · JSON and raw-object rotation entry points · per-entity rotation
+ * (coordinates, facing, container slots, sign JSON) · rotation math helpers · small built-in JSON codec
  */
 public final class BlockEntityTransformer {
 

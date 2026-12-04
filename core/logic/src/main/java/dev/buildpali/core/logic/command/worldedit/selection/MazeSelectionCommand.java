@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * Maze selection command.
+ * Builds a maze of walls in the selection, with options for algorithm, shape, levels, doors, goal and difficulty.
  * Usage: maze <block> <roomSize> [wallThick] [-a algo] [-s rect|circle|half|quarter] [-e ways] [-l levels] [-v up%]
  * [-w doorway] [-r seed] [-b loops%] [-g goalBlock] [-c scaffolding|ladder] [-d easy|normal|hard] [-p pathBlock]
  * [-m level1/level2/...] [-h wallHeight] [x y z]

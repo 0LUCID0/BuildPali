@@ -11,6 +11,10 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks the clipboard ghost preview store: defensive copies, clipboard kept apart from drag previews, null input and
+ * clearing.
+ */
 @DisplayName("ClipboardGhostStore Unit Tests")
 class ClipboardGhostStoreTest {
 

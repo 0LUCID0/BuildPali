@@ -81,24 +81,8 @@ Level 3: Class & Method Javadoc/주석 (미시적 구현 알고리즘, 계약)
 ## 주요 모듈별 SRP 세부 아키텍처 및 2단계 연계
 
 ### 1. GUI 클라이언트 (`:gui:mod-fabric-1_21_1`)
-- **진입 화면**: `BuildPaliOwoMainScreen` (413줄)
-  - `MainScreenInputCoordinator`: 모달, 스플리터, 드롭다운, 인풋 디스패처로의 입력 라우팅 전담.
-  - `MainScreenLifecycleCoordinator`: 종료 시점 복원, 탭/패널 상태 영속화, Framebuffer 해제 전담.
-  - `DockSplitterHandler` & `DockNavigationCoordinator`: 좌우 독 크기 조정 및 컨텍스트 패널 네비게이션 전담.
-  - `ScreenDimRenderer`: 백그라운드 딤(Dim) 및 모달 다이얼로그 오버레이 렌더링 전담.
-- **입력 시스템 (`client.input`)**:
-  - `GuiInputDispatcher`: 최상위 디스패처 (88줄).
-  - `MouseInputRouter`: 마우스 클릭/드래그/스크롤/해제 및 카메라 제스처 전담 (450줄).
-  - `KeyboardInputRouter`: 단축키, 검색창 입력 버퍼 처리 전담 (99줄).
-- **에디터 상태 계층 (`client.state`)**:
-  - `EditorState`: 작업 큐(Job Queue), 실행 히스토리, 싱글톤 진입점 (65줄).
-  - ↳ `EditorToolState`: 브러시, 도형, 메시 변형, 바이옴, 트리 식재 도구 파라미터.
-  - ↳ `EditorSelectionState`: 주 선택 영역(Pos1/Pos2), 다중 선택(Multi-Region), VoxelObject 바인딩.
-  - ↳ `EditorSettingsState`: 모달 설정창 전역 상태 및 표준 기본값 복원(`resetDefaults()`).
-- **패널 내용 (`client.view.panels`, `client.panel`, `client.render.creative`)**:
-  - 각 패널의 내용은 `client.view.panels`의 `*PanelView`/`*ToolView`가 owo 컴포넌트로 만듭니다(`SelectionPanelView`, `BrushPanelView`, `ShapePanelView`, `MonitoringPanelView`, `WorldPanelView` 등).
-  - 패널의 도구 상태는 `client.panel`의 `*PanelState`(`SelectionPanelState`, `BrushPanelState` 등)가 가집니다.
-  - `EnhancedFeaturePanelRenderer`: 위젯 렌더러 분리 (`FeatureWidgetRenderer`, `FilterPanelsRenderer`, `PalettePanelsRenderer`, `InteractivePanelsRenderer`).
+- **화면**: 에디터는 ImGui 화면 하나(`BuildPaliEditorScreen`)이고, 하네스는 화면 ID(`EditorScreenId`)와 `EditorUiSurface`로 화면을 열고 조작합니다. 패키지 묶음은 [gui/README.md](../gui/README.md), 파일마다 맡는 일은 [파일 지도](files/gui.md)에 있습니다. 여기에는 클래스 목록을 두지 않습니다(AGENT.md "Docs").
+- **상태**: 에디터 상태는 `client.state`에 모이고(`EditorState`가 진입점), 설정 파일과의 왕복은 `client.config`가 맡습니다.
 - **2계층 색상 관리 시스템 (`client.ui`)**:
   - **`EditorStyle` (변경 가능 테마 색상 / Mutable Theme Colors)**: 사용자가 테마 탭이나 `BPStyle1` 프리셋(`dark`, `cyber`, `minimal`, `light`) 및 개별 토큰 오버라이드로 커스터마이징할 수 있는 UI 외관 색상 (`WINDOW_BG`, `PANEL_HEADER_BG`, `SECTION_BG`, `POPUP_BG`, `PILL_BG`, `BORDER`, `SEPARATOR`, `TEXT`, `TEXT_MUTED`, `ACCENT`, `BUTTON`, `CHIP_ARMED` 등). `UIThemeManager` 또한 이 토큰들을 실시간으로 브리지합니다.
   - **`EditorFixedColors` (불변 시맨틱·도메인 색상 / Immutable Semantic & Domain Colors)**: 테마가 바뀌어도 의미가 변질되면 안 되는 고정 색상 상수 (`Semantic`: 성공/경고/위험/정보/아이콘 틴트, `Ai`: AI 및 옴니채팅 채널 배지·버블·코드박스, `Overlay3D`: X/Y/Z 기즈모 축 및 VLM 비평 심각도, `Sky`: `TimeDialRenderer`의 밤/낮/황혼 하늘 및 날씨 아이콘 시뮬레이션).

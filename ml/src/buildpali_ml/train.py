@@ -1,3 +1,5 @@
+"""Trains the voxel model with a masked cross-entropy loss from a YAML config (entry point of the ML workspace)."""
+
 from __future__ import annotations
 
 import argparse

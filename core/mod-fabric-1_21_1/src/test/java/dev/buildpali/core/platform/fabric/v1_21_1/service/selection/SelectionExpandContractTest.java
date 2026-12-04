@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/**
+ * Pins that expand and contract move the named face whichever corner is pos1, and that contract never flips the box.
+ */
 class SelectionExpandContractTest {
 
     private static String box(BlockPos3i[] b) {

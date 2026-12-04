@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks that responsive widths and fill, column and weighted percentages stay inside the screen at every size.
+ */
 @DisplayName("Responsive layout bounds: widths and fill percents never overflow")
 class ResponsiveLayoutBoundsTest {
 

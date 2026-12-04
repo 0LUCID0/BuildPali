@@ -1,3 +1,5 @@
+"""Finds dependency cycles between Gradle projects, so a build-order failure points at the loop."""
+
 #!/usr/bin/env python3
 import re
 import sys

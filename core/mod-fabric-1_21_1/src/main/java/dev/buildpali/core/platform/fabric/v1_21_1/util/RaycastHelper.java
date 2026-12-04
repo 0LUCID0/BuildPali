@@ -11,6 +11,9 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 
+/**
+ * Finds the block a player looks at and sets selection point 1 or 2 there, for the hpos commands.
+ */
 public final class RaycastHelper {
 
     private RaycastHelper() {}

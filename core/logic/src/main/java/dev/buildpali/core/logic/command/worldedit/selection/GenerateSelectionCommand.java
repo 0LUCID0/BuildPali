@@ -14,7 +14,7 @@ import java.util.concurrent.CompletableFuture;
 import dev.buildpali.core.logic.expression.ExpressionBudget;
 
 /**
- * Generate selection command.
+ * Fills the cells of the selection where a math expression holds with a pattern, to build shapes from formulas.
  * Usage: generate <pattern> <expression>
  */
 public class GenerateSelectionCommand implements SelectionCommand {

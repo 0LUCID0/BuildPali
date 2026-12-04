@@ -9,6 +9,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that old chest item, sign text and item stack NBT goes through the legacy fixer into data 1.21 can read.
+ */
 class LegacyNbtFixerTest {
 
     @BeforeAll

@@ -61,6 +61,8 @@ import net.minecraft.util.WorldSavePath;
  * Editor harness cases: Util and sys commands, jobs, world rules and sync.
  * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; order matters (an
  * undo reaches two steps past its own edits, and some cases consume what the one before left).</p>
+ * <p>Parts: selection sync to the client · util commands (drain, replacenear, removeabove, extinguish, setlight,
+ * pregen) · limits, confirmation and timeouts · global mask/transform/texture and CraftScripts · live job monitor
  */
 public final class UtilCases {
 

@@ -14,6 +14,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+/**
+ * One undoable edit: its block changes in a packed table plus its entity changes, which it can apply or revert on a world.
+ */
 public class ChangeSetImpl implements ChangeSet {
 
     private final String description;

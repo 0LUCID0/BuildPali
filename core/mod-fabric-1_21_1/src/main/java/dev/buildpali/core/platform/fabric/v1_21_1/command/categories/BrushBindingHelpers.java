@@ -41,6 +41,9 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.math.Direction;
 import java.io.IOException;
 
+/**
+ * Executors behind the advanced /bp brush subcommands: bind special brushes to the held item and save or load named brushes.
+ */
 final class BrushBindingHelpers {
 
     private BrushBindingHelpers() {}

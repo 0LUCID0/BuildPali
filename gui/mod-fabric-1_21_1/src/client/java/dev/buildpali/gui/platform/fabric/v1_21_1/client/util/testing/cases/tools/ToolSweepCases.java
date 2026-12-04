@@ -52,7 +52,10 @@ import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
 
 /**
- * Every tool in the tools row, picked and used with the mouse alone (cursor moves and button presses through Minecraft's
+ * Editor harness cases: every tool-row tool picked and used by mouse alone, and its exact result checked against a twin.
+ * <p>Parts: mouse and GUI click helpers · picking every tool button · brushes compared cell by cell with a twin region ·
+ * selection tools (box, magic, paint, lasso, ruler) · line, gradient and biome tools
+ * <p>Every tool in the tools row, picked and used with the mouse alone (cursor moves and button presses through Minecraft's
  * own handler), each checked for what it should do - not only that something happened:
  * <ul>
  *   <li>picking: every button turns its tool on, a second press turns it off;</li>

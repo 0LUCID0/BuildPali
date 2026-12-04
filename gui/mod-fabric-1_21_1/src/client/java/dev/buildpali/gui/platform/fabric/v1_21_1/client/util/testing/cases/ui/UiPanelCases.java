@@ -35,7 +35,13 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.UiCases.*;
 
-/** Panel, dock, statusbar, icon, display entity, and overlay regression cases. */
+/**
+ * Editor harness cases: every panel and modal opens, window stacking and Escape, permission locks, docks and bars on
+ * small screens.
+ * <p>Parts: panels, modals, window stack and Escape · permission lock gate and entity editor sync · icons, docks,
+ * side buttons, palette and status bar fitting small screens · activities and quick tool/brush options · brush
+ * picker, tutorial callouts and toolset launcher
+ */
 public final class UiPanelCases {
     private UiPanelCases() {}
 

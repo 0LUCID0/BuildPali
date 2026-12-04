@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/** Data part of a synthesized system: registry namespace, variables to store, and database tables to create. */
 public final class DataSchema {
     private final Map<String, String> variables;
     private final List<String> dbTables;

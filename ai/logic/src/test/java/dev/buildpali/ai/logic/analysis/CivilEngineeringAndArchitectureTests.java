@@ -11,6 +11,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins splitting a hollow footprint into four wings and a corridor, and the floorplan-partition tool's output schema. */
 public class CivilEngineeringAndArchitectureTests {
 
     @Test

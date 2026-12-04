@@ -10,7 +10,7 @@ import dev.buildpali.core.logic.shape.ConeShape;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Cone shape command.
+ * Places a filled or hollow cone of a block with a base radius and height, at your position or given x y z.
  * Usage: /bp cone <block> <radius> <height> [x y z] [h|hollow]
  */
 public class ConeShapeCommand implements ShapeCommand {

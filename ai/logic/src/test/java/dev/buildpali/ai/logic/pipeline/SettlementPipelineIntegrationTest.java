@@ -12,6 +12,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins the settlement preset running terrain, road, plot layout and building in order, each producing its artifact. */
 public class SettlementPipelineIntegrationTest {
 
     @Test

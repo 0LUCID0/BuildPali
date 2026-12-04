@@ -8,6 +8,9 @@ import net.minecraft.server.command.ServerCommandSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Builds the whole /bp command tree by asking each category (sel, edit, clip, tool, sys, util, ...) to register under it.
+ */
 public final class ModCommandRegister {
 
     private static final Logger LOG = LoggerFactory.getLogger("buildpali-command");

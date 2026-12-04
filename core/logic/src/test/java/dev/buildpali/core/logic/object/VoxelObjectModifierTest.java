@@ -16,6 +16,9 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that object modifiers move, rotate (turning facing too), mirror, swap materials and repeat a grammar module correctly.
+ */
 public class VoxelObjectModifierTest {
 
     @Test

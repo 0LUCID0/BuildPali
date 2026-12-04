@@ -60,7 +60,10 @@ import net.minecraft.util.Identifier;
 import net.minecraft.world.EmptyBlockView;
 
 /**
- * The block face table read from the vanilla pack (no region is edited): a log's faces follow its axis, a grass
+ * Editor harness cases: the block face table measured from the vanilla pack, and the server colour tables built from it.
+ * <p>Parts: face table and its reload · shipped and per-player colour tables · gradient ladder and orientation · palette
+ * replace, similar blocks, count sphere and name analogy · family scores and side kinds
+ * <p>The block face table read from the vanilla pack (no region is edited): a log's faces follow its axis, a grass
  * block's side carries its green overlay on top, a slab's side is half covered, glass is open, magma animates,
  * faces drawn alike share one result (a turned picture is drawn differently), and a resource reload drops the
  * table and measures again. Then the server's colours: the shipped default table matches the running game, and

@@ -13,6 +13,9 @@ import java.util.jar.JarFile;
 import java.util.jar.Manifest;
 import java.util.regex.Pattern;
 
+/**
+ * Dev-run main class that expands Gradle's pathing jar into the real classpath before starting Fabric's Knot launcher.
+ */
 public class LauncherWrapper {
 
     /** Runs before the game's logging is set up (stdout only); its classpath details shown with -Dbuildpali.launcher.debug=true. */

@@ -18,6 +18,9 @@ import java.util.Map;
 
 // ArgsCommands: manage per-player and global argument shortcuts (list/add/remove/info/clear)
 // See ArgsService for storage and behavior.
+/**
+ * Registers /bp sys args, where players and admins add, list and remove the named $variables that commands can use.
+ */
 public final class ArgsCommands {
     private ArgsCommands() {}
 

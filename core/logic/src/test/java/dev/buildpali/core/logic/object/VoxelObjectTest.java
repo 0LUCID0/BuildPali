@@ -13,6 +13,9 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that extracting an object centres its pivot and baking it back after an offset puts each block at the moved spot.
+ */
 public class VoxelObjectTest {
 
     @Test

@@ -1,3 +1,5 @@
+"""Builds the block vocabulary and fits samples into fixed cubes, with augmented variants, before training."""
+
 from __future__ import annotations
 
 import argparse

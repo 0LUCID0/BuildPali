@@ -22,6 +22,9 @@ import java.util.HashMap;
 import java.util.Map;
 import dev.buildpali.api.world.BlockPos3i;
 
+/**
+ * Reads and writes the saved selections file as JSON, atomically, and converts entries to and from a selection service.
+ */
 public final class SelectionStorage {
     private static final Gson GSON = new Gson();
     private static final Type MAP_TYPE = new TypeToken<Map<String, PersistedSelection>>() { }.getType();

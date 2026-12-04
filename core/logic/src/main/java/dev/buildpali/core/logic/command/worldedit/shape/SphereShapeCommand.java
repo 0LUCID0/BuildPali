@@ -10,7 +10,7 @@ import dev.buildpali.core.logic.shape.SphereShape;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Sphere shape command.
+ * Places a filled or hollow sphere of a block with a radius, at your position or given x y z.
  * Usage: /bp sphere <block> <radius> [x y z] [h|hollow]
  */
 public class SphereShapeCommand implements ShapeCommand {

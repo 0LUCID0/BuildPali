@@ -6,6 +6,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks that AI chat events fold into one turn card per request (thinking, approval, progress, done, error).
+ */
 class AiChatTurnReducerTest {
 
     @Test

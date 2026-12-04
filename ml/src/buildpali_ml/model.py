@@ -1,3 +1,5 @@
+"""The voxel network that predicts the block at each masked cell of a building volume."""
+
 from __future__ import annotations
 
 import torch

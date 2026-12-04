@@ -13,6 +13,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins how selection add, subtract and intersect combine block sets, boxes and spheres without piling up nested unions.
+ */
 class RegionSetOpsTest {
 
     private static BlockSetRegion set(BlockPos3i... p) {

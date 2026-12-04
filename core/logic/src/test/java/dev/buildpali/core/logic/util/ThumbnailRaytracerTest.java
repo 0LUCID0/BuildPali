@@ -11,6 +11,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins the thumbnail raytracer's face shading, partial shapes, cutout and translucent layers, AO, and best-corner choice.
+ */
 class ThumbnailRaytracerTest {
 
     @Test

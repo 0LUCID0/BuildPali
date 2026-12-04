@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Pins the in-game MCP service: HTTP lifecycle, propose/approve/apply and reject, /bp mcp subcommands, tracing, and ghost previews. */
 class FabricMcpServiceTest {
 
     @TempDir

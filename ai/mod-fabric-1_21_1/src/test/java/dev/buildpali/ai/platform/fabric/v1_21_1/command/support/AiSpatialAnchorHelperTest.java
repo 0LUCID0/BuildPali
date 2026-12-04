@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins @offset translation: plain commands pass through, setblock and /bp commands get absolute coordinates from the anchor. */
 @DisplayName("AiSpatialAnchorHelper Command Translation Tests")
 class AiSpatialAnchorHelperTest {
 

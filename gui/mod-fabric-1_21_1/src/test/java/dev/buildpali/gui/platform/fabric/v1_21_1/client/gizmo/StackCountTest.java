@@ -4,6 +4,10 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/**
+ * Checks how many copies a stack drag makes: none for a nudge, rounding to the nearest selection length, one per
+ * block for 1x1.
+ */
 class StackCountTest {
 
     @Test

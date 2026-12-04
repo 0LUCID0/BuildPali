@@ -1,3 +1,4 @@
+// Declares the Gradle projects (api, the logic and platform modules per Minecraft version and loader) and plugin repositories.
 pluginManagement {
     repositories {
         // 플러그인(loom, forgegradle 등) 받아오는 리포지토리

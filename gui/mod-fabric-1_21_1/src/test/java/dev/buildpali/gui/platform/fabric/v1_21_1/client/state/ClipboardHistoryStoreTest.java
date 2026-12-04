@@ -8,6 +8,9 @@ import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks that the server's clipboard history rows show newest first with their slots and that bad rows are skipped.
+ */
 @DisplayName("ClipboardHistoryStore: the server's clipboard history")
 class ClipboardHistoryStoreTest {
 

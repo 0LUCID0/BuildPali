@@ -11,6 +11,9 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks tutorial parts, steps and lang keys, progress and reset, and world changes that respect permissions.
+ */
 class EditorTutorialManagerTest {
 
     private ClientPermissionStore.Snapshot savedPerms;

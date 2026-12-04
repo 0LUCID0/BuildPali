@@ -16,6 +16,9 @@ import java.util.*;
 
 import dev.buildpali.api.clipboard.schematic.BlockEntityTransformer;
 
+/**
+ * Checks that rotating raw schematic block entities remaps chest slots and turns signs' rotation and position.
+ */
 public class BlockEntityTransformerTest {
 
     @Test

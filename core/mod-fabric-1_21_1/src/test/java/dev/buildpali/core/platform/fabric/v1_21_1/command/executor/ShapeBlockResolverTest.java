@@ -8,6 +8,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that shape block arguments accept legacy numeric ids with meta and block ids carrying properties plus SNBT data.
+ */
 class ShapeBlockResolverTest {
 
     @BeforeAll

@@ -4,6 +4,10 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks that the editor font gets light hinting on faces it opened, replacing another target and leaving other faces
+ * alone.
+ */
 class EditorFontHintingTest {
 
     private static final int FT_LOAD_RENDER = 4, FT_LOAD_NO_BITMAP = 8, FT_LOAD_TARGET_LIGHT = 1 << 16, FT_LOAD_TARGET_MONO = 2 << 16;

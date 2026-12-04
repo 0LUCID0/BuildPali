@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Pins that the build pipeline repeats until the goal is met and stops at the iteration limit when it never is. */
 class BuildPipelineRecursiveTest {
 
     @Test

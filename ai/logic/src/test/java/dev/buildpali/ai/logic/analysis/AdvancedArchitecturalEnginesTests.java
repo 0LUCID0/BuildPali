@@ -11,6 +11,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins stairwells keeping 3 blocks of headroom, interior lighting that leaves no dark floor, and both engines' agent tools. */
 class AdvancedArchitecturalEnginesTests {
 
     @Test

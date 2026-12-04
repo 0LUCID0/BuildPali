@@ -14,6 +14,9 @@ import java.util.stream.Collectors;
 
 // An example config class. This is not required, but it's a good idea to have one to keep your config organized.
 // Demonstrates how to use Forge's config APIs
+/**
+ * Forge template config (dirt-block logging, a magic number, items to log); none of it is used by BuildPali features.
+ */
 @Mod.EventBusSubscriber(modid = BuildPaliCoreForgeMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class Config
 {

@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks that deform formulas with unbalanced parentheses or empty input are rejected before they are sent.
+ */
 @DisplayName("DeformFormulaValidator Tests")
 class DeformFormulaValidatorTest {
 

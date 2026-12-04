@@ -69,6 +69,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Carries out the GUI editor's brush actions: builds and binds brushes, applies strokes and shapes, and places text.
+ */
 final class EditorBrushActionDispatcher {
 
     private static final long MIN_INTERVAL_MS = 40L;

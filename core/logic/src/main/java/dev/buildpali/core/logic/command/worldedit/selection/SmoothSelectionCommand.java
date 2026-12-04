@@ -12,7 +12,7 @@ import dev.buildpali.api.math.MathUtil;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Smooth selection command.
+ * Evens out bumps in the terrain surface of the selection over a number of passes.
  * Smoothes heights of the terrain surface in selection.
  * Usage: /bp smooth [iterations]
  */

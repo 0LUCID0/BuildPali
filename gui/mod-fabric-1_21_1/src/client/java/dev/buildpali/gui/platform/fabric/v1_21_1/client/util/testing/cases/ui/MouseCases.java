@@ -35,7 +35,10 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.client.Mouse;
 
 /**
- * Editor harness cases done with the mouse alone, the way a player does them: the cursor moved and the buttons pressed
+ * Editor harness cases driven by real mouse events: box selection, gizmo faces, arrows and rings, brush strokes, shape clicks.
+ * <p>Parts: box select and second box · face resize and extrude, undo restoring the selection · arrow moves and ring
+ * turns · handle menu and no-op click · brush stroke, eyedropper with click replace, and shape click
+ * <p>Editor harness cases done with the mouse alone, the way a player does them: the cursor moved and the buttons pressed
  * and released through Minecraft's own mouse handler (window events, not calls into our handlers or a synthetic ray), at
  * screen points worked out from the last frame's projection. Selecting with the box tool (a first and a second box),
  * the gizmo's faces, arrows and rings dragged, its menu, a click that should change nothing, a brush stroke and a shape

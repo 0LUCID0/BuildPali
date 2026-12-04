@@ -10,7 +10,7 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Implementation of EditSession.
+ * Records the block and entity changes of one edit into a change set so it can be committed or rolled back.
  * Manages a single editing session with begin/commit/rollback support.
  */
 public class EditSessionImpl implements EditSession {

@@ -11,7 +11,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Implementation of BrushRegistry.
+ * Thread-safe lookup of brushes by id, seeded with the built-in sphere brush.
  */
 public class BrushRegistryImpl extends AbstractStringRegistry<Brush> implements BrushRegistry {
 

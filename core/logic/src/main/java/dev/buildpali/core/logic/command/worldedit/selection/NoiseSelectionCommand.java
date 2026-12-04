@@ -12,7 +12,7 @@ import dev.buildpali.api.math.MathUtil;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Noise selection command.
+ * Raises and lowers the terrain surface in the selection by a named noise type, for random hills and dips.
  * Usage: noise <type> [scale]
  */
 public class NoiseSelectionCommand implements SelectionCommand {

@@ -14,6 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Pins the block colour table's text form and that a resource-pack table sent by one player recolours only their picks.
+ */
 class BlockColorTableTest {
 
     private static final String P = "player-1";

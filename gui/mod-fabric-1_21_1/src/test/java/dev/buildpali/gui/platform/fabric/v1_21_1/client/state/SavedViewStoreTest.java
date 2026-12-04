@@ -7,6 +7,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks saved camera views: reordering tabs and keeping symmetry and slice height, with defaults for old saves.
+ */
 class SavedViewStoreTest {
 
     @Test

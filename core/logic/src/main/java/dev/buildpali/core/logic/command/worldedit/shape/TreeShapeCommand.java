@@ -15,7 +15,7 @@ import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Tree shape command.
+ * Grows a simple tree of a wood type (logs and leaves, or a bamboo stalk) at your position or given x y z.
  * Usage: tree <type> [x y z] [salt]
  */
 public class TreeShapeCommand implements ShapeCommand {

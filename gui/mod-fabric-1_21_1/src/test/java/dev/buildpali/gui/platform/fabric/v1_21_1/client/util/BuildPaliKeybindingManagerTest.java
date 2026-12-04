@@ -14,6 +14,10 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks keybinding presets, rebinding and unbinding, conflict detection, secondary keys, custom slots and DTO round
+ * trips.
+ */
 class BuildPaliKeybindingManagerTest {
 
     private Map<String, BuildPaliKeybindingManager.KeySnapshot> initialSnapshot;

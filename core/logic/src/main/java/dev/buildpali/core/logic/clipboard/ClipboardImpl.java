@@ -13,6 +13,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
 
+/**
+ * In-memory clipboard that stores copied blocks and their entity data by position, with a movable paste origin.
+ */
 public class ClipboardImpl implements Clipboard {
 
     private final ClipboardMetadata metadata;

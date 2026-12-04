@@ -10,7 +10,7 @@ import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandCont
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Snow selection command.
+ * Covers the exposed surface blocks in the selection with a snow layer.
  * Places a snow layer on top of surface blocks in selection.
  * Usage: /bp snow
  */

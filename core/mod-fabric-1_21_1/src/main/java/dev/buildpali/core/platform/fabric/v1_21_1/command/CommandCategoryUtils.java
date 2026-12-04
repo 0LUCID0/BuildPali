@@ -7,6 +7,9 @@ import net.minecraft.server.command.ServerCommandSource;
 
 import java.util.concurrent.CompletableFuture;
 
+/**
+ * Finds the /bp node and its children in the command tree and forwards tab completion to it without looping.
+ */
 public final class CommandCategoryUtils {
     private CommandCategoryUtils() {}
 

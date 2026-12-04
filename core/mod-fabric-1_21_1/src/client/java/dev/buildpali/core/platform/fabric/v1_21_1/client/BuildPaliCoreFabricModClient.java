@@ -37,7 +37,10 @@ import dev.buildpali.core.platform.fabric.v1_21_1.network.AiChatEventPayload;
 import java.util.List;
 
 /**
- * BuildPali Core Fabric Client Mod Initializer
+ * Client entry point of the core mod: receives the server's editor packets and turns wand clicks into server requests.
+ *
+ * <p>Parts: server-to-client packet receivers (selection, ghost blocks, lists, thumbnails, permissions) · disconnect
+ * reset · wand attack/use callbacks · client tick for air clicks · wand packet sending
  */
 @Environment(EnvType.CLIENT)
 public class BuildPaliCoreFabricModClient implements ClientModInitializer {

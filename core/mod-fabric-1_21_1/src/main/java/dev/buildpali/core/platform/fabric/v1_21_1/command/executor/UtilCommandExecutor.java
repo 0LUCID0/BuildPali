@@ -20,6 +20,9 @@ import net.minecraft.text.Text;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine;
 
+/**
+ * Runs the /bp utility commands (masks, count, drain, fixes, near-player removal, biomes, butcher, calc) for a player.
+ */
 public final class UtilCommandExecutor {
     private UtilCommandExecutor() {}
 

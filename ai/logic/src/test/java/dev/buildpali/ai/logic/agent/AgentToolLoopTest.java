@@ -9,6 +9,7 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins the agent tool loop: direct tool calls emit commands with an honest audit, multi-turn loops stop, doors place in pairs. */
 @DisplayName("AgentToolLoop Execution Tests")
 class AgentToolLoopTest {
 

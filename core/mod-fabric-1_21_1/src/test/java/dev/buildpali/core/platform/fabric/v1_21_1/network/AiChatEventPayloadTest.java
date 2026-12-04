@@ -9,6 +9,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that the AI chat event packet round-trips every field and clamps oversized ids, text and command lists.
+ */
 class AiChatEventPayloadTest {
 
     @Test

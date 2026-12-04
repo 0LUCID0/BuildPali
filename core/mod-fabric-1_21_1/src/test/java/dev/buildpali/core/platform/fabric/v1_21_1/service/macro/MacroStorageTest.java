@@ -10,6 +10,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import java.io.IOException;
 
+/**
+ * Pins that recorded and global macros are saved to disk when they change and come back the same after a reload.
+ */
 class MacroStorageTest {
 
     @Test

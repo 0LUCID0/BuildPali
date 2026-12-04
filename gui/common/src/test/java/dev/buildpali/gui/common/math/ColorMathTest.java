@@ -5,6 +5,10 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks RGB/HSV conversion both ways, round-trip stability, hex parsing and formatting, and clamping used by the
+ * colour picker.
+ */
 @DisplayName("ColorMath Unit Tests")
 class ColorMathTest {
 

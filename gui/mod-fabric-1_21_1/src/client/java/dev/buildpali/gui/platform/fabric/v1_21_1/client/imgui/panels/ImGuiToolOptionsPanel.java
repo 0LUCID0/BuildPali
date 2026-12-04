@@ -49,8 +49,11 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGu
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.txt;
 
 /**
- * Renders per-tool Basic (3 controls) and remembered Advanced options for all 12 spec tools (§0),
- * plus shared Symmetry controls, Selection Operations, and Global Actions.
+ * Draws the active tool's Basic and remembered Advanced options, plus Symmetry, Selection Operations and Global
+ * Actions.
+ * <p>Parts: active-tool dispatch with the Basic/Advanced toggle · per-tool sections (select, shape, line, sculpt,
+ * terrain, paint, scatter, biome, text, feature, structure, maze) · brush mask editor and Symmetry · Selection
+ * Operations and Global Actions · lang-key and icon lookups
  */
 public final class ImGuiToolOptionsPanel {
 

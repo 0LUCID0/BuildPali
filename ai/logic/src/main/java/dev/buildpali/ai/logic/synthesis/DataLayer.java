@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+/** Turns a data schema into /bp db and /bp registry commands and gives each spatial element a stable id in a world registry. */
 public final class DataLayer {
 
     private final Map<String, String> worldRegistry = new HashMap<>();

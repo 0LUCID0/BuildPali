@@ -1,3 +1,5 @@
+# Bridges an MCP client speaking stdio to the BuildPali MCP HTTP server, adding the bearer token.
+
 param(
     [string]$Url = "http://127.0.0.1:25580/mcp",
     [string]$TokenFile = "",

@@ -14,8 +14,11 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * BuildPali 실시간 전역 단축키 매니저 (주 키 + 보조 키 2슬롯, Ctrl / Shift / Alt 조합키 지원).
- * 각 키는 스코프(전역 / 특정 창)를 가지며, 충돌 감지는 같은 스코프 안에서만 이뤄진다.
+ * Editor shortcuts, each with a primary and a secondary key (Ctrl/Shift/Alt chords) and a scope that limits conflict
+ * checks.
+ * <p>Each key has a scope (global or one window); conflicts are only detected inside the same scope.
+ * <p>Parts: KeyChord and the default specs · lookup, display text and press state · conflict and modified checks ·
+ * rebinding, unbinding, presets and snapshots
  */
 public final class BuildPaliKeybindingManager {
 

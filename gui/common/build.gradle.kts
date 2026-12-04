@@ -1,3 +1,4 @@
+// Builds gui/common: editor helpers with no Minecraft or loader types (layout math, colour math, search), unit tested headless.
 plugins {
     `java-library`
 }

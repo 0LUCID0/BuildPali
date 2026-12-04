@@ -10,7 +10,15 @@
 
 ## Docs
 One source per topic; the index is `docs/README.md` (read it before looking for or changing docs). Most used: `docs/FEATURES.md` (feature state and evidence), `docs/AUDITS.md`, `docs/guides/DEVELOPER_PITFALLS.md`, `docs/STRUCTURE.md`, `docs/guides/dev-environment.md`.
-- A package's responsibility and classes: its `package-info.java`. Module READMEs keep a package map only, no class lists.
+- Every tracked file says what it is for, in one place, and `./gradlew staticAudit` fails when one does not:
+  - Code and scripts (`.java`, `.kts`, `.gradle`, `.py`, `.ps1`, `.sh`, `.properties`): the file's own header. Java: the first sentence of the top-level type's Javadoc. Others: the leading comment.
+  - Markdown: its first heading.
+  - Files that cannot hold a comment (images, JSON, lang files, schematics, files without an extension): a line `` - `glob` — description `` in a `FILES.md` in their folder or a parent folder (globs relative to that folder).
+  - Depth: one sentence, about 120 characters, saying what the file is responsible for and why (not how). Files of 300+ lines add a `Parts:` list of 2-5 items after it (required from 600 lines). A file that does not fit one sentence probably has more than one reason to change (`docs/STRUCTURE.md` rule 4).
+  - Code comments and file descriptions are in English; `docs/` is in Korean.
+- A package's responsibility, boundary and entry classes (3-6 lines): its `package-info.java`. No hand-written class lists there or in module READMEs (package map only): the file map lists them.
+- The file map `docs/files/` is generated from those descriptions by `./gradlew fileMap`. Never edit it by hand; staticAudit fails when it is out of date.
+- Class names in `docs/` and `package-info.java` must exist in the repo; names from Minecraft or libraries go in `docs/external-names.txt`. `docs/CHANGELOG.md` and `docs/AUDITS.md` are records and are not checked.
 - Versions and why they are pinned: `gradle.properties` (with comments). Never repeat a version number in docs.
 - Changes: the user-visible summary goes in `docs/CHANGELOG.md`, how it was fixed is in git. No "what changed this time" in other docs.
 - Creating or deleting a doc: update `docs/README.md` in the same change.

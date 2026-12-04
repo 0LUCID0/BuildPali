@@ -10,7 +10,7 @@ import dev.buildpali.core.logic.shape.TorusShape;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Torus shape command.
+ * Places a filled or hollow ring (torus) of a block with major and minor radii, at your position or given x y z.
  * Usage: /bp torus <block> <major> <minor> [x y z] [h|hollow]
  */
 public class TorusShapeCommand implements ShapeCommand {

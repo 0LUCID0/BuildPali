@@ -10,7 +10,7 @@ import dev.buildpali.core.logic.shape.CuboidShape;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Cuboid shape command.
+ * Places a filled or hollow box of a block with given width, height and depth, at your position or given x y z.
  * Usage: /bp cuboid <block> <width> <height> <depth> [x y z] [h|hollow]
  */
 public class CuboidShapeCommand implements ShapeCommand {

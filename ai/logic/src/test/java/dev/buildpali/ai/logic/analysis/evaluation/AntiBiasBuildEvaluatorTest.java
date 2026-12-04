@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Pins that the build evaluator rejects low safety or performance and penalises a gap between visible and hidden scores. */
 class AntiBiasBuildEvaluatorTest {
 
     @Test

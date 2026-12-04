@@ -9,6 +9,7 @@ import java.util.Map;
 import dev.buildpali.api.math.MathUtil;
 
 
+/** Immutable result of a redstone scan: part counts by kind, size and density, a 0-100 compactness score, and hints. */
 public final class RedstoneCircuitProfile {
 
     public enum ComponentType {

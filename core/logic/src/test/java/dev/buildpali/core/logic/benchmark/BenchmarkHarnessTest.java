@@ -14,6 +14,9 @@ import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
 
 
+/**
+ * Times legacy versus BuildPali hot paths (hashing, parsing, random, loops, engine) and prints the numbers; asserts nothing.
+ */
 @Tag("benchmark")
 class BenchmarkHarnessTest {
 

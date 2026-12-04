@@ -14,7 +14,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 
 /**
- * Fabric implementation of Player interface.
+ * Lets core logic read a server player's id, name and position, message them and check operator level (any permission name means op level 2).
  * Wraps Minecraft ServerPlayerEntity.
  */
 public class FabricPlayer implements Player {

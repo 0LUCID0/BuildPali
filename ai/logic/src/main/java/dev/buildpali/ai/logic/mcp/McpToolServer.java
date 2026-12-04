@@ -30,7 +30,12 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Pure-Java 8 BuildPali MCP v1 tool adapter over {@link CoreServices} and {@link McpWorldAccess}.
+ * Answers MCP JSON-RPC tool calls from outside AI clients with BuildPali selection, region, edit and history tools.
+ *
+ * <p>Pure-Java 8 adapter over {@link CoreServices} and {@link McpWorldAccess}.
+ *
+ * <p>Parts: JSON-RPC entry (handleJsonRpc, callTool, dispatch) · region read/inspect · edit propose/apply/discard ·
+ * clipboard, history and command tools · argument parsing and JSON helpers
  *
  * <p>Enforces /bp permission nodes, bounded region reads, staged preview proposals before
  * world modification, and {@code mcp:<session>} history isolation.</p>

@@ -47,6 +47,8 @@ import net.minecraft.client.gui.screen.Screen;
  * Editor harness cases: Bound tools, far clicks, wand and the tool panel.
  * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; order matters (an
  * undo reaches two steps past its own edits, and some cases consume what the one before left).</p>
+ * <p>Parts: bound tools (tree, deltree, cycler, repl, stacker, superpickaxe) · far clicks (lrbuild, compass, wand) ·
+ * symmetry, text, path and biome tools · range, trace mask and modelling surfaces · click replace and sculpt mode
  */
 public final class ToolCases {
 

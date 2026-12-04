@@ -1,3 +1,4 @@
+// Builds the AI Fabric 1.21.1 mod (/bp ai and the MCP tool server) on top of ai logic and the core mod.
 plugins {
     id("fabric-loom")
     id("maven-publish")

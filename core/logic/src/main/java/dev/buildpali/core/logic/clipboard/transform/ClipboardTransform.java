@@ -5,7 +5,10 @@ import java.util.Map;
 import java.util.Locale;
 
 /**
- * Transforms clipboard data through rotation and flipping operations.
+ * Rotates and flips copied clipboard blocks, adjusting directional block states so pasted copies face the right way.
+ *
+ * <p>Parts: quarter-turn rotation on any axis · free-angle rotation · flips · block state rewriting
+ * ({@code StateTransformer}) · {@code TransformedClipboard} result
  *
  * <p>Supports:</p>
  * <ul>

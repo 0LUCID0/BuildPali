@@ -5,6 +5,7 @@ import dev.buildpali.ai.logic.synthesis.schema.SpatialSchema;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Turns a state-machine schema into /bp logic commands, binding each trigger to an absolute position from the spatial anchor. */
 public final class LogicLayer {
 
     public List<String> generateLogicCommands(LogicSchema logicSchema, SpatialSchema spatialSchema) {

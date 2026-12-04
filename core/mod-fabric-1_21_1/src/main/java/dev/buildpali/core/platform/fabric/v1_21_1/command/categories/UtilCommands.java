@@ -43,6 +43,9 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.LightType;
 import java.util.List;
 
+/**
+ * Registers the non-selection /bp utilities: near-player removal and fixes, global masks, limits, fast mode and world info.
+ */
 public final class UtilCommands {
 
     private UtilCommands() {}

@@ -22,6 +22,9 @@ import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.Help
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 
+/**
+ * Maps a help address to its place in the live command tree, so help pages list the commands and usages that really exist.
+ */
 final class HelpTreeResolver {
 
     private HelpTreeResolver() {}

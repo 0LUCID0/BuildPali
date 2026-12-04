@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks dock slide animation speed, dock width clamping, and collapsing one dock when the screen is narrow.
+ */
 class ImGuiLayoutStateTest {
 
     @Test

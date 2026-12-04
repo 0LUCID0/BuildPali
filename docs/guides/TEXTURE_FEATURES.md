@@ -163,7 +163,7 @@ C_boundary = S_AB / max(½(sSeam(A) + sSeam(B)), ε)      ε = 3
 ### 6.5 면과 후보
 - **바닥:** 윗면으로 잽니다.
 - **벽:** 대표 옆면으로 잽니다. 앞면·섞임 블록은 늘 뺍니다.
-- **후보:** 건축 블록 가운데 `CandidateFilter` 플래그가 남긴 것입니다.
+- **후보:** 건축 블록 가운데 `BlockCandidateFilter` 플래그가 남긴 것입니다.
 
 ---
 
@@ -237,7 +237,7 @@ d² = [LOOK일 때만] ΔE² + (3·ΔdInternal)² + (1.5·ΔdGlobal)² + (12·Δ
 
 ---
 
-## 9. 후보 거르기 (`CandidateFilter`)
+## 9. 후보 거르기 (`BlockCandidateFilter`)
 
 | 플래그 | 대상 | 기본 |
 |---|---|---|

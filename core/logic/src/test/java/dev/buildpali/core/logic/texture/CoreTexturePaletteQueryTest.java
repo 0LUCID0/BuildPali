@@ -6,6 +6,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that similar-block queries leave out the block asked about and that a gradient runs end to end at the asked length.
+ */
 public class CoreTexturePaletteQueryTest {
 
     @Test

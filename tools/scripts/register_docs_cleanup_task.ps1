@@ -1,3 +1,5 @@
+# Registers a Windows scheduled task that runs the docs archive cleanup periodically.
+
 param(
     [string]$TaskName = "BuildPaliDocsArchiveCleanup",
     [string]$ScriptPath,

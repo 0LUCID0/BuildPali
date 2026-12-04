@@ -17,6 +17,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins block variant names derived from naming rules, and tools that refuse empty context instead of defaulting to oak/stone. */
 @DisplayName("BlockVariantDeriver & Zero-Hardcoding Tool Contract Tests")
 class BlockVariantDeriverAndInspectorTest {
 

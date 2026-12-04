@@ -14,6 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Pins how a gradient picks its middle blocks: even colour steps, a matching surface, no visible seams, no dip through grey.
+ */
 class GradientLadderTest {
 
     /** A flat face of Oklab lightness {@code l} (grey). */

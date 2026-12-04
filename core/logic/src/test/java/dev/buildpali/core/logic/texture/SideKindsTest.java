@@ -7,6 +7,9 @@ import java.util.function.IntBinaryOperator;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Pins how a block's four side pictures are classed as alike, turned, mirrored or mixed, and how small a change still counts.
+ */
 class SideKindsTest {
 
     private static FaceFeatures face(IntBinaryOperator px) {

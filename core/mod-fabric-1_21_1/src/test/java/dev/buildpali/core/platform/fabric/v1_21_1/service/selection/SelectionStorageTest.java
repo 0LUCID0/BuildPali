@@ -14,6 +14,9 @@ import dev.buildpali.api.world.BlockPos3i;
 import static org.junit.jupiter.api.Assertions.*;
 import dev.buildpali.api.world.BlockPos3i;
 
+/**
+ * Pins that saved selections load back with their positions and that an overwrite leaves a backup of the previous file.
+ */
 public class SelectionStorageTest {
 
     @Test

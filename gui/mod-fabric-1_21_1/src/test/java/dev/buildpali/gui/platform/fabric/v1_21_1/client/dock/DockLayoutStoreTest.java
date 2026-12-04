@@ -11,6 +11,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks that dock layouts save and restore their tab state and that stored panel type names parse back.
+ */
 @DisplayName("DockLayoutStore Layout Persistence & Type Parsing Tests")
 class DockLayoutStoreTest {
 

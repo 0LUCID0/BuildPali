@@ -64,9 +64,9 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGu
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.txt;
 
 /**
- * Modular Right Dock renderer restoring BuildPali's accent section headers, toggle switches,
- * crisp 16x16 icon tiles, Minecraft 3D block inspector, and the 3-mode World Panel
- * (Interactive {@link WorldSliceCanvas} + {@link TimeDialCanvas}, Icon Grid, and Searchable List).
+ * Draws the right dock's panels: world rules quick bar, target, region, clipboard, World panel, monitoring and AI.
+ * <p>Parts: pinned quick bar of world rules · target, region, entity, I/O and clipboard panels · World panel in three
+ * view modes (slice canvas, icon grid, list) · monitoring and AI panels
  */
 public final class ImGuiRightPanels {
 

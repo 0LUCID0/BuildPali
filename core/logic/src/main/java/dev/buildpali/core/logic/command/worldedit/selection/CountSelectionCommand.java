@@ -10,7 +10,7 @@ import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandCont
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Count selection command.
+ * Counts the non-air blocks in the selection, or only those of one given block type, and reports the number.
  * Usage: count [block]
  */
 public class CountSelectionCommand implements SelectionCommand {

@@ -10,7 +10,7 @@ import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandCont
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Green selection command.
+ * Turns exposed dirt on the surface of the selection into grass.
  * Converts surface dirt blocks in selection to grass.
  * Usage: /bp green
  */

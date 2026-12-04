@@ -11,6 +11,9 @@ import java.util.concurrent.CompletableFuture;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Writes the block changes of one batch to the world on the scheduler, stopping early when the batch is cancelled.
+ */
 public class BatchProcessor {
 
     private static final Logger LOG = LoggerFactory.getLogger("buildpali-edit");

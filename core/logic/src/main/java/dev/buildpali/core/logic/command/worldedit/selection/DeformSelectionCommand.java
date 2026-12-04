@@ -16,7 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Deform selection command.
+ * Reshapes the selection by x/y/z expressions: each block takes the block at its moved point, or a true/false test carves.
  * Usage: deform <expression>
  */
 public class DeformSelectionCommand implements SelectionCommand {

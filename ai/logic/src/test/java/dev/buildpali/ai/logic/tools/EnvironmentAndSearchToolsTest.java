@@ -7,6 +7,7 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins that the environment and block-search tools report the live game version, mods and matching blocks. */
 public class EnvironmentAndSearchToolsTest {
 
     @Test

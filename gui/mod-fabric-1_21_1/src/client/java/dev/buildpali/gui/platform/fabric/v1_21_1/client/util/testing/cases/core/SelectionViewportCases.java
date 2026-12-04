@@ -54,7 +54,12 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases.*;
 
-/** Viewport reach/zoom, camera, lasso/filter/freehand selection, ring rotate, and builder ghost cases. */
+/**
+ * Editor harness cases: viewport reach and cursor ray, editor camera, magic/lasso/freehand selection, ring rotate,
+ * builder ghosts.
+ * <p>Parts: viewport reach, zoom and cursor ray · editor camera (chunk loading, view movement, T teleport) · magic,
+ * lasso, filter and freehand selection · trim, wand report and union fill · ring rotate and builder ghosts
+ */
 public final class SelectionViewportCases {
     private SelectionViewportCases() {}
 

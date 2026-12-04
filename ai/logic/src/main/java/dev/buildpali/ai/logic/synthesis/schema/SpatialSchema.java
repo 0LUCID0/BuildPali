@@ -3,6 +3,7 @@ package dev.buildpali.ai.logic.synthesis.schema;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Spatial part of a synthesized system: base size and material at an anchor, plus named elements at relative positions. */
 public final class SpatialSchema {
     private final int width;
     private final int height;

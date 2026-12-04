@@ -4,6 +4,10 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 
+/**
+ * Checks that a panel body's clip area starts right under its header at fractional scales and is unchanged at whole
+ * scales.
+ */
 class ScissorEdgesTest {
 
     @Test

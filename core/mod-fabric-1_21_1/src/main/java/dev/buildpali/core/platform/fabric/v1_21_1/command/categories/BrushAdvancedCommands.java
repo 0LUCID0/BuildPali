@@ -28,6 +28,9 @@ import net.minecraft.server.command.ServerCommandSource;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Registers the less common /bp brush subcommands: primary/secondary binds, source mask, scroll, save/load and special brushes.
+ */
 final class BrushAdvancedCommands {
 
     private BrushAdvancedCommands() {}

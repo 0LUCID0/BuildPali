@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks that a viewport too small for both docks hides them instead of squeezing them below their minimum width.
+ */
 class ActivitySidebarLayoutCalculatorTest {
 
     @Test

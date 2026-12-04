@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins that AI replies keep prose but drop commands and fenced tool JSON, and become empty when only commands remain. */
 class AiReplySanitizerTest {
 
     @Test

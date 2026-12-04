@@ -4,6 +4,10 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks that a model name quoted as a command argument loses its quotes before Ollama sees it; plain names are
+ * trimmed.
+ */
 class AiModelDiscoveryClientUnquoteTest {
 
     @Test

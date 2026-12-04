@@ -12,7 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Move selection command.
+ * Moves the selected blocks a number of blocks in a direction, optionally taking the selection along.
  * Usage: move <count> [direction] [-s] [-a]  (-s: the selection follows; -a: the selection's air stays behind, as
  * WorldEdit's //move -a)
  */

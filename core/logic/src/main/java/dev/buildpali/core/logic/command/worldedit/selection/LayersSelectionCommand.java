@@ -15,7 +15,7 @@ import java.util.concurrent.CompletableFuture;
 import dev.buildpali.api.edit.pattern.Pattern;
 
 /**
- * Layers selection command.
+ * Fills height bands of the selection with given blocks, one block per y range, for strata and layered terrain.
  * Usage: layers <spec>
  */
 public class LayersSelectionCommand implements SelectionCommand {

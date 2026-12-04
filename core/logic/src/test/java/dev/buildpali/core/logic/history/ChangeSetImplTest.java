@@ -14,6 +14,9 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that a change set grows its affected region to every recorded block and keeps entity changes beside block changes.
+ */
 class ChangeSetImplTest {
 
     private ChangeSetImpl changeSet;

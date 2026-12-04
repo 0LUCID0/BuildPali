@@ -4,6 +4,10 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersi
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 
+/**
+ * Decides what happens when a moved selection would overlap blocks (ask, always allow, always cancel), and saves that
+ * choice.
+ */
 public final class SelectionOverlapPolicyManager {
 
     private SelectionOverlapPolicyManager() {}

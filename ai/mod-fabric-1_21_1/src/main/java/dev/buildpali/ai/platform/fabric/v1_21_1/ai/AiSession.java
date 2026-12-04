@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/** Per-player AI chat history kept by the AI runtime, with optional images, so follow-up requests carry earlier turns. */
 public final class AiSession {
     private final List<AiSessionMessage> history = new ArrayList<>();
 

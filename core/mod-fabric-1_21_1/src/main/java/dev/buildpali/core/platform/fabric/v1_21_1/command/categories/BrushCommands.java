@@ -14,6 +14,9 @@ import net.minecraft.server.command.ServerCommandSource;
 
 import java.util.function.BiFunction;
 
+/**
+ * Registers the /bp brush command tree (shape, terrain, paint and history brushes) and hands the rarer ones to its helper.
+ */
 public final class BrushCommands {
 
     private BrushCommands() {}

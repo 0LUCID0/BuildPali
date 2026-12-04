@@ -8,6 +8,10 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks which dock zone a screen point falls in, cycling between zones in both directions, and the default panel
+ * placement.
+ */
 @DisplayName("DockZoneManager Zone Resolution & Navigation Tests")
 class DockZoneManagerTest {
 

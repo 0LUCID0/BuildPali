@@ -51,12 +51,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Cached GPU-mesh renderer for interactive 3D blueprint previews inside GUI panels,
- * and 2x-SSAA offscreen orthographic thumbnail capture with true entity blocks and Voxel AO.
+ * Draws blueprint previews in GUI panels from cached GPU meshes and captures their offscreen thumbnails.
  *
  * <p>Builds static {@link VertexBuffer}s (split into cutout-opaque, translucent glass/fluids,
  * and up to 128 entity-rendered blocks such as chests/skulls/beds/banners) with baked corner
  * ambient occlusion and seamless neighbor face culling.</p>
+ * <p>Thumbnails are 2x-SSAA orthographic captures that include entity-rendered blocks and voxel AO.
+ * <p>Parts: panel draw · offscreen thumbnail capture (shader lights, best view ray, pixel readback) · scene build
+ * into vertex buffers · model quads with corner AO and fluid faces
  */
 public final class BlueprintPreview3DRenderer {
 

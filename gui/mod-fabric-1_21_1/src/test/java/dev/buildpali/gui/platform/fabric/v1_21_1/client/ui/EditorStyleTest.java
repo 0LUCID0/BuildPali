@@ -8,6 +8,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks editor theme presets: export/import round trip, rejecting bad imports, colour maths, WCAG contrast,
+ * per-preset colours.
+ */
 class EditorStyleTest {
 
     private String savedStyle;

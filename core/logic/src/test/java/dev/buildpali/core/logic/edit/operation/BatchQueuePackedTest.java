@@ -19,6 +19,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that the batch queue places every block of a submitted batch through the packed path and reports no failures.
+ */
 class BatchQueuePackedTest {
 
     private static final class FakeScheduler implements Scheduler {

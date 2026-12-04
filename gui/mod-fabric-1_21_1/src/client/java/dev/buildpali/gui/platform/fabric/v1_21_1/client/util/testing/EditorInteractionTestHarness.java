@@ -139,7 +139,8 @@ import net.minecraft.world.gen.WorldPresets;
 import net.minecraft.world.level.LevelInfo;
 
 /**
- * 인게임 에디터 상호작용 회귀 테스트 하네스 (Editor Interaction Regression Harness).
+ * In-game editor regression harness: drives tools through real C2S packets, checks the world changed and that undo
+ * restores it.
  *
  * <p>{@code -Dbuildpali.editorTest=true} 로 활성화된다. Axiom 스타일 인터랙티브
  * 경로(도구 선택 → 뷰포트 좌표 → 실시간 적용)를 실제 C2S 패킷({@link GuiEditorPackets})
@@ -149,6 +150,8 @@ import net.minecraft.world.level.LevelInfo;
  * <p>각 케이스는 독립된 X 오프셋 영역에서 실행되므로 서로 간섭하지 않는다.
  * 모든 케이스 종료 후 결과 표를 로그와 {@code editor-test-report.txt} 로 출력하고
  * 스크린샷을 저장한 뒤 클라이언트를 종료한다.</p>
+ * <p>Parts: phases and case registration · main tick loop (world open, setup, run, audit, report, quit) · Case/Result
+ * records and region helpers · case runner with snapshot, diff and undo · command audit and report
  */
 public final class EditorInteractionTestHarness {
 

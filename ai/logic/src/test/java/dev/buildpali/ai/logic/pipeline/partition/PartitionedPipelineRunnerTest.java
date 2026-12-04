@@ -8,6 +8,7 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins that a large canvas is split into sectors, zoned into roles by the model, and each sector built by its own pipeline. */
 public class PartitionedPipelineRunnerTest {
 
     @Test

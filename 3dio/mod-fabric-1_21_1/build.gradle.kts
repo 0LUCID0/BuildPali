@@ -1,3 +1,4 @@
+// Builds the 3dio Fabric 1.21.1 mod (3D model import and export) on top of 3dio logic and the core mod.
 plugins {
     id("fabric-loom")
     id("maven-publish")

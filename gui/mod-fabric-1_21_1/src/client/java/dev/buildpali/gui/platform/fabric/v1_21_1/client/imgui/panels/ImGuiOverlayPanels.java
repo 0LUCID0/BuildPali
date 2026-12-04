@@ -72,8 +72,11 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGu
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.txt;
 
 /**
- * Renders modular overlays (Pattern window, Mask Builder, Schematic Browser, Clipboard History,
- * Brush/Shape Picker, Export, Entity/BlockEntity Editors, Keybind Sheet) and the 8-tab Settings Modal.
+ * Draws the editor's overlay windows (Pattern, Mask Builder, schematic browser, studios, entity editors) and
+ * Settings.
+ * <p>Parts: onboarding card, mouse settings and keybind sheet with key capture · Pattern window (type controls,
+ * weighted entries, catalog grid) · mask, schematic, export, clipboard and picker popups · studio windows (NBT,
+ * deform, scatter, gradient, action, entity, block entity) · decision modal and settings tabs
  */
 public final class ImGuiOverlayPanels {
 

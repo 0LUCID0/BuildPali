@@ -13,6 +13,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.Collections;
 
+/**
+ * Pins that texture mode matches surfaces whatever their colour, while look mode needs both colour and surface to match.
+ */
 class TextureSimilarityTest {
 
     private static FaceFeatures face(IntBinaryOperator px) {

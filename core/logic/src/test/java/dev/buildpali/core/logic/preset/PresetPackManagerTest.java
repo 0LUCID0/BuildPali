@@ -17,6 +17,9 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that preset pack imports refuse silent overwrites, keep enable state across reloads, and read legacy alias files.
+ */
 class PresetPackManagerTest {
 
     @Test

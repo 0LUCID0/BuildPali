@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Pins that an AI session stores user messages with their base64 images and reports which messages carry one. */
 class MultimodalSessionTest {
 
     @Test

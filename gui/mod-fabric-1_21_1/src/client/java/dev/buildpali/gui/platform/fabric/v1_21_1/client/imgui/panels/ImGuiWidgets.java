@@ -25,9 +25,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Shared "text-less, NOT text-no" Dear ImGui primitives reproducing BuildPali's authentic
- * dark obsidian surface hierarchy, 1px borders, accent banners, bordered icon tiles, toggle switches,
- * and icon+label cards while rendering 16x16 white line icons via GPU texture IDs.
+ * Shared Dear ImGui widgets so every editor panel draws the same surfaces, borders, accent headers, icon tiles and
+ * toggles.
+ * <p>Icons are 16x16 white line icons drawn from GPU texture IDs.
+ * <p>Parts: icon buttons, toggles and tiles · panel headers, banners and toggle rows · pattern bars · stepper sliders
+ * and editable number fields · tooltips and translation helpers
  */
 public final class ImGuiWidgets {
 

@@ -11,6 +11,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins the MCEdit numeric id/data to modern block mapping both ways, and a legacy .schematic save/load round trip. */
 class LegacySchematicFormatTest {
 
     @TempDir

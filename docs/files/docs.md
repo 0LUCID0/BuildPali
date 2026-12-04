@@ -1,0 +1,51 @@
+# 파일 지도: docs
+
+> `./gradlew fileMap`이 만든 파일입니다. 손으로 고치지 마세요. 설명의 원본은 각 파일의 머리 설명, package-info.java, FILES.md입니다(AGENT.md "Docs").
+
+## docs
+
+- `AUDITS.md` — 빌드빨리 (BuildPali) 점검 기록
+- `CHANGELOG.md` — BuildPali 변경 기록
+- `FEATURES.md` — 기능 명세와 진행도
+- `README.md` — 빌드빨리 (BuildPali) 문서 색인 (Single Source of Truth)
+- `ROADMAP.md` — 빌드빨리 (BuildPali) 로드맵
+- `STRUCTURE.md` — 빌드빨리 (BuildPali) 구조 안내
+- `external-names.txt` — Class names from Minecraft and libraries that docs may mention; staticAudit check 10 allows them.
+
+## docs/guides
+
+- `ARCHITECTURE_RUNTIME.md` — BuildPali 런타임 구조
+- `DEVELOPER_PITFALLS.md` — BuildPali 개발자 함정 모음
+- `MOD_COMPATIBILITY.md` — BuildPali 모드 호환성
+- `MULTIPLATFORM_TOOLING.md` — 멀티버전·멀티로더 개발 도구 선택 가이드
+- `OBJECT_CLASSIFIER_DESIGN.md` — 오브젝트 분류기 계획 (제안)
+- `PATTERN_GRAMMAR_DESIGN.md` — 패턴·마스크 문법 설계 (제안)
+- `TEXTURE_FEATURES.md` — 블록 텍스처 특징 명세 (구현판)
+- `dev-environment.md` — 빌드빨리 (BuildPali) 개발 환경 설정 가이드
+
+## docs/guides/ai
+
+- `AI_AGENT_GUIDE.md` — AI Agent 명령어 및 히스토리 시스템 가이드
+- `LOCAL_LLM_GUIDE.md` — BuildPali AI - 로컬 LLM 설정 가이드
+- `MCP_SERVER_DESIGN.md` — BuildPali MCP 서버 설계 (제안)
+
+## docs/guides/gui-development
+
+- `GUI_SCREEN_SPEC.md` — GUI 화면 명세 (초안)
+- `RENDERING_CLIPPING_GUIDE.md` — 탭/패널 렌더링 및 이벤트 처리 개선
+
+## docs/guides/gui-development/images
+
+- `axiom-buildpali-viewport.png` — Screenshots the GUI development guides compare against.
+
+## docs/guides/networking
+
+- `PACKET_SPECIFICATION.md` — BuildPali Networking & Packet Specification Documentation
+
+## docs/guides/user-guides
+
+- `BRUSH_GUIDE.md` — 브러시 시스템 가이드
+- `CLIPBOARD_GUIDE.md` — 클립보드 시스템 가이드
+- `COMMAND_GUIDE.md` — BuildPali 명령어 완전 레퍼런스
+- `SELECTION_GUIDE.md` — 선택 영역 가이드
+- `SERVER_ADMIN_GUIDE.md` — BuildPali 서버 관리 가이드

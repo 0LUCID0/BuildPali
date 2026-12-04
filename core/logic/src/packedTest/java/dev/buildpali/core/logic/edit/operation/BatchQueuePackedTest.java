@@ -19,6 +19,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks that the batch queue writes every block of a submitted batch and reports them all as successes.
+ */
 class BatchQueuePackedTest {
 
     private static final class FakeScheduler implements Scheduler {

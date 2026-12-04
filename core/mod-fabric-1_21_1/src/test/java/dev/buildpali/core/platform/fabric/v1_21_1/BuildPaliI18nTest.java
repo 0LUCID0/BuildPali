@@ -7,6 +7,9 @@ import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that the English and Korean lang files both carry msg.set.complete with its {count} and {time} placeholders.
+ */
 public class BuildPaliI18nTest {
 
     private String readResource(String path) throws Exception {

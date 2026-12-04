@@ -9,6 +9,10 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks ImGui window management: popup/modal replacement, kept placement, cascading and clamping, Escape order,
+ * session restore.
+ */
 class ImGuiWindowManagerTest {
 
     @BeforeEach

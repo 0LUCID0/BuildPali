@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 import java.util.Locale;
 
 /**
- * Implementation of PatternRegistry.
+ * Thread-safe lookup of named patterns by id, seeded with built-ins, that also suggests ids for a typed prefix.
  */
 public class PatternRegistryImpl extends AbstractStringRegistry<Pattern> implements PatternRegistry {
 

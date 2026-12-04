@@ -25,6 +25,9 @@ import net.minecraft.text.Text;
 import java.util.Arrays;
 import java.util.Locale;
 
+/**
+ * Sends wand, compass and hpos feedback per player: a run's first line to chat, the rest to the action bar, then the last.
+ */
 public final class CompassService {
 
     private static final Map<UUID, Boolean> compassEnabled = new ConcurrentHashMap<>();

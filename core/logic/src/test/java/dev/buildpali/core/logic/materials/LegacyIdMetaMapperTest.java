@@ -7,6 +7,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins how legacy numeric id:meta strings map to modern block ids, and what the reject and fallback policies do with unknowns.
+ */
 class LegacyIdMetaMapperTest {
 
     private LegacyIdMetaMapper mapper;

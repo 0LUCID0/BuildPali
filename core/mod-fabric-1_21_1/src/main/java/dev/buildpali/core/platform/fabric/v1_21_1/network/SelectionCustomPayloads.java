@@ -11,6 +11,11 @@ import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Server-to-client packets that feed the editor: selection and its shape, ghost blocks, lists, jobs, thumbnails, permissions.
+ * <p>Parts: selection and shape payloads · ghost and verify block payloads · list payloads (schematics, aliases, history,
+ * clipboard, jobs, rules, registry ids) · thumbnails · permission and protection previews
+ */
 public final class SelectionCustomPayloads {
     private SelectionCustomPayloads() {}
 

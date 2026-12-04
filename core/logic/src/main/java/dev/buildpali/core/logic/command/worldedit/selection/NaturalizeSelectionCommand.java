@@ -10,7 +10,7 @@ import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandCont
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Naturalize selection command.
+ * Turns the surface of the selection into grass over two blocks of dirt, so edited terrain looks natural.
  * Converts surface blocks of selection to grass and dirt.
  * Usage: /bp naturalize
  */

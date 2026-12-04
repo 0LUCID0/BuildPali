@@ -13,6 +13,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 
+/**
+ * Checks the recently and most used block lists that the block picker builds from recorded block use.
+ */
 @DisplayName("BlockHistoryManager Unit Tests")
 class BlockHistoryManagerTest {
 

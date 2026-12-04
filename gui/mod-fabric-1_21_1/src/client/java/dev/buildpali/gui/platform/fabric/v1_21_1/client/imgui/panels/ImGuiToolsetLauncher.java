@@ -39,6 +39,9 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGu
  * Renders promoted primary tools alongside 2x2-preview app folders, animating sibling parting,
  * drawer expansion, hover/press squircle scaling, iOS-like drag jiggle, and drag-to-reorder /
  * promote-out / merge-into-folder gestures using {@link EditorStyle.Token} colors.
+ * <p>Parts: main grid draw with the folder drawer · compact and horizontal strips for the top bar · drag and drop
+ * (drop modes, insert index, placeholders) · context and rename menus · tool and folder tiles with press and hover
+ * animation
  */
 public final class ImGuiToolsetLauncher {
 

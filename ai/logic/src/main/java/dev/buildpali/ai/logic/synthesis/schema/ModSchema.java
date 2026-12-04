@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/** Mod part of a synthesized system: required mods and, per mod, what to do when it is missing (for example ISOLATE). */
 public final class ModSchema {
     private final List<String> requiredMods;
     private final Map<String, String> isolationFallbacks;

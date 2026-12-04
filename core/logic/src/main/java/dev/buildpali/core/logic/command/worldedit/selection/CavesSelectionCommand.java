@@ -10,7 +10,7 @@ import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandCont
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Caves selection command.
+ * Carves random noise-shaped caves out of the solid blocks in the selection, with an optional density.
  * Usage: caves [density]
  */
 public class CavesSelectionCommand implements SelectionCommand {

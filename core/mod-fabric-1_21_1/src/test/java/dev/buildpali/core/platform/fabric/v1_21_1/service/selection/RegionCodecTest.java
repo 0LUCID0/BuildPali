@@ -12,6 +12,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that sphere, subtracted and union selections encode to text and decode to the same blocks, and bad text gives null.
+ */
 class RegionCodecTest {
 
     private static void sameBlocks(Region a, Region b) {

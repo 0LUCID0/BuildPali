@@ -11,7 +11,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Implementation of MaskRegistry.
+ * Thread-safe lookup of masks by id, seeded with the built-in mask that matches every block.
  */
 public class MaskRegistryImpl extends AbstractStringRegistry<Mask> implements MaskRegistry {
 

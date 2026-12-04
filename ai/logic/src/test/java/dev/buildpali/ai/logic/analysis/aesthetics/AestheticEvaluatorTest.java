@@ -16,6 +16,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.Arrays;
 
+/** Pins aesthetic scores: tiny builds not rated, flat boxes low, articulated builds high, noise penalised, metrics skippable. */
 @DisplayName("AestheticEvaluator & EvaluateAestheticsTool Tests")
 class AestheticEvaluatorTest {
 

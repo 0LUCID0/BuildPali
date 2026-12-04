@@ -50,6 +50,9 @@ import java.util.stream.IntStream;
  * Editor harness cases: Chat feedback, client-side editor state and the server's capability answers.
  * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; order matters (an
  * undo reaches two steps past its own edits, and some cases consume what the one before left).</p>
+ * <p>Parts: block facing and properties kept through paste, undo, rotate and flip · capability answers (reach,
+ * replace, angel, tinker, force place, bulldozer, no-clip, phantom, no updates) · chat number grouping and position
+ * feedback order
  */
 public final class ClientStateCases {
 

@@ -4,6 +4,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins which blocks a 'from' selector matches: wildcards skip every air variant, #air matches only air, ids and lists exactly.
+ */
 class UtilEditEngineTest {
 
     @Test

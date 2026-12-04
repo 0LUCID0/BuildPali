@@ -60,6 +60,8 @@ import net.minecraft.world.World;
  * Editor harness cases: Generators (vanilla features, ores, recipes, terrain) and the biome panel.
  * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; order matters (an
  * undo reaches two steps past its own edits, and some cases consume what the one before left).</p>
+ * <p>Parts: biome panel · vanilla features, structures, flora and pumpkins · ores and images in blocks · heightmap
+ * image and brush · recipe builds and the AI watchtower
  */
 public final class GenCases {
 

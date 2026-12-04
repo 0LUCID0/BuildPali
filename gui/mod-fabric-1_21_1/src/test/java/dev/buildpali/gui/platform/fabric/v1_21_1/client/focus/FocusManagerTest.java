@@ -9,6 +9,9 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks the focused editor zone, its change listener, and the shortcuts that move focus between zones.
+ */
 @DisplayName("FocusManager Global & Deep Focus Navigation Tests")
 class FocusManagerTest {
 

@@ -14,8 +14,8 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
 
 /**
- * Item Properties Panel (ItemPropertiesPanel).
- * Manages panel visibility, selected item state, and event routing.
+ * Panel for editing the selected item's name, lore, enchantments and NBT; owns its state and routes events to
+ * helpers.
  *
  * Delegated components:
  * - {@link ItemPropertySectionRenderer}: Renders UI sections, inputs, enchants, and NBT fields.

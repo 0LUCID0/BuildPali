@@ -11,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.Locale;
 
 /**
- * Circle shape command.
+ * Places a flat filled or hollow disc of a block at a radius, facing a chosen axis, at your position or given x y z.
  * Usage: /bp circle <block> <radius> [axis] [x y z] [h|hollow]
  * Axis: x, y (default), z
  */

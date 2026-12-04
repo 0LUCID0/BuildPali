@@ -12,6 +12,9 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks the workspace layout: floating and detached blocks, defaults, moving tool options, JSON round trip, icons.
+ */
 class EditorWorkspaceLayoutTest {
 
     @Test

@@ -6,6 +6,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins version comparison and which redstone and command features the version matrix offers per Minecraft version. */
 public class VersionLogicMatrixTest {
 
     @Test

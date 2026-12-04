@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+/** Pipeline module that prompts the AI to build compact redstone logic using parts the target Minecraft version offers. */
 public final class RedstoneOptimizationModule extends AbstractBuildModule {
 
     public RedstoneOptimizationModule() {

@@ -19,6 +19,9 @@ import java.util.Set;
 
 import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry.CATEGORY_HELP;
 
+/**
+ * Draws the in-game /bp help pages in chat: breadcrumbs, clickable command lines, examples, flows and the not-found page.
+ */
 final class HelpPageFormatter {
 
     private HelpPageFormatter() {}

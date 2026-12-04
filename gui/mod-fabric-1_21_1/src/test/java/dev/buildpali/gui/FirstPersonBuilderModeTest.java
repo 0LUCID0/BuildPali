@@ -15,6 +15,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks builder mode: tool cycling, flight speed limits, capability tags, and shortcuts that avoid vanilla keys.
+ */
 class FirstPersonBuilderModeTest {
 
     @BeforeEach

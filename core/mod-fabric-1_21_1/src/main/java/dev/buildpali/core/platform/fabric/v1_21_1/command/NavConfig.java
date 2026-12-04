@@ -3,6 +3,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 
+/**
+ * Navigation limits (raycast reach, thru distance, safe-spot and nearby radii), each overridable by a bp.nav.* system property.
+ */
 public final class NavConfig {
     private NavConfig() {}
 

@@ -14,6 +14,9 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.TreeMap;
 
+/**
+ * Runs /bp schem materials: lists the blocks in the clipboard by count; a file name needs the 3D I/O module.
+ */
 final class SchemMaterialsExecutor {
 
     private SchemMaterialsExecutor() {}

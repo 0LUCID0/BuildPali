@@ -6,6 +6,16 @@
 
 ---
 
+## 2026-12-04 파일 설명 체계와 문서-코드 대조
+
+모든 추적 파일이 맡는 일을 한 곳에 적도록 체계를 만들고(AGENT.md "Docs"), 빈 곳을 채웠다. 검사 8~10을 `staticAudit`에 더하고 `./gradlew fileMap`으로 `docs/files/`를 생성했다.
+
+- **방법** — 추적 파일 2,552개를 검사로 훑고, 비어 있던 Java 설명 287건과 package-info 28개는 모듈별 하위 에이전트 넷이 파일을 읽고 썼다. Java 변경 줄이 주석·빈 줄만인지 diff로 확인했고(코드 줄 변경 0), staticAudit·전체 컴파일·단위 테스트가 통과했다.
+- **발견** — 문서가 owo 시절 클래스를 설명하던 곳(gui README 둘, STRUCTURE.md GUI 절, settings package-info, DEVELOPER_PITFALLS의 모달 항목)을 고쳤다. Java가 없는 패키지의 package-info 7개를 지웠다. git에 들어 있던 `.pyc` 8개, egg-info, 게임 로그는 추적에서 뺐고, 소스 폴더의 깨진 `tree_output.txt`는 지웠다. ImGui 이전 뒤 테마 변경이 저장되지 않던 버그를 고쳤다(`ImGuiThemeBridge`).
+- **설명을 쓰다 드러난 것(고치지 않음)** — `faric` 철자로 된 패키지의 `BuildPaliCoreFAbricModClient`·`BuildPaliCoreFAbricModDataGenerator`는 비어 있고 등록되지 않는다. `VisualizerClientInit`은 `fabric.mod.json` 진입점에 없어 렌더 훅이 돌지 않는다. `command/categories/tool`의 `ToolActionService`·`ToolExecutionHandlers`는 자기 패키지 밖에서 부르는 곳이 없다. `LightSelectionCommand`는 빛을 다시 계산하지 않고 크기만 알린다. `FabricPlayer.hasPermission`은 권한 이름과 상관없이 OP 레벨 2를 본다.
+- **나눌 후보(600줄 이상, 37개)** — `ImGuiOverlayPanels`(2686), `BuildPaliEditorScreen`(2618), `ImGuiToolOptionsPanel`(1549), `ImGuiToolsetLauncher`(1350), `VoxelObjectArchiveCodec`(1213), `ImGuiRightPanels`(1151), `ThumbnailRaytracer`(1086), `BlockPatternModel`(1019), `McpToolServer`(980), `BlockEntityTransformer`(839), `BlueprintPreview3DRenderer`(826), `GhostMesh`(712), `ImGuiWidgets`(695), `ClipboardTransform`(670), `GuiEditorPackets`(659), `Lz4BlockCodec`(659), `VirtualRedstoneSimulator`(648), `BuildPaliKeybindingManager`(607), `BuildPaliCoreFabricModClient`(605), 그리고 하네스 케이스 파일 18개. 각 파일 Javadoc의 Parts 목록이 나눌 경계의 출발점이다.
+- **보지 않은 것** — 하위 에이전트가 쓴 설명 300여 개를 한 줄씩 사람이 읽어 맞는지 확인하지 않았다(검사는 "있는가·이름만 반복하는가"까지). 300~599줄 파일의 Parts 목록은 권장이라 비어 있는 것이 있다. 기존 Javadoc의 첫 문장이 한국어인 파일은 그대로 두었다. GUI 화면 명세 1~8절은 owo 시절 기록으로 표시하고 이름 검사에서 뺐을 뿐, ImGui 구현에 맞게 다시 쓰지 않았다.
+
 ## 2026-12-02 GUI 기본 프리셋
 
 GUI 명세의 설계 원칙 2를 기준으로 슬롯 초기화, 저장·복원, 패턴 적용, 내장 리소스와 서버 시작 경로를 확인했다. 패턴 편집기에 재료 조합 3개가 기본으로 들어갔고 정수 비율로 적용하면 고정된 돌·흙 조합이 기록됐다. WorldEdit 호환 별칭은 레지스트리 생성과 서버 폴더 초기화에서 설치됐다. 선택 설치용 파일은 examples/presets에 둔다.

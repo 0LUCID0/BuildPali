@@ -33,6 +33,9 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that object archives round-trip hierarchy, recipes and entities, store shared assets once, and bake like the baker.
+ */
 class VoxelObjectArchiveCodecTest {
 
     @Test

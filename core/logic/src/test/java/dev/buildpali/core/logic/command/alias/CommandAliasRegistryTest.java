@@ -11,6 +11,9 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that a player's own alias overrides a preset alias for that player only, and that preset JSON files load as aliases.
+ */
 class CommandAliasRegistryTest {
 
     private CommandAliasRegistry registry;

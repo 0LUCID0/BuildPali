@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Pins auto-repair adding support columns under floating blocks in a matching material, inside the pipeline and as a tool. */
 class StructuralAutoRepairTests {
 
     @Test

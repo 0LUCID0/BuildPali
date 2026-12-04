@@ -10,7 +10,7 @@ import dev.buildpali.core.logic.registry.SimpleStringRegistry;
 import java.util.Objects;
 
 /**
- * Implementation of CommandRegistry.
+ * Thread-safe store of command specs and their handlers by name, used to register, remove and find commands.
  * Manages command registration and retrieval.
  */
 public class CommandRegistryImpl implements CommandRegistry {

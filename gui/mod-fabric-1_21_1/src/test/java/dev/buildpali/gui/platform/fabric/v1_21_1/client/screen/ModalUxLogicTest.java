@@ -13,6 +13,10 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks logic behind several modals: line clipping, deform assignment parsing, cheat-sheet combos, settings search
+ * and gradients.
+ */
 class ModalUxLogicTest {
 
     @Test

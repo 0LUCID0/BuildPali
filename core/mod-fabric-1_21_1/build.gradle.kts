@@ -1,3 +1,4 @@
+// Builds the core Fabric 1.21.1 mod (commands, editing engine, networking) and the run tasks that start every module together.
 plugins {
     id("fabric-loom")
     id("maven-publish")

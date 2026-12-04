@@ -1,5 +1,8 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
+/**
+ * Fixed search radii used when freeing a stuck player and when looking for a nearby safe spot.
+ */
 public final class CommandConstants {
     private CommandConstants() {}
 

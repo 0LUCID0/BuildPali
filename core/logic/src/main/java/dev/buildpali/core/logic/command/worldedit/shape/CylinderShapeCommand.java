@@ -10,7 +10,7 @@ import dev.buildpali.core.logic.shape.CylinderShape;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Cylinder shape command.
+ * Places a filled or hollow upright cylinder of a block with a radius and height, at your position or given x y z.
  * Usage: /bp cylinder <block> <radius> <height> [x y z] [h|hollow]
  */
 public class CylinderShapeCommand implements ShapeCommand {

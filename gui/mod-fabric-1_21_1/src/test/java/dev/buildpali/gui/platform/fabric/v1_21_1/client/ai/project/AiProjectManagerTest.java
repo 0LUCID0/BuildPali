@@ -13,6 +13,9 @@ import java.util.Comparator;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks the AI project lifecycle: default project, creating projects, sessions and objects, and a save/reload round trip.
+ */
 public class AiProjectManagerTest {
 
     private final Path testDir = Paths.get("config", "buildpali", "ai", "projects");

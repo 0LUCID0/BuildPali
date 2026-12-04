@@ -16,6 +16,9 @@ import org.slf4j.LoggerFactory;
  *
  * <p>다중 블록 가중치 리스트, 정규화(Normalize), 균등 분배(Equalize),
  * 내장 건축 프리셋 및 WorldEdit 호환 양방향 문자열 파싱/직렬화를 담당한다.</p>
+ * <p>Parts: pattern type and per-type settings (gradient, noise, scatter, surface, linear) · weighted entries with
+ * locks and share distribution · integer/percent modes, normalise and equalise · pattern string serialise and parse ·
+ * change listeners
  */
 public class BlockPatternModel {
 

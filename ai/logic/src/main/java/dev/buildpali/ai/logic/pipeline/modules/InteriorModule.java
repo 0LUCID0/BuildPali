@@ -5,6 +5,7 @@ import dev.buildpali.ai.logic.pipeline.AbstractBuildModule;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 
+/** Pipeline module that prompts the AI to fit floors, stairs, doors, windows and lighting into a placed building footprint. */
 public final class InteriorModule extends AbstractBuildModule {
     public InteriorModule() {
         super("interior", "Interior", "Flooring/stairs/doors/windows",

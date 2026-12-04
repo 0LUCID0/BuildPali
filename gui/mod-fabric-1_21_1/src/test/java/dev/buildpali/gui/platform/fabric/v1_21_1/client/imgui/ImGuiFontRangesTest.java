@@ -4,6 +4,10 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks that text seen at runtime adds extended Hangul glyph ranges to the ImGui font and that adjacent ranges
+ * merge.
+ */
 class ImGuiFontRangesTest {
 
     @Test

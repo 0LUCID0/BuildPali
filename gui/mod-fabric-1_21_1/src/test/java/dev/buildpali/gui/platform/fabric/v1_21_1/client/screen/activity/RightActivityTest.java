@@ -9,6 +9,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Checks that the right inspector has five tabs and that every panel type routes to its activity group.
+ */
 class RightActivityTest {
 
     @Test

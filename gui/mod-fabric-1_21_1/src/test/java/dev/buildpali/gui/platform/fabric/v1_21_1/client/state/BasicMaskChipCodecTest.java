@@ -6,6 +6,10 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks that simple include/exclude block masks become chips and back, while complex mask syntax is left to advanced
+ * mode.
+ */
 class BasicMaskChipCodecTest {
 
     @Test

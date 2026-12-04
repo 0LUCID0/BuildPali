@@ -8,6 +8,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Pins the role, family and subtype the material classifier gives known blocks, and its per-layer block counts. */
 class MaterialClassifierHierarchyTest {
 
     @Test

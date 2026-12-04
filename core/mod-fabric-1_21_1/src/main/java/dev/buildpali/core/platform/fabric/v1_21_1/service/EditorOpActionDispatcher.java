@@ -44,6 +44,9 @@ import java.util.UUID;
 import net.minecraft.registry.Registries;
 import net.minecraft.world.GameRules;
 
+/**
+ * Carries out the GUI editor's operation actions (edits, rotations, world rules, schematics, selection points) as /bp work.
+ */
 final class EditorOpActionDispatcher {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-editor-actions");

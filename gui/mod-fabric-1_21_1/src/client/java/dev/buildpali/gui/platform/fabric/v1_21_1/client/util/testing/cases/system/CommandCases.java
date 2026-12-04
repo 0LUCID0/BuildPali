@@ -55,6 +55,8 @@ import java.util.function.BiConsumer;
  * Editor harness cases: The command tree: every GUI button's command parses, refusals, and help covering every command.
  * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; order matters (an
  * undo reaches two steps past its own edits, and some cases consume what the one before left).</p>
+ * <p>Parts: documented command paths and GUI button commands parse · help covers every command and bare help ·
+ * refusals and sys answers
  */
 public final class CommandCases {
 

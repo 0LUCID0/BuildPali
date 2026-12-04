@@ -35,6 +35,9 @@ import java.util.Map;
  * Editor harness cases: Region edits (set, replace, fills, paste order), shapes, physics and light.
  * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; order matters (an
  * undo reaches two steps past its own edits, and some cases consume what the one before left).</p>
+ * <p>Parts: shapes (sphere, cylinder, hollow sphere, torus) · block physics toggles · job order, slot release and
+ * paste waiting · region edits (replace, autoshade, palette replace, distort, shatter, snow smooth, gradient, deform,
+ * update shapes) · regen
  */
 public final class EditCases {
 

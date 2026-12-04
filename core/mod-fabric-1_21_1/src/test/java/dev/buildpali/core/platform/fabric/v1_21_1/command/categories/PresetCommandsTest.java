@@ -10,6 +10,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Pins that only the preset list and info subcommands run for a source without permission; changing ones need it.
+ */
 class PresetCommandsTest {
     @Test
     void onlyReadCommandsAcceptASourceWithoutPermission() {

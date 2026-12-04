@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import dev.buildpali.api.math.MathUtil;
 
+/** Scores Korean user feedback from -1 to 1 by matching a small positive/negative word list, for the feedback analyzer. */
 public class SentimentAnalyzer {
     public enum SentimentType {
         VERY_POSITIVE(1.0, "Very Positive"),

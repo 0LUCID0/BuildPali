@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.Map;
 
 /**
- * Metadata for a clipboard.
+ * Who made a clipboard, when, its block count and free-form properties, kept with the blocks when saved or shared.
  */
 public interface ClipboardMetadata {
     /**

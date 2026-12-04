@@ -1,5 +1,8 @@
 package dev.buildpali.core.logic.clipboard.transform;
 
+/**
+ * Parses the integer factor of the scale clipboard transform token (for example {@code #scale[2]}) into a {@link ScaleTransform}.
+ */
 public final class ScaleParser implements TransformParser {
     @Override
     public ITransform parse(String arguments) throws IllegalArgumentException {

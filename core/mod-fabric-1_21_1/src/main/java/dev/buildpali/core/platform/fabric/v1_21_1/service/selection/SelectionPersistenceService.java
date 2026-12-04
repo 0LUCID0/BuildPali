@@ -24,6 +24,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Keeps players' selections across rejoins and restarts by restoring on join and autosaving to selections.json.
+ */
 public final class SelectionPersistenceService {
 
     /**

@@ -8,6 +8,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins the opening tool carving a wall gap and placing a correctly facing two-half door or a glass pane window. */
 @DisplayName("PlaceOpeningTool Semantic Placement Tests")
 class PlaceOpeningToolTest {
 

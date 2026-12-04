@@ -1,3 +1,5 @@
+"""Loads the YAML training configuration into typed data, model, training and validation settings."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

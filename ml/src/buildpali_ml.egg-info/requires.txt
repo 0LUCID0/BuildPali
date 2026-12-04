@@ -1,5 +1,0 @@
-numpy>=1.26
-nbtlib>=2.0.4
-pyyaml>=6.0
-torch>=2.3
-tqdm>=4.66

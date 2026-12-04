@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Pins the Oklab conversion against published values and the hue-first block picking that colour patterns rely on.
+ */
 class OklabTest {
 
     private static int r(int rgb) { return (rgb >> 16) & 0xFF; }

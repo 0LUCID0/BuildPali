@@ -5,6 +5,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Optional-mod bridge for synthesis: tracks which economy/quest mods exist and emits their commands, or logs a skip.
+ *
+ * <p>Ships default economy and quest bridges; callers can swap them in.
+ */
 public final class BridgeLayer {
     
     public interface EconomyModBridge {

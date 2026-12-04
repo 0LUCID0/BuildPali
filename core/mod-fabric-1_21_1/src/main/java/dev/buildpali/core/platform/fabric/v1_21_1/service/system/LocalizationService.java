@@ -11,6 +11,9 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.regex.Matcher;
 
+/**
+ * Turns language keys into display text with filled arguments, and groups long block counts with separators.
+ */
 public final class LocalizationService {
 
     private LocalizationService() {}

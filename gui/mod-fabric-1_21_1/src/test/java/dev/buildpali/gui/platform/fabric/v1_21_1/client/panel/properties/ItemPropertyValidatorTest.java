@@ -10,6 +10,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks validation of item display names, lore, NBT, count and durability before an item edit is sent.
+ */
 @DisplayName("ItemPropertyValidator Unit Tests")
 class ItemPropertyValidatorTest {
 

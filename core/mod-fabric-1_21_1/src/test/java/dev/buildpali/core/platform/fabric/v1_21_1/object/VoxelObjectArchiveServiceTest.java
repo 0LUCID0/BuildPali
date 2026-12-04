@@ -32,6 +32,9 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.UUID;
 
+/**
+ * Pins that object archives save, list, load and delete under safe names only, and that their BPT1 thumbnails stay intact.
+ */
 class VoxelObjectArchiveServiceTest {
 
     @TempDir

@@ -3,6 +3,11 @@ package dev.buildpali.ai.logic.synthesis;
 import dev.buildpali.ai.logic.synthesis.schema.*;
 import java.util.*;
 
+/**
+ * Turns a prompt into a system schema offline, validates it, and emits spatial, logic, data and mod commands in one pass.
+ *
+ * <p>Stops with missing fields instead of guessing, isolates absent mods whose policy allows it, and re-checks the commands.
+ */
 public final class SynthesisEngine {
 
     private final SpatialLayer spatialLayer = new SpatialLayer();

@@ -7,6 +7,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Holds the client's copy of the selection corners for {@link SelectionRenderer}, plus a render hook used only as an entrypoint.
+ *
+ * <p>{@code fabric.mod.json} does not list it as an entrypoint; {@link BuildPaliCoreFabricModClient} only writes {@link #STATE}.
+ */
 public class VisualizerClientInit implements ClientModInitializer {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-visualizer");
 

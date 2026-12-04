@@ -20,6 +20,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 import org.slf4j.Logger;
 
 // The value here should match an entry in the META-INF/mods.toml file
+/**
+ * Forge entry point of the core mod, still the Forge template: it registers empty block/item registers and the config only.
+ */
 @Mod(BuildPaliCoreForgeMod.MODID)
 public class BuildPaliCoreForgeMod {
 

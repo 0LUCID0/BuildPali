@@ -4,6 +4,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Keeps a smoothed blocks-per-second rate for a running edit and logs its percent done at trace level.
+ */
 public class ProgressTracker {
 
     private static final Logger LOG = LoggerFactory.getLogger("buildpali-edit");

@@ -11,6 +11,9 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks the toolset grid: every tool once by default, folder identity and depth, JSON round trip and recent tools.
+ */
 class ToolsetGridModelTest {
 
     @Test

@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins expression operator precedence: comparisons bind tighter than &&, and && binds tighter than ||.
+ */
 class ExpressionParserTest {
 
     @Test

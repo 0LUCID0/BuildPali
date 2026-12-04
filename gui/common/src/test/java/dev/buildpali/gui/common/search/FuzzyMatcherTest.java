@@ -6,6 +6,10 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.List;
 
+/**
+ * Checks fuzzy search scoring order (prefix, initials, contains, fuzzy) and result ranking for empty and mismatched
+ * queries.
+ */
 class FuzzyMatcherTest {
 
     @Test

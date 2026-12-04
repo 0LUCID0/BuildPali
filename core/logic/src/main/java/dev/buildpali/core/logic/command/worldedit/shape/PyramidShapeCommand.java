@@ -10,7 +10,7 @@ import dev.buildpali.core.logic.shape.PyramidShape;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Pyramid shape command.
+ * Places a filled or hollow stepped pyramid of a block of a given size, at your position or given x y z.
  * Usage: /bp pyramid <block> <size> [x y z] [h|hollow]
  */
 public class PyramidShapeCommand implements ShapeCommand {

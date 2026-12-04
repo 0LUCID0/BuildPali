@@ -1,3 +1,5 @@
+# Creates the repo .venv and installs the offline ML workspace and its requirements.
+
 param()
 
 $ErrorActionPreference = "Stop"

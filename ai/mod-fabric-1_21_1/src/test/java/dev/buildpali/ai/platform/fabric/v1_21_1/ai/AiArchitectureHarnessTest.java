@@ -22,6 +22,11 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that a local LLM can design a watchtower of over 100 voxels and that a snapshot image of it is written.
+ *
+ * <p>Skipped unless Ollama runs on localhost with the expected model.
+ */
 @DisplayName("In-Game AI Architecture Generation & Evaluation Harness")
 public class AiArchitectureHarnessTest {
 

@@ -1,3 +1,4 @@
+// Skeleton build of the AI Forge 1.21.1 port; not a supported target yet.
 plugins {
     `java-library`
 }

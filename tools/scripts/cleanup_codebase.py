@@ -1,3 +1,5 @@
+"""One-off cleanup: optimizes Java imports and refreshes package-info files across the workspace."""
+
 import os
 import sys
 import shutil

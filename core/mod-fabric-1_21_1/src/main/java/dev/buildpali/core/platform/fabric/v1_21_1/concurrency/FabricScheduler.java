@@ -17,7 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Fabric implementation of Scheduler.
+ * Runs core tasks on a CPU worker pool or on the server thread, now, after a delay, at tick end or repeating.
  * Bridges between thread pools and Minecraft's main thread.
  */
 public class FabricScheduler implements Scheduler {

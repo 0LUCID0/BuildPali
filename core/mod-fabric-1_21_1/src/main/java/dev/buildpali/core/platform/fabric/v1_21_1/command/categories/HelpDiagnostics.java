@@ -10,6 +10,9 @@ import java.util.Set;
 import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry.CATEGORY_HELP;
 import java.util.LinkedHashMap;
 
+/**
+ * Self-checks for the in-game help: broken flow links between pages, pages without flows, and commands with no description.
+ */
 final class HelpDiagnostics {
 
     private HelpDiagnostics() {}

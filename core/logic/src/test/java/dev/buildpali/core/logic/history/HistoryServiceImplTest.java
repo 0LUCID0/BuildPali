@@ -19,6 +19,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * Pins per-player undo/redo stacks, compound groups undone as one step, and the data a selective job rollback reads.
+ */
 class HistoryServiceImplTest {
 
     private HistoryServiceImpl historyService;

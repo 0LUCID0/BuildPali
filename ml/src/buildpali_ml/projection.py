@@ -1,3 +1,5 @@
+"""Renders top, front and side views of a voxel volume, for validation images and model inputs."""
+
 from __future__ import annotations
 
 from pathlib import Path

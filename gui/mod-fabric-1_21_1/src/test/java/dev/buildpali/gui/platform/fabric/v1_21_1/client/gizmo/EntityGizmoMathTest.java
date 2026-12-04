@@ -4,6 +4,10 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks entity gizmo steps under modifier keys, snapping of positions and angles, and locale-independent number
+ * formatting.
+ */
 class EntityGizmoMathTest {
 
     @Test

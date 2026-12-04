@@ -1,0 +1,1473 @@
+# 파일 지도: core
+
+> `./gradlew fileMap`이 만든 파일입니다. 손으로 고치지 마세요. 설명의 원본은 각 파일의 머리 설명, package-info.java, FILES.md입니다(AGENT.md "Docs").
+
+## core
+
+- `README.md` — 빌드빨리 (BuildPali) Core Module (`:core`)
+
+## core/logic
+
+- `build.gradle.kts` — Root subprojects block already applies `java-library` and configures Java/toolchain.
+
+## core/logic/src/main/java/dev/buildpali/core/logic
+
+Core Logic Module Pure business logic (no Minecraft deps) | Java 8+ | Platform-agnostic core Sub-packages brush/ - Brush algorithms (terrain, pattern sampling, performance optimization) clipboard/ - Schematic storage...
+
+
+## core/logic/src/main/java/dev/buildpali/core/logic/brush
+
+Package dev.buildpali.core.logic.brush .
+
+- `AbstractBrush.java` — Base brush with common size handling.
+- `BlendBrush.java` — Blend brush (Axiom's): frays the seam between materials.
+- `BrushManager.java` — Manages brush bindings and brush tool instances for players.
+- `BrushTool.java` — Interface for brush tools that can be applied to the world.
+- `BrushTransform.java` — FastAsyncWorldEdit's transforms (/transform for a brush, //gtransform for every edit): where a block an edit writes really goes.
+- `ButcherBrush.java` — Butcher brush - kills hostile mobs in radius
+- `CatenaryBrush.java` — FastAsyncWorldEdit's catenary brush: a rope hanging between two clicks.
+- `ClipboardBrush.java` — Clipboard brush - pastes the player's clipboard at the target location.
+- `CylinderBrush.java` — Cylinder brush - fills blocks in a cylindrical shape.
+- `DeformBrush.java` — WorldEdit's deform brush: the DeformExpression moves each point of the sphere — in the sphere's unit cube, the centre 0 and the radius 1 — and the block there takes the block at the moved point.
+- `DrawBrush.java` — Freehand draw (Axiom's): drag across the world and the pattern follows the cursor, in air only (it draws on things, never into them).
+- `ErosionBrush.java` — Erosion brush - simulates terrain erosion by lowering terrain and removing loose blocks.
+- `ExtinguishBrush.java` — Extinguish brush — removes fire blocks (minecraft:fire, minecraft:soul_fire) within the given radius.
+- `FillBrush.java` — Fill brush — fills depressions/holes below the surface within the radius.
+- `FlattenBrush.java` — Flatten brush — levels terrain to the clicked Y within a circular radius.
+- `FluidBrush.java` — Fluid ball (Axiom's): a sphere of fluid.
+- `GradientBrush.java` — Gradient brush - creates smooth transitions between blocks based on distance.
+- `GravityBrush.java` — Gravity brush - simulates gravity by moving floating blocks down
+- `HeightmapBrush.java` — WorldEdit's heightmap brush: a grey image laid over the disc under the brush (its pixels spread evenly over the disc's columns) raises each column's ground by intensity blocks where the image is white, proportionally...
+- `ImageBrush.java` — FastAsyncWorldEdit's image brush: a picture painted onto the ground.
+- `LayerBrush.java` — Layer brush — paints the terrain surface with depth-based block layers.
+- `LineBrush.java` — Line brush — draws a straight line between two application points.
+- `MeltBrush.java` — Melt brush (Axiom's; WorldEdit's "melt" erosion preset): the sphere's exposed blocks wear away — any solid block with #ERODE_FACES or more faces open to air goes — and then any air left almost enclosed (#FILL_FACES so...
+- `MorphBrush.java` — WorldEdit's morph brush, and its erode and dilate presets: erodeIterations passes in which every solid block of the sphere with at least erodeFaces faces open to air goes, then dilateIterations passes in which every a...
+- `NoiseBrush.java` — Procedural noise brush that deforms terrain using various noise algorithms.
+- `PaintBrush.java` — Paint brush — recolours only the exposed surface inside the radius.
+- `PatternSphereBrush.java` — Backwards-compatible alias for SphereBrush with a Pattern.
+- `RaiseBrush.java` — Raise/Lower brush - raises or lowers terrain height.
+- `RayTraceResult.java` — Result of a ray trace operation.
+- `RayTraceUtils.java` — Server-side ray tracing utilities for brush operations.
+- `RecursiveBrush.java` — FastAsyncWorldEdit's recursive brush: every block connected to the clicked one (through faces) that is the same block, within the brush's radius, becomes the pattern — a whole wall, floor or vein at once, and nothing...
+- `RoughenBrush.java` — Roughen brush (Axiom's): breaks up a smooth surface.
+- `ScatterBrush.java` — Scatter brush — randomly places a block on exposed surfaces within the radius.
+- `ScriptBrush.java` — Script brush (Axiom's): places the pattern wherever an expression of x, y, z — the offset from the clicked block — is true, inside a cube of the brush radius.
+- `SculptSnapshot.java` — The blocks in a brush's sphere (plus a one-block margin) as they were before the dab, so passes read a fixed picture instead of their own writes.
+- `ShatterBrush.java` — FastAsyncWorldEdit's shatter brush: the ground in the sphere breaks into pieces fragments, with the pattern (air by default) along the cracks between them.
+- `SmoothBrush.java` — Smooth brush - smooths terrain in the target area.
+- `SnowBrush.java` — Snow brush — places a snow layer (minecraft:snow) on top of exposed surfaces within the brush radius.
+- `SnowSmoothBrush.java` — WorldEdit's snowsmooth brush: SnowSmoother over the disc under the brush, the brush's radius up and down from the clicked block.
+- `SphereBrush.java` — Sphere brush - fills blocks within a spherical radius or places a single block when radius is 0.
+- `SplatterBrush.java` — Splatter brush - randomly places blocks with decreasing probability from center.
+- `SplineBrush.java` — FastAsyncWorldEdit's spline brush: joins shapes along a curve.
+- `StencilBrush.java` — FastAsyncWorldEdit's stencil brush: a grey image laid over the disc under the brush decides where the pattern paints the ground's top block — with the chance of the pixel's brightness, or (onlyWhite) wherever it is at...
+- `SurfaceBrush.java` — FastAsyncWorldEdit's surface brush: the pattern paints the sphere's surface blocks — the solid ones with a face open to air — and nothing inside the ground or in the air.
+- `SurfaceSplineBrush.java` — FastAsyncWorldEdit's surfacespline brush: a smooth path painted on the ground.
+- `SweepPath.java` — Where FastAsyncWorldEdit's sweep brush puts its copies: along a smooth curve through the clicked points, each copy a place on the curve and the heading of the curve there.
+- `TextureBrush.java` — Texture brush — places different blocks based on the surface slope angle.
+- `WeldBrush.java` — Weld brush (Axiom's): closes gaps.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/clipboard
+
+Package dev.buildpali.core.logic.clipboard .
+
+- `BlockStateCanonicalParser.java` — Utility for serializing and parsing canonical block state strings (e.g.
+- `BlockStateGroupingStrategy.java` — Groups block states by block type to ensure sequential ID assignment for optimal palette compression.
+- `BlockStateRegistry.java` — High-performance runtime registry for BlockState to int ID mapping.
+- `BlockStateRegistryMetrics.java` — Calculates estimated memory usage and diagnostics for BlockStateRegistry collections.
+- `ClipboardImpl.java` — In-memory clipboard that stores copied blocks and their entity data by position, with a movable paste origin.
+- `ClipboardMetadataImpl.java` — Simple metadata implementation.
+- `ClipboardStoreImpl.java` — SPI implementation of ClipboardStore.
+- `CoreClipboardModule.java` — Main facade for the clipboard system in core:logic.
+- `EntityClipboard.java` — Per-player entity clipboard — stores entity NBT snapshots captured during /bp clip copy -e and replays them on /bp clip paste.
+- `PalettedBlockStorage.java` — Memory-efficient block storage using palette-based compression with bit packing.
+- `StoredBlock.java` — A block as a file holds it: id, properties and, for a block entity, its data as SNBT text (see Block#getDataKey()).
+- `StoredClipboardData.java` — A clipboard with the name it is saved or read under: what dev.buildpali.api.clipboard.ClipboardIO moves.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/clipboard/transform
+
+Package dev.buildpali.core.logic.clipboard.transform .
+
+- `ClipboardBlockStateHelper.java` — Helper class for rotating and flipping block-state strings and directional properties.
+- `ClipboardTransform.java` — Rotates and flips copied clipboard blocks, adjusting directional block states so pasted copies face the right way.
+- `ClipboardTransformAdapters.java` — Adapter utilities to bridge API Clipboard ClipboardTransform.ClipboardData
+- `FlipParser.java` — Turns the flip clipboard transform token into a vertical FlipTransform; any arguments are ignored.
+- `FlipTransform.java` — Flip vertically (Y axis) - simple marker transform
+- `ITransform.java` — Marker interface for block/transforms that can be applied to clipboard data.
+- `MirrorParser.java` — Mirror parser: arguments may be axis 'x' or 'z' (default 'x')
+- `MirrorTransform.java` — Mirror along axis: "x" or "z".
+- `OffsetParser.java` — Parses the x,y,z arguments of the offset clipboard transform token into an OffsetTransform.
+- `OffsetTransform.java` — Offset transform: translate clipboard by dx,dy,dz
+- `RotateParser.java` — Parse examples: - "90" -> rotate 90 - "" or null -> rotate 90 (default)
+- `RotateTransform.java` — A simple rotate transform which stores rotation degrees around Y axis (for example).
+- `ScaleParser.java` — Parses the integer factor of the scale clipboard transform token (for example #scale[2]) into a ScaleTransform.
+- `ScaleTransform.java` — Scale uniformly by integer factor (e.g., 2) - simplistic transform marker
+- `ShearParser.java` — Parses the integer factor of the shear clipboard transform token into a ShearTransform.
+- `ShearTransform.java` — Simple shear transform shifting X by factor*Z (for example).
+- `TransformParseUtils.java` — Common parsing helpers for clipboard transform parsers.
+- `TransformParser.java` — Functional interface to parse a transform from a string representation.
+- `TransformRegistry.java` — Registry for transform parsers.
+- `TransformRegistryBootstrap.java` — Simple bootstrap helper to register built-in transforms.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/command
+
+Package dev.buildpali.core.logic.command .
+
+- `CoreCommandModule.java` — Main facade for the command system in core:logic.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/command/alias
+
+Package dev.buildpali.core.logic.command.alias .
+
+- `AliasArgs.java` — An alias template filled with what the player typed - the one place both ways of running an alias go through (/name ...
+- `AliasMemoryStore.java` — Manages the in-memory storage, ownership namespaces, and permission sharing for command aliases.
+- `AliasParameterParser.java` — Handles parsing, validation, and substitution of alias parameter templates.
+- `AliasStorage.java` — Persistent storage for command aliases.
+- `CommandAliasRegistry.java` — Command alias system for BuildPali.
+- `CommandAliasServiceImpl.java` — Default implementation of CommandAliasService.
+- `PresetAliasLoader.java` — Generic data-driven loader for command alias presets.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/command/impl
+
+Package dev.buildpali.core.logic.command.impl .
+
+- `CommandContextImpl.java` — Basic immutable CommandContext implementation.
+- `CommandHandlerExecutor.java` — Executes CommandHandlers with optional async support.
+- `CommandRegistryImpl.java` — Thread-safe store of command specs and their handlers by name, used to register, remove and find commands.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/command/parser
+
+Package dev.buildpali.core.logic.command.parser .
+
+- `CommandArgumentParser.java` — Parses command arguments based on ArgumentSpec definitions.
+- `CommandArgumentParsers.java` — Shared parsing helpers for command arguments.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/command/syntax
+
+Package dev.buildpali.core.logic.command.syntax .
+
+- `ArgTypeRegistry.java` — Registry for argument type enums (ArgType is an enum, not a generic class).
+
+## core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit
+
+Package dev.buildpali.core.logic.command.worldedit .
+
+- `BlockProvider.java` — Interface for providing block instances by name.
+- `CommandResult.java` — Result of a BuildPali command execution.
+- `WorldEditCommands.java` — BuildPali command parser and executor.
+- `WorldEditCommandsHelper.java` — Helper class containing common logic, noise generation, and utility methods for ShapeCommand and SelectionCommand implementations.
+- `WorldEditLegacyHandler.java` — Handles legacy WorldEdit command execution, including history (undo/redo), masks, and syntax error messages.
+- `WorldEditRegistryInitializer.java` — Initializes and populates shape and selection command registries.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/handler
+
+Package dev.buildpali.core.logic.command.worldedit.handler .
+
+- `BaseCommandHandler.java` — Base class for command handlers with common utilities.
+- `CommandHandler.java` — Interface for handling individual BuildPali commands.
+- `CommandRegistry.java` — Registry for command handlers and their patterns.
+- `EnvironmentCommandHandler.java` — Handler for environment-related commands (thaw, naturalize, overlay, green, snow, smooth, light).
+- `HistoryCommandHandler.java` — Handler for history-related commands (undo, redo, clearhistory).
+- `SelectionCommandHandler.java` — Handler for selection-based commands (set, fill, replace, hollow, walls, faces, swap, remap).
+- `ShapeCommandHandler.java` — Handler for shape-related commands (sphere, cuboid, cylinder, etc.).
+
+## core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/selection
+
+Package dev.buildpali.core.logic.command.worldedit.selection .
+
+- `CavesSelectionCommand.java` — Carves random noise-shaped caves out of the solid blocks in the selection, with an optional density.
+- `CenterSelectionCommand.java` — Center command - the selection's middle block: one along an axis of odd size, two along one of even size.
+- `CloneSelectionCommand.java` — Clone selection command — like MoveSelectionCommand but the source is left untouched (no "clear source" step).
+- `CountSelectionCommand.java` — Counts the non-air blocks in the selection, or only those of one given block type, and reports the number.
+- `DeformSelectionCommand.java` — Reshapes the selection by x/y/z expressions: each block takes the block at its moved point, or a true/false test carves.
+- `DistrSelectionCommand.java` — Reports which block types make up the selection, most common first, with counts out of the total.
+- `FacesSelectionCommand.java` — Faces command - creates all 6 faces (surfaces) of the selection.
+- `FallSelectionCommand.java` — FastAsyncWorldEdit's //fall: floating blocks in the selection fall — in every column the blocks that aren't air settle, in order, onto whatever is under them, down to the selection's bottom (the gravity brush over a w...
+- `FillSelectionCommand.java` — Fill selection command (fills selection with pattern).
+- `FloraSelectionCommand.java` — WorldEdit's //flora [density]: plants on the ground of density% of the selection's columns — on a grass block short grass, now and then a poppy or a dandelion; on sand a dead bush or a cactus, though most sand stays b...
+- `GenerateSelectionCommand.java` — Fills the cells of the selection where a math expression holds with a pattern, to build shapes from formulas.
+- `GreenSelectionCommand.java` — Turns exposed dirt on the surface of the selection into grass.
+- `HollowSelectionCommand.java` — Hollow command - removes interior blocks from selection.
+- `LaySelectionCommand.java` — FastAsyncWorldEdit's //lay: in every column of the selection, the top block (the highest that isn't air) becomes the pattern — a new surface on terrain as it lies, where overlay would put one on top of it.
+- `LayersSelectionCommand.java` — Fills height bands of the selection with given blocks, one block per y range, for strata and layered terrain.
+- `LightSelectionCommand.java` — Answers the light command with the selection size; it only reports and does not recompute light itself.
+- `LineSelectionCommand.java` — Line command - a straight line from the selection's first corner to its second.
+- `MazeSelectionCommand.java` — Builds a maze of walls in the selection, with options for algorithm, shape, levels, doors, goal and difficulty.
+- `MoveSelectionCommand.java` — Moves the selected blocks a number of blocks in a direction, optionally taking the selection along.
+- `NaturalizeSelectionCommand.java` — Turns the surface of the selection into grass over two blocks of dirt, so edited terrain looks natural.
+- `NoiseSelectionCommand.java` — Raises and lowers the terrain surface in the selection by a named noise type, for random hills and dips.
+- `OreSelectionCommand.java` — Scatters round veins of a block through the solid blocks of the selection to place ore deposits.
+- `OresSelectionCommand.java` — FastAsyncWorldEdit's //ores: the overworld's ores through the selection, about as the world generator spreads them — per 16×16 column, in each ore's height band, in veins that grow through the blocks the mask allows (...
+- `OutlineSelectionCommand.java` — Outline command - the selection's six faces (the same as faces).
+- `OverlaySelectionCommand.java` — Places a pattern on top of each surface column in the selection, to lay a cover over terrain.
+- `RemapSelectionCommand.java` — Remap command - replaces material-based block variants.
+- `ReplaceSelectionCommand.java` — Replace command - replaces blocks in the selection.
+- `SelectionCommand.java` — Interface for selection-based commands (Set, Fill, Replace, etc.).
+- `SelectionCommandContext.java` — Context object passed to SelectionCommand implementations.
+- `SelectionCommandRegistry.java` — Registry for all selection-based commands.
+- `SetSelectionCommand.java` — Set command - fills the selection with a pattern.
+- `SmoothSelectionCommand.java` — Evens out bumps in the terrain surface of the selection over a number of passes.
+- `SnowSelectionCommand.java` — Covers the exposed surface blocks in the selection with a snow layer.
+- `StackSelectionCommand.java` — Repeats the selection's blocks end to end a number of times in a direction, optionally moving the selection.
+- `SwapSelectionCommand.java` — Swap command - exchanges two block types in the selection.
+- `ThawSelectionCommand.java` — Thaw selection command (melts snow and ice).
+- `WallsSelectionCommand.java` — Walls command - creates walls around selection boundaries.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/shape
+
+Package dev.buildpali.core.logic.command.worldedit.shape .
+
+- `BlobShapeCommand.java` — FastAsyncWorldEdit's //blob: a distorted sphere.
+- `CircleShapeCommand.java` — Places a flat filled or hollow disc of a block at a radius, facing a chosen axis, at your position or given x y z.
+- `ConeShapeCommand.java` — Places a filled or hollow cone of a block with a base radius and height, at your position or given x y z.
+- `CuboidShapeCommand.java` — Places a filled or hollow box of a block with given width, height and depth, at your position or given x y z.
+- `CylinderShapeCommand.java` — Places a filled or hollow upright cylinder of a block with a radius and height, at your position or given x y z.
+- `DomeShapeCommand.java` — Places a filled or hollow half sphere of a block opening in a chosen direction, at your position or given x y z.
+- `EllipsoidShapeCommand.java` — Places a filled or hollow ellipsoid of a block with separate x, y and z radii, at your position or given x y z.
+- `PyramidShapeCommand.java` — Places a filled or hollow stepped pyramid of a block of a given size, at your position or given x y z.
+- `ShapeCommand.java` — Command interface for BuildPali shape commands.
+- `ShapeCommandContext.java` — Context object passed to ShapeCommand implementations.
+- `ShapeCommandRegistry.java` — Registry for all shape commands.
+- `SphereShapeCommand.java` — Places a filled or hollow sphere of a block with a radius, at your position or given x y z.
+- `TorusShapeCommand.java` — Places a filled or hollow ring (torus) of a block with major and minor radii, at your position or given x y z.
+- `TreeShapeCommand.java` — Grows a simple tree of a wood type (logs and leaves, or a bamboo stalk) at your position or given x y z.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/concurrency
+
+Package dev.buildpali.core.logic.concurrency .
+
+- `ThreadManager.java` — Smart ThreadPool manager used by logic tasks.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/edit
+
+Package dev.buildpali.core.logic.edit .
+
+- `BlockColorTable.java` — Block colours as the textures draw them: per block id its top, side and bottom face's representative colour (linear-light mean, see Oklab).
+- `BlockColors.java` — Picking a building block by colour, from PlatformBlockInfo#buildingColors(String) (narrowed by the player's //gtexture when it leaves any of them): FastAsyncWorldEdit's #darken, #lighten, #desaturate, #saturate, #aver...
+- `CoreEditModule.java` — Main facade for the edit system in core:logic.
+- `FuzzySelector.java` — Flood-fill–based selection that expands from a seed position to all 6-connected blocks sharing the same block type.
+- `ImagePalette.java` — The block nearest a colour, for pictures made of blocks (FastAsyncWorldEdit's //img): the 16 concretes, 16 wools and 17 terracottas, the blocks that tile flat in one colour.
+- `NoiseFunctions.java` — The noises FastAsyncWorldEdit's noise patterns pick blocks by (#simplex, #perlin, #rmf, #voronoi), each 0..1 at a point, the same every time for the same point.
+- `Oklab.java` — The one colour model every "nearest block by colour" choice uses (image blocks, colour patterns, the client's gradients and colour filter).
+- `PlatformBlockInfo.java` — What only the game knows about blocks, for mask and pattern syntax: which block ids and tags exist, what a tag holds, which blocks are solid, and every state a block can take.
+- `PlayerEditState.java` — Per-player things patterns and masks read or leave behind during an edit, kept by player id (the platform fills and drains them): the blocks in the player's hotbar, for FAWE's #hotbar pattern and mask — bound before e...
+- `SelectionRefine.java` — Operations that change a selection's shape, whatever the shape (a box, a sphere, a lasso loop, a magic select): grow it, shrink it, smooth it, distort it with noise, its bounding box, its convex hull.
+- `SimplexNoise.java` — 3D simplex noise (Ken Perlin's simplex construction, in the public-domain form Stefan Gustavson described), values in about [-1, 1].
+- `SnowSmoother.java` — WorldEdit's snowsmooth: smooths the surface of the snow and lays it back as snow layers, never touching what is under the snow.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/edit/brush
+
+Package dev.buildpali.core.logic.edit.brush .
+
+- `BrushRegistryImpl.java` — Thread-safe lookup of brushes by id, seeded with the built-in sphere brush.
+- `SphereBrush.java` — Simple sphere brush implementation.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/edit/mask
+
+Package dev.buildpali.core.logic.edit.mask .
+
+- `AdjacentMask.java` — FastAsyncWorldEdit's adjacent masks: a block passes when between min and max of its neighbours match inner.
+- `AllMask.java` — Mask that accepts all blocks.
+- `AxisMask.java` — FastAsyncWorldEdit's #xaxis, #yaxis, #zaxis: only the one layer through where the edit starts — for a brush, the plane through the clicked block, so a sphere brush paints a disc; for a region edit, its first corner.
+- `BiomeMask.java` — WorldEdit's biome mask, $plains: blocks in that biome.
+- `BlockMask.java` — A mask that matches specific block types.
+- `BlockStateMask.java` — Masks that look at block states, WorldEdit's way: oak_stairs[facing=north] — that block, with those properties; ^[facing=north] — any block whose listed properties it has match (a block without the property is not hel...
+- `BrightnessMask.java` — A mask that passes blocks whose light level (block light or sky light) falls within [minBrightness, maxBrightness].
+- `CompositeMask.java` — AND, OR and NOT over other masks.
+- `DynamicTagMask.java` — Mask that dynamically prioritises checking platform tag keys (e.g.
+- `ExpressionMask.java` — WorldEdit's expression mask, =y>64 && x<0: matches where the expression is above zero, with x, y, z the block's world coordinates.
+- `FaweMaskSyntax.java` — FAWE bracket syntax parser and special mask handler for MaskParser.
+- `HotbarMask.java` — FastAsyncWorldEdit's #hotbar mask: the blocks in the hotbar of the player whose edit this is (read as the edit runs, from what the platform bound).
+- `Mask.java` — A mask determines which blocks should be affected by an operation.
+- `MaskBinding.java` — Connects a parsed mask to the world it will be tested in and the player's selection: neighbour masks (#surface, &gt;stone, #offset), state masks, biome masks and #region read through it.
+- `MaskParser.java` — Parser for mask expressions — WorldEdit's syntax, plus BP's own additions.
+- `MaskRegistryImpl.java` — Thread-safe lookup of masks by id, seeded with the built-in mask that matches every block.
+- `Masks.java` — Collection of common mask implementations.
+- `NoiseMask.java` — A mask that passes blocks based on a Perlin-noise value at their position.
+- `OffsetMask.java` — A mask that tests the block at position + (dx, dy, dz) instead of the current position.
+- `PercentMask.java` — A mask that randomly passes blocks with a given probability.
+- `RadiusMask.java` — FastAsyncWorldEdit's radius mask {[min][max]}: blocks between min and max blocks from where the edit starts — a brush's clicked block, so a sphere brush with {[3][5]} paints a shell.
+- `RegionMask.java` — A mask that passes only for blocks inside the player's current selection region (pos1/pos2 bounding box).
+- `SelectionRegionMask.java` — WorldEdit's #region / #selection / #sel (and the #dregion family): inside the current selection's box.
+- `SimplexMask.java` — FastAsyncWorldEdit's #simplex[scale][min][max]: blocks where simplex noise, stretched over scale blocks, is between min and max percent (0 the lowest, 100 the highest) — a band of the noise, so the same place always a...
+- `SlopeMask.java` — FastAsyncWorldEdit's terrain masks, all read from the height of the ground around a block: #angle[min][max] (also /[min][max]): the slope — the steepest rise over the neighbouring columns, along x, z and both diagonal...
+- `SurfaceAngleMask.java` — FastAsyncWorldEdit's #surfaceangle[min][max][size]: surface blocks (not air, touching air) whose face points between min and max degrees from straight up — 0 a flat top, 90 a wall.
+- `SurfaceMask.java` — A mask that passes only for blocks that are exposed to air — i.e.
+- `TagMask.java` — WorldEdit's block-tag mask, ##wool: any block in the tag (the game answers).
+- `WorldAwareMask.java` — Extension of Mask that requires access to the surrounding world blocks to evaluate its condition.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/edit/operation
+
+Package dev.buildpali.core.logic.edit.operation .
+
+- `AsyncEditSession.java` — Async edit session that buffers block changes and submits them as optimized batches to the BatchQueue.
+- `BaseOperation.java` — Convenience base class for operations that track step counts.
+- `BatchBlockWriter.java` — Handles physical block writing to WorldAccess for queued batches.
+- `BatchDataPacker.java` — Handles serialization/packing of BatchOperation changes into flattened primitive arrays.
+- `BatchProcessor.java` — Writes the block changes of one batch to the world on the scheduler, stopping early when the batch is cancelled.
+- `BatchProgressFeedbackHelper.java` — Handles actionbar and scoreboard progress reporting via reflection for BatchQueue.
+- `BatchQueueCancellationHandler.java` — Handles batch cancellation and emergency stopping for BatchQueueImpl.
+- `BatchQueueImpl.java` — High-performance asynchronous batch operation queue.
+- `BatchQueueMetrics.java` — Collects metrics for batch queue operations.
+- `BatchQueuePumpController.java` — Manages the server-thread execution pump and tick budgeting for BatchQueueImpl.
+- `BatchQueueWorkerLifecycle.java` — Manages the worker thread lifecycle and queue polling loop for BatchQueueImpl.
+- `BatchResultImpl.java` — Immutable implementation of BatchQueue.BatchResult.
+- `BatchStatsTracker.java` — Tracks batch throughput metrics, per-source statistics, and global running average blocks-per-second.
+- `BulkBlockWriter.java` — A world that takes blocks by the run instead of one call per block: FastAsyncWorldEdit's way, the blocks going straight into their chunk sections (the platform's world access with fast edits on).
+- `ChunkBatcher.java` — Groups block changes by chunk for optimal batch processing.
+- `ChunkedBatchOperation.java` — Sub-slice representation of a larger BatchOperation.
+- `CompressedBatchOperation.java` — Compresses batch operations to reduce memory usage.
+- `EditResult.java` — Result of an edit session commit.
+- `EditSessionBatchCollector.java` — Collects execution metrics and aggregates batch results for AsyncEditSession.
+- `EditSessionBatchSubmitter.java` — Packs pending changes into batches and submits them to the BatchQueue.
+- `EditSessionBoxIterator.java` — Handles coordinate iteration across a 3D bounding box, as well as bulk block swaps and remaps for AsyncEditSession.
+- `EditSessionPatternApplier.java` — Handles pattern resolution and application against world blocks for AsyncEditSession.
+- `EditSessionPendingChanges.java` — Internal pending change representations for AsyncEditSession.
+- `EditSessionSectionFlusher.java` — Handles section boundary calculation and splitting for AsyncEditSession.
+- `HistoryAwareBatchQueue.java` — 히스토리 추적 기능을 제공하는 BatchQueue 확장 클래스.
+- `NetworkProgressTracker.java` — Tracks and broadcasts batch queue progress to network clients.
+- `ObjectPool.java` — Object pool for frequently created objects to reduce GC pressure.
+- `OperationContextInternal.java` — Internal extension of OperationContext exposing the CancellationToken.
+- `OperationExecutorImpl.java` — SPI implementation of OperationExecutor.
+- `PackedBatchOperation.java` — A batch already in the form the queue runs: positions as PackedPos longs, blocks as GlobalBlockPalette ids, one chunk's worth, made straight from an edit's changes (ChunkBatcher#packByChunk).
+- `PerformanceMonitor.java` — Performance monitor for tracking block placement metrics.
+- `PersistentBatchQueue.java` — Provides persistence for batch queue state across server restarts.
+- `ProgressTracker.java` — Keeps a smoothed blocks-per-second rate for a running edit and logs its percent done at trace level.
+- `QueueManager.java` — Thread-safe first-in first-out queue whose take blocks until an item is available.
+- `QueuedBatch.java` — Encapsulates a batch operation queued for execution.
+- `SimpleBatchOperation.java` — Simple implementation of BatchOperation for grouping block changes.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/edit/pattern
+
+Package dev.buildpali.core.logic.edit.pattern .
+
+- `BiomeApplyPattern.java` — FastAsyncWorldEdit's biome pattern, $desert or #biome[desert]: sets the biome where it is applied and leaves the block.
+- `BiomePattern.java` — A pattern that returns the typical surface block for the current biome.
+- `BufferedPattern.java` — FastAsyncWorldEdit's #buffer[pattern] and #buffer2d[pattern]: each block (each column, for 2d) is set once per stroke, so a brush dragged over the same spot doesn't keep re-rolling it.
+- `ClipboardPattern.java` — A spatially-aware pattern that reads blocks from the player's active clipboard.
+- `ColorPattern.java` — FastAsyncWorldEdit's #color pattern: the block nearest a colour — #color:ff0000, #color:255,0,0, #color:red (a dye's colour), or with brackets, #color[ff0000].
+- `FawePatternSyntax.java` — FastAsyncWorldEdit's bracketed patterns (#name[arg][arg]...), for PatternParser.
+- `GradientPattern.java` — A gradient of blocks, like Axiom's Gradient Painter: #gradient[axis][list].
+- `HandPattern.java` — A pattern that uses the block currently held in the player's main hand.
+- `HotbarPattern.java` — FastAsyncWorldEdit's #hotbar: a random one of the blocks in the player's hotbar.
+- `LinearPattern.java` — FastAsyncWorldEdit's linear patterns: a list's patterns in turn instead of at random.
+- `MaskedPattern.java` — FastAsyncWorldEdit's #mask[mask][pattern][else]: where the block matches the mask, the first pattern; elsewhere the second (left out: the block stays as it is).
+- `NoisePattern.java` — A pattern that selects between multiple inner patterns based on a Perlin-noise value at each block's position.
+- `NoisePickPattern.java` — FastAsyncWorldEdit's noise patterns — #simplex[scale][list], #perlin[scale][list], #rmf[scale][list] (ridged multifractal), #voronoi[scale][list]: a weighted list picked by noise instead of at random, so the picks com...
+- `PatternParser.java` — Parser for WorldEdit-style pattern strings.
+- `PatternRegistryImpl.java` — Thread-safe lookup of named patterns by id, seeded with built-ins, that also suggests ids for a typed prefix.
+- `RandomPattern.java` — Pattern that randomly selects from multiple blocks with equal probability.
+- `ScatterPattern.java` — A pattern that applies an inner pattern with a given probability per block.
+- `SessionPatternContext.java` — The context an edit session hands its patterns: the world (for patterns that look around) and the player, by id (for #clipboard and hand, which are bound per player).
+- `ShadePattern.java` — FastAsyncWorldEdit's colour patterns: each block becomes the building block whose colour is nearest a colour worked out from its own — #darken / #lighten: the nearest one darker / lighter; #desaturate[percent]: that m...
+- `ShiftedPattern.java` — FastAsyncWorldEdit's patterns that evaluate another pattern somewhere else: #offset[pattern][dx][dy][dz]: what the pattern gives that far away (#offset[#existing][0][-1][0] copies the block below up); #!x[pattern] (al...
+- `SingleBlockPattern.java` — Simple single-block pattern implementation.
+- `SpreadPattern.java` — FastAsyncWorldEdit's spread patterns: another pattern taken from a random place nearby.
+- `SurfaceLayerPattern.java` — A surface-layer pattern that places blocks only at the top-most non-air position in each XZ column — up to depth layers deep.
+- `TypeOrStateApplyPattern.java` — WorldEdit's ^ patterns, which change what is there instead of replacing it: ^spruce_stairs — the type changes, the state (facing, half...) stays; ^[facing=north] — those properties change, the type stays; ^spruce_stai...
+- `TypeSwapPattern.java` — FastAsyncWorldEdit's #typeswap[from][to] (also #ts, #swaptype): each block's id with from changed to to, its state kept — #typeswap[oak][spruce] turns oak stairs into spruce stairs facing the same way.
+- `WeightedPattern.java` — Pattern that randomly selects from multiple blocks with weighted probabilities.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/edit/remap
+
+Package dev.buildpali.core.logic.edit.remap .
+
+- `MaterialRemapConstants.java` — Constants and helpers for material remapping.
+- `MaterialRemapper.java` — Smart material remapper for theme-based block substitution.
+- `RemapResult.java` — Result of a single block remap operation.
+- `RemapStats.java` — Statistics from a remap operation.
+- `SkipReason.java` — Reasons why a block might be skipped during remapping.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/examples/command
+
+Package dev.buildpali.core.logic.examples.command .
+
+- `CommandAliasExample.java` — Examples demonstrating command alias usage.
+- `WorldEditCommandExample.java` — Examples demonstrating WorldEdit-style command usage.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/examples/edit
+
+Package dev.buildpali.core.logic.examples.edit .
+
+- `AdvancedAsyncEditExample.java` — Examples demonstrating the advanced async edit features: - History integration (Undo/Redo) - Compression (Memory optimization) - Network progress (Client updates) - Persistence (Server restart recovery) - Metrics (Pro...
+- `AsyncEditExample.java` — Example demonstrating how to use the async edit system.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/examples/shape
+
+Package dev.buildpali.core.logic.examples.shape .
+
+- `ShapeCommandExample.java` — Examples demonstrating shape generation commands.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/examples/util
+
+Package dev.buildpali.core.logic.examples.util .
+
+- `ExampleLogger.java` — Lightweight logger for example/demo classes.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/expression
+
+Package dev.buildpali.core.logic.expression .
+
+- `DeformExpression.java` — WorldEdit's deform expressions: statements separated by ; that move a point — x*=1.5; y-=0.2*sin(x*3) — each an assignment to x, y or z (=, +=, -=, *=, /=) whose right side is an ExpressionParser expression of the cur...
+- `ExpressionBudget.java` — WorldEdit's //timeout for BuildPali: how long an expression-driven edit (generate, deform, the script brush) may keep evaluating before it stops.
+- `ExpressionParser.java` — Mathematical expression parser and evaluator for 3D generation.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/extension
+
+Package dev.buildpali.core.logic.extension .
+
+- `CoreServicesImpl.java` — CoreServices의 기본 구현체.
+- `ExtensionLoader.java` — BuildPali 확장 모듈 로더.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/generator/tree
+
+Package dev.buildpali.core.logic.generator.tree .
+
+- `TreeFoliagePlacer.java` — FoliagePlacer implementations matching vanilla Minecraft tree algorithms.
+- `TreeShapeGenerator.java` — 트리 생성기 — vanilla Minecraft TreeFeature 알고리즘의 결정적 이식 .
+
+## core/logic/src/main/java/dev/buildpali/core/logic/history
+
+Package dev.buildpali.core.logic.history .
+
+- `BlockChangeTable.java` — An edit's block changes, packed: a log of positions (PackedPos longs) with the block before and after as numbers in the table's own palette, in plain arrays, in the order they came (an edit's batches go chunk by chunk...
+- `ChangeSetImpl.java` — One undoable edit: its block changes in a packed table plus its entity changes, which it can apply or revert on a world.
+- `ChangeSetSerializer.java` — Writes undo or redo steps that overflow memory to a per-source file and reads the latest one back, for HistoryStore.
+- `CompoundChangeSet.java` — Groups multiple ChangeSets into a single compound unit.
+- `CoreHistoryModule.java` — Main facade for the history system in core:logic.
+- `EditSessionImpl.java` — Records the block and entity changes of one edit into a change set so it can be committed or rolled back.
+- `HistoryServiceImpl.java` — Tree-based undo/redo history that supports branching.
+- `HistoryStore.java` — Hybrid persistence store that keeps most recent ChangeSets in memory and spills older ones to disk.
+- `HistorySummary.java` — One line saying what a change set did, for the history view: "placed gold_block ×28", "removed 12 blocks", "changed 40 blocks (3 kinds)".
+- `JsonChangeSetSerializer.java` — JSON-based ChangeSet serializer for history persistence.
+- `SnapshotManager.java` — Per-player named snapshot storage for world-edit undo/restore.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/materials
+
+Package dev.buildpali.core.logic.materials .
+
+- `ClasspathLegacyMappingStore.java` — Loads legacy mappings from classpath resources under `legacy-mappings/`.
+- `LegacyIdMetaMapper.java` — Simple legacy id:meta -> canonical mapper template for older platforms (e.g., MC 1.7) This provides a small example mapping and demonstrates three failure policies: REJECT, FALLBACK_TO_AIR, WARN_AND_FALLBACK.
+- `UnmappedLegacyCollector.java` — Collects unknown legacy mapping keys seen at runtime so server operators can review and add missing mappings incrementally.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/network
+
+Package dev.buildpali.core.logic.network .
+
+- `CommonBridgeClient.java` — 플랫폼 독립적인 외부 웹소켓 서버 연동용 브리지 클라이언트 구현체 (Java 8 기준).
+
+## core/logic/src/main/java/dev/buildpali/core/logic/object
+
+Package dev.buildpali.core.logic.object .
+
+- `VoxelInstanceSegmenter.java` — High-performance 3D connected-component voxel instance segmenter.
+- `VoxelObjectArchive.java` — In-memory representation of a BuildPali object-centric archive (.bpobj / BPO1).
+- `VoxelObjectArchiveCodec.java` — Reads and writes .bpobj object archives (BPO1) and bakes their objects into world edit batches.
+- `VoxelObjectBaker.java` — Translates a VoxelObject and its Transform3d into absolute world position block entries or directly into a PackedBatchOperation for queue submission.
+- `VoxelObjectExtractor.java` — Extracts block entries from region bounds and creates a VoxelObject with calculated center pivot.
+- `VoxelObjectModifier.java` — Mathematical transformation and manipulation engine for VoxelObjects.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/palette
+
+Package dev.buildpali.core.logic.palette .
+
+- `GlobalBlockPalette.java` — GlobalBlockPalette: Block int id mapping.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/permission
+
+Package dev.buildpali.core.logic.permission .
+
+- `PermissionMapper.java` — Simple permission mapper that loads key->permission mappings from a CSV file.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/pos
+
+Package dev.buildpali.core.logic.pos .
+
+- `CuboidRegionOperations.java` — Geometric operations (expand, contract, shift, inset, outset) on cuboid regions.
+- `PackedPos.java` — Utilities to pack/unpack block positions into a single long (x,y,z).
+- `Region.java` — Represents an axis-aligned bounding box (AABB) region.
+- `RegionOperation.java` — The Direction region operations take.
+- `RegionSetOperations.java` — Set operations (union, intersection, boundary clamping) between regions.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/preset
+
+Portable preset packs: one JSON bundle of patterns, masks, deform presets, poses, tool settings, aliases and macros.
+
+- `PresetPack.java` — Unified BuildPali preset pack model ({"buildpali_presets": 1, ...}) holding user or distributed patterns, masks, deform presets, armor-stand poses, tool settings, command aliases, and macros in one portable JSON bundl...
+- `PresetPackCodec.java` — JSON serializer/deserializer for PresetPack.
+- `PresetPackManager.java` — Disk-backed unified preset pack repository reading/writing config/buildpali/presets/*.json and tracking per-pack enable/disable state cleanly in preset_state.json (Java 8 compatible).
+
+## core/logic/src/main/java/dev/buildpali/core/logic/protection
+
+Land protection during edits: asks whether a block may be changed and skips protected blocks, counting them.
+
+- `LandProtectionChecker.java` — Platform-independent block modification permission check for land protection mods (e.g.
+- `LandProtectionGuard.java` — Stateful per-edit guard wrapping a LandProtectionChecker and counting skipped protected blocks.
+- `ProtectedWorldAccess.java` — Optional mixin interface implemented by dev.buildpali.api.io.WorldAccess wrappers that enforce per-block land protection clipping while keeping skipped blocks out of undo history.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/registry
+
+Package dev.buildpali.core.logic.registry .
+
+- `AbstractStringRegistry.java` — Base registry implementation for string-keyed registries.
+- `SimpleStringRegistry.java` — Simple concrete registry exposing public operations.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/shape
+
+Package dev.buildpali.core.logic.shape .
+
+- `AbstractShape.java` — Base helper for shapes that accumulate positions into a list and expose a stream.
+- `BlobShape.java` — FastAsyncWorldEdit's blob: a sphere whose edge the noise pushes in and out — at amplitude 0 a plain sphere, at 1 the edge moves by up to the radius.
+- `BlockText.java` — Text made of blocks (Axiom's text tool): a built-in 5x7 dot-matrix font, scaled and extruded, standing like a sign or lying on the floor.
+- `CircleShape.java` — Circle shape generator with axis support.
+- `ConeShape.java` — Cone shape generator.
+- `CuboidShape.java` — Cube/Cuboid shape generator.
+- `CurveGenerator.java` — Generates block positions along a smooth cubic Catmull-Rom spline through a series of waypoints.
+- `CylinderShape.java` — Cylinder shape generator.
+- `DomeShape.java` — Dome (half sphere) shape generator.
+- `EditorShapes.java` — The editor's shape tool's shapes, one place for both sides: the server places them (EditorBrushActionDispatcher.applyShape) and the client's ghost previews them from the same call, so the ghost is the shape that will...
+- `EllipsoidShape.java` — Ellipsoid shape generator.
+- `MeshDeform3DAlgorithms.java` — 3D volume sculpting algorithms for MeshDeformEngine.
+- `MeshDeformEngine.java` — Mesh-deformation engine for smooth terrain sculpting.
+- `MeshDeformHeightmapAlgorithms.java` — Heightmap column-based deformation algorithms (RAISE, LOWER, SPIKE, FLATTEN).
+- `MeshDeformMaskFilter.java` — Block mask and protection filter for sculpt operations.
+- `PyramidShape.java` — Pyramid shape generator.
+- `ShapeRegistryImpl.java` — Implementation of ShapeRegistry with built-in shape generators.
+- `SphereShape.java` — Sphere shape generator.
+- `StructureRecipes.java` — Small ready-made structures ("recipes"): the blocks of a pillar, an arch, a spiral staircase or a fortress wall, as positions with a role.
+- `SurfaceGenerator.java` — Axiom's modelling surfaces, through clicked control points: flat — the plane that fits the points best, filled over their outline (convex hull); smart — a smooth sheet through every point: a thin-plate spline height o...
+- `TorusShape.java` — Torus (donut) shape generator.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/shape/maze
+
+Package dev.buildpali.core.logic.shape.maze .
+
+- `BSPDungeonCarver.java` — Room and corridor carving helper for BSPDungeonMaze.
+- `BSPDungeonMaze.java` — Optimized BSP (Binary Space Partitioning) Dungeon Generator.
+- `EllerMazeStrategy.java` — Eller's Algorithm Maze Strategy.
+- `GrowingTreeStrategy.java` — Growing Tree Maze Strategy.
+- `KruskalMazeStrategy.java` — Kruskal's Algorithm Maze Strategy.
+- `MazeAlgorithm.java` — Interface for maze generation algorithms.
+- `MazeAlgorithmFactory.java` — Factory for selecting maze generation algorithms based on RoomSizeSpec.
+- `MazeBlockPlacer.java` — Converts a maze layout to block positions for world placement.
+- `MazeBuilder.java` — One maze from the /bp gen maze options, worked out without touching the world: the command builds with it and so does the GUI's preview, so with the same options, seed, selection and aim the preview is the maze.
+- `MazeCarvers.java` — The carvers every maze graph is carved with (MazeGraph: rings, a grid cut to a selection, levels): each makes a spanning tree - every cell reachable from every other by exactly one way.
+- `MazeConfigImpl.java` — Immutable implementation of MazeConfig.
+- `MazeEntrances.java` — Where a maze opens: -e .
+- `MazeGraph.java` — Cells and which share a wall: what the carvers in PolarMaze#carve need, whatever the cells look like (rings, or a grid cut to a selection's shape).
+- `MazeLevels.java` — A maze in several levels (-l): the selection's height split into floors, each a copy of the same floor plan.
+- `MazePaths.java` — Walking a carved maze's graph: loops added to dead ends, and how far every room is from one.
+- `MazeStrategy.java` — Strategy interface for maze generation algorithms.
+- `MazeStrategyFactory.java` — Factory for selecting maze generation strategies.
+- `MazeStyle.java` — How a maze's openings look, the same for every shape: how wide doorways and passages between rooms are (-w; default 2, never wider than the room, and at least 2 on a curve where a 1-wide cut can come out as a staircas...
+- `MazeUtils.java` — Utility class for common maze generation operations.
+- `PolarColumn.java` — What one block column is.
+- `PolarCut.java` — The cells region leaves whole and the columns drawn round the gap, worked out once over the box: which cell owns each column, the cells kept, and the left-out cells' columns within a cell's width of a kept cell, drawn...
+- `PolarDrawing.java` — Draws the carved grid into columns.
+- `PolarLayout.java` — Where the rings sit in the box: the centre point (block-corner coordinates), the angle the sweep starts at (0 = +x, π/2 = +z) and the radius the maze may use.
+- `PolarMaze.java` — A maze on rings instead of rows: a full round, a half round or a quarter round, fitted into the selection.
+- `PrimsMazeStrategy.java` — Prim's Algorithm Maze Strategy.
+- `RecursiveBacktrackerMazeGenerator.java` — Maze generator using the Recursive Backtracker (Depth-First Search) algorithm.
+- `RecursiveBacktrackingMaze.java` — Grid-based maze generator that uses pluggable MazeStrategy.
+- `RecursiveBacktrackingStrategy.java` — Recursive Backtracking (DFS) Maze Strategy.
+- `RecursiveDivisionStrategy.java` — Recursive Division Maze Strategy.
+- `RegionMaze.java` — A box-style maze cut to the selection's own shape (cylinder, ellipsoid, polygon, ...): the usual grid of cells (room wide rooms with wall thick walls between), centred on the selection's box, keeping only the cells wh...
+- `RoomSizeSpec.java` — Parses and holds room size specifications for maze generation.
+- `SmartEntryDetector.java` — Detects and manages multiple entry/exit points for maze generation.
+- `UltimateMazeGenerator.java` — Ultimate Maze Generator that unifies Classic Grid Mazes and Dungeon layouts.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/texture
+
+Package dev.buildpali.core.logic.texture .
+
+- `CoreTexturePaletteQuery.java` — Pure Java 8 implementation of TexturePaletteQuery utilizing BlockColorTable and Oklab.
+- `FaceFeatures.java` — What one block face looks like, measured from its picture (see TextureFeatures).
+- `FaceOrientation.java` — Which way each rung of a ladder should face, when a rung can be placed turned (glazed terracotta's picture turns with its facing): the rungs follow each other along toward on the face that shows, so rung k's edge on t...
+- `GradientLadder.java` — A ladder of blocks from one block to another in a set number of rungs, each step as small as the blocks at hand allow.
+- `NameAnalogy.java` — The palette replace's name analogy: when the anchor changes within its family — the same name but one run of words (red_concrete to blue_concrete: red to blue; oak_planks to spruce_planks) — the same words are changed...
+- `PaletteShift.java` — The palette replace's suggestion: when one block of a build becomes another (the anchor, stone to deepslate), each other block moves the same way, and the nearest candidate to that is suggested.
+- `SideKinds.java` — How a block's four side faces relate, from their pictures (sides given as north, east, south, west, as seen from outside): Kind#SAME: one picture all round (stone, planks, bookshelf); Kind#TURNED: one picture turned o...
+- `TextureFeatures.java` — Measures one block face from its picture.
+- `TextureSimilarity.java` — How alike two block faces look, for suggesting blocks.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/util
+
+Package dev.buildpali.core.logic.util .
+
+- `ExpressionEvaluator.java` — Utility evaluator for constant scalar math expressions (e.g.
+- `Lz4BlockCodec.java` — Compresses internal runtime data (undo batches, clipboard swap) with a dependency-free LZ4, plus fast byte buffers.
+- `ThumbnailRaytracer.java` — Renders the preview thumbnails of blueprints and voxel objects by tracing parallel rays through their block grid.
+
+## core/logic/src/main/resources/META-INF/services
+
+- `dev.buildpali.api.materials.LegacyMappingStore` — Java ServiceLoader registration: names the implementation a logic module offers for the interface in the file name.
+
+## core/logic/src/main/resources/dev/buildpali/core/logic/edit
+
+- `vanilla_block_colors.txt` — Representative colour per vanilla block, for colour patterns when the client has not sent its pack's colours.
+
+## core/logic/src/main/resources/legacy-mappings
+
+- `index.txt` — Lists the legacy block-id mapping files the module ships, for the loader that reads them in order.
+- `legacy_1_12.json` — Maps block ids of an old Minecraft version (in the file name) to 1.21.1 block states, for importing old schematics.
+- `legacy_1_7.json` — Maps block ids of an old Minecraft version (in the file name) to 1.21.1 block states, for importing old schematics.
+- `placeholder_0_255.json` — Fallback mapping of numeric block ids 0-255 used when no versioned legacy mapping matches.
+
+## core/logic/src/packedTest/java/dev/buildpali/core/logic/clipboard/schematic
+
+Package Structure 1 files | 1 classes Core Types Implementations: BlockEntityTransformerTest
+
+- `BlockEntityTransformerTest.java` — Checks that rotating raw schematic block entities remaps chest slots and turns signs' rotation and position.
+
+## core/logic/src/packedTest/java/dev/buildpali/core/logic/edit/operation
+
+Package Structure 1 files | 1 classes Core Types Implementations: BatchQueuePackedTest
+
+- `BatchQueuePackedTest.java` — Checks that the batch queue writes every block of a submitted batch and reports them all as successes.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/benchmark
+
+- `BenchmarkHarnessTest.java` — Times legacy versus BuildPali hot paths (hashing, parsing, random, loops, engine) and prints the numbers; asserts nothing.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/brush
+
+Package Structure 1 files | 1 classes Core Types Implementations: BrushSystemTest
+
+- `AirIdTest.java` — Brushes tested id.contains("air"), which took every *_stairs block for air.
+- `BrushSystemTest.java` — Unit tests for the Brush System.
+- `BrushTransformTest.java` — FastAsyncWorldEdit's /transform and //gtransform: where a written block really goes.
+- `CatenaryBrushTest.java` — FastAsyncWorldEdit's catenary brush: the rope's curve and the blocks it fills.
+- `GravityBrushTest.java` — The gravity brush used to only say it ran; its blocks now fall.
+- `HeightmapBrushTest.java` — The heightmap brush on a grass-over-dirt floor in a small fake world.
+- `ImageBrushTest.java` — FastAsyncWorldEdit's image brush: a picture painted onto the ground.
+- `MorphBrushTest.java` — Morph, erode and dilate on a cube of stone in a small fake world.
+- `ShatterBrushTest.java` — FastAsyncWorldEdit's shatter brush: cracks between fragments.
+- `SplineBrushTest.java` — FastAsyncWorldEdit's spline brush: shapes traced from a click, joined by curves through matching points.
+- `SurfaceSplineBrushTest.java` — FastAsyncWorldEdit's surfacespline brush: a path that lies on the ground.
+- `SweepPathTest.java` — The sweep brush's copies: places along the curve and its heading there.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/clipboard
+
+Package Structure 3 files | 3 classes Core Types Implementations: BlockStateRegistryTest , ClipboardImplTest , PalettedBlockStorageTest
+
+- `BlockStateRegistryTest.java` — Unit tests for BlockStateRegistry.
+- `ClipboardImplTest.java` — Unit tests for ClipboardImpl.
+- `PalettedBlockStorageTest.java` — Unit tests for PalettedBlockStorage.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/clipboard/transform
+
+Package Structure 1 files | 1 classes Core Types Implementations: ClipboardTransformTest
+
+- `ClipboardAxisRotationTest.java` — Rotation about X and Z: cells, sizes and block states, each a quarter turn of its own plane as the Y turn is.
+- `ClipboardFreeRotationTest.java` — Rotation by any angle: each turned cell takes its nearest source cell; states the nearest quarter turn.
+- `ClipboardTransformTest.java` — Unit tests for ClipboardTransform (rotate, flip).
+
+## core/logic/src/test/java/dev/buildpali/core/logic/command
+
+- `CommandSpecValidationTest.java` — Unit tests for SC-03 CommandSpec argument validation, parsing, and type registry.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/command/alias
+
+- `AliasArgsTest.java` — The one place alias arguments are filled: what each way of calling an alias now gets.
+- `AliasStoreTest.java` — Publishing as a mark, the one lookup order, and the save file that brings aliases back after a restart.
+- `CommandAliasRegistryTest.java` — Pins that a player's own alias overrides a preset alias for that player only, and that preset JSON files load as aliases.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/command/impl
+
+Package Structure 1 files | 1 classes Core Types Implementations: CommandRegistryImplTest
+
+- `CommandRegistryImplTest.java` — Unit tests for CommandRegistryImpl.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/command/worldedit
+
+- `SelectionAndEnvCommandsTest.java` — Selection info (SEL-04), region (REG-03), history (HIS-02), environment (UT-05) and calc (UT-07) commands run through WorldEditCommands against an in-memory world, plus BatchProcessor.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/command/worldedit/selection
+
+- `FloraSelectionCommandTest.java` — //flora was routed to an engine command that didn't exist; this is WorldEdit's.
+- `MazeSelectionCommandTest.java` — The maze command line: options in any order, block places with negative coordinates, the aim point last.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/edit
+
+- `BlockColorTableTest.java` — Pins the block colour table's text form and that a resource-pack table sent by one player recolours only their picks.
+- `FuzzySelectorOptionsTest.java` — The magic select's options: what it compares, how far a join reaches, surface only, up or down only.
+- `ImagePaletteTest.java` — Pictures made of blocks: each pixel's nearest concrete, wool or terracotta.
+- `MaskPatternSyntaxTest.java` — WorldEdit's mask and pattern syntax through BP's parsers, on a small fake world.
+- `OklabTest.java` — Pins the Oklab conversion against published values and the hue-first block picking that colour patterns rely on.
+- `SelectionRefineTest.java` — Reshaping a selection: grow, shrink, smooth, distort, bounding box, convex hull.
+- `SnowSmootherTest.java` — Snowsmooth on a small fake world: a stone floor, snow layers on it.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/edit/mask
+
+Package Structure 1 files | 1 classes Core Types Implementations: MaskTest
+
+- `FaweMaskSyntaxTest.java` — FastAsyncWorldEdit's extra masks, on small made-up worlds.
+- `InputExceptionKeysTest.java` — Refused input carries a lang key the player's language can show, and keeps its English message for logs.
+- `MaskTest.java` — Unit tests for the Mask system.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/edit/operation
+
+Package Structure 1 files | 1 classes Core Types Implementations: BatchQueuePackedTest
+
+- `BatchQueuePackedTest.java` — Pins that the batch queue places every block of a submitted batch through the packed path and reports no failures.
+- `CompressedBatchOperationTest.java` — Pins that compressed batches decode losslessly, keeping block properties and extreme coordinates, at over 20x on a cuboid.
+- `HistoryAwareBatchQueueSplitTest.java` — History has to hear every block of an edit, or its undo leaves the rest standing: the parts of a batch bigger than one of the queue's micro-batches (8192 blocks), and every batch of an edit the session sent in several...
+- `PackByChunkTest.java` — An edit's changes packed per chunk as the queue runs them.
+- `SectionRunsTest.java` — A section's blocks reach a bulk writer in one run, so the writer can replace a section an edit fills whole: a set walks its box a section at a time, a full buffer keeps its last section back for the rest of it, a chun...
+
+## core/logic/src/test/java/dev/buildpali/core/logic/edit/pattern
+
+Package Structure 1 files | 1 classes Core Types Implementations: SingleBlockPatternTest
+
+- `ColorPatternTest.java` — FastAsyncWorldEdit's #color pattern, and //gtexture narrowing what it picks from.
+- `FawePatternSyntaxTest.java` — FastAsyncWorldEdit's extra patterns, on a small made-up world.
+- `GradientPatternTest.java` — #gradient: equal bands of its list across the selection box, an axis range or out from the centre.
+- `SingleBlockPatternTest.java` — Unit tests for SingleBlockPattern.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/edit/remap
+
+Package Structure 1 files | 1 classes Core Types Implementations: MaterialRemapperTest
+
+- `MaterialRemapperAdvancedTest.java` — Advanced integration tests for MaterialRemapper (tokens, colors, mods, namespaces).
+- `MaterialRemapperTest.java` — Unit tests for MaterialRemapper.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/expression
+
+- `DeformExpressionTest.java` — WorldEdit's deform statements over BuildPali's expression parser.
+- `ExpressionParserTest.java` — Pins expression operator precedence: comparisons bind tighter than &&, and && binds tighter than ||.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/generator/tree
+
+- `TreeShapeGeneratorTest.java` — TreeShapeGenerator 의 결정성(determinism) 및 형태 검증.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/history
+
+Package Structure 3 files | 3 classes Core Types Implementations: ChangeSetImplTest , EditSessionImplTest , HistoryServiceImplTest
+
+- `BlockChangeTableTest.java` — An edit's history packed into arrays, read as the map its users know, undone in runs.
+- `ChangeSetImplTest.java` — Pins that a change set grows its affected region to every recorded block and keeps entity changes beside block changes.
+- `EditSessionImplTest.java` — Pins that an edit session refuses changes before begin() and hands committed changes on to its change set.
+- `HistoryServiceImplTest.java` — Pins per-player undo/redo stacks, compound groups undone as one step, and the data a selective job rollback reads.
+- `SnapshotSelectionTest.java` — WorldEdit's /snap use, sel, before, after and /tz over BuildPali's named snapshots.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/materials
+
+- `LegacyIdMetaMapperTest.java` — Pins how legacy numeric id:meta strings map to modern block ids, and what the reject and fallback policies do with unknowns.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/object
+
+- `VoxelObjectArchiveCodecTest.java` — Pins that object archives round-trip hierarchy, recipes and entities, store shared assets once, and bake like the baker.
+- `VoxelObjectModifierTest.java` — Pins that object modifiers move, rotate (turning facing too), mirror, swap materials and repeat a grammar module correctly.
+- `VoxelObjectTest.java` — Pins that extracting an object centres its pivot and baking it back after an offset puts each block at the moved spot.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/palette
+
+- `GlobalBlockPaletteTest.java` — The palette hands every later placement the first Block registered for a key, so the key decides whose data a placed block gets.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/permission
+
+Package Structure 1 files | 1 classes Core Types Implementations: PermissionMapperTest
+
+- `PermissionMapperTest.java` — Pins that permissions.csv maps command paths to permission nodes, a missing file maps nothing, and checks use the node.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/pos
+
+Package Structure 1 files | 1 classes Core Types Implementations: RegionOperationTest
+
+- `RegionOperationTest.java` — Unit tests for Region and RegionOperation.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/preset
+
+- `PresetPackManagerTest.java` — Pins that preset pack imports refuse silent overwrites, keep enable state across reloads, and read legacy alias files.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/protection
+
+- `LandProtectionGuardTest.java` — Pins that an edit skips blocks in protected land and leaves them out of undo, so undo cannot write into claims.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/shape
+
+- `BlockTextTest.java` — Pins the block font's letter shapes and how text is laid out standing or flat, scaled, and thickened away from the reader.
+- `MeshDeformEngineTest.java` — Unit tests for MeshDeformEngine 3D voxel sculpting and heightmap deformation.
+- `PolygonRegionTest.java` — Pins that a lasso polygon holds its edges and inside within its Y range, cuts off corners, and needs three points.
+- `StructureRecipesTest.java` — The recipe structures' shapes.
+- `SurfaceGeneratorTest.java` — Axiom's modelling surfaces through control points.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/shape/maze
+
+Package Structure 1 files | 1 classes Core Types Implementations: SmartEntryDetectorTest
+
+- `MazeCutAndPathTest.java` — Round mazes a mask or the selection's shape cuts (rooms left out, the rest sealed), the solution path (-p), and the note when an algorithm asked for could not be used - each against a control.
+- `MazeEntrancesTest.java` — Ways in (-e): read from text, placed where asked on round, half, quarter and box mazes, and each one a real way to every room - with a closed maze (-e 0) as the control that nothing gets in otherwise.
+- `MazeExtrasTest.java` — Loops (-b), difficulties (-d), the goal (-g), ways in on upper levels and ladders (-c) - each against a control.
+- `MazeHeightTest.java` — Pins that a maze's height option counts wall height up from the floor per level and never goes past the selection top.
+- `MazeLevelsTest.java` — Mazes in levels: one tree through every level, each slab closed but for the holes the passages up go through, and every room on every level reached from the ground-floor way in - by climbing (the same walk without cli...
+- `MazeStyleTest.java` — The same rules for every shape: how many rooms have a way up (-v), how wide doorways are (-w), a seed rebuilding the same maze (-r), and box mazes sitting in the middle of the selection.
+- `PolarMazeTest.java` — Round, half and quarter mazes: the carved graph is a spanning tree, and the blocks drawn from it connect exactly the cells the tree connects - checked by walking the drawn columns, with walls closed (no passage may le...
+- `RegionMazeTest.java` — Mazes cut to the selection's shape: every block inside the shape, the kept cells joined by exactly one way, the curved or slanted edge closed except at the ways in - with a closed maze as the control that nothing leak...
+- `SmartEntryDetectorTest.java` — Unit tests for SmartEntryDetector.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/texture
+
+- `CoreTexturePaletteQueryTest.java` — Pins that similar-block queries leave out the block asked about and that a gradient runs end to end at the asked length.
+- `FaceOrientationTest.java` — Pins that gradient blocks are turned so seams between neighbours stay smooth, choosing the cheapest whole run.
+- `GradientLadderTest.java` — Pins how a gradient picks its middle blocks: even colour steps, a matching surface, no visible seams, no dip through grey.
+- `NameAnalogyTest.java` — Pins that name analogies swap whole words within a block family and are trusted only when the family's designs look alike.
+- `PaletteShiftTest.java` — Pins that shifting a palette by its anchor moves the other blocks by the same lightness, warmth and roughness change.
+- `SideKindsTest.java` — Pins how a block's four side pictures are classed as alike, turned, mirrored or mixed, and how small a change still counts.
+- `SyntheticTextures.java` — Generated block pictures whose right answers are known by construction, for judging the surface measures without any resource pack: each Kind draws one kind of surface in continuous coordinates (u, v in 0..1, so the s...
+- `TextureBenchmarkTest.java` — The surface measure (TextureSimilarity.Mode#TEXTURE) against generated pictures whose answers are known (SyntheticTextures), no resource pack involved: retrieval: of each picture's 5 nearest, how many are of its own k...
+- `TextureFeaturesTest.java` — Pins the texture measures (linear-light colour, stripes, seams, borders, edge bands) and that pack resolution does not move them.
+- `TextureSimilarityTest.java` — Pins that texture mode matches surfaces whatever their colour, while look mode needs both colour and surface to match.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/util
+
+- `Lz4BlockCodecTest.java` — Pins that the LZ4 frame codec round-trips overlapping matches, stores random data raw, and rejects corrupt or cut frames.
+- `ThumbnailRaytracerTest.java` — Pins the thumbnail raytracer's face shading, partial shapes, cutout and translucent layers, AO, and best-corner choice.
+
+## core/mod-fabric-1_21_1
+
+- `LICENSE.txt` — License text shipped inside the module's jar.
+- `README.md` — BuildPali Core
+- `build.gradle.kts` — Builds the core Fabric 1.21.1 mod (commands, editing engine, networking) and the run tasks that start every module together.
+- `gradle.properties` — ===== BuildPali Core Fabric 1.21.1 (Module Properties) ===== NOTE: minecraft_version, yarn_mappings, loader_version, fabric_version are inherited from root gradle.properties (SSOT)
+- `settings.gradle` — This file intentionally left empty.
+
+## core/mod-fabric-1_21_1/src/client/java/dev/buildpali/core/platform/fabric/v1_21_1/client
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.client .
+
+- `BlockColorsPacketSender.java` — Client-side C2S sender for the block colours of the player's pack.
+- `BlueprintInstallPacketSender.java` — Client-side C2S sender for Axiom's Clipboard Installation: a blueprint share code the editor found on the OS clipboard.
+- `BuildPaliCoreFabricModClient.java` — Client entry point of the core mod: receives the server's editor packets and turns wand clicks into server requests.
+- `EditorActionPacketSender.java` — Client-side C2S sender for the editor GUI's interactive tools (AXIOM-style — no chat commands).
+- `NbtEditPacketSender.java` — Client-side C2S sender for the NBT editor (read or merge a target's NBT).
+- `SculptPacketSender.java` — Client-side packet sender for sculpt/mesh-deform actions.
+- `SelectionRenderer.java` — Fallback selection box renderer for the core module.
+- `VisualizerClientInit.java` — Holds the client's copy of the selection corners for SelectionRenderer, plus a render hook used only as an entrypoint.
+
+## core/mod-fabric-1_21_1/src/client/java/dev/buildpali/core/platform/faric/v1_21_1/client
+
+Package dev.buildpali.core.platform.faric.v1_21_1.client .
+
+- `BuildPaliCoreFAbricModClient.java` — Empty client initializer left in a misspelled package; nothing registers it, the live one is in the fabric package.
+- `BuildPaliCoreFAbricModDataGenerator.java` — Empty data generator left in a misspelled package; nothing registers it, the live one is in the fabric package.
+
+## core/mod-fabric-1_21_1/src/client/resources
+
+- `buildpali-core.client.mixins.json` — Mixin configuration of the module: which mixin classes apply on which side.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric
+
+Package dev.buildpali.core.platform.fabric .
+
+- `LauncherWrapper.java` — Dev-run main class that expands Gradle's pathing jar into the real classpath before starting Fabric's Knot launcher.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1
+
+Package dev.buildpali.core.platform.fabric.v1_21_1 .
+
+- `BuildPaliCoreFabricMod.java` — BuildPali Core Fabric Mod Initializer Lightweight mod entry point and system orchestrator.
+- `BuildPaliCoreInitializer.java` — Initializes BuildPali Core with Fabric-specific implementations.
+- `BuildPaliNetworking.java` — Handles C2S and S2C networking packet registration for BuildPali Core.
+- `BuildPaliServerLifecycle.java` — Handles MinecraftServer lifecycle events and external WebSocket bridge.
+- `CoreLifecycleBootstrap.java` — Encapsulates mod lifecycle registration (event handlers, commands, server callbacks).
+- `LogLevels.java` — BuildPali's log levels by area, set at launch: -Dbuildpali.log=history:trace,edit:debug (*:debug for every BuildPali logger).
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/client
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.client .
+
+- `BuildPaliCoreFabricModDataGenerator.java` — Fabric data generation entry point listed in fabric.mod.json; it generates nothing because the mod needs no data.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/clipboard
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.clipboard .
+
+- `BlockStateTransformer.java` — Utility for transforming block states during rotation/flip operations.
+- `ClipboardDiskSwap.java` — Handles saving and loading clipboard records to and from compressed disk files.
+- `ClipboardManager.java` — Memory-optimized clipboard manager with palette compression, transformation, and disk swap.
+- `ClipboardTransformer.java` — Handles spatial and block state transformations (rotation and flipping) on clipboard records.
+- `NamedClipboardSlotManager.java` — Manages player-specific named clipboard slots (save, load, list, delete).
+- `PackedBlockPos.java` — Position packing utility for clipboard coordinates.
+- `PlayerClipboardRecord.java` — Storage record for in-memory or disk-swapped player clipboard data.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.command .
+
+- `AliasContext.java` — What an alias takes from the game: the {@name} values of the player running it, and the type checks only the game can make (a pattern's blocks, an online player).
+- `AliasSuggestions.java` — Suggestions for an alias's arguments by the placeholder the cursor is on: a pattern gets block ids and $variables, a player the players online, a number or anything with a default its default, and each named argument...
+- `AliasSync.java` — The aliases a player can run, sent to their editor (the command palette lists them with their usage): on join and whenever the aliases are saved (every change saves them).
+- `BlockCountEstimator.java` — Estimates block count based on command type and parameters.
+- `CommandCategoryUtils.java` — Finds the /bp node and its children in the command tree and forwards tab completion to it without looping.
+- `CommandConstants.java` — Fixed search radii used when freeing a stuck player and when looking for a nearby safe spot.
+- `CommandExecutionHelper.java` — Coordinates command preprocessing (macro recording, arg resolution) and execution preflight dispatch.
+- `CommandRecursionGuard.java` — Thread-local recursion guard to prevent infinite command/alias/macro execution loops.
+- `CommandRegistryState.java` — Shared state for command registry.
+- `CommandServices.java` — Central service locator for command-related services.
+- `CommandUtils.java` — Common utility methods for command execution.
+- `DynamicRootCommandManager.java` — Manages runtime dynamic root slash commands (/name and //name) on the Brigadier dispatcher.
+- `JobEta.java` — How long a player's jobs have left and when the waiting ones should start and end, for /bp sys job list and the job monitor.
+- `JobFootprint.java` — Where a job may write: a box in one world, or #UNKNOWN (a brush, a paste, a generator - anything whose writes aren't known before it runs).
+- `NavConfig.java` — Navigation limits (raycast reach, thru distance, safe-spot and nearby radii), each overridable by a bp.nav.* system property.
+- `PlayerNameCache.java` — Simple persistent cache mapping lowercase player names to UUID strings and metadata.
+- `PlayerWorkQueue.java` — Manages work queue for a player's concurrent jobs.
+- `SchematicManagerState.java` — Manages schematic storage state.
+- `SpeedEstimator.java` — A job's speed: blocks placed per second over the last few seconds of its writes, for its ETA.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/argument
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.command.argument .
+
+- `ArgumentTypeRegistration.java` — Registers custom ArgumentTypes with Fabric API.
+- `BlockIdArgumentType.java` — Brigadier argument type for block identifiers that supports optional namespaces.
+- `CoordinateParsedRegion.java` — Region parsed from explicit 6-coordinate values (x1, y1, z1, x2, y2, z2).
+- `PatternArgumentType.java` — Custom ArgumentType for block patterns - WorldEdit style Reads everything until the next SPACE, allowing: - Commas: stone,dirt - Percentages: 50%stone,50%dirt - Colons: minecraft:stone - Underscores: oak_log
+- `PositionArgumentType.java` — Argument type for parsing position/center point selectors.
+- `RegionArgumentExceptions.java` — Command exceptions and constants for RegionArgumentType.
+- `RegionArgumentType.java` — Argument type for parsing region selectors.
+- `SelectorParsedPosition.java` — Position from selector syntax.
+- `SelectorParsedRegion.java` — Region parsed from selector syntax (@selection, @here[r=...], @chunk, @look[dist=...]).
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.command.categories .
+
+- `AliasCommands.java` — Alias command registration - /bp alias add/list/remove/share/unshare
+- `ArgsCommands.java` — Registers /bp sys args, where players and admins add, list and remove the named $variables that commands can use.
+- `BrushAdvancedCommands.java` — Registers the less common /bp brush subcommands: primary/secondary binds, source mask, scroll, save/load and special brushes.
+- `BrushBindingHelpers.java` — Executors behind the advanced /bp brush subcommands: bind special brushes to the held item and save or load named brushes.
+- `BrushCommands.java` — Registers the /bp brush command tree (shape, terrain, paint and history brushes) and hands the rarer ones to its helper.
+- `ClipCommands.java` — Clipboard commands with full argument support.
+- `EditCommandExecutors.java` — Execution handlers and coordinate helpers for EditCommands.
+- `EditCommands.java` — Edit commands - operations that require a selection.
+- `GenCommands.java` — Advanced generation commands grouped under /bp gen (maze, heightmap, layers, generate, generatebiome, etc.).
+- `HelpCommands.java` — Help as pages at addresses, the words after /bp help: (none): every category, what each holds on hover edit: the category — its groups with every command in them, then the commands no entry describes edit basic: a gro...
+- `HelpDefaultCategories.java` — Builds default help categories and command descriptions for BuildPali.
+- `HelpDiagnostics.java` — Self-checks for the in-game help: broken flow links between pages, pages without flows, and commands with no description.
+- `HelpFlowRegistry.java` — Initializes and registers command workflow relationships (prev, next, related links) for the BuildPali help system.
+- `HelpPageFormatter.java` — Draws the in-game /bp help pages in chat: breadcrumbs, clickable command lines, examples, flows and the not-found page.
+- `HelpRegistry.java` — Central registry for help data (categories, commands, examples).
+- `HelpTreeResolver.java` — Maps a help address to its place in the live command tree, so help pages list the commands and usages that really exist.
+- `HistoryCommands.java` — History commands - unified history management for all operations.
+- `JobControlCommands.java` — Job control commands - manage async block editing jobs.
+- `MacroCommands.java` — 매크로 명령어 카테고리 명령어 시퀀스를 녹화하고 재생할 수 있습니다.
+- `ModCommandRegister.java` — Builds the whole /bp command tree by asking each category (sel, edit, clip, tool, sys, util, ...) to register under it.
+- `NavCommands.java` — Navigation commands - player movement utilities.
+- `ObjectCommands.java` — World Objectification commands (/bp object scan, select, target, move, rotate, flip, clone, delete, replace, recipe, info).
+- `PresetCommands.java` — Unified preset pack command family (GUI_SCREEN_SPEC.md L37): /bp sys preset list | info | import [overwrite] | export [types...|all] | enable | disable | remove
+- `RootAliasCommands.java` — Root-level aliases dynamically mounted on the Brigadier dispatcher.
+- `SchemCommands.java` — Schematic commands.
+- `SchemMaterialsExecutor.java` — Runs /bp schem materials: lists the blocks in the clipboard by count; a file name needs the 3D I/O module.
+- `SelCommands.java` — Registers /bp sel: selection modes, expanding and reshaping the selection, stored regions and selection undo/redo.
+- `ShapeCommands.java` — Shape commands with full argument support for tab-completion.
+- `SysCommands.java` — Registers the /bp sys system commands: info, status, config reload, GUI, tutorial and tips, tracing and bridge connection.
+- `ToolCommands.java` — Tool commands - manage all WorldEdit-style tools.
+- `UtilCommands.java` — Registers the non-selection /bp utilities: near-player removal and fixes, global masks, limits, fast mode and world info.
+- `UtilSubcommandExecutors.java` — Execution handlers for miscellaneous util commands (gtexture, gsmask, timeout, extinguish, perf, light).
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/clip
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip .
+
+- `BasicClipboardActionHandler.java` — Handles basic clipboard manipulation and delegations to ShapeCommands.
+- `EntityClipboardHandler.java` — Handles capturing and pasting entities associated with clipboard operations.
+- `NamedSlotClipboardHandler.java` — Handles named clipboard save, load, list, and delete commands.
+- `ShareClipboardHandler.java` — Handles sharing clipboard content between players.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/gen
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen .
+
+- `CurveCommandHandler.java` — Handles Catmull-Rom spline curve generation commands.
+- `GenCurveCommandHandler.java` — Command registrations for spline curve and surface generation commands.
+- `GenExecutionHelper.java` — Helper for delegating procedural generation commands to ShapeCommand execution.
+- `GenMazeAndShapeCommandHandler.java` — Command registrations and handlers for procedural mazes, blobs, ores, trees, caves, and noise generation.
+- `GenMeshDeformCommandHandler.java` — Command registrations for mesh deformation commands.
+- `GenTerrainCommandHandler.java` — Command registrations and handlers for heightmap, layers, and mathematical/biome terrain generation.
+- `GenVanillaStructureCommandHandler.java` — Command registrations and handlers for vanilla structure/feature generation and image placement.
+- `MeshDeformCommandHandler.java` — Handles smooth falloff-weighted mesh deformation commands.
+- `RecipeCommandHandler.java` — /bp gen recipe pillar|arch|spiral|wall: the ready-made structures of StructureRecipes in a material.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/history
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history .
+
+- `BrushHistoryHandler.java` — Handles brush history inspection, undo, redo, and clearing.
+- `HistoryBranchHandler.java` — Handles branch (undo tree) commands: branch listing and switching.
+- `HistorySnapshotHandler.java` — Handles snapshot commands: snapshot saving, restoring, listing, and deletion.
+- `SelectionHistoryHandler.java` — Handles selection history inspection, undo, redo, and clearing.
+- `UnifiedHistoryHandler.java` — Handles unified undo, redo, clear all, and summary status.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/object
+
+Subcommand handlers for /bp object command category.
+
+- `ObjectArchiveCommandHandler.java` — Handles /bp object save|load|paste|archiveinfo|archives|delarchive subcommands backed by VoxelObjectArchiveService.
+- `ObjectModificationCommandHandler.java` — Handles object spatial transforms (move, rotate, flip), replacement, deletion, and recipe repetition.
+- `ObjectScanCommandHandler.java` — Handles /bp object scan and segmentation execution.
+- `ObjectSelectionCommandHandler.java` — Handles object selection, cycling, targeting, and inspection commands.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/schem
+
+Handlers behind /bp schem: schematic file save, load, paste, list, delete and share codes, and the multi-schematic pool.
+
+- `SchemIOCommandHandler.java` — Handles schematic file I/O operations (save, load, paste, list, delete, move, export, share code).
+- `SchemPoolCommandHandler.java` — Handles multi-schematic clipboard pool commands: loadall, unload, clear.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/tool
+
+Helpers for binding, configuring and inspecting player tools and their raycast trace settings.
+
+- `ToolActionService.java` — Service for binding, configuring, and inspecting player tools and raycast trace parameters.
+- `ToolExecutionHandlers.java` — Handlers for executing tool management, selection, block, nature, and info commands.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.command.executor .
+
+- `BrushApplyExecutor.java` — Applies a BrushTool at an explicit world position, routing the edit through AsyncEditSession so it is batched and undoable.
+- `BrushCommandExecutor.java` — Executes brush commands and coordinates player tool bindings.
+- `BrushLifecycleHandler.java` — Handles brush lifecycle: binding inspection, listing, parameter tuning (size/mask), unbinding, undo/redo history, and direct application.
+- `CircleBrush.java` — FastAsyncWorldEdit's circle brush: a ring of the pattern (a disc with filled) around the clicked block, square to the way you look — a halo, an arch or a portal frame facing you.
+- `CommandBrush.java` — FastAsyncWorldEdit's command and scattercommand brushes: each dab runs the brush's commands (;-separated, as the player, with the player's permissions) at the clicked block — or, scattered, at points random ground blo...
+- `FeatureBrush.java` — WorldEdit's feature brush — and, given a tree, its forest brush: a vanilla configured feature tried on the ground of density% of the columns under the brush.
+- `ItemUseBrush.java` — WorldEdit's item brushes (//brush apply ...
+- `NavCommandExecutor.java` — 플레이어 내비게이션(Jumpto, Thru, Ascend, Descend, Up, Ceil, Unstuck) 명령어 실행기.
+- `NavSafetyHelper.java` — 네비게이션 텔레포트 시 안전 착지 위치 및 충돌체 검사 전담 유틸리티.
+- `NavThruHandler.java` — 벽 관통(Thru) 광선 추적 및 안전 에어 포켓 탐색 전담 핸들러.
+- `NavVerticalHandler.java` — 수직 이동(Ascend, Descend, Up, Ceil) 및 층/천장 탐색 전담 핸들러.
+- `PopulateBrush.java` — FastAsyncWorldEdit's populateschematic brush: each dab pastes your clipboard, air left out, on points random ground blocks under the brush at least spacing apart — rocks, bushes or ruins scattered over terrain.
+- `ProceduralBrushHandler.java` — Handles creation and binding of advanced/procedural terrain brushes (erosion, gravity, gradient, noise, layer, texture, scatter, etc.).
+- `PullBrush.java` — FastAsyncWorldEdit's pull brush: each dab pulls what is under the brush one block toward you — every block of the sphere takes the block one step further away along the line from your eyes — so terrain can be dragged...
+- `SelChunkOperationsHandler.java` — Handles chunk selection, chunk expansion, and chunk inspection commands.
+- `SelCommandExecutor.java` — 영역 선택(Selection) 관련 명령어 실행기.
+- `SelFuzzyHandler.java` — Handles fuzzy connected block selection (Magic Select / FAWE fuzzy selection).
+- `SelGeometryHandler.java` — 구형(Sphere), 원통(Cylinder), 타원체(Ellipsoid) 기하 선택 및 인터랙티브 완드 클릭 모드 전담 핸들러.
+- `SelLassoHandler.java` — 2D 다각형 올가미(Lasso), 3D 볼록 껍질(Convex-Hull) 올가미 및 스마트 페이스 탐지 전담 핸들러.
+- `SelMaskFilterHandler.java` — Handles mask-based selection filtering, boundary trimming, and freehand paint selection.
+- `SelStorageHandler.java` — 선택 영역 저장/조회/삭제 및 불리언(합집합, 교집합, 차집합) 연산 전담 핸들러.
+- `SelTransformHandler.java` — 선택 영역 변형(Expand, Contract, Shift, Inset, Outset, Grow, Fuzzy, Chunk) 전담 핸들러.
+- `SessionBrushContext.java` — BrushTool.BrushContext that routes writes through an AsyncEditSession (→ batch queue → HistoryAwareBatchQueue), so brush strokes triggered from the GUI are batched and undoable — unlike the legacy right-click path in...
+- `SessionEditRunner.java` — Runs an arbitrary batch of block writes for a player through an AsyncEditSession — i.e.
+- `ShapeBiomeGhostHelper.java` — Handles Minecraft-specific biome generation operations and clipboard ghost-block network syncing.
+- `ShapeBlockResolver.java` — Resolves block names and legacy ID:meta notations into Fabric Block implementations.
+- `ShapeCommandExecutor.java` — Executes shape commands asynchronously with progress tracking.
+- `ShapeProgressCoordinator.java` — Coordinates asynchronous job progress, rate-limiting adaptation, actionbar updates, and completion/cancellation lifecycle.
+- `StructureBrush.java` — FastAsyncWorldEdit's structure brush: each dab places a vanilla structure (an igloo, a ruined portal, a village ...) as it would start in the clicked block's chunk, through the brush's session and mask — undone like a...
+- `SweepBrush.java` — FastAsyncWorldEdit's sweep brush: your clipboard swept along a curve.
+- `UtilCommandExecutor.java` — Runs the /bp utility commands (masks, count, drain, fixes, near-player removal, biomes, butcher, calc) for a player.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor/alias
+
+Subcommand execution handlers for alias management and execution.
+
+- `AliasMutationCommandHandler.java` — Handles adding, removing, renaming, clearing, and executing aliases.
+- `AliasQueryCommandHandler.java` — Handles listing and inspecting aliases.
+- `AliasSharingCommandHandler.java` — Handles sharing, unsharing, and global publishing of aliases.
+- `AliasTransfer.java` — Aliases from one server to another: /bp sys alias export gives one line of JSON ({"buildpali_aliases":1,"aliases":{name: template}}) to click and copy, and saves it as a file in config/buildpali/alias_exports; /bp sys...
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor/util
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util .
+
+- `UtilAnalysisHandler.java` — Handles count and distribution analysis within selections.
+- `UtilBiomeHandler.java` — Handles biome related utility commands.
+- `UtilEntityCleanupHandler.java` — Handles butcher and entity cleanup commands.
+- `UtilPlayerConfigHandler.java` — Manages player-specific building configuration (fast mode, block limits, movement speed).
+- `UtilPregenHandler.java` — /bp util pregen: the chunks of a box (the selection, or a radius around the player) generated ahead of the building, so an edit out there doesn't stop to generate them (which it does at a few hundred chunks a second,...
+- `UtilSearchItemHandler.java` — /bp util searchitem [page] handler (WorldEdit /searchitem equivalent).
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/parser
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.command.parser .
+
+- `BlockArgumentParser.java` — Parses user-provided block strings into canonical Identifiers.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/queue
+
+Per-player job controls (pause, resume, cancel, stop) and job progress reporting, split out of the player work queue.
+
+- `PlayerJobControlManager.java` — Handles pause, resume, cancel, and stop controls for a player's active and waiting jobs.
+- `PlayerJobProgressTracker.java` — Tracks job progress, scoreboard notifications, and multi-line progress formatting.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/suggestion
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion .
+
+- `BlockSuggestionProvider.java` — 명령어 자동완성 제공자 - 모든 블록 (vanilla & modded) 지원
+- `PatternSuggestionProvider.java` — WorldEdit-style pattern suggestion provider.
+- `RemapSuggestionProvider.java` — Dynamic suggestion provider for the /bp remap and /bp edit remap commands.
+- `SmartCompletionService.java` — Smart tab-completion helpers for BuildPali patterns.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/concurrency
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.concurrency .
+
+- `FabricScheduler.java` — Runs core tasks on a CPU worker pool or on the server thread, now, after a delay, at tick end or repeating.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/config
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.config .
+
+- `BuildPaliConfig.java` — Configuration class for BuildPali.
+- `BuildPaliConfigLoader.java` — Loads and persists BuildPali configuration from JSON.
+- `ConfigManager.java` — Manages loading and saving of server and player configurations.
+- `PlayerConfig.java` — Per-player configuration for BuildPali.
+- `ServerConfig.java` — Server-wide configuration for BuildPali.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/event
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.event .
+
+- `BrushEventHandler.java` — Handles brush tool interactions.
+- `CompassEventHandler.java` — Handles compass interactions mapping to navigation commands: - Left click (attack) with compass -> /bp nav jumpto - Right click (use) with compass -> /bp nav thru Clicks into the air reach far blocks through LongRange...
+- `LongRangeClickHandler.java` — Clicks into the air, which WorldEdit's long-range tools act on.
+- `ToolActionExecutors.java` — Execution handlers for individual item tools (tree, deltree, info, cycler, super-pickaxe, repl, flood, build, stack).
+- `ToolEventHandler.java` — WorldEdit-style item tools: a tool is bound to an item per player (/bp tool ...) and acts on the block the player clicks.
+- `WandEventHandler.java` — Handles wand (wooden axe) interactions for selection.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/identity
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.identity .
+
+- `FabricPlayer.java` — Lets core logic read a server player's id, name and position, message them and check operator level (any permission name means op level 2).
+- `FabricPlayerMessenger.java` — Sends plain or formatted chat messages from core logic to a player on the Fabric server.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/io
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.io .
+
+- `BlueprintThumbnail.java` — An isometric picture of a blueprint for the browser, seen from above its south-east corner the way a block item sits in the inventory: tops lit, south faces mid, east faces dark, each block in its map colour.
+- `ChunkCopy.java` — Snapshot copy of a chunk's block states and block entities for off-thread reads.
+- `ChunkWait.java` — A queued write (off the server thread) that waits for its chunks to load before it is placed.
+- `FabricBulkPlacementHelper.java` — Low-level bulk block mutation, section filling, and fast placement engine.
+- `FabricChunkAccessHelper.java` — Handles off-thread chunk copying, prefetching, and chunk-ticket load management.
+- `FabricWorldAccess.java` — Minimal WorldAccess adapter for Fabric server worlds.
+- `PlatformBlock.java` — Simple platform Block wrapper that carries a block id string and properties map into core logic, plus the block entity's data (chest contents, sign text, ...) exactly as Minecraft wrote it.
+- `StructureFileIO.java` — BuildPali's own blueprint format: Minecraft's structure file (.nbt), the one structure blocks save and /place template reads.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/mixin
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.mixin .
+
+- `BlockGravityRuleMixin.java` — With buildpaliDoBlockGravity off, a falling block's tick does nothing: sand and gravel stay where they are put.
+- `BrushRecipeCaptureMixin.java` — Saved brushes (/bp brush save): a /bp brush command that binds a brush is remembered as that brush's binding line.
+- `BuildPaliMixinPlugin.java` — Which of BuildPali's mixins apply beside other mods that replace the same game code.
+- `ChunkHolderLookupInvoker.java` — ServerChunkManager.getChunkHolder is private, so telling the clients about a block goes through markForUpdate, which looks the chunk's holder up again for every block — a million times in a big edit.
+- `ChunkLoadRefDebugMixin.java` — DEBUG: records each chunk holder's loads (with who asked) and reference releases; see ChunkRefDebug.
+- `ChunkUnloadStallDebugMixin.java` — DEBUG: a chunk whose unload is retried over and over (vanilla retries until the holder is savable: reference count 0 and its saving future done) is logged once, with its reference count, saving future, level, tickets...
+- `ClientConnectionFramingMixin.java` — Forces real length-prefix framing on integrated (local) server connections.
+- `DecoderHandlerMixin.java` — Universal safety net for DecoderHandler — see docs/guides/networking/PACKET_SPECIFICATION.md §5.
+- `HandSwingMixin.java` — A left click into the air sends nothing but the arm swing, so this is where the server learns of it (WorldEdit hooks the same packet).
+- `HeldFeedbackFlushMixin.java` — A tool's last position, still held back from chat while its run of clicks settles (CompassService), goes out before any command of the player's runs: chat shows where the selection went before what was done with it.
+- `LightingSideEffectMixin.java` — Lighting side effect off or delayed (/bp util perf lighting): the light check a chunk queues for every changed block, whatever the setBlockState flags, is dropped while BuildPali places a block for that player.
+- `MoonriseCameraMixin.java` — With Moonrise, a player's chunks are loaded and sent by its player chunk loader, centred where add() and update() read the player's chunk: the editor camera's is given there while it is away from the player (ServerChu...
+- `NeighborUpdateSuppressionMixin.java` — Drops neighbor updates raised while BuildPali places a block with physics off (PlacementPhysics#withoutPhysics).
+- `NoClipCapabilityMixin.java` — No Clip (Axiom's capability): a flying player with it on passes through blocks, like a spectator.
+- `NoUpdatesBreakMixin.java` — No Updates (Axiom's capability), breaking: a block the player breaks leaves its neighbours as they are — a torch on it stays, water beside it doesn't flow in.
+- `NoUpdatesFlagsMixin.java` — No Updates: inside a player's quiet placement or break, block writes skip shape updates (the neighbours' "does this still fit" pass).
+- `NoUpdatesPlaceMixin.java` — No Updates (Axiom's capability), placing: a block the player places sets off nothing — sand stays in the air, a fence beside it doesn't reconnect, redstone doesn't react.
+- `PhantomCapabilityMixin.java` — Phantom (Axiom's capability): a player with it on sets nothing off by touch — pressure plates and tripwires don't see them, and stepping or landing effects (farmland, turtle eggs, redstone ore, sculk) don't happen — t...
+- `PlayerInvulnerabilityRuleMixin.java` — With buildpaliPlayerInvulnerability on, players are invulnerable to every damage that respects invulnerability — the void and /kill still apply, as for creative players.
+- `ScheduledTickSuppressionMixin.java` — Drops block and fluid ticks scheduled while BuildPali places a block with physics off (PlacementPhysics#withoutPhysics).
+- `ScrollSlotMixin.java` — FastAsyncWorldEdit's /scroll: the mouse wheel reaches the server only as a hotbar change.
+- `ServerChunkLoadingManagerCameraMixin.java` — The chunks a player is sent, and their chunk tickets, centred on their editor camera while it is away from them (EditorCameraChunks): where the player's position is read to place them, the camera's is given instead.
+- `TrampleFarmlandRuleMixin.java` — With buildpaliDoTrampleFarmland off, nothing tramples farmland.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/network
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.network .
+
+- `AiChatEventPayload.java` — S2C structured payload for AI chat turns, separating natural-language replies, command plans, live progress updates, and errors from raw vanilla chat strings.
+- `AiChatPackets.java` — Server-side S2C sender for AiChatEventPayload.
+- `BlockColorsPayload.java` — C2S: one piece of the block colours the player's pack draws (BlockColorTable's text form), so the colour patterns and pictures they run pick from what they see.
+- `BlockStateCodec.java` — Utility to encode/decode BlockState to an integer id suitable for network transport.
+- `BlueprintInstallPayload.java` — C2S: install a blueprint from a share code (Axiom's Clipboard Installation) — the editor found a bpstruct1: code on the OS clipboard and the player chose to install it.
+- `BuildPaliBridge.java` — Fabric 플랫폼 환경의 마인크래프트 서버와 공통 웹소켓 클라이언트(CommonBridgeClient) 간 가교 역할을 수행하는 클래스.
+- `EditorActionPayload.java` — C2S payload for the editor GUI's interactive tools (AXIOM-style: no chat commands).
+- `NbtEditPayload.java` — C2S: the NBT editor.
+- `NbtViewPayload.java` — S2C: the NBT editor's target as it is now, SNBT; empty when it can't be edited (the player was told why in chat).
+- `ObjectThumbRequestPayload.java` — S2C: asks a connected BuildPali client to render a real block-textured BPT1 thumbnail for a freshly saved .bpobj archive and upload it back via ObjectThumbUploadPayload.
+- `ObjectThumbUploadPayload.java` — C2S: delivers a client-rendered textured BPT1 thumbnail to overwrite the THMB section of a requested .bpobj archive on the server.
+- `SculptActionPayload.java` — Client-to-server packet for one sculpt stroke: operation, falloff, center, radius, strength, material, shape and mask.
+- `SelectionCustomPayloads.java` — Server-to-client packets that feed the editor: selection and its shape, ghost blocks, lists, jobs, thumbnails, permissions.
+- `SelectionPackets.java` — Simple packet serializers for the Visualizer protocol.
+- `VisualizerHandshakePayload.java` — Visualizer 핸드셰이크 커스텀 페이로드 (14 Bytes 정밀 구조체) [패킷 필드 구성 - 총 14 Bytes] - version : int (4 Bytes) — 모드 프로토콜 버전 - timestamp : long (8 Bytes) — 세션 생성 타임스탬프 - flags : short (2 Bytes) — 클라이언트 GUI 렌더링 옵션 플래그
+- `VisualizerNetworkHandler.java` — Server-side network helper for Visualizer protocol using CustomPayload API.
+- `WandActionPayload.java` — Shared network payload for wand actions.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/object
+
+Server-side voxel objects: each player's recognized objects and selection, and saving or placing .bpobj archives.
+
+- `VoxelObjectArchiveService.java` — Manages persistence, summary inspection, and Track B streaming placement of BuildPali .bpobj (BPO1) object-centric archives under config/buildpali/objects/.
+- `VoxelObjectSessionManager.java` — Session manager for recognized and manipulated VoxelObjects per player.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/performance
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.performance .
+
+- `PerformanceMonitor.java` — Monitors server performance (TPS/Memory) and automatically adjusts BuildPali speed.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.service .
+
+- `AutoShade.java` — Autoshade (Axiom's): re-skins the selection's surface by how squarely each block faces a light.
+- `BiomeEdits.java` — Biome painting that undoes.
+- `BlockStateEdits.java` — The block panel's single-block edits: turn one state property of the aimed block, or rewrite a sign's front text.
+- `BlockUpdates.java` — /bp edit update [shapes|physics] — WorldEdit's //update.
+- `BlueprintInstall.java` — Axiom's Clipboard Installation: a blueprint share code (made by /bp schem code) that the editor found on the OS clipboard, installed into the library's installed/ folder and made the player's clipboard.
+- `BuildPaliExtensionLoader.java` — 리플렉션을 통한 BuildPali 확장 모듈(3dio, terrain, ai 등) 동적 탐색 및 로더.
+- `BuildRules.java` — Game rules builders flip while they work (Axiom's World Properties): falling blocks that stay put, farmland nobody tramples, a player nothing hurts.
+- `Capabilities.java` — Axiom's building capabilities that need the server: Infinite Reach (a reach attribute), Replace Mode, Force Place and Angel Placement (the held block written where you click, against any face, or in mid-air) and Tinke...
+- `Clentaminator.java` — The Clentaminator (Axiom's): sprays terrain dressing into a ball around the clicked block.
+- `CompassService.java` — Sends wand, compass and hpos feedback per player: a run's first line to chat, the rest to the action bar, then the last.
+- `DisplayEdits.java` — Display entities (Axiom's display editing): place a block, item or text display at a block, change its content, size and turn, or remove it.
+- `EditLimits.java` — The server's limits as the editor uses them: the radius limits (BuildPaliConfig, by cost), the volume, clipboard and history sizes.
+- `EditOperations.java` — EditOperations contains the block manipulation and world-mutating algorithms (drain, fill, removeabove, removebelow, extinguish, fall, butcher, expandvert, fixlighting).
+- `EditorBrushActionDispatcher.java` — Carries out the GUI editor's brush actions: builds and binds brushes, applies strokes and shapes, and places text.
+- `EditorCameraChunks.java` — Where a player's editor camera is, for the chunks the server sends them.
+- `EditorEntityActionHandler.java` — Handles editor entity operations (summon, count, remove).
+- `EditorOpActionDispatcher.java` — Carries out the GUI editor's operation actions (edits, rotations, world rules, schematics, selection points) as /bp work.
+- `EditorSchemActionHandler.java` — Handles schematic actions from the editor GUI (list, load, save, delete).
+- `FabricWorldService.java` — Fabric 월드 접근 서비스
+- `FeatureScatter.java` — WorldEdit's //forest (the selection), /forestgen (a cube around you) and /pumpkins: a vanilla configured feature — a tree, or the pumpkin patch — tried on the ground of density of the columns of a region.
+- `Heightmaps.java` — Grey images for heightmaps, from buildpali/heightmaps/ in the game folder: the heightmap brush and /bp gen heightmap.
+- `ImageBlocks.java` — /bp gen image [width] [flat|wall] — FastAsyncWorldEdit's //img: a picture from buildpali/heightmaps in blocks, each pixel the concrete, wool or terracotta nearest its colour (ImagePalette); see-through pixels stay empty.
+- `LightEdits.java` — FastAsyncWorldEdit's //setblocklight, //setskylight and //removelighting: the stored light level of each block in a box, set outright.
+- `NbtEdit.java` — The GUI's NBT editor on the server: sends a block entity's or entity's NBT, and merges an edit into it the way vanilla's /data merge does (keys given replace, others stay; a block entity keeps its type and place, an e...
+- `PatternBindings.java` — Binds what per-player patterns read before an edit: the block in hand (hand, #hand) and the clipboard (#clipboard, #copy).
+- `PatternBiomes.java` — FAWE's $biome pattern, the platform half: the biomes a player's edit noted (PlayerEditState) are painted when that edit's job ends, as one step in their history.
+- `Placement.java` — WorldEdit's //placement and //toggleplace: where a command given no coordinates places what it makes — a shape's centre, a generated feature or structure.
+- `RegenEngine.java` — /bp edit regen: puts the selection back to what the world's generator makes there — terrain shape, stone layers, aquifers and noise caves, biome surface (grass, sand, snow).
+- `ServerEditorActionHandler.java` — Server-side handler for EditorActionPayload — the editor GUI's interactive tools (AXIOM-style).
+- `ServerPreflightManager.java` — 대용량 블록 작업 사전 확인(Preflight) 및 제한 경고 전담 매니저.
+- `ServerWandActionHandler.java` — C2S WandActionPayload 패킷 수신 시 완드 관련 액션(컴퍼스, hpos, pos1, pos2, jumpto, thru, confirm 등)을 라우팅하는 핸들러.
+- `SnowSmoothing.java` — /bp edit snowsmooth [iterations] [maxStack] — WorldEdit's //snowsmooth over the selection (see SnowSmoother), through the session.
+- `StarlightLightWriter.java` — Stored light levels written into a Starlight engine's own arrays - ScalableLux's and Moonrise's keep each chunk's light in SWMRNibbleArrays beside the game's storage and ignore light data handed to the engine the way...
+- `SymmetryState.java` — Per-player symmetry (Axiom's mirror planes): brush dabs and shape placements from the editor are repeated mirrored across the enabled axes.
+- `ToolTrace.java` — WorldEdit's /range and /tracemask for BuildPali's long-range clicks — a tool or brush used on nothing within arm's reach.
+- `UtilEditEngine.java` — Player-centred utility edits: drain, fluid fixing, bulk removal and recursive fill.
+- `VanillaGeneration.java` — /bp gen feature and /bp gen structure — WorldEdit's /feature and /structure: any vanilla configured feature (the trees, huge mushrooms, flower patches, geodes, fossils the world generator uses) or structure (villages,...
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/brush
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.service.brush .
+
+- `BrushExtras.java` — FastAsyncWorldEdit's brush source mask (/smask) and transform (/transform), and their global forms (//gsmask, //gtransform).
+- `BrushHistoryService.java` — Manages brush binding history for undo/redo of brush changes.
+- `BrushRecipes.java` — FastAsyncWorldEdit's //savebrush, //loadbrush and /listbrush.
+- `EditorStrokeSession.java` — Groups every block edit a player makes between #begin and #end into a single undo entry (AXIOM-style brush stroke).
+- `ServerSculptHandler.java` — 서버 사이드 조각/지형 변형 액션 처리기.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/clipboard
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard .
+
+- `ClipboardEngine.java` — Real clipboard copy / cut / paste.
+- `ClipboardHistory.java` — Per-player clipboard history: the last #MAX_SLOTS clipboards, with a cursor that /bp clip history undo|redo|slot moves.
+- `ClipboardPool.java` — FastAsyncWorldEdit's multi-clipboard (//schem loadall): several clipboards held at once, and each paste — /bp clip paste, the clipboard brush — takes one of them at random, so a folder of trees or rocks scatters varied.
+- `ClipboardTransformService.java` — Geometric transformations and shape operations on clipboards and world selections (rotate, flip, scale, extrude, hollow, center).
+- `ServerClipboardHandler.java` — 서버 사이드 클립보드 조작 및 BatchQueue 기반 비동기 붙여넣기 전담 핸들러.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/history
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.service.history .
+
+- `HistoryBrowse.java` — FastAsyncWorldEdit's //history list and //history find: a player's history entries, newest first, and whose edits touched blocks near you.
+- `HistoryCompoundSession.java` — Manages atomic compound history recording for multi-step edits, macros, or AI jobs.
+- `HistoryRollback.java` — FastAsyncWorldEdit's //history rollback: another player's recent edits, taken back.
+- `UnifiedHistoryService.java` — Unified history service that tracks both block edits and selection changes.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/macro
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.service.macro .
+
+- `ArgsService.java` — 커스텀 인자/플래그 관리 서비스 플레이어가 자주 사용하는 값을 변수로 저장하고 명령어에서 사용할 수 있습니다.
+- `CommandScripts.java` — WorldEdit's CraftScripts (/cs, /.s), as scripts of /bp commands rather than JavaScript: buildpali/scripts/ .bps holds one /bp command a line ("/bp" optional, "#" starts a comment).
+- `MacroService.java` — 매크로 녹화/재생 서비스 플레이어가 입력한 명령어를 녹화하고 재생할 수 있습니다.
+- `MacroStorage.java` — File-based persistence for player and global macros.
+- `PresetPackService.java` — Server runtime service managing unified PresetPack bundles under config/buildpali/presets/*.json and bridging their patterns/masks into ArgsService, aliases into CommandAliasRegistry, and macros into MacroService.
+- `ScrollActions.java` — FastAsyncWorldEdit's /scroll: with a brush tool in hand, the mouse wheel changes the tool instead of the hotbar slot — the brush's size, the tool range, the target mode or its offset.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/selection
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.service.selection .
+
+- `SelectionCombine.java` — The one way a selection is combined with another (new, add, subtract, intersect), for every tool: the box select (box or shape), the magic select, lasso and freehand (sets of blocks), and the set commands.
+- `SelectionHistoryService.java` — Manages selection history for undo/redo of selection changes.
+- `SelectionOperations.java` — SelectionOperations contains the mathematical and algorithmic logic for selection manipulation (expand, contract, shift, inset, outset, smart face, grow).
+- `SelectionPersistenceService.java` — Keeps players' selections across rejoins and restarts by restoring on join and autosaving to selections.json.
+- `SelectionService.java` — 플레이어 선택 영역 관리
+- `SelectionStorage.java` — Reads and writes the saved selections file as JSON, atomically, and converts entries to and from a selection service.
+- `SelectionWarps.java` — Whole-selection edits from Axiom's windows that read the world as they go: Palette Replace (several from→to at once), Distort Selection (a noise warp) and Shatter.
+- `ServerSelectionCoordinator.java` — 서버 사이드 플레이어 영역 선택 조율자.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/system
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.service.system .
+
+- `FabricLandProtectionService.java` — Fabric adapter for Patbox's Common Protection API (eu.pb4:common-protection-api).
+- `JobControlService.java` — Service facilitating player job control (stopping, pausing, resuming, cancelling).
+- `LocalizationService.java` — Turns language keys into display text with filled arguments, and groups long block counts with separators.
+- `PermissionService.java` — Whether a command source may use a BuildPali permission node, through the Fabric Permissions API every permission mod answers on Fabric (LuckPerms and others; the API is bundled in BuildPali, so it is there without on...
+- `PermissionSyncService.java` — Evaluates and pushes BuildPali permission summaries (§9.5) to connected editor clients on join, handshake, and whenever permissions or land protection settings change.
+- `SysConfig.java` — /bp sys config [key] [value] — BuildPali's settings, the ones in config/buildpali-core.json: all of them, one, or one changed (saved to the file and in use from the next edit, as after /bp sys reload).
+- `SysReport.java` — /bp sys report — WorldEdit's /we report: what someone helping you needs, in one file under buildpali/reports/: versions, Java and memory, the loaded mods, BuildPali's settings, and the caller's editing state (selectio...
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/ui
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.ui .
+
+- `ScoreboardProgressDisplay.java` — Scoreboard-based progress display for multiple concurrent jobs.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/ui/scoreboard
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.ui.scoreboard .
+
+- `ScoreboardObjectiveRenderer.java` — Handles rendering and clearing Minecraft scoreboard objectives for build progress.
+- `ScoreboardOperationQueue.java` — Manages player-specific sequential execution of scoreboard updates on Minecraft server main thread.
+- `ScoreboardProgressFormatter.java` — Formats job progress into Minecraft scoreboard sidebar text lines.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/util
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.util .
+
+- `ActionTrace.java` — WorldEdit's /we trace for BuildPali's clicks: while on, every tool, brush and wand click says in chat which handler took it and where it landed — for "why did my click do nothing".
+- `ChunkRefDebug.java` — DEBUG: the last loads and reference releases of each chunk holder, with who asked for the load, for ChunkUnloadStallDebugMixin to print when a chunk's unload never gets through (the "Saving worlds" hang).
+- `DeferredLighting.java` — Lighting side effect delayed: a write skips its light check and leaves its cell here; the world rechecks them all at the end of the first tick in which nothing more arrived, i.e.
+- `LegacyNbtFixer.java` — Bridges legacy NBT (pre-1.13, 1.13-1.20.4) into modern 1.21.1 schemas using Mojang's native DataFixerUpper (DFU).
+- `PlacementPhysics.java` — Whether a player's edits set off physics — gravity (sand, gravel, anvils), fluid flow, and block updates (a torch popping off when its wall goes, fences reconnecting).
+- `RaycastHelper.java` — Finds the block a player looks at and sets selection point 1 or 2 there, for the hpos commands.
+- `SideEffects.java` — What a player's edits set off in the world: WorldEdit's //perf side effects, the five WorldEdit supports on Fabric.
+
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/world
+
+Package dev.buildpali.core.platform.fabric.v1_21_1.world .
+
+- `FabricBlockImpl.java` — Simple Block implementation for Fabric
+- `FabricBlockInfo.java` — The game's answers for mask and pattern syntax: registered blocks and block tags (##wool), tag contents, which blocks stop movement (#solid), every state of a block (*oak_log) and registered biomes ($plains, which nee...
+- `FabricBlockStates.java` — Converts between Minecraft block states and the API's id + name→value property maps — the one place both directions live.
+- `MinecraftStateTransformer.java` — Rotates and mirrors block states with Minecraft's own per-block rules (BlockState#rotate, BlockState#mirror) — the same ones structure blocks use.
+- `OverlayStructureWorld.java` — A world for vanilla features and structures to generate into without touching the real one: reads see the real world under whatever was written, and every write stays in this overlay.
+
+## core/mod-fabric-1_21_1/src/main/resources
+
+- `buildpali-core.client.mixins.json` — Mixin configuration of the module: which mixin classes apply on which side.
+- `buildpali-core.json` — Default server-side core settings (wand item, ray distances) written to the config folder on first start.
+- `buildpali-core.mixins.json` — Mixin configuration of the module: which mixin classes apply on which side.
+- `fabric.mod.json` — Fabric metadata of the module: id, version, entry points, mixin configs and dependencies.
+
+## core/mod-fabric-1_21_1/src/main/resources/assets/buildpali-core
+
+- `icon.png` — The mod icon the Fabric mod list shows for the module whose asset namespace holds it.
+- `icon.txt` — Plain-text name the icon tooling stamps on the generated core icons.
+
+## core/mod-fabric-1_21_1/src/main/resources/assets/buildpali-core/lang
+
+- `en_us.json` — English UI and chat strings of the module whose asset namespace holds it (the key source every other language follows).
+- `ko_kr.json` — Korean UI and chat strings of the module whose asset namespace holds it.
+
+## core/mod-fabric-1_21_1/src/main/resources/assets/buildpali-core/textures
+
+- `icon.png` — Core mod icon at the sizes the launcher and mod menus ask for.
+- `icon_128.png` — Core mod icon at the sizes the launcher and mod menus ask for.
+- `icon_16.png` — Core mod icon at the sizes the launcher and mod menus ask for.
+- `icon_32.png` — Core mod icon at the sizes the launcher and mod menus ask for.
+- `icon_64.png` — Core mod icon at the sizes the launcher and mod menus ask for.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali
+
+Package Structure 1 files | 1 classes Core Types Implementations: CommandRegistrationSmokeTest
+
+- `CommandRegistrationSmokeTest.java` — Registering the command tree needs no game: it must not throw and must add root commands.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1
+
+Package Structure 1 files | 1 classes Core Types Implementations: BuildPaliI18nTest
+
+- `BuildPaliI18nTest.java` — Pins that the English and Korean lang files both carry msg.set.complete with its {count} and {time} placeholders.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command
+
+- `ChunkAndToolCommandsTest.java` — Command-tree coverage for selection info (SEL-04), chunk selection (SEL-05), chunk info (UT-09), flood tool (TL-05), clipboard clear (CLIP-01) and the edit/history commands behind REG-03, UT-05, HIS-02, UT-07.
+- `MazeBlockEstimateTest.java` — The maze's block count before it runs (for the limit check and the progress bar) against what the generators really place: within a third for the box, the round shapes and levels; the box-only estimate the shapes used...
+- `SpeedEstimatorTest.java` — A job's speed for its ETA: measured from its writes, never guessed.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories
+
+- `HelpTreeResolverTest.java` — Pins how help splits command text into words and treats on/off/flags as option words only at depth two or deeper.
+- `PresetCommandsTest.java` — Pins that only the preset list and info subcommands run for a source without permission; changing ones need it.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor
+
+- `ShapeBlockResolverTest.java` — Pins that shape block arguments accept legacy numeric ids with meta and block ids carrying properties plus SNBT data.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/network
+
+- `AiChatEventPayloadTest.java` — Pins that the AI chat event packet round-trips every field and clamps oversized ids, text and command lists.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/object
+
+- `VoxelObjectArchiveServiceTest.java` — Pins that object archives save, list, load and delete under safe names only, and that their BPT1 thumbnails stay intact.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service
+
+Package Structure 1 files | 1 classes Core Types Implementations: SelectionStorageTest
+
+- `UtilEditEngineTest.java` — Pins which blocks a 'from' selector matches: wildcards skip every air variant, #air matches only air, ids and lists exactly.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/macro
+
+- `ArgsServiceTest.java` — $variables in a command: inside a word, $$, unknown names reported, [n] and ?, and saved across a restart.
+- `CommandScriptsTest.java` — WorldEdit's CraftScripts as scripts of /bp commands: what a script's lines become.
+- `MacroStorageTest.java` — Pins that recorded and global macros are saved to disk when they change and come back the same after a reload.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/selection
+
+- `FittedRegionTest.java` — Pins that moving or stretching a fitted sphere keeps it round, and refitting starts from the original shape.
+- `RegionCodecTest.java` — Pins that sphere, subtracted and union selections encode to text and decode to the same blocks, and bad text gives null.
+- `RegionSetOpsTest.java` — Pins how selection add, subtract and intersect combine block sets, boxes and spheres without piling up nested unions.
+- `SelectionExpandContractTest.java` — Pins that expand and contract move the named face whichever corner is pos1, and that contract never flips the box.
+- `SelectionPersistenceKeepTest.java` — Which saved selections are kept: players' only, saved within the keep time, the newest up to the cap.
+- `SelectionStorageTest.java` — Pins that saved selections load back with their positions and that an overwrite leaves a backup of the previous file.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/system
+
+- `LocalizationServiceTest.java` — How many of something: grouped, 1,000,000.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/util
+
+- `LegacyNbtFixerTest.java` — Pins that old chest item, sign text and item stack NBT goes through the legacy fixer into data 1.21 can read.
+- `PlacementPhysicsBlockEntityTest.java` — Pins that clearing a container removes its loot table before its items, and that non-containers and null are ignored.
+- `SideEffectsTest.java` — WorldEdit's //perf side effects as BuildPali keeps them per player.
+
+## core/mod-fabric-1_21_1/src/test/java/net/minecraft/server/command
+
+Package Structure 1 files | 1 classes Core Types Implementations: ServerCommandSource
+
+- `ServerCommandSource.java` — Lightweight stub for tests that only need the type to build Brigadier trees.
+
+## core/mod-forge-1_21_1
+
+- `build.gradle` — Gradle build of the module (Groovy DSL, used by the ForgeGradle skeleton).
+- `gradle.properties` — ===== BuildPali Core Forge 1.21.1 (Module Properties) ===== NOTE: minecraft_version, forge_version, forge_version_range, loader_version_range are inherited from root gradle.properties (SSOT)
+- `settings.gradle` — This file intentionally left empty.
+
+## core/mod-forge-1_21_1/src/main/java/dev/buildpali/buildpali_core/platform/forge/v1_21_1
+
+Package Structure 2 files | 2 classes Core Types Implementations: BuildPaliCoreForgeMod , Config
+
+- `BuildPaliCoreForgeMod.java` — Forge entry point of the core mod, still the Forge template: it registers empty block/item registers and the config only.
+- `Config.java` — Forge template config (dirt-block logging, a magic number, items to log); none of it is used by BuildPali features.
+
+## core/mod-forge-1_21_1/src/main/resources
+
+- `pack.mcmeta` — Resource pack metadata Forge needs to load the module's resources.
+
+## core/mod-forge-1_21_1/src/main/resources/META-INF
+
+- `mods.toml` — This is an example mods.toml file.

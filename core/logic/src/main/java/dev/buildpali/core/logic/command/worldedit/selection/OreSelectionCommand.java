@@ -12,7 +12,7 @@ import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandCont
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Ore selection command.
+ * Scatters round veins of a block through the solid blocks of the selection to place ore deposits.
  * Usage: ore <block> <size> [count]
  */
 public class OreSelectionCommand implements SelectionCommand {

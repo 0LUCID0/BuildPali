@@ -10,6 +10,9 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins the block font's letter shapes and how text is laid out standing or flat, scaled, and thickened away from the reader.
+ */
 class BlockTextTest {
 
     @Test

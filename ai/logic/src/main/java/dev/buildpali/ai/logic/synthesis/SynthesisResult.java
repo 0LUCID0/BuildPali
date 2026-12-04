@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/** Outcome of one synthesis: commands, schema JSON, logs, world registry, missing fields, and whether mods were isolated. */
 public final class SynthesisResult {
     private final boolean success;
     private final List<String> commands;

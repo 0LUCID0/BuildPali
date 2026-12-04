@@ -3,6 +3,7 @@ package dev.buildpali.ai.logic.synthesis.schema;
 import java.util.ArrayList;
 import java.util.List;
 
+/** State-machine part of a synthesized system: states, initial state, transitions, and position-bound triggers. */
 public final class LogicSchema {
     private final String initialState;
     private final List<String> states;

@@ -8,6 +8,7 @@ import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins reading a vision model's critique and turning its JSON or a palette into a style spec without preset defaults. */
 public class VlmVisionTests {
 
     @Test

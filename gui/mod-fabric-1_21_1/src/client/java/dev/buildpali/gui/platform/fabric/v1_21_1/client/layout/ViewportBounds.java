@@ -1,5 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.layout;
 
+/**
+ * The rectangle left for the 3D viewport after the toolbar and both side docks take their space, with a point hit
+ * test.
+ */
 public final class ViewportBounds {
     public final int x;
     public final int y;

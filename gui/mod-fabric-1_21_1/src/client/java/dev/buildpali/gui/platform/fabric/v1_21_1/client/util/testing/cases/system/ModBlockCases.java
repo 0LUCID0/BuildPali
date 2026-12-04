@@ -67,7 +67,10 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Language;
 
 /**
- * Block picking with another mod's building blocks loaded (run with a block mod in the run folder's mods, e.g. Chipped;
+ * Editor harness cases: block picking with another mod's blocks loaded, plus UI font and icon checks and text benchmarks.
+ * <p>Parts: mod block colours and name analogies (mods.many_blocks) · resource pack check (pack.installed) · Unicode
+ * font scale and distinct icons · symbol and text labs, face dump and text metrics benches
+ * <p>Block picking with another mod's building blocks loaded (run with a block mod in the run folder's mods, e.g. Chipped;
  * without one the case says so and passes nothing). Many mods name a variant after its base block
  * ({@code chipped:red_concrete_tiles}, {@code mosaic_black_concrete}), which gives answers to check against:
  * <ul>

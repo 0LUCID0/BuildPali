@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins deterministic heightmaps with sane slope, terraced/warped variants, surface painting rules, custom themes, and region output. */
 public class ProceduralTerrainGeneratorTest {
 
     @Test

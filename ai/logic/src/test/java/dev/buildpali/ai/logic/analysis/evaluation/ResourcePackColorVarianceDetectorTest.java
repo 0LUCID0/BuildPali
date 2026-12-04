@@ -7,6 +7,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Pins that blocks whose colour differs widely between resource packs are flagged as high variance. */
 class ResourcePackColorVarianceDetectorTest {
 
     @Test

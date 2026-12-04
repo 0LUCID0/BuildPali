@@ -57,9 +57,12 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 /**
- * Editor harness cases: Selections, the selection gizmo, the editor camera and the viewport cursor ray.
+ * Editor harness cases: selection commands (set, walls, stack, move, expand, clone) and gizmo rotate, flip, extrude,
+ * drag.
  * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; order matters (an
  * undo reaches two steps past its own edits, and some cases consume what the one before left).</p>
+ * <p>Parts: selection commands · in-place rotate and flip · extrude out and carve · gizmo drags with and without a
+ * tool (move, face contract, extrude, Alt stack) · gizmo menu flip
  */
 public final class SelectionCases {
 

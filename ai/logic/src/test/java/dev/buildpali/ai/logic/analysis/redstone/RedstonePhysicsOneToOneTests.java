@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Pins vanilla redstone rules in the simulator: quasi-connectivity, weak/strong power, slopes, repeater lock, comparators, torches. */
 class RedstonePhysicsOneToOneTests {
 
     @Test

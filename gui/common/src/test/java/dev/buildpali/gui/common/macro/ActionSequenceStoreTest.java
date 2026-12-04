@@ -11,6 +11,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks macro sequences: creating, editing and reordering cards, recording, and replay that does not record itself.
+ */
 class ActionSequenceStoreTest {
 
     @BeforeEach

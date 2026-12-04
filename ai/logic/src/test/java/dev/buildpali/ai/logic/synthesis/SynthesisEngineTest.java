@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins synthesis: schema to commands, design-first refusals, asking on vague prompts, isolating missing mods, idempotent output. */
 class SynthesisEngineTest {
 
     @Test

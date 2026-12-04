@@ -10,7 +10,7 @@ import dev.buildpali.core.logic.shape.EllipsoidShape;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Ellipsoid shape command.
+ * Places a filled or hollow ellipsoid of a block with separate x, y and z radii, at your position or given x y z.
  * Usage: /bp ellipsoid <block> <radiusX> <radiusY> <radiusZ> [x y z] [h|hollow]
  */
 public class EllipsoidShapeCommand implements ShapeCommand {

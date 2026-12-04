@@ -13,6 +13,11 @@ import java.util.jar.JarFile;
 import java.util.jar.Manifest;
 import java.util.regex.Pattern;
 
+/**
+ * Dev-run main class that unpacks Gradle's pathing-jar classpath so Fabric's Knot loader sees every entry, then starts Knot.
+ *
+ * <p>Picks {@code KnotServer} when {@code fabric.dli.env=server}, otherwise {@code KnotClient}.
+ */
 public class LauncherWrapper {
 
     /** Runs before the game's logging is set up (stdout only); its classpath details shown with -Dbuildpali.launcher.debug=true. */

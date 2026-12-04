@@ -15,6 +15,9 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that compressed batches decode losslessly, keeping block properties and extreme coordinates, at over 20x on a cuboid.
+ */
 class CompressedBatchOperationTest {
 
     @Test

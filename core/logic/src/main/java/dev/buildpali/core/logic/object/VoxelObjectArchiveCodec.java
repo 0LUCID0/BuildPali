@@ -40,7 +40,10 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Binary codec for BuildPali's object-centric {@code BPO1} ({@code .bpobj}) archive format.
+ * Reads and writes {@code .bpobj} object archives ({@code BPO1}) and bakes their objects into world edit batches.
+ *
+ * <p>Parts: section container (TLV directory) · header and block palette · shared voxel assets · object entries
+ * (transforms, entities, procedural recipes) · summary read and batch baking
  *
  * <p>Uses a TLV section directory ({@code HEAD}, {@code PALT}, {@code ASST}, {@code OBJT},
  * optional {@code THMB}) so metadata/thumbnails can be scanned without decompressing voxel assets,

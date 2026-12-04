@@ -10,7 +10,10 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.Locale;
 /**
- * 1:1 Discrete-time Redstone Physical Simulation Engine for Minecraft Java Edition.
+ * Simulates a small redstone circuit tick by tick with vanilla Java rules, to check that a source powers its target.
+ *
+ * <p>Parts: component, direction and node types · circuit setup (addNode, torch, comparator) · simulate tick loop ·
+ * orientation and event-scheduling helpers
  *
  * <p>Accurately implements authentic vanilla mechanics:</p>
  * <ul>

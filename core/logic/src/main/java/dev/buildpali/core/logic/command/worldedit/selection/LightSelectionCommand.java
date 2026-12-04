@@ -7,7 +7,7 @@ import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandCont
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Light selection command.
+ * Answers the light command with the selection size; it only reports and does not recompute light itself.
  * Marks the selected region for lighting recalculation.
  * Usage: /bp light
  */

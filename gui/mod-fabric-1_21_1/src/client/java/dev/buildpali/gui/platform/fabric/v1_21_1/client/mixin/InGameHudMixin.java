@@ -13,6 +13,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 
+/**
+ * Hides the vanilla HUD under BuildPali screens and draws the editor HUD and shortcut panel while the free editor
+ * camera is on.
+ */
 @Mixin(InGameHud.class)
 public class InGameHudMixin {
 

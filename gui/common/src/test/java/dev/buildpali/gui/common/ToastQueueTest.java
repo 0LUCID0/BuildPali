@@ -8,6 +8,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks the toast queue's capacity limit, expiry after the timeout and fade-out alpha.
+ */
 class ToastQueueTest {
 
     @Test

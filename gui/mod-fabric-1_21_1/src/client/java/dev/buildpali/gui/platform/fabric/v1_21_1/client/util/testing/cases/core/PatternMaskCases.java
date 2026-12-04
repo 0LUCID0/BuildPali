@@ -40,6 +40,9 @@ import java.util.function.ToDoubleFunction;
  * Editor harness cases: Pattern and mask syntax, FAWE extensions included.
  * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; order matters (an
  * undo reaches two steps past its own edits, and some cases consume what the one before left).</p>
+ * <p>Parts: WorldEdit masks (offset, gmask, surface, biome expressions) · WorldEdit patterns (states, random, tags) ·
+ * FAWE commands (lay, recursive, stencil, blob, feature placer) · FAWE masks and patterns (adjacent, angle, linear,
+ * shade, biome) · gmask limiting set
  */
 public final class PatternMaskCases {
 

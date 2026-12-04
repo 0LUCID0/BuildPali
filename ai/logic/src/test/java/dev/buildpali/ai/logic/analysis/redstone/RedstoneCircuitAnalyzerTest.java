@@ -8,6 +8,7 @@ import java.util.Arrays;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Pins the redstone analyzer's counts, compactness score, summary and hints for a small circuit. */
 class RedstoneCircuitAnalyzerTest {
 
     @Test

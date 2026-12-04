@@ -4,7 +4,7 @@ import net.fabricmc.fabric.api.datagen.v1.DataGeneratorEntrypoint;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 
 /**
- * BuildPali Core Fabric Data Generator
+ * Fabric data generation entry point listed in {@code fabric.mod.json}; it generates nothing because the mod needs no data.
  */
 public class BuildPaliCoreFabricModDataGenerator implements DataGeneratorEntrypoint {
 

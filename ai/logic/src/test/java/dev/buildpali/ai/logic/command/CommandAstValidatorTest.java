@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins the command validator flagging unbalanced brackets, legacy execute, pre-1.20.5 item NBT, and too-new entities. */
 class CommandAstValidatorTest {
 
     private final CommandAstValidator validator = new CommandAstValidator();

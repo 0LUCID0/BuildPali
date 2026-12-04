@@ -10,7 +10,7 @@ import dev.buildpali.core.logic.shape.DomeShape;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Dome shape command.
+ * Places a filled or hollow half sphere of a block opening in a chosen direction, at your position or given x y z.
  * Usage: /bp dome <block> <radius> [direction] [x y z] [h|hollow]
  * Direction: up (default), down, north, south, east, west
  */

@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins that /bp terrain, its brush (radius, intensity) and generate subcommands, and the optional seed argument are registered. */
 class TerrainCommandsTest {
 
     @Test

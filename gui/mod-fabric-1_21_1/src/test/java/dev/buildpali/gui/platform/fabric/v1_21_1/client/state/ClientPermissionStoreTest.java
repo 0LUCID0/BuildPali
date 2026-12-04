@@ -10,6 +10,10 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks client permission state: allow-all before the server summary, strict map after, required nodes, snapshot and
+ * restore.
+ */
 class ClientPermissionStoreTest {
 
     private ClientPermissionStore.Snapshot saved;

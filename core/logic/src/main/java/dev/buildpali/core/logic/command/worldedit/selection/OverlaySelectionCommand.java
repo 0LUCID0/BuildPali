@@ -12,7 +12,7 @@ import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandCont
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Overlay selection command.
+ * Places a pattern on top of each surface column in the selection, to lay a cover over terrain.
  * Overlays a pattern on top of the surface in selection.
  * Usage: /bp overlay <block>
  */

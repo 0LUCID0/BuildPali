@@ -13,6 +13,11 @@ import net.minecraft.world.PersistentState;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Per-world saved AI build plan (goal, text, status, revisions, edit log) so plans survive restarts and can run in steps.
+ *
+ * <p>Also keeps multi-step progress, mid-run user feedback, and module invocations alongside the older step list.
+ */
 public final class PlanState extends PersistentState {
     public static final String STATE_ID = "buildpali_ai_plan";
     public static final Type<PlanState> TYPE = new Type<>(PlanState::new, PlanState::fromNbt, DataFixTypes.LEVEL);

@@ -1,3 +1,4 @@
+// Builds the public API jar (Java 8, no Minecraft or loader types) that every BuildPali module and extension compiles against.
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 
 plugins {

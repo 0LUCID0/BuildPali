@@ -4,7 +4,10 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Isometric / tilted orthographic raytracer for blueprint and voxel-object thumbnails.
+ * Renders the preview thumbnails of blueprints and voxel objects by tracing parallel rays through their block grid.
+ *
+ * <p>Parts: render options and block geometry (cubes, boxes, triangles) · best-corner camera pick · ray march ·
+ * box and triangle hits · ambient occlusion and supersampling
  *
  * <p>Casts parallel rays through a voxel grid supporting three geometry tiers per palette entry:</p>
  * <ul>

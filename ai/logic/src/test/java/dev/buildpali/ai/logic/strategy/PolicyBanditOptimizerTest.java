@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Pins strategy scoring rewarding good fast results, the bandit learning the better strategy, and the capped event window. */
 class PolicyBanditOptimizerTest {
 
     @Test

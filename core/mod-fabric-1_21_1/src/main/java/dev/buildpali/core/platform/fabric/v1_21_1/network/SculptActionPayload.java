@@ -6,6 +6,9 @@ import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
+/**
+ * Client-to-server packet for one sculpt stroke: operation, falloff, center, radius, strength, material, shape and mask.
+ */
 public record SculptActionPayload(
     String op,
     String falloff,

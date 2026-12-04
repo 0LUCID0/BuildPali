@@ -20,6 +20,9 @@ import net.minecraft.client.gui.screen.ingame.SmithingScreen;
 import net.minecraft.client.gui.screen.ingame.StonecutterScreen;
 import net.minecraft.screen.ScreenHandler;
 
+/**
+ * Popup that opens crafting, anvil, enchanting and other workstation screens anywhere, without placing the block.
+ */
 @Environment(EnvType.CLIENT)
 public class FunctionalBlocksPanel {
     private static final int PANEL_WIDTH = 250;

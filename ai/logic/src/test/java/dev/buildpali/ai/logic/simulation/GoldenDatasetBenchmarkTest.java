@@ -13,6 +13,7 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins golden cases: a watchtower meets structure and grounding criteria, placement batches round-trip, a tool loop is stable. */
 @DisplayName("Golden Dataset Benchmark & Voxel Result Verification Tests")
 class GoldenDatasetBenchmarkTest {
 

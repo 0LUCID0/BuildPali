@@ -6,6 +6,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks that responsive widths and fill percentages scale sensibly between small and large screen resolutions.
+ */
 class ResponsiveLayoutMathTest {
 
     @Test

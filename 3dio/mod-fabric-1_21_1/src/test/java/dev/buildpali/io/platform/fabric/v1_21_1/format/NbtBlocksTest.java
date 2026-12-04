@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins block-entity NBT round trips through clipboard blocks, null on bad SNBT, and sorted state strings for unknown ids. */
 class NbtBlocksTest {
 
     @Test

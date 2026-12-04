@@ -4,6 +4,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks the editor camera's flight speed steps: reachable by scrolling both ways, off-step snapping, and the label.
+ */
 class FlightSpeedStepsTest {
 
     @Test

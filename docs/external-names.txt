@@ -1,0 +1,76 @@
+# Names that docs/ and package-info.java may mention although no class of this repo has them.
+# staticAudit check 10 reads this file (AGENT.md "Docs"). One name per line; "#" starts a comment.
+
+# Minecraft (Yarn names)
+BlockEntityUpdateS2CPacket
+BlockUpdateS2CPacket
+ChangeUnlockedRecipes
+ChunkDataS2CPacket
+ChunkSkyLight
+ClickSlotC2SPacket
+CloseHandledScreenC2SPacket
+CustomPayload
+CustomPayloadC2SPacket
+CustomPayloadS2CPacket
+DecoderHandler
+DynamicRegistries
+DynamicRegistriesS2CPacket
+EntitiesDestroyS2CPacket
+EntityAttributesS2CPacket
+EntityPositionS2CPacket
+EntitySpawnS2CPacket
+EntityVelocityUpdateS2CPacket
+FeaturesS2CPacket
+FinishConfigurationS2CPacket
+GameJoin
+HandshakeC2SPacket
+InventoryS2CPacket
+LightDataS2CPacket
+LightStorage
+LoginHelloC2SPacket
+LoginHelloS2CPacket
+LoginSuccessS2CPacket
+LookAndOnGround
+NbtIo
+OnGroundOnly
+OreFeature
+PlayerAbilities
+PlayerAbilitiesS2CPacket
+PlayerActionC2SPacket
+PlayerInputC2SPacket
+PlayerInteractBlockC2SPacket
+PlayerInteractEntityC2SPacket
+PlayerListS2CPacket
+PlayerMoveC2SPacket
+PlayerSpawnPosition
+PositionAndOnGround
+ReentrantThreadExecutor
+RegistryByteBuf
+RegistryData
+RegistryDataS2CPacket
+RenderLayer
+ScreenHandlerSlotUpdateS2CPacket
+SectionBlocksUpdateS2CPacket
+ServerMetadataS2CPacket
+UnloadChunkS2CPacket
+
+# Fabric loader, other mods, libraries, the JVM
+KnotClassLoader
+LibClassifier
+ChunkHolderMixin
+PlayerChunkLoaderData
+RegionizedPlayerChunkLoader
+IllegalReferenceCountException
+ClassCastException
+NoSuchMethodError
+WantCaptureKeyboard
+WantTextInput
+
+# Example values and names in prose
+BuildPali
+BuildPaliDev
+BuildingA
+
+# Planned classes named in design proposals
+ObjectClassifier
+E2E

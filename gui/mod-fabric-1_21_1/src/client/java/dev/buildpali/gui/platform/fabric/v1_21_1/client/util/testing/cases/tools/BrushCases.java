@@ -44,6 +44,9 @@ import net.minecraft.util.math.Vec3d;
  * Editor harness cases: Brushes: shapes, masks, smoothing, blend, script and procedural brushes.
  * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; order matters (an
  * undo reaches two steps past its own edits, and some cases consume what the one before left).</p>
+ * <p>Parts: shape, mask, raise, flatten, paint and scatter brushes · blend, weld, melt, roughen, dilate and fluid
+ * brushes · procedural brushes (forest, gravity, catenary, spline, sweep, image, shatter, script) · click, scroll and
+ * item bindings, transform and save/load · stroke following the ground and ghost match
  */
 public final class BrushCases {
 

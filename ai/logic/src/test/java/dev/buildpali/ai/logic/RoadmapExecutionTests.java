@@ -13,6 +13,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins the redstone simulator's wire and repeater delay, the simulate-circuit tool's success output, and style-spec immutability. */
 public class RoadmapExecutionTests {
 
     @Test

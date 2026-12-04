@@ -10,6 +10,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that a lasso polygon holds its edges and inside within its Y range, cuts off corners, and needs three points.
+ */
 class PolygonRegionTest {
 
     private static List<int[]> pts(int... xz) {

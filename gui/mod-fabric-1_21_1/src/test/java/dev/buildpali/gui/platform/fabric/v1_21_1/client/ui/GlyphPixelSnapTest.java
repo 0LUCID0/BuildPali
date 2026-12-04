@@ -4,6 +4,10 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks that text at fractional GUI scales lands on whole pixels, moves a line as one, and leaves whole scales
+ * unchanged.
+ */
 class GlyphPixelSnapTest {
 
     private static double screen(float pen, float edge, float axisScale, float translate, double guiScale) {

@@ -6,6 +6,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins how help splits command text into words and treats on/off/flags as option words only at depth two or deeper.
+ */
 class HelpTreeResolverTest {
 
     @Test

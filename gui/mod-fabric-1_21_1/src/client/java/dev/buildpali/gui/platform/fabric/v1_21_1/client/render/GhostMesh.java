@@ -41,6 +41,8 @@ import java.util.function.Function;
  * ghost's alpha, bucketed by target texture atlas so {@code ENTITYBLOCK_ANIMATED} blocks (chests, beds, shulkers,
  * pots, signs, banners) sample their own atlases instead of {@code blocks.png}; outlines as a line box round each
  * cell. Coordinates are relative to the ghost's anchor.
+ * <p>Parts: block meshes per texture atlas layer · semantic layers (colour, removal and skip pattern boxes) · outline
+ * lines · region skin faces · prepared and uploaded GPU layers
  */
 final class GhostMesh {
 

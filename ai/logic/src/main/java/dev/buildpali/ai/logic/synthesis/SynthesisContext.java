@@ -1,5 +1,6 @@
 package dev.buildpali.ai.logic.synthesis;
 
+/** Where and in what world a synthesis runs: anchor position, ground level, biome, and the optional-mod bridge. */
 public final class SynthesisContext {
     private final int anchorX;
     private final int anchorY;

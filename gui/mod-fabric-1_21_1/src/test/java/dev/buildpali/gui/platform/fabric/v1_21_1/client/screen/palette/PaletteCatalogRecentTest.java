@@ -7,6 +7,10 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks the command palette's recent list: stable IDs across languages, legacy fallbacks, dropped unresolved entries
+ * and the cap.
+ */
 class PaletteCatalogRecentTest {
 
     @Test

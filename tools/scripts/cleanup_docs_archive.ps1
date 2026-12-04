@@ -1,3 +1,5 @@
+# Deletes archived docs older than a retention period, keeping README files.
+
 param(
     [string]$DocsRoot,
     [int]$RetainDays = 30,

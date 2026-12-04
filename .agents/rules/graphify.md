@@ -3,7 +3,7 @@ trigger: always_on
 description: Consult the graphify knowledge graph at graphify-out/ for codebase and architecture questions.
 ---
 
-## graphify
+## graphify: use the code knowledge graph before searching
 
 This project has a graphify knowledge graph at graphify-out/.
 

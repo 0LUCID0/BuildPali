@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins that voxelizing an OBJ pyramid yields blocks, stair blocks with facing on its slopes, and valid /bp edit set commands. */
 public class MeshVoxelizerTest {
 
     @Test

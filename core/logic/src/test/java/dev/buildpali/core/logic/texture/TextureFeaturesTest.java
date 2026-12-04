@@ -16,6 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * Pins the texture measures (linear-light colour, stripes, seams, borders, edge bands) and that pack resolution does not move them.
+ */
 class TextureFeaturesTest {
 
     private static final int DARK = 0xFF404040, LIGHT = 0xFFC0C0C0, MID = 0xFF808080;

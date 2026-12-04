@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Pins version-aware contraptions: modern and classic secret doors, sculk alarm, crafter factory, and NPC, each gated by version. */
 class InteractiveContraptionTests {
 
     @Test

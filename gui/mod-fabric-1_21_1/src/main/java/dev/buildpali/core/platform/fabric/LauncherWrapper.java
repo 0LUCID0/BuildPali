@@ -10,6 +10,11 @@ import java.util.jar.Manifest;
 import java.lang.reflect.Method;
 import java.net.URI;
 
+/**
+ * Dev-run main class that expands Gradle's pathing-jar classpath into real entries before handing over to Fabric's
+ * Knot launcher.
+ * <p>Set {@code -Dbuildpali.launcher.debug=true} to print the classpath it builds.
+ */
 public class LauncherWrapper {
 
     /** Runs before the game's logging is set up (stdout only); its classpath details shown with -Dbuildpali.launcher.debug=true. */

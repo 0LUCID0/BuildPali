@@ -4,6 +4,7 @@ import dev.buildpali.ai.logic.pipeline.ModuleArtifact;
 
 import java.util.*;
 
+/** Road graph artifact (nodes and width/material segments) that the road module hands to plot layout and decoration. */
 public final class RoadNetwork extends ModuleArtifact {
     public static final String KEY = "road.network";
 

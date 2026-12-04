@@ -18,6 +18,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * Counts redstone parts in a clipboard or block list and scores how compact the circuit is, with hints to shrink it.
+ *
+ * <p>Text-only heuristic over block ids (power, signal, control, actuator, support); it does not simulate signals.
+ */
 public final class RedstoneCircuitAnalyzer {
 
     private static final Set<String> POWER_TOKENS = new LinkedHashSet<>(Arrays.asList(

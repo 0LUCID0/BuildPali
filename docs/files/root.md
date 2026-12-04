@@ -1,0 +1,21 @@
+# 파일 지도: root
+
+> `./gradlew fileMap`이 만든 파일입니다. 손으로 고치지 마세요. 설명의 원본은 각 파일의 머리 설명, package-info.java, FILES.md입니다(AGENT.md "Docs").
+
+## (루트)
+
+- `.git-blame-ignore-revs` — Commits `git blame` skips (bulk reformatting), so blame points at real changes.
+- `.gitattributes` — Line-ending and diff rules git applies per file type.
+- `.gitignore` — Files and folders git does not track (build output, run dirs, logs, local tooling).
+- `AGENT.md` — AGENT GUIDELINES & CONSTRAINTS
+- `AGENTS.md` — AGENTS.md
+- `CLAUDE.md` — CLAUDE.md
+- `FILES.md` — Descriptions of files that cannot describe themselves (repo-wide patterns)
+- `README.md` — 빌드빨리 (BuildPali)
+- `build.gradle.kts` — Root build.gradle.kts
+- `gradle.properties` — Gradle Properties Gradle itself runs on the JDK in gradle/gradle-daemon-jvm.properties (25); the mods compile with their own toolchains
+- `gradlew` — Gradle wrapper launcher for Unix shells; runs the Gradle version pinned in gradle/wrapper.
+- `gradlew.bat` — Gradle wrapper launcher for Windows; runs the Gradle version pinned in gradle/wrapper.
+- `settings.gradle.kts` — Declares the Gradle projects (api, the logic and platform modules per Minecraft version and loader) and plugin repositories.
+- `skills-lock.json` — Pins the agent skills installed by `npx skills` (source and version), so updates are reproducible.
+- `sodium-dev-mappings.tiny` — Extra mappings that let the dev client remap the Sodium jar it runs with.

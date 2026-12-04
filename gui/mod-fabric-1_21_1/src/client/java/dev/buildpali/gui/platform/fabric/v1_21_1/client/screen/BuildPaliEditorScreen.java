@@ -96,11 +96,13 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGu
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.txt;
 
 /**
- * Primary Dear ImGui BuildPali IDE screen implementing the authentic BuildPali 5-region skeleton
- * (Top Command Header, Left/Right 28px Activity Rails, Left & Right Docks, Bottom Viewport
- * Selection Bar, Bottom Status Bar), text-less bordered 16x16 icon tiles, modular movable blocks,
- * shallow command categories + dynamic shortcuts, Hangul SUIT font rendering, single WantTextInput
- * key router, and {@link EditorUiSurface}.
+ * The editor screen: lays out the top bar, activity rails, docks, viewport bar and status bar, and routes mouse and
+ * keys.
+ * <p>It is also the {@link EditorUiSurface} that actions and the harness drive (open screens, dock widths, controls,
+ * keys).
+ * <p>Parts: init, dev reload and workspace presets · top bar, header menus and saved views · activity rails, docks
+ * and floating blocks · status bar, popups, modals and toasts · input handling and the EditorUiSurface methods
+ * (openScreen, invokeAction, dispatchKey)
  */
 public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
 

@@ -4,6 +4,7 @@ import dev.buildpali.ai.logic.synthesis.schema.SpatialSchema;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Turns a spatial schema into build commands: one base cuboid at the anchor, then one block set per element. */
 public final class SpatialLayer {
 
     public List<String> generateConstructionCommands(SpatialSchema schema) {

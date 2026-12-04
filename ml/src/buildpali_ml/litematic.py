@@ -1,3 +1,5 @@
+"""Reads Litematica .litematic files into block regions (palette and packed indices) without Minecraft."""
+
 from __future__ import annotations
 
 import math

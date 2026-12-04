@@ -1,3 +1,5 @@
+"""Finds litematic samples and serves them to PyTorch as whole volumes or masked patches for training."""
+
 from __future__ import annotations
 
 import json

@@ -16,6 +16,11 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins live local-LLM chat returning commands, and @offset commands resolving to absolute positions around a player anchor.
+ *
+ * <p>The live-LLM case is skipped unless Ollama runs on localhost with the expected model.
+ */
 @DisplayName("Real Minecraft & Local LLM In-Game Integration Tests")
 class LocalLlmInGameIntegrationTest {
 

@@ -8,6 +8,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that moving or stretching a fitted sphere keeps it round, and refitting starts from the original shape.
+ */
 class FittedRegionTest {
 
     private static int count(Region r) {

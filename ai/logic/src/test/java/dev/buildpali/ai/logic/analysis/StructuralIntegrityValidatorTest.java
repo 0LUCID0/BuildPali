@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins the structural validator passing a grounded pillar and failing a floating island and an overlong cantilever. */
 public class StructuralIntegrityValidatorTest {
 
     @Test

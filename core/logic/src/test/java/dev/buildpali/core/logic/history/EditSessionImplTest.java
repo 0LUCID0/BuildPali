@@ -14,6 +14,9 @@ import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that an edit session refuses changes before begin() and hands committed changes on to its change set.
+ */
 class EditSessionImplTest {
 
     private EditSessionImpl session;

@@ -5,7 +5,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 /**
- * Zero-dependency, pure-Java 8 LZ4 block codec and flat binary buffer utilities.
+ * Compresses internal runtime data (undo batches, clipboard swap) with a dependency-free LZ4, plus fast byte buffers.
+ *
+ * <p>Parts: framed compress/decompress · raw LZ4 block encoder · block decoder · {@code FastByteWriter} ·
+ * {@code FastByteReader}
  *
  * <p>Designed for internal runtime data (batch undo compression, clipboard disk swap,
  * streaming deltas) where external format compatibility is unnecessary and low-CPU,

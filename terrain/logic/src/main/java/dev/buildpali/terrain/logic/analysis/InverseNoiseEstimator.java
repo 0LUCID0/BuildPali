@@ -6,7 +6,8 @@ import dev.buildpali.api.world.BlockPos3i;
 import java.util.*;
 
 /**
- * Inverse Noise Estimator.
+ * Guesses the noise settings behind an existing terrain surface so the same kind of terrain can be generated again.
+ *
  * Analyzes a voxel heightfield or 3D terrain surface and estimates the underlying
  * procedural noise parameters (Frequency, Amplitude, Octaves, Roughness, and Noise Type).
  */

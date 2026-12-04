@@ -16,6 +16,9 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that permissions.csv maps command paths to permission nodes, a missing file maps nothing, and checks use the node.
+ */
 public class PermissionMapperTest {
 
     private Path tempDir;

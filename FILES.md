@@ -1,0 +1,55 @@
+# Descriptions of files that cannot describe themselves (repo-wide patterns)
+
+Globs are relative to this folder. A `FILES.md` in a deeper folder is checked first. See AGENT.md "Docs".
+
+- `**/assets/*/lang/en_us.json` — English UI and chat strings of the module whose asset namespace holds it (the key source every other language follows).
+- `**/assets/*/lang/ko_kr.json` — Korean UI and chat strings of the module whose asset namespace holds it.
+- `**/assets/*/icon.png` — The mod icon the Fabric mod list shows for the module whose asset namespace holds it.
+- `**/src/main/resources/fabric.mod.json` — Fabric metadata of the module: id, version, entry points, mixin configs and dependencies.
+- `**/*.mixins.json` — Mixin configuration of the module: which mixin classes apply on which side.
+- `**/META-INF/services/*` — Java ServiceLoader registration: names the implementation a logic module offers for the interface in the file name.
+- `**/legacy-mappings/index.txt` — Lists the legacy block-id mapping files the module ships, for the loader that reads them in order.
+- `**/legacy-mappings/legacy_*.json` — Maps block ids of an old Minecraft version (in the file name) to 1.21.1 block states, for importing old schematics.
+- `**/legacy-mappings/placeholder_0_255.json` — Fallback mapping of numeric block ids 0-255 used when no versioned legacy mapping matches.
+- `**/build.gradle` — Gradle build of the module (Groovy DSL, used by the ForgeGradle skeleton).
+- `**/gradle.properties` — Gradle properties of the module that override the root gradle.properties for this module only.
+- `**/build.gradle.kts.template` — Template build script `tools/scripts` copies when scaffolding a new module of that kind.
+- `**/pack.mcmeta` — Resource pack metadata Forge needs to load the module's resources.
+- `**/LICENSE.txt` — License text shipped inside the module's jar.
+- `.git-blame-ignore-revs` — Commits `git blame` skips (bulk reformatting), so blame points at real changes.
+- `.gitattributes` — Line-ending and diff rules git applies per file type.
+- `.gitignore` — Files and folders git does not track (build output, run dirs, logs, local tooling).
+- `.github/workflows/ci.yml` — CI on pull requests: static audit, unit tests and the release jars.
+- `.vscode/settings.json` — Workspace settings for VS Code users (Java build-configuration updates and null analysis).
+- `.codex/hooks.json` — Hook configuration for the Codex agent: which scripts run before commands and after edits.
+- `.codex/hooks/*.js` — Codex agent hooks: guard risky commands, check edits, refresh the graphify graph.
+- `gradlew` — Gradle wrapper launcher for Unix shells; runs the Gradle version pinned in gradle/wrapper.
+- `gradlew.bat` — Gradle wrapper launcher for Windows; runs the Gradle version pinned in gradle/wrapper.
+- `gradle/wrapper/gradle-wrapper.jar` — Gradle wrapper bootstrap that downloads the pinned Gradle distribution.
+- `gradle/wrapper/gradle-wrapper.properties` — Pins the Gradle distribution the wrapper downloads.
+- `skills-lock.json` — Pins the agent skills installed by `npx skills` (source and version), so updates are reproducible.
+- `sodium-dev-mappings.tiny` — Extra mappings that let the dev client remap the Sodium jar it runs with.
+- `examples/presets/*.json` — Example preset packs a user can import with `/bp sys preset import`.
+- `docs/guides/gui-development/images/*.png` — Screenshots the GUI development guides compare against.
+- `docs/external-names.txt` — Class names from Minecraft and libraries that docs may mention; staticAudit check 10 allows them.
+- `tools/scripts/install_mod.bat` — Copies the built BuildPali jars into the local Minecraft mods folder.
+- `tools/scripts/run_tests.bat` — Runs the core logic unit tests from a Windows prompt.
+- `tools/scripts/test_minecraft.bat` — Builds BuildPali and starts the dev client for a manual check.
+- `ml/pyproject.toml` — Python package definition of the offline ML workspace (`buildpali_ml`) and its entry points.
+- `ml/configs/*.yaml` — Training configurations for the offline ML workspace (`default` full run, `quick` smoke run).
+- `ml/requirements.txt` — Python packages the offline ML workspace needs.
+- `ml/data/validation_views/**` — Fixed validation renders of sample builds the ML evaluation compares predictions against.
+- `ai/logic/src/main/resources/mcp/*.schema.json` — JSON schema of the MCP tool contract (versioned in the file name) the AI tool server validates against.
+- `core/logic/src/main/resources/dev/buildpali/core/logic/edit/vanilla_block_colors.txt` — Representative colour per vanilla block, for colour patterns when the client has not sent its pack's colours.
+- `core/mod-fabric-1_21_1/src/main/resources/buildpali-core.json` — Default server-side core settings (wand item, ray distances) written to the config folder on first start.
+- `core/mod-fabric-1_21_1/src/main/resources/assets/buildpali-core/icon.txt` — Plain-text name the icon tooling stamps on the generated core icons.
+- `core/mod-fabric-1_21_1/src/main/resources/assets/buildpali-core/textures/icon*.png` — Core mod icon at the sizes the launcher and mod menus ask for.
+- `gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/textures/gui/icons16/*.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
+- `gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/textures/gui/icons/*.png` — Larger editor icons for actions, categories, shapes and theme styles, looked up by name in `GuiIconResources`.
+- `gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/textures/gui/modules/*.png` — Module badges the editor shows per installed module; `_gray` is the badge of a module that is absent.
+- `gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/font/editor.json` — Font definition that binds the editor's TTF font to the game's font system.
+- `gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/font/*.ttf` — The editor's bundled UI font (SUIT), used by the ImGui editor at fractional scales.
+- `gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/font/suit_license.txt` — License of the bundled SUIT font (SIL Open Font License).
+- `gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/bench/symbols.txt` — Symbols the UI symbol check measures against the game font (which ones render at scale 1).
+- `gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/bench/latin_font_symbols.txt` — The symbols that passed: the only non-ASCII glyphs UI text may use (checkUiSymbols).
+- `gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/bench/surface-labels.txt` — Human judgements of block surfaces used to score the surface-colour heuristics in the harness.

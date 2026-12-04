@@ -3,6 +3,7 @@ package dev.buildpali.ai.logic.synthesis.schema;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
+/** Root of a synthesized system that joins its spatial, logic, data and mod parts and converts to and from JSON. */
 public final class SystemSchema {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 

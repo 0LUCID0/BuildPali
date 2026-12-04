@@ -23,6 +23,9 @@ import net.minecraft.command.CommandSource;
 import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * Registers the /bp sys system commands: info, status, config reload, GUI, tutorial and tips, tracing and bridge connection.
+ */
 public final class SysCommands {
     private SysCommands() {}
 

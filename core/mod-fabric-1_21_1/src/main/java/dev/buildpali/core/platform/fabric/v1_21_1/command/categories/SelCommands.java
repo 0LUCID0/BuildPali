@@ -14,6 +14,9 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.event.WandEventHandler;
 
+/**
+ * Registers /bp sel: selection modes, expanding and reshaping the selection, stored regions and selection undo/redo.
+ */
 public final class SelCommands {
     private SelCommands() {}
 

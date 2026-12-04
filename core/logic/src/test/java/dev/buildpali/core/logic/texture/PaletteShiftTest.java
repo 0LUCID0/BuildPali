@@ -9,6 +9,9 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/**
+ * Pins that shifting a palette by its anchor moves the other blocks by the same lightness, warmth and roughness change.
+ */
 class PaletteShiftTest {
 
     private static FaceFeatures lab(double l, double a, double b) {

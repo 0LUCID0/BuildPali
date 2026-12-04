@@ -14,6 +14,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.regex.Pattern;
 
+/**
+ * Dev-run main class that unpacks Gradle's pathing-jar classpath so Fabric's Knot loader sees every entry, then starts Knot.
+ *
+ * <p>Picks {@code KnotServer} when {@code fabric.dli.env=server}, otherwise {@code KnotClient}.
+ */
 public class LauncherWrapper {
 
     private static final Pattern PATH_SEPARATOR_PATTERN = Pattern.compile(Pattern.quote(File.pathSeparator));

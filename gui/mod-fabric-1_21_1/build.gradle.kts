@@ -1,3 +1,4 @@
+// Builds the editor GUI Fabric 1.21.1 mod (ImGui editor, viewport overlays) and its in-game harness run tasks.
 plugins {
     id("fabric-loom")
     `java-library`

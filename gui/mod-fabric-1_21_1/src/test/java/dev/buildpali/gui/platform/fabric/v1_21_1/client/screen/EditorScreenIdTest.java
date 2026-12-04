@@ -4,6 +4,10 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks that every right panel has a group and every overlay screen ID has a lang key, round-trips, and is
+ * registered.
+ */
 class EditorScreenIdTest {
 
     @Test

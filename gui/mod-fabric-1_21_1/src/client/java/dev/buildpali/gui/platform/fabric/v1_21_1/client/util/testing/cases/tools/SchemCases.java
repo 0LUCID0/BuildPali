@@ -55,9 +55,13 @@ import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.player.PlayerEntity;
 
 /**
- * Editor harness cases: Schematics (save, load, browser, WorldEdit interop), block entities, NBT, objects, entities and display entities.
+ * Editor harness cases: schematics and their browser, WorldEdit interop, block entities, NBT, objects and display
+ * entities.
  * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; order matters (an
  * undo reaches two steps past its own edits, and some cases consume what the one before left).</p>
+ * <p>Parts: WorldEdit schematic interop · block entities kept through undo, copy, rotate, NBT and schematics ·
+ * objects and display entities · schematic browser (thumbnails, folders, search, delete) and CLI round trip ·
+ * entities panel and NBT editor
  */
 public final class SchemCases {
 

@@ -12,6 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Pins that gradient blocks are turned so seams between neighbours stay smooth, choosing the cheapest whole run.
+ */
 class FaceOrientationTest {
 
     private static FaceFeatures face(IntBinaryOperator px) {

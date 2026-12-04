@@ -10,6 +10,8 @@
 
 | 문서 | 책임 범위 (Responsibility) |
 |------|---------------------------|
+| [파일 지도 `docs/files/`](files/README.md) | (생성됨, 손대지 않음) 모든 추적 파일이 무엇인지. 원본은 각 파일의 머리 설명·package-info·`FILES.md`이고 `./gradlew fileMap`이 만듦. 규칙은 AGENT.md "Docs" |
+| [`docs/external-names.txt`](external-names.txt) | 문서가 언급해도 되는 저장소 밖 클래스 이름(Minecraft·라이브러리). staticAudit 이름 검사가 읽음 |
 | [`docs/STRUCTURE.md`](STRUCTURE.md) | 멀티모듈 구조, `:api` 공유 계약 원칙, 모듈 간 의존성 다이어그램, 색상 책임 분리(`EditorStyle` vs `EditorFixedColors`) 및 패키지 경계 |
 | [`docs/guides/ARCHITECTURE_RUNTIME.md`](guides/ARCHITECTURE_RUNTIME.md) | 런타임 편집 파이프라인, 스레드 모델, 비동기 배치 처리 흐름 |
 | [멀티버전·멀티로더 도구 선택 가이드](guides/MULTIPLATFORM_TOOLING.md) | 대상별 빌드·검증·배포 도구의 필요성, 선택 기준과 권장 적용 순서 |

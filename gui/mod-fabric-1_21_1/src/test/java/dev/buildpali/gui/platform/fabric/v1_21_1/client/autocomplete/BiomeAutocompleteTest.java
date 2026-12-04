@@ -7,6 +7,10 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks biome name suggestions: empty, partial and unknown queries, short and grouped lists, known-biome checks and
+ * cache reset.
+ */
 @DisplayName("BiomeAutocomplete Unit Tests")
 class BiomeAutocompleteTest {
 

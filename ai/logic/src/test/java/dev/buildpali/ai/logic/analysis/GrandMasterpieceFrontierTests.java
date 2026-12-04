@@ -12,6 +12,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins palette harmony analysis (temperature, contrast, noise, clashes) and the analyze-palette-harmony tool. */
 public class GrandMasterpieceFrontierTests {
 
     @Test

@@ -10,6 +10,10 @@ import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks harness planning: shard parsing and partition, cuts that keep a case group together, suites and report
+ * names.
+ */
 class EditorTestPlanTest {
 
     @Test

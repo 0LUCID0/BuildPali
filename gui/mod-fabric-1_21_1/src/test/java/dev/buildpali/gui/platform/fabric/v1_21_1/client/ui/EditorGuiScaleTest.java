@@ -4,6 +4,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks editor GUI scale steps, clamping and labels, and the integer/even fallback for bitmap and Unicode fonts.
+ */
 class EditorGuiScaleTest {
 
     @Test

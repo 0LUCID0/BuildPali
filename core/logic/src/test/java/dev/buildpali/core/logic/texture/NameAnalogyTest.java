@@ -14,6 +14,9 @@ import java.util.List;
 import java.util.Random;
 import java.util.function.IntBinaryOperator;
 
+/**
+ * Pins that name analogies swap whole words within a block family and are trusted only when the family's designs look alike.
+ */
 class NameAnalogyTest {
 
     @Test

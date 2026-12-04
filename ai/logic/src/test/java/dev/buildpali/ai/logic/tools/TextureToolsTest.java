@@ -7,6 +7,7 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Pins the gradient tool producing ordered block steps between two materials from the texture palette. */
 public class TextureToolsTest {
 
     @Test

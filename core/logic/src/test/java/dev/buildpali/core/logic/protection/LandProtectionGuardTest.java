@@ -19,6 +19,9 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pins that an edit skips blocks in protected land and leaves them out of undo, so undo cannot write into claims.
+ */
 class LandProtectionGuardTest {
 
     private static final class NowScheduler implements Scheduler {

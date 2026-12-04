@@ -56,7 +56,12 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.GenCases.*;
 
-/** Maze generation, preview, pathfinding, and level-material cases. */
+/**
+ * Editor harness cases: maze generation in shapes, levels and masks, a preview that is the real maze, solution paths
+ * and materials.
+ * <p>Parts: maze shapes, seeds, doors and levels · masks and round cuts · preview matching the result and built
+ * off-thread · solution paths and way picking · server tick cost, panel shot and level materials
+ */
 public final class GenMazeCases {
     private GenMazeCases() {}
 

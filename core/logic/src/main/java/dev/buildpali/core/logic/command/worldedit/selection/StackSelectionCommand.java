@@ -10,7 +10,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.Locale;
 
 /**
- * Stack selection command.
+ * Repeats the selection's blocks end to end a number of times in a direction, optionally moving the selection.
  * Usage: stack <count> [direction] [-s]
  */
 public class StackSelectionCommand implements SelectionCommand {

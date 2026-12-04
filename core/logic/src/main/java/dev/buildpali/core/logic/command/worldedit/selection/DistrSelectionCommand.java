@@ -15,7 +15,7 @@ import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandCont
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Distr selection command.
+ * Reports which block types make up the selection, most common first, with counts out of the total.
  * Usage: distr
  */
 public class DistrSelectionCommand implements SelectionCommand {

@@ -5,6 +5,7 @@ import dev.buildpali.ai.logic.pipeline.AbstractBuildModule;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 
+/** Pipeline module that prompts the AI for gardens, trees, water and paths around the site; needs no earlier artifact. */
 public final class NatureModule extends AbstractBuildModule {
     public NatureModule() {
         super("nature", "Nature/Landscaping", "Garden/trees/water/fountain",

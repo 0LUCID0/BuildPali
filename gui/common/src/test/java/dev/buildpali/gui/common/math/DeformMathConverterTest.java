@@ -5,6 +5,10 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Checks the pretty-printed form of deform formulas: trig, absolute value, fractions, multiplication and number
+ * normalisation.
+ */
 class DeformMathConverterTest {
 
     @Test

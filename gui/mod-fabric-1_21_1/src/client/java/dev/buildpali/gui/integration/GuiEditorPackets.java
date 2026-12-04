@@ -23,6 +23,8 @@ import org.slf4j.LoggerFactory;
  * a structured C2S packet (AXIOM-style) rather than {@code /bp} chat commands;
  * reflection keeps the gui↔core modules compile-isolated (same approach as
  * {@code SculptModeHandler}).
+ * <p>Parts: reflective sender lookup and server-support check · log of executed commands · one send method per editor
+ * action (schematics, brushes, selection, entities, capabilities, queries)
  */
 public final class GuiEditorPackets {
 

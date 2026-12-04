@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.ai;
 
+/** One turn in an AI session: its role, its text, and an optional base64 image for vision models. */
 final class AiSessionMessage {
     private final String role;
     private final String content;

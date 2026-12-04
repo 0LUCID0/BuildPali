@@ -8,6 +8,9 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Pins that a maze's height option counts wall height up from the floor per level and never goes past the selection top.
+ */
 class MazeHeightTest {
 
     @Test

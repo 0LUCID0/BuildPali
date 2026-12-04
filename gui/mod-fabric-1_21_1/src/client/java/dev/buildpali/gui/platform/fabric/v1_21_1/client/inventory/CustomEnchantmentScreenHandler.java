@@ -17,6 +17,10 @@ import net.minecraft.util.math.random.Random;
 import java.util.List;
 import java.util.stream.Stream;
 
+/**
+ * Enchanting table screen that offers enchantments for a chosen bookshelf power (0-15), used by the functional
+ * blocks panel.
+ */
 public class CustomEnchantmentScreenHandler extends EnchantmentScreenHandler {
     private final int customPower;
     private final PlayerEntity owner;
