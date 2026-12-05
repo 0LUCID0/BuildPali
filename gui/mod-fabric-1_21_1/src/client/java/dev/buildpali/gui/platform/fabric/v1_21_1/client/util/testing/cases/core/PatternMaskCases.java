@@ -66,7 +66,7 @@ public final class PatternMaskCases {
     public static String patBiomeUndone = "?";
 
     public static void add(List<Case> CASES) {
-        // WorldEdit 마스크 문법 — >stone 은 "돌 위의 블록". 예전엔 블록 이름 ">stone" 으로 읽혀
+        // WorldEdit 마스크 문법 — above(stone) 은 "돌 위의 블록". 예전엔 블록 이름 ">stone" 으로 읽혀
         //     아무것도 안 맞았다(gmask 로 걸면 set 이 아무 일도 안 함). 돌 위 세 칸만 금이 돼야 한다.
         CASES.add(new Case("mask.we_offset_gmask", 120,
             () -> {
@@ -80,11 +80,11 @@ public final class PatternMaskCases {
             },
             () -> {
                 BlockPos r = regionMin(120);
-                runCommand("util gmask >stone");
+                runCommand("mask set above(stone)");
                 runCommand("sel pos1 " + xyz(r.add(1, 2, 1)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(r.add(7, 2, 1)).replace(',', ' '));
                 runCommand("edit set gold_block");
-                runCommand("util gmask");
+                runCommand("mask set none");
             },
             () -> {},
             () -> serverHas(regionMin(120).add(1, 2, 1), "minecraft:gold_block"),
@@ -97,13 +97,13 @@ public final class PatternMaskCases {
                     if (x > 3 && gold) goldElsewhere++;
                 }
                 return (goldAboveStone == 3 && goldElsewhere == 0)
-                    ? "PASS gmask >stone: set turned exactly the 3 cells above stone gold (none above dirt)"
-                    : "FAIL gold above stone " + goldAboveStone + "/3, elsewhere " + goldElsewhere + " (0/3 = >stone read as a block name)";
+                    ? "PASS mask above(stone): set turned exactly the 3 cells above stone gold (none above dirt)"
+                    : "FAIL gold above stone " + goldAboveStone + "/3, elsewhere " + goldElsewhere + " (0/3 = above(stone) not applied)";
             }, 3));
 
-        // 띄어쓰기 = AND, 그리고 #surface 가 실제로 월드를 본다. "#surface stone" 을 gmask 로 걸고
+        // & = AND, 그리고 surface() 가 실제로 월드를 본다. "surface()&stone" 을 전역 마스크로 걸고
         //     3×3×3 돌 정육면체에 금을 set 하면 겉 26칸만 금, 가운데는 돌. 예전엔 이 마스크가 오류라
-        //     gmask 없이 27칸 전부가 금이 됐고, #surface 는 월드에 안 묶여 늘 통과였다.
+        //     gmask 없이 27칸 전부가 금이 됐고, surface 는 월드에 안 묶여 늘 통과였다.
         CASES.add(new Case("mask.we_space_and_surface", 121,
             () -> {
                 GuiEditorPackets.selectPos(1, regionMin(121).add(2, 1, 2));
@@ -112,11 +112,11 @@ public final class PatternMaskCases {
             },
             () -> {
                 BlockPos r = regionMin(121);
-                runCommand("util gmask #surface stone");
+                runCommand("mask set surface()&stone");
                 runCommand("sel pos1 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(r.add(4, 3, 4)).replace(',', ' '));
                 runCommand("edit set gold_block");
-                runCommand("util gmask");
+                runCommand("mask set none");
             },
             () -> {},
             () -> serverHas(regionMin(121).add(2, 1, 2), "minecraft:gold_block"),
@@ -128,7 +128,7 @@ public final class PatternMaskCases {
                 }
                 boolean coreStone = serverHas(r.add(3, 2, 3), "minecraft:stone");
                 return (gold == 26 && coreStone)
-                    ? "PASS gmask '#surface stone': the 26 outer blocks turned gold, the enclosed centre stayed stone"
+                    ? "PASS mask 'surface()&stone': the 26 outer blocks turned gold, the enclosed centre stayed stone"
                     : "FAIL gold=" + gold + "/26 centreStone=" + coreStone + " (27 = the mask was ignored)";
             }, 2));
 
@@ -218,19 +218,19 @@ public final class PatternMaskCases {
                     .map(k -> k.getValue().toString()).orElse("minecraft:plains"), "minecraft:plains");
                 String other = "minecraft:the_void".equals(here) ? "minecraft:desert" : "minecraft:the_void";
                 weBiomeHere = here;
-                runCommand("util gmask $" + here);
+                runCommand("mask set biome(" + here + ")");
                 runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(r.add(3, 1, 1)).replace(',', ' '));
                 runCommand("edit set gold_block");
-                runCommand("util gmask $" + other);
+                runCommand("mask set biome(" + other + ")");
                 runCommand("sel pos1 " + xyz(r.add(1, 2, 1)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(r.add(3, 2, 1)).replace(',', ' '));
                 runCommand("edit set gold_block");
-                runCommand("util gmask =y>" + (r.getY() + 1));
+                runCommand("mask set =y>" + (r.getY() + 1));
                 runCommand("sel pos1 " + xyz(r.add(5, 1, 1)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(r.add(5, 3, 1)).replace(',', ' '));
                 runCommand("edit set gold_block");
-                runCommand("util gmask");
+                runCommand("mask set none");
                 runCommand("sel pos1 " + xyz(r.add(7, 1, 1)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(r.add(8, 1, 1)).replace(',', ' '));
                 runCommand("edit replace oak_stairs[facing=north] gold_block");
@@ -313,7 +313,7 @@ public final class PatternMaskCases {
             },
             () -> {
                 runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
-                runCommand("brush stencil gold_block bp_test_grad 4 -w");
+                runCommand("tool brush stencil gold_block bp_test_grad 4 onlywhite=true");
                 teleportLooking(regionMin(151).add(5, 3, 5), 0f, 90f);
             },
             () -> {},
@@ -325,11 +325,11 @@ public final class PatternMaskCases {
                     case 12 -> {
                         for (int x = 1; x <= 9; x++) for (int z = 1; z <= 9; z++)
                             if (serverHas(r.add(x, 1, z), "minecraft:gold_block")) faweStencil[x >= 4 ? 0 : 1]++;
-                        runCommand("brush sphere diamond_block 1");
+                        runCommand("tool brush sphere diamond_block 1");
                         runCommand("tool target face");
                     }
                     case 24 -> rightClickBlock(r.add(3, 1, 6));                                        // lands on the cell above
-                    case 36 -> { runCommand("tool target block"); runCommand("brush pull 2"); }
+                    case 36 -> { runCommand("tool target block"); runCommand("tool brush pull 2"); }
                     case 48 -> rightClickBlock(r.add(7, 1, 6));                                        // pulled toward the player
                     default -> {}
                 }
@@ -339,16 +339,16 @@ public final class PatternMaskCases {
                 BlockPos r = regionMin(151);
                 boolean faceHit = serverHas(r.add(3, 3, 6), "minecraft:diamond_block") && serverHas(r.add(3, 0, 6), "minecraft:air");
                 boolean pulled = !serverHas(r.add(7, 2, 6), "minecraft:air") && serverHas(r.add(7, 1, 6), "minecraft:air");
-                runCommand("brush none");
+                runCommand("tool none");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 return (faweStencil[0] > 0 && faweStencil[1] == 0 && faceHit && pulled)
                     ? "PASS stencil -w gilded only the white side (" + faweStencil[0] + " blocks, none west); target face centred the sphere above the clicked stone; pull lifted the floor a step toward the player"
                     : "FAIL stencil east " + faweStencil[0] + " west " + faweStencil[1] + ", target face " + faceHit + ", pull " + pulled;
             }, 4));
 
-        // FastAsyncWorldEdit 의 마스크 — #angle: 45도 계단(기둥 5개, 폭 3)에 replace #angle[40d][50d] 금이면 가운데 줄
-        //     안쪽 기둥 3개(9블록)만 금(가장자리는 옆이 비어 가파르다). ~[gold_block]: 금이 가운데인 돌 3×3 판에
-        //     replace 하면 옆 4칸만 다이아(모서리는 대각선이라 그대로). #yaxis: 구 브러시에 마스크를 걸면 클릭한 층만(원판).
+        // FastAsyncWorldEdit 의 마스크 — angle(): 45도 계단(기둥 5개, 폭 3)에 replace angle(40..50) 금이면 가운데 줄
+        //     안쪽 기둥 3개(9블록)만 금(가장자리는 옆이 비어 가파르다). touching(gold_block): 금이 가운데인 돌 3×3 판에
+        //     replace 하면 옆 4칸만 다이아(모서리는 대각선이라 그대로). axis(y): 구 브러시에 마스크를 걸면 클릭한 층만(원판).
         CASES.add(new Case("mask.fawe_adjacent_angle_yaxis", 178,
             () -> { },
             () -> {
@@ -377,13 +377,13 @@ public final class PatternMaskCases {
                     }
                     runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
                     runCommand("sel pos2 " + (r.getX() + 5) + " " + (r.getY() + 5) + " " + (r.getZ() + 3));
-                    runCommand("edit replace #angle[40d][50d] gold_block");
+                    runCommand("edit replace angle(40..50) gold_block");
                     runCommand("sel pos1 " + (r.getX() + 8) + " " + (r.getY() + 1) + " " + (r.getZ() + 8));
                     runCommand("sel pos2 " + (r.getX() + 10) + " " + (r.getY() + 1) + " " + (r.getZ() + 10));
-                    runCommand("edit replace ~[gold_block] diamond_block");
+                    runCommand("edit replace touching(gold_block) diamond_block");
                     runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
-                    runCommand("brush sphere gold_block 2");
-                    runCommand("brush mask #yaxis");
+                    runCommand("tool brush sphere gold_block 2");
+                    runCommand("tool brush mask axis(y)");
                     teleportLooking(r.add(8, 10, 4), 0f, 90f);
                 }
                 if (step == 12) rightClickBlock(r.add(8, 6, 4));
@@ -408,13 +408,13 @@ public final class PatternMaskCases {
                     && serverHas(r.add(9, 1, 9), "minecraft:gold_block");
                 boolean disc = serverHas(r.add(10, 6, 4), "minecraft:gold_block") && serverHas(r.add(8, 6, 6), "minecraft:gold_block")
                     && serverHas(r.add(8, 7, 4), "minecraft:air") && serverHas(r.add(8, 5, 4), "minecraft:air");
-                runCommand("brush none");
+                runCommand("tool none");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 extraStep = 0;
                 return (rampRight && adjacent && disc)
-                    ? "PASS #angle[40d][50d] turned the 9 blocks of the ramp's 45-degree middle gold; ~[gold_block] the 4 side cells"
-                        + " (not the corners) diamond; #yaxis kept the sphere brush to the clicked layer"
-                    : "FAIL #angle ramp gold " + rampGold + "/9 right " + rampRight + ", ~ adjacent " + adjacent + ", #yaxis disc " + disc;
+                    ? "PASS angle(40..50) turned the 9 blocks of the ramp's 45-degree middle gold; touching(gold_block) the 4 side cells"
+                        + " (not the corners) diamond; axis(y) kept the sphere brush to the clicked layer"
+                    : "FAIL angle ramp gold " + rampGold + "/9 right " + rampRight + ", touching " + adjacent + ", axis(y) disc " + disc;
             }, 11));
 
         // FastAsyncWorldEdit 의 패턴 — #linear2d 로 x+z 짝홀 줄무늬(금/다이아)를 칠하고 #mask 로 금→에메랄드, 다이아→청금석.
@@ -503,7 +503,7 @@ public final class PatternMaskCases {
 
         // FastAsyncWorldEdit 의 색 패턴·바이옴 패턴·반경 마스크 — 돌 판의 한 줄에 #darken 이면 텍스처 색(윗면)이 돌보다 어두운 블록,
         //     다른 줄에 #lighten 이면 밝은 블록(가운데 줄은 돌 그대로). edit set $desert 면 블록은 그대로 바이옴만 사막.
-        //     구 브러시에 마스크 {[2][3] 이면 껍질만: 클릭한 블록과 바로 옆은 그대로, 2~3칸 떨어진 곳만 금.
+        //     구 브러시에 마스크 radius(2..3) 이면 껍질만: 클릭한 블록과 바로 옆은 그대로, 2~3칸 떨어진 곳만 금.
         CASES.add(new Case("pattern.fawe_shade_biome_radius", 180,
             () -> { },
             () -> {
@@ -537,8 +537,8 @@ public final class PatternMaskCases {
                         return false;
                     }
                     runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
-                    runCommand("brush sphere gold_block 3");
-                    runCommand("brush mask {[2][3]");
+                    runCommand("tool brush sphere gold_block 3");
+                    runCommand("tool brush mask radius(2..3)");
                     teleportLooking(r.add(5, 12, 3), 0f, 90f);   // within reach: 6 blocks up the click never landed
                 }
                 if (step == 12) rightClickBlock(r.add(5, 8, 3));
@@ -570,18 +570,18 @@ public final class PatternMaskCases {
                     && sv.getOverworld().getBlockState(r.add(7, 1, 7)).isOf(Blocks.STONE), false);
                 boolean shell = serverHas(r.add(7, 8, 3), "minecraft:gold_block") && serverHas(r.add(5, 8, 6), "minecraft:gold_block")
                     && serverHas(r.add(6, 8, 3), "minecraft:air") && serverHas(r.add(5, 8, 3), "minecraft:stone");
-                runCommand("brush none");
+                runCommand("tool none");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 extraStep = 0;
                 boolean ok = shades.startsWith("3/3/3") && desert && shell;
                 if (!ok) LOGGER.info("[EditorTest]   shade/biome/radius detail: {}", shades);
                 return (ok ? "PASS " : "FAIL ") + "#darken/#lighten/control rows " + shades + "; edit set $desert set the biome and kept"
-                    + " the stone " + desert + "; {[2][3] brush shell " + shell;
+                    + " the stone " + desert + "; radius(2..3) brush shell " + shell;
             }, 7));
 
-        // FastAsyncWorldEdit 의 $biome 패턴(어디서나)과 #hotbar 마스크 — replace stone $mushroom_fields 면 돌이 있는 칸만
+        // FastAsyncWorldEdit 의 $biome 패턴(어디서나)과 hotbar() 마스크 — replace stone $mushroom_fields 면 돌이 있는 칸만
         //     바이옴이 바뀌고(흙 칸은 그대로) 블록은 그대로, history undo 한 번에 바이옴이 돌아온다. 핫바 첫 칸에 돌을
-        //     두고 replace #hotbar gold_block 이면 돌만 금(핫바에 없는 옆 블록은 그대로).
+        //     두고 replace hotbar() gold_block 이면 돌만 금(핫바에 없는 옆 블록은 그대로).
         CASES.add(new Case("pattern.biome_pattern_hotbar_mask", 181,
             () -> { },
             () -> {
@@ -637,7 +637,7 @@ public final class PatternMaskCases {
                         patBiomeUndone = biomeAt.apply(r.add(2, 1, 2));
                         runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 6));
                         runCommand("sel pos2 " + (r.getX() + 5) + " " + (r.getY() + 1) + " " + (r.getZ() + 6));
-                        runCommand("edit replace #hotbar gold_block");
+                        runCommand("edit replace hotbar() gold_block");
                         perfWait = 0;
                         extraStep = 3;
                     }
@@ -657,7 +657,7 @@ public final class PatternMaskCases {
                 extraStep = 0;
                 boolean ok = painted && undone && hotbar;
                 return (ok ? "PASS " : "FAIL ") + "biomes before (stone/dirt cells) " + patBiomeBefore + ", after $mushroom_fields " + patBiomeAfter
-                    + ", after one undo " + patBiomeUndone + "; #hotbar replaced the stone and kept the " + patBiomeOther + " " + hotbar;
+                    + ", after one undo " + patBiomeUndone + "; hotbar() replaced the stone and kept the " + patBiomeOther + " " + hotbar;
             }, 7));
 
         // FastAsyncWorldEdit 의 //blob·surface 브러시·command 브러시 — gen blob 은 반경 4 근처의 뭉툭한 덩어리를 만들고,
@@ -716,7 +716,7 @@ public final class PatternMaskCases {
                     : "FAIL trunk " + trunk + " logs " + logs;
             }, 3));
 
-        // 9g) 전역 마스크 — /bp util gmask stone 이면 set 이 돌만 바꿔야 한다(WorldEdit //gmask).
+        // 9g) 전역 마스크 — /bp mask set stone 이면 set 이 돌만 바꿔야 한다(WorldEdit //gmask).
         CASES.add(new Case("mask.gmask_limits_set", 62,
             () -> {
                 GuiEditorPackets.selectPos(1, regionMin(62).add(1, 1, 1));
@@ -724,7 +724,7 @@ public final class PatternMaskCases {
                 GuiEditorPackets.op("set", "stone");
             },
             () -> {
-                runCommand("util gmask stone");
+                runCommand("mask set stone");
                 runCommand("sel pos1 " + xyz(regionMin(62).add(1, 1, 1)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(regionMin(62).add(3, 1, 1)).replace(',', ' '));
                 GuiEditorPackets.op("set", "gold_block");                 // packet: after the commands
@@ -733,7 +733,7 @@ public final class PatternMaskCases {
                 boolean stoneToGold = isBlock(regionMin(62).add(1, 1, 1), "minecraft:gold_block");
                 boolean airKept = MC.world.getBlockState(regionMin(62).add(2, 1, 1)).isAir()
                         && MC.world.getBlockState(regionMin(62).add(3, 1, 1)).isAir();
-                runCommand("util gmask");                                  // clear it again
+                runCommand("mask set none");                                  // clear it again
                 return (stoneToGold && airKept)
                     ? "PASS with gmask stone, set changed only the stone cell"
                     : "FAIL stoneToGold=" + stoneToGold + " airKept=" + airKept + " (air filled = gmask ignored)";

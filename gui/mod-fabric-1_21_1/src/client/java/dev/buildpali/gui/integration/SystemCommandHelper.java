@@ -75,7 +75,7 @@ public final class SystemCommandHelper {
     }
 
     public static void sendObjectMoveCommand(int dx, int dy, int dz, boolean isCopy) {
-        CommandContextHelper.sendCommand("object move " + dx + " " + dy + " " + dz + (isCopy ? " -copy" : ""));
+        CommandContextHelper.sendCommand("object move " + dx + " " + dy + " " + dz + (isCopy ? " -c" : ""));
     }
 
     public static void sendObjectRotateCommand(int deg) {

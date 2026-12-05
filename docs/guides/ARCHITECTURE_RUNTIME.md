@@ -119,8 +119,8 @@ BuildPali의 쓰기는 기본적으로 이웃에 알리지 않습니다(`Placeme
 
 세 가지가 꺼져 있는 이유는 **편집이 자기가 쓴 칸 말고는 아무것도 바꾸지 않게** 하기 위해서입니다. 그래야 되돌리기가 정확합니다. 꺼져 있는 동안 생긴 이웃 갱신과 예약 틱은 믹스인(`NeighborUpdateSuppressionMixin`, `ScheduledTickSuppressionMixin`, `NoUpdatesFlagsMixin`)이 버립니다.
 
-- 하나씩 바꾸기: `/bp util perf <효과> <on|off|delayed>`
-- 세 가지 한 번에: `/bp util physics on`
+- 하나씩 바꾸기: `/bp sys perf <효과> <on|off|delayed>`
+- 세 가지 한 번에: `/bp sys physics on`
 - 이미 놓인 블록에 나중에 적용: `/bp edit update`, `/bp edit update shapes`, `/bp edit update physics`
 
 ---

@@ -500,8 +500,8 @@ public final class ImGuiRightPanels {
         }
         ImGui.sameLine(0, 4f);
         if (iconTile("##ent_butcher", GuiIconResources.icon16("butcher"), 22f,
-            tr("gui.entity.butcher_items"), "/bp util butcher items", false)) {
-            GuiEditorPackets.bpCommand("/bp util butcher items");
+            tr("gui.entity.butcher_items"), "/bp near butcher items", false)) {
+            GuiEditorPackets.bpCommand("/bp near butcher items");
         }
 
         ImGui.spacing();
@@ -561,9 +561,9 @@ public final class ImGuiRightPanels {
         }
         ImGui.sameLine(0, 3f);
         if (iconTile("##cp_paste", GuiIconResources.icon16("paste"), 22f, tr("gui.panel.actions.paste"),
-            clipboardIncludeEntities ? "/bp clip paste -e" : "/bp clip paste", false)) {
+            clipboardIncludeEntities ? "/bp clip paste" : "/bp clip paste", false)) {
             if (clipboardIncludeEntities) {
-                GuiEditorPackets.bpCommand("/bp clip paste -e");
+                GuiEditorPackets.bpCommand("/bp clip paste");
             } else {
                 EditorState.get().armPastePlacement();
             }

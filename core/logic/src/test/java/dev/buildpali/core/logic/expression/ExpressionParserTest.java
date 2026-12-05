@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Pins expression operator precedence: comparisons bind tighter than &&, and && binds tighter than ||.
+ * Pins expression operator precedence (comparisons bind tighter than &&, && tighter than ||) and the angle units.
  */
 class ExpressionParserTest {
 
@@ -35,5 +35,13 @@ class ExpressionParserTest {
         assertTrue(new ExpressionParser("x^2 + y^2 + z^2 < 25").evaluateBoolean(1, 2, 3));
         assertFalse(new ExpressionParser("x^2 + y^2 + z^2 < 25").evaluateBoolean(3, 3, 3));
         assertTrue(new ExpressionParser("(x < 1 || x > 3) && y == 0").evaluateBoolean(4, 0, 0));
+    }
+
+    @Test
+    @DisplayName("deg() and rad() name an angle's unit; sin and cos take radians")
+    void angleUnits() {
+        assertEquals(0.5, new ExpressionParser("sin(deg(30))").evaluate(0, 0, 0), 1e-9);
+        assertEquals(0.5, new ExpressionParser("sin(rad(0.5235987755982988))").evaluate(0, 0, 0), 1e-9);
+        assertEquals(Math.PI, new ExpressionParser("deg(180)").evaluate(0, 0, 0), 1e-9);
     }
 }

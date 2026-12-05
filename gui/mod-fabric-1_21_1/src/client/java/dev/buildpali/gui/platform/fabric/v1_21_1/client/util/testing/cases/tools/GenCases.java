@@ -782,7 +782,7 @@ public final class GenCases {
         CASES.add(new Case("gen.image_in_blocks", 159,
             HarnessFiles::writeColourPng,
             () -> teleportLooking(regionMin(159).add(5, 3, 2), 0f, 0f),
-            () -> runCommand("gen image bp_test_colour 2 wall"),
+            () -> runCommand("gen image bp_test_colour 2 wall=true"),
             () -> playerNear(regionMin(159).add(5, 3, 2), 1.5),
             () -> {
                 BlockPos r = regionMin(159);

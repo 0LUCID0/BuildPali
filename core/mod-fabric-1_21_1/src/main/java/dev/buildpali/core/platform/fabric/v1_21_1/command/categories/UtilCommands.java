@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -44,11 +46,19 @@ import net.minecraft.world.LightType;
 import java.util.List;
 
 /**
- * Registers the non-selection /bp utilities: near-player removal and fixes, global masks, limits, fast mode and world info.
+ * Registers the commands that act around the player (/bp near), on the world (/bp world) and on global masks
+ * (/bp mask), plus the player settings and selection counts they share code with (/bp sys, /bp sel).
  */
 public final class UtilCommands {
 
     private UtilCommands() {}
+
+    /** A category gated by its own node (CMD-PERM-01) that shows its help page when run bare. */
+    private static LiteralArgumentBuilder<ServerCommandSource> category(String name) {
+        return CommandManager.literal(name)
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali." + name, 2))
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), name));
+    }
 
     private static RequiredArgumentBuilder<ServerCommandSource, Integer> centerCoordsArgument(
             Function<CommandContext<ServerCommandSource>, Integer> executor) {
@@ -60,38 +70,39 @@ public final class UtilCommands {
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         Objects.requireNonNull(dispatcher);
-        LiteralArgumentBuilder<ServerCommandSource> util = CommandManager.literal("util")
-            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "util"));
+        LiteralArgumentBuilder<ServerCommandSource> near = category("near");
+        LiteralArgumentBuilder<ServerCommandSource> worldCat = category("world");
+        LiteralArgumentBuilder<ServerCommandSource> mask = category("mask");
+        // children of /bp sel, /bp sys and /bp sys job (those nodes keep their own gate and help page)
+        LiteralArgumentBuilder<ServerCommandSource> sel = CommandManager.literal("sel");
+        LiteralArgumentBuilder<ServerCommandSource> sys = CommandManager.literal("sys");
+        LiteralArgumentBuilder<ServerCommandSource> job = CommandManager.literal("job");
 
         // ========== MASK COMMANDS ==========
-        util.then(CommandManager.literal("mask")
-            .executes(UtilCommandExecutor::executeMaskClear)
-            .then(CommandManager.argument("mask", StringArgumentType.greedyString())
-                .executes(UtilCommandExecutor::executeMaskSet)));
-
-        util.then(CommandManager.literal("gmask")
-            .executes(UtilCommandExecutor::executeGmaskClear)
+        // /bp mask set <mask|none>: the mask every edit of yours goes through (WorldEdit's //gmask); none clears it
+        mask.then(CommandManager.literal("set")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "mask", "set"))
             .then(CommandManager.argument("mask", StringArgumentType.greedyString())
                 .executes(UtilCommandExecutor::executeGmaskSet)));
 
         // ========== ANALYSIS COMMANDS (selection required) ==========
-        util.then(CommandManager.literal("count")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "count"))
+        sel.then(CommandManager.literal("count")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "count"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(UtilCommandExecutor::executeCount)));
 
-        util.then(CommandManager.literal("distr")
+        sel.then(CommandManager.literal("distr")
             .executes(ctx -> UtilCommandExecutor.executeDistr(ctx, false))
-            .then(CommandManager.literal("-c")
-                .executes(ctx -> UtilCommandExecutor.executeDistr(ctx, true)))
-            // -d: one line per block state (WorldEdit's //distr -d), e.g. each stair facing
-            .then(CommandManager.literal("-d")
-                .executes(ctx -> UtilAnalysisHandler
-                    .executeDistr(ctx, false, true))));
+            // from=clipboard counts the clipboard; states=true (-d) gives one line per block state, e.g. each stair facing
+            .then(OptionsArgument.slot(OptionsArgument.declare("from", CommandOptions.Kind.VALUE, "states", CommandOptions.Kind.BOOLEAN),
+                (ctx, o) -> {
+                    String from = OptionsArgument.choice(ctx, o, "from", "selection", "selection", "clipboard");
+                    return from == null ? 0 : UtilAnalysisHandler.executeDistr(ctx, from.equals("clipboard"), o.flag("states"));
+                })));
 
         // ========== WATER/LAVA COMMANDS (player position or specified coords) ==========
-        util.then(CommandManager.literal("drain")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "drain"))
+        near.then(CommandManager.literal("drain")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "drain"))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
                 .executes(UtilCommandExecutor::executeDrain)
                 .then(centerCoordsArgument(ctx2 -> {
@@ -99,8 +110,8 @@ public final class UtilCommands {
                     return UtilCommandExecutor.executeWithCenterCoords(ctx2, "drain " + radius);
                 }))));
 
-        util.then(CommandManager.literal("fixwater")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "fixwater"))
+        near.then(CommandManager.literal("fixwater")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "fixwater"))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
                 .executes(UtilCommandExecutor::executeFixWater)
                 .then(centerCoordsArgument(ctx2 -> {
@@ -108,8 +119,8 @@ public final class UtilCommands {
                     return UtilCommandExecutor.executeWithCenterCoords(ctx2, "fixwater " + radius);
                 }))));
 
-        util.then(CommandManager.literal("fixlava")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "fixlava"))
+        near.then(CommandManager.literal("fixlava")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "fixlava"))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
                 .executes(UtilCommandExecutor::executeFixLava)
                 .then(centerCoordsArgument(ctx2 -> {
@@ -118,8 +129,8 @@ public final class UtilCommands {
                 }))));
 
         // ========== REMOVE COMMANDS (player position or specified coords) ==========
-        util.then(CommandManager.literal("removeabove")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "removeabove"))
+        near.then(CommandManager.literal("removeabove")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "removeabove"))
             .then(CommandManager.argument("size", IntegerArgumentType.integer(1, 256))
                 .executes(ctx -> UtilCommandExecutor.executeRemoveAbove(ctx, IntegerArgumentType.getInteger(ctx, "size"), 256))
                 .then(CommandManager.argument("height", IntegerArgumentType.integer(1, 384))
@@ -132,8 +143,8 @@ public final class UtilCommands {
                         return UtilCommandExecutor.executeWithCenterCoords(ctx2, "removeabove " + size + " " + height);
                     })))));
 
-        util.then(CommandManager.literal("removebelow")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "removebelow"))
+        near.then(CommandManager.literal("removebelow")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "removebelow"))
             .then(CommandManager.argument("size", IntegerArgumentType.integer(1, 256))
                 .executes(ctx -> UtilCommandExecutor.executeRemoveBelow(ctx, IntegerArgumentType.getInteger(ctx, "size"), 256))
                 .then(CommandManager.argument("height", IntegerArgumentType.integer(1, 384)) // matches "depth" argument in register
@@ -146,8 +157,8 @@ public final class UtilCommands {
                         return UtilCommandExecutor.executeWithCenterCoords(ctx2, "removebelow " + size + " " + depth);
                     })))));
 
-        util.then(CommandManager.literal("removenear")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "removenear"))
+        near.then(CommandManager.literal("removenear")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "removenear"))
             .then(CommandManager.argument("block", PatternArgumentType.pattern())
                 .then(CommandManager.argument("size", IntegerArgumentType.integer(1, 256))
                     .executes(UtilCommandExecutor::executeRemoveNear)
@@ -157,8 +168,8 @@ public final class UtilCommands {
                         return UtilCommandExecutor.executeWithCenterCoords(ctx2, "removenear " + block + " " + size);
                     })))));
 
-        util.then(CommandManager.literal("replacenear")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "replacenear"))
+        near.then(CommandManager.literal("replacenear")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "replacenear"))
             .then(CommandManager.argument("size", IntegerArgumentType.integer(1, 256))
                 .then(CommandManager.argument("from", PatternArgumentType.pattern())
                     .then(CommandManager.argument("to", PatternArgumentType.pattern())
@@ -171,8 +182,8 @@ public final class UtilCommands {
                         )))))));
 
         // ========== FILL COMMANDS (player position) ==========
-        util.then(CommandManager.literal("fill")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "fill"))
+        near.then(CommandManager.literal("fill")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "fill"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
                     .executes(ctx -> UtilCommandExecutor.executeFill(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 1))
@@ -181,14 +192,14 @@ public final class UtilCommands {
                             IntegerArgumentType.getInteger(ctx, "radius"),
                             IntegerArgumentType.getInteger(ctx, "depth")))))));
 
-        util.then(CommandManager.literal("fillr")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "fillr"))
+        near.then(CommandManager.literal("fillr")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "fillr"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
                     .executes(UtilCommandExecutor::executeFillRecursive))));
 
         // ========== PLAYER SPEED COMMAND ==========
-        util.then(CommandManager.literal("speed")
+        sys.then(CommandManager.literal("speed")
             .executes(UtilCommandExecutor::executeSpeedInfo)
             .then(CommandManager.argument("multiplier", DoubleArgumentType.doubleArg(0.1, 10.0))
                 .executes(UtilCommandExecutor::executeSpeedSet))
@@ -196,8 +207,8 @@ public final class UtilCommands {
                 .executes(UtilCommandExecutor::executeSpeedReset)));
 
         // ========== BIOME COMMANDS ==========
-        util.then(CommandManager.literal("setbiome")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "setbiome"))
+        worldCat.then(CommandManager.literal("setbiome")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "world", "setbiome"))
             .then(CommandManager.argument("biome", IdentifierArgumentType.identifier())
                 .suggests((ctx, builder) -> {
                     try {
@@ -209,26 +220,26 @@ public final class UtilCommands {
                 })
                 .executes(UtilCommandExecutor::executeSetBiome)));
 
-        util.then(CommandManager.literal("biomelist")
+        worldCat.then(CommandManager.literal("biomelist")
             .executes(ctx -> UtilCommandExecutor.executeBiomeList(ctx, 1))
             .then(CommandManager.argument("page", IntegerArgumentType.integer(1))
                 .executes(ctx -> UtilCommandExecutor.executeBiomeList(ctx, IntegerArgumentType.getInteger(ctx, "page")))));
 
-        util.then(CommandManager.literal("biomeinfo")
+        worldCat.then(CommandManager.literal("biomeinfo")
             .executes(UtilCommandExecutor::executeBiomeInfo));
 
         // ========== ENTITY COMMANDS ==========
-        util.then(CommandManager.literal("butcher")
+        near.then(CommandManager.literal("butcher")
             .executes(ctx -> UtilCommandExecutor.executeButcher(ctx, -1, ""))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(-1, 256))
                 .executes(ctx -> UtilCommandExecutor.executeButcher(ctx, IntegerArgumentType.getInteger(ctx, "radius"), ""))
-                .then(CommandManager.argument("flags", StringArgumentType.greedyString())
-                    .executes(ctx -> UtilCommandExecutor.executeButcher(ctx,
-                        IntegerArgumentType.getInteger(ctx, "radius"),
-                        StringArgumentType.getString(ctx, "flags"))))));
+                // [armorstands=true|-r]
+                .then(OptionsArgument.slot(OptionsArgument.declare("armorstands", CommandOptions.Kind.BOOLEAN),
+                    (ctx, o) -> UtilCommandExecutor.executeButcher(ctx,
+                        IntegerArgumentType.getInteger(ctx, "radius"), o.flag("armorstands") ? "-r" : "")))));
 
-        util.then(CommandManager.literal("remove")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "remove"))
+        near.then(CommandManager.literal("remove")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "remove"))
             .then(CommandManager.argument("type", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
                     String[] types = {"all", "items", "arrows", "boats", "minecarts", "xp", "paintings", "itemframes", "projectiles"};
@@ -238,35 +249,15 @@ public final class UtilCommands {
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(-1, 256))
                     .executes(UtilCommandExecutor::executeRemove))));
 
-        // ========== SUPER PICKAXE COMMANDS ==========
-        LiteralArgumentBuilder<ServerCommandSource> sp = CommandManager.literal("sp")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "sp"));
-
-        sp.then(CommandManager.literal("single")
-            .executes(ctx -> UtilCommandExecutor.executeSuperPickaxe(ctx, "single", 0)));
-
-        sp.then(CommandManager.literal("area")
-            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 10))
-                .executes(ctx -> UtilCommandExecutor.executeSuperPickaxe(ctx, "area", IntegerArgumentType.getInteger(ctx, "radius")))));
-
-        sp.then(CommandManager.literal("recur")
-            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 10))
-                .executes(ctx -> UtilCommandExecutor.executeSuperPickaxe(ctx, "recur", IntegerArgumentType.getInteger(ctx, "radius")))));
-
-        sp.then(CommandManager.literal("off")
-            .executes(ctx -> UtilCommandExecutor.executeSuperPickaxe(ctx, "off", 0)));
-
-        util.then(sp);
-
         // ========== CALCULATOR ==========
-        util.then(CommandManager.literal("calc")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "calc"))
+        sys.then(CommandManager.literal("calc")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sys", "calc"))
             .then(CommandManager.argument("expression", StringArgumentType.greedyString())
                 .executes(UtilCommandExecutor::executeCalc)));
 
         // ========== SEARCH ITEM ==========
-        util.then(CommandManager.literal("searchitem")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "searchitem"))
+        sys.then(CommandManager.literal("searchitem")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sys", "searchitem"))
             .then(CommandManager.argument("query", StringArgumentType.word())
                 .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilSearchItemHandler
                     .executeSearchItem(ctx, StringArgumentType.getString(ctx, "query"), 1))
@@ -277,41 +268,39 @@ public final class UtilCommands {
                             IntegerArgumentType.getInteger(ctx, "page"))))));
 
         // ========== LIMIT ==========
-        // /bp util gsmask <mask|none> — FastAsyncWorldEdit's //gsmask: what every brush of yours sees, and what a
+        // /bp mask source <mask|none> — FastAsyncWorldEdit's //gsmask: what every brush of yours sees, and what a
         //     copy or cut takes (the rest of the box is left out)
-        util.then(CommandManager.literal("gsmask")
+        mask.then(CommandManager.literal("source")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "mask", "source"))
             .then(CommandManager.argument("mask", StringArgumentType.greedyString())
                 .executes(ctx -> UtilSubcommandExecutors.setGlobalExtra(ctx, true, StringArgumentType.getString(ctx, "mask")))));
-        // /bp util gtransform <steps|none> — FastAsyncWorldEdit's //gtransform: where every brush dab and selection
+        // /bp mask gtransform <steps|none> — FastAsyncWorldEdit's //gtransform: where every brush dab and selection
         //     edit of yours writes (offset x y z; spread d; scale s; rotate deg — ";" between steps)
-        util.then(CommandManager.literal("gtransform")
+        mask.then(CommandManager.literal("gtransform")
             .then(CommandManager.argument("transform", StringArgumentType.greedyString())
                 .executes(ctx -> UtilSubcommandExecutors.setGlobalExtra(ctx, false, StringArgumentType.getString(ctx, "transform")))));
 
-        // /bp util gtexture <mask|#clipboard|none> — FastAsyncWorldEdit's //gtexture: the blocks your #color patterns
+        // /bp mask gtexture <mask|#clipboard|none> — FastAsyncWorldEdit's //gtexture: the blocks your #color patterns
         //     and pictures (gen image, the image brush) pick from — the palette's blocks the mask matches, or those
         //     in your clipboard
-        util.then(CommandManager.literal("gtexture")
+        mask.then(CommandManager.literal("gtexture")
             .then(CommandManager.argument("blocks", StringArgumentType.greedyString())
                 .suggests((ctx, b) -> CommandSource.suggestMatching(
                     List.of("none", "#clipboard", "##wool", "##terracotta"), b))
                 .executes(ctx -> UtilSubcommandExecutors.setGtexture(ctx, StringArgumentType.getString(ctx, "blocks")))));
 
-        // /bp util cancel — FastAsyncWorldEdit's /cancel: every edit of yours, running or waiting, cancelled
-        util.then(CommandManager.literal("cancel")
-            .executes(JobControlCommands::handleCancelAll));
+        // FastAsyncWorldEdit's /cancel is /bp sys job cancel all (JobControlCommands)
 
-        // /bp util confirm — FastAsyncWorldEdit's /confirm: runs the edit held for being over your limit
-        //     (or the GUI paste held for being over the server's). The hold message named "/bp confirm",
-        //     which didn't exist.
-        util.then(CommandManager.literal("confirm")
+        // /bp sys job confirm — FastAsyncWorldEdit's /confirm: runs the edit held for being over your limit
+        //     (or the GUI paste held for being over the server's)
+        job.then(CommandManager.literal("confirm")
             .executes(ctx -> {
                 var player = ctx.getSource().getPlayer();
                 if (player == null) return 0;
                 return ServerPreflightManager.confirmPendingAction(player) ? 1 : 0;
             }));
 
-        util.then(CommandManager.literal("limit")
+        sys.then(CommandManager.literal("limit")
             .executes(UtilCommandExecutor::executeLimitInfo)
             .then(CommandManager.argument("blocks", IntegerArgumentType.integer(1, 20_000_000))
                 .suggests((ctx, builder) -> {
@@ -324,7 +313,7 @@ public final class UtilCommands {
                 .executes(ctx -> UtilCommandExecutor.executeLimit(ctx, -1))));
 
         // ========== FAST MODE ==========
-        util.then(CommandManager.literal("fast")
+        sys.then(CommandManager.literal("fast")
             .executes(UtilCommandExecutor::executeFastToggle)
             .then(CommandManager.literal("on")
                 .executes(ctx -> UtilCommandExecutor.executeFastSet(ctx, true)))
@@ -334,7 +323,7 @@ public final class UtilCommands {
         // ========== CHUNKS ==========
         // The chunks of the selection, or of a radius around the player, generated before building out there: an edit
         // that meets land never generated makes it as it goes (see FabricWorldAccess), which is the slow part of it.
-        util.then(CommandManager.literal("pregen")
+        worldCat.then(CommandManager.literal("pregen")
             .executes(UtilPregenHandler::executeSelection)
             .then(CommandManager.literal("status")
                 .executes(UtilPregenHandler::executeStatus))
@@ -345,7 +334,7 @@ public final class UtilCommands {
 
         // ========== PHYSICS ==========
         // Off by default (Axiom-style): edits leave sand floating and water still.
-        util.then(CommandManager.literal("physics")
+        sys.then(CommandManager.literal("physics")
             .executes(ctx -> UtilSubcommandExecutors.executePhysics(ctx, null))
             .then(CommandManager.literal("on")
                 .executes(ctx -> UtilSubcommandExecutors.executePhysics(ctx, true)))
@@ -353,7 +342,7 @@ public final class UtilCommands {
                 .executes(ctx -> UtilSubcommandExecutors.executePhysics(ctx, false))));
 
         // ========== PERF (WorldEdit's //perf: side effects one by one) ==========
-        util.then(CommandManager.literal("perf")
+        sys.then(CommandManager.literal("perf")
             .executes(UtilSubcommandExecutors::perfBox)
             .then(CommandManager.argument("effect", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
@@ -371,21 +360,21 @@ public final class UtilCommands {
                         StringArgumentType.getString(ctx, "state"))))));
 
         // ========== TIMEOUT (WorldEdit's //timeout) ==========
-        util.then(CommandManager.literal("timeout")
+        sys.then(CommandManager.literal("timeout")
             .executes(ctx -> UtilSubcommandExecutors.timeout(ctx, -1))
             .then(CommandManager.argument("ms", IntegerArgumentType.integer(0, 3_600_000))
                 .executes(ctx -> UtilSubcommandExecutors.timeout(ctx, IntegerArgumentType.getInteger(ctx, "ms")))));
 
         // ========== EXTINGUISH (WorldEdit's /ex [radius]) ==========
-        for (String name : new String[]{"extinguish", "ex"}) {
-            util.then(CommandManager.literal(name)
+        for (String name : new String[]{"extinguish"}) {
+            near.then(CommandManager.literal(name)
                 .executes(ctx -> UtilSubcommandExecutors.extinguish(ctx, 40))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 200))
                     .executes(ctx -> UtilSubcommandExecutors.extinguish(ctx, IntegerArgumentType.getInteger(ctx, "radius")))));
         }
 
         // ========== PLACEMENT (WorldEdit's //placement, //toggleplace) ==========
-        util.then(CommandManager.literal("placement")
+        sys.then(CommandManager.literal("placement")
             .executes(UtilSubcommandExecutors::showPlacement)
             .then(CommandManager.argument("type", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
@@ -398,7 +387,7 @@ public final class UtilCommands {
                         .then(CommandManager.argument("dz", IntegerArgumentType.integer())
                             .executes(ctx -> UtilSubcommandExecutors.setPlacement(ctx, IntegerArgumentType.getInteger(ctx, "dx"),
                                 IntegerArgumentType.getInteger(ctx, "dy"), IntegerArgumentType.getInteger(ctx, "dz"))))))));
-        util.then(CommandManager.literal("toggleplace")
+        sys.then(CommandManager.literal("toggleplace")
             .executes(ctx -> {
                 var player = ctx.getSource().getPlayer();
                 if (player == null) return 0;
@@ -409,22 +398,26 @@ public final class UtilCommands {
         // ========== SET LIGHT (FastAsyncWorldEdit's //setblocklight, //setskylight, //removelighting) ==========
         // the stored light level of every block in the selection, set outright (undoable); the game keeps it
         // until something nearby makes it work that spot out again
-        util.then(CommandManager.literal("setblocklight")
+        worldCat.then(CommandManager.literal("setblocklight")
             .then(CommandManager.argument("level", IntegerArgumentType.integer(0, 15))
                 .executes(ctx -> UtilSubcommandExecutors.setLight(ctx, false, IntegerArgumentType.getInteger(ctx, "level")))));
-        util.then(CommandManager.literal("setskylight")
+        worldCat.then(CommandManager.literal("setskylight")
             .then(CommandManager.argument("level", IntegerArgumentType.integer(0, 15))
                 .executes(ctx -> UtilSubcommandExecutors.setLight(ctx, true, IntegerArgumentType.getInteger(ctx, "level")))));
-        util.then(CommandManager.literal("removelighting")
+        worldCat.then(CommandManager.literal("removelighting")
             .executes(ctx -> UtilSubcommandExecutors.setLight(ctx, null, 0)));
 
         // ========== FIX LIGHTING ==========
-        util.then(CommandManager.literal("fixlighting")
-            .executes(UtilCommandExecutor::executeFixLighting));
-        util.then(CommandManager.literal("light")
+        worldCat.then(CommandManager.literal("fixlighting")
             .executes(UtilCommandExecutor::executeFixLighting));
 
-        parent.then(util);
+        parent.then(near);
+        parent.then(worldCat);
+        parent.then(mask);
+        // these join the sel and sys nodes registered before: Brigadier merges children of a node with the same name
+        parent.then(sel);
+        sys.then(job);
+        parent.then(sys);
     }
 
     public static boolean isFastMode(String playerId) {

@@ -31,7 +31,7 @@ import java.util.TreeMap;
 
 /**
  * FastAsyncWorldEdit's //savebrush, //loadbrush and /listbrush. A brush is saved as the
- * {@code /bp brush} line that bound it, followed by what was set on it since (size, mask, source
+ * {@code /bp tool brush} line that bound it, followed by what was set on it since (size, mask, source
  * mask, transform, scroll), as a file of brush commands in {@code buildpali/brushes}; loading runs
  * those lines as the loading player, so it binds to the item in their hand with their permissions,
  * and only brush commands run.
@@ -58,13 +58,13 @@ public final class BrushRecipes {
         return playerId + "|" + itemId;
     }
 
-    /** "brush sphere stone 5" for "/bp brush sphere stone 5", or null for anything else. */
+    /** "brush sphere stone 5" for "/bp tool brush sphere stone 5", or null for anything else (saved lines keep this form). */
     static String brushLine(String command) {
         if (command == null) return null;
         String c = command.trim();
         if (c.startsWith("/")) c = c.substring(1);
-        if (!c.startsWith("bp ")) return null;
-        c = c.substring(3).trim();
+        if (!c.startsWith("bp tool ")) return null;
+        c = c.substring(8).trim();
         return c.startsWith("brush ") ? c : null;
     }
 
@@ -76,7 +76,7 @@ public final class BrushRecipes {
         return out;
     }
 
-    /** A command is about to run (called for every command; cheap for anything but /bp brush). */
+    /** A command is about to run (called for every command; cheap for anything but /bp tool brush). */
     public static void before(ServerCommandSource source, String command) {
         String line = brushLine(command);
         ServerPlayerEntity player = line == null ? null : source.getPlayer();
@@ -191,7 +191,7 @@ public final class BrushRecipes {
             if (line.isEmpty() || line.startsWith("#")) continue;
             if (!line.startsWith("brush ")) continue;   // a saved brush only sets up a brush
             try {
-                dispatch(source, "bp " + line);
+                dispatch(source, "bp tool " + line);
                 ran++;
             } catch (CommandSyntaxException e) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", line + ": " + e.getMessage()));

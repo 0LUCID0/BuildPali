@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Manages player-specific building configuration (fast mode, block limits, movement speed).
  */
 public final class UtilPlayerConfigHandler {
-    /** What each player chose with /bp util fast; the others get the config's fastEdits. */
+    /** What each player chose with /bp sys fast; the others get the config's fastEdits. */
     private static final Map<String, Boolean> FAST_MODE = new ConcurrentHashMap<>();
     private static final Map<String, Integer> PLAYER_LIMITS = new ConcurrentHashMap<>();
 
@@ -146,23 +146,6 @@ public final class UtilPlayerConfigHandler {
             player.getAbilities().setWalkSpeed(0.1f);
             player.sendAbilitiesUpdate();
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.speed.reset"), false);
-            return 1;
-        } catch (Exception e) {
-            source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
-            return 0;
-        }
-    }
-
-    public static int executeSuperPickaxe(CommandContext<ServerCommandSource> ctx, String mode, int radius) {
-        ServerCommandSource source = ctx.getSource();
-        try {
-            source.getPlayerOrThrow();
-            if (mode.equals("off")) {
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sp.disabled"), false);
-            } else {
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sp.enabled",
-                    "mode", mode, "radius", String.valueOf(radius)), false);
-            }
             return 1;
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));

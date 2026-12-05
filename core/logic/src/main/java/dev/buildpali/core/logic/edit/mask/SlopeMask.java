@@ -1,6 +1,5 @@
 package dev.buildpali.core.logic.edit.mask;
 
-import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 
@@ -43,22 +42,6 @@ public class SlopeMask implements WorldAwareMask {
         this.min = min;
         this.max = max;
         this.overlay = overlay;
-    }
-
-    /** "30d" → tan 30°, "0.5" → 0.5; both bounds in degrees or neither. */
-    public static double[] bounds(String lo, String hi) {
-        boolean degLo = lo.trim().toLowerCase(Locale.ROOT).endsWith("d");
-        boolean degHi = hi.trim().toLowerCase(Locale.ROOT).endsWith("d");
-        if (degLo != degHi) {
-            throw new InputException("msg.parse.mask.give_both_angle_bounds_degrees_d_neither", "Give both angle bounds in degrees (30d) or neither: " + lo + ", " + hi, "lo", lo, "hi", hi);
-        }
-        double a = Double.parseDouble(degLo ? lo.trim().substring(0, lo.trim().length() - 1) : lo.trim());
-        double b = Double.parseDouble(degHi ? hi.trim().substring(0, hi.trim().length() - 1) : hi.trim());
-        if (degLo) {
-            a = Math.tan(Math.toRadians(a));
-            b = Math.tan(Math.toRadians(b));
-        }
-        return new double[]{a, b};
     }
 
     @Override

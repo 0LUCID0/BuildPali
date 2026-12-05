@@ -1,0 +1,141 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.command.argument;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
+import dev.buildpali.core.logic.command.syntax.FlagDictionary;
+import dev.buildpali.core.logic.command.syntax.OptionException;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandRegistryState;
+import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Gives a /bp command its options slot ({@code <opts>}): the one way every command reads {@code name=value} words and
+ * one-letter flags, so options parse, complete and fail the same everywhere.
+ */
+public final class OptionsArgument {
+
+    /** The argument's name in the tree ("bp clip copy &lt;opts&gt;"). */
+    public static final String NAME = "opts";
+
+    private OptionsArgument() {}
+
+    /** What the command does with the options it was given. */
+    @FunctionalInterface
+    public interface Run {
+        int run(CommandContext<ServerCommandSource> ctx, CommandOptions options) throws CommandSyntaxException;
+    }
+
+    /** Builds a declaration: {@code declare("entities", BOOLEAN, "biomes", BOOLEAN)}. */
+    public static Map<String, CommandOptions.Kind> declare(Object... nameKind) {
+        Map<String, CommandOptions.Kind> d = new LinkedHashMap<>();
+        for (int i = 0; i + 1 < nameKind.length; i += 2) d.put((String) nameKind[i], (CommandOptions.Kind) nameKind[i + 1]);
+        return d;
+    }
+
+    /** Makes {@code node} run without options, and with an {@code <opts>} slot read against {@code declared}. */
+    public static <T extends ArgumentBuilder<ServerCommandSource, T>> T attach(
+            T node, Map<String, CommandOptions.Kind> declared, Run run) {
+        node.executes(ctx -> run.run(ctx, CommandOptions.none()));
+        node.then(slot(declared, run));
+        return node;
+    }
+
+    /** The {@code <opts>} argument alone, for a node whose run without options is set elsewhere. */
+    public static RequiredArgumentBuilder<ServerCommandSource, String> slot(Map<String, CommandOptions.Kind> declared, Run run) {
+        return slot(declared, Map.of(), run);
+    }
+
+    /** As {@link #slot(Map, Run)}, completing {@code name=value} from {@code values} once a name and "=" are typed. */
+    public static RequiredArgumentBuilder<ServerCommandSource, String> slot(Map<String, CommandOptions.Kind> declared,
+                                                                          Map<String, String[]> values, Run run) {
+        return CommandManager.argument(NAME, StringArgumentType.greedyString())
+            .suggests(suggestions(declared, values))
+            .executes(ctx -> {
+                CommandOptions options;
+                try {
+                    options = CommandOptions.parse(StringArgumentType.getString(ctx, NAME), declared,
+                        flags(), owner(ctx.getSource()));
+                } catch (OptionException e) {
+                    ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option." + e.key(), "word", e.word()));
+                    return 0;
+                }
+                return run.run(ctx, options);
+            });
+    }
+
+    /**
+     * The value of option {@code name} when it is one of {@code allowed} ({@code fallback} when not given), or null after
+     * telling the player which word is wrong.
+     */
+    public static String choice(CommandContext<ServerCommandSource> ctx, CommandOptions options, String name,
+                                String fallback, String... allowed) {
+        String v = options.value(name, fallback);
+        for (String a : allowed) if (a.equals(v)) return v;
+        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value",
+            "word", name + "=" + v, "allowed", String.join(", ", allowed)));
+        return null;
+    }
+
+    /** Only {@code hollow} ({@code -h}): the shapes and shape brushes. */
+    public static final Map<String, CommandOptions.Kind> HOLLOW = declare("hollow", CommandOptions.Kind.BOOLEAN);
+
+    private static FlagDictionary flags() {
+        return CommandRegistryState.getAliasRegistry().flags();
+    }
+
+    private static String owner(ServerCommandSource source) {
+        ServerPlayerEntity player = source.getPlayer();
+        return player == null ? null : player.getUuidAsString();
+    }
+
+    /** Completes the last word: {@code name=} for each declared option, {@code -x} for each flag the command takes. */
+    static SuggestionProvider<ServerCommandSource> suggestions(Map<String, CommandOptions.Kind> declared,
+                                                               Map<String, String[]> values) {
+        return (ctx, builder) -> {
+            String typed = builder.getRemaining();
+            int cut = typed.lastIndexOf(' ') + 1;
+            String partial = typed.substring(cut).toLowerCase(Locale.ROOT);
+            SuggestionsBuilder next = builder.createOffset(builder.getStart() + cut);
+            int eq = partial.indexOf('=');
+            if (eq > 0) {
+                String name = partial.substring(0, eq);
+                String[] known = values.get(name);
+                if (known != null) for (String v : known) if ((name + "=" + v).startsWith(partial)) next.suggest(name + "=" + v);
+                return next.buildFuture();
+            }
+            for (Map.Entry<String, CommandOptions.Kind> e : declared.entrySet()) {
+                String s = e.getKey() + "=" + (e.getValue() == CommandOptions.Kind.BOOLEAN ? "true" : "");
+                if (s.startsWith(partial)) next.suggest(s);
+            }
+            Map<Character, String> all = new LinkedHashMap<>(FlagDictionary.builtIn());
+            all.putAll(flags().userFlags(owner(ctx.getSource())));
+            for (Map.Entry<Character, String> f : all.entrySet()) {
+                if (!fits(f.getValue(), declared)) continue;
+                String s = "-" + f.getKey();
+                if (s.startsWith(partial)) next.suggest(s);
+            }
+            return next.buildFuture();
+        };
+    }
+
+    /** Whether every name the flag expands to is one the command declares. */
+    private static boolean fits(String expansion, Map<String, CommandOptions.Kind> declared) {
+        for (String word : expansion.trim().split("\\s+")) {
+            int eq = word.indexOf('=');
+            if (eq <= 0 || !declared.containsKey(word.substring(0, eq))) return false;
+        }
+        return true;
+    }
+}

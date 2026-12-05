@@ -81,10 +81,6 @@ public final class BasicClipboardActionHandler {
         return runCopy(ctx, true);
     }
 
-    public static int executeCutWithOptions(CommandContext<ServerCommandSource> ctx, boolean entities, boolean biomes) {
-        return runCopy(ctx, true);
-    }
-
     public static int executePaste(CommandContext<ServerCommandSource> ctx, boolean ignoreAir, boolean atOrigin, boolean selectPasted) {
         ServerCommandSource source = ctx.getSource();
         try {
@@ -113,11 +109,6 @@ public final class BasicClipboardActionHandler {
         }
     }
 
-    public static int executePasteNoUndo(CommandContext<ServerCommandSource> ctx) {
-        // Same placement path; BuildPali records history for every edit, so the
-        // "no undo" variant simply pastes rather than bypassing the session.
-        return executePaste(ctx, false, false, false);
-    }
 
     public static int executeRotate(CommandContext<ServerCommandSource> ctx, String axis) {
         int angle = IntegerArgumentType.getInteger(ctx, "angle");

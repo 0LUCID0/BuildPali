@@ -106,7 +106,7 @@ public final class GenMazeCases {
                     runCommand("sel pos1 " + xyz(c.add(b[0], 1, b[1])).replace(',', ' '));
                     runCommand("sel pos2 " + xyz(c.add(b[2], 3, b[3])).replace(',', ' '));
                     // fixed seeds: unseeded quarters this small sometimes all run nearly straight (160 for 152 once)
-                    runCommand("gen maze oak_leaves[persistent=true] 2 1 -a dfs -s quarter -e " + away[i] + ",in -r " + (11 + i) + " " + aim);
+                    runCommand("gen maze oak_leaves[persistent=true] 2 1 algo=dfs shape=quarter entrances=" + away[i] + ",in seed=" + (11 + i) + " facing=" + aim.trim().replace(' ', ','));
                 }
                 // the picture: the selection off the scene, the editor closed (reopened after), the player south of the
                 // pond and high up, looking north and down
@@ -184,7 +184,7 @@ public final class GenMazeCases {
             () -> {
                 BlockPos c = cylMazeCentre();
                 runCommand("sel cyl " + c.getX() + " " + (c.getY() + 1) + " " + c.getZ() + " " + CYL_R + " 3");
-                runCommand("gen maze stone 2 1 -e n");
+                runCommand("gen maze stone 2 1 entrances=n");
             },
             () -> {
                 BlockPos c = cylMazeCentre();
@@ -218,7 +218,7 @@ public final class GenMazeCases {
                 BlockPos m = levelMazeMin();
                 runCommand("sel pos1 " + xyz(m).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
-                runCommand("gen maze stone_bricks 2 1 -l 3 -e s");
+                runCommand("gen maze stone_bricks 2 1 levels=3 entrances=s");
             },
             () -> {
                 int[] w = walkLevels(levelMazeMin());
@@ -252,7 +252,7 @@ public final class GenMazeCases {
                     BlockPos m = regionMin(regions[i]).add(1, 1, 1);
                     runCommand("sel pos1 " + xyz(m).replace(',', ' '));
                     runCommand("sel pos2 " + xyz(m.add(12, 2, 12)).replace(',', ' '));
-                    runCommand("gen maze stone 3 1 -w 3 -e n -r " + seeds[i]);
+                    runCommand("gen maze stone 3 1 width=3 entrances=n seed=" + seeds[i]);
                 }
             },
             () -> {
@@ -280,7 +280,7 @@ public final class GenMazeCases {
         CASES.add(new Case("gen.maze_under_mask", 309,
             () -> {
                 runCommand("sel mode cuboid");
-                runCommand("util mask");
+                runCommand("mask set none");
                 runCommand("sel pos1 " + xyz(regionMin(309)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(regionMin(310).add(22, 0, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
@@ -292,16 +292,16 @@ public final class GenMazeCases {
                 }
             },
             () -> {
-                runCommand("util mask air");
+                runCommand("mask set air");
                 String[] ways = {"0", "s"};
                 int[] regions = {309, 310};
                 for (int i = 0; i < 2; i++) {
                     BlockPos m = regionMin(regions[i]).add(1, 1, 1);
                     runCommand("sel pos1 " + xyz(m).replace(',', ' '));
                     runCommand("sel pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
-                    runCommand("gen maze stone_bricks 3 1 -e " + ways[i] + " -r 5");
+                    runCommand("gen maze stone_bricks 3 1 entrances=" + ways[i] + " seed=5");
                 }
-                runCommand("util mask");
+                runCommand("mask set none");
             },
             () -> {
                 int[] closed = maskMazeWalk(regionMin(309).add(1, 1, 1));
@@ -324,7 +324,7 @@ public final class GenMazeCases {
         CASES.add(new Case("gen.maze_preview_is_the_maze", 312,
             () -> {
                 runCommand("sel mode cuboid");
-                runCommand("util mask");
+                runCommand("mask set none");
                 runCommand("sel pos1 " + xyz(regionMin(312)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(regionMin(313).add(22, 0, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
@@ -376,7 +376,7 @@ public final class GenMazeCases {
             () -> {
                 BlockPos m = regionMin(318).add(1, 1, 1);
                 runCommand("sel mode cuboid");
-                runCommand("util mask");
+                runCommand("mask set none");
                 runCommand("sel pos1 " + xyz(m.add(-2, -1, -2)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(m.add(22, -1, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
@@ -385,7 +385,7 @@ public final class GenMazeCases {
                 BlockPos m = regionMin(318).add(1, 1, 1);
                 runCommand("sel pos1 " + xyz(m).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
-                runCommand("gen maze stone_bricks 2 1 -l 3 -d hard -c ladder -g gold_block -e s,top:n -r 9");
+                runCommand("gen maze stone_bricks 2 1 levels=3 difficulty=hard climb=ladder goal=gold_block entrances=s,top:n seed=9");
             },
             () -> {
                 BlockPos m = regionMin(318).add(1, 1, 1);
@@ -454,7 +454,7 @@ public final class GenMazeCases {
         CASES.add(new Case("gen.maze_pattern_walls", 336,
             () -> {
                 runCommand("sel mode cuboid");
-                runCommand("util mask");
+                runCommand("mask set none");
                 runCommand("sel pos1 " + xyz(regionMin(336)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(regionMin(336).add(22, 0, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
@@ -463,7 +463,7 @@ public final class GenMazeCases {
                 BlockPos m = regionMin(336).add(1, 1, 1);
                 runCommand("sel pos1 " + xyz(m).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
-                runCommand("gen maze 50%stone,50%andesite 2 1 -e s -r 3");
+                runCommand("gen maze 50%stone,50%andesite 2 1 entrances=s seed=3");
             },
             () -> {
                 int[] c = patternMazeCounts(regionMin(336).add(1, 1, 1));
@@ -492,7 +492,7 @@ public final class GenMazeCases {
         CASES.add(new Case("gen.maze_round_cut_by_mask", 340,
             () -> {
                 runCommand("sel mode cuboid");
-                runCommand("util mask");
+                runCommand("mask set none");
                 runCommand("sel pos1 " + xyz(regionMin(340)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(regionMin(341).add(22, 0, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
@@ -504,16 +504,16 @@ public final class GenMazeCases {
                 }
             },
             () -> {
-                runCommand("util mask air");
+                runCommand("mask set air");
                 String[] ways = {"0", "s"};
                 int[] regions = {340, 341};
                 for (int i = 0; i < 2; i++) {
                     BlockPos m = regionMin(regions[i]).add(1, 1, 1);
                     runCommand("sel pos1 " + xyz(m).replace(',', ' '));
                     runCommand("sel pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
-                    runCommand("gen maze stone_bricks 2 1 -s circle -e " + ways[i] + " -r 5");
+                    runCommand("gen maze stone_bricks 2 1 shape=circle entrances=" + ways[i] + " seed=5");
                 }
-                runCommand("util mask");
+                runCommand("mask set none");
             },
             () -> {
                 int[] closed = maskMazeWalk(regionMin(340).add(1, 1, 1));
@@ -537,7 +537,7 @@ public final class GenMazeCases {
             () -> {
                 BlockPos c = regionMin(342).add(11, 1, 11);
                 runCommand("sel mode cuboid");
-                runCommand("util mask");
+                runCommand("mask set none");
                 runCommand("sel pos1 " + xyz(c.add(-11, -1, -11)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(c.add(11, -1, 11)).replace(',', ' '));
                 runCommand("edit set grass_block");
@@ -577,7 +577,7 @@ public final class GenMazeCases {
         CASES.add(new Case("gen.maze_solution_path", 344,
             () -> {
                 runCommand("sel mode cuboid");
-                runCommand("util mask");
+                runCommand("mask set none");
                 runCommand("sel pos1 " + xyz(regionMin(344)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(regionMin(345).add(22, 0, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
@@ -589,7 +589,7 @@ public final class GenMazeCases {
                     BlockPos m = regionMin(regions[i]).add(1, 1, 1);
                     runCommand("sel pos1 " + xyz(m).replace(',', ' '));
                     runCommand("sel pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
-                    runCommand("gen maze stone_bricks 3 1 -g gold_block -p red_carpet -e " + ways[i] + " -r 9");
+                    runCommand("gen maze stone_bricks 3 1 goal=gold_block path=red_carpet entrances=" + ways[i] + " seed=9");
                 }
             },
             () -> {
@@ -623,19 +623,19 @@ public final class GenMazeCases {
         CASES.add(new Case("gen.maze_solution_path_levels", 347,
             () -> {
                 runCommand("sel mode cuboid");
-                runCommand("util mask");
+                runCommand("mask set none");
                 runCommand("sel pos1 " + xyz(regionMin(347)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(regionMin(348).add(22, 0, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
             },
             () -> {
-                String[] path = {" -p red_carpet", ""};
+                String[] path = {" path=red_carpet", ""};
                 int[] regions = {347, 348};
                 for (int i = 0; i < 2; i++) {
                     BlockPos m = regionMin(regions[i]).add(1, 1, 1);
                     runCommand("sel pos1 " + xyz(m).replace(',', ' '));
                     runCommand("sel pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
-                    runCommand("gen maze stone_bricks 3 1 -l 3 -v 5 -g gold_block -e s -r 21" + path[i]);
+                    runCommand("gen maze stone_bricks 3 1 levels=3 up=5 goal=gold_block entrances=s seed=21" + path[i]);
                 }
             },
             () -> {
@@ -715,7 +715,7 @@ public final class GenMazeCases {
             () -> {
                 BlockPos m = regionMin(600).add(0, 1, 0);
                 runCommand("sel mode cuboid");
-                runCommand("util mask");
+                runCommand("mask set none");
                 runCommand("sel pos1 " + xyz(m).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(m.add(199, 8, 199)).replace(',', ' '));
                 teleportLooking(m.add(100, 40, 100), 180f, 60f);
@@ -742,7 +742,7 @@ public final class GenMazeCases {
                     watchServerTicks(true);
                     bigMazeSent = true;
                     bigMazeDeadline = System.nanoTime() + 120_000_000_000L;
-                    runCommand("gen maze stone_bricks 3 1 -l 3 -d hard -g gold_block -p red_carpet -e s -r 77");
+                    runCommand("gen maze stone_bricks 3 1 levels=3 difficulty=hard goal=gold_block path=red_carpet entrances=s seed=77");
                     return false;
                 }
                 return serverHas(bigMazeGoal, "minecraft:gold_block") || System.nanoTime() > bigMazeDeadline;
@@ -781,7 +781,7 @@ public final class GenMazeCases {
         CASES.add(new Case("gen.maze_pick_way", 362,
             () -> {
                 runCommand("sel mode cuboid");
-                runCommand("util mask");
+                runCommand("mask set none");
                 runCommand("sel pos1 " + xyz(regionMin(362)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(regionMin(362).add(22, 0, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
@@ -861,7 +861,7 @@ public final class GenMazeCases {
         CASES.add(new Case("gen.maze_level_materials", 364,
             () -> {
                 runCommand("sel mode cuboid");
-                runCommand("util mask");
+                runCommand("mask set none");
                 runCommand("sel pos1 " + xyz(regionMin(364)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(regionMin(364).add(22, 0, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");

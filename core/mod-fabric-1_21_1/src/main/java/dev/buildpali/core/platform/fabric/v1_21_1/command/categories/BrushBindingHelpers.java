@@ -42,7 +42,7 @@ import net.minecraft.util.math.Direction;
 import java.io.IOException;
 
 /**
- * Executors behind the advanced /bp brush subcommands: bind special brushes to the held item and save or load named brushes.
+ * Executors behind the advanced /bp tool brush subcommands: bind special brushes to the held item and save or load named brushes.
  */
 final class BrushBindingHelpers {
 
@@ -60,7 +60,7 @@ final class BrushBindingHelpers {
         }
     }
 
-    /** /bp brush save: the held item's brush to buildpali/brushes/&lt;name&gt;.bpbrush. */
+    /** /bp tool brush save: the held item's brush to buildpali/brushes/&lt;name&gt;.bpbrush. */
     static int saveBrush(CommandContext<ServerCommandSource> ctx, String name) {
         var player = ctx.getSource().getPlayer();
         var manager = BrushCommandExecutor.getBrushManager();
@@ -91,7 +91,7 @@ final class BrushBindingHelpers {
         return 1;
     }
 
-    /** /bp brush load: a saved brush bound to the item in hand, by running its brush lines. */
+    /** /bp tool brush load: a saved brush bound to the item in hand, by running its brush lines. */
     static int loadBrush(CommandContext<ServerCommandSource> ctx, String name) {
         if (ctx.getSource().getPlayer() == null) return 0;
         int ran;
@@ -110,7 +110,7 @@ final class BrushBindingHelpers {
         return ran > 0 ? 1 : 0;
     }
 
-    /** /bp brush saved: the saved brushes, each with a load to click. */
+    /** /bp tool brush saved: the saved brushes, each with a load to click. */
     static int listSavedBrushes(CommandContext<ServerCommandSource> ctx) {
         var saved = BrushRecipes.saved();
         if (saved.isEmpty()) {
@@ -119,7 +119,7 @@ final class BrushBindingHelpers {
         }
         MutableText out = BuildPaliCoreFabricMod.msg("msg.brush.saved.title", "count", String.valueOf(saved.size()));
         saved.forEach((name, desc) -> {
-            String cmd = "/bp brush load " + name;
+            String cmd = "/bp tool brush load " + name;
             out.append(Text.literal("\n "))
                 .append(Text.literal("[" + name + "]").formatted(Formatting.AQUA)
                     .styled(st -> st.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, cmd))
@@ -131,7 +131,7 @@ final class BrushBindingHelpers {
         return saved.size();
     }
 
-    /** /bp brush smask (source) or /bp brush transform on the held item's brush; "none" takes it off. */
+    /** /bp tool brush smask (source) or /bp tool brush transform on the held item's brush; "none" takes it off. */
     static int setBrushExtra(CommandContext<ServerCommandSource> ctx, boolean source, String value) {
         var player = ctx.getSource().getPlayer();
         var manager = BrushCommandExecutor.getBrushManager();
@@ -177,7 +177,7 @@ final class BrushBindingHelpers {
         String id = player.getUuidAsString();
         String item = Registries.ITEM.getId(held.getItem()).toString();
         var right = manager.getPlayerBrush(id, item);
-        dispatcher.execute("bp brush " + line, ctx.getSource());
+        dispatcher.execute("bp tool brush " + line, ctx.getSource());
         var made = manager.getPlayerBrush(id, item);
         if (made == null || made == right) return 0;   // the brush line failed and said why
         manager.bindBrush(id, item + BrushEventHandler.SECONDARY, made);

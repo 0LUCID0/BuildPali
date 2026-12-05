@@ -1,0 +1,122 @@
+package dev.buildpali.core.logic.command.syntax;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+/**
+ * Reads the options at the end of any /bp command in one way: {@code name=value} words, and one-letter flags that the
+ * {@link FlagDictionary} expands to them, in any order or bundle ({@code -eb} = {@code -b -e}).
+ *
+ * <p>A command declares its option names and kinds; anything else is refused with the word at fault.
+ */
+public final class CommandOptions {
+
+    /** What an option takes. */
+    public enum Kind { BOOLEAN, VALUE }
+
+    private static final Pattern NAME = Pattern.compile("[a-z][a-z0-9_]*");
+    private static final Pattern FLAGS = Pattern.compile("-[a-z]+");
+
+    private final Map<String, String> values;
+
+    private CommandOptions(Map<String, String> values) {
+        this.values = values;
+    }
+
+    /** No options given. */
+    public static CommandOptions none() {
+        return new CommandOptions(Collections.<String, String>emptyMap());
+    }
+
+    /**
+     * Reads {@code text} against the options {@code declared} by a command.
+     *
+     * @param owner whose own flags apply (player UUID), or null for built-in flags only
+     * @throws OptionException naming the word, letter or name that is wrong
+     */
+    public static CommandOptions parse(String text, Map<String, Kind> declared, FlagDictionary flags, String owner)
+            throws OptionException {
+        Map<String, String> got = new LinkedHashMap<>();
+        if (text == null || text.trim().isEmpty()) return new CommandOptions(got);
+        for (String word : text.trim().split("\\s+")) {
+            if (FLAGS.matcher(word).matches()) {
+                for (int i = 1; i < word.length(); i++) {
+                    char letter = word.charAt(i);
+                    String expansion = flags == null ? null : flags.expansion(owner, letter);
+                    if (expansion == null) throw new OptionException("unknown_flag", "-" + letter);
+                    for (String[] pair : pairs(expansion)) put(got, declared, pair, "-" + letter);
+                }
+            } else {
+                for (String[] pair : pairs(word)) put(got, declared, pair, null);
+            }
+        }
+        Map<String, String> ordered = new LinkedHashMap<>();
+        for (String name : declared.keySet()) if (got.containsKey(name)) ordered.put(name, got.get(name));
+        return new CommandOptions(ordered);
+    }
+
+    /** Splits {@code text} into name=value pairs; every word must be one. */
+    static List<String[]> pairs(String text) throws OptionException {
+        List<String[]> out = new ArrayList<>();
+        if (text == null) return out;
+        for (String word : text.trim().split("\\s+")) {
+            if (word.isEmpty()) continue;
+            int eq = word.indexOf('=');
+            if (eq <= 0 || eq == word.length() - 1 || !NAME.matcher(word.substring(0, eq)).matches()) {
+                throw new OptionException("not_an_option", word);
+            }
+            out.add(new String[]{word.substring(0, eq), word.substring(eq + 1)});
+        }
+        return out;
+    }
+
+    private static void put(Map<String, String> got, Map<String, Kind> declared, String[] pair, String fromFlag)
+            throws OptionException {
+        String name = pair[0];
+        String value = pair[1];
+        Kind kind = declared.get(name);
+        if (kind == null) throw new OptionException("unknown_name", fromFlag == null ? name : fromFlag + " (" + name + ")");
+        if (kind == Kind.BOOLEAN) {
+            value = value.toLowerCase(java.util.Locale.ROOT);
+            if (!value.equals("true") && !value.equals("false")) throw new OptionException("not_boolean", name + "=" + pair[1]);
+        }
+        String before = got.get(name);
+        if (before != null && !before.equals(value)) throw new OptionException("twice", name);
+        got.put(name, value);
+    }
+
+    /** True when a BOOLEAN option is on. */
+    public boolean flag(String name) {
+        return "true".equals(values.get(name));
+    }
+
+    /** A VALUE option, or {@code fallback} when not given. */
+    public String value(String name, String fallback) {
+        String v = values.get(name);
+        return v == null ? fallback : v;
+    }
+
+    /** Whether the option was given at all. */
+    public boolean has(String name) {
+        return values.containsKey(name);
+    }
+
+    /** The given options in declaration order. */
+    public Map<String, String> values() {
+        return Collections.unmodifiableMap(values);
+    }
+
+    /** The options as their full form ("hollow=true algo=prim"), what GUI and the command log show. */
+    public String canonical() {
+        StringBuilder sb = new StringBuilder();
+        for (Map.Entry<String, String> e : values.entrySet()) {
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(e.getKey()).append('=').append(e.getValue());
+        }
+        return sb.toString();
+    }
+}

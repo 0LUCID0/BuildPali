@@ -39,7 +39,7 @@ public class BuildPaliConfig {
     // Performance settings - Time budget based (no more blocksPerTick)
     private int tickTimeBudgetMs = 40;  //  Time budget per tick in milliseconds - 기본값 25ms → 40ms로 증가 (더 많은 시간 = 더 빠른 배치)
     // FastAsyncWorldEdit's way of writing: a block goes straight into its chunk section (see FabricWorldAccess).
-    // Everyone's default; /bp util fast on|off sets it per player.
+    // Everyone's default; /bp sys fast on|off sets it per player.
     private boolean fastEdits = true;
     // Clips edits against Common Protection API claims on multiplayer servers (default false; /bp sys config landProtection true)
     private boolean landProtection = false;
@@ -174,7 +174,7 @@ public class BuildPaliConfig {
         this.tickTimeBudgetMs = Math.clamp(ms, 5, 45);  // max 45ms (한 틱의 90%)
     }
 
-    /** Whether edits write straight into chunk sections, for players who haven't chosen (/bp util fast). */
+    /** Whether edits write straight into chunk sections, for players who haven't chosen (/bp sys fast). */
     public boolean isFastEdits() {
         return fastEdits;
     }

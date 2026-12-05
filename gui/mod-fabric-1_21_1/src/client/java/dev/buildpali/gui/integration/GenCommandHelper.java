@@ -3,6 +3,7 @@ package dev.buildpali.gui.integration;
 import net.minecraft.util.math.BlockPos;
 import java.util.Locale;
 import java.util.Map;
+import dev.buildpali.core.logic.shape.maze.MazeOptionNames;
 import net.minecraft.client.MinecraftClient;
 
 /**
@@ -63,7 +64,7 @@ public final class GenCommandHelper {
     }
 
     public static void sendBiomeListCommand() {
-        CommandContextHelper.sendCommand("util biomelist");   // "gen generatebiome list" painted a biome called "list"
+        CommandContextHelper.sendCommand("world biomelist");   // "gen generatebiome list" painted a biome called "list"
     }
 
     /**
@@ -72,7 +73,8 @@ public final class GenCommandHelper {
      */
     public static void sendGenMazeCommand(String wallBlock, int roomSize, int wallThickness, Map<Character, String> options) {
         String coords = CommandContextHelper.crosshairCoords();
-        CommandContextHelper.sendCommand(mazeCommand(wallBlock, roomSize, wallThickness, options) + (coords.isEmpty() ? "" : " " + coords));
+        CommandContextHelper.sendCommand(mazeCommand(wallBlock, roomSize, wallThickness, options)
+            + (coords.isEmpty() ? "" : " facing=" + coords.trim().replace(' ', ',')));
     }
 
     /** The maze command line (no "/bp", no aim point) for the walls' pattern, sizes and options. */
@@ -81,7 +83,7 @@ public final class GenCommandHelper {
             CommandContextHelper.patternToken(wallPattern), roomSize, wallThickness));
         for (Map.Entry<Character, String> o : options.entrySet()) {
             // what the command's option values take (block names keep their _ and namespace :)
-            cmd.append(" -").append(o.getKey()).append(' ').append(o.getValue().replaceAll("[^a-zA-Z0-9_,./:%-]", ""));
+            cmd.append(' ').append(MazeOptionNames.name(o.getKey())).append('=').append(o.getValue().replaceAll("[^a-zA-Z0-9_,./:%-]", ""));
         }
         return cmd.toString();
     }
@@ -116,17 +118,17 @@ public final class GenCommandHelper {
     public static void sendGenMazeCommand(String wallBlock, int roomSize, int wallThickness, String algorithm, String shape,
                                           String ways, int levels, int upPercent, int door, String seed) {
         String coords = CommandContextHelper.crosshairCoords();
-        String cmd = String.format("gen maze %s %d %d -a %s",
+        String cmd = String.format("gen maze %s %d %d algo=%s",
             CommandContextHelper.sanitizeCommandToken(wallBlock), roomSize, wallThickness, algorithm);
-        if (shape != null && !shape.equals("rect")) cmd += " -s " + shape;
+        if (shape != null && !shape.equals("rect")) cmd += " shape=" + shape;
         String w = ways == null ? "" : ways.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9,./-]", "");
-        if (!w.isEmpty()) cmd += " -e " + w;
-        if (levels > 1) cmd += " -l " + levels;
-        if (levels > 1 && upPercent >= 0) cmd += " -v " + upPercent;
-        if (door > 0) cmd += " -w " + door;
+        if (!w.isEmpty()) cmd += " entrances=" + w;
+        if (levels > 1) cmd += " levels=" + levels;
+        if (levels > 1 && upPercent >= 0) cmd += " up=" + upPercent;
+        if (door > 0) cmd += " width=" + door;
         String r = seed == null ? "" : seed.trim();
-        if (r.matches("-?\\d{1,18}")) cmd += " -r " + r;
-        if (!coords.isEmpty()) cmd += " " + coords;
+        if (r.matches("-?\\d{1,18}")) cmd += " seed=" + r;
+        if (!coords.isEmpty()) cmd += " facing=" + coords.trim().replace(' ', ',');
         CommandContextHelper.sendCommand(cmd);
     }
 

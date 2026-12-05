@@ -30,11 +30,11 @@ public class MaskPatternBiomePanelState {
     }
     public static final String[] MASK_PRESET_LABELS = getMaskPresetLabels();
     public static final String[] MASK_PRESET_VALUES = {
-        "#stone,cobblestone,smooth_stone,stone_bricks,mossy_stone_bricks",
-        "#dirt,grass_block,coarse_dirt,podzol,rooted_dirt",
-        "!#solid",
-        "water,lava",
-        "#logs,#leaves,#planks",
+        "stone|cobblestone|smooth_stone|stone_bricks|mossy_stone_bricks",
+        "dirt|grass_block|coarse_dirt|podzol|rooted_dirt",
+        "!solid()",
+        "water|lava",
+        "#logs|#leaves|#planks",
         ""
     };
 

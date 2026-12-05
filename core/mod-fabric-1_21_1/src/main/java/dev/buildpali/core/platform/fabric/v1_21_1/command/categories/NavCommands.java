@@ -37,13 +37,6 @@ public final class NavCommands {
                     .then(CommandManager.argument("z", IntegerArgumentType.integer())
                         .executes(NavCommands::executeJumptoWithCoords)))));
 
-        // Alias: /bp nav j
-        nav.then(CommandManager.literal("j")
-            .executes(NavCommands::executeJumpto)
-            .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                    .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                        .executes(NavCommands::executeJumptoWithCoords)))));
 
         // /bp nav thru [x y z]
         nav.then(CommandManager.literal("thru")

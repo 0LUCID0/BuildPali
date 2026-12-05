@@ -17,7 +17,8 @@ public final class AliasParameterParser {
         "pattern", "block", "p",
         "player", "pl",
         "word", "w",
-        "string", "str", "s"
+        "string", "str", "s",
+        "wemask"
     )));
 
     public static final Pattern PARAM_PATTERN = Pattern.compile("\\{([^}]+)\\}");
@@ -77,6 +78,8 @@ public final class AliasParameterParser {
             case "word":
             case "w":
                 return CommandAliasRegistry.ParamType.WORD;
+            case "wemask":
+                return CommandAliasRegistry.ParamType.WEMASK;
             default:
                 return CommandAliasRegistry.ParamType.STRING;
         }

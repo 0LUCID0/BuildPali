@@ -569,8 +569,8 @@ final class EditorOpActionDispatcher {
             // its air stays behind (moved, it cleared what stood where the blocks went)
             case "move"           -> "edit move " + amt + " " + (dir.isEmpty() ? "up" : dir) + " -s -a";
             case "clone"          -> "edit clone " + amt + " " + (dir.isEmpty() ? "up" : dir);
-            case "count"          -> block.isEmpty() ? null : "util count " + block;
-            case "distr"          -> "util distr";
+            case "count"          -> block.isEmpty() ? null : "sel count " + block;
+            case "distr"          -> "sel distr";
             case "expand"         -> "sel expand " + amt + (dir.isEmpty() ? "" : " " + dir);
             case "contract"       -> "sel contract " + amt + (dir.isEmpty() ? "" : " " + dir);
             case "sel_shift"      -> "sel shift " + amt + (dir.isEmpty() ? "" : " " + dir);
@@ -591,7 +591,7 @@ final class EditorOpActionDispatcher {
             case "redo"           -> "history redo";
             case "undo_to"        -> "history block undo " + amt;
             case "redo_to"        -> "history block redo " + amt;
-            case "physics"        -> "on".equals(dir) || "off".equals(dir) ? "util physics " + dir : null;
+            case "physics"        -> "on".equals(dir) || "off".equals(dir) ? "sys physics " + dir : null;
             default               -> null;
         };
     }

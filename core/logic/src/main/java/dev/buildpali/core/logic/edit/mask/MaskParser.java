@@ -6,30 +6,31 @@ import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Parser for mask expressions — WorldEdit's syntax, plus BP's own additions.
+ * Parser for BuildPali masks: Minecraft's own block notation joined by programming logic (| & ^ ! ( )), so a mask
+ * reads like a block id and a condition; WorldEdit's forms come in through {@link WorldEditMasks}.
  *
  * <h2>Syntax</h2>
  * <table>
  *   <tr><th>Expression</th><th>Description</th></tr>
- *   <tr><td>{@code stone}, {@code stone,dirt}</td><td>those blocks</td></tr>
+ *   <tr><td>{@code stone}, {@code stone|dirt}</td><td>those blocks</td></tr>
  *   <tr><td>{@code oak_stairs[facing=north]}</td><td>that block in that state</td></tr>
- *   <tr><td>{@code ^[facing=north]}, {@code ^=[...]}</td><td>any block with those properties (strict)</td></tr>
- *   <tr><td>{@code !mask}</td><td>not the mask</td></tr>
- *   <tr><td>{@code >mask}, {@code <mask}</td><td>the block below / above matches</td></tr>
+ *   <tr><td>{@code [facing=north]}, {@code [waterlogged]}</td><td>any block with those properties / that property</td></tr>
+ *   <tr><td>{@code #logs}</td><td>block tag, as Minecraft writes it</td></tr>
+ *   <tr><td>{@code a&b}, {@code a|b}, {@code a^b}, {@code !a}, {@code (a|b)&!c}</td><td>and, or, xor, not, group; ! before &amp; before ^ before |</td></tr>
+ *   <tr><td>{@code y>64}, {@code y=64..128}</td><td>height</td></tr>
  *   <tr><td>{@code =y>64 && x<0}</td><td>expression over the block's x, y, z</td></tr>
- *   <tr><td>{@code ##wool}</td><td>block tag</td></tr>
- *   <tr><td>{@code $plains}</td><td>biome</td></tr>
- *   <tr><td>{@code %50}</td><td>random half</td></tr>
- *   <tr><td>{@code #existing #solid #air #surface #region ...}</td><td>named masks</td></tr>
- *   <tr><td>{@code mask1 mask2}, {@code mask1 & mask2}</td><td>both (WorldEdit's space, BP's &amp;)</td></tr>
- *   <tr><td>{@code mask1 | mask2}</td><td>either</td></tr>
- *   <tr><td>{@code y>64}, {@code y=64..128}</td><td>height (BP)</td></tr>
+ *   <tr><td>{@code solid()}, {@code touching(stone,1..3)} ...</td><td>functions ({@link MaskFunctions}); () is required</td></tr>
+ *   <tr><td>{@code true}, {@code false}</td><td>everything / nothing</td></tr>
  * </table>
+ *
+ * <p>Parts: logic ({@link #parse}, xor and grouping); one mask ({@code parseToken}: blocks, states, tags, functions,
+ * and the refusal of WorldEdit's spellings with the rewrite); height masks; the syntax help.</p>
  *
  * <p>Anything that is not one of these and not a registered block is refused — it used to be
  * taken as a block name and silently matched nothing (or, negated, everything).</p>
@@ -54,7 +55,10 @@ public final class MaskParser {
     private MaskParser() {}
 
     /**
-     * Parses a mask expression string.
+     * Parses a mask expression string, written as a programming language writes logic: {@code |} is "or", {@code &}
+     * is "and", {@code ^} is "xor", {@code !} is "not", {@code ( )} groups, and they bind in that order: ! & ^ |.
+     * {@code ,} only separates (block states, bracket arguments), so a {@code ,} or a space between masks is refused
+     * with the way to write it (WorldEdit's forms come through {@link WorldEditMasks#convert}).
      *
      * @param expression the mask expression
      * @return the parsed Mask
@@ -69,26 +73,61 @@ public final class MaskParser {
         if (expr.startsWith("=")) {
             return new ExpressionMask(expr.substring(1));
         }
+        requireClosed(expr);
         List<String> anyOf = splitTop(expr, '|', true);
         if (anyOf.size() > 1) {
+            if (allPlainBlocks(anyOf)) return blockList(String.join(",", anyOf));   // one block mask, not an "or" of many
             List<Mask> masks = new ArrayList<>();
             for (String part : anyOf) masks.add(parse(part));
             return CompositeMask.or(masks.toArray(new Mask[0]));
         }
+        List<String> oneOf = splitXor(expr);
+        if (oneOf.size() > 1) {
+            List<Mask> masks = new ArrayList<>();
+            for (String part : oneOf) masks.add(parse(part));
+            return CompositeMask.xor(masks.toArray(new Mask[0]));
+        }
         List<String> allOf = splitTop(expr, '&', true);
         if (allOf.size() > 1) {
             List<Mask> masks = new ArrayList<>();
-            for (String part : allOf) masks.add(parse(part));
+            for (String part : allOf) masks.add(parseTerm(part));
             return CompositeMask.and(masks.toArray(new Mask[0]));
         }
         return parseTerm(expr);
     }
 
-    /** One &amp;/|-free term: a height mask, an expression, or space-separated masks (all must match). */
+    /**
+     * Splits on {@code ^} between two masks (xor), outside [] and (). A {@code ^} where a mask starts (the
+     * beginning, or after another sign) is left in place, so the term refuses it and shows the {@code [..]} state mask.
+     */
+    static List<String> splitXor(String s) {
+        List<String> out = new ArrayList<>();
+        int depth = 0;
+        int start = 0;
+        char before = 0;   // the last non-space character outside brackets
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch == '[' || ch == '(') {
+                depth++;
+            } else if ((ch == ']' || ch == ')') && depth > 0) {
+                depth--;
+            } else if (ch == '^' && depth == 0 && before != 0 && "|&^!<>(".indexOf(before) < 0) {
+                out.add(s.substring(start, i));
+                start = i + 1;
+                before = '^';
+                continue;
+            }
+            if (!Character.isWhitespace(ch)) before = ch;
+        }
+        out.add(s.substring(start));
+        return out;
+    }
+
+    /** One |/&amp;-free term: a height mask, an expression, a group, or one mask; a "," or a space in it is refused. */
     private static Mask parseTerm(String term) {
         term = term.trim();
         if (term.isEmpty()) {
-            throw new InputException("msg.parse.mask.empty_mask_stray", "Empty mask (a stray & or |?)");
+            throw new InputException("msg.parse.mask.empty_mask_stray", "Empty mask (a stray | or &?)");
         }
         if (term.startsWith("=")) {
             return new ExpressionMask(term.substring(1));
@@ -99,10 +138,41 @@ public final class MaskParser {
         for (String t : splitTop(term, ' ', false)) {
             if (!t.trim().isEmpty()) tokens.add(t.trim());
         }
-        if (tokens.size() == 1) return parseToken(tokens.get(0));
-        Mask[] masks = new Mask[tokens.size()];
-        for (int i = 0; i < masks.length; i++) masks[i] = parseToken(tokens.get(i));
-        return CompositeMask.and(masks);
+        if (tokens.size() > 1) {
+            String fixed = String.join("&", tokens);
+            throw new InputException("msg.parse.mask.space_not_and",
+                "A space does not join masks: write 'and' as '&' - " + fixed, "fixed", fixed);
+        }
+        String token = tokens.get(0);
+        if (splitTop(token, ',', false).size() > 1) {
+            String fixed = String.join("|", splitTop(token, ',', false));
+            throw new InputException("msg.parse.mask.comma_not_or",
+                "',' only separates: write 'or' as '|' - " + fixed, "fixed", fixed);
+        }
+        return parseToken(token);
+    }
+
+    /** Whether every part is a block name or a block with a state (no sign in front). */
+    private static boolean allPlainBlocks(List<String> parts) {
+        for (String p : parts) {
+            String t = p.trim();
+            if (t.isEmpty() || !(BLOCK_ID.matcher(t).matches() || BLOCK_WITH_STATE.matcher(t).matches())) return false;
+        }
+        return true;
+    }
+
+    /** Refuses a ( or [ left open, or a ) or ] with nothing to close. */
+    private static void requireClosed(String expr) {
+        int depth = 0;
+        for (int i = 0; i < expr.length(); i++) {
+            char ch = expr.charAt(i);
+            if (ch == '(' || ch == '[') depth++;
+            else if (ch == ')' || ch == ']') depth--;
+            if (depth < 0) break;
+        }
+        if (depth != 0) {
+            throw new InputException("msg.parse.mask.unbalanced", "Brackets don't match: " + expr, "mask", expr);
+        }
     }
 
     /** One space-free mask. */
@@ -115,69 +185,69 @@ public final class MaskParser {
 
         char c = token.charAt(0);
         String rest = token.substring(1).trim();
+        if (isWorldEditForm(token)) {
+            String fixed = WorldEditMasks.convert(token);
+            throw new InputException("msg.parse.mask.worldedit_form",
+                "That is how WorldEdit writes it; here it is " + fixed, "fixed", fixed);
+        }
         switch (c) {
-            case '%': {
-                String pct = rest.endsWith("%") ? rest.substring(0, rest.length() - 1).trim() : rest;
-                try {
-                    return new PercentMask(Double.parseDouble(pct));
-                } catch (NumberFormatException e) {
-                    throw new InputException("msg.parse.mask.bad_random_mask_want", "Bad random mask '" + token + "' (want %50)", "token", token);
+            case '(':   // a group: (stone|dirt), !(stone|dirt)
+                if (!token.endsWith(")")) {
+                    throw new InputException("msg.parse.mask.unbalanced", "Brackets don't match: " + token, "mask", token);
                 }
-            }
+                return parse(token.substring(1, token.length() - 1));
             case '!':
                 return CompositeMask.not(parseToken(rest));
-            case '>':   // WorldEdit: the block below matches — "above stone"
-                return new OffsetMask(0, -1, 0, parseToken(rest));
-            case '<':   // the block above matches — "below stone"
-                return new OffsetMask(0, 1, 0, parseToken(rest));
             case '=':
                 return new ExpressionMask(rest);
-            case '$': {
-                if (rest.isEmpty()) throw new InputException("msg.parse.mask.biome_mask_needs_biome_plains", "Biome mask needs a biome: $plains");
-                String biome = PlatformBlockInfo.namespaced(rest);
-                if (!PlatformBlockInfo.get().biomeExists(biome)) {
-                    throw new InputException("msg.parse.mask.unknown_biome", "Unknown biome: " + rest, "biome", rest);
-                }
-                return new BiomeMask(biome);
-            }
-            case '^':
+            case '[':   // [facing=north], [waterlogged]: any block with those properties
                 return stateMask(token);
-            case '~':   // FAWE: ~[mask][min][max] — that many of the six neighbours match
-                return FaweMaskSyntax.adjacent(rest, false, token);
-            case '/':   // FAWE: /[min][max][-o] — the slope (same as #angle)
-                return FaweMaskSyntax.slope(SlopeMask.Kind.ANGLE, rest, token);
-            case '{': { // FAWE: {[min][max] — that far from where the edit starts
-                List<String> a = FaweMaskSyntax.richArgs(rest);
-                if (a.size() != 2) throw new InputException("msg.parse.mask.min_max", "{[min][max] — " + token, "token", token);
-                return new RadiusMask(FaweMaskSyntax.intArg(a.get(0), token), FaweMaskSyntax.intArg(a.get(1), token));
-            }
-            case '#':
-                if (rest.startsWith("#")) {
-                    String tag = rest.substring(1).trim();
-                    if (tag.isEmpty()) throw new InputException("msg.parse.mask.tag_mask_needs_tag_wool", "Tag mask needs a tag: ##wool");
-                    String id = PlatformBlockInfo.namespaced(tag);
-                    if (!PlatformBlockInfo.get().tagExists(id)) {
-                        throw new InputException("msg.parse.mask.unknown_block_tag", "Unknown block tag: ##" + tag, "tag", tag);
-                    }
-                    return new TagMask(id);
+            case '#':   // a block tag, as Minecraft writes it: #logs, #minecraft:leaves
+                return tagMask(rest, token);
+            default: {
+                int open = token.indexOf('(');
+                if (open > 0 && token.endsWith(")")) {
+                    return MaskFunctions.call(token.substring(0, open), token.substring(open + 1, token.length() - 1), token);
                 }
-                return FaweMaskSyntax.parseSpecialMask(rest);
-            default:
+                if (token.equalsIgnoreCase("true")) return Mask.ALLOW_ALL;
+                if (token.equalsIgnoreCase("false")) return Mask.DENY_ALL;
                 return blockList(token);
+            }
         }
     }
 
-    /** {@code ^[facing=north]} or strict {@code ^=[facing=north]}. */
-    private static Mask stateMask(String token) {
-        boolean strict = token.startsWith("^=");
-        String body = token.substring(strict ? 2 : 1).trim();
-        if (!body.startsWith("[") || !body.endsWith("]")) {
-            throw new InputException("msg.parse.mask.state_mask_name_value_type_pattern_for_b", "State mask is ^[name=value,...] — '" + token
-                + "' (^type is a pattern, for the block to put, not a mask)", "token", token);
+    /**
+     * Whether the mask is one of WorldEdit's or FAWE's spellings (a sign or symbol BuildPali writes as a function, the
+     * doubled ## of tags, or a # name that is a function here and not a tag), so it is refused with the rewrite.
+     */
+    private static boolean isWorldEditForm(String token) {
+        char c = token.charAt(0);
+        if ("<>%$/{~^".indexOf(c) >= 0) return true;
+        if (c != '#') return false;
+        String rest = token.substring(1);
+        if (rest.startsWith("#") || rest.contains("[")) return true;
+        String name = rest.trim().toLowerCase(Locale.ROOT);
+        return WorldEditMasks.isFunctionName(name) && !PlatformBlockInfo.get().tagExists(PlatformBlockInfo.namespaced(name));
+    }
+
+    /** {@code #logs}: the blocks of that tag. */
+    private static Mask tagMask(String tag, String token) {
+        if (tag.isEmpty()) throw new InputException("msg.parse.mask.tag_mask_needs_tag_wool", "Tag mask needs a tag: #wool");
+        String id = PlatformBlockInfo.namespaced(tag);
+        if (!PlatformBlockInfo.get().tagExists(id)) {
+            throw new InputException("msg.parse.mask.unknown_block_tag", "Unknown block tag: #" + tag, "tag", tag);
         }
-        Map<String, String> props = BlockStateMask.parseProperties(body.substring(1, body.length() - 1));
-        if (props.isEmpty()) throw new InputException("msg.parse.mask.state_mask_needs_property_facing_north", "State mask needs a property: ^[facing=north]");
-        return new BlockStateMask(null, props, strict);
+        return new TagMask(id);
+    }
+
+    /** {@code [facing=north]} (has it, with that value) or {@code [waterlogged]} (has it), for any block. */
+    private static Mask stateMask(String token) {
+        if (!token.endsWith("]")) {
+            throw new InputException("msg.parse.mask.state_mask_name_value_type_pattern_for_b", "State mask is [name=value,...] — '" + token + "'", "token", token);
+        }
+        Map<String, String> props = BlockStateMask.parseProperties(token.substring(1, token.length() - 1));
+        if (props.isEmpty()) throw new InputException("msg.parse.mask.state_mask_needs_property_facing_north", "State mask needs a property: [facing=north]");
+        return new BlockStateMask(null, props);
     }
 
     /** "stone,dirt,oak_stairs[facing=north]" — every entry must be a registered block. */
@@ -190,8 +260,13 @@ public final class MaskParser {
             Matcher st = BLOCK_WITH_STATE.matcher(item);
             if (st.matches()) {
                 requireBlock(st.group(1), token);
-                stated.add(new BlockStateMask(st.group(1), BlockStateMask.parseProperties(st.group(2)), false));
+                stated.add(new BlockStateMask(st.group(1), BlockStateMask.parseProperties(st.group(2))));
                 continue;
+            }
+            if (MaskFunctions.isFunction(item) && !PlatformBlockInfo.get().blockExists(PlatformBlockInfo.namespaced(item))) {
+                String fixed = item + "()";
+                throw new InputException("msg.parse.mask.function_needs_brackets", "A function is called with (): " + fixed,
+                    "fixed", fixed);
             }
             if (!BLOCK_ID.matcher(item).matches()) {
                 throw new InputException(item.startsWith("*") ? "msg.parse.mask.unknown_mask_random_states" : "msg.parse.mask.unknown_mask",
@@ -220,14 +295,6 @@ public final class MaskParser {
         if (item.startsWith("*")) return " (random states are pattern syntax, for the block to put)";
         return " — not a block id or a known mask";
     }
-
-    /**
-     * FAWE's bracketed arguments: "[stone][1][3]" gives stone, 1, 3.
-     */
-    public static List<String> richArgs(String s) {
-        return FaweMaskSyntax.richArgs(s);
-    }
-
 
     private static Mask heightMask(String s) {
         Matcher m = HEIGHT_RANGE.matcher(s);
@@ -271,13 +338,6 @@ public final class MaskParser {
     }
 
     /**
-     * Parses special mask keywords.
-     */
-    private static Mask parseSpecialMask(String keyword) {
-        return FaweMaskSyntax.parseSpecialMask(keyword);
-    }
-
-    /**
      * Validates a mask expression without fully parsing it.
      *
      * @param expression the expression to validate
@@ -296,33 +356,29 @@ public final class MaskParser {
      * Gets a human-readable description of the mask syntax.
      */
     public static String getSyntaxHelp() {
-        return "Mask Syntax (WorldEdit's, plus BP's):\n" +
-               "  stone,dirt               - Those blocks\n" +
-               "  oak_stairs[facing=north] - That block in that state\n" +
-               "  ^[facing=north]          - Any block with those properties (^=[...] strict)\n" +
-               "  !mask                    - Not the mask\n" +
-               "  >stone / <stone          - Above stone / below stone\n" +
-               "  =y>64 && x<0             - Expression over x, y, z\n" +
-               "  ##wool                   - Block tag\n" +
-               "  $plains                  - Biome\n" +
-               "  %50                      - Random 50%\n" +
-               "  #existing #solid #air    - Non-air / movement-blocking / air\n" +
-               "  #surface #wall #underground - Exposed to air / sideways / not at all\n" +
-               "  #region (#selection #sel) - Inside the selection\n" +
-               "  #ore #natural #liquid #wood #leaves\n" +
-               "  #noise[0.1,0.7]          - Perlin noise (scale, threshold)\n" +
-               "  #brightness[0][4][sky?]  - Light level\n" +
-               "  #offset[0,-1,0]stone     - The block at that offset matches (FAWE: #offset[0][-1][0][stone])\n" +
-               "  ~[stone][1][3]           - 1 to 3 of the six neighbours are stone (FAWE; ~stone = any)\n" +
-               "  #beside[stone][1][4]     - The same, the four sideways neighbours only\n" +
-               "  #angle[0d][30d] (/[..])  - Ground slope, degrees or rise/run; -o exposed only (FAWE)\n" +
-               "  #roc[..] #extrema[..]    - How sharply the slope bends / peaks and pits (FAWE)\n" +
-               "  #surfaceangle[0][45][1]  - Surface facing within those degrees of up (FAWE)\n" +
-               "  #simplex[20][40][60]     - A band of simplex noise, 0..100 (FAWE)\n" +
-               "  #xaxis #yaxis #zaxis     - The layer through where the edit starts (FAWE)\n" +
-               "  {[3][5]                  - 3 to 5 blocks from where the edit starts (FAWE)\n" +
-               "  y>64  y<128  y=64..128   - Height\n" +
-               "  a b   a & b              - Both (space or &)\n" +
-               "  a | b                    - Either\n";
+        return "Mask Syntax:\n" +
+               "  stone|dirt                 - Those blocks\n" +
+               "  oak_stairs[facing=north]   - That block in that state\n" +
+               "  [facing=north]             - Any block with that property and value ([waterlogged] = has it)\n" +
+               "  #logs                      - Block tag\n" +
+               "  a&b  a|b  a^b  !a  (..)    - Both, either, exactly one, not, group\n" +
+               "  y>64  y<128  y=64..128     - Height\n" +
+               "  =y>64 && x<0               - Expression over x, y, z\n" +
+               "  existing() solid() air()   - Not air / stops movement / air\n" +
+               "  surface() wall() underground() - Exposed to air / sideways / not at all\n" +
+               "  region()                   - Inside the selection\n" +
+               "  natural() ores() logs() leaves() liquid() hotbar()\n" +
+               "  above(stone) below(stone)  - The block below / above is stone\n" +
+               "  offset(0,-1,0,stone)       - The block at that offset is stone\n" +
+               "  touching(stone,1..3)       - 1 to 3 of the six neighbours are stone\n" +
+               "  beside(stone,1..4)         - The same, the four sideways neighbours only\n" +
+               "  chance(0.5)  biome(plains) - Random half / that biome\n" +
+               "  angle(0..30[,exposed])     - Ground slope in degrees; roc() extrema() too\n" +
+               "  surfaceangle(0..45[,size]) - Surface facing within those degrees of up\n" +
+               "  noise(simplex,0.4..0.6,size=20) - A band of the noise, 0..1 (perlin too)\n" +
+               "  brightness(0..4[,sky])     - Light level\n" +
+               "  radius(3..5)               - 3 to 5 blocks from where the edit starts\n" +
+               "  axis(x)                    - The layer through where the edit starts\n" +
+               "Units: shares are 0..1, angles degrees; percent(50) deg(30) rad(0.5) slope(1) write another\n";
     }
 }

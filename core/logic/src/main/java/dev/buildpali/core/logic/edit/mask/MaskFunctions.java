@@ -1,0 +1,334 @@
+package dev.buildpali.core.logic.edit.mask;
+
+import dev.buildpali.api.msg.InputException;
+import dev.buildpali.core.logic.edit.PlatformBlockInfo;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * The masks written as functions, {@code name(args)}, so every mask that is not a block, a tag or logic has one
+ * spelling with its arguments in order and ranges as Minecraft writes them ({@code 1..3}).
+ * Parts:
+ * <ul>
+ *   <li>{@link #call}: the functions, their usage lines and their named arguments ({@code size=16}, always last);</li>
+ *   <li>named masks without arguments ({@code solid()}, {@code surface()} ...);</li>
+ *   <li>argument readers: masks, numbers, ranges ({@code 3}, {@code 1..3}, {@code 3..}, {@code ..3});</li>
+ *   <li>units: a bare number is the value's own unit (a fraction 0..1, degrees), and {@code percent()},
+ *       {@code deg()}, {@code rad()}, {@code slope()} say which unit a number is written in.</li>
+ * </ul>
+ * WorldEdit's and FAWE's spellings of the same masks are rewritten into these by {@link WorldEditMasks}.
+ */
+public final class MaskFunctions {
+    private MaskFunctions() {}
+
+    /** What a number measures, so a unit function can be checked against it. */
+    enum Quantity { PLAIN, FRACTION, ANGLE }
+
+    /** Blocks across one noise blob when {@code size=} is not given. */
+    static final double DEFAULT_NOISE_SIZE = 16;
+
+    /** The named arguments each function takes (written {@code name=value} after the others). */
+    private static final Map<String, List<String>> NAMED_ARGS = Map.of("noise", List.of("size"));
+
+    /** Every function with how it is called, for the refusal message and the help; ordered as the help lists them. */
+    public static final Map<String, String> USAGE;
+    static {
+        Map<String, String> u = new LinkedHashMap<>();
+        for (String n : new String[]{"existing", "solid", "air", "surface", "wall", "underground", "region",
+                                     "natural", "ores", "logs", "leaves", "liquid", "hotbar"}) {
+            u.put(n, n + "()");
+        }
+        u.put("axis", "axis(x|y|z)");
+        u.put("above", "above(mask)");
+        u.put("below", "below(mask)");
+        u.put("offset", "offset(x,y,z,mask)");
+        u.put("touching", "touching(mask[,min..max])");
+        u.put("beside", "beside(mask[,min..max])");
+        u.put("chance", "chance(0..1)");
+        u.put("biome", "biome(name)");
+        u.put("angle", "angle(min..max[,exposed])");
+        u.put("roc", "roc(min..max[,exposed])");
+        u.put("extrema", "extrema(min..max[,exposed])");
+        u.put("surfaceangle", "surfaceangle(min..max[,size])");
+        u.put("noise", "noise(simplex|perlin,min..max[,size=blocks])");
+        u.put("brightness", "brightness(min..max[,sky])");
+        u.put("radius", "radius(min..max)");
+        USAGE = Collections.unmodifiableMap(u);
+    }
+
+    /** Whether {@code name} is one of the functions (case ignored). */
+    public static boolean isFunction(String name) {
+        return name != null && USAGE.containsKey(name.toLowerCase(Locale.ROOT));
+    }
+
+    /** {@code name(argsText)}, written as {@code token}. */
+    public static Mask call(String name, String argsText, String token) {
+        String fn = name.trim().toLowerCase(Locale.ROOT);
+        if (!USAGE.containsKey(fn)) {
+            throw new InputException("msg.parse.mask.unknown_function", "Unknown mask function '" + name + "()' in " + token,
+                "name", name, "token", token);
+        }
+        List<String> a = new ArrayList<>();
+        Map<String, String> opt = new LinkedHashMap<>();
+        List<String> names = NAMED_ARGS.getOrDefault(fn, List.of());
+        if (!argsText.trim().isEmpty()) {
+            for (String s : MaskParser.splitTop(argsText, ',', false)) {
+                String arg = s.trim();
+                int eq = arg.indexOf('=');
+                String key = eq > 0 ? arg.substring(0, eq).trim().toLowerCase(Locale.ROOT) : "";
+                if (names.contains(key)) {
+                    if (opt.put(key, arg.substring(eq + 1).trim()) != null) throw usage(fn, token);
+                } else if (!opt.isEmpty()) {
+                    throw usage(fn, token);   // a named argument comes after the others
+                } else {
+                    a.add(arg);
+                }
+            }
+        }
+        Mask named = named(fn);
+        if (named != null) {
+            requireCount(fn, a, 0, 0, token);
+            return named;
+        }
+        switch (fn) {
+            case "axis": {
+                requireCount(fn, a, 1, 1, token);
+                int axis = "xyz".indexOf(a.get(0).toLowerCase(Locale.ROOT));
+                if (a.get(0).length() != 1 || axis < 0) throw usage(fn, token);
+                return new AxisMask(axis);
+            }
+            case "above":
+                requireCount(fn, a, 1, 1, token);
+                return new OffsetMask(0, -1, 0, MaskParser.parse(a.get(0)));   // the block below matches
+            case "below":
+                requireCount(fn, a, 1, 1, token);
+                return new OffsetMask(0, 1, 0, MaskParser.parse(a.get(0)));
+            case "offset":
+                requireCount(fn, a, 4, 4, token);
+                return new OffsetMask(intArg(a.get(0), token), intArg(a.get(1), token), intArg(a.get(2), token),
+                    MaskParser.parse(a.get(3)));
+            case "touching":
+            case "beside": {
+                requireCount(fn, a, 1, 2, token);
+                boolean sideways = fn.equals("beside");
+                int faces = sideways ? 4 : 6;
+                int[] r = a.size() > 1 ? intRange(a.get(1), 0, faces, token) : new int[]{1, faces};
+                return new AdjacentMask(MaskParser.parse(a.get(0)), r[0], r[1], sideways);
+            }
+            case "chance":
+            {
+                requireCount(fn, a, 1, 1, token);
+                double share = num(a.get(0), Quantity.FRACTION, token);
+                if (share < 0 || share > 1) throw usage(fn, token);   // chance(50) is 50 times too much: percent(50)
+                return new PercentMask(share * 100);
+            }
+            case "biome": {
+                requireCount(fn, a, 1, 1, token);
+                String biome = PlatformBlockInfo.namespaced(a.get(0));
+                if (!PlatformBlockInfo.get().biomeExists(biome)) {
+                    throw new InputException("msg.parse.mask.unknown_biome", "Unknown biome: " + a.get(0), "biome", a.get(0));
+                }
+                return new BiomeMask(biome);
+            }
+            case "angle":
+            case "roc":
+            case "extrema": {
+                requireCount(fn, a, 1, 2, token);
+                boolean exposed = a.size() > 1;
+                if (exposed && !a.get(1).equalsIgnoreCase("exposed")) throw usage(fn, token);
+                // angle() is a slope in degrees; roc() and extrema() how much the slope changes, a plain number
+                boolean angle = fn.equals("angle");
+                double[] r = numRange(a.get(0), angle ? Quantity.ANGLE : Quantity.PLAIN, token);
+                if (Double.isNaN(r[0]) || Double.isNaN(r[1])) throw usage(fn, token);
+                double lo = angle ? Math.tan(Math.toRadians(r[0])) : r[0];
+                double hi = angle ? Math.tan(Math.toRadians(r[1])) : r[1];
+                return new SlopeMask(SlopeMask.Kind.valueOf(fn.toUpperCase(Locale.ROOT)), lo, hi, exposed);
+            }
+            case "surfaceangle": {
+                requireCount(fn, a, 1, 2, token);
+                double[] r = numRange(a.get(0), Quantity.ANGLE, token);
+                if (Double.isNaN(r[0]) || Double.isNaN(r[1])) throw usage(fn, token);
+                return new SurfaceAngleMask(r[0], r[1],
+                    a.size() > 1 ? intArg(a.get(1), token) : 1);
+            }
+            case "noise": {
+                requireCount(fn, a, 2, 2, token);
+                String kind = a.get(0).toLowerCase(Locale.ROOT);
+                double[] r = numRange(a.get(1), Quantity.FRACTION, token);
+                double lo = Double.isNaN(r[0]) ? 0 : r[0];
+                double hi = Double.isNaN(r[1]) ? 1 : r[1];
+                double size = opt.containsKey("size") ? num(opt.get("size"), Quantity.PLAIN, token) : DEFAULT_NOISE_SIZE;
+                if (lo < 0 || hi > 1 || lo > hi || size <= 0) throw usage(fn, token);
+                if (kind.equals("simplex")) return new SimplexMask(size, lo * 100, hi * 100);
+                if (kind.equals("perlin")) return new NoiseMask(1.0 / size, lo, hi, 0L);
+                throw usage(fn, token);
+            }
+            case "brightness": {
+                requireCount(fn, a, 1, 2, token);
+                boolean sky = a.size() > 1;
+                if (sky && !a.get(1).equalsIgnoreCase("sky")) throw usage(fn, token);
+                int[] r = intRange(a.get(0), 0, 15, token);
+                return new BrightnessMask(r[0], r[1], sky);
+            }
+            case "radius": {
+                requireCount(fn, a, 1, 1, token);
+                String[] r = range(a.get(0), token);
+                if (r[0].isEmpty() || r[1].isEmpty()) throw usage(fn, token);
+                return new RadiusMask(intArg(r[0], token), intArg(r[1], token));
+            }
+            default:
+                throw usage(fn, token);
+        }
+    }
+
+    /** The masks named without arguments, or null when {@code fn} is not one. */
+    private static Mask named(String fn) {
+        switch (fn) {
+            case "existing": return Mask.NON_AIR;
+            case "air": return Mask.AIR_ONLY;
+            case "solid":
+                return (pos, blockId) -> blockId != null
+                    && PlatformBlockInfo.get().isSolid(PlatformBlockInfo.namespaced(blockId));
+            case "surface": return new SurfaceMask(false);
+            case "wall": return new SurfaceMask(true);
+            case "underground": return new SurfaceMask(false).negate();
+            case "region": return new SelectionRegionMask();
+            case "hotbar": return new HotbarMask();
+            case "liquid": return new BlockMask("water", "lava", "flowing_water", "flowing_lava");
+            case "natural":
+                return new DynamicTagMask(
+                    Arrays.asList("c:natural_stones", "minecraft:base_stone_overworld", "minecraft:dirt", "minecraft:sand"),
+                    "stone", "dirt", "grass_block", "sand", "gravel", "granite", "diorite", "andesite", "deepslate");
+            case "ores":
+                return new DynamicTagMask(
+                    Arrays.asList("c:ores", "c:ores_in_ground", "minecraft:ores"),
+                    "coal_ore", "iron_ore", "gold_ore", "diamond_ore", "emerald_ore", "lapis_ore", "redstone_ore",
+                    "copper_ore", "deepslate_coal_ore", "deepslate_iron_ore", "deepslate_gold_ore",
+                    "deepslate_diamond_ore", "deepslate_emerald_ore", "deepslate_lapis_ore",
+                    "deepslate_redstone_ore", "deepslate_copper_ore", "nether_gold_ore", "nether_quartz_ore",
+                    "ancient_debris");
+            case "logs":
+                return new DynamicTagMask(
+                    Arrays.asList("minecraft:logs", "c:logs", "minecraft:logs_that_burn"),
+                    "oak_log", "spruce_log", "birch_log", "jungle_log", "acacia_log", "dark_oak_log",
+                    "mangrove_log", "cherry_log", "crimson_stem", "warped_stem");
+            case "leaves":
+                return new DynamicTagMask(
+                    Arrays.asList("minecraft:leaves", "c:leaves"),
+                    "oak_leaves", "spruce_leaves", "birch_leaves", "jungle_leaves", "acacia_leaves",
+                    "dark_oak_leaves", "mangrove_leaves", "cherry_leaves", "azalea_leaves", "flowering_azalea_leaves");
+            default: return null;
+        }
+    }
+
+    /**
+     * {@code a..b} as its two ends ({@code ""} where open); a single value {@code a} is {@code a..a}. Decimals keep
+     * their one dot, so {@code 0.5..1.5} splits at the "..".
+     */
+    static String[] range(String s, String token) {
+        String t = s.trim();
+        int dots = topDots(t);
+        if (dots < 0) return new String[]{t, t};
+        String lo = t.substring(0, dots).trim();
+        String hi = t.substring(dots + 2).trim();
+        if (lo.isEmpty() && hi.isEmpty()) {
+            throw new InputException("msg.parse.mask.not_number", "Not a number: '" + s + "' in " + token, "value", s, "token", token);
+        }
+        return new String[]{lo, hi};
+    }
+
+    /** Where the {@code ..} of a range is, outside brackets ({@code deg(30)..deg(45)}), or -1. */
+    private static int topDots(String t) {
+        int depth = 0;
+        for (int i = 0; i + 1 < t.length(); i++) {
+            char ch = t.charAt(i);
+            if (ch == '(' || ch == '[') depth++;
+            else if (ch == ')' || ch == ']') depth--;
+            else if (depth == 0 && ch == '.' && t.charAt(i + 1) == '.') return i;
+        }
+        return -1;
+    }
+
+    /**
+     * A number in the value's own unit: plain ({@code 0.3}, {@code 30}) or written in a unit ({@code percent(30)},
+     * {@code deg(30)}, {@code rad(0.52)}, {@code slope(0.5)}) that this kind of value takes.
+     */
+    static double num(String s, Quantity q, String token) {
+        String t = s.trim();
+        int open = t.indexOf('(');
+        if (open > 0 && t.endsWith(")")) {
+            return unit(t.substring(0, open), doubleArg(t.substring(open + 1, t.length() - 1), token), q, s, token);
+        }
+        return doubleArg(t, token);
+    }
+
+    /** {@code value} written in {@code unit}, as the value's own unit; refused when the unit does not fit. */
+    private static double unit(String unit, double value, Quantity q, String s, String token) {
+        switch (unit.trim().toLowerCase(Locale.ROOT)) {
+            case "percent": if (q == Quantity.FRACTION) return value / 100.0; break;
+            case "deg": if (q == Quantity.ANGLE) return value; break;
+            case "rad": if (q == Quantity.ANGLE) return Math.toDegrees(value); break;
+            case "slope": if (q == Quantity.ANGLE) return Math.toDegrees(Math.atan(value)); break;
+            default: break;
+        }
+        throw new InputException("msg.parse.mask.unit_not_here", "'" + s.trim() + "' is not a unit this value takes, in " + token
+            + ": shares take percent(), angles deg(), rad(), slope()",
+            "value", s.trim(), "token", token);
+    }
+
+    /**
+     * A range of numbers ({@code a..b}, {@code a..}, {@code ..b}, or one value), each end plain or in a unit, or the
+     * whole range in one unit ({@code percent(30..70)}); an open end is NaN.
+     */
+    static double[] numRange(String s, Quantity q, String token) {
+        String t = s.trim();
+        int open = t.indexOf('(');
+        if (topDots(t) < 0 && open > 0 && t.endsWith(")") && t.indexOf("..") > open) {
+            String unitName = t.substring(0, open);
+            String[] r = range(t.substring(open + 1, t.length() - 1), token);
+            return new double[]{
+                r[0].isEmpty() ? Double.NaN : unit(unitName, doubleArg(r[0], token), q, s, token),
+                r[1].isEmpty() ? Double.NaN : unit(unitName, doubleArg(r[1], token), q, s, token)};
+        }
+        String[] r = range(t, token);
+        return new double[]{r[0].isEmpty() ? Double.NaN : num(r[0], q, token), r[1].isEmpty() ? Double.NaN : num(r[1], q, token)};
+    }
+
+    /** A whole-number range with its open ends filled from {@code min} and {@code max}. */
+    static int[] intRange(String s, int min, int max, String token) {
+        String[] r = range(s, token);
+        return new int[]{r[0].isEmpty() ? min : intArg(r[0], token), r[1].isEmpty() ? max : intArg(r[1], token)};
+    }
+
+    static int intArg(String s, String token) {
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            throw new InputException("msg.parse.mask.not_whole_number", "Not a whole number: '" + s + "' in " + token, "value", s, "token", token);
+        }
+    }
+
+    static double doubleArg(String s, String token) {
+        try {
+            return Double.parseDouble(s.trim());
+        } catch (NumberFormatException e) {
+            throw new InputException("msg.parse.mask.not_number", "Not a number: '" + s + "' in " + token, "value", s, "token", token);
+        }
+    }
+
+    private static void requireCount(String fn, List<String> a, int min, int max, String token) {
+        if (a.size() < min || a.size() > max) throw usage(fn, token);
+    }
+
+    private static InputException usage(String fn, String token) {
+        String usage = USAGE.get(fn);
+        return new InputException("msg.parse.mask.function_usage", "Write it " + usage + " — " + token,
+            "usage", usage, "token", token);
+    }
+}

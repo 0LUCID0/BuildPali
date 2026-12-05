@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>BuildPali's defaults differ from WorldEdit's the way Axiom does: neighbors, update and validation
  * start off, so every block keeps exactly the state it was placed with and an edit touches no cell it
- * didn't write, which is what keeps it undoable ({@code /bp util physics on} turns the three on at once).
+ * didn't write, which is what keeps it undoable ({@code /bp sys physics on} turns the three on at once).
  * Lighting and entity AI start on.</p>
  */
 public final class SideEffects {
@@ -91,7 +91,7 @@ public final class SideEffects {
             return new Settings(next);
         }
 
-        /** Neighbors, update and validation all on: WorldEdit-style placement ({@code /bp util physics}). */
+        /** Neighbors, update and validation all on: WorldEdit-style placement ({@code /bp sys physics}). */
         public boolean physics() {
             return on(Effect.NEIGHBORS) && on(Effect.UPDATE) && on(Effect.VALIDATION);
         }
@@ -146,7 +146,7 @@ public final class SideEffects {
         });
     }
 
-    /** {@code /bp util physics on|off}: neighbors, update and validation together. */
+    /** {@code /bp sys physics on|off}: neighbors, update and validation together. */
     public static void setPhysics(String playerId, boolean on) {
         if (playerId == null) return;
         State s = on ? State.ON : State.OFF;

@@ -51,19 +51,19 @@ class ChunkAndToolCommandsTest {
     void selectionSizeAndChunkCommandsAreRegistered() {
         assertNotNull(node("sel", "size").getCommand(), "/bp sel size must execute");
         assertNotNull(node("sel", "chunk").getCommand(), "/bp sel chunk must execute");
-        assertNotNull(node("sel", "chunk", "-s").getCommand(), "/bp sel chunk -s must execute");
+        assertNotNull(node("sel", "chunk", "opts").getCommand(), "/bp sel chunk tochunks=true must execute");
         assertNotNull(node("sel", "chunkinfo").getCommand(), "/bp sel chunkinfo must execute");
         assertNotNull(node("sel", "listchunks").getCommand(), "/bp sel listchunks must execute");
     }
 
     @Test
-    void utilCountDistrAndCalcAreRegistered() {
-        assertNotNull(node("util", "count", "pattern").getCommand(), "/bp util count <pattern> must execute");
-        assertNotNull(node("util", "distr").getCommand(), "/bp util distr must execute");
-        assertNotNull(node("util", "distr", "-d").getCommand(), "/bp util distr -d must execute");
-        assertNotNull(node("util", "calc", "expression").getCommand(), "/bp util calc <expression> must execute");
-        assertNotNull(node("util", "searchitem", "query").getCommand(), "/bp util searchitem <query> must execute");
-        assertNotNull(node("util", "searchitem", "query", "page").getCommand(), "/bp util searchitem <query> <page> must execute");
+    void countDistrCalcAndSearchAreRegistered() {
+        assertNotNull(node("sel", "count", "pattern").getCommand(), "/bp sel count <pattern> must execute");
+        assertNotNull(node("sel", "distr").getCommand(), "/bp sel distr must execute");
+        assertNotNull(node("sel", "distr", "opts").getCommand(), "/bp sel distr states=true must execute");
+        assertNotNull(node("sys", "calc", "expression").getCommand(), "/bp sys calc <expression> must execute");
+        assertNotNull(node("sys", "searchitem", "query").getCommand(), "/bp sys searchitem <query> must execute");
+        assertNotNull(node("sys", "searchitem", "query", "page").getCommand(), "/bp sys searchitem <query> <page> must execute");
     }
 
     @Test

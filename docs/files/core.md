@@ -148,6 +148,11 @@ Package dev.buildpali.core.logic.command.parser .
 Package dev.buildpali.core.logic.command.syntax .
 
 - `ArgTypeRegistry.java` — Registry for argument type enums (ArgType is an enum, not a generic class).
+- `CommandOptions.java` — Reads the options at the end of any /bp command in one way: name=value words, and one-letter flags that the FlagDictionary expands to them, in any order or bundle (-eb = -b -e).
+- `CommandTreeLint.java` — Checks the /bp command paths against the structure rules (one command, one path), so a path that breaks them fails a test instead of reaching players.
+- `FlagDictionary.java` — The one place a one-letter flag gets its meaning: built-in letters fixed for every command, plus each player's own letters, each expanding to name=value options.
+- `FlagStorage.java` — Saves players' own flags to a JSON file ({"owner": {"m": "algo=prim"}}) so they survive a restart.
+- `OptionException.java` — A command's options that cannot be read, carrying a language key and the word at fault so the player sees which part to fix.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit
 
@@ -276,11 +281,12 @@ Package dev.buildpali.core.logic.edit.mask .
 - `BrightnessMask.java` — A mask that passes blocks whose light level (block light or sky light) falls within [minBrightness, maxBrightness].
 - `CompositeMask.java` — AND, OR and NOT over other masks.
 - `DynamicTagMask.java` — Mask that dynamically prioritises checking platform tag keys (e.g.
-- `ExpressionMask.java` — WorldEdit's expression mask, =y>64 && x<0: matches where the expression is above zero, with x, y, z the block's world coordinates.
+- `ExpressionMask.java` — WorldEdit's expression mask, =y>64 && x<0: matches where the expression is above zero, with x, y, z the block's world coordinates; is('mask', dx, dy, dz) reads the bound world.
 - `FaweMaskSyntax.java` — FAWE bracket syntax parser and special mask handler for MaskParser.
 - `HotbarMask.java` — FastAsyncWorldEdit's #hotbar mask: the blocks in the hotbar of the player whose edit this is (read as the edit runs, from what the platform bound).
 - `Mask.java` — A mask determines which blocks should be affected by an operation.
 - `MaskBinding.java` — Connects a parsed mask to the world it will be tested in and the player's selection: neighbour masks (#surface, &gt;stone, #offset), state masks, biome masks and #region read through it.
+- `MaskExpressionWorld.java` — Answers an expression's is('mask', dx, dy, dz) through the mask parser and a bound world, so the mask text inside an expression means exactly what the same text means as a mask anywhere else.
 - `MaskParser.java` — Parser for mask expressions — WorldEdit's syntax, plus BP's own additions.
 - `MaskRegistryImpl.java` — Thread-safe lookup of masks by id, seeded with the built-in mask that matches every block.
 - `Masks.java` — Collection of common mask implementations.
@@ -557,6 +563,7 @@ Package dev.buildpali.core.logic.shape.maze .
 - `MazeEntrances.java` — Where a maze opens: -e .
 - `MazeGraph.java` — Cells and which share a wall: what the carvers in PolarMaze#carve need, whatever the cells look like (rings, or a grid cut to a selection's shape).
 - `MazeLevels.java` — A maze in several levels (-l): the selection's height split into floors, each a copy of the same floor plan.
+- `MazeOptionNames.java` — The maze command's option names and the engine letter each stands for, kept in one table so the command and the GUI that writes maze lines agree on them.
 - `MazePaths.java` — Walking a carved maze's graph: loops added to dead ends, and how far every room is from one.
 - `MazeStrategy.java` — Strategy interface for maze generation algorithms.
 - `MazeStrategyFactory.java` — Factory for selecting maze generation strategies.
@@ -642,6 +649,7 @@ Package Structure 1 files | 1 classes Core Types Implementations: BrushSystemTes
 - `HeightmapBrushTest.java` — The heightmap brush on a grass-over-dirt floor in a small fake world.
 - `ImageBrushTest.java` — FastAsyncWorldEdit's image brush: a picture painted onto the ground.
 - `MorphBrushTest.java` — Morph, erode and dilate on a cube of stone in a small fake world.
+- `ScriptBrushWorldTest.java` — Proves the script brush's is() reads the world around the clicked block, and reads it as it was before the stroke (a block the stroke places does not change what the rest of the stroke sees).
 - `ShatterBrushTest.java` — FastAsyncWorldEdit's shatter brush: cracks between fragments.
 - `SplineBrushTest.java` — FastAsyncWorldEdit's spline brush: shapes traced from a click, joined by curves through matching points.
 - `SurfaceSplineBrushTest.java` — FastAsyncWorldEdit's surfacespline brush: a path that lies on the ground.
@@ -679,6 +687,11 @@ Package Structure 1 files | 1 classes Core Types Implementations: CommandRegistr
 
 - `CommandRegistryImplTest.java` — Unit tests for CommandRegistryImpl.
 
+## core/logic/src/test/java/dev/buildpali/core/logic/command/syntax
+
+- `CommandOptionsTest.java` — Proves options read the same in any order or bundle, flags mean one thing everywhere, and player flags cannot take a built-in letter.
+- `CommandTreeLintTest.java` — Proves each command tree rule catches its own kind of break and leaves a clean tree alone.
+
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/worldedit
 
 - `SelectionAndEnvCommandsTest.java` — Selection info (SEL-04), region (REG-03), history (HIS-02), environment (UT-05) and calc (UT-07) commands run through WorldEditCommands against an in-memory world, plus BatchProcessor.
@@ -702,6 +715,7 @@ Package Structure 1 files | 1 classes Core Types Implementations: CommandRegistr
 
 Package Structure 1 files | 1 classes Core Types Implementations: MaskTest
 
+- `ExpressionWorldFunctionsTest.java` — Proves the expression functions that read the world (is()) and the noise functions: is() reads the block at an offset through the mask parser, refuses where there is no world, and a mask that uses it passes everything...
 - `FaweMaskSyntaxTest.java` — FastAsyncWorldEdit's extra masks, on small made-up worlds.
 - `InputExceptionKeysTest.java` — Refused input carries a lang key the player's language can show, and keeps its English message for logs.
 - `MaskTest.java` — Unit tests for the Mask system.
@@ -923,6 +937,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.command.argument .
 - `ArgumentTypeRegistration.java` — Registers custom ArgumentTypes with Fabric API.
 - `BlockIdArgumentType.java` — Brigadier argument type for block identifiers that supports optional namespaces.
 - `CoordinateParsedRegion.java` — Region parsed from explicit 6-coordinate values (x1, y1, z1, x2, y2, z2).
+- `OptionsArgument.java` — Gives a /bp command its options slot ( ): the one way every command reads name=value words and one-letter flags, so options parse, complete and fail the same everywhere.
 - `PatternArgumentType.java` — Custom ArgumentType for block patterns - WorldEdit style Reads everything until the next SPACE, allowing: - Commas: stone,dirt - Percentages: 50%stone,50%dirt - Colons: minecraft:stone - Underscores: oak_log
 - `PositionArgumentType.java` — Argument type for parsing position/center point selectors.
 - `RegionArgumentExceptions.java` — Command exceptions and constants for RegionArgumentType.
@@ -936,12 +951,13 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.command.categories .
 
 - `AliasCommands.java` — Alias command registration - /bp alias add/list/remove/share/unshare
 - `ArgsCommands.java` — Registers /bp sys args, where players and admins add, list and remove the named $variables that commands can use.
-- `BrushAdvancedCommands.java` — Registers the less common /bp brush subcommands: primary/secondary binds, source mask, scroll, save/load and special brushes.
-- `BrushBindingHelpers.java` — Executors behind the advanced /bp brush subcommands: bind special brushes to the held item and save or load named brushes.
-- `BrushCommands.java` — Registers the /bp brush command tree (shape, terrain, paint and history brushes) and hands the rarer ones to its helper.
+- `BrushAdvancedCommands.java` — Registers the less common /bp tool brush subcommands: primary/secondary binds, source mask, scroll, save/load and special brushes.
+- `BrushBindingHelpers.java` — Executors behind the advanced /bp tool brush subcommands: bind special brushes to the held item and save or load named brushes.
+- `BrushCommands.java` — Registers the /bp tool brush command tree (shape, terrain, paint and history brushes) and hands the rarer ones to its helper.
 - `ClipCommands.java` — Clipboard commands with full argument support.
 - `EditCommandExecutors.java` — Execution handlers and coordinate helpers for EditCommands.
 - `EditCommands.java` — Edit commands - operations that require a selection.
+- `FlagCommands.java` — Registers /bp sys flag, where a player gives a free letter their own meaning (-m = algo=prim shape=circle) for every command's options.
 - `GenCommands.java` — Advanced generation commands grouped under /bp gen (maze, heightmap, layers, generate, generatebiome, etc.).
 - `HelpCommands.java` — Help as pages at addresses, the words after /bp help: (none): every category, what each holds on hover edit: the category — its groups with every command in them, then the commands no entry describes edit basic: a gro...
 - `HelpDefaultCategories.java` — Builds default help categories and command descriptions for BuildPali.
@@ -964,7 +980,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.command.categories .
 - `ShapeCommands.java` — Shape commands with full argument support for tab-completion.
 - `SysCommands.java` — Registers the /bp sys system commands: info, status, config reload, GUI, tutorial and tips, tracing and bridge connection.
 - `ToolCommands.java` — Tool commands - manage all WorldEdit-style tools.
-- `UtilCommands.java` — Registers the non-selection /bp utilities: near-player removal and fixes, global masks, limits, fast mode and world info.
+- `UtilCommands.java` — Registers the commands that act around the player (/bp near), on the world (/bp world) and on global masks (/bp mask), plus the player settings and selection counts they share code with (/bp sys, /bp sel).
 - `UtilSubcommandExecutors.java` — Execution handlers for miscellaneous util commands (gtexture, gsmask, timeout, extinguish, perf, light).
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/clip
@@ -1021,7 +1037,6 @@ Handlers behind /bp schem: schematic file save, load, paste, list, delete and sh
 Helpers for binding, configuring and inspecting player tools and their raycast trace settings.
 
 - `ToolActionService.java` — Service for binding, configuring, and inspecting player tools and raycast trace parameters.
-- `ToolExecutionHandlers.java` — Handlers for executing tool management, selection, block, nature, and info commands.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor
 
@@ -1029,7 +1044,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.command.executor .
 
 - `BrushApplyExecutor.java` — Applies a BrushTool at an explicit world position, routing the edit through AsyncEditSession so it is batched and undoable.
 - `BrushCommandExecutor.java` — Executes brush commands and coordinates player tool bindings.
-- `BrushLifecycleHandler.java` — Handles brush lifecycle: binding inspection, listing, parameter tuning (size/mask), unbinding, undo/redo history, and direct application.
+- `BrushLifecycleHandler.java` — Handles a bound brush after binding: its size and mask, its undo/redo history, and applying it directly.
 - `CircleBrush.java` — FastAsyncWorldEdit's circle brush: a ring of the pattern (a disc with filled) around the clicked block, square to the way you look — a halo, an arch or a portal frame facing you.
 - `CommandBrush.java` — FastAsyncWorldEdit's command and scattercommand brushes: each dab runs the brush's commands (;-separated, as the player, with the player's permissions) at the clicked block — or, scattered, at points random ground blo...
 - `FeatureBrush.java` — WorldEdit's feature brush — and, given a tree, its forest brush: a vanilla configured feature tried on the ground of density% of the columns under the brush.
@@ -1076,8 +1091,8 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util .
 - `UtilBiomeHandler.java` — Handles biome related utility commands.
 - `UtilEntityCleanupHandler.java` — Handles butcher and entity cleanup commands.
 - `UtilPlayerConfigHandler.java` — Manages player-specific building configuration (fast mode, block limits, movement speed).
-- `UtilPregenHandler.java` — /bp util pregen: the chunks of a box (the selection, or a radius around the player) generated ahead of the building, so an edit out there doesn't stop to generate them (which it does at a few hundred chunks a second,...
-- `UtilSearchItemHandler.java` — /bp util searchitem [page] handler (WorldEdit /searchitem equivalent).
+- `UtilPregenHandler.java` — /bp world pregen: the chunks of a box (the selection, or a radius around the player) generated ahead of the building, so an edit out there doesn't stop to generate them (which it does at a few hundred chunks a second,...
+- `UtilSearchItemHandler.java` — /bp sys searchitem [page] handler (WorldEdit /searchitem equivalent).
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/parser
 
@@ -1153,7 +1168,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.io .
 Package dev.buildpali.core.platform.fabric.v1_21_1.mixin .
 
 - `BlockGravityRuleMixin.java` — With buildpaliDoBlockGravity off, a falling block's tick does nothing: sand and gravel stay where they are put.
-- `BrushRecipeCaptureMixin.java` — Saved brushes (/bp brush save): a /bp brush command that binds a brush is remembered as that brush's binding line.
+- `BrushRecipeCaptureMixin.java` — Saved brushes (/bp tool brush save): a /bp tool brush command that binds a brush is remembered as that brush's binding line.
 - `BuildPaliMixinPlugin.java` — Which of BuildPali's mixins apply beside other mods that replace the same game code.
 - `ChunkHolderLookupInvoker.java` — ServerChunkManager.getChunkHolder is private, so telling the clients about a block goes through markForUpdate, which looks the chunk's holder up again for every block — a million times in a big edit.
 - `ChunkLoadRefDebugMixin.java` — DEBUG: records each chunk holder's loads (with who asked) and reference releases; see ChunkRefDebug.
@@ -1162,7 +1177,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.mixin .
 - `DecoderHandlerMixin.java` — Universal safety net for DecoderHandler — see docs/guides/networking/PACKET_SPECIFICATION.md §5.
 - `HandSwingMixin.java` — A left click into the air sends nothing but the arm swing, so this is where the server learns of it (WorldEdit hooks the same packet).
 - `HeldFeedbackFlushMixin.java` — A tool's last position, still held back from chat while its run of clicks settles (CompassService), goes out before any command of the player's runs: chat shows where the selection went before what was done with it.
-- `LightingSideEffectMixin.java` — Lighting side effect off or delayed (/bp util perf lighting): the light check a chunk queues for every changed block, whatever the setBlockState flags, is dropped while BuildPali places a block for that player.
+- `LightingSideEffectMixin.java` — Lighting side effect off or delayed (/bp sys perf lighting): the light check a chunk queues for every changed block, whatever the setBlockState flags, is dropped while BuildPali places a block for that player.
 - `MoonriseCameraMixin.java` — With Moonrise, a player's chunks are loaded and sent by its player chunk loader, centred where add() and update() read the player's chunk: the editor camera's is given there while it is away from the player (ServerChu...
 - `NeighborUpdateSuppressionMixin.java` — Drops neighbor updates raised while BuildPali places a block with physics off (PlacementPhysics#withoutPhysics).
 - `NoClipCapabilityMixin.java` — No Clip (Axiom's capability): a flying player with it on passes through blocks, like a spectator.

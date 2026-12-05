@@ -86,20 +86,24 @@ public final class UtilEditEngine {
         return replaceSphere(player, radius, center, b -> matchesFrom(fromId, idOf(b)), normalise(toId));
     }
 
-    /** Matches exact block IDs, {@code #air}/{@code !#air}, wildcards ({@code *}, {@code #existing}, blank), or comma-separated lists. */
+    /**
+     * Matches exact block IDs, {@code air()}/{@code !air()}, wildcards ({@code *}, {@code existing()}, blank), or lists
+     * joined by {@code |}; the old {@code #air}, {@code #existing} and comma spellings are still read.
+     */
     static boolean matchesFrom(String fromId, String blockId) {
         if (fromId == null || fromId.isBlank()) {
             return !Block.isAirId(blockId);
         }
         String trimmed = fromId.trim();
-        if ("*".equals(trimmed) || "#existing".equalsIgnoreCase(trimmed) || "!#air".equalsIgnoreCase(trimmed)) {
+        if ("*".equals(trimmed) || "existing()".equalsIgnoreCase(trimmed) || "!air()".equalsIgnoreCase(trimmed)
+                || "#existing".equalsIgnoreCase(trimmed) || "!#air".equalsIgnoreCase(trimmed)) {
             return !Block.isAirId(blockId);
         }
-        if ("#air".equalsIgnoreCase(trimmed)) {
+        if ("air()".equalsIgnoreCase(trimmed) || "#air".equalsIgnoreCase(trimmed)) {
             return Block.isAirId(blockId);
         }
-        if (trimmed.indexOf(',') >= 0) {
-            for (String token : trimmed.split(",")) {
+        if (trimmed.indexOf(',') >= 0 || trimmed.indexOf('|') >= 0) {
+            for (String token : trimmed.split("[,|]")) {
                 if (!token.isBlank() && matchesFrom(token, blockId)) {
                     return true;
                 }

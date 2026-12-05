@@ -13,6 +13,14 @@ import java.util.regex.Matcher;
 public class CommandAliasRegistry {
 
     private final AliasMemoryStore storage = new AliasMemoryStore();
+    /** Players' own one-letter flags, kept beside their aliases (both are short forms of longer commands). */
+    private final dev.buildpali.core.logic.command.syntax.FlagDictionary flags =
+        new dev.buildpali.core.logic.command.syntax.FlagDictionary();
+
+    /** The flag dictionary every command's options are read with. */
+    public dev.buildpali.core.logic.command.syntax.FlagDictionary flags() {
+        return flags;
+    }
 
     public CommandAliasRegistry() {
         this(false);
@@ -31,7 +39,9 @@ public class CommandAliasRegistry {
     }
 
     public enum ParamType {
-        STRING, INT, DOUBLE, BOOLEAN, PATTERN, PLAYER, WORD
+        STRING, INT, DOUBLE, BOOLEAN, PATTERN, PLAYER, WORD,
+        /** The rest of the typed words: a mask written the WorldEdit way, given on in BuildPali's mask syntax. */
+        WEMASK
     }
 
     public static class ParamInfo {

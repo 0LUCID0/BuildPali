@@ -51,7 +51,7 @@ public final class UtilBiomeHandler {
 
             if (actualPage < totalPages) {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.biomelist.nextpage",
-                    "cmd", "/bp util biomelist " + (actualPage + 1)), false);
+                    "cmd", "/bp world biomelist " + (actualPage + 1)), false);
             }
             return 1;
         } catch (Exception e) {

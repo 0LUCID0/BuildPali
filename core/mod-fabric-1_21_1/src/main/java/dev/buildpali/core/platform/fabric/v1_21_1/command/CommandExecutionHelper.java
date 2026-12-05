@@ -60,7 +60,7 @@ public final class CommandExecutionHelper {
 
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs) {
         final String command = prepareCommand(ctx.getSource(), commandArgs);
-        // over the player's /bp util limit: held for /bp util confirm
+        // over the player's /bp sys limit: held for /bp sys job confirm
         if (ServerPreflightManager.holdOverLimit(ctx.getSource(), command, () -> ShapeCommandExecutor.execute(ctx, command))) {
             return Command.SINGLE_SUCCESS;
         }

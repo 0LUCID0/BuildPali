@@ -36,7 +36,7 @@ public final class ProceduralBrushHandler {
         } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
-    /** /bp brush feature <id> [radius] [density] — WorldEdit's feature brush (a tree id: its forest brush). */
+    /** /bp tool brush feature <id> [radius] [density] — WorldEdit's feature brush (a tree id: its forest brush). */
     public static int executeBrushFeature(CommandContext<ServerCommandSource> ctx, int radius, int density) {
         ServerCommandSource source = ctx.getSource();
         try {
@@ -133,7 +133,7 @@ public final class ProceduralBrushHandler {
         } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
-    /** /bp brush flatten &lt;radius&gt; [depth] — levels terrain to the clicked Y. */
+    /** /bp tool brush flatten &lt;radius&gt; [depth] — levels terrain to the clicked Y. */
     public static int executeBrushFlatten(CommandContext<ServerCommandSource> ctx, int depth) {
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
         ServerCommandSource source = ctx.getSource();
@@ -171,7 +171,7 @@ public final class ProceduralBrushHandler {
     }
 
     public static int executeBrushLine(CommandContext<ServerCommandSource> ctx) {
-        String blockName = PatternArgumentType.getPattern(ctx, "block");
+        String blockName = PatternArgumentType.getPattern(ctx, "pattern");
         ServerCommandSource source = ctx.getSource();
         try {
             BrushCommandExecutor.PlayerBindingContext binding = BrushCommandExecutor.resolveBindingContext(source);
@@ -223,7 +223,7 @@ public final class ProceduralBrushHandler {
     }
 
     public static int executeBrushFill(CommandContext<ServerCommandSource> ctx, int radius, int depth) {
-        String blockName = PatternArgumentType.getPattern(ctx, "block");
+        String blockName = PatternArgumentType.getPattern(ctx, "pattern");
         ServerCommandSource source = ctx.getSource();
         try {
             BrushCommandExecutor.PlayerBindingContext binding = BrushCommandExecutor.resolveBindingContext(source);
@@ -263,7 +263,7 @@ public final class ProceduralBrushHandler {
     }
 
     public static int executeBrushSplatter(CommandContext<ServerCommandSource> ctx, double intensity) {
-        String block = PatternArgumentType.getPattern(ctx, "block");
+        String block = PatternArgumentType.getPattern(ctx, "pattern");
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
         ServerCommandSource source = ctx.getSource();
         try {

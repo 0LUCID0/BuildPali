@@ -647,7 +647,7 @@ public final class ToolCases {
                 }
                 switch (traceStep++) {
                     case 0, 20, 40 -> { faceFarAim(); MC.interactionManager.interactItem(MC.player, Hand.MAIN_HAND); }
-                    case 10 -> runCommand("tool tracemask !air,glass,diamond_block");
+                    case 10 -> runCommand("tool tracemask !(air|glass|diamond_block)");
                     case 30 -> { runCommand("tool tracemask"); runCommand("tool range 5"); }
                     default -> {}
                 }
@@ -710,7 +710,7 @@ public final class ToolCases {
                 GuiEditorPackets.op("set", "dirt");
             },
             () -> {
-                holdStickWithTool("sp area 1");
+                holdStickWithTool("superpickaxe area 1");
                 teleportLooking(regionMin(138).add(5, 5, 2), 0f, 45f);
             },
             () -> leftClickBlock(regionMin(138).add(5, 3, 5)),

@@ -64,12 +64,11 @@ public final class UtilCommandExecutor {
         return storeMask(ctx, false, StringArgumentType.getString(ctx, "mask"), "msg.mask.set");
     }
 
-    public static int executeGmaskClear(CommandContext<ServerCommandSource> ctx) {
-        return storeMask(ctx, true, null, "msg.gmask.cleared");
-    }
-
+    /** {@code mask set <mask>}; {@code none} clears it, as {@code source none} and {@code gtexture none} do. */
     public static int executeGmaskSet(CommandContext<ServerCommandSource> ctx) {
-        return storeMask(ctx, true, StringArgumentType.getString(ctx, "mask"), "msg.gmask.set");
+        String mask = StringArgumentType.getString(ctx, "mask").trim();
+        if (mask.equalsIgnoreCase("none")) return storeMask(ctx, true, null, "msg.gmask.cleared");
+        return storeMask(ctx, true, mask, "msg.gmask.set");
     }
 
     private static int storeMask(CommandContext<ServerCommandSource> ctx, boolean global, String mask, String msgKey) {
@@ -226,10 +225,6 @@ public final class UtilCommandExecutor {
 
     public static int executeRemove(CommandContext<ServerCommandSource> ctx) {
         return UtilEntityCleanupHandler.executeRemove(ctx);
-    }
-
-    public static int executeSuperPickaxe(CommandContext<ServerCommandSource> ctx, String mode, int radius) {
-        return UtilPlayerConfigHandler.executeSuperPickaxe(ctx, mode, radius);
     }
 
     public static int executeCalc(CommandContext<ServerCommandSource> ctx) {

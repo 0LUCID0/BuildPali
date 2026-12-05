@@ -5,13 +5,13 @@ import dev.buildpali.api.world.BlockPos3i;
 import java.util.Arrays;
 
 /**
- * AND, OR and NOT over other masks. It passes a bound world down to its parts, so a
+ * AND, OR, XOR and NOT over other masks. It passes a bound world down to its parts, so a
  * world-aware mask inside a combination ("#surface &amp; stone", "!#region") gets the world
  * too — lambdas used to swallow the binding and leave those parts on their pass-all default.
  */
 public final class CompositeMask implements WorldAwareMask {
 
-    public enum Kind { AND, OR, NOT }
+    public enum Kind { AND, OR, XOR, NOT }
 
     private final Kind kind;
     private final Mask[] parts;
@@ -34,6 +34,13 @@ public final class CompositeMask implements WorldAwareMask {
         return new CompositeMask(Kind.OR, parts.clone());
     }
 
+    /** True where an odd number of the parts match (a ^ b: one or the other, not both). */
+    public static Mask xor(Mask... parts) {
+        if (parts.length == 0) return Mask.DENY_ALL;
+        if (parts.length == 1) return parts[0];
+        return new CompositeMask(Kind.XOR, parts.clone());
+    }
+
     public static Mask not(Mask part) {
         return new CompositeMask(Kind.NOT, part);
     }
@@ -47,6 +54,11 @@ public final class CompositeMask implements WorldAwareMask {
             case OR:
                 for (Mask m : parts) if (m.test(pos, currentBlockId)) return true;
                 return false;
+            case XOR: {
+                boolean odd = false;
+                for (Mask m : parts) if (m.test(pos, currentBlockId)) odd = !odd;
+                return odd;
+            }
             default:
                 return !parts[0].test(pos, currentBlockId);
         }

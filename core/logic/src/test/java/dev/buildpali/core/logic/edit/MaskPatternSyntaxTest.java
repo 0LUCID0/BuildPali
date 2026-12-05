@@ -7,6 +7,7 @@ import dev.buildpali.api.world.impl.SimpleBlock;
 import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.edit.mask.WorldAwareMask;
+import dev.buildpali.core.logic.edit.mask.WorldEditMasks;
 import dev.buildpali.core.logic.edit.pattern.ClipboardPattern;
 import dev.buildpali.core.logic.edit.pattern.HandPattern;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
@@ -85,19 +86,19 @@ class MaskPatternSyntaxTest {
 
     @Test
     void offsetMasks() {
-        assertTrue(test(">stone", 0, 1, 0), "above stone");
-        assertFalse(test(">stone", 1, 1, 0), "above dirt");
-        assertTrue(test("<grass_block", 0, 0, 0), "below grass");
-        assertFalse(test("<grass_block", 1, 0, 0));
+        assertTrue(test("above(stone)", 0, 1, 0), "above stone");
+        assertFalse(test("above(stone)", 1, 1, 0), "above dirt");
+        assertTrue(test("below(grass_block)", 0, 0, 0), "below grass");
+        assertFalse(test("below(grass_block)", 1, 0, 0));
     }
 
     @Test
-    void spaceIsAnd() {
-        assertTrue(test("!air >stone", 0, 1, 0));
-        assertFalse(test("!air >stone", 1, 1, 0), "air above dirt: used to match (the whole thing was one negated block name)");
-        assertFalse(test("!air >stone", 1, 0, 0));
-        assertTrue(test("stone y=0", 0, 0, 0));
-        assertFalse(test("stone y=1", 0, 0, 0));
+    void ampersandIsAnd() {
+        assertTrue(test("!air&above(stone)", 0, 1, 0));
+        assertFalse(test("!air&above(stone)", 1, 1, 0), "air above dirt: used to match (the whole thing was one negated block name)");
+        assertFalse(test("!air&above(stone)", 1, 0, 0));
+        assertTrue(test("stone&y=0", 0, 0, 0));
+        assertFalse(test("stone&y=1", 0, 0, 0));
     }
 
     @Test
@@ -106,61 +107,65 @@ class MaskPatternSyntaxTest {
         assertFalse(test("=y>0", 0, 0, 0));
         assertTrue(test("=x<1&&y==0", 0, 0, 0), "&& stays inside the expression");
         assertFalse(test("=x<1&&y==0", 1, 0, 0));
-        assertTrue(test("stone =x<1||y>5", 0, 0, 0));
+        assertTrue(test("stone&(=x<1||y>5)", 0, 0, 0));
         assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("=y>"));
     }
 
     @Test
     void selectionAliasesReadTheBinding() {
         for (String m : new String[]{"#region", "#selection", "#sel", "#dregion", "#dsel"}) {
-            assertTrue(test(m, 2, 2, 2), m + " inside");
-            assertFalse(test(m, 9, 9, 9), m + " outside");
+            assertTrue(test(WorldEditMasks.convert(m), 2, 2, 2), m + " inside");
+            assertFalse(test(WorldEditMasks.convert(m), 9, 9, 9), m + " outside");
         }
-        assertTrue(test("!#region", 9, 9, 9), "a composite passes the binding down");
-        assertFalse(test("!#region", 2, 2, 2));
+        assertTrue(test("!region()", 9, 9, 9), "a composite passes the binding down");
+        assertFalse(test("!region()", 2, 2, 2));
     }
 
     @Test
     void worldMasksInsideCompositesAreBound() {
-        assertFalse(test("#surface & stone", 11, 1, 11), "enclosed stone: #surface used to stay unbound (pass-all) inside &");
-        assertTrue(test("#surface & stone", 10, 0, 10));
-        assertTrue(test("#offset[0,-1,0]stone | dirt", 0, 1, 0));
+        assertFalse(test("surface() & stone", 11, 1, 11), "enclosed stone: #surface used to stay unbound (pass-all) inside &");
+        assertTrue(test("surface() & stone", 10, 0, 10));
+        assertTrue(test("offset(0,-1,0,stone) | dirt", 0, 1, 0));
     }
 
     @Test
     void stateMasks() {
         assertTrue(test("oak_stairs[facing=north]", 4, 0, 0));
         assertFalse(test("oak_stairs[facing=south]", 4, 0, 0));
-        assertTrue(test("^[facing=north]", 4, 0, 0));
-        assertFalse(test("^[facing=north]", 4, 1, 0));
-        assertTrue(test("^[facing=north]", 0, 0, 0), "stone has no facing: not held to it");
-        assertFalse(test("^=[facing=north]", 0, 0, 0), "strict: a block with none of them fails");
-        assertTrue(test("stone,oak_stairs[half=bottom]", 4, 0, 0));
+        assertTrue(test("[facing=north]", 4, 0, 0));
+        assertFalse(test("[facing=north]", 4, 1, 0));
+        assertFalse(test("[facing=north]", 0, 0, 0), "stone has no facing: every listed property must be there");
+        assertTrue(test("[facing]", 4, 0, 0), "a bare name: has the property");
+        assertFalse(test("[facing]", 0, 0, 0));
+        assertTrue(test(WorldEditMasks.convert("^[facing=north]"), 0, 0, 0), "WorldEdit's ^[..]: a block without it passes");
+        assertFalse(test(WorldEditMasks.convert("^[facing=north]"), 4, 1, 0));
+        assertFalse(test(WorldEditMasks.convert("^=[facing=north]"), 0, 0, 0), "WorldEdit's strict form: it must be there");
+        assertTrue(test("stone|oak_stairs[half=bottom]", 4, 0, 0));
         assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("^oak_stairs"), "^type is a pattern");
     }
 
     @Test
     void biomeTagSolid() {
-        assertTrue(test("$desert", 1, 0, 0));
-        assertFalse(test("$desert", 0, 0, 0));
-        assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("$not_a_biome"));
-        assertTrue(test("##wool", 5, 0, 0));
-        assertFalse(test("##wool", 0, 0, 0));
-        assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("##no_such_tag"));
-        assertTrue(test("#solid", 0, 0, 0));
-        assertFalse(test("#solid", 2, 0, 0), "water is not solid");
-        assertFalse(test("#solid", 3, 0, 0), "a flower is not solid");
+        assertTrue(test("biome(desert)", 1, 0, 0));
+        assertFalse(test("biome(desert)", 0, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("biome(not_a_biome)"));
+        assertTrue(test("#wool", 5, 0, 0));
+        assertFalse(test("#wool", 0, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("#no_such_tag"));
+        assertTrue(test("solid()", 0, 0, 0));
+        assertFalse(test("solid()", 2, 0, 0), "water is not solid");
+        assertFalse(test("solid()", 3, 0, 0), "a flower is not solid");
     }
 
     @Test
     void randomAndPlainForms() {
-        assertTrue(test("stone,dirt", 1, 0, 0));
+        assertTrue(test("stone|dirt", 1, 0, 0));
         assertTrue(test("!stone", 1, 0, 0));
-        assertTrue(test("#existing", 0, 0, 0));
-        assertTrue(test("#air", 7, 7, 7));
-        assertTrue(test("#true", 0, 0, 0));
-        assertFalse(test("#false", 0, 0, 0));
-        Mask half = MaskParser.parse("%50");
+        assertTrue(test("existing()", 0, 0, 0));
+        assertTrue(test("air()", 7, 7, 7));
+        assertTrue(test("true", 0, 0, 0));
+        assertFalse(test("false", 0, 0, 0));
+        Mask half = MaskParser.parse("chance(0.5)");
         int n = 0;
         for (int i = 0; i < 2000; i++) if (half.test(BlockPos3i.of(i, 64, i * 7), "minecraft:stone")) n++;
         assertTrue(n > 700 && n < 1300, "about half: " + n);
@@ -168,11 +173,14 @@ class MaskPatternSyntaxTest {
 
     @Test
     void nonsenseIsRefusedNotSilentlyEmpty() {
-        // ~stone is FAWE's adjacent mask now (FaweMaskSyntaxTest); a bare ~ still says nothing
+        // WorldEdit spellings are refused with the rewrite; these have none and say why
         for (String bad : new String[]{"~", "*oak_log", "stone!", "not a block", "$", "##", "^[]", "@stone"}) {
             assertThrows(IllegalArgumentException.class, () -> MaskParser.parse(bad), bad);
         }
         assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("stonee"), "unknown block (the game says)");
+        IllegalArgumentException bare = assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("solid"));
+        assertTrue(bare.getMessage().contains("solid()"), "a function name without () shows the call: " + bare.getMessage());
+        assertTrue(test("air", 7, 7, 7), "air is a block, so the bare word stays the block");
     }
 
     // ── patterns ─────────────────────────────────────────────────────────────

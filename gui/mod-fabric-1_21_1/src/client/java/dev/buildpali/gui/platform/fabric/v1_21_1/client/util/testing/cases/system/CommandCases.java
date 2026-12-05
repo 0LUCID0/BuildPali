@@ -102,7 +102,7 @@ public final class CommandCases {
         return pageIdx >= pageCmds.size();
     }
 
-    /** Core's rule for option words (clip paste -a, util fast on): an option of the command before it, so no page. */
+    /** Core's rule for option words (clip paste -a, sys fast on): an option of the command before it, so no page. */
     public static boolean isOptionWord(int index, String word) {
         try {
             return (Boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands")
@@ -149,7 +149,7 @@ public final class CommandCases {
 
     public static void add(List<Case> CASES) {
         // 명령 경로 — 도움말/WorldEdit 프리셋이 안내하는 경로가 실제로 파싱되는지.
-        //     /bp tool 은 한 단계 더 중첩돼 /bp tool tool info 만 동작했고, /bp brush 는 아예
+        //     /bp tool 은 한 단계 더 중첩돼 /bp tool tool info 만 동작했고, /bp tool brush 는 아예
         //     등록되지 않아 //brush (we_compat → bp brush) 가 "잘못된 인수" 로 끝났다.
         CASES.add(new Case("commands.documented_paths_parse", 66,
             () -> {},
@@ -157,8 +157,7 @@ public final class CommandCases {
             () -> {
                 String[] paths = {
                     "bp tool info", "bp tool list", "bp tool selwand", "bp tool none",
-                    "bp brush info", "bp brush none", "bp brush sphere stone 3",
-                    "bp tool brush info",
+                    "bp tool brush sphere stone 3",
                     "bp schem load castles/tower", "bp schem save castles/tower",
                 };
                 List<String> broken = onServer(server -> {
@@ -175,7 +174,7 @@ public final class CommandCases {
                     return bad;
                 }, List.of("(server query failed)"));
                 return broken.isEmpty()
-                    ? "PASS all " + paths.length + " documented /bp tool and /bp brush paths parse to a command"
+                    ? "PASS all " + paths.length + " documented /bp tool and /bp tool brush paths parse to a command"
                     : "FAIL these paths don't reach a command: " + broken;
             }, 0));
 
@@ -275,7 +274,7 @@ public final class CommandCases {
                             "ai history list", "ai approve", "ai reject", "edit replace stone dirt",
                             "edit set stone",
                             "gen deform raise 5 3.0 cosine stone 0 64 0", "shape sphere stone 5 0 64 0",
-                            "brush sphere stone 5", "shape sphere stone 5"}) {
+                            "tool brush sphere stone 5", "shape sphere stone 5"}) {
                         CommandContextHelper.sendCommand(c);
                     }
                     CommandContextHelper.sendCommand(String.format(Locale.ROOT, "gen deform %s %d %.1f %s %s",
@@ -347,7 +346,7 @@ public final class CommandCases {
                     CommandContextHelper.sendCommand("edit replace stone dirt");
                     for (String c : new String[]{"edit line stone", "edit set minecraft:stone", "ai history list", "ai approve",
                             "ai reject", "sel chunk", "sel shift 1", "sel inset 1", "sel outset 1", "sel info", "sel store",
-                            "clip history clear", "clip history slot 1", "schem code", "clip cut", "util perf", "sel trim #existing",
+                            "clip history clear", "clip history slot 1", "schem code", "clip cut", "sys perf", "sel trim #existing",
                             "sel trim stone", "edit update physics", "edit update shapes", "edit snowsmooth 1"}) {
                         GuiEditorPackets.bpCommand(c);
                     }
@@ -443,7 +442,7 @@ public final class CommandCases {
         //     500쪽이 단계 한도에 안 든다). 링크마다 없는 쪽이 아니고, 모든 쪽이 맨 위(BP)와 제 분류로 올라가는 링크를 갖고,
         //     등록된 이름 붙은 명령은 (예전엔 324개 중 198개가 빠졌고, "/bp limit" 처럼 없는 명령도 보여줬다) 빠짐없이 제
         //     쪽이 있고, 채팅창에 넣는 명령은 모두 트리를 따라간다. 명령 이름을 쓴 묶음이 그 명령을 가리지 않는지(가족만 된다),
-        //     옵션 낱말(clip paste -a, util fast on)엔 쪽이 없는지, 이전/다음/관련은 모두 있는 쪽을 끝까지 쓴 주소이고 단일
+        //     옵션 낱말(clip paste -a, sys fast on)엔 쪽이 없는지, 이전/다음/관련은 모두 있는 쪽을 끝까지 쓴 주소이고 단일
         //     명령마다 적어도 하나 있는지(묶음·분류를 가리키면 그 안의 아무 명령), mask/pattern 문법 쪽, edit set $<내 인자>
         //     가 바이옴이 아니라 인자로 풀리는지도.
         CASES.add(new Case("help.covers_every_command", 184,
@@ -521,7 +520,7 @@ public final class CommandCases {
                         }
                     }
                 }
-                // every named command registered under /bp has a page (tool brush is /bp brush mounted again; help is this)
+                // every named command registered under /bp has a page (tool brush is /bp tool brush mounted again; help is this)
                 Set<String> read = helpPages.keySet();
                 Map<String, List<String>> tree = onServer(sv -> {
                     var bp = sv.getCommandManager().getDispatcher().getRoot().getChild("bp");
@@ -595,7 +594,7 @@ public final class CommandCases {
                 }, List.of("?"));
                 String maskPage = String.join("\n", helpPages.getOrDefault("mask", new HelpPage(List.of(), List.of())).lines());
                 String patternPage = String.join("\n", helpPages.getOrDefault("pattern", new HelpPage(List.of(), List.of())).lines());
-                boolean syntax = maskPage.contains("#angle") && maskPage.contains("~[stone]") && patternPage.contains("#typeswap")
+                boolean syntax = maskPage.contains("angle(") && maskPage.contains("touching(stone") && patternPage.contains("#typeswap")
                     && patternPage.contains("$desert");
                 boolean arg = serverHas(r.add(2, 1, 2), "minecraft:gold_block");
                 extraStep = 0;
@@ -615,8 +614,8 @@ public final class CommandCases {
 
         // /bp 와 /bp help 는 같은 목록이고, /bp <분류> 는 /bp help <분류> 와 같은 쪽이다(예전엔 /bp 가 열 개만, /bp edit 는
         //     "인자가 더 필요합니다" 아래 다섯 개만 보였고, history·object·schem 은 딴 말을 했다). 목록의 분류마다 누르면 그
-        //     쪽이 열리고 올리면 설명이 뜬다. 인자 없이 친 명령(brush size, util fill, edit move, sys macro record)은 경고 한 줄
-        //     더하기 /bp help 의 그 명령 쪽이다 — util fill 은 도움말의 묶음 이름이기도 해서 명령 쪽을 볼 길이 없었다.
+        //     쪽이 열리고 올리면 설명이 뜬다. 인자 없이 친 명령(brush size, near fill, edit move, sys macro record)은 경고 한 줄
+        //     더하기 /bp help 의 그 명령 쪽이다 — near fill 은 도움말의 묶음 이름이기도 해서 명령 쪽을 볼 길이 없었다.
         CASES.add(new Case("help.bare_equals_help", 185,
             () -> { },
             () -> {
@@ -646,11 +645,11 @@ public final class CommandCases {
                     pageCmds.add("help sys " + s);
                 }
                 pageCmds.add("help macro");
-                for (String s : new String[]{"brush size", "util fill", "edit move", "macro record"}) {
+                for (String s : new String[]{"tool brush size", "near fill", "edit move", "macro record"}) {
                     pageCmds.add((s.startsWith("macro") ? "sys " : "") + s);
                     pageCmds.add("help " + s);
                 }
-                pageCmds.add("help util filling");
+                pageCmds.add("help near filling");
             },
             () -> { },
             CommandCases::capturePages,
@@ -670,7 +669,7 @@ public final class CommandCases {
                 same.accept("help macro", "help sys macro");
                 // a command typed bare: one warning line, then its help page
                 List<String> bareWrong = new ArrayList<>();
-                for (String s : new String[]{"brush size", "util fill", "edit move", "macro record"}) {
+                for (String s : new String[]{"tool brush size", "near fill", "edit move", "macro record"}) {
                     List<String> bare = pageOut.getOrDefault((s.startsWith("macro") ? "sys " : "") + s, List.of());
                     List<String> help = pageOut.getOrDefault("help " + s, List.of());
                     String cmd = "/bp " + (s.startsWith("macro") ? "sys " : "") + s;
@@ -678,9 +677,9 @@ public final class CommandCases {
                             || !String.join("\n", help).contains(cmd)) bareWrong.add(s + " (" + bare.size() + "/" + help.size() + ")");
                 }
                 // the group once named fill: still there under its new name, both its commands opening their pages
-                List<ChatLink> filling = pageLinks.getOrDefault("help util filling", List.of());
-                boolean groupOk = filling.stream().anyMatch(l -> l.click().equals("run_command:/bp help util fill"))
-                    && filling.stream().anyMatch(l -> l.click().equals("run_command:/bp help util fillr"));
+                List<ChatLink> filling = pageLinks.getOrDefault("help near filling", List.of());
+                boolean groupOk = filling.stream().anyMatch(l -> l.click().equals("run_command:/bp help near fill"))
+                    && filling.stream().anyMatch(l -> l.click().equals("run_command:/bp help near fillr"));
                 // the root list: every category and the two syntax pages, a click that opens it, a hover that says what it is
                 List<String> unlisted = new ArrayList<>();
                 List<String> names = new ArrayList<>(cats);
@@ -698,7 +697,7 @@ public final class CommandCases {
                 boolean ok = differ.isEmpty() && bareWrong.isEmpty() && groupOk && unlisted.isEmpty() && cats.size() >= 10;
                 return (ok ? "PASS " : "FAIL ") + pageCmds.size() + " pages read, " + cats.size() + " categories"
                     + "; different from their help page " + differ + "; bare commands not warning+help " + bareWrong
-                    + "; util filling group " + groupOk + "; root list missing or without a hover " + unlisted;
+                    + "; near filling group " + groupOk + "; root list missing or without a hover " + unlisted;
             }, 0));
 
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
@@ -717,8 +716,8 @@ public final class CommandCases {
                 runCommand("sys info");
                 runCommand("history clip list");
                 runCommand("sys tips");
-                runCommand("util cancel");
-                runCommand("util mask ##");   // a parser refusal: shown in the player's language
+                runCommand("sys job cancel all");
+                runCommand("mask set #");    // a parser refusal: shown in the player's language
             },
             () -> {
                 boolean tip = chatSince(chatMark, "Tip:") || chatSince(chatMark, "팁:");
@@ -727,7 +726,7 @@ public final class CommandCases {
                 boolean byId = chatSince(chatMark, "/bp sys job list");
                 boolean config = chatSince(chatMark, "tickTimeBudgetMs");
                 boolean info = chatSince(chatMark, "Minecraft");
-                boolean clip = chatSince(chatMark, "Clipboard history") || chatSince(chatMark, "클립보드 히스토리");
+                boolean clip = chatSince(chatMark, "Clipboard history") || chatSince(chatMark, "클립보드 기록");
                 boolean unknown = chatSince(chatMark, "Unknown command or invalid syntax");
                 boolean parse = chatSince(chatMark, "Tag mask needs a tag") || chatSince(chatMark, "태그 마스크에는 태그가 필요합니다");
                 return (refusal && jobs && byId && config && info && clip && tip && parse && !unknown)

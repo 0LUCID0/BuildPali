@@ -1,0 +1,25 @@
+package dev.buildpali.core.logic.shape.maze;
+
+/**
+ * The maze command's option names and the engine letter each stands for, kept in one table so the command and the GUI
+ * that writes maze lines agree on them.
+ */
+public final class MazeOptionNames {
+    private MazeOptionNames() {}
+
+    /** Name, engine letter ("" for none), and values to suggest separated by "|". */
+    public static final String[][] OPTIONS = {
+        {"algo", "a", "dfs|prim|kruskal|grow|div|eller|bsp"}, {"shape", "s", "rect|circle|half|quarter"},
+        {"entrances", "e", "1|2|4|0|n|n,s|e,w|ne,sw|45d|in|n,in"}, {"levels", "l", "2|3|4"}, {"up", "v", "5|10|20|40"},
+        {"width", "w", "1|2|3"}, {"seed", "r", "1|42|2026"}, {"loops", "b", "10|25|50"},
+        {"goal", "g", "gold_block|diamond_block|beacon|lantern"}, {"climb", "c", "scaffolding|ladder"},
+        {"difficulty", "d", "easy|normal|hard"}, {"path", "p", "red_carpet|red_carpet,first|white_carpet|redstone_wire"},
+        {"materials", "m", "stone_bricks/mossy_stone_bricks/cracked_stone_bricks|oak_leaves/spruce_leaves"},
+        {"height", "h", "3|4|5|8"}, {"facing", "", ""}};
+
+    /** The option name for the engine's letter ('a' gives "algo"). */
+    public static String name(char letter) {
+        for (String[] o : OPTIONS) if (o[1].equals(String.valueOf(letter))) return o[0];
+        throw new IllegalArgumentException("no maze option for letter " + letter);
+    }
+}

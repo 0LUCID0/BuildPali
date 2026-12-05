@@ -10,6 +10,8 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
@@ -183,55 +185,44 @@ public final class EditCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "move"))
             .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
                 .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", false, false))
-                .then(CommandManager.argument("direction", StringArgumentType.word())
+                // [moveselection=true|-s] [skipair=true|-a]: -a leaves the selection's air behind
+                .then(OptionsArgument.attach(CommandManager.argument("direction", StringArgumentType.word())
                     .suggests((ctx, builder) -> {
                         for (String dir : DIRECTIONS) builder.suggest(dir);
                         return builder.buildFuture();
-                    })
-                    .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"),
-                        StringArgumentType.getString(ctx, "direction"), false, false))
-                    .then(CommandManager.literal("-s")
-                        .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"),
-                            StringArgumentType.getString(ctx, "direction"), true, false))
-                        .then(CommandManager.literal("-a")   // the selection's air stays behind
-                            .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"),
-                                StringArgumentType.getString(ctx, "direction"), true, true))))
-                    .then(CommandManager.literal("-a")
-                        .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"),
-                            StringArgumentType.getString(ctx, "direction"), false, true))))));
+                    }),
+                    OptionsArgument.declare("moveselection", CommandOptions.Kind.BOOLEAN, "skipair", CommandOptions.Kind.BOOLEAN),
+                    (ctx, o) -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"),
+                        StringArgumentType.getString(ctx, "direction"), o.flag("moveselection"), o.flag("skipair"))))));
 
-        // /bp edit stack <count> [direction] [-s]
+        // /bp edit stack <count> [direction] [moveselection=true|-s]
         edit.then(CommandManager.literal("stack")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "stack"))
             .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 100))
                 .executes(ctx -> executeStack(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", false))
-                .then(CommandManager.argument("direction", StringArgumentType.word())
+                .then(OptionsArgument.attach(CommandManager.argument("direction", StringArgumentType.word())
                     .suggests((ctx, builder) -> {
                         for (String dir : DIRECTIONS) builder.suggest(dir);
                         return builder.buildFuture();
-                    })
-                    .executes(ctx -> executeStack(ctx, IntegerArgumentType.getInteger(ctx, "count"),
-                        StringArgumentType.getString(ctx, "direction"), false))
-                    .then(CommandManager.literal("-s")
-                        .executes(ctx -> executeStack(ctx, IntegerArgumentType.getInteger(ctx, "count"),
-                            StringArgumentType.getString(ctx, "direction"), true))))));
+                    }),
+                    OptionsArgument.declare("moveselection", CommandOptions.Kind.BOOLEAN),
+                    (ctx, o) -> executeStack(ctx, IntegerArgumentType.getInteger(ctx, "count"),
+                        StringArgumentType.getString(ctx, "direction"), o.flag("moveselection"))))));
 
-        // /bp edit clone <count> [direction] [-s] — like stack, but non-destructive
+        // /bp edit clone <count> [direction] [moveselection=true|-s] — like stack, but non-destructive
         // to the "count" (a single copy placed at count*direction, source untouched).
         edit.then(CommandManager.literal("clone")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "clone"))
             .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
                 .executes(ctx -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", false))
-                .then(CommandManager.argument("direction", StringArgumentType.word())
+                .then(OptionsArgument.attach(CommandManager.argument("direction", StringArgumentType.word())
                     .suggests((ctx, builder) -> {
                         for (String dir : DIRECTIONS) builder.suggest(dir);
                         return builder.buildFuture();
-                    })
-                    .executes(ctx -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"),
-                        StringArgumentType.getString(ctx, "direction"), false))
-                    .then(CommandManager.literal("-s")
-                        .executes(ctx -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"),
-                            StringArgumentType.getString(ctx, "direction"), true))))));
+                    }),
+                    OptionsArgument.declare("moveselection", CommandOptions.Kind.BOOLEAN),
+                    (ctx, o) -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"),
+                        StringArgumentType.getString(ctx, "direction"), o.flag("moveselection"))))));
 
         // /bp edit rotate <degrees> — rotate the selection in place about its centre
         edit.then(CommandManager.literal("rotate")

@@ -106,9 +106,9 @@
 - 엔진을 직접 부르는 새 op에는 `ServerEditorActionHandler.directOpNode`에 권한 노드를 줍니다.
 - 새 GUI 명령 빌더는 하네스 `commands.gui_buttons_parse`에 넣습니다. 서버 디스패처로 파싱해 죽은 경로를 찾습니다.
 
-### `util mask`와 `util gmask`는 다르다
-- `util mask`는 생성기(smooth, noise, deform 등)의 마스크입니다. set/replace는 이것을 무시합니다.
-- 모든 편집에 "이 블록만 건드리기"는 `util gmask`입니다. GUI의 마스크 패널은 gmask를 씁니다.
+### 마스크는 `mask set` 하나다
+- 모든 편집에 "이 블록만 건드리기"는 `mask set <마스크>`(해제는 `none`)입니다. 예전의 `mask mask`(생성기 전용)와 `mask gmask`는 없어졌습니다.
+- 세션의 `maskExpression`은 아직 생성기 코드가 읽지만 정하는 명령이 없습니다. 새 코드는 그것을 읽지 말고 전역 마스크를 쓰세요.
 
 ### GUI 글에 유니코드 글꼴 기호(이모지 등)를 쓰지 않는다
 - **이유:** U+0250 이후의 문자는 게임의 유니코드 글꼴(16px 글리프를 8로 그림)에서 오며, GUI 배율 1에서 획이 빠지고 3에서는 고르지 않습니다(하네스 `bench.text_lab`, `bench.symbol_lab`). 한글은 편집기가 짝수 배율로 지킵니다.

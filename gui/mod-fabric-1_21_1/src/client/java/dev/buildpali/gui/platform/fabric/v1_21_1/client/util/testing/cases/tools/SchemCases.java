@@ -219,7 +219,7 @@ public final class SchemCases {
             },
             () -> {
                 runCommand("clip copy");
-                runCommand("schem export bp_export_probe -f");
+                runCommand("schem export bp_export_probe overwrite=true");
                 runRaw("//schem load bp_export_probe");
                 teleportLooking(regionMin(47).add(6, 1, 6), 0f, 0f);
             },
@@ -338,7 +338,7 @@ public final class SchemCases {
             () -> {
                 fillChest(regionMin(52).add(1, 1, 1));
                 runCommand("clip copy");
-                runCommand("schem export bp_chest_probe -f");
+                runCommand("schem export bp_chest_probe overwrite=true");
             },
             () -> {
                 GuiEditorPackets.schemLoad("bp_chest_probe.schem");   // our reader, from WorldEdit's folder
@@ -360,7 +360,7 @@ public final class SchemCases {
             () -> {
                 fillChest(regionMin(53).add(1, 1, 1));
                 runCommand("clip copy");
-                runCommand("schem export bp_chest_we -f");
+                runCommand("schem export bp_chest_we overwrite=true");
                 runRaw("//schem load bp_chest_we");
                 teleportLooking(regionMin(53).add(4, 1, 1), 0f, 0f);
             },
@@ -485,7 +485,7 @@ public final class SchemCases {
                     runCommand("schem save bp_pool_probe/b");
                     runCommand("schem loadall bp_pool_probe");
                     runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
-                    runCommand("brush clipboard");
+                    runCommand("tool brush clipboard");
                     teleportLooking(r.add(5, 4, 5), 0f, 90f);
                     poolStep = 1;
                     return false;
@@ -503,7 +503,7 @@ public final class SchemCases {
                 BlockPos r = regionMin(164);
                 int gold = countIn(new BlockPos[]{r.add(3, 1, 3), r.add(7, 1, 7)}, "minecraft:gold_block");
                 int diamond = countIn(new BlockPos[]{r.add(3, 1, 3), r.add(7, 1, 7)}, "minecraft:diamond_block");
-                runCommand("brush none");
+                runCommand("tool none");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 runCommand("schem delete bp_pool_probe/a");
                 runCommand("schem delete bp_pool_probe/b");

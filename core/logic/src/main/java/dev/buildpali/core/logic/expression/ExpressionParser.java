@@ -1,7 +1,10 @@
 package dev.buildpali.core.logic.expression;
 
 import dev.buildpali.api.msg.InputException;
+import dev.buildpali.core.logic.edit.NoiseFunctions;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.DoubleBinaryOperator;
 import java.util.function.DoubleUnaryOperator;
@@ -18,6 +21,12 @@ import java.util.Locale;
  *   <li>"x^2 + y^2 + z^2 < 25" - Sphere</li>
  *   <li>"abs(x) + abs(z) < 10" - Diamond</li>
  * </ul>
+ *
+ * <p>Where the caller gives it a {@link World} (masks, the script brush, //generate), {@code is('mask', dx, dy, dz)}
+ * reads the block at that offset from the block being decided; noise functions need no world.</p>
+ *
+ * <p>Parts: functions and constants; evaluation entry points and the world hook; the recursive-descent grammar;
+ * the {@code is()} reader; validation and help.</p>
  */
 public class ExpressionParser {
 
@@ -27,6 +36,36 @@ public class ExpressionParser {
 
     // Variables for current evaluation
     private double varX, varY, varZ;
+    /** World position of the block being decided: is() offsets count from here. */
+    private int baseX, baseY, baseZ;
+    /** What is() reads through; null where the expression has no world (//calc, //deform). */
+    private World world;
+    /** Validation: world functions answer 0 instead of refusing for want of a world. */
+    private boolean validating;
+    /** Mask texts is() asked for while validating, or null when not collecting. */
+    private List<String> seenMasks;
+
+    /**
+     * The world an expression's {@code is()} reads. Masks hand one over (see the mask package's
+     * {@code MaskExpressionWorld}), so the mask text inside {@code is()} means what it means anywhere else.
+     */
+    public interface World {
+        /** True when the block at world position (x, y, z) matches {@code mask} (mask syntax). */
+        boolean matches(String mask, int x, int y, int z);
+    }
+
+    /** Functions of a point: the noises, each 0..1 and the same every time for the same point. */
+    private interface PointFunction {
+        double apply(double x, double y, double z);
+    }
+
+    private static final Map<String, PointFunction> POINT_FUNCTIONS = new HashMap<>();
+    static {
+        POINT_FUNCTIONS.put("simplex", NoiseFunctions::simplex01);
+        POINT_FUNCTIONS.put("perlin", NoiseFunctions::perlin01);
+        POINT_FUNCTIONS.put("ridged", NoiseFunctions::ridged01);
+        POINT_FUNCTIONS.put("voronoi", NoiseFunctions::voronoi01);
+    }
 
     // Pre-defined functions
     private static final Map<String, DoubleUnaryOperator> FUNCTIONS = new HashMap<>();
@@ -40,6 +79,9 @@ public class ExpressionParser {
         FUNCTIONS.put("asin", Math::asin);
         FUNCTIONS.put("acos", Math::acos);
         FUNCTIONS.put("atan", Math::atan);
+        // Units: an angle written in degrees or radians, as radians (what sin and cos take)
+        FUNCTIONS.put("deg", Math::toRadians);
+        FUNCTIONS.put("rad", x -> x);
 
         // Hyperbolic
         FUNCTIONS.put("sinh", Math::sinh);
@@ -97,9 +139,20 @@ public class ExpressionParser {
      * @return The result (for boolean expressions, 1.0 = true, 0.0 = false)
      */
     public double evaluate(double x, double y, double z) {
+        return evaluateAt(x, y, z, (int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+    }
+
+    /**
+     * Evaluate with x, y, z as given (an offset, or coordinates centred on a selection) while the block being decided
+     * sits at world position (bx, by, bz), which {@code is()} offsets count from.
+     */
+    public double evaluateAt(double x, double y, double z, int bx, int by, int bz) {
         this.varX = x;
         this.varY = y;
         this.varZ = z;
+        this.baseX = bx;
+        this.baseY = by;
+        this.baseZ = bz;
         this.pos = -1;
         nextChar();
         double result = parseExpression();
@@ -114,6 +167,12 @@ public class ExpressionParser {
      */
     public boolean evaluateBoolean(double x, double y, double z) {
         return evaluate(x, y, z) > 0;
+    }
+
+    /** Gives {@code is()} the world to read; null takes it away. Returns this parser. */
+    public ExpressionParser withWorld(World world) {
+        this.world = world;
+        return this;
     }
 
     private void nextChar() {
@@ -274,6 +333,8 @@ public class ExpressionParser {
 
         // Check for function call
         if (eat('(')) {
+            if (name.equals("is")) return parseIs();
+
             // Unary function
             DoubleUnaryOperator fn = FUNCTIONS.get(name);
             if (fn != null) {
@@ -297,6 +358,13 @@ public class ExpressionParser {
                 return BINARY_FUNCTIONS.get(name).applyAsDouble(arg1, arg2);
             }
 
+            // Function of a point (noise)
+            PointFunction pf = POINT_FUNCTIONS.get(name);
+            if (pf != null) {
+                double[] a = parseArguments(name, 3);
+                return pf.apply(a[0], a[1], a[2]);
+            }
+
             throw new InputException("msg.parse.expr.unknown_function", "Unknown function: " + name, "name", name);
         }
 
@@ -315,6 +383,84 @@ public class ExpressionParser {
         throw new InputException("msg.parse.expr.unknown_variable_constant", "Unknown variable or constant: " + name, "name", name);
     }
 
+    /** Reads exactly {@code count} comma-separated arguments and the closing parenthesis of function {@code name}. */
+    private double[] parseArguments(String name, int count) {
+        double[] args = new double[count];
+        for (int i = 0; i < count; i++) {
+            if (i > 0 && !eat(',')) throw wrongArgumentCount(name, String.valueOf(count));
+            args[i] = parseExpression();
+        }
+        if (!eat(')')) {
+            if (ch == ',') throw wrongArgumentCount(name, String.valueOf(count));
+            throw new InputException("msg.parse.expr.missing_closing_parenthesis_for_function", "Missing closing parenthesis for function " + name, "name", name);
+        }
+        return args;
+    }
+
+    private static InputException wrongArgumentCount(String name, String count) {
+        return new InputException("msg.parse.expr.wrong_argument_count", name + "() takes " + count + " arguments",
+            "name", name, "count", count);
+    }
+
+    /**
+     * {@code is('mask')} or {@code is('mask', dx, dy, dz)}: 1 when the block at that offset from the block being decided
+     * matches the mask, else 0. The opening parenthesis is already eaten.
+     */
+    private double parseIs() {
+        while (ch == ' ') nextChar();
+        if (ch != '\'' && ch != '"') {
+            throw new InputException("msg.parse.expr.is_needs_mask", "is() needs a mask in quotes first: is('stone', 0, -1, 0)");
+        }
+        int quote = ch;
+        StringBuilder mask = new StringBuilder();
+        nextChar();
+        while (ch != quote) {
+            if (ch == -1) throw new InputException("msg.parse.expr.unclosed_quote", "A quote is not closed");
+            mask.append((char) ch);
+            nextChar();
+        }
+        nextChar();
+        int dx = 0, dy = 0, dz = 0;
+        if (eat(',')) {
+            dx = (int) Math.round(parseExpression());
+            if (!eat(',')) throw wrongArgumentCount("is", "1 or 4");
+            dy = (int) Math.round(parseExpression());
+            if (!eat(',')) throw wrongArgumentCount("is", "1 or 4");
+            dz = (int) Math.round(parseExpression());
+        }
+        if (!eat(')')) {
+            if (ch == ',') throw wrongArgumentCount("is", "1 or 4");
+            throw new InputException("msg.parse.expr.missing_closing_parenthesis_for_function", "Missing closing parenthesis for function is", "name", "is");
+        }
+        String text = mask.toString().trim();
+        if (text.isEmpty()) {
+            throw new InputException("msg.parse.expr.is_needs_mask", "is() needs a mask in quotes first: is('stone', 0, -1, 0)");
+        }
+        if (seenMasks != null) seenMasks.add(text);
+        if (world == null) {
+            if (validating) return 0;
+            throw new InputException("msg.parse.expr.needs_world",
+                "is() reads the world, so it works only in masks (=...), the script brush and //generate", "name", "is");
+        }
+        return world.matches(text, baseX + dx, baseY + dy, baseZ + dz) ? 1.0 : 0.0;
+    }
+
+    /**
+     * The mask texts the expression's {@code is()} calls read, in order (empty when it reads no world, or doesn't
+     * parse). Callers parse each with the mask parser, so a bad mask is refused before any block is decided.
+     */
+    public static List<String> worldMasks(String expression) {
+        ExpressionParser parser = new ExpressionParser(expression);
+        parser.validating = true;
+        parser.seenMasks = new ArrayList<>();
+        try {
+            parser.evaluate(0, 0, 0);
+        } catch (RuntimeException e) {
+            return new ArrayList<>();
+        }
+        return parser.seenMasks;
+    }
+
     /**
      * Validate the expression without evaluating.
      * @return null if valid, error message if invalid
@@ -328,6 +474,7 @@ public class ExpressionParser {
     public static RuntimeException validateError(String expression) {
         try {
             ExpressionParser parser = new ExpressionParser(expression);
+            parser.validating = true;
             parser.evaluate(0, 0, 0);
             return null;
         } catch (RuntimeException e) {
@@ -351,6 +498,10 @@ public class ExpressionParser {
             "Functions (binary):\n" +
             "  min(a,b), max(a,b), pow(a,b)\n" +
             "  atan2(y,x), mod(a,b)\n\n" +
+            "Noise (0..1, same for the same point):\n" +
+            "  simplex(x,y,z), perlin(x,y,z), ridged(x,y,z), voronoi(x,y,z)\n\n" +
+            "World (masks, script brush, //generate):\n" +
+            "  is('mask', dx,dy,dz)  1 when the block at that offset matches\n\n" +
             "Examples:\n" +
             "  x^2 + z^2 < 100       (cylinder)\n" +
             "  x^2 + y^2 + z^2 < 25  (sphere)\n" +

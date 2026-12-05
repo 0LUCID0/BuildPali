@@ -23,9 +23,9 @@
  *       <li><strong>Key Methods:</strong> <code>resolveBindingContext()</code>, <code>getPlayerId()</code>, <code>getBrushManager()</code>, <code>getHeldItemId()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link BrushLifecycleHandler}</strong> - Handles brush lifecycle: binding inspection, listing, parameter tuning (size/mask), unbinding, undo/redo history, and direct application.
+ *   <li><strong>{@link BrushLifecycleHandler}</strong> - Handles a bound brush after binding: its size and mask, its undo/redo history, and applying it directly.
  *     <ul>
- *       <li><strong>Key Methods:</strong> <code>executeBrushUnbind()</code>, <code>executeBrushInfo()</code>, <code>executeBrushList()</code>, <code>executeBrushMask()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>executeBrushMask()</code></li>
  *     </ul>
  *   </li>
  *   <li><strong>{@link NavCommandExecutor}</strong> - 플레이어 내비게이션(Jumpto, Thru, Ascend, Descend, Up, Ceil, Unstuck) 명령어 실행기. 단일 책임 원칙(SRP)에 따라 안전 위치 검사는 NavSafetyHelper, 관통 탐색은 NavThruHandler, 수직 이동은 NavVerticalH...

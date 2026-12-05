@@ -8,14 +8,14 @@ import java.util.regex.Pattern;
 /**
  * A mask put together from conditions instead of typed: groups of conditions, where a block matches when every
  * condition of any one group holds (the mask text's {@code |} between groups, {@code &} inside one, {@code !} for
- * "not"). That is every mask the parser takes, since it has no brackets. Written out as the mask text the server reads,
- * and read back from it: a condition it does not know stays as its text.
+ * "not"). Written out as the mask text the server reads, and read back from it: a condition it does not know (a
+ * deeper bracketed formula, an expression) stays as its text.
  */
 public final class MaskRecipe {
 
     /** What a condition tests. */
     public enum Kind {
-        /** The block is one of these (stone,dirt), a tag (##logs) or a named mask (#solid). */
+        /** The block is one of these (stone dirt), a tag (#logs) or a named mask (solid()). */
         BLOCK,
         /** The block under it is one of these: it stands on top of them. */
         ON_TOP_OF,
@@ -60,8 +60,8 @@ public final class MaskRecipe {
         static String defaultWhat(Kind k) {
             switch (k) {
                 case BIOME: return "plains";
-                case TOUCHING: case BESIDE: return "#solid";
-                case TEXT: return "#existing";
+                case TOUCHING: case BESIDE: return "solid()";
+                case TEXT: return "existing()";
                 default: return "stone";
             }
         }
@@ -103,25 +103,46 @@ public final class MaskRecipe {
 
         /** This condition as mask text (one token, no spaces). */
         public String text() {
-            String w = what == null ? "" : what.trim().replace(' ', ',');
+            String w = blocks(what);
             String t;
             switch (kind) {
-                case BLOCK: t = w; break;
-                case ON_TOP_OF: t = ">" + w; break;
-                case UNDER: t = "<" + w; break;
-                case TOUCHING: t = "~[" + w + "][" + a + "][" + b + "]"; break;
-                case BESIDE: t = "#beside[" + w + "][" + a + "][" + b + "]"; break;
+                case BLOCK: t = w.contains("|") ? "(" + w + ")" : w; break;
+                case ON_TOP_OF: t = "above(" + w + ")"; break;
+                case UNDER: t = "below(" + w + ")"; break;
+                case TOUCHING: t = "touching(" + w + "," + Math.min(a, b) + ".." + Math.max(a, b) + ")"; break;
+                case BESIDE: t = "beside(" + w + "," + Math.min(a, b) + ".." + Math.max(a, b) + ")"; break;
                 case HEIGHT: t = "y=" + Math.min(a, b) + ".." + Math.max(a, b); break;
-                case ANGLE: t = "#angle[" + Math.min(a, b) + "d][" + Math.max(a, b) + "d]"; break;
-                case SURFACE: t = "#surface"; break;
-                case IN_SELECTION: t = "#region"; break;
-                case SEES_SKY: t = "#brightness[15][15][sky]"; break;
-                case BIOME: t = "$" + w; break;
-                case RANDOM: t = "%" + Math.max(1, Math.min(100, a)); break;
-                default: t = what == null ? "" : what.trim(); break;
+                case ANGLE: t = "angle(" + Math.min(a, b) + ".." + Math.max(a, b) + ")"; break;
+                case SURFACE: t = "surface()"; break;
+                case IN_SELECTION: t = "region()"; break;
+                case SEES_SKY: t = "brightness(15..15,sky)"; break;
+                case BIOME: t = "biome(" + (what == null ? "" : what.trim()) + ")"; break;
+                case RANDOM: t = "chance(percent(" + Math.max(1, Math.min(100, a)) + "))"; break;
+                default: {
+                    String raw = what == null ? "" : what.trim();
+                    t = not && compound(raw) ? "(" + raw + ")" : raw;
+                    break;
+                }
             }
             return (not ? "!" : "") + t;
         }
+    }
+
+    /** A typed block list ("stone dirt", "stone,dirt" or "stone|dirt") as the mask's "or" of them. */
+    static String blocks(String what) {
+        if (what == null) return "";
+        List<String> items = new ArrayList<String>();
+        for (String part : splitTop(what.trim(), '|')) {
+            for (String c : splitTop(part, ',')) {
+                for (String s : splitTop(c, ' ')) if (!s.isEmpty()) items.add(s);
+            }
+        }
+        return String.join("|", items);
+    }
+
+    /** Whether mask text has a top-level operator, so "not" must take it in brackets. */
+    private static boolean compound(String s) {
+        return splitTop(s, '|').size() > 1 || splitTop(s, '&').size() > 1 || splitTop(s, '^').size() > 1;
     }
 
     /** The groups: a block matches when all of any one group's conditions hold. */
@@ -145,11 +166,12 @@ public final class MaskRecipe {
         return sb.toString();
     }
 
-    private static final Pattern TOUCHING = Pattern.compile("~\\[(.+)]\\[(-?\\d+)]\\[(-?\\d+)]");
-    private static final Pattern BESIDE = Pattern.compile("#beside\\[(.+)]\\[(-?\\d+)]\\[(-?\\d+)]", Pattern.CASE_INSENSITIVE);
+    private static final Pattern TOUCHING = Pattern.compile("touching\\((.+),(-?\\d+)\\.\\.(-?\\d+)\\)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern BESIDE = Pattern.compile("beside\\((.+),(-?\\d+)\\.\\.(-?\\d+)\\)", Pattern.CASE_INSENSITIVE);
     private static final Pattern HEIGHT = Pattern.compile("y=(-?\\d+)\\.\\.(-?\\d+)");
-    private static final Pattern ANGLE = Pattern.compile("#angle\\[(-?\\d+)d]\\[(-?\\d+)d]", Pattern.CASE_INSENSITIVE);
-    private static final Pattern RANDOM = Pattern.compile("%(\\d+)%?");
+    private static final Pattern ANGLE = Pattern.compile("angle\\((-?\\d+)\\.\\.(-?\\d+)\\)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern RANDOM = Pattern.compile("chance\\(percent\\((\\d+)\\)\\)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern CALL = Pattern.compile("(above|below|biome)\\((.+)\\)", Pattern.CASE_INSENSITIVE);
 
     /** A recipe read from mask text; what it has no form for stays as text conditions. Empty text, no groups. */
     public static MaskRecipe parse(String mask) {
@@ -166,10 +188,9 @@ public final class MaskRecipe {
         }
         for (String part : splitTop(m, '|')) {
             List<Cond> g = new ArrayList<Cond>();
-            for (String and : splitTop(part, '&'))
-                for (String tok : splitTop(and, ' ')) {
-                    if (!tok.trim().isEmpty()) g.add(condOf(tok.trim()));
-                }
+            for (String and : splitTop(part, '&')) {
+                if (!and.isEmpty()) g.add(condOf(and));
+            }
             if (!g.isEmpty()) r.groups.add(g);
         }
         return r;
@@ -177,7 +198,14 @@ public final class MaskRecipe {
 
     static Cond condOf(String token) {
         boolean not = token.startsWith("!");
-        String t = not ? token.substring(1) : token;
+        String t = not ? token.substring(1).trim() : token;
+        if (not && t.startsWith("(") && t.endsWith(")") && splitTop(t.substring(1, t.length() - 1), '|').size() > 1
+            && !simpleList(t.substring(1, t.length() - 1))) {
+            t = t.substring(1, t.length() - 1);   // !(a|b): a text condition, turned round
+            Cond c = withWhat(Kind.TEXT, t);
+            c.not = true;
+            return c;
+        }
         Cond c = condOfPlain(t);
         c.not = not;
         return c;
@@ -195,19 +223,23 @@ public final class MaskRecipe {
             return c;
         }
         String low = t.toLowerCase(java.util.Locale.ROOT);
-        if (low.equals("#surface")) return new Cond(Kind.SURFACE);
-        if (low.equals("#region") || low.equals("#selection") || low.equals("#sel")) return new Cond(Kind.IN_SELECTION);
-        if (low.equals("#brightness[15][15][sky]")) return new Cond(Kind.SEES_SKY);
-        if (t.startsWith("$") && t.length() > 1) return withWhat(Kind.BIOME, t.substring(1));
-        if (t.startsWith(">") && t.length() > 1 && simple(t.substring(1))) return withWhat(Kind.ON_TOP_OF, t.substring(1));
-        if (t.startsWith("<") && t.length() > 1 && simple(t.substring(1))) return withWhat(Kind.UNDER, t.substring(1));
-        if (simple(t)) return withWhat(Kind.BLOCK, t);
+        if (low.equals("surface()")) return new Cond(Kind.SURFACE);
+        if (low.equals("region()")) return new Cond(Kind.IN_SELECTION);
+        if (low.equals("brightness(15..15,sky)")) return new Cond(Kind.SEES_SKY);
+        if ((mm = CALL.matcher(t)).matches()) {
+            String fn = mm.group(1).toLowerCase(java.util.Locale.ROOT);
+            String inner = mm.group(2);
+            if (fn.equals("biome")) return withWhat(Kind.BIOME, inner);
+            if (simpleList(inner)) return withWhat(fn.equals("above") ? Kind.ON_TOP_OF : Kind.UNDER, inner.replace('|', ' '));
+        }
+        String list = t.startsWith("(") && t.endsWith(")") ? t.substring(1, t.length() - 1) : t;
+        if (simpleList(list)) return withWhat(Kind.BLOCK, list.replace('|', ' '));
         return withWhat(Kind.TEXT, t);
     }
 
-    /** A block list, a block with a state, a tag or a named mask: what the block box can show. */
-    private static boolean simple(String t) {
-        return t.matches("(##?)?[a-z0-9_:.\\-]+(\\[[^\\]]*])?(,(##?)?[a-z0-9_:.\\-]+(\\[[^\\]]*])?)*");
+    /** Blocks, blocks with a state, tags or named masks joined by |: what the block box can show. */
+    private static boolean simpleList(String t) {
+        return t.matches("#?[a-z0-9_:.\\-]+(\\[[^\\]]*]|\\(\\))?(\\|#?[a-z0-9_:.\\-]+(\\[[^\\]]*]|\\(\\))?)*");
     }
 
     private static Cond withWhat(Kind k, String what) {
@@ -218,20 +250,20 @@ public final class MaskRecipe {
 
     private static Cond withRange(Kind k, String what, String a, String b) {
         Cond c = new Cond(k);
-        if (what != null) c.what = what;
+        if (what != null) c.what = what.replace('|', ' ');
         c.a = Integer.parseInt(a);
         c.b = Integer.parseInt(b);
         return c;
     }
 
-    /** {@code s} split at {@code sep} outside square brackets. */
+    /** {@code s} split at {@code sep} outside square and round brackets, each part trimmed. */
     static List<String> splitTop(String s, char sep) {
         List<String> out = new ArrayList<String>();
         int depth = 0, start = 0;
         for (int i = 0; i < s.length(); i++) {
             char ch = s.charAt(i);
-            if (ch == '[') depth++;
-            else if (ch == ']') depth = Math.max(0, depth - 1);
+            if (ch == '[' || ch == '(') depth++;
+            else if (ch == ']' || ch == ')') depth = Math.max(0, depth - 1);
             else if (ch == sep && depth == 0) {
                 out.add(s.substring(start, i).trim());
                 start = i + 1;

@@ -199,7 +199,7 @@ public final class ActionSequenceStore {
 
         String lower = bare.toLowerCase(Locale.ROOT);
         if (lower.startsWith("job ") || lower.startsWith("sys ") || lower.startsWith("history find")
-                || lower.equals("sel info") || lower.equals("util biomelist")) {
+                || lower.equals("sel info") || lower.equals("world biomelist")) {
             return;
         }
 
@@ -208,7 +208,7 @@ public final class ActionSequenceStore {
             cat = lower.contains("rotate") || lower.contains("flip") ? ActionCategory.TRANSFORM : ActionCategory.CLIPBOARD;
         } else if (lower.startsWith("sel ")) {
             cat = ActionCategory.SELECTION;
-        } else if (lower.startsWith("brush ") || lower.startsWith("shape ")) {
+        } else if (lower.startsWith("tool brush ") || lower.startsWith("brush ") || lower.startsWith("shape ")) {
             cat = ActionCategory.BRUSH;
         } else if (lower.startsWith("edit ") || lower.startsWith("gen ")) {
             cat = ActionCategory.BLOCK_EDIT;
@@ -243,7 +243,7 @@ public final class ActionSequenceStore {
                 cat = lower.contains("rotate") || lower.contains("flip") ? ActionCategory.TRANSFORM : ActionCategory.CLIPBOARD;
             } else if (lower.startsWith("sel ")) {
                 cat = ActionCategory.SELECTION;
-            } else if (lower.startsWith("brush ") || lower.startsWith("shape ")) {
+            } else if (lower.startsWith("tool brush ") || lower.startsWith("brush ") || lower.startsWith("shape ")) {
                 cat = ActionCategory.BRUSH;
             } else if (lower.startsWith("edit ") || lower.startsWith("gen ")) {
                 cat = ActionCategory.BLOCK_EDIT;

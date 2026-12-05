@@ -46,6 +46,10 @@ public class DeformSelectionCommand implements SelectionCommand {
             return deform(context, bounds, deformSource,
                 expression.matches("^(-[ro]\\s+)*-r\\s.*"), expression.matches("^(-[ro]\\s+)*-o\\s.*"));
         }
+        if (!ExpressionParser.worldMasks(expression).isEmpty()) {
+            // is() has no world here, and the carve below removes every block it can't evaluate
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.parse.expr.needs_world", "name", "is"));
+        }
         double cx = (bounds.minX() + bounds.maxX()) / 2.0;
         double cy = (bounds.minY() + bounds.maxY()) / 2.0;
         double cz = (bounds.minZ() + bounds.maxZ()) / 2.0;

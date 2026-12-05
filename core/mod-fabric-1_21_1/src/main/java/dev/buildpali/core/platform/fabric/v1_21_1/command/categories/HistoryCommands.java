@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.api.world.BlockPos3i;
 
 import net.minecraft.command.argument.BlockPosArgumentType;
@@ -91,7 +93,7 @@ public final class HistoryCommands {
         return HistoryRollback.apply(caller, id.toString(), name, minutes, where, rerun) > 0 ? 1 : 0;
     }
 
-    /** rollback / rerun <player> [minutes] [radius [x y z] | sel]. */
+    /** rollback / rerun <player> [minutes] [radius [x y z] | inselection=true]. */
     private static LiteralArgumentBuilder<ServerCommandSource> areaRestore(String name, boolean rerun) {
         return CommandManager.literal(name)
             .then(CommandManager.argument("player", StringArgumentType.word())
@@ -100,10 +102,8 @@ public final class HistoryCommands {
                 .executes(ctx -> restore(ctx, rerun, 60, null))
                 .then(CommandManager.argument("minutes", IntegerArgumentType.integer(1, 60 * 24 * 7))
                     .executes(ctx -> restore(ctx, rerun, IntegerArgumentType.getInteger(ctx, "minutes"), null))
-                    // the selection's blocks
-                    .then(CommandManager.literal("sel")
-                        .executes(ctx -> restore(ctx, rerun, IntegerArgumentType.getInteger(ctx, "minutes"), HistoryCommands::inSelection)))
-                    // within radius of you (0: the block you stand in)
+                    // within radius of you (0: the block you stand in); registered before the options slot so a
+                    // number parses as the radius
                     .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 1000))
                         .executes(ctx -> {
                             int r = IntegerArgumentType.getInteger(ctx, "radius");
@@ -120,7 +120,11 @@ public final class HistoryCommands {
                                 BlockPos3i at = BlockPos3i.of(b.getX(), b.getY(), b.getZ());
                                 return restore(ctx, rerun, IntegerArgumentType.getInteger(ctx, "minutes"),
                                     player -> p -> HistoryRollback.near(p, at, r));
-                            })))));
+                            })))
+                    // inselection=true: the selection's blocks
+                    .then(OptionsArgument.slot(OptionsArgument.declare("inselection", CommandOptions.Kind.BOOLEAN),
+                        (ctx, o) -> restore(ctx, rerun, IntegerArgumentType.getInteger(ctx, "minutes"),
+                            o.flag("inselection") ? HistoryCommands::inSelection : null)))));
     }
 
     /** The caller's selection as an area, or null (and they're told) when there is none. */

@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Lighting side effect off or delayed ({@code /bp util perf lighting}): the light check a chunk
+ * Lighting side effect off or delayed ({@code /bp sys perf lighting}): the light check a chunk
  * queues for every changed block, whatever the setBlockState flags, is dropped while BuildPali
  * places a block for that player. Thread-local and per call, like the other suppressions.
  */

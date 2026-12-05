@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit;
  * so undo puts them back — which FAWE doesn't do.
  *
  * <p>The game works light out for itself: a level set here holds until something nearby changes and
- * the engine rechecks that spot ({@code /bp util fixlighting} works all of it out again). A section
+ * the engine rechecks that spot ({@code /bp world fixlighting} works all of it out again). A section
  * with no light data yet (untouched empty sky) can't take a level and is skipped. Server thread only.</p>
  */
 public final class LightEdits {

@@ -10,9 +10,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Saved brushes ({@code /bp brush save}): a {@code /bp brush} command that binds a brush is
+ * Saved brushes ({@code /bp tool brush save}): a {@code /bp tool brush} command that binds a brush is
  * remembered as that brush's binding line. Every command passes through here (chat, the GUI's
- * command packet, tool and macro commands); only {@code /bp brush} ones cost anything. Nothing
+ * command packet, tool and macro commands); only {@code /bp tool brush} ones cost anything. Nothing
  * is changed or cancelled.
  */
 @Mixin(CommandManager.class)

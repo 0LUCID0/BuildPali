@@ -53,7 +53,7 @@ public final class HelpRegistry {
                 return this;
             }
             /**
-             * A group's name is its address (/bp help util filling): never a command's name, or that command's help
+             * A group's name is its address (/bp help near filling): never a command's name, or that command's help
              * can't be asked for — unless the group is the command's own family (history sel: sel undo, sel redo).
              */
             public Builder sub(String name, CategoryHelp sub) { this.subCategories.put(name, sub); return this; }
@@ -85,7 +85,7 @@ public final class HelpRegistry {
     static {
         // Register default main categories (core only)
         MAIN_CATEGORIES.addAll(List.of(
-            "sel", "edit", "clip", "shape", "gen", "tool", "util", "nav", "history", "sys"
+            "sel", "edit", "clip", "shape", "gen", "tool", "near", "world", "mask", "nav", "history", "sys"
         ));
 
         // Populate registry with core categories

@@ -110,4 +110,16 @@ class AliasArgsTest {
     void nonPlaceholderBracesStay() {
         assertEquals("give @s stone{x:1} 3", run("give @s stone{x:1} {n}", "3").command);
     }
+
+    @Test
+    void worldEditMaskTakesTheRestAndIsGivenOnInOurSyntax() {
+        assertEquals("bp mask set stone&!air", run("bp mask set {m:wemask=none}", "stone !air").command);
+        assertEquals("bp mask set (stone|dirt)&!air", run("bp mask set {m:wemask=none}", "stone,dirt !air").command);
+        assertEquals("bp mask set none", run("bp mask set {m:wemask=none}", "").command);
+        assertEquals("bp edit replace stone|dirt glass", run("bp edit replace {from:wemask} {to}", "stone,dirt glass").command,
+            "followed by another place, the mask leaves it its word");
+        assertEquals("bp edit replace stone&!air glass", run("bp edit replace {from:wemask} {to}", "stone !air glass").command);
+        assertEquals("bp near replacenear 5 above(stone) glass", run("bp near replacenear {r} {from:wemask} {to}", "5 >stone glass").command);
+        assertEquals("bp sel count #wool", run("bp sel count {m:wemask}", "##wool").command);
+    }
 }

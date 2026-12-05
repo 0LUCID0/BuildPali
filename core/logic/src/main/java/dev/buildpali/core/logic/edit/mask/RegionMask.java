@@ -16,7 +16,7 @@ import dev.buildpali.api.world.BlockPos3i;
  * <h3>Usage</h3>
  * <pre>
  * /bp edit gmask #region    // global mask: only edit inside selection
- * /bp brush sphere stone 5  // brush won't go outside the selection
+ * /bp tool brush sphere stone 5  // brush won't go outside the selection
  * </pre>
  *
  * @author BuildPali

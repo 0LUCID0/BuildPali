@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * Applies a {@link BrushTool} at an explicit world position, routing the edit
  * through {@link AsyncEditSession} so it is batched and undoable. Used by the
- * GUI's {@code editor_action} packet path and by {@code /bp brush apply}.
+ * GUI's {@code editor_action} packet path and by {@code /bp tool brush apply}.
  */
 public final class BrushApplyExecutor {
 

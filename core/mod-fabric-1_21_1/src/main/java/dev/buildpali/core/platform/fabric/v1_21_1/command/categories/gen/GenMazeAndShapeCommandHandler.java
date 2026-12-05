@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
@@ -11,6 +13,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgume
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
+import dev.buildpali.core.logic.shape.maze.MazeOptionNames;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
@@ -21,9 +24,7 @@ public final class GenMazeAndShapeCommandHandler {
     private GenMazeAndShapeCommandHandler() {}
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
-        // /bp gen maze <wallBlock> [roomSize] [wallThickness] [options...] - options in any order, then [x y z]:
-        //   -a <algorithm>, -s rect|circle|half|quarter, -e <ways in> (a count, or n,ne,...,45d,X/Z,in), -l <levels>,
-        //   -v <percent of rooms with a way up>, -w <doorway width>, -r <seed>
+        // /bp gen maze <wallBlock> [roomSize] [wallThickness] [name=value ...] in any order (MAZE_OPTIONS)
         gen.then(CommandManager.literal("maze")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "maze"))
             .then(CommandManager.argument("wallBlock", PatternArgumentType.pattern())
@@ -34,12 +35,10 @@ public final class GenMazeAndShapeCommandHandler {
                         .executes(ctx -> GenExecutionHelper.executeMaze(ctx,
                             IntegerArgumentType.getInteger(ctx, "roomSize"),
                             IntegerArgumentType.getInteger(ctx, "wallThickness"), "dfs", null))
-                        .then(CommandManager.argument("options", StringArgumentType.greedyString())
-                            .suggests(GenMazeAndShapeCommandHandler::suggestMazeOptions)
-                            .executes(ctx -> GenExecutionHelper.executeMazeOptions(ctx,
-                                IntegerArgumentType.getInteger(ctx, "roomSize"),
-                                IntegerArgumentType.getInteger(ctx, "wallThickness"),
-                                StringArgumentType.getString(ctx, "options"))))))));
+                        .then(OptionsArgument.slot(MAZE_DECLARED, MAZE_VALUES,
+                                (ctx, o) -> GenExecutionHelper.executeMazeOptions(ctx,
+                                    IntegerArgumentType.getInteger(ctx, "roomSize"),
+                                    IntegerArgumentType.getInteger(ctx, "wallThickness"), mazeLine(o))))))));
 
         // /bp gen blob <pattern> <radius> [frequency amplitude] [x y z]
         gen.then(CommandManager.literal("blob")
@@ -133,34 +132,27 @@ public final class GenMazeAndShapeCommandHandler {
                                 GenExecutionHelper.getCoords(ctx))))))));
     }
 
-    /** Suggests the next maze option: a flag, or after one its values. */
-    static CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestMazeOptions(
-            CommandContext<ServerCommandSource> ctx, com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
-        String typed = builder.getRemaining();
-        int cut = typed.lastIndexOf(' ') + 1;
-        String before = typed.substring(0, cut).trim(), last = typed.substring(cut);
-        String flag = before.isEmpty() ? "" : before.substring(before.lastIndexOf(' ') + 1);
-        String[] values;
-        switch (flag) {
-            case "-a": values = new String[]{"dfs", "prim", "kruskal", "grow", "div", "eller", "bsp"}; break;
-            case "-s": values = new String[]{"rect", "circle", "half", "quarter"}; break;
-            case "-e": values = new String[]{"1", "2", "4", "0", "n", "n,s", "e,w", "ne,sw", "45d", "in", "n,in"}; break;
-            case "-l": values = new String[]{"2", "3", "4"}; break;
-            case "-v": values = new String[]{"5", "10", "20", "40"}; break;
-            case "-w": values = new String[]{"1", "2", "3"}; break;
-            case "-r": values = new String[]{"1", "42", "2026"}; break;
-            case "-b": values = new String[]{"10", "25", "50"}; break;
-            case "-g": values = new String[]{"gold_block", "diamond_block", "beacon", "lantern"}; break;
-            case "-c": values = new String[]{"scaffolding", "ladder"}; break;
-            case "-d": values = new String[]{"easy", "normal", "hard"}; break;
-            case "-p": values = new String[]{"red_carpet", "red_carpet,first", "white_carpet", "redstone_wire"}; break;
-            case "-m": values = new String[]{"stone_bricks/mossy_stone_bricks/cracked_stone_bricks", "oak_leaves/spruce_leaves"}; break;
-            case "-h": values = new String[]{"3", "4", "5", "8"}; break;
-            default: values = new String[]{"-a", "-s", "-e", "-l", "-v", "-w", "-r", "-b", "-g", "-c", "-d", "-p", "-m", "-h"};
+
+    private static final String[][] MAZE_OPTIONS = MazeOptionNames.OPTIONS;
+
+    private static final java.util.Map<String, CommandOptions.Kind> MAZE_DECLARED = new java.util.LinkedHashMap<>();
+    private static final java.util.Map<String, String[]> MAZE_VALUES = new java.util.HashMap<>();
+    static {
+        for (String[] o : MAZE_OPTIONS) {
+            MAZE_DECLARED.put(o[0], CommandOptions.Kind.VALUE);
+            if (!o[2].isEmpty()) MAZE_VALUES.put(o[0], o[2].split("[|]"));
         }
-        var at = builder.createOffset(builder.getStart() + cut);
-        for (String v : values) if (v.startsWith(last)) at.suggest(v);
-        return at.buildFuture();
+    }
+
+    /** The engine's option line:"-a prim -s circle", then the facing=x,y,z coordinates as "x y z". */
+    static String mazeLine(CommandOptions options) {
+        StringBuilder line = new StringBuilder();
+        for (String[] o : MAZE_OPTIONS) {
+            if (o[1].isEmpty() || !options.has(o[0])) continue;
+            line.append(" -").append(o[1]).append(' ').append(options.value(o[0], ""));
+        }
+        if (options.has("facing")) line.append(' ').append(options.value("facing", "").replace(',', ' '));
+        return line.toString().trim();
     }
 
     public static int blob(CommandContext<ServerCommandSource> ctx, double frequency, double amplitude, int[] coords) {

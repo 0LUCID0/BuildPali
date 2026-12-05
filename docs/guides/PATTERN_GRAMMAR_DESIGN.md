@@ -8,7 +8,7 @@
 2. **이름 붙인 패턴을 부를 수 있게.** GUI에서 저장한 프리셋을 명령어에서 이름으로 부릅니다([GUI 화면 명세](gui-development/GUI_SCREEN_SPEC.md) 설계 원칙 3·4).
 3. **GUI와 글이 서로 바뀌게.** 재료 칸·마스크 칸에서 만든 것은 글(명령어)로, 글은 다시 칸으로 그대로 돌아옵니다.
 
-WorldEdit·FAWE 문법은 계속 읽습니다(호환 입력). 같은 트리로 읽고, GUI와 기록에는 이 문서의 정규형으로 보여 줍니다.
+패턴은 WorldEdit·FAWE 문법을 계속 읽습니다(호환 입력). 마스크는 2026-12-06부터 `/bp`에서 정규형만 받고 옛 형식은 `we_compat`가 바꿉니다. 같은 트리로 읽고, GUI와 기록에는 이 문서의 정규형으로 보여 줍니다.
 
 ## 1. 지금 문법의 문제 (WorldEdit·FAWE 조사, 2026-12-01)
 
@@ -39,9 +39,9 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 |---|---|---|
 | 블록 | 바닐라 블록 문법 그대로: id, `[상태]`, `{NBT}` | `oak_stairs[facing=north]`, `chest{Lock:"key"}` |
 | 태그 | 바닐라 명령과 같은 `#` | `#logs`, `#minecraft:leaves` |
-| 함수 | `이름(인자, 이름=값)` | `noise(simplex, scale=10, stone, dirt)` |
+| 함수 | `이름(인자, 이름=값)` | `noise(simplex, stone, dirt, scale=10)` |
 | 이름 붙인 값 | `$이름` | `$myWall`, `$myWall[2]`, `$myWall?` |
-| 연산자 | 아래 표 | `stone:3, dirt:1` |
+| 연산자 | 아래 표 | `stone,dirt`, `stone&!air` |
 
 `#` 뒤에 괄호가 오지 않으면 태그, 괄호 대신 함수는 항상 `이름(...)`입니다. 출처·노이즈·변형·위치는 모두 함수입니다. 그래서 `#`의 뜻은 태그 하나뿐입니다.
 
@@ -50,17 +50,22 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 | 기호 | 패턴에서 | 마스크에서 |
 |---|---|---|
 | `,` | 무작위로 고르기 | 쓰지 않음(오류, `|`를 안내) |
-| `:n` | 비율(상대값). `stone:3, dirt:1` | 쓰지 않음 |
+| `weight(n,p)` | 비율(상대값). `weight(3,stone),dirt` | 쓰지 않음 |
 | `|` | 쓰지 않음 | OR |
 | `&` | 쓰지 않음 | AND |
 | `!` | 쓰지 않음 | NOT. 바로 뒤 한 조각에만 걸림. 범위는 괄호로 `!(stone | dirt)` |
 | `( )` | 묶기 | 묶기 |
 
-비율 표기 **[정함]**: `stone:3, dirt:1`. 콜론 뒤가 숫자일 때만 비율이므로 네임스페이스(`minecraft:stone`)와 겹치지 않습니다. 비율은 상대값이고 합이 100일 필요가 없습니다.
+비율 표기 **[정함, 2026-12-06]**: `weight(3,stone),dirt`(함수). 처음 정한 `stone:3`은 `:`가 네임스페이스와 붙어 읽기 어렵고(`minecraft:stone:3`) 옛 데이터 값(`wool:3` = 색)으로 읽힐 수 있어 바꿨습니다. 마인크래프트 표기와 연산자가 아니면 함수라는 규칙 하나로 맞춥니다. 비율은 상대값이고(기본 1) 합이 100일 필요가 없으므로 WorldEdit의 `50%stone,50%dirt`는 `weight(50,stone),weight(50,dirt)`로 바로 옮겨집니다.
 
 ### 2.3 함수 목록 (초안, BP 파서와 대조함)
 
 한 이름은 패턴과 마스크에서 같은 인자 구조를 씁니다. 'P'는 패턴, 'M'은 마스크에서 쓰는 함수입니다. 'BP 지금' 칸은 2026-12-01 `PatternParser`·`FawePatternSyntax`·`MaskParser`·`FaweMaskSyntax`에서 읽은 것입니다(✓ 있음, ✗ 없음).
+
+인자 규칙 **[정함, 2026-12-06]**:
+
+- **나누기:** 함수 안에서는 `,`가 가장 약합니다. `[ ]`·`( )` 밖의 `,`에서 인자를 먼저 나누고 조각마다 읽으므로 `touching(stone|dirt,1..3)`은 `touching((stone|dirt), 1..3)`입니다. 패턴의 섞기 목록을 한 인자로 넘기려면 괄호로 묶습니다: `weight(3,(stone,dirt))`.
+- **순서:** 바닐라 명령(`/setblock x y z 블록 [mode]`)과 같이 ① 꼭 필요한 설정(좌표·수·종류) ② 대상(블록·마스크·패턴, 여러 개면 이어서) ③ 생략할 수 있는 것 ④ 이름 붙인 인자(`scale=10`)는 맨 끝. 예: `offset(0,-1,0,stone)`, `touching(stone[,1..3])`, `weight(3,stone)`, `noise(simplex, stone, dirt, scale=10)`, `gradient(y, stone, dirt, dither=0.3)`.
 
 **패턴**
 
@@ -76,9 +81,9 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 | 바꾸기 | `typeswap(a, b)` | 이름의 일부를 바꿔 같은 계열로 | FAWE `#typeswap`, `#ts` | ✓ |
 | 무작위 | `anystate(oak_log)`, `anystate(#logs)` | 아무 상태 | `*oak_log`, `##*logs` | ✓ |
 | 태그 | `#logs` | 태그의 블록 중 하나 | `##logs` | ✓ (`##` 표기) |
-| 노이즈 | `noise(simplex|perlin|ridged|voronoi, scale=, 패턴...)` | 노이즈로 고르기 | `#simplex`, `#perlin`, `#rmf`, `#voronoi` | ✓ |
+| 노이즈 | `noise(simplex|perlin|ridged|voronoi, 패턴..., scale=)` | 노이즈로 고르기 | `#simplex`, `#perlin`, `#rmf`, `#voronoi` | ✓ |
 | 흩기 | `scatter(밀도, 패턴)` | 일부 칸에만 놓기 | `#scatter[0.3](stone)` | ✓ (BP 추가) |
-| 그라데이션 | `gradient(축, 패턴..., dither, curve=)` | 축(x·y·z·선·구·방사)을 따라 섞기 | `#gradient`, `#grad` | ✓ (BP 추가) |
+| 그라데이션 | `gradient(축, 패턴..., dither=, curve=)` | 축(x·y·z·선·구·방사)을 따라 섞기 | `#gradient`, `#grad` | ✓ (BP 추가) |
 | 펼치기 | `spread(dx,dy,dz, p)`, `solidspread(...)`, `surfacespread(거리, p)` | 무작위로 흩뜨려 고르기 | `#spread`, `#solidspread`, `#surfacespread` | ✓ |
 | 위치 | `offset(x,y,z, p)`, `randomoffset(x,y,z, p)`, `relative(p)` | 떨어진 곳의 값 / 클릭 기준 | `#offset`, `#randomoffset`, `#relative`, `#rel` | ✓ |
 | 위치 | `linear(p)`, `linear2d(p, ...)`, `linear3d(p, ...)` | 좌표 순서로 돌아가며 | `#linear`, `#l2d`, `#l3d` | ✓ |
@@ -90,27 +95,36 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 | 식 | `expr(...)` | 식으로 값 | `=...` | ✗ (패턴에는 없음) |
 | 블록 데이터 | 블록의 `{NBT}` | 표지판 글·머리 주인·스포너 | WorldEdit `oak_sign|글` | ✗ (`|` 형식 없음) |
 
-**마스크**
+**마스크 [정함, 2026-12-06, 구현함: `MaskParser`, `MaskFunctions`]**
 
-| 분류 | 함수 | 뜻 | 옛 형식 | BP 지금 |
-|---|---|---|---|---|
-| 연산 | `a & b`, `a | b`, `!a`, `( )` | AND, OR, NOT, 묶기 | 공백·`&`, `,`·`|`, `!` | ✓ (`&`, `|`는 BP가 이미 받음) |
-| 맞추기 | `state(facing=north)`, `state!(...)` | 상태가 맞는 블록(`!`는 엄격) | `^[..]`, `^=[..]` | ✓ |
-| 태그 | `#logs` | 태그의 블록 | `##logs` | ✓ (`##` 표기) |
-| 위치 | `above(m)`, `below(m)` | 아래·위 블록이 m | `>m`, `<m` | ✓ |
-| 위치 | `near(m, min=1, max=8)`, `beside(m, ...)` | 이웃(위아래 포함 / 옆만) | `~m`, `#beside` | ✓ |
-| 위치 | `offset(x,y,z, m)` | 떨어진 곳이 m | `#offset` | ✓ |
-| 위치 | `height(64..128)`, `height(> 64)` | 높이 | BP `y>64`, `y=64..128` | ✓ (BP 추가) |
-| 위치 | `angle(min, max)`, `radius(min, max)`, `surfaceangle(...)` | 경사·거리 | FAWE `/`, `{`, `#surfaceangle` | ✓ |
-| 무작위 | `chance(50)`, `noise(simplex, scale=, min=, max=)` | 확률 / 노이즈 범위 | `%50`, `#simplex`, `#noise` | ✓ |
-| 이름 | `existing()`, `solid()`, `air()`, `surface()`, `underground()`, `wall()`, `liquid()`, `axis(x|y|z)` | 이름 붙은 기본 마스크 | `#existing`, `#solid`, `#surface`·`exposed`, `#wall`, `fluids`, `#xaxis` | ✓ |
-| 이름 | `region()`, `region(live)` | 선택 영역(지금 / 계속 따라감) | `#region`·`#sel`, `#dregion`·`#dsel` | ✓ |
-| 이름 | `natural()`, `ores()`, `logs()`, `leaves()`, `wood()`, `extrema()`, `brightness(min, max)`, `hotbar()` | BP 추가 이름 마스크 | `natural`, `ores`, `#brightness`, `#hotbar` 등 | ✓ (BP 추가) |
-| 상수 | `true`, `false` | 전부 / 없음 | `true`, `all`, `any` / `false`, `none` | ✓ |
-| 바이옴 | `biome(plains)` | 바이옴 | `$plains` | ✓ |
-| 식 | `expr(y < 64 && x < 0)` | 식이 참인 곳 | `=...` | ✓ |
-| 클립보드 | `clipboard()` | 클립보드에 블록이 있는 곳 | WorldEdit `#clipboard` | 확인 필요 |
-| 데이터 | `id()`, `data()` | 같은 종류 / 같은 상태 | FAWE `#id`, `#data` | ✗ |
+| 분류 | 정규형 | 뜻 | WorldEdit·FAWE 형식(`we_compat`가 변환) |
+|---|---|---|---|
+| 연산 | `a&b`, `a|b`, `a^b`, `!a`, `( )` | AND, OR, XOR(둘 중 하나만), NOT, 묶기. 우선순위 `!` > `&` > `^` > `|` | 공백, `,` |
+| 블록 | `stone`, `minecraft:stone`, `oak_stairs[facing=north]` | 마인크래프트 블록 표기 | 같음 |
+| 상태 | `[facing=north]`, `[waterlogged]` | 블록 무관하게 상태가 맞음 / 속성이 있음. 적은 속성은 모두 있어야 함 | `^[..]`(속성 없는 블록도 통과) → `([a=b]|![a])`, `^=[..]` → `[a=b]` |
+| 태그 | `#logs` | 태그의 블록 | `##logs` |
+| 높이 | `y>64`, `y<128`, `y=64..128` | 높이 | BP 형식 |
+| 식 | `=y<64&&x<0` | 식이 참인 곳(`=` 뒤는 식 언어) | 같음 |
+| 상수 | `true`, `false` | 전부 / 없음 | `all`, `any` / `none` |
+| 이름 | `existing()`, `solid()`, `air()`, `surface()`, `wall()`, `underground()`, `region()`, `natural()`, `ores()`, `logs()`, `leaves()`, `liquid()`, `hotbar()` | 이름 붙은 마스크. 인자가 없어도 `()` 필수 | `#existing`, `#solid`, `#surface`·`exposed`, `#region`·`#sel` 등 |
+| 위치 | `above(m)`, `below(m)`, `offset(x,y,z,m)`, `axis(x|y|z)` | 아래·위·떨어진 곳이 m, 축 | `>m`, `<m`, `#offset[..]`, `#xaxis` |
+| 이웃 | `touching(m)`, `touching(m,1..3)`, `beside(m,1..4)` | 이웃 수가 범위 안(위아래 포함 / 옆만). 기본 `1..6`, `1..4` | `~m`, `~[m][1][3]`, `#adjacent[..]`, `#beside` |
+| 무작위 | `chance(0.5)`, `noise(simplex|perlin, 0.3..0.7, size=16)` | 확률 / 노이즈 값의 구간(0..1), 무늬 크기(블록) | `%50` → `chance(percent(50))`, `#simplex[s][a][b]` → `noise(simplex,percent(a..b),size=s)` |
+| 지형 | `angle(40..50)`, `roc(..)`, `extrema(..)`, `surfaceangle(..)`, `radius(2..3)`, `brightness(0..7[,sky])` | 경사·곡률·거리·밝기 | `/[0.5][1]` → `angle(slope(0.5..1))`, `/[30d][45d]` → `angle(30..45)`, `#roc`, `#extrema`, `{[..]`, `#brightness` |
+| 바이옴 | `biome(desert)` | 바이옴 | `$desert` |
+| 데이터 | (없음) | 같은 종류 / 같은 상태 | FAWE `#id`, `#data` |
+
+마스크에서 정한 것:
+
+- **괄호는 셋, 뜻은 하나씩.** `[ ]`는 마인크래프트 블록 상태만, `( )`는 묶기와 함수 호출, `{ }`는 NBT만(예약, 아직 구현 안 함). 별칭 자리표시자 `{이름}`은 NBT와 겹치지 않게 나중에 좁힙니다.
+- **함수는 `이름(인자)`, 인자가 없어도 `()`.** 괄호 없는 이름은 블록입니다(`air`는 블록 공기). 블록이 아닌 함수 이름을 괄호 없이 쓰면 `solid()`처럼 고친 형태를 알려 주며 거절합니다.
+- **범위는 마인크래프트의 `a..b`.** 인자는 쉼표로 나눕니다(`touching(stone,1..3)`).
+- **수는 그 값의 기본 단위, 다른 단위는 단위 함수로 [정함, 2026-12-06].** 범위와 수는 모두 실수입니다. 기본 단위는 비율·확률·노이즈 값 0..1(바닐라 `random_chance`와 같음), 각도는 도(바닐라 회전과 같음), 거리·크기는 블록, 밝기는 0..15. 다른 단위로 쓴 수는 그 단위의 이름으로 감쌉니다: `percent(30)`, `deg(30)`, `rad(0.5)`, `slope(0.5)`(기울기). 단위 함수는 수 하나나 범위(`percent(30..70)`)를 받고, 그 자리의 기본 단위로 바꿉니다. 그래서 식(`=...`)에서는 `deg(30)`이 라디안이 됩니다(`sin`, `cos`이 라디안을 받음). 그 값이 받지 않는 단위(`chance(deg(30))`)는 거절합니다. `30d` 같은 접미사는 쓰지 않습니다.
+- **기본값이 있는 인자는 이름 붙인 인자.** `noise(simplex, 0.3..0.7, size=16)`. 이름 없이 생략할 수 있는 인자는 종류만 보고도 갈리는 하나만 둡니다(`touching(stone,1..3)`의 범위).
+- **바닐라에 이름이 있으면 그 이름.** `solid`, `replaceable`, `offset`, `chance`, `height`, `biome`.
+- **`^`는 XOR만.** 마인크래프트에서 `^`·`~`는 로컬·상대 좌표이므로, 마스크 첫머리의 `^`·`~`는 받지 않습니다. 좌표를 받는 함수(`offset(^0,^0,^1,m)`)가 생겨도 괄호 안이라 섞이지 않습니다.
+- **명령 인자는 괄호 밖의 공백까지.** `touching(stone, 1..3)`처럼 괄호 안의 공백은 인자에 남습니다(마인크래프트 `@e[..]`와 같음).
+- **`/bp`는 WorldEdit·FAWE 마스크 형식을 받지 않습니다.** 치면 바꿔 쓴 형태(`>stone` → `above(stone)`)를 보여 주며 거절합니다. 변환은 `we_compat` 팩의 자리표시자 타입 `wemask`만 합니다(`WorldEditMasks`).
 
 대조에서 나온 것:
 
@@ -131,22 +145,91 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 
 ### 2.5 호환 입력과 정규형
 
-- WorldEdit·FAWE 형식은 계속 받습니다. 읽은 결과는 같은 트리이고, 기록·GUI·내보내기에는 정규형으로 보여 줍니다.
+- 패턴: WorldEdit·FAWE 형식은 계속 받습니다. 마스크: `/bp`는 받지 않고 `we_compat`가 변환합니다(2.3). 읽은 결과는 같은 트리이고, 기록·GUI·내보내기에는 정규형으로 보여 줍니다.
 - 한 식 안에서 두 형식을 섞으면 오류로 하고, 정규형으로 고친 식을 함께 보여 줍니다. 명령 팔레트와 입력 칸에서는 Tab으로 고친 식을 받아들일 수 있습니다. **[정함]**
-- 별칭·매크로에 저장된 옛 형식은 그대로 동작합니다.
+- 별칭·매크로에 저장된 옛 패턴 형식은 그대로 동작합니다. 옛 마스크 형식(프리셋, 브러시 설정, GUI 조건, 별칭·매크로)은 이제 거절되므로 옮기는 방법은 **[결정 필요]**입니다.
+
+### 2.6 문법 (EBNF)
+
+ISO EBNF 표기입니다: `=` 정의, `,` 이어짐, `|` 고르기, `[ ]` 있어도 되고 없어도 됨, `{ }` 0번 이상 반복, `" "` 글자 그대로, `(* *)` 설명. 연산자 앞뒤 공백은 무시합니다. 다만 한 단어를 받는 명령 인자는 괄호 밖 공백에서 끝납니다(`PatternArgumentType`).
+
+**마스크 [정함, 구현과 같음: `MaskParser`]**
+
+```ebnf
+mask       = "=" , expression          (* 맨 앞의 = : 뒤 전체가 식, && || 공백 그대로 *)
+           | or ;
+or         = xor , { "|" , xor } ;
+xor        = and , { "^" , and } ;
+and        = unary , { "&" , unary } ;          (* 우선순위: ! > & > ^ > | *)
+unary      = { "!" } , primary ;
+primary    = "(" , mask , ")"
+           | height
+           | "=" , expression          (* 한 항짜리 식: 맨 위의 & 나 | 하나 앞까지 (&& || 는 식에 남음) *)
+           | call
+           | "true" | "false"
+           | tag
+           | block
+           | state ;
+height     = "y" , ( ">" | "<" ) , int
+           | "y" , "=" , int , [ ".." , int ] ;
+call       = name , "(" , [ args ] , ")" ;   (* 인자가 없어도 () *)
+args       = value , { "," , value } , { "," , name , "=" , value }   (* 이름 붙인 인자는 맨 끝 *)
+           | name , "=" , value , { "," , name , "=" , value } ;
+value      = range | bound | mask | name ;   (* 어느 것인지는 함수가 정함 *)
+range      = bound , ".." , bound | bound , ".." | ".." , bound | unit , "(" , range , ")" ;
+bound      = number | unit , "(" , number , ")" ;
+unit       = "percent" | "deg" | "rad" | "slope" ;   (* 그 자리의 기본 단위로 바꿈 *)
+number     = [ "-" ] , digit , { digit } , [ "." , digit , { digit } ] ;
+int        = [ "-" ] , digit , { digit } ;
+tag        = "#" , id ;
+block      = id , [ state ] , [ nbt ] ;
+state      = "[" , property , { "," , property } , "]" ;
+property   = name , [ "=" , value ] ;  (* 값이 없으면 "그 속성이 있음" *)
+nbt        = "{" , ? 마인크래프트 SNBT ? , "}" ;           (* 예약, 아직 구현 안 함 *)
+id         = [ name , ":" ] , path ;
+name       = letter , { letter | digit | "_" } ;
+expression = ? 식 언어 (ExpressionParser) ? ;
+```
+
+EBNF 밖의 규칙(읽은 뒤 거절):
+
+- 함수마다 받는 인자: `MaskFunctions`의 쓰는 법 표. 틀리면 그 쓰는 법을 보여 줍니다.
+- 괄호 없는 이름은 블록. 블록이 아닌 함수 이름이면 `solid()`처럼 고친 형태를 보여 줍니다.
+- 마스크 사이의 `,`와 공백은 `|`, `&`로 고친 형태를 보여 줍니다.
+- WorldEdit·FAWE 형식(첫 글자 `< > % $ / { ~ ^`, `##`, `#이름[`, 태그가 아닌 `#함수이름`)은 `WorldEditMasks`가 바꾼 형태를 보여 줍니다. 연산자 바로 뒤의 `^`도 xor가 아니라 이 형식으로 봅니다.
+
+**패턴 [초안. 비율 표기만 정함]**
+
+```ebnf
+pattern    = item , { "," , item } ;   (* 둘 이상이면 무작위로 고르기 *)
+item       = "(" , pattern , ")"
+           | weight
+           | call
+           | ref
+           | tag
+           | block ;
+weight     = "weight" , "(" , number , "," , item , ")" ;   (* 상대 비율, 기본 1. 섞인 것에 주려면 weight(3,(stone,dirt)) *)
+call       = name , "(" , [ args ] , ")" ;
+args       = value , { "," , value } , { "," , name , "=" , value }   (* 이름 붙인 인자는 맨 끝 *)
+           | name , "=" , value , { "," , name , "=" , value } ;
+value      = range | bound | item | mask | name ;   (* 어느 것인지는 함수가 정함 *)
+ref        = "$" , name , [ "[" , int , "]" | "?" ] ;
+```
+
+`block`, `tag`, `range`, `number`, `mask`는 위 마스크 문법의 것과 같습니다.
 
 ## 3. 예
 
 | 하려는 일 | WorldEdit·FAWE | 정규형(제안) |
 |---|---|---|
-| 돌 3 : 흙 1 | `75%stone,25%dirt` | `stone:3, dirt:1` |
+| 돌 3 : 흙 1 | `75%stone,25%dirt` | `weight(3,stone),dirt` |
 | 통나무 태그 아무 상태 | `##*logs` | `anystate(#logs)` |
 | 계단으로 바꾸되 방향 유지 | `^oak_stairs` | `keep(oak_stairs)` |
 | 공기 위에 있는 돌 | `stone >air` | `stone & above(air)` |
 | 흙이나 돌이 아닌 것 | `!dirt,stone` | `!(dirt | stone)` |
 | 64 아래만 | `=y<64` | `expr(y < 64)` |
 | 저장한 벽 재료 | (없음) | `$myWall` |
-| 노이즈로 돌·안산암 | `#simplex[10][stone,andesite]` | `noise(simplex, scale=10, stone, andesite)` |
+| 노이즈로 돌·안산암 | `#simplex[10][stone,andesite]` | `noise(simplex, stone, andesite, scale=10)` |
 
 ## 4. 아직 보지 않은 것
 

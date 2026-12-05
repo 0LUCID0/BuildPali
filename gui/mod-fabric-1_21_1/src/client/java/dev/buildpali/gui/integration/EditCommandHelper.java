@@ -82,7 +82,7 @@ public final class EditCommandHelper {
             return false;
         }
         if (fill) GuiEditorPackets.op("set", pattern);
-        else GuiEditorPackets.op("replace", pattern, 1, "", "#existing");
+        else GuiEditorPackets.op("replace", pattern, 1, "", "existing()");
         EditorState.get().showToast(GuiText.tr(fill ? "gui.toast.gradient_filled" : "gui.toast.gradient_painted",
             stops.size()).getString(), false);
         return true;
@@ -118,19 +118,19 @@ public final class EditCommandHelper {
         GuiEditorPackets.op("set", pattern);
     }
 
-    // masks live under /bp util (there is no /bp edit mask, unmask or gmask); no argument clears
+    // both send /bp mask set: the one mask every edit of yours goes through; none clears it
     public static void sendMaskCommand(String expr) {
         String e = expr == null ? "" : expr.trim();
-        CommandContextHelper.sendCommand(e.isEmpty() || e.equals("none") ? "util mask" : "util mask " + e);
+        CommandContextHelper.sendCommand(e.isEmpty() || e.equals("none") ? "mask set none" : "mask set " + e);
     }
 
     public static void sendMaskClearCommand() {
-        CommandContextHelper.sendCommand("util mask");
+        CommandContextHelper.sendCommand("mask set none");
     }
 
     public static void sendGlobalMaskCommand(String expr) {
         String e = expr == null ? "" : expr.trim();
-        CommandContextHelper.sendCommand(e.isEmpty() || e.equals("none") ? "util gmask" : "util gmask " + e);
+        CommandContextHelper.sendCommand(e.isEmpty() || e.equals("none") ? "mask set none" : "mask set " + e);
     }
 
     public static void sendRegionCountCommand(String block) {
@@ -142,7 +142,7 @@ public final class EditCommandHelper {
     }
 
     public static void sendRegionDistrDetailedCommand() {
-        CommandContextHelper.sendCommand("util distr -d");   // one line per block state
+        CommandContextHelper.sendCommand("sel distr -d");   // one line per block state
     }
 
     // flip_state and sign were /bp edit subcommands that never existed: packets now, and
@@ -251,22 +251,22 @@ public final class EditCommandHelper {
     }
 
     public static void sendSetLightCommand(String type, int level) {
-        GuiEditorPackets.bpCommand("util set" + type + "light " + Math.clamp(level, 0, 15));
+        GuiEditorPackets.bpCommand("world set" + type + "light " + Math.clamp(level, 0, 15));
         EditorState.get().showToast(GuiText.tr("gui.toast.edit.setlight", type, level).getString(), false);
     }
 
     public static void sendRemoveLightingCommand() {
-        GuiEditorPackets.bpCommand("util removelighting");
+        GuiEditorPackets.bpCommand("world removelighting");
         EditorState.get().showToast(Text.translatable("gui.toast.edit.removelight").getString(), false);
     }
 
     public static void sendButcherCommand(int radius) {
-        GuiEditorPackets.bpCommand("util butcher " + radius);
+        GuiEditorPackets.bpCommand("near butcher " + radius);
         EditorState.get().showToast(GuiText.tr("gui.toast.edit.butcher", radius).getString(), false);
     }
 
     public static void sendRemoveNearCommand(String block, int radius) {
-        GuiEditorPackets.bpCommand("util removenear " + CommandContextHelper.patternToken(block) + " " + radius);
+        GuiEditorPackets.bpCommand("near removenear " + CommandContextHelper.patternToken(block) + " " + radius);
         EditorState.get().showToast(GuiText.tr("gui.toast.edit.removenear", block, radius).getString(), false);
     }
 
@@ -277,7 +277,7 @@ public final class EditCommandHelper {
     /** WorldEdit's //replacenear: within {@code radius} of {@code center} (null: of the player). */
     public static void sendReplaceNearCommand(int radius, String from, String to, BlockPos center) {
         String at = center == null ? "" : " " + center.getX() + " " + center.getY() + " " + center.getZ();
-        GuiEditorPackets.bpCommand("util replacenear " + radius + " " + CommandContextHelper.patternToken(from) + " " + CommandContextHelper.patternToken(to) + at);
+        GuiEditorPackets.bpCommand("near replacenear " + radius + " " + CommandContextHelper.patternToken(from) + " " + CommandContextHelper.patternToken(to) + at);
         EditorState.get().showToast(GuiText.tr("gui.toast.edit.replacenear", from, to, radius).getString(), false);
     }
 }

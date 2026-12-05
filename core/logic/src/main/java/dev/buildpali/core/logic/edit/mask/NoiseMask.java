@@ -8,7 +8,7 @@ import dev.buildpali.api.math.MathUtil;
  * A mask that passes blocks based on a Perlin-noise value at their position.
  *
  * <p>Equivalent to WorldEdit/FAWE's {@code #noise[scale][threshold]} mask.
- * A block passes if {@code noise(x*scale, y*scale, z*scale) >= threshold}.</p>
+ * A block passes if {@code noise(x*scale, y*scale, z*scale)} is between {@code threshold} and {@code max}.</p>
  *
  * <p>The noise function uses a fast, pure-Java Perlin implementation that
  * requires no external dependencies.</p>
@@ -20,6 +20,7 @@ public class NoiseMask implements Mask {
 
     private final double scale;
     private final double threshold;
+    private final double max;
     private final long seed;
 
     // -------------------------------------------------------------------------
@@ -57,8 +58,21 @@ public class NoiseMask implements Mask {
      * @param seed      seed for shuffling the permutation table
      */
     public NoiseMask(double scale, double threshold, long seed) {
+        this(scale, threshold, 1.0, seed);
+    }
+
+    /**
+     * Creates a noise mask passing noise values from {@code min} to {@code max} (both in [0.0, 1.0]).
+     *
+     * @param scale spatial frequency (higher = more frequent transitions)
+     * @param min   lowest noise value that passes
+     * @param max   highest noise value that passes
+     * @param seed  seed for shuffling the permutation table
+     */
+    public NoiseMask(double scale, double min, double max, long seed) {
         this.scale     = scale;
-        this.threshold = MathUtil.clamp(threshold, 0.0, 1.0);
+        this.threshold = MathUtil.clamp(min, 0.0, 1.0);
+        this.max       = MathUtil.clamp(max, 0.0, 1.0);
         this.seed      = seed;
     }
 
@@ -74,7 +88,7 @@ public class NoiseMask implements Mask {
                           pos.getZ() * scale + seed * 0.01);
         // Normalize [-1,1] → [0,1]
         double normalized = (n + 1.0) * 0.5;
-        return normalized >= threshold;
+        return normalized >= threshold && normalized <= max;
     }
 
     // -------------------------------------------------------------------------

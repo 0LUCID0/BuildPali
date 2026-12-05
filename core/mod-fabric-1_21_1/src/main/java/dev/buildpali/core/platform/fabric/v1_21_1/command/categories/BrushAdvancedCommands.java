@@ -10,6 +10,8 @@ import dev.buildpali.core.logic.brush.MorphBrush;
 import dev.buildpali.core.logic.brush.SnowSmoothBrush;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.CommandBrush;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.PopulateBrush;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler;
@@ -29,34 +31,34 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Registers the less common /bp brush subcommands: primary/secondary binds, source mask, scroll, save/load and special brushes.
+ * Registers the less common /bp tool brush subcommands: primary/secondary binds, source mask, scroll, save/load and special brushes.
  */
 final class BrushAdvancedCommands {
 
     private BrushAdvancedCommands() {}
 
     static void register(LiteralArgumentBuilder<ServerCommandSource> brush, CommandDispatcher<ServerCommandSource> dispatcher) {
-        // /bp brush primary <brush ...> and /bp brush secondary <brush ...>
+        // /bp tool brush primary <brush ...> and /bp tool brush secondary <brush ...>
         brush.then(CommandManager.literal("primary")
             .then(CommandManager.argument("brush", StringArgumentType.greedyString())
-                .executes(ctx -> dispatcher.execute("bp brush " + StringArgumentType.getString(ctx, "brush"), ctx.getSource()))));
+                .executes(ctx -> dispatcher.execute("bp tool brush " + StringArgumentType.getString(ctx, "brush"), ctx.getSource()))));
         brush.then(CommandManager.literal("secondary")
             .then(CommandManager.argument("brush", StringArgumentType.greedyString())
                 .executes(ctx -> BrushBindingHelpers.bindSecondary(ctx, dispatcher, StringArgumentType.getString(ctx, "brush")))));
 
-        // /bp brush smask <mask|none>
+        // /bp tool brush smask <mask|none>
         brush.then(CommandManager.literal("smask")
             .then(CommandManager.argument("mask", StringArgumentType.greedyString())
                 .executes(ctx -> BrushBindingHelpers.setBrushExtra(ctx, true, StringArgumentType.getString(ctx, "mask")))));
 
-        // /bp brush transform <steps|none>
+        // /bp tool brush transform <steps|none>
         brush.then(CommandManager.literal("transform")
             .then(CommandManager.argument("transform", StringArgumentType.greedyString())
                 .suggests((ctx, b) -> CommandSource.suggestMatching(
                     List.of("none", "offset 0 1 0", "spread 2", "scale 2", "rotate 90"), b))
                 .executes(ctx -> BrushBindingHelpers.setBrushExtra(ctx, false, StringArgumentType.getString(ctx, "transform")))));
 
-        // /bp brush scroll <none|size|range|target|targetoffset>
+        // /bp tool brush scroll <none|size|range|target|targetoffset>
         brush.then(CommandManager.literal("scroll")
             .then(CommandManager.argument("action", StringArgumentType.word())
                 .suggests((ctx, b) -> CommandSource.suggestMatching(
@@ -82,7 +84,7 @@ final class BrushAdvancedCommands {
                     return 1;
                 })));
 
-        // /bp brush save <name> | load <name> | saved
+        // /bp tool brush save <name> | load <name> | saved
         brush.then(CommandManager.literal("save")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .executes(ctx -> BrushBindingHelpers.saveBrush(ctx, StringArgumentType.getString(ctx, "name")))));
@@ -96,7 +98,7 @@ final class BrushAdvancedCommands {
         brush.then(CommandManager.literal("saved")
             .executes(BrushBindingHelpers::listSavedBrushes));
 
-        // /bp brush item <item> [radius] [density] [face]
+        // /bp tool brush item <item> [radius] [density] [face]
         brush.then(CommandManager.literal("item")
             .then(CommandManager.argument("item", IdentifierArgumentType.identifier())
                 .suggests((ctx, b) -> CommandSource.suggestIdentifiers(Registries.ITEM.getIds(), b))
@@ -112,7 +114,7 @@ final class BrushAdvancedCommands {
                             .executes(ctx -> BrushBindingHelpers.bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
                                 IntegerArgumentType.getInteger(ctx, "density"), StringArgumentType.getString(ctx, "face"))))))));
 
-        // /bp brush shatter [pattern] [radius] [pieces]
+        // /bp tool brush shatter [pattern] [radius] [pieces]
         brush.then(CommandManager.literal("shatter")
             .executes(ctx -> BrushBindingHelpers.bindShatter(ctx, "air", 10, 10))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
@@ -124,7 +126,7 @@ final class BrushAdvancedCommands {
                         .executes(ctx -> BrushBindingHelpers.bindShatter(ctx, PatternArgumentType.getPattern(ctx, "pattern"),
                             IntegerArgumentType.getInteger(ctx, "radius"), IntegerArgumentType.getInteger(ctx, "pieces")))))));
 
-        // /bp brush image <file> [radius]
+        // /bp tool brush image <file> [radius]
         brush.then(CommandManager.literal("image")
             .then(CommandManager.argument("file", StringArgumentType.word())
                 .suggests((ctx, b) -> {
@@ -135,7 +137,7 @@ final class BrushAdvancedCommands {
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
                     .executes(ctx -> BrushBindingHelpers.bindImage(ctx, IntegerArgumentType.getInteger(ctx, "radius"))))));
 
-        // /bp brush sweep [copies]
+        // /bp tool brush sweep [copies]
         brush.then(CommandManager.literal("sweep")
             .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
                 new SweepBrush(-1)))
@@ -143,7 +145,7 @@ final class BrushAdvancedCommands {
                 .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
                     new SweepBrush(IntegerArgumentType.getInteger(ctx, "copies"))))));
 
-        // /bp brush surfacespline <pattern> [radius] [tension]
+        // /bp tool brush surfacespline <pattern> [radius] [tension]
         brush.then(CommandManager.literal("surfacespline")
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(ctx -> BrushBindingHelpers.bindSurfaceSpline(ctx, 0, 0.5))
@@ -153,14 +155,14 @@ final class BrushAdvancedCommands {
                         .executes(ctx -> BrushBindingHelpers.bindSurfaceSpline(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
                             DoubleArgumentType.getDouble(ctx, "tension")))))));
 
-        // /bp brush spline <pattern> [size]
+        // /bp tool brush spline <pattern> [size]
         brush.then(CommandManager.literal("spline")
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(ctx -> BrushBindingHelpers.bindSpline(ctx, 25))
                 .then(CommandManager.argument("size", IntegerArgumentType.integer(0, 64))
                     .executes(ctx -> BrushBindingHelpers.bindSpline(ctx, IntegerArgumentType.getInteger(ctx, "size"))))));
 
-        // /bp brush catenary <pattern> [slack] [size] [-h|-s|-hs]
+        // /bp tool brush catenary <pattern> [slack] [size] [-h|-s|-hs]
         brush.then(CommandManager.literal("catenary")
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(ctx -> BrushBindingHelpers.bindCatenary(ctx, 1.2, 0, ""))
@@ -169,12 +171,18 @@ final class BrushAdvancedCommands {
                     .then(CommandManager.argument("size", IntegerArgumentType.integer(0, 16))
                         .executes(ctx -> BrushBindingHelpers.bindCatenary(ctx, DoubleArgumentType.getDouble(ctx, "slack"),
                             IntegerArgumentType.getInteger(ctx, "size"), ""))
-                        .then(CommandManager.argument("flags", StringArgumentType.word())
-                            .suggests((ctx, b) -> b.suggest("-h").suggest("-s").suggest("-hs").buildFuture())
-                            .executes(ctx -> BrushBindingHelpers.bindCatenary(ctx, DoubleArgumentType.getDouble(ctx, "slack"),
-                                IntegerArgumentType.getInteger(ctx, "size"), StringArgumentType.getString(ctx, "flags"))))))));
+                        // [hollow=true|-h] [style=rope|chain]
+                        .then(OptionsArgument.slot(OptionsArgument.declare("hollow", CommandOptions.Kind.BOOLEAN,
+                                "style", CommandOptions.Kind.VALUE),
+                            (ctx, o) -> {
+                                String style = OptionsArgument.choice(ctx, o, "style", "rope", "rope", "chain");
+                                if (style == null) return 0;
+                                String flags = (o.flag("hollow") ? "h" : "") + (style.equals("chain") ? "s" : "");
+                                return BrushBindingHelpers.bindCatenary(ctx, DoubleArgumentType.getDouble(ctx, "slack"),
+                                    IntegerArgumentType.getInteger(ctx, "size"), flags.isEmpty() ? "" : "-" + flags);
+                            }))))));
 
-        // /bp brush stencil <pattern> <image> [radius] [-w]
+        // /bp tool brush stencil <pattern> <image> [radius] [-w]
         brush.then(CommandManager.literal("stencil")
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .then(CommandManager.argument("image", StringArgumentType.word())
@@ -185,10 +193,10 @@ final class BrushAdvancedCommands {
                     .executes(ctx -> BrushBindingHelpers.bindStencil(ctx, 5, false))
                     .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
                         .executes(ctx -> BrushBindingHelpers.bindStencil(ctx, IntegerArgumentType.getInteger(ctx, "radius"), false))
-                        .then(CommandManager.literal("-w")
-                            .executes(ctx -> BrushBindingHelpers.bindStencil(ctx, IntegerArgumentType.getInteger(ctx, "radius"), true)))))));
+                        .then(OptionsArgument.slot(OptionsArgument.declare("onlywhite", CommandOptions.Kind.BOOLEAN),
+                            (ctx, o) -> BrushBindingHelpers.bindStencil(ctx, IntegerArgumentType.getInteger(ctx, "radius"), o.flag("onlywhite"))))))));
 
-        // /bp brush pull [radius]
+        // /bp tool brush pull [radius]
         brush.then(CommandManager.literal("pull")
             .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
                 new PullBrush(4)))
@@ -196,7 +204,7 @@ final class BrushAdvancedCommands {
                 .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
                     new PullBrush(IntegerArgumentType.getInteger(ctx, "radius"))))));
 
-        // /bp brush populateschematic <radius> <points> <spacing>
+        // /bp tool brush populateschematic <radius> <points> <spacing>
         brush.then(CommandManager.literal("populateschematic")
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 64))
                 .then(CommandManager.argument("points", IntegerArgumentType.integer(1, 32))
@@ -205,14 +213,14 @@ final class BrushAdvancedCommands {
                             new PopulateBrush(IntegerArgumentType.getInteger(ctx, "radius"),
                                 IntegerArgumentType.getInteger(ctx, "points"), IntegerArgumentType.getInteger(ctx, "spacing"))))))));
 
-        // /bp brush surface <pattern> [radius]
+        // /bp tool brush surface <pattern> [radius]
         brush.then(CommandManager.literal("surface")
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(ctx -> BrushBindingHelpers.bindSurface(ctx, 5))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
                     .executes(ctx -> BrushBindingHelpers.bindSurface(ctx, IntegerArgumentType.getInteger(ctx, "radius"))))));
 
-        // /bp brush command <radius> <commands;...> and /bp brush scattercommand <radius> <points> <spacing> <commands;...>
+        // /bp tool brush command <radius> <commands;...> and /bp tool brush scattercommand <radius> <points> <spacing> <commands;...>
         brush.then(CommandManager.literal("command")
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
                 .then(CommandManager.argument("commands", StringArgumentType.greedyString())
@@ -229,7 +237,7 @@ final class BrushAdvancedCommands {
                                     StringArgumentType.getString(ctx, "commands"), IntegerArgumentType.getInteger(ctx, "points"),
                                     IntegerArgumentType.getInteger(ctx, "spacing")))))))));
 
-        // /bp brush structure <id>
+        // /bp tool brush structure <id>
         brush.then(CommandManager.literal("structure")
             .then(CommandManager.argument("id", IdentifierArgumentType.identifier())
                 .suggests((ctx, builder) -> {
@@ -244,14 +252,14 @@ final class BrushAdvancedCommands {
                     new StructureBrush(5,
                         IdentifierArgumentType.getIdentifier(ctx, "id").toString())))));
 
-        // /bp brush recursive <pattern> [radius]
+        // /bp tool brush recursive <pattern> [radius]
         brush.then(CommandManager.literal("recursive")
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(ctx -> BrushBindingHelpers.bindRecursive(ctx, 8))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 64))
                     .executes(ctx -> BrushBindingHelpers.bindRecursive(ctx, IntegerArgumentType.getInteger(ctx, "radius"))))));
 
-        // /bp brush heightmap <image> [radius] [intensity] [flags]
+        // /bp tool brush heightmap <image> [radius] [intensity] [flags]
         brush.then(CommandManager.literal("heightmap")
             .then(CommandManager.argument("image", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
@@ -264,11 +272,19 @@ final class BrushAdvancedCommands {
                     .then(CommandManager.argument("intensity", IntegerArgumentType.integer(1, 64))
                         .executes(ctx -> BrushBindingHelpers.bindHeightmap(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
                             IntegerArgumentType.getInteger(ctx, "intensity"), ""))
-                        .then(CommandManager.argument("flags", StringArgumentType.greedyString())
-                            .executes(ctx -> BrushBindingHelpers.bindHeightmap(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
-                                IntegerArgumentType.getInteger(ctx, "intensity"), StringArgumentType.getString(ctx, "flags"))))))));
+                        // [mode=raise|erase|flatten] [randomrotation=true]
+                        .then(OptionsArgument.slot(OptionsArgument.declare("mode", CommandOptions.Kind.VALUE,
+                                "randomrotation", CommandOptions.Kind.BOOLEAN),
+                            (ctx, o) -> {
+                                String mode = OptionsArgument.choice(ctx, o, "mode", "raise", "raise", "erase", "flatten");
+                                if (mode == null) return 0;
+                                String flags = (mode.equals("erase") ? "-e " : mode.equals("flatten") ? "-f " : "")
+                                    + (o.flag("randomrotation") ? "-r" : "");
+                                return BrushBindingHelpers.bindHeightmap(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
+                                    IntegerArgumentType.getInteger(ctx, "intensity"), flags.trim());
+                            }))))));
 
-        // /bp brush deform [radius] [expression]
+        // /bp tool brush deform [radius] [expression]
         brush.then(CommandManager.literal("deform")
             .executes(ctx -> BrushBindingHelpers.bindDeform(ctx, 5, DeformBrush.DEFAULT))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
@@ -277,7 +293,7 @@ final class BrushAdvancedCommands {
                     .executes(ctx -> BrushBindingHelpers.bindDeform(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
                         StringArgumentType.getString(ctx, "expression"))))));
 
-        // /bp brush dilate [radius], /bp brush morph <radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
+        // /bp tool brush dilate [radius], /bp tool brush morph <radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
         brush.then(CommandManager.literal("dilate")
             .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
                 MorphBrush.dilate(5)))
@@ -297,7 +313,7 @@ final class BrushAdvancedCommands {
                                         IntegerArgumentType.getInteger(ctx, "erodeFaces"), IntegerArgumentType.getInteger(ctx, "erodePasses"),
                                         IntegerArgumentType.getInteger(ctx, "dilateFaces"), IntegerArgumentType.getInteger(ctx, "dilatePasses"))))))))));
 
-        // /bp brush snowsmooth [radius] [iterations]
+        // /bp tool brush snowsmooth [radius] [iterations]
         brush.then(CommandManager.literal("snowsmooth")
             .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
                 new SnowSmoothBrush(5, 1, 1)))
@@ -309,7 +325,7 @@ final class BrushAdvancedCommands {
                         new SnowSmoothBrush(IntegerArgumentType.getInteger(ctx, "radius"),
                             IntegerArgumentType.getInteger(ctx, "iterations"), 1))))));
 
-        // /bp brush feature <id> [radius] [density%]
+        // /bp tool brush feature <id> [radius] [density%]
         brush.then(CommandManager.literal("feature")
             .executes(ctx -> { ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.feature.usage"), false); return 0; })
             .then(CommandManager.argument("id", IdentifierArgumentType.identifier())

@@ -159,12 +159,12 @@ MP-03·MP-04가 "일부"인 이유: `=expr`과 `#fullcopy`는 하지 않습니�
 
 | ID | 기능 | 기준 제품 | 구현 | 검증 | 증거 | 관련 코드 |
 |----|------|-----------|------|------|------|----------|
-| TL-01 | 나무·나무 지우기 도구 | `/tool tree` `/tool deltree` | 완료 | 통합 | `tool.tree`, `tool.deltree_click` | `ToolActionExecutors`, `ToolEventHandler`, `ToolExecutionHandlers` |
+| TL-01 | 나무·나무 지우기 도구 | `/tool tree` `/tool deltree` | 완료 | 통합 | `tool.tree`, `tool.deltree_click` | `ToolActionExecutors`, `ToolEventHandler`, `ToolCommands` |
 | TL-02 | 원거리 막대·원거리 놓기 | `/tool farwand` `/tool lrbuild` | 완료 | 통합 | `tool.lrbuild_far_right`, `tool.lrbuild_far_left` | `LongRangeClickHandler`, `ToolActionExecutors`, `WandEventHandler`, `ToolTrace` |
-| TL-03 | 상태 순환·정보·대체 | `/tool cycler` `/tool info` `/tool repl` | 완료 | 통합 | `tool.cycler_click`, `tool.repl_pick_and_place` | `ToolActionExecutors`, `ToolEventHandler`, `ToolExecutionHandlers` |
+| TL-03 | 상태 순환·정보·대체 | `/tool cycler` `/tool info` `/tool repl` | 완료 | 통합 | `tool.cycler_click`, `tool.repl_pick_and_place` | `ToolActionExecutors`, `ToolEventHandler`, `ToolCommands` |
 | TL-04 | 쌓기 도구 | `/tool stacker` | 완료 | 통합 | `tool.stacker` | `ToolActionExecutors`, `ToolActionService`, `ToolEventHandler` |
-| TL-05 | 채우기 도구 | `/tool floodfill` (`/bp tool flood`) | 완료 | 단위 | `ChunkAndToolCommandsTest` | `ToolActionExecutors`, `ToolExecutionHandlers`, `ToolEventHandler` |
-| TL-06 | 슈퍼곡괭이 | `//sp single/area/recursive` | 완료 | 통합 | `tool.superpickaxe_area` | `ToolActionExecutors`, `UtilPlayerConfigHandler`, `ToolEventHandler` |
+| TL-05 | 채우기 도구 | `/tool floodfill` (`/bp tool flood`) | 완료 | 단위 | `ChunkAndToolCommandsTest` | `ToolActionExecutors`, `ToolCommands`, `ToolEventHandler` |
+| TL-06 | 슈퍼곡괭이 | `//sp single/area/recursive` | 완료 | 통합 | `tool.superpickaxe_area` | `ToolActionExecutors`, `ToolCommands`, `ToolEventHandler` |
 | TL-07 | 도구 범위·추적 마스크 | `/range` `/tracemask` | 완료 | 통합 | `tool.range_tracemask` | `ToolTrace`, `ToolActionService`, `ToolCommands` |
 
 ## 10. 이동·유틸리티
@@ -180,7 +180,7 @@ MP-03·MP-04가 "일부"인 이유: `=expr`과 `#fullcopy`는 하지 않습니�
 | UT-07 | 계산기 | `//calc` | 완료 | 단위 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | `ExpressionEvaluator`, `UtilCommandExecutor` |
 | UT-08 | 바이옴 목록·정보·설정 | `/biomelist` `/biomeinfo` `//setbiome` | 완료 | 통합 | `tool.biome` | `UtilBiomeHandler`, `UtilCommandExecutor`, `BiomeEdits` |
 | UT-09 | 청크 정보 | `/chunkinfo` `/listchunks` | 완료 | 단위 | `ChunkAndToolCommandsTest` | `SelChunkOperationsHandler`, `SelTransformHandler`, `SelCommands` |
-| UT-10 | 아이템 찾기 | `/searchitem` (`/bp util searchitem`) | 완료 | 단위 | `ChunkAndToolCommandsTest` | `UtilSearchItemHandler`, `UtilCommands` |
+| UT-10 | 아이템 찾기 | `/searchitem` (`/bp sys searchitem`) | 완료 | 단위 | `ChunkAndToolCommandsTest` | `UtilSearchItemHandler`, `UtilCommands` |
 
 ## 11. 지형
 

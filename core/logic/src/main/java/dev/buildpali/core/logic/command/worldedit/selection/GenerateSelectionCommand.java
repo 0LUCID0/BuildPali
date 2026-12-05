@@ -5,6 +5,8 @@ import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.logic.expression.ExpressionParser;
+import dev.buildpali.core.logic.edit.mask.MaskBinding;
+import dev.buildpali.core.logic.edit.mask.MaskExpressionWorld;
 
 
 import dev.buildpali.api.world.BlockPos3i;
@@ -46,13 +48,19 @@ public class GenerateSelectionCommand implements SelectionCommand {
         }
 
         ExpressionParser parser;
+        SelectionBounds bounds = context.getBounds();
         try {
             parser = new ExpressionParser(expression);
+            if (MaskExpressionWorld.checkMasks(expression)) {
+                // is() reads the world; the selection is #region for the masks inside it
+                parser.withWorld(new MaskExpressionWorld(MaskBinding.accessor(context.getWorldAccess(),
+                    BlockPos3i.of(bounds.minX(), bounds.minY(), bounds.minZ()),
+                    BlockPos3i.of(bounds.maxX(), bounds.maxY(), bounds.maxZ()))));
+            }
         } catch (Exception e) {
             return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_expression", "detail", e));
         }
 
-        SelectionBounds bounds = context.getBounds();
         double cx = (bounds.minX() + bounds.maxX()) / 2.0;
         double cy = (bounds.minY() + bounds.maxY()) / 2.0;
         double cz = (bounds.minZ() + bounds.maxZ()) / 2.0;
@@ -64,7 +72,7 @@ public class GenerateSelectionCommand implements SelectionCommand {
                 ExpressionBudget.check();   // the player's //timeout
                 for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
                     try {
-                        if (parser.evaluateBoolean(x - cx, y - cy, z - cz)) {
+                        if (parser.evaluateAt(x - cx, y - cy, z - cz, x, y, z) > 0) {
                             // Note: session pattern handles masking internally or we can wrap it,
                             // but session pattern placement is directly delegating.
                             // To be safe, we can test custom mask manually if the session doesn't filter pattern block pos:

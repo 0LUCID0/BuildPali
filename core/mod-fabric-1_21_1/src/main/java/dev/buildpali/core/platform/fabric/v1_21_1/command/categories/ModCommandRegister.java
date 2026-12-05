@@ -39,15 +39,12 @@ public final class ModCommandRegister {
         GenCommands.register(bp, dispatcher);
         SchemCommands.register(bp, dispatcher);
 
-        // Unified Tool commands (brush, tool)
+        // Bindings on the held item: tools, and brushes under /bp tool brush (a brush is a binding too)
         LiteralArgumentBuilder<ServerCommandSource> tool = CommandManager.literal("tool")
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "tool"));
         ToolCommands.register(tool, dispatcher);
         BrushCommands.register(tool, dispatcher);
         bp.then(tool);
-        // /bp brush ... — the documented path, and what //brush and //none map to in the
-        // WorldEdit preset; /bp tool brush stays as an alias
-        BrushCommands.register(bp, dispatcher);
 
         // Unified System commands (sys, jobs, macro, args, alias)
         LiteralArgumentBuilder<ServerCommandSource> sys = CommandManager.literal("sys")
@@ -57,6 +54,7 @@ public final class ModCommandRegister {
         MacroCommands.register(sys, dispatcher);
         ArgsCommands.register(sys, dispatcher);
         AliasCommands.register(sys, dispatcher);
+        FlagCommands.register(sys, dispatcher);
         PresetCommands.register(sys, dispatcher);
         bp.then(sys);
 

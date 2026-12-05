@@ -8,6 +8,8 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.BrushCommandExecutor;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
@@ -15,7 +17,7 @@ import net.minecraft.server.command.ServerCommandSource;
 import java.util.function.BiFunction;
 
 /**
- * Registers the /bp brush command tree (shape, terrain, paint and history brushes) and hands the rarer ones to its helper.
+ * Registers the /bp tool brush command tree (shape, terrain, paint and history brushes) and hands the rarer ones to its helper.
  */
 public final class BrushCommands {
 
@@ -25,52 +27,35 @@ public final class BrushCommands {
         assert dispatcher != null;
         LiteralArgumentBuilder<ServerCommandSource> brush = CommandManager.literal("brush")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.brush", 2))
-            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "brush"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "tool brush"));
 
-        // /bp brush sphere <block> <radius> [h]
+        // /bp tool brush sphere <pattern> <radius> [-h]
         addSphereCommand(brush, "sphere", true);
-        // Alias: /bp brush s
-        addSphereCommand(brush, "s", false);
 
-        // /bp brush cyl <block> <radius> <height> [h]
-        addCylinderCommand(brush, "cyl", true);
-        // Alias: /bp brush cylinder
-        addCylinderCommand(brush, "cylinder", false);
+        // /bp tool brush cylinder <pattern> <radius> <height> [-h]
+        addCylinderCommand(brush, "cylinder", true);
 
-        // /bp brush smooth <radius>
+        // /bp tool brush smooth <radius>
         brush.then(CommandManager.literal("smooth")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "smooth"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "smooth"))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
                 .executes(BrushCommandExecutor::executeBrushSmooth)
             )
         );
 
-        // /bp brush clipboard
+        // /bp tool brush clipboard
         brush.then(CommandManager.literal("clipboard")
             .executes(BrushCommandExecutor::executeBrushClipboard)
         );
 
-        // /bp brush none - unbind brush
-        brush.then(CommandManager.literal("none")
-            .executes(BrushCommandExecutor::executeBrushUnbind)
-        );
-
-        // /bp brush apply - 바라보는 블록에 활성 브러시 적용 (WorldEdit 방식)
+        // /bp tool brush apply - 바라보는 블록에 활성 브러시 적용 (WorldEdit 방식)
         brush.then(CommandManager.literal("apply")
             .executes(BrushCommandExecutor::executeBrushApply)
         );
 
-        // /bp brush info - show current brush
-        brush.then(CommandManager.literal("info")
-            .executes(BrushCommandExecutor::executeBrushInfo)
-        );
+        // unbinding, info and the list are /bp tool none|info|list: they cover brushes and tools alike
 
-        // /bp brush list - list all bindings
-        brush.then(CommandManager.literal("list")
-            .executes(BrushCommandExecutor::executeBrushList)
-        );
-
-        // /bp brush mask <mask>
+        // /bp tool brush mask <mask>
         brush.then(CommandManager.literal("mask")
             .executes(ctx -> BrushCommandExecutor.executeBrushMask(ctx, null))
             .then(CommandManager.argument("mask", StringArgumentType.greedyString())
@@ -78,9 +63,9 @@ public final class BrushCommands {
             )
         );
 
-        // /bp brush size <size>
+        // /bp tool brush size <size>
         brush.then(CommandManager.literal("size")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "size"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "size"))
             .then(CommandManager.argument("size", IntegerArgumentType.integer(1, 100))
                 .executes(BrushCommandExecutor::executeBrushSize)
             )
@@ -88,42 +73,40 @@ public final class BrushCommands {
 
         // ========== ADDITIONAL BRUSHES ==========
 
-        // /bp brush gravity [radius]
+        // /bp tool brush gravity [radius]
         addRadiusCommand(brush, "gravity", 1, 20, 5, BrushCommandExecutor::executeBrushGravity);
 
-        // /bp brush circle <pattern> [radius] [-f] — FastAsyncWorldEdit's circle brush: a ring (-f a disc) square to your look
+        // /bp tool brush circle <pattern> [radius] [-f] — FastAsyncWorldEdit's circle brush: a ring (-f a disc) square to your look
         brush.then(CommandManager.literal("circle")
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(ctx -> BrushBindingHelpers.bindCircle(ctx, 5, false))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
                     .executes(ctx -> BrushBindingHelpers.bindCircle(ctx, IntegerArgumentType.getInteger(ctx, "radius"), false))
-                    .then(CommandManager.literal("-f")
-                        .executes(ctx -> BrushBindingHelpers.bindCircle(ctx, IntegerArgumentType.getInteger(ctx, "radius"), true))))));
+                    .then(OptionsArgument.slot(OptionsArgument.declare("filled", CommandOptions.Kind.BOOLEAN),
+                        (ctx, o) -> BrushBindingHelpers.bindCircle(ctx, IntegerArgumentType.getInteger(ctx, "radius"), o.flag("filled")))))));
 
-        // /bp brush extinguish [radius]
+        // /bp tool brush extinguish [radius]
         addRadiusCommand(brush, "extinguish", 1, 50, 5, BrushCommandExecutor::executeBrushExtinguish);
-        // Alias: /bp brush ex
-        addRadiusCommand(brush, "ex", 1, 50, 5, BrushCommandExecutor::executeBrushExtinguish);
 
-        // /bp brush raise <radius>
+        // /bp tool brush raise <radius>
         brush.then(CommandManager.literal("raise")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "raise"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "raise"))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
                 .executes(BrushCommandExecutor::executeBrushRaise)
             )
         );
 
-        // /bp brush lower <radius>
+        // /bp tool brush lower <radius>
         brush.then(CommandManager.literal("lower")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "lower"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "lower"))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
                 .executes(BrushCommandExecutor::executeBrushLower)
             )
         );
 
-        // /bp brush flatten <radius> [depth] — levels terrain to the clicked Y
+        // /bp tool brush flatten <radius> [depth] — levels terrain to the clicked Y
         brush.then(CommandManager.literal("flatten")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "flatten"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "flatten"))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
                 .executes(ctx -> BrushCommandExecutor.executeBrushFlatten(ctx, 4))
                 .then(CommandManager.argument("depth", IntegerArgumentType.integer(1, 20))
@@ -131,7 +114,7 @@ public final class BrushCommands {
                         IntegerArgumentType.getInteger(ctx, "depth"))))
             )
         );
-        // /bp brush cliff <radius> [depth] — FastAsyncWorldEdit's cliff brush ("flatcylinder"): the flatten
+        // /bp tool brush cliff <radius> [depth] — FastAsyncWorldEdit's cliff brush ("flatcylinder"): the flatten
         //     brush's cylinder, which levels to the clicked height and leaves a cliff at its edge
         brush.then(CommandManager.literal("cliff")
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
@@ -140,21 +123,21 @@ public final class BrushCommands {
                     .executes(ctx -> BrushCommandExecutor.executeBrushFlatten(ctx,
                         IntegerArgumentType.getInteger(ctx, "depth"))))));
 
-        // /bp brush snow <radius>
+        // /bp tool brush snow <radius>
         addRadiusCommand(brush, "snow", 1, 20, 5, BrushCommandExecutor::executeBrushSnow);
 
-        // /bp brush line <block>
+        // /bp tool brush line <block>
         brush.then(CommandManager.literal("line")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "line"))
-            .then(CommandManager.argument("block", PatternArgumentType.pattern())
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "line"))
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(BrushCommandExecutor::executeBrushLine)
             )
         );
 
-        // /bp brush set <block> [radius]
+        // /bp tool brush set <block> [radius]
         brush.then(CommandManager.literal("set")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "set"))
-            .then(CommandManager.argument("block", PatternArgumentType.pattern())
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "set"))
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(ctx -> BrushCommandExecutor.executeBrushSet(ctx, 1))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 50))
                     .executes(ctx -> BrushCommandExecutor.executeBrushSet(ctx, IntegerArgumentType.getInteger(ctx, "radius")))
@@ -162,10 +145,10 @@ public final class BrushCommands {
             )
         );
 
-        // /bp brush paint <block> [radius] — surface-only re-skin
+        // /bp tool brush paint <block> [radius] — surface-only re-skin
         brush.then(CommandManager.literal("paint")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "paint"))
-            .then(CommandManager.argument("block", PatternArgumentType.pattern())
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "paint"))
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(ctx -> BrushCommandExecutor.executeBrushPaint(ctx, 3))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
                     .executes(ctx -> BrushCommandExecutor.executeBrushPaint(ctx, IntegerArgumentType.getInteger(ctx, "radius")))
@@ -173,16 +156,16 @@ public final class BrushCommands {
             )
         );
 
-        // /bp brush butcher [radius]
+        // /bp tool brush butcher [radius]
         addRadiusCommand(brush, "butcher", 1, 100, 5, BrushCommandExecutor::executeBrushButcher);
 
-        // /bp brush erosion [radius]
+        // /bp tool brush erosion [radius]
         addRadiusCommand(brush, "erosion", 1, 10, 3, BrushCommandExecutor::executeBrushErosion);
 
-        // /bp brush fill [radius] [depth]
+        // /bp tool brush fill [radius] [depth]
         brush.then(CommandManager.literal("fill")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "fill"))
-            .then(CommandManager.argument("block", PatternArgumentType.pattern())
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "fill"))
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 50))
                     .executes(ctx -> BrushCommandExecutor.executeBrushFill(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 1))
                     .then(CommandManager.argument("depth", IntegerArgumentType.integer(1, 256))
@@ -194,9 +177,9 @@ public final class BrushCommands {
             )
         );
 
-        // /bp brush gradient <innerBlock> <outerBlock> <radius>
+        // /bp tool brush gradient <innerBlock> <outerBlock> <radius>
         brush.then(CommandManager.literal("gradient")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "gradient"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "gradient"))
             .then(CommandManager.argument("innerBlock", PatternArgumentType.pattern())
                 .then(CommandManager.argument("outerBlock", PatternArgumentType.pattern())
                     .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
@@ -206,10 +189,10 @@ public final class BrushCommands {
             )
         );
 
-        // /bp brush splatter <block> <radius> [intensity]
+        // /bp tool brush splatter <block> <radius> [intensity]
         brush.then(CommandManager.literal("splatter")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "splatter"))
-            .then(CommandManager.argument("block", PatternArgumentType.pattern())
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "splatter"))
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
                     .executes(ctx -> BrushCommandExecutor.executeBrushSplatter(ctx, 0.5))
                     .then(CommandManager.argument("intensity", DoubleArgumentType.doubleArg(0.1, 1.0))
@@ -221,25 +204,25 @@ public final class BrushCommands {
 
         // ========== BRUSH HISTORY ==========
 
-        // /bp brush history
+        // /bp tool brush history
         brush.then(CommandManager.literal("history")
             .executes(BrushCommandExecutor::executeBrushHistoryInfo)
-            // /bp brush history undo
+            // /bp tool brush history undo
             .then(CommandManager.literal("undo")
                 .executes(BrushCommandExecutor::executeBrushHistoryUndo))
-            // /bp brush history redo
+            // /bp tool brush history redo
             .then(CommandManager.literal("redo")
                 .executes(BrushCommandExecutor::executeBrushHistoryRedo))
-            // /bp brush history clear
+            // /bp tool brush history clear
             .then(CommandManager.literal("clear")
                 .executes(BrushCommandExecutor::executeBrushHistoryClear))
         );
 
         // ========== NEW BRUSHES ==========
 
-        // /bp brush noise <type> <radius> [scale]
+        // /bp tool brush noise <type> <radius> [scale]
         brush.then(CommandManager.literal("noise")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "noise"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "noise"))
             .then(CommandManager.argument("type", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
                     for (String t : new String[]{"perlin","ridged","billow","cellular","voronoi"}) builder.suggest(t);
@@ -257,11 +240,11 @@ public final class BrushCommands {
                                 IntegerArgumentType.getInteger(ctx, "radius"),
                                 DoubleArgumentType.getDouble(ctx, "scale")))))));
 
-        // /bp brush layer <topBlock> [midBlock] [baseBlock] <radius>
+        // /bp tool brush layer <topBlock> [midBlock] [baseBlock] <radius>
         brush.then(CommandManager.literal("layer")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "layer"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "layer"))
             .then(CommandManager.argument("topBlock", PatternArgumentType.pattern())
-                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "layer"))
+                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "layer"))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
                     .executes(ctx -> BrushCommandExecutor.executeBrushLayer(ctx,
                             PatternArgumentType.getPattern(ctx, "topBlock"), null, null,
@@ -274,9 +257,9 @@ public final class BrushCommands {
                                     PatternArgumentType.getPattern(ctx, "baseBlock"),
                                     IntegerArgumentType.getInteger(ctx, "radius"))))))));
 
-        // /bp brush texture <flatBlock> <steepBlock> <radius> [slope]
+        // /bp tool brush texture <flatBlock> <steepBlock> <radius> [slope]
         brush.then(CommandManager.literal("texture")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "texture"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "texture"))
             .then(CommandManager.argument("flatBlock", PatternArgumentType.pattern())
                 .then(CommandManager.argument("steepBlock", PatternArgumentType.pattern())
                     .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
@@ -291,17 +274,17 @@ public final class BrushCommands {
                                     IntegerArgumentType.getInteger(ctx, "radius"),
                                     DoubleArgumentType.getDouble(ctx, "slope"))))))));
 
-        // /bp brush scatter <block> <radius> [density]
+        // /bp tool brush scatter <block> <radius> [density]
         brush.then(CommandManager.literal("scatter")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "scatter"))
-            .then(CommandManager.argument("block", PatternArgumentType.pattern())
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "scatter"))
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 30))
                     .executes(ctx -> BrushCommandExecutor.executeBrushScatter(ctx,
-                            PatternArgumentType.getPattern(ctx, "block"),
+                            PatternArgumentType.getPattern(ctx, "pattern"),
                             IntegerArgumentType.getInteger(ctx, "radius"), 0.3))
                     .then(CommandManager.argument("density", DoubleArgumentType.doubleArg(0.01, 1.0))
                         .executes(ctx -> BrushCommandExecutor.executeBrushScatter(ctx,
-                                PatternArgumentType.getPattern(ctx, "block"),
+                                PatternArgumentType.getPattern(ctx, "pattern"),
                                 IntegerArgumentType.getInteger(ctx, "radius"),
                                 DoubleArgumentType.getDouble(ctx, "density")))))));
 
@@ -314,13 +297,13 @@ public final class BrushCommands {
     private static void addSphereCommand(LiteralArgumentBuilder<ServerCommandSource> brush, String literalName, boolean includeHelp) {
         LiteralArgumentBuilder<ServerCommandSource> literal = CommandManager.literal(literalName);
         if (includeHelp) {
-            literal = literal.executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "sphere"));
+            literal = literal.executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "sphere"));
         }
 
-        literal.then(CommandManager.argument("block", PatternArgumentType.pattern())
+        literal.then(CommandManager.argument("pattern", PatternArgumentType.pattern())
             .then(CommandManager.argument("radius", DoubleArgumentType.doubleArg(1, 100))
                 .executes(ctx -> BrushCommandExecutor.executeBrushSphere(ctx, false))
-                .then(CommandManager.literal("h").executes(ctx -> BrushCommandExecutor.executeBrushSphere(ctx, true)))
+                .then(OptionsArgument.slot(OptionsArgument.HOLLOW, (ctx, o) -> BrushCommandExecutor.executeBrushSphere(ctx, o.flag("hollow"))))
             )
         );
         brush.then(literal);
@@ -329,14 +312,14 @@ public final class BrushCommands {
     private static void addCylinderCommand(LiteralArgumentBuilder<ServerCommandSource> brush, String literalName, boolean includeHelp) {
         LiteralArgumentBuilder<ServerCommandSource> literal = CommandManager.literal(literalName);
         if (includeHelp) {
-            literal = literal.executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "cyl"));
+            literal = literal.executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "cylinder"));
         }
 
-        literal.then(CommandManager.argument("block", PatternArgumentType.pattern())
+        literal.then(CommandManager.argument("pattern", PatternArgumentType.pattern())
             .then(CommandManager.argument("radius", DoubleArgumentType.doubleArg(1, 100))
                 .then(CommandManager.argument("height", IntegerArgumentType.integer(1, 256))
                     .executes(ctx -> BrushCommandExecutor.executeBrushCylinder(ctx, false))
-                    .then(CommandManager.literal("h").executes(ctx -> BrushCommandExecutor.executeBrushCylinder(ctx, true)))
+                    .then(OptionsArgument.slot(OptionsArgument.HOLLOW, (ctx, o) -> BrushCommandExecutor.executeBrushCylinder(ctx, o.flag("hollow"))))
                 )
             )
         );

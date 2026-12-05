@@ -324,7 +324,7 @@ final class ToolActionExecutors {
         if (parts.length > 0) {
             try { range = Math.clamp(Integer.parseInt(parts[0]), 1, ToolEventHandler.MAX_STACK); } catch (NumberFormatException ignored) {}
         }
-        String maskExpr = parts.length > 1 ? parts[1] : "!#existing";
+        String maskExpr = parts.length > 1 ? parts[1] : "!existing()";
         Mask mask;
         try {
             mask = MaskParser.parse(maskExpr);

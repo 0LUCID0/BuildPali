@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -69,11 +71,13 @@ public final class ObjectCommands {
                                 IntegerArgumentType.getInteger(ctx, "dx"),
                                 IntegerArgumentType.getInteger(ctx, "dy"),
                                 IntegerArgumentType.getInteger(ctx, "dz"), false))
-                        .then(CommandManager.literal("-copy")
-                            .executes(ctx -> ObjectModificationCommandHandler.executeMove(ctx,
-                                    IntegerArgumentType.getInteger(ctx, "dx"),
-                                    IntegerArgumentType.getInteger(ctx, "dy"),
-                                    IntegerArgumentType.getInteger(ctx, "dz"), true)))))));
+
+                        .then(OptionsArgument.slot(OptionsArgument.declare("copy", CommandOptions.Kind.BOOLEAN),
+
+                            (ctx, o) -> ObjectModificationCommandHandler.executeMove(ctx,
+                                IntegerArgumentType.getInteger(ctx, "dx"),
+                                IntegerArgumentType.getInteger(ctx, "dy"),
+                                IntegerArgumentType.getInteger(ctx, "dz"), o.flag("copy"))))))));
 
         // /bp object rotate <deg>
         obj.then(CommandManager.literal("rotate")
@@ -129,13 +133,14 @@ public final class ObjectCommands {
                 .suggests(ObjectArchiveCommandHandler::suggestNames)
                 .executes(ctx -> ObjectArchiveCommandHandler.executeLoad(ctx, StringArgumentType.getString(ctx, "name")))));
 
-        // /bp object paste <name> [all]
+        // /bp object paste <name> [hidden=true]
         obj.then(CommandManager.literal("paste")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(ObjectArchiveCommandHandler::suggestNames)
                 .executes(ctx -> ObjectArchiveCommandHandler.executePaste(ctx, StringArgumentType.getString(ctx, "name"), false))
-                .then(CommandManager.literal("all")
-                    .executes(ctx -> ObjectArchiveCommandHandler.executePaste(ctx, StringArgumentType.getString(ctx, "name"), true)))));
+                // hidden=true also pastes the blocks hidden inside the object
+                    .then(OptionsArgument.slot(OptionsArgument.declare("hidden", CommandOptions.Kind.BOOLEAN),
+                        (ctx, o) -> ObjectArchiveCommandHandler.executePaste(ctx, StringArgumentType.getString(ctx, "name"), o.flag("hidden"))))));
 
         // /bp object archiveinfo <name>
         obj.then(CommandManager.literal("archiveinfo")

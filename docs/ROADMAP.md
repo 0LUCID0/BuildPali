@@ -10,7 +10,7 @@ WorldEdit + Axiom 수준의 편집기이면서, **AI가 쓰기 좋은 환경**�
 
 기능별 구현·검증 상태와 증거는 [FEATURES](FEATURES.md)가 원본입니다. 요약:
 
-- WorldEdit 대체(영역 1~12): 90개 기능 중 90개 검증(JUnit 증거 52개; `UT-10` `/bp util searchitem` 포함).
+- WorldEdit 대체(영역 1~12): 90개 기능 중 90개 검증(JUnit 증거 52개; `UT-10` `/bp sys searchitem` 포함).
 - Axiom형 GUI(영역 13): 22개 모두 하네스 케이스가 있으며, 그중 9개는 JUnit 단위 테스트(`EditorGuiScaleTest`, `RightActivityTest`, `ToastNotificationManagerTest` 등) 증거도 함께 갖춥니다.
 - AI: `/bp ai`는 5개 중 5개 검증(`AI-05` `FeedbackLoopTest` 포함). MCP 도구 서버(`ai:logic`, `ai:mod-fabric-1_21_1`)는 v1 어댑터·스키마·HTTP+Bearer 인증·제안/승인·사전 3D 구조 무결성 검사(`McpStructureIntegrityValidator`)·`mcp:` 히스토리 격리·Fabric 런타임 배선(`/bp ai mcp`)·클라이언트 고스트 블록 미리보기(`FabricMcpGhostBridge`)가 단위 테스트(`McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`, `McpGoldenEvaluationTest`, `McpPelicanBenchmarkTest`)와 인게임 하네스(`mcp.propose_ghost_apply_and_reject`)로 검증되었습니다.
 - 로더·버전: Fabric 1.21.1 완성 수준. Forge 모듈은 다버전 확장 단계용 빈 껍데기입니다.

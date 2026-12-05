@@ -25,9 +25,9 @@ class InputExceptionKeysTest {
 
     @Test
     void maskParserRefusalHasItsKeyAndEnglishText() {
-        InputException e = assertThrows(InputException.class, () -> MaskParser.parse("##"));
+        InputException e = assertThrows(InputException.class, () -> MaskParser.parse("#"));
         assertEquals("msg.parse.mask.tag_mask_needs_tag_wool", e.getKey());
-        assertEquals("Tag mask needs a tag: ##wool", e.getMessage());
+        assertEquals("Tag mask needs a tag: #wool", e.getMessage());
     }
 
     @Test

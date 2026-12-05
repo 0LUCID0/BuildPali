@@ -46,8 +46,8 @@ public final class ServerPreflightManager {
         "undo", "redo", "clearhistory", "mask", "unmask", "gmask", "count", "distr", "copy");
 
     /**
-     * FastAsyncWorldEdit's /confirm for {@code /bp util limit}: an edit estimated at more blocks
-     * than the player's limit waits for {@code /bp util confirm} (60 s) instead of running; before,
+     * FastAsyncWorldEdit's /confirm for {@code /bp sys limit}: an edit estimated at more blocks
+     * than the player's limit waits for {@code /bp sys job confirm} (60 s) instead of running; before,
      * it only warned and ran anyway.
      *
      * @return true when the edit is held (the caller must not run it)
@@ -67,7 +67,7 @@ public final class ServerPreflightManager {
             PENDING_ACTIONS.put(id, new PendingAction(action, command, blocks, 60_000L));
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.preflight.required",
                 "desc", command, "blocks", String.valueOf(blocks), "max", String.valueOf(limit)), false);
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.preflight.how_to_confirm", "cmd", "/bp util confirm"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.preflight.how_to_confirm", "cmd", "/bp sys job confirm"), false);
             return true;
         } catch (RuntimeException e) {
             return false;
@@ -90,7 +90,7 @@ public final class ServerPreflightManager {
             // TTL 60s for confirmation
             PENDING_ACTIONS.put(pid, new PendingAction(action, description, blocks, 60_000L));
             CompassService.sendCompassMessage(player, "msg.preflight.required", "desc", description, "blocks", String.valueOf(blocks), "max", String.valueOf(max));
-            CompassService.sendCompassMessage(player, "msg.preflight.how_to_confirm", "cmd", "/bp util confirm");
+            CompassService.sendCompassMessage(player, "msg.preflight.how_to_confirm", "cmd", "/bp sys job confirm");
             return true;
         } catch (Throwable ignored) {}
         return false;

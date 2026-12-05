@@ -16,8 +16,8 @@ public final class LeftToolCatalog {
         SELECT("sel", "gui.cat.select", "/bp sel", "selection"),
         EDIT("edit", "gui.cat.edit", "/bp edit", "edit"),
         SHAPE("shape", "gui.cat.shape", "/bp shape", "shapes"),
-        SCULPT("sculpt", "gui.cat.sculpt", "/bp brush", "sculpt"),
-        PAINT("paint", "gui.cat.paint", "/bp brush", "strokes"),
+        SCULPT("sculpt", "gui.cat.sculpt", "/bp tool brush", "sculpt"),
+        PAINT("paint", "gui.cat.paint", "/bp tool brush", "strokes"),
         GEN("gen", "gui.cat.gen", "/bp gen", "sparkles");
 
         public final String id;
@@ -63,39 +63,39 @@ public final class LeftToolCatalog {
 
         // EDIT (/bp edit)
         new ToolItem("panel.line.mode.line", ItemKind.TOOL_ACTION, "panel.line.mode.line", "gui.line.mode.line", "Line", Category.EDIT, "/bp edit line", "line"),
-        new ToolItem("panel.line.mode.catenary", ItemKind.TOOL_ACTION, "panel.line.mode.catenary", "gui.line.mode.catenary", "Catenary", Category.EDIT, "/bp brush catenary", "catenary"),
-        new ToolItem("panel.line.mode.path", ItemKind.TOOL_ACTION, "panel.line.mode.path", "gui.line.mode.path", "Path", Category.EDIT, "/bp brush spline", "path"),
+        new ToolItem("panel.line.mode.catenary", ItemKind.TOOL_ACTION, "panel.line.mode.catenary", "gui.line.mode.catenary", "Catenary", Category.EDIT, "/bp tool brush catenary", "catenary"),
+        new ToolItem("panel.line.mode.path", ItemKind.TOOL_ACTION, "panel.line.mode.path", "gui.line.mode.path", "Path", Category.EDIT, "/bp tool brush spline", "path"),
         new ToolItem("panel.line.mode.gradient", ItemKind.TOOL_ACTION, "panel.line.mode.gradient", "gui.line.mode.gradient", "Gradient", Category.EDIT, "/bp edit set", "gradient"),
-        new ToolItem("panel.line.mode.sweep", ItemKind.TOOL_ACTION, "panel.line.mode.sweep", "gui.line.mode.sweep", "Sweep", Category.EDIT, "/bp brush sweep", "sweep"),
+        new ToolItem("panel.line.mode.sweep", ItemKind.TOOL_ACTION, "panel.line.mode.sweep", "gui.line.mode.sweep", "Sweep", Category.EDIT, "/bp tool brush sweep", "sweep"),
         new ToolItem("section.operations", ItemKind.SECTION, "OPERATIONS", "gui.work.fill", "Fill/Replace", Category.EDIT, "/bp edit replace", "fill"),
         new ToolItem("section.mask", ItemKind.SECTION, "MASK", "gui.work.mask", "Mask", Category.EDIT, "/bp edit gmask", "filter"),
 
         // SHAPE (/bp shape)
         new ToolItem("shape:sphere", ItemKind.SHAPE_TYPE, "sphere", "gui.shape.sphere", "Sphere", Category.SHAPE, "/bp shape sphere", "sphere"),
         new ToolItem("shape:dome", ItemKind.SHAPE_TYPE, "dome", "gui.shape.dome", "Dome", Category.SHAPE, "/bp shape dome", "dome"),
-        new ToolItem("shape:cylinder", ItemKind.SHAPE_TYPE, "cylinder", "gui.shape.cylinder", "Cylinder", Category.SHAPE, "/bp shape cyl", "cylinder"),
+        new ToolItem("shape:cylinder", ItemKind.SHAPE_TYPE, "cylinder", "gui.shape.cylinder", "Cylinder", Category.SHAPE, "/bp shape cylinder", "cylinder"),
         new ToolItem("shape:cuboid", ItemKind.SHAPE_TYPE, "cuboid", "gui.shape.cuboid", "Cuboid", Category.SHAPE, "/bp shape cuboid", "cube"),
         new ToolItem("shape:torus", ItemKind.SHAPE_TYPE, "torus", "gui.shape.torus", "Torus", Category.SHAPE, "/bp shape torus", "torus"),
         new ToolItem("picker:shape", ItemKind.PICKER, "picker", "gui.picker.all", "All...", Category.SHAPE, "/bp shape", "search"),
 
-        // SCULPT (/bp brush sculpt & terrain)
-        new ToolItem("brush:smooth", ItemKind.BRUSH_TYPE, "smooth", "gui.brush.smooth", "Smooth", Category.SCULPT, "/bp brush smooth", "smooth"),
-        new ToolItem("brush:raise", ItemKind.BRUSH_TYPE, "raise", "gui.brush.raise", "Raise", Category.SCULPT, "/bp brush raise", "raise"),
-        new ToolItem("brush:lower", ItemKind.BRUSH_TYPE, "lower", "gui.brush.lower", "Lower", Category.SCULPT, "/bp brush lower", "lower"),
-        new ToolItem("brush:flatten", ItemKind.BRUSH_TYPE, "flatten", "gui.brush.flatten", "Flatten", Category.SCULPT, "/bp brush flatten", "flatten"),
-        new ToolItem("brush:erode", ItemKind.BRUSH_TYPE, "erode", "gui.brush.erode", "Erode", Category.SCULPT, "/bp brush erode", "erosion"),
-        new ToolItem("brush:noise", ItemKind.BRUSH_TYPE, "noise", "gui.brush.noise", "Noise", Category.SCULPT, "/bp brush noise", "noise"),
-        new ToolItem("brush:heightmap", ItemKind.BRUSH_TYPE, "heightmap", "gui.brush.heightmap", "Heightmap", Category.SCULPT, "/bp brush heightmap", "heightmap"),
-        new ToolItem("brush:surface", ItemKind.BRUSH_TYPE, "surface", "gui.brush.surface", "Surface", Category.SCULPT, "/bp brush surface", "surface"),
-        new ToolItem("picker:brush", ItemKind.PICKER, "picker", "gui.picker.all", "All...", Category.SCULPT, "/bp brush", "search"),
+        // SCULPT (/bp tool brush sculpt & terrain)
+        new ToolItem("brush:smooth", ItemKind.BRUSH_TYPE, "smooth", "gui.brush.smooth", "Smooth", Category.SCULPT, "/bp tool brush smooth", "smooth"),
+        new ToolItem("brush:raise", ItemKind.BRUSH_TYPE, "raise", "gui.brush.raise", "Raise", Category.SCULPT, "/bp tool brush raise", "raise"),
+        new ToolItem("brush:lower", ItemKind.BRUSH_TYPE, "lower", "gui.brush.lower", "Lower", Category.SCULPT, "/bp tool brush lower", "lower"),
+        new ToolItem("brush:flatten", ItemKind.BRUSH_TYPE, "flatten", "gui.brush.flatten", "Flatten", Category.SCULPT, "/bp tool brush flatten", "flatten"),
+        new ToolItem("brush:erode", ItemKind.BRUSH_TYPE, "erode", "gui.brush.erode", "Erode", Category.SCULPT, "/bp tool brush erode", "erosion"),
+        new ToolItem("brush:noise", ItemKind.BRUSH_TYPE, "noise", "gui.brush.noise", "Noise", Category.SCULPT, "/bp tool brush noise", "noise"),
+        new ToolItem("brush:heightmap", ItemKind.BRUSH_TYPE, "heightmap", "gui.brush.heightmap", "Heightmap", Category.SCULPT, "/bp tool brush heightmap", "heightmap"),
+        new ToolItem("brush:surface", ItemKind.BRUSH_TYPE, "surface", "gui.brush.surface", "Surface", Category.SCULPT, "/bp tool brush surface", "surface"),
+        new ToolItem("picker:brush", ItemKind.PICKER, "picker", "gui.picker.all", "All...", Category.SCULPT, "/bp tool brush", "search"),
 
-        // PAINT (/bp brush paint & biome)
-        new ToolItem("brush:paint", ItemKind.BRUSH_TYPE, "paint", "gui.brush.paint", "Paint", Category.PAINT, "/bp brush sphere", "brush"),
-        new ToolItem("brush:replace", ItemKind.BRUSH_TYPE, "replace", "gui.panel.edit.replace", "Replace", Category.PAINT, "/bp brush replace", "replace"),
-        new ToolItem("brush:scatter", ItemKind.BRUSH_TYPE, "scatter", "gui.brush.scatter", "Scatter", Category.PAINT, "/bp brush scatter", "scatter"),
-        new ToolItem("brush:splatter", ItemKind.BRUSH_TYPE, "splatter", "gui.brush.splatter", "Splatter", Category.PAINT, "/bp brush splatter", "splatter"),
+        // PAINT (/bp tool brush paint & biome)
+        new ToolItem("brush:paint", ItemKind.BRUSH_TYPE, "paint", "gui.brush.paint", "Paint", Category.PAINT, "/bp tool brush sphere", "brush"),
+        new ToolItem("brush:replace", ItemKind.BRUSH_TYPE, "replace", "gui.panel.edit.replace", "Replace", Category.PAINT, "/bp tool brush replace", "replace"),
+        new ToolItem("brush:scatter", ItemKind.BRUSH_TYPE, "scatter", "gui.brush.scatter", "Scatter", Category.PAINT, "/bp tool brush scatter", "scatter"),
+        new ToolItem("brush:splatter", ItemKind.BRUSH_TYPE, "splatter", "gui.brush.splatter", "Splatter", Category.PAINT, "/bp tool brush splatter", "splatter"),
         new ToolItem("quick.tool.biome", ItemKind.QUICK_TOOL, "quick.tool.biome", "gui.tools.biome", "Biome", Category.PAINT, "/bp gen biome", "biome"),
-        new ToolItem("panel.world.mode.clent", ItemKind.TOOL_ACTION, "panel.world.mode.clent", "gui.tools.clent", "Clent", Category.PAINT, "/bp brush biome", "flower"),
+        new ToolItem("panel.world.mode.clent", ItemKind.TOOL_ACTION, "panel.world.mode.clent", "gui.tools.clent", "Clent", Category.PAINT, "/bp tool brush biome", "flower"),
 
         // GEN (/bp gen)
         new ToolItem("quick.tool.text", ItemKind.QUICK_TOOL, "quick.tool.text", "gui.panel.tools.text", "Text", Category.GEN, "/bp gen text", "text"),

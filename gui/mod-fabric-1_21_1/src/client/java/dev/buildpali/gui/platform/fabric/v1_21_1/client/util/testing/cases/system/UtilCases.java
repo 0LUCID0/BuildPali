@@ -191,7 +191,7 @@ public final class UtilCases {
                     : "FAIL maxY=" + maxY + " expected " + expected + " (S2C selection sync dead?)";
             }, 1));
 
-        // 9m) util drain — 물을 실제로 없애는지 (명령이 "성공"만 하는 게 아니라 효과가 있는지).
+        // 9m) near drain — 물을 실제로 없애는지 (명령이 "성공"만 하는 게 아니라 효과가 있는지).
         //     util 계열은 플레이어 기준이라 해당 영역으로 이동시킨 뒤 실행한다.
         //     물은 유리 껍질 안에 가둔다: 허공에 놓은 물은 물리로 선택영역 밖까지 흘러 나가고,
         //     drain 이 그 흐른 물까지 지운 걸 undo 가 되살리면 원천 없는 물이 남는다
@@ -203,7 +203,7 @@ public final class UtilCases {
                 GuiEditorPackets.op("set", "water");
                 teleportTo(regionMin(23).add(4, 8, 4));
             },
-            () -> runCommand("util drain 6"),
+            () -> runCommand("near drain 6"),
             () -> {
                 int water = countOf(MC, 23, "minecraft:water");
                 int glass = countOf(MC, 23, "minecraft:glass");
@@ -211,11 +211,11 @@ public final class UtilCases {
                                     : "FAIL water=" + water + " glass=" + glass + " (expected 0 / 98)";
             }, 3));
 
-        // 9n) util replacenear — stone 을 dirt 로 실제 치환하는지
+        // 9n) near replacenear — stone 을 dirt 로 실제 치환하는지
         CASES.add(new Case("util.replacenear", 24,
             () -> { selRegion(24, 3, 3); GuiEditorPackets.op("set", "stone"); },
             () -> teleportTo(regionMin(24).add(5, 5, 5)),
-            () -> runCommand("util replacenear 6 stone dirt"),
+            () -> runCommand("near replacenear 6 stone dirt"),
             () -> {
                 int stone = countOf(MC, 24, "minecraft:stone");
                 int dirt = countOf(MC, 24, "minecraft:dirt");
@@ -224,11 +224,11 @@ public final class UtilCases {
                     : "FAIL stone=" + stone + " dirt=" + dirt;
             }, 2));
 
-        // 9o) util removeabove — 머리 위 블록을 실제로 걷어내는지
+        // 9o) near removeabove — 머리 위 블록을 실제로 걷어내는지
         CASES.add(new Case("util.removeabove", 25,
             () -> { selRegion(25, 4, 2); GuiEditorPackets.op("set", "stone"); },
             () -> teleportTo(regionMin(25).add(5, 1, 5)),
-            () -> runCommand("util removeabove 4 12"),
+            () -> runCommand("near removeabove 4 12"),
             () -> {
                 int stone = countOf(MC, 25, "minecraft:stone");
                 return (stone == 0) ? "PASS ceiling removed"
@@ -236,13 +236,13 @@ public final class UtilCases {
             }, 2));
 
         UtilWorldPanelCases.add(CASES);
-        // FastAsyncWorldEdit 의 /confirm — 한도(util limit)를 넘는 편집은 경고만 하고 그냥 실행됐고, 안내한 "/bp confirm"
-        //     은 없는 명령이었다. 한도 10 에 27칸 set 은 멈춰 있다가 util confirm 뒤에야 채워진다.
+        // FastAsyncWorldEdit 의 /confirm — 한도(sys limit)를 넘는 편집은 경고만 하고 그냥 실행됐고, 안내한 "/bp confirm"
+        //     은 없는 명령이었다. 한도 10 에 27칸 set 은 멈춰 있다가 sys job confirm 뒤에야 채워진다.
         CASES.add(new Case("util.confirm_over_limit", 163,
             () -> { },
             () -> {
                 BlockPos r = regionMin(163);
-                runCommand("util limit 10");
+                runCommand("sys limit 10");
                 runCommand("sel pos1 " + xyz(r.add(2, 2, 2)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(r.add(4, 4, 4)).replace(',', ' '));
                 runCommand("edit set gold_block");
@@ -254,16 +254,16 @@ public final class UtilCases {
                 BlockPos r = regionMin(163);
                 if (++confirmStep == 10) {
                     confirmHeld = countIn(new BlockPos[]{r.add(2, 2, 2), r.add(4, 4, 4)}, "minecraft:gold_block") == 0;
-                    runCommand("util confirm");
+                    runCommand("sys job confirm");
                 }
                 return confirmStep > 40;
             },
             () -> {
                 BlockPos r = regionMin(163);
                 int gold = countIn(new BlockPos[]{r.add(2, 2, 2), r.add(4, 4, 4)}, "minecraft:gold_block");
-                runCommand("util limit unlimited");
+                runCommand("sys limit unlimited");
                 return (confirmHeld && gold == 27)
-                    ? "PASS the 27-block set waited over the limit of 10, and util confirm ran it"
+                    ? "PASS the 27-block set waited over the limit of 10, and sys job confirm ran it"
                     : "FAIL held before confirm " + confirmHeld + ", gold after " + gold + "/27";
             }, 1));
 
@@ -289,30 +289,30 @@ public final class UtilCases {
                         extraStep = 0;
                         return false;
                     }
-                    runCommand("util gsmask gold_block");
+                    runCommand("mask source gold_block");
                     runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
                     runCommand("sel pos2 " + xyz(r.add(2, 1, 1)).replace(',', ' '));
                     GuiEditorPackets.op("copy");
                 }
                 if (step == 10) {
-                    runCommand("util gsmask none");
+                    runCommand("mask source none");
                     GuiEditorPackets.pasteAt(r.add(1, 1, 6));
                 }
                 if (step == 20) {
-                    runCommand("util gtransform offset 0 5 0");
+                    runCommand("mask gtransform offset 0 5 0");
                     runCommand("sel pos1 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
                     runCommand("sel pos2 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
                     runCommand("edit set diamond_block");
                 }
-                if (step == 35) runCommand("util gtransform none");
+                if (step == 35) runCommand("mask gtransform none");
                 return step > 45;
             },
             () -> {
                 BlockPos r = regionMin(171);
                 boolean onlyGold = serverHas(r.add(1, 1, 6), "minecraft:gold_block") && serverHas(r.add(2, 1, 6), "minecraft:air");
                 boolean lifted = serverHas(r.add(8, 6, 8), "minecraft:diamond_block") && serverHas(r.add(8, 1, 8), "minecraft:air");
-                runCommand("util gsmask none");
-                runCommand("util gtransform none");
+                runCommand("mask source none");
+                runCommand("mask gtransform none");
                 extraStep = 0;
                 return (onlyGold && lifted)
                     ? "PASS gsmask copied only the gold (the stone's cell stayed empty); gtransform lifted the set 5 blocks"
@@ -336,7 +336,7 @@ public final class UtilCases {
                 BlockPos r = regionMin(173);
                 if (extraStep == 0) {
                     if (serverHas(r.add(2, 2, 2), "minecraft:air")) return false;
-                    runCommand("util gtexture red_terracotta,orange_terracotta");
+                    runCommand("mask gtexture red_terracotta,orange_terracotta");
                     runCommand("sel pos1 " + xyz(r.add(5, 2, 2)).replace(',', ' '));
                     runCommand("sel pos2 " + xyz(r.add(5, 2, 2)).replace(',', ' '));
                     runCommand("edit set #color:ff0000");
@@ -363,7 +363,7 @@ public final class UtilCases {
                 boolean red = pc >= 0 && (pc >> 16 & 0xFF) > 2 * (pc >> 8 & 0xFF) && (pc >> 16 & 0xFF) > 2 * (pc & 0xFF)
                     && contrast >= 0 && contrast <= 5
                     && !dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockCandidateFilter.isFunctional(picked);
-                runCommand("util gtexture none");
+                runCommand("mask gtexture none");
                 return (red && limited.equals("red_terracotta"))
                     ? "PASS #color:ff0000 set " + plain + " (red, contrast " + contrast + ", no device); with gtexture on two terracottas it set red_terracotta"
                     : "FAIL without gtexture " + plain + ", with it " + limited;
@@ -429,7 +429,7 @@ public final class UtilCases {
                 perfWait = 0;
                 perfLightOff = -1;
                 perfLightDelayed = -1;
-                runCommand("util perf lighting off");
+                runCommand("sys perf lighting off");
                 setOne(r.add(1, 2, 1), "glowstone");
             },
             () -> { },
@@ -445,7 +445,7 @@ public final class UtilCases {
                         // the light engine runs after the tick, on its own thread: give it time to (not) light
                         if (++perfWait < 10) return false;
                         perfLightOff = onServer(sv -> sv.getOverworld().getLightLevel(LightType.BLOCK, r.add(1, 3, 1)), -1);
-                        runCommand("util perf lighting delayed");
+                        runCommand("sys perf lighting delayed");
                         setOne(r.add(10, 2, 1), "glowstone");
                         perfStep = 2;
                     }
@@ -459,7 +459,7 @@ public final class UtilCases {
                         if (++perfWait < 10) return false;
                         perfLightDelayed = onServer(sv -> sv.getOverworld().getLightLevel(LightType.BLOCK, r.add(10, 3, 1)), -1);
                         if (perfLightDelayed <= 0 && perfWait < 60) return false;
-                        runCommand("util perf lighting on");
+                        runCommand("sys perf lighting on");
                         // with the defaults: both lamps, the control's redstone block, both fences, the control's
                         // stone, both scaffolding pads and the control's scaffolding
                         setOne(r.add(1, 2, 5), "redstone_lamp");
@@ -475,37 +475,37 @@ public final class UtilCases {
                     }
                     case 4 -> {
                         if (!serverHas(r.add(1, 2, 11), "minecraft:scaffolding")) return false;
-                        runCommand("util perf neighbors on");
+                        runCommand("sys perf neighbors on");
                         setOne(r.add(6, 2, 5), "redstone_block");
                         perfStep = 5;
                     }
                     case 5 -> {
                         if (!serverHas(r.add(6, 2, 5), "minecraft:redstone_block")) return false;
-                        runCommand("util perf neighbors off");
-                        runCommand("util perf validation on");
+                        runCommand("sys perf neighbors off");
+                        runCommand("sys perf validation on");
                         setOne(r.add(6, 2, 8), "stone");
                         perfStep = 6;
                     }
                     case 6 -> {
                         if (!serverHas(r.add(6, 2, 8), "minecraft:stone")) return false;
-                        runCommand("util perf validation off");
-                        runCommand("util perf update on");
+                        runCommand("sys perf validation off");
+                        runCommand("sys perf update on");
                         setOne(r.add(5, 2, 11), "scaffolding[distance=3,bottom=true]");
                         perfStep = 7;
                     }
                     case 7 -> {
                         if (!serverHas(r.add(5, 2, 11), "minecraft:scaffolding")) return false;
-                        runCommand("util perf update off");
-                        runCommand("util perf entity_ai off");
+                        runCommand("sys perf update off");
+                        runCommand("sys perf entity_ai off");
                         setOne(r.add(9, 2, 8), "emerald_block");
                         perfStep = 8;
                     }
                     case 8 -> {
                         if (!serverHas(r.add(9, 2, 8), "minecraft:emerald_block")) return false;
-                        runCommand("util perf entity_ai on");
+                        runCommand("sys perf entity_ai on");
                         chatMark = CHAT.size();
-                        runCommand("util perf");
-                        runCommand("util perf neighbors delayed");
+                        runCommand("sys perf");
+                        runCommand("sys perf neighbors delayed");
                         perfWait = 0;
                         perfStep = 9;
                     }
@@ -545,9 +545,9 @@ public final class UtilCases {
                     || chatSince(chatMark, "지연 불가");
                 String settings = serverSideEffects();
                 // back to the defaults whatever happened above
-                runCommand("util physics off");
-                runCommand("util perf lighting on");
-                runCommand("util perf entity_ai on");
+                runCommand("sys physics off");
+                runCommand("sys perf lighting on");
+                runCommand("sys perf entity_ai on");
                 perfStep = 0;
                 boolean ok = perfLightOff == 0 && perfLightDelayed >= 13
                     && lamps.equals("false/true") && fences.equals("false/true") && scaffolds.equals("3/0")
@@ -584,7 +584,7 @@ public final class UtilCases {
                         lightBefore = light.apply(LightType.BLOCK) + "/" + light.apply(LightType.SKY);
                         runCommand("sel pos1 " + (r.getX() + 3) + " " + (r.getY() + 2) + " " + (r.getZ() + 3));
                         runCommand("sel pos2 " + (r.getX() + 5) + " " + (r.getY() + 4) + " " + (r.getZ() + 5));
-                        runCommand("util setblocklight 12");
+                        runCommand("world setblocklight 12");
                         perfWait = 0;
                         extraStep = 1;
                     }
@@ -605,7 +605,7 @@ public final class UtilCases {
                     case 2 -> {
                         if (light.apply(LightType.BLOCK) == 12 && ++perfWait < 60) return false;
                         lightUndone = String.valueOf(light.apply(LightType.BLOCK));
-                        runCommand("util removelighting");
+                        runCommand("world removelighting");
                         perfWait = 0;
                         extraStep = 3;
                     }
@@ -636,19 +636,19 @@ public final class UtilCases {
                     + ", one undo " + lightUndone + "; removelighting gave " + lightRemoved + ", one undo brought sky back to " + lightRestored;
             }, 5));
 
-        // WorldEdit 의 //timeout — util timeout 1 뒤에는 12³ 을 채우는 gen generate 가 시간이 다 돼 멈추고 아무것도
-        //     안 놓으며, util timeout 0(제한 없음) 뒤 같은 명령은 1728 칸을 다 채운다.
+        // WorldEdit 의 //timeout — sys timeout 1 뒤에는 12³ 을 채우는 gen generate 가 시간이 다 돼 멈추고 아무것도
+        //     안 놓으며, sys timeout 0(제한 없음) 뒤 같은 명령은 1728 칸을 다 채운다.
         CASES.add(new Case("util.timeout_stops_generate", 145,
             () -> {
                 BlockPos r = regionMin(145);
                 runCommand("sel pos1 " + xyz(r).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(r.add(11, 11, 11)).replace(',', ' '));
-                runCommand("util timeout 1");
+                runCommand("sys timeout 1");
                 runCommand("gen generate gold_block sin(x)*cos(z)*sin(y)+cos(x*y) < 3");
             },
             () -> timeoutGoldBefore = countOf(MC, 145, "minecraft:gold_block"),
             () -> {
-                runCommand("util timeout 0");
+                runCommand("sys timeout 0");
                 runCommand("gen generate gold_block sin(x)*cos(z)*sin(y)+cos(x*y) < 3");
             },
             () -> {
@@ -658,7 +658,7 @@ public final class UtilCases {
                     : "FAIL gold after the 1 ms run " + timeoutGoldBefore + " (want 0), after the unlimited run " + gold + " (want 1728)";
             }, 1));
 
-        // WorldEdit 의 /ex — 네더랙 위 불 셋이 util ex 8 로 꺼지고(되돌리기로 돌아옴), 반경 밖 불은 그대로.
+        // WorldEdit 의 /ex — 네더랙 위 불 셋이 near extinguish 8 로 꺼지고(되돌리기로 돌아옴), 반경 밖 불은 그대로.
         CASES.add(new Case("util.extinguish", 142,
             () -> {
                 BlockPos r = regionMin(142);
@@ -673,7 +673,7 @@ public final class UtilCases {
                 GuiEditorPackets.op("set", "fire");
             },
             () -> teleportLooking(regionMin(142).add(3, 4, 2), 0f, 90f),
-            () -> runCommand("util ex 4"),
+            () -> runCommand("near extinguish 4"),
             () -> serverHas(regionMin(142).add(10, 2, 2), "minecraft:fire") && playerNear(regionMin(142).add(3, 2, 2), 3.5),
             () -> {
                 BlockPos r = regionMin(142);
@@ -681,20 +681,20 @@ public final class UtilCases {
                 for (int x = 2; x <= 4; x++) if (serverHas(r.add(x, 2, 2), "minecraft:fire")) near++;
                 boolean farKept = serverHas(r.add(10, 2, 2), "minecraft:fire");
                 return (near == 0 && farKept)
-                    ? "PASS util ex 4 put out the three fires near the player; the one 7 blocks off still burns"
+                    ? "PASS near extinguish 4 put out the three fires near the player; the one 7 blocks off still burns"
                     : "FAIL near fires left " + near + ", far fire kept " + farKept;
             }, 4));
 
-        // WorldEdit 의 //placement — util placement pos1 2 0 0 뒤에 좌표 없는 shape sphere 는 플레이어가 아니라
+        // WorldEdit 의 //placement — sys placement pos1 2 0 0 뒤에 좌표 없는 shape sphere 는 플레이어가 아니라
         //     pos1 에서 x+2 인 곳을 중심으로 생긴다. 끝나면 player 로 되돌린다.
         CASES.add(new Case("util.placement_pos1", 137,
             () -> {},
             () -> {
                 BlockPos r = regionMin(137);
                 runCommand("sel pos1 " + xyz(r.add(3, 6, 6)).replace(',', ' '));
-                runCommand("util placement pos1 2 0 0");
+                runCommand("sys placement pos1 2 0 0");
                 runCommand("shape sphere gold_block 1");
-                runCommand("util placement player");
+                runCommand("sys placement player");
             },
             () -> {
                 BlockPos c = regionMin(137).add(5, 6, 6);
@@ -716,7 +716,7 @@ public final class UtilCases {
             () -> {
                 runCommand("sel pos1 " + pregenAt.getX() + " 60 " + pregenAt.getZ());
                 runCommand("sel pos2 " + (pregenAt.getX() + 31) + " 70 " + (pregenAt.getZ() + 31));
-                runCommand("util pregen");
+                runCommand("world pregen");
             },
             () -> onServer(sv -> {   // what pre-generating left is written when the chunks unload; make sure it is
                 sv.getCommandManager().executeWithPrefix(sv.getCommandSource(), "save-all");
@@ -730,7 +730,7 @@ public final class UtilCases {
                     return "SOFT this run's spot had been generated before (its region file was already there): "
                         + pregenAt.getX() + "," + pregenAt.getZ();
                 }
-                return (there ? "PASS " : "FAIL ") + "/bp util pregen made the four chunks at " + pregenAt.getX() + ","
+                return (there ? "PASS " : "FAIL ") + "/bp world pregen made the four chunks at " + pregenAt.getX() + ","
                     + pregenAt.getZ() + " (never generated before): its region file " + (f == null ? "?" : f.getName())
                     + " is " + (there ? f.length() + " bytes now" : "still not there");
             }, 0));
@@ -745,7 +745,7 @@ public final class UtilCases {
                 jobsWait = 0;
                 jobsModalShowsResume = false;
                 jobsQueuedIssued = false;
-                runCommand("util fast off");   // vanilla placement: the job lasts over a second
+                runCommand("sys fast off");   // vanilla placement: the job lasts over a second
             },
             () -> {
                 BlockPos r = regionMin(193);
@@ -796,7 +796,7 @@ public final class UtilCases {
                     && (resumedViaUi || scr.isScreenOpen(EditorScreenId.MONITORING.id));
                 if (!resumedViaUi && job != null) SystemCommandHelper.sendJobResumeCommand(String.valueOf(job.number()));
                 if (MC.currentScreen instanceof EditorUiSurface scr) scr.closeOverlay(EditorScreenId.MONITORING.id);
-                runCommand("util fast on");
+                runCommand("sys fast on");
                 boolean ok = job != null && job.paused() && job.total() > 100_000 && tps > 0 && jobsModalShowsResume
                     && jobsQueuedSeen.startsWith("1 waiting, set starts in ") && !jobsQueuedSeen.contains("in -1 ms");
                 return (ok ? "PASS the monitor listed the server's job (" : "FAIL listed ") + jobsSeen

@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Stored light levels written into a Starlight engine's own arrays - ScalableLux's and Moonrise's keep each chunk's
  * light in SWMRNibbleArrays beside the game's storage and ignore light data handed to the engine the way chunk data
- * arrives (Moonrise's enqueueSectionData does nothing): /bp util setblocklight, setskylight and removelighting set
+ * arrives (Moonrise's enqueueSectionData does nothing): /bp world setblocklight, setskylight and removelighting set
  * nothing with them. Found by reflection (neither mod is a dependency): the chunk's getBlockNibbles / getSkyNibbles
  * (ScalableLux) or starlight$getBlockNibbles / starlight$getSkyNibbles (Moonrise), the array's set, updateVisible.
  */

@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.schem;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -94,8 +96,8 @@ public final class SchemIOCommandHandler {
             .then(CommandManager.argument("name", PatternArgumentType.pattern())
                 .suggests(SchemIOCommandHandler::suggestFolders)
                 .executes(ctx -> executeExport(ctx, StringArgumentType.getString(ctx, "name"), false))
-                .then(CommandManager.literal("-f")
-                    .executes(ctx -> executeExport(ctx, StringArgumentType.getString(ctx, "name"), true)))));
+                .then(OptionsArgument.slot(OptionsArgument.declare("overwrite", CommandOptions.Kind.BOOLEAN),
+                    (ctx, o) -> executeExport(ctx, StringArgumentType.getString(ctx, "name"), o.flag("overwrite"))))));
     }
 
     public static CompletableFuture<Suggestions> suggestNames(

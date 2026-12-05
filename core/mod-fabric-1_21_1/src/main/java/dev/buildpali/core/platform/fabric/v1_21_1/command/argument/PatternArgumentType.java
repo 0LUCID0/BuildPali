@@ -50,9 +50,13 @@ public class PatternArgumentType implements ArgumentType<String> {
     public String parse(final StringReader reader) throws CommandSyntaxException {
         final int start = reader.getCursor();
 
-        // Read everything until space or end
-        // This is the key: we don't check for specific characters, just read until space
-        while (reader.canRead() && !Character.isWhitespace(reader.peek())) {
+        // Read up to a space outside brackets, as Minecraft reads @e[type=zombie, distance=..5]: a space inside
+        // touching(stone, 1..3) or oak_stairs[facing=north, half=top] stays in the argument
+        int depth = 0;
+        while (reader.canRead() && (depth > 0 || !Character.isWhitespace(reader.peek()))) {
+            char ch = reader.peek();
+            if (ch == '(' || ch == '[' || ch == '{') depth++;
+            else if ((ch == ')' || ch == ']' || ch == '}') && depth > 0) depth--;
             reader.skip();
         }
 

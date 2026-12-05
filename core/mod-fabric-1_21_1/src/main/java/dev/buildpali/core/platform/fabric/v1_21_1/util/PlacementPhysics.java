@@ -16,9 +16,9 @@ import net.minecraft.util.math.BlockPos;
  * <p>Off by default, like Axiom: every block keeps exactly the state it was placed with,
  * pasted water stays put and floating sand stays floating. It also keeps edits
  * reversible — an update ripples into cells the edit never wrote, so history can't put
- * them back, and a popped block leaves its item on the ground. {@code /bp util physics on}
+ * them back, and a popped block leaves its item on the ground. {@code /bp sys physics on}
  * restores WorldEdit-style placement. "Physics" is three of the player's
- * {@link SideEffects} at once (neighbors, update, validation); {@code /bp util perf} sets
+ * {@link SideEffects} at once (neighbors, update, validation); {@code /bp sys perf} sets
  * them one by one.</p>
  *
  * <p>Suppression is scoped to one placement call on the calling thread (see

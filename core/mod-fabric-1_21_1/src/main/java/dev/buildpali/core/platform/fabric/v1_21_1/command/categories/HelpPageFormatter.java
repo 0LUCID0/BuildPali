@@ -201,7 +201,7 @@ final class HelpPageFormatter {
         }
         blank(source);
         say(source, BuildPaliCoreFabricMod.msg("help.syntax.header"));
-        for (String kind : new String[]{"mask", "pattern"}) say(source, categoryLine(source, kind, "help.syntax." + kind + ".desc"));
+        for (String kind : new String[]{"mask syntax", "pattern"}) say(source, categoryLine(source, kind, "help.syntax." + kind.split(" ")[0] + ".desc"));
         blank(source);
         say(source, BuildPaliCoreFabricMod.msg("help.category.click_hint"));
         return 1;
@@ -237,7 +237,7 @@ final class HelpPageFormatter {
             String key = "help.syntax." + kind + "." + i;
             String line = BuildPaliCoreFabricMod.getLocalizedString(key);
             if (line.equals(key)) break;
-            int bar = line.indexOf('|');
+            int bar = line.lastIndexOf('|');   // the example may itself hold | (or)
             String token = bar < 0 ? line : line.substring(0, bar);
             String text = bar < 0 ? "" : line.substring(bar + 1);
             say(source, Text.literal(" §8· §b" + token + " §7— " + text));
@@ -373,11 +373,11 @@ final class HelpPageFormatter {
     }
 
     static int showCategoryPage(ServerCommandSource source, String category) {
-        return showPath(source, List.of(category.toLowerCase(Locale.ROOT)));
+        return showPath(source, HelpTreeResolver.words(category));
     }
 
     static int showIncompleteSubCommandHelp(ServerCommandSource source, String category, String subCategory) {
-        HelpTreeResolver.Target t = HelpTreeResolver.resolve(source, List.of(category.toLowerCase(Locale.ROOT), subCategory.toLowerCase(Locale.ROOT)));
+        HelpTreeResolver.Target t = HelpTreeResolver.resolve(source, HelpTreeResolver.words(category + " " + subCategory));
         if (t == null || t.kind() != HelpTreeResolver.Kind.GROUP) source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.incomplete.warning"), false);
         return t == null ? showCategoryPage(source, category) : render(source, t);
     }

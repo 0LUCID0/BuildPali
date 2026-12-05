@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -65,8 +67,9 @@ public final class SelCommands {
         // ========== CHUNK ==========
         sel.then(CommandManager.literal("chunk")
             .executes(SelCommandExecutor::executeChunk)
-            .then(CommandManager.literal("-s")
-                .executes(SelCommandExecutor::executeChunkExpand)));
+            // tochunks=true: grow the selection to whole chunks (name only: -s means moveselection)
+            .then(OptionsArgument.slot(OptionsArgument.declare("tochunks", CommandOptions.Kind.BOOLEAN),
+                (ctx, o) -> o.flag("tochunks") ? SelCommandExecutor.executeChunkExpand(ctx) : SelCommandExecutor.executeChunk(ctx))));
 
         // ========== SIZE ==========
         sel.then(CommandManager.literal("size")

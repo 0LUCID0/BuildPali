@@ -127,7 +127,7 @@ final class EditorBrushActionDispatcher {
             String mask = p.mask() == null || p.mask().isBlank() ? null : p.mask();
             // the replace brush changes blocks that are there: with no mask of its own, the blocks that exist. It was a
             // plain sphere without one, filling the air too - painting with "replace" built a ball.
-            if (mask == null && "replace".equals(p.brushType())) mask = "#existing";
+            if (mask == null && "replace".equals(p.brushType())) mask = "existing()";
             brush.setMask(mask);
             mgr.bindBrush(player.getUuidAsString(), BrushCommandExecutor.GUI_BRUSH_ITEM, brush);
         }

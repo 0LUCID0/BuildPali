@@ -15,6 +15,7 @@
 ## docs/guides
 
 - `ARCHITECTURE_RUNTIME.md` — BuildPali 런타임 구조
+- `COMMAND_STRUCTURE_DESIGN.md` — 명령 구조 정리 (설계 제안)
 - `DEVELOPER_PITFALLS.md` — BuildPali 개발자 함정 모음
 - `MOD_COMPATIBILITY.md` — BuildPali 모드 호환성
 - `MULTIPLATFORM_TOOLING.md` — 멀티버전·멀티로더 개발 도구 선택 가이드
@@ -47,5 +48,7 @@
 - `BRUSH_GUIDE.md` — 브러시 시스템 가이드
 - `CLIPBOARD_GUIDE.md` — 클립보드 시스템 가이드
 - `COMMAND_GUIDE.md` — BuildPali 명령어 완전 레퍼런스
+- `FROM_AXIOM.md` — Axiom 사용자를 위한 BuildPali 안내
+- `FROM_WORLDEDIT.md` — WorldEdit·FAWE 사용자를 위한 BuildPali 안내
 - `SELECTION_GUIDE.md` — 선택 영역 가이드
 - `SERVER_ADMIN_GUIDE.md` — BuildPali 서버 관리 가이드

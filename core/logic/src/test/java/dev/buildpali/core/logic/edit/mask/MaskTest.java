@@ -228,7 +228,7 @@ class MaskTest {
     @Test
     @DisplayName("Parser handles comma-separated blocks")
     void testParseBlockList() {
-        Mask mask = MaskParser.parse("stone,dirt,sand");
+        Mask mask = MaskParser.parse("stone|dirt|sand");
 
         assertTrue(mask.test(BlockPos3i.of(0, 64, 0), "minecraft:stone"));
         assertTrue(mask.test(BlockPos3i.of(0, 64, 0), "minecraft:dirt"));
@@ -248,20 +248,20 @@ class MaskTest {
     @Test
     @DisplayName("Parser handles special masks")
     void testParseSpecialMasks() {
-        Mask solidMask = MaskParser.parse("#solid");
+        Mask solidMask = MaskParser.parse("solid()");
         assertTrue(solidMask.test(BlockPos3i.of(0, 64, 0), "minecraft:stone"));
         assertFalse(solidMask.test(BlockPos3i.of(0, 64, 0), "minecraft:air"));
 
-        Mask oreMask = MaskParser.parse("#ore");
+        Mask oreMask = MaskParser.parse("ores()");
         assertTrue(oreMask.test(BlockPos3i.of(0, 64, 0), "minecraft:iron_ore"));
         assertTrue(oreMask.test(BlockPos3i.of(0, 64, 0), "minecraft:diamond_ore"));
         assertFalse(oreMask.test(BlockPos3i.of(0, 64, 0), "minecraft:stone"));
 
-        Mask woodMask = MaskParser.parse("#wood");
+        Mask woodMask = MaskParser.parse("logs()");
         assertTrue(woodMask.test(BlockPos3i.of(0, 64, 0), "minecraft:oak_log"));
         assertFalse(woodMask.test(BlockPos3i.of(0, 64, 0), "minecraft:stone"));
 
-        Mask leavesMask = MaskParser.parse("#leaves");
+        Mask leavesMask = MaskParser.parse("leaves()");
         assertTrue(leavesMask.test(BlockPos3i.of(0, 64, 0), "minecraft:oak_leaves"));
         assertFalse(leavesMask.test(BlockPos3i.of(0, 64, 0), "minecraft:stone"));
     }
@@ -280,7 +280,7 @@ class MaskTest {
         };
         PlatformBlockInfo.install(mockInfo);
         try {
-            Mask oreMask = MaskParser.parse("#ore");
+            Mask oreMask = MaskParser.parse("ores()");
             assertTrue(oreMask.test(BlockPos3i.of(0, 64, 0), "create:zinc_ore"));
             assertFalse(oreMask.test(BlockPos3i.of(0, 64, 0), "minecraft:stone"));
         } finally {
@@ -319,7 +319,7 @@ class MaskTest {
     @Test
     @DisplayName("Parser handles OR operator")
     void testParseOr() {
-        Mask mask = MaskParser.parse("stone | dirt");
+        Mask mask = MaskParser.parse("stone|dirt");
 
         assertTrue(mask.test(BlockPos3i.of(0, 64, 0), "minecraft:stone"));
         assertTrue(mask.test(BlockPos3i.of(0, 64, 0), "minecraft:dirt"));
@@ -338,6 +338,117 @@ class MaskTest {
     }
 
     @Test
+    @DisplayName("Parser: | & ^ ! and ( ) read as programming logic, ! before & before ^ before |")
+    void testParseLogic() {
+        Mask orMasks = MaskParser.parse("y>100|stone");
+        assertTrue(orMasks.test(BlockPos3i.of(0, 120, 0), "minecraft:dirt"));
+        assertTrue(orMasks.test(BlockPos3i.of(0, 50, 0), "minecraft:stone"));
+        assertFalse(orMasks.test(BlockPos3i.of(0, 50, 0), "minecraft:dirt"));
+
+        Mask grouped = MaskParser.parse("(stone|dirt)&y>64");
+        assertTrue(grouped.test(BlockPos3i.of(0, 100, 0), "minecraft:dirt"));
+        assertFalse(grouped.test(BlockPos3i.of(0, 50, 0), "minecraft:dirt"));
+        assertFalse(grouped.test(BlockPos3i.of(0, 100, 0), "minecraft:sand"));
+
+        Mask andFirst = MaskParser.parse("stone|dirt&y>64");   // stone | (dirt & y>64)
+        assertTrue(andFirst.test(BlockPos3i.of(0, 50, 0), "minecraft:stone"));
+        assertFalse(andFirst.test(BlockPos3i.of(0, 50, 0), "minecraft:dirt"));
+
+        Mask neither = MaskParser.parse("!(stone|dirt)");
+        assertFalse(neither.test(BlockPos3i.of(0, 64, 0), "minecraft:stone"));
+        assertFalse(neither.test(BlockPos3i.of(0, 64, 0), "minecraft:dirt"));
+        assertTrue(neither.test(BlockPos3i.of(0, 64, 0), "minecraft:sand"));
+
+        Mask xor = MaskParser.parse("stone^y>64");   // one or the other, not both
+        assertTrue(xor.test(BlockPos3i.of(0, 50, 0), "minecraft:stone"));
+        assertTrue(xor.test(BlockPos3i.of(0, 100, 0), "minecraft:dirt"));
+        assertFalse(xor.test(BlockPos3i.of(0, 100, 0), "minecraft:stone"));
+        assertFalse(xor.test(BlockPos3i.of(0, 50, 0), "minecraft:dirt"));
+    }
+    @Test
+    @DisplayName("Parser: ^ is only xor; WorldEdit spellings (^[..], ~[..], #solid, >stone, %50) are refused with the rewrite")
+    void testCaretIsOnlyXor() {
+        assertNotNull(MaskParser.parse("[facing=north]"));
+        assertNotNull(MaskParser.parse("!([facing=north]|[waterlogged])"));
+        assertEquals(2, MaskParser.splitXor("stone^[facing=north]").size(), "stone xor any north-facing block");
+        assertRefused("^[facing=north]", "[facing=north]");
+        assertRefused("^=[facing=north]", "[facing=north]");
+        assertRefused("stone&!^[facing=north]", "[facing=north]");
+        assertRefused("~[stone][1][3]", "touching(stone,1..3)");
+        assertRefused("#solid", "solid()");
+        assertRefused(">stone", "above(stone)");
+        assertRefused("%50", "chance(percent(50))");
+        assertNotNull(MaskParser.parse("touching(stone,1..3)"));
+    }
+
+    @Test
+    @DisplayName("Functions: () is required, ranges are a..b, wrong arguments show the usage")
+    void testFunctions() {
+        for (String m : new String[]{"existing()", "solid()", "air()", "surface()", "wall()", "underground()", "region()",
+                "natural()", "ores()", "logs()", "leaves()", "liquid()", "hotbar()", "axis(y)", "above(stone)",
+                "below(stone|dirt)", "offset(0,-1,0,stone)", "touching(stone)", "touching(air,3..)", "beside(stone,..2)",
+                "chance(0.5)", "chance(percent(50))", "angle(0..30)", "angle(0..30,exposed)", "roc(0..1)", "surfaceangle(0..45,2)",
+                "noise(simplex,0.4..0.6,size=20)", "noise(perlin,0.7..,size=10)", "brightness(0..4,sky)", "radius(3..5)",
+                "!solid()&above(touching(air,1..6))", "true", "false"}) {
+            assertNotNull(MaskParser.parse(m), m);
+        }
+        assertRefused("solid(stone)", "solid()");
+        assertRefused("touching()", "touching(mask[,min..max])");
+        assertRefused("axis(w)", "axis(x|y|z)");
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("sparkle()"));
+        assertTrue(e.getMessage().contains("sparkle"), e.getMessage());
+    }
+
+    @Test
+    @DisplayName("Parser: a bare number is the value's own unit (0..1, degrees); percent(), deg(), rad(), slope() name another")
+    void testUnits() {
+        assertEquals(MaskParser.parse("chance(0.5)").toString(), MaskParser.parse("chance(percent(50))").toString());
+        assertEquals(MaskParser.parse("angle(30..45)").toString(), MaskParser.parse("angle(deg(30)..deg(45))").toString());
+        assertEquals(MaskParser.parse("angle(30..45)").toString(), MaskParser.parse("angle(deg(30..45))").toString());
+        assertEquals(MaskParser.parse("noise(simplex,0.3..0.7,size=8)").toString(),
+            MaskParser.parse("noise(simplex,percent(30..70),size=8)").toString());
+        assertRefused("chance(50)", "chance(0..1)");
+        assertRefused("noise(simplex,size=8,0.3..0.7)", "size=blocks");   // a named argument comes last
+        assertRefused("chance(deg(30))", "percent()");
+        assertRefused("angle(percent(5)..30)", "deg()");
+        assertEquals("chance(percent(50))", WorldEditMasks.convert("%50"));
+        assertEquals("angle(slope(0.5..1))", WorldEditMasks.convert("/[0.5][1]"));
+        assertEquals("angle(30..45)", WorldEditMasks.convert("/[30d][45d]"));
+        assertEquals("noise(simplex,percent(40..60),size=10)", WorldEditMasks.convert("#simplex[10][40][60]"));
+    }
+
+    @Test
+    @DisplayName("Parser: ',' only separates and a space joins nothing - both refused with the fix")
+    void testParseRefusesWorldEditForms() {
+        assertRefused("stone !air", "stone&!air");
+        assertRefused("stone,dirt", "stone|dirt");
+        assertRefused("(stone|dirt", "(stone|dirt");
+    }
+
+    private static void assertRefused(String mask, String fixShown) {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> MaskParser.parse(mask), mask);
+        assertTrue(e.getMessage().contains(fixShown), mask + " -> " + e.getMessage());
+    }
+
+    @Test
+    @DisplayName("WorldEditMasks: lists become |, spaces become &, a list under a sign or next to others is grouped")
+    void testWorldEditConversion() {
+        assertEquals("stone&!air", WorldEditMasks.convert("stone !air"));
+        assertEquals("(stone|dirt)&!air", WorldEditMasks.convert("stone,dirt !air"));
+        assertEquals("!(stone|dirt)", WorldEditMasks.convert("!stone,dirt"));
+        assertEquals("stone|dirt", WorldEditMasks.convert("stone,dirt"));
+        assertEquals("oak_stairs[facing=north,half=top]", WorldEditMasks.convert("oak_stairs[facing=north,half=top]"));
+        assertEquals("=y>5 && x<0", WorldEditMasks.convert("=y>5 && x<0"));
+        assertNotNull(MaskParser.parse(WorldEditMasks.convert("stone,dirt >grass_block")));
+        assertEquals("([facing=north]|![facing])", WorldEditMasks.convert("^[facing=north]"));
+        assertEquals("[facing=north]", WorldEditMasks.convert("^=[facing=north]"));
+        assertEquals("(([a=b]|![a])&([c=d]|![c])&([a]|[c]))", WorldEditMasks.convert("^=[a=b,c=d]"));
+        assertEquals("!([facing=north]|![facing])&stone", WorldEditMasks.convert("!^[facing=north] stone"));
+        assertEquals("touching(stone,1..3)", WorldEditMasks.convert("~[stone][1][3]"));
+        assertNotNull(MaskParser.parse(WorldEditMasks.convert("!^[facing=north],stone >grass_block")));
+    }
+
+    @Test
     @DisplayName("Parser handles empty/null input")
     void testParseEmpty() {
         Mask empty = MaskParser.parse("");
@@ -352,7 +463,7 @@ class MaskTest {
     void testIsValid() {
         assertTrue(MaskParser.isValid("stone"));
         assertTrue(MaskParser.isValid("!air"));
-        assertTrue(MaskParser.isValid("#solid"));
+        assertTrue(MaskParser.isValid("solid()"));
         assertTrue(MaskParser.isValid("y>64"));
         assertTrue(MaskParser.isValid("stone & y>64"));
 

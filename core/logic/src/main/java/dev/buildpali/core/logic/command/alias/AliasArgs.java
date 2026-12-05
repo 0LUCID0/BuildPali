@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import dev.buildpali.core.logic.edit.mask.WorldEditMasks;
+
 /**
  * An alias template filled with what the player typed - the one place both ways of running an alias go through
  * ({@code /name ...} as a root command and {@code /bp name ...}). They differed: the root command added the words to a
@@ -19,7 +21,8 @@ import java.util.regex.Pattern;
  * <ul>
  *   <li>{@code {name}}, {@code {name:type}}, {@code {name:type=default}}, {@code {name=default}}: named, filled in order
  *       of first appearance, or by name ({@code radius=20}); the same name twice gets the same value. Types: int, double,
- *       bool, word, string, pattern, player ({@link CommandAliasRegistry.ParamType}).</li>
+ *       bool, word, string, pattern, player, wemask (the rest of the words as a WorldEdit mask, given on in
+ *       BuildPali's syntax) ({@link CommandAliasRegistry.ParamType}).</li>
  *   <li>{@code {0}}, {@code {1}}: the typed words by position (the named ones take the words after them).</li>
  *   <li>{@code {@pos}}, {@code {@hand}}, ...: values from the player's situation ({@link Context#value}).</li>
  * </ul>
@@ -246,9 +249,19 @@ public final class AliasArgs {
         }
         // the rest in order: the positional, then the named not given by name
         int next = 0;
-        for (Param p : params) {
+        for (int i = 0; i < params.size(); i++) {
+            Param p = params.get(i);
             if (given.containsKey(p)) continue;
-            if (next < loose.size()) given.put(p, loose.get(next++));
+            if (next < loose.size() && p.type == CommandAliasRegistry.ParamType.WEMASK) {
+                // a WorldEdit mask takes the words up to the ones the later places need ("stone !air" then "glass")
+                int later = 0;
+                for (int j = i + 1; j < params.size(); j++) if (!given.containsKey(params.get(j))) later++;
+                int end = Math.max(next + 1, loose.size() - later);
+                given.put(p, join(loose.subList(next, end)));
+                next = end;
+            } else if (next < loose.size()) {
+                given.put(p, loose.get(next++));
+            }
         }
         if (next < loose.size()) {
             List<String> extra = loose.subList(next, loose.size());
@@ -280,7 +293,9 @@ public final class AliasArgs {
                 if (UNKNOWN.equals(value)) return Result.error("alias.context_unknown", "name", "@" + cx.group(1), "usage", usage);
                 if (value == null) return Result.error("alias.context_missing", "name", "@" + cx.group(1));
             } else if (named.matches()) {
-                value = given.get(byName.get(named.group(1).toLowerCase(Locale.ROOT)));
+                Param p = byName.get(named.group(1).toLowerCase(Locale.ROOT));
+                value = given.get(p);
+                if (p != null && p.type == CommandAliasRegistry.ParamType.WEMASK) value = WorldEditMasks.convert(value);
             } else {
                 value = m.group(0);   // not a placeholder
             }

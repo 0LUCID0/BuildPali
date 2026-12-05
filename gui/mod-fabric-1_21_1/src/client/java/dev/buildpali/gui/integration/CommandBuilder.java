@@ -26,7 +26,7 @@ public final class CommandBuilder {
     // ═══════════════ UTILITIES & SCREEN MODES ═══════════════
 
     public static void sendFastModeCommand(boolean on) {
-        CommandContextHelper.sendCommand("util fast " + (on ? "on" : "off"));
+        CommandContextHelper.sendCommand("sys fast " + (on ? "on" : "off"));
         EditorState.get().fastMode = on;
         EditorState.get().showToast(Text.translatable(on ? "gui.toast.fast_on" : "gui.toast.fast_off").getString(), false);
     }
@@ -37,10 +37,10 @@ public final class CommandBuilder {
 
     public static void sendLimitCommand(int limit) {
         if (limit <= 0) {
-            CommandContextHelper.sendCommand("util limit unlimited");
+            CommandContextHelper.sendCommand("sys limit unlimited");
             EditorState.get().showToast(Text.translatable("gui.toast.limit_unlimited").getString(), false);
         } else {
-            CommandContextHelper.sendCommand("util limit " + limit);
+            CommandContextHelper.sendCommand("sys limit " + limit);
             EditorState.get().showToast(Text.translatable("gui.toast.limit", limit).getString(), false);
         }
     }

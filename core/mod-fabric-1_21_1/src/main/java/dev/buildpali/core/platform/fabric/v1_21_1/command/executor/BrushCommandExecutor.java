@@ -68,7 +68,7 @@ public final class BrushCommandExecutor {
     // ═══════════════ CORE SHAPE BRUSHES ═══════════════
 
     public static int executeBrushSphere(CommandContext<ServerCommandSource> ctx, boolean hollow) {
-        String blockName = PatternArgumentType.getPattern(ctx, "block");
+        String blockName = PatternArgumentType.getPattern(ctx, "pattern");
         double radius = DoubleArgumentType.getDouble(ctx, "radius");
         ServerCommandSource source = ctx.getSource();
 
@@ -98,7 +98,7 @@ public final class BrushCommandExecutor {
     }
 
     public static int executeBrushCylinder(CommandContext<ServerCommandSource> ctx, boolean hollow) {
-        String blockName = PatternArgumentType.getPattern(ctx, "block");
+        String blockName = PatternArgumentType.getPattern(ctx, "pattern");
         double radius = DoubleArgumentType.getDouble(ctx, "radius");
         int height = IntegerArgumentType.getInteger(ctx, "height");
         ServerCommandSource source = ctx.getSource();
@@ -190,7 +190,7 @@ public final class BrushCommandExecutor {
     }
 
     public static int executeBrushSet(CommandContext<ServerCommandSource> ctx, int radius) {
-        String blockName = PatternArgumentType.getPattern(ctx, "block");
+        String blockName = PatternArgumentType.getPattern(ctx, "pattern");
         ServerCommandSource source = ctx.getSource();
         try {
             PlayerBindingContext binding = resolveBindingContext(source);
@@ -216,9 +216,9 @@ public final class BrushCommandExecutor {
         }
     }
 
-    /** /bp brush paint &lt;block&gt; [radius] — re-skins only the exposed surface. */
+    /** /bp tool brush paint &lt;block&gt; [radius] — re-skins only the exposed surface. */
     public static int executeBrushPaint(CommandContext<ServerCommandSource> ctx, int radius) {
-        String blockName = PatternArgumentType.getPattern(ctx, "block");
+        String blockName = PatternArgumentType.getPattern(ctx, "pattern");
         ServerCommandSource source = ctx.getSource();
         try {
             PlayerBindingContext binding = resolveBindingContext(source);
@@ -246,18 +246,6 @@ public final class BrushCommandExecutor {
     }
 
     // ═══════════════ LIFECYCLE DELEGATES ═══════════════
-
-    public static int executeBrushUnbind(CommandContext<ServerCommandSource> ctx) {
-        return BrushLifecycleHandler.executeBrushUnbind(ctx);
-    }
-
-    public static int executeBrushInfo(CommandContext<ServerCommandSource> ctx) {
-        return BrushLifecycleHandler.executeBrushInfo(ctx);
-    }
-
-    public static int executeBrushList(CommandContext<ServerCommandSource> ctx) {
-        return BrushLifecycleHandler.executeBrushList(ctx);
-    }
 
     public static int executeBrushMask(CommandContext<ServerCommandSource> ctx, String mask) {
         return BrushLifecycleHandler.executeBrushMask(ctx, mask);
@@ -300,7 +288,7 @@ public final class BrushCommandExecutor {
         return brush;
     }
 
-    /** {@code /bp brush apply} — trigger the active brush at the looked-at block (WorldEdit-style). */
+    /** {@code /bp tool brush apply} — trigger the active brush at the looked-at block (WorldEdit-style). */
     public static int executeBrushApply(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource source = ctx.getSource();
         try {

@@ -6,13 +6,16 @@ import dev.buildpali.core.logic.expression.ExpressionParser;
 
 /**
  * WorldEdit's expression mask, {@code =y>64 && x<0}: matches where the expression is above
- * zero, with x, y, z the block's world coordinates. The parser keeps state while it reads,
- * so each thread gets its own.
+ * zero, with x, y, z the block's world coordinates; {@code is('mask', dx, dy, dz)} reads the
+ * bound world. The parser keeps state while it reads, so each thread gets its own.
  */
-public final class ExpressionMask implements Mask {
+public final class ExpressionMask implements WorldAwareMask {
 
     private final String expression;
     private final ThreadLocal<ExpressionParser> parser;
+    /** True when the expression calls is(), and so needs a world to mean anything. */
+    private final boolean readsWorld;
+    private volatile ExpressionParser.World world;
 
     public ExpressionMask(String expression) {
         RuntimeException error = ExpressionParser.validateError(expression);
@@ -21,12 +24,25 @@ public final class ExpressionMask implements Mask {
                 "expression", expression, "error", error).withCause(error);
         }
         this.expression = expression;
+        this.readsWorld = MaskExpressionWorld.checkMasks(expression);
         this.parser = ThreadLocal.withInitial(() -> new ExpressionParser(expression));
     }
 
     @Override
+    public void bindWorld(WorldAccessor accessor) {
+        world = accessor == null ? null : new MaskExpressionWorld(accessor);
+    }
+
+    @Override
+    public boolean isWorldBound() {
+        return world != null;
+    }
+
+    @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
-        return parser.get().evaluate(pos.getX(), pos.getY(), pos.getZ()) > 0;
+        ExpressionParser.World w = world;
+        if (readsWorld && w == null) return true;   // unbound: pass everything, as the other world masks do
+        return parser.get().withWorld(w).evaluate(pos.getX(), pos.getY(), pos.getZ()) > 0;
     }
 
     @Override

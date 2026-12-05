@@ -24,6 +24,14 @@ public final class CommandRegistryState {
     private static final CommandAliasRegistry aliasRegistry = new CommandAliasRegistry();
     private static Supplier<BuildPaliConfig> configSupplier;
     private static Path aliasStoragePath = null;
+    private static Path flagStoragePath = null;
+
+    /** Writes players' own flags (/bp sys flag) to buildpali_flags.json. */
+    public static void saveFlags() {
+        if (flagStoragePath != null) {
+            dev.buildpali.core.logic.command.syntax.FlagStorage.save(flagStoragePath, aliasRegistry.flags());
+        }
+    }
     private static HistoryService historyService;
 
     private static final ScheduledExecutorService SHARED_SCHEDULER =
@@ -66,6 +74,8 @@ public final class CommandRegistryState {
     public static void initAliasStorage(Path serverConfigDir) {
         aliasStoragePath = serverConfigDir.resolve("buildpali_aliases.json");
         loadAliases();
+        flagStoragePath = serverConfigDir.resolve("buildpali_flags.json");
+        dev.buildpali.core.logic.command.syntax.FlagStorage.load(flagStoragePath, aliasRegistry.flags());
         // the $variables beside the aliases (they were in memory only: gone after a restart)
         ArgsService.getInstance().load(serverConfigDir.resolve("buildpali_args.json"));
         initPresetStorage(serverConfigDir);

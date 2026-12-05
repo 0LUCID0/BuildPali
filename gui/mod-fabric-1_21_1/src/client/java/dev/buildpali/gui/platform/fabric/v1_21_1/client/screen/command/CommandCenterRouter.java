@@ -53,7 +53,7 @@ public final class CommandCenterRouter {
         return switch (name) {
             case "sculpt" -> new Action(Kind.SCULPT_TOGGLE, "");
             case "extrude" -> bp("edit extrude 1 " + lookDirection());
-            case "smooth", "raise", "lower" -> bp("brush " + name + " 5");
+            case "smooth", "raise", "lower" -> bp("tool brush " + name + " 5");
             default -> bp("tool " + name);
         };
     }

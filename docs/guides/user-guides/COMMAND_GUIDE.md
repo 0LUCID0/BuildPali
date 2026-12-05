@@ -10,6 +10,10 @@
 - 주요 카테고리: `sel`, `edit`, `clip`, `shape`, `gen`, `tool` (브러시 포함), `object` (월드 객체화), `ai` (AI 어시스턴트/플래너), `schem`, `util`, `nav`, `history`, `sys` (작업, 매크로, 별칭 포함).
 - 모든 명령은 `/bp <category> ...` 구조를 따릅니다.
 
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-TREE-01 | `/bp` 트리는 구조 규칙을 지킨다: 잡동사니 분류(`util`) 없음, 트리에 낱말로 등록한 옵션과 글 한 칸 옵션 없음, 같은 명령 묶음이 두 경로에 없음, 한 부모 아래 짧은 이름·긴 이름 동의어 없음, 거울 명령 없음, 설치된 별칭은 모두 있는 경로에 닿음 | `docs.command_tree_shape`, `CommandTreeLintTest` | `CommandTreeLint`, `ModCommandRegister`, `DocTreeCases` |
+
 ## 권한
 - 각 카테고리에 권한 노드가 있습니다(`buildpali.edit`, `buildpali.sel` 등).
 - LuckPerms 같은 권한 모드가 허용/거부하면 그 답을 따르고, 설정이 없으면 OP 레벨 2(일부 3)로 판단합니다.
@@ -206,7 +210,7 @@
 /bp edit fall                                    # 허공에 떠 있는 모래/자갈 등 중력 블록 낙하 처리
 /bp edit update [shapes|physics]                 # 블록 연결 상태(펜스/유리판) 또는 물리 갱신
 /bp edit fixblocks                               # 인접 블록 연결 모양 자동 보정
-/bp edit light                                   # 선택 영역 크기만 알려 줌 (빛을 다시 계산하지 않음: /bp util fixlighting 사용)
+/bp edit light                                   # 선택 영역 크기만 알려 줌 (빛을 다시 계산하지 않음: /bp world fixlighting 사용)
 /bp edit regen                                   # 선택 영역을 월드 시드 기반 순수 원형으로 지형 재생성
 ```
 
@@ -234,53 +238,66 @@
 
 #### 마스크 (Mask) — 편집 필터 (유틸리티)
 ```bash
-/bp util mask <식>                    # 마스크 설정 (현재 블록이 식에 맞는 위치만 편집)
-/bp util mask                         # 마스크 해제 (인자 없이)
-/bp util gmask <식>                   # 글로벌 마스크 설정 (모든 작업에 적용)
-/bp util gmask                        # 글로벌 마스크 해제
+/bp mask set <마스크>                 # 내 모든 편집이 거치는 마스크 (맞는 칸만 바뀐다)
+/bp mask set none                     # 마스크 해제
+/bp mask source <마스크|none>         # 브러시가 보는 칸, 복사/잘라내기가 가져가는 칸
 
-# 마스크 식 문법:
-# stone              → stone 블록만
-# !air               → 공기 아닌 블록
-# stone,dirt         → stone 또는 dirt
-# !stone,dirt        → stone과 dirt가 아닌 블록
-# y>64               → Y가 64보다 큼 (65부터)
-# y<128              → Y=128 미만
-# y=64..128          → Y=64~128 범위
-# mask1 & mask2      → AND 조합 (공백도 AND)
-# mask1 | mask2      → OR 조합
+# 마스크 문법 = 마인크래프트 표기 + 논리 연산 + 함수
+# stone                    → stone 블록 (minecraft:stone, #logs 태그도 같은 표기)
+# oak_stairs[facing=north] → 블록 상태가 맞는 블록, [facing=north]는 블록 무관
+# [waterlogged]            → 그 속성이 있는 블록 (적힌 속성은 모두 있어야 함)
+# stone|dirt               → 둘 중 하나 (쉼표가 아니라 |)
+# stone&!air               → 둘 다 (공백이 아니라 &),  ! = 아님
+# stone^dirt               → 둘 중 하나만 (XOR)
+# (stone|dirt)&y>64        → 괄호로 묶기
+# y>64, y<128, y=64..128   → 높이 (y>64는 65부터)
+# =y>64&&x<10              → 식 마스크 (= 뒤는 식)
+# true, false              → 전부, 아무것도
+# 함수는 이름(인자), 인자가 없어도 () 필수, 범위는 a..b:
+#   existing() solid() air() surface() wall() underground() region() natural()
+#   ores() logs() leaves() liquid() hotbar()
+#   above(stone) below(stone) offset(0,-1,0,stone) axis(y)
+#   touching(stone) touching(stone,1..3) beside(stone,1..4)
+#   chance(0.5) biome(desert) angle(40..50) roc(..) extrema(..) surfaceangle(..)
+#   noise(simplex,0.3..0.7,size=16) noise(perlin,0.5..) brightness(0..7) brightness(15..15,sky) radius(2..3)
+# 단위: 비율은 0..1, 각도는 도. 다른 단위는 percent(50) deg(30) rad(0.5) slope(1)
+# 이름 붙인 인자(size=16)는 맨 끝
 ```
+
+WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[facing=north]` 등)는 `/bp`에서 받지 않고, 바꿔 쓴 표기를 함께 보여 준다(예: `>stone` → `above(stone)`). 그 표기는 `we_compat` 프리셋의 `//count`, `//replace`, `//replacenear`(`wemask` 인자)가 변환해서 넘긴다.
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-MASK-01 | `util mask <식>`은 편집 마스크를 정하고 인자 없이 치면 해제한다. 틀린 식은 저장 전에 거절 | `gen.maze_under_mask`, `MaskPatternSyntaxTest` | `UtilCommandExecutor`, `MaskParser` |
-| CMD-MASK-02 | `util gmask <식>`은 모든 선택 영역 편집에 적용되고, 인자 없이 치면 해제한다 | `mask.gmask_limits_set` | `UtilCommandExecutor`, `MaskParser` |
-| CMD-MASK-03 | 마스크 식은 블록 목록, `!`, `y>`, `y<`, `y=a..b`, `&`(또는 공백, 둘 다), 세로 막대(둘 중 하나)를 받는다. `y>64`는 64 초과, `y<128`은 미만 | `MaskTest`, `MaskPatternSyntaxTest` | `MaskParser`, `Masks` |
+| CMD-MASK-01 | `mask set <마스크>`는 내 모든 선택 영역 편집에 적용되고 `mask set none`은 해제한다. 틀린 식은 저장 전에 거절 | `mask.gmask_limits_set`, `gen.maze_under_mask`, `MaskPatternSyntaxTest` | `UtilCommandExecutor`, `MaskParser`, `UtilCommands` |
+| CMD-MASK-02 | 마스크는 마인크래프트 표기(블록 ID, `#태그`, `[상태]`)에 `|` `&` `^` `!` `( )`를 더한 식이다. `[a=b]`는 적힌 속성이 모두 맞아야 하고 `[a]`는 속성이 있기만 하면 된다. 쉼표와 공백은 이유를 대며 거절 | `MaskTest`, `MaskPatternSyntaxTest` | `MaskParser`, `BlockStateMask`, `CompositeMask` |
+| CMD-MASK-03 | `y>`, `y<`, `y=a..b` 높이 마스크. `y>64`는 64 초과, `y<128`은 미만 | `MaskTest`, `MaskPatternSyntaxTest` | `MaskParser`, `Masks` |
+| CMD-MASK-04 | 함수 마스크는 `이름(인자)`로 쓰고 인자가 없어도 `()`가 필요하며, 범위는 `a..b`, 이름 붙인 인자(`size=`)는 맨 끝. 수는 그 값의 기본 단위(비율 0..1, 각도는 도)이고 `percent()`, `deg()`, `rad()`, `slope()`가 다른 단위를 말한다. 괄호 없는 함수 이름이나 모르는 함수, 틀린 인자는 쓰는 법을 보여 주며 거절 | `MaskTest`, `mask.we_space_and_surface`, `mask.fawe_adjacent_angle_yaxis` | `MaskFunctions`, `MaskParser`, `AdjacentMask` |
+| CMD-MASK-05 | WorldEdit/FAWE 마스크 표기는 `/bp`에서 바꿔 쓴 표기를 보여 주며 거절되고, `we_compat`의 `wemask` 인자만 그 표기를 변환한다 | `MaskTest`, `FaweMaskSyntaxTest`, `AliasArgsTest` | `WorldEditMasks`, `MaskParser`, `AliasArgs` |
 
 #### 통계 (유틸리티)
 ```bash
-/bp util count <블록>                 # 선택 영역 내 특정 블록/패턴 수
-/bp util distr [-d|-c]                # 블록 종류별 분포 통계 (-d: 블록 상태 포함, -c: 클립보드)
-/bp util searchitem <검색어> [페이지]  # 블록/아이템 ID·이름 검색
+/bp sel count <블록>                 # 선택 영역 내 특정 블록/패턴 수
+/bp sel distr [-d|-c]                # 블록 종류별 분포 통계 (-d: 블록 상태 포함, -c: 클립보드)
+/bp sys searchitem <검색어> [페이지]  # 블록/아이템 ID·이름 검색
 
 # 예시
-/bp util count stone                  # stone 블록 수
-/bp util distr                        # 선택 영역 블록 분포
-/bp util distr -d                     # 블록 상태 포함 분포
-/bp util searchitem stone             # stone 포함 블록/아이템 검색
-/bp util searchitem stone 2           # 검색 결과 2페이지
+/bp sel count stone                  # stone 블록 수
+/bp sel distr                        # 선택 영역 블록 분포
+/bp sel distr -d                     # 블록 상태 포함 분포
+/bp sys searchitem stone             # stone 포함 블록/아이템 검색
+/bp sys searchitem stone 2           # 검색 결과 2페이지
 ```
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-STAT-01 | `util count <블록>`은 선택 영역의 그 블록 수, `util distr`는 종류별 분포를 많은 순으로 보여 준다(`-d` 상태 포함, `-c` 클립보드) | `SelectionAndEnvCommandsTest` | `UtilAnalysisHandler`, `CountSelectionCommand`, `DistrSelectionCommand` |
-| CMD-STAT-02 | `util searchitem <검색어> [페이지]`는 정확히 맞는 것을 먼저 놓고 페이지로 나눠 보여 준다 | `ChunkAndToolCommandsTest` | `UtilSearchItemHandler`, `UtilCommands` |
+| CMD-STAT-01 | `sel count <블록>`은 선택 영역의 그 블록 수, `sel distr`는 종류별 분포를 많은 순으로 보여 준다(`-d` 상태 포함, `-c` 클립보드) | `SelectionAndEnvCommandsTest` | `UtilAnalysisHandler`, `CountSelectionCommand`, `DistrSelectionCommand` |
+| CMD-STAT-02 | `sys searchitem <검색어> [페이지]`는 정확히 맞는 것을 먼저 놓고 페이지로 나눠 보여 준다 | `ChunkAndToolCommandsTest` | `UtilSearchItemHandler`, `UtilCommands` |
 
 ---
 
 ### 도형 생성
 
-- 도형은 배치 위치에 생깁니다. 기본은 플레이어 위치이고 `/bp util placement`로 바꿀 수 있습니다.
+- 도형은 배치 위치에 생깁니다. 기본은 플레이어 위치이고 `/bp sys placement`로 바꿀 수 있습니다.
 - 끝에 `h` 또는 `hollow`를 붙이면 속이 빈 도형이 됩니다.
 - 모든 도형은 끝에 `<x> <y> <z>`를 붙이면 그 위치에 놓입니다.
 
@@ -311,7 +328,7 @@
 |----|------|------|-----------|
 | CMD-SHAPE-01 | `shape sphere/cylinder(cyl)/cone/pyramid/torus/dome/circle/ellipsoid/cuboid`는 표의 인자·범위로 도형을 만든다 | `shape.sphere`, `shape.cylinder`, `shape.torus` | `ShapeCommands`, `ShapeCommandExecutor`, `SphereShapeCommand` |
 | CMD-SHAPE-02 | 끝에 `h`나 `hollow`를 붙이면 속이 빈 도형(원은 테두리)이 된다 | `shape.hollow_sphere` | `ShapeCommands`, `ShapeCommandExecutor` |
-| CMD-SHAPE-03 | 모든 도형은 끝의 `<x> <y> <z>` 자리에 놓이고, 없으면 배치 위치(기본 플레이어 위치, `/bp util placement`)에 놓인다 | `util.placement_pos1` | `ShapeCommandExecutor`, `UtilSubcommandExecutors` |
+| CMD-SHAPE-03 | 모든 도형은 끝의 `<x> <y> <z>` 자리에 놓이고, 없으면 배치 위치(기본 플레이어 위치, `/bp sys placement`)에 놓인다 | `util.placement_pos1` | `ShapeCommandExecutor`, `UtilSubcommandExecutors` |
 | CMD-SHAPE-04 | 블록 자리에는 패턴, `$변수`, 상태가 붙은 블록, 옛 숫자 ID를 쓸 수 있다 | `ShapeBlockResolverTest` | `ShapeBlockResolver`, `PatternArgumentType` |
 | CMD-SHAPE-05 | `shape circle`만 축(x, y(기본), z)을 받는다 | 수동 | `CircleShapeCommand`, `ShapeCommands` |
 
@@ -501,11 +518,36 @@
 /bp gen generate dirt sqrt(x^2+z^2)<20          # 원
 /bp gen generate stone abs(x)+abs(z)<10         # 다이아몬드
 /bp gen generate stone y < sin(x/5)*5           # 사인파 경계
+# sin, cos, tan과 그 역함수는 라디안. 도는 deg(30), 라디안임을 밝히려면 rad(0.5)
+/bp gen generate stone y < tan(deg(30))*x       # 30도 경사면
 ```
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-GEN-01 | `gen generate <패턴> <식>`은 선택 영역 중심 기준 x, y, z로 식이 참인 칸에 패턴을 놓고, `/bp util timeout`을 넘으면 멈춘다 | `util.timeout_stops_generate`, `ExpressionParserTest` | `GenerateSelectionCommand`, `GenTerrainCommandHandler` |
+| CMD-GEN-01 | `gen generate <패턴> <식>`은 선택 영역 중심 기준 x, y, z로 식이 참인 칸에 패턴을 놓고, `/bp sys timeout`을 넘으면 멈춘다 | `util.timeout_stops_generate`, `ExpressionParserTest` | `GenerateSelectionCommand`, `GenTerrainCommandHandler` |
+
+#### 식에서 쓰는 노이즈·월드 함수
+```bash
+# 노이즈(식을 받는 곳 어디서나): simplex(x,y,z) perlin(x,y,z) ridged(x,y,z) voronoi(x,y,z)
+#   값은 0~1, 같은 점이면 늘 같은 값. 나눠서 크기를 정함(x/12 → 12칸 크기 무늬)
+/bp gen generate stone simplex(x/12,y/12,z/12) > 0.5
+
+# 월드 읽기: is('마스크', dx, dy, dz)
+#   지금 정하는 블록에서 (dx, dy, dz)만큼 떨어진 블록이 마스크에 맞으면 1, 아니면 0. 오프셋을 빼면 그 블록 자신
+#   따옴표 안은 마스크 문법 그대로(블록, 상태 [age=7], 태그, existing(), surface() ...)
+#   마스크(=...), GUI 스크립트 브러시, gen generate에서만 됨. edit deform과 sys calc는 거절
+/bp mask set =is('grass_block',0,-1,0) && is('air')                        # 잔디 바로 위 빈칸만
+/bp gen generate oak_leaves is('air') && is('existing()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6
+```
+
+스크립트 브러시는 한 번 칠할 때 놓을 칸을 모두 먼저 정하고 나서 놓습니다. 그래서 `is()`는 칠하기 전의 월드를 읽고, 같은 획에서 방금 놓은 블록은 보지 않습니다.
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-EXPR-01 | 식의 `simplex`·`perlin`·`ridged`·`voronoi(x,y,z)`는 0~1이고 같은 점에서 늘 같은 값이다. 인자가 셋이 아니면 거절 | `ExpressionWorldFunctionsTest` | `ExpressionParser`, `NoiseFunctions` |
+| CMD-EXPR-02 | 식의 `is('마스크', dx, dy, dz)`는 지금 블록에서 그만큼 떨어진 블록이 마스크에 맞으면 1이다. 마스크 식(`=...`)은 묶이기 전에는 모두 통과시키고, 따옴표 안의 틀린 마스크는 마스크를 만들 때 거절한다 | `ExpressionWorldFunctionsTest` | `ExpressionParser`, `MaskExpressionWorld`, `ExpressionMask` |
+| CMD-EXPR-03 | 스크립트 브러시의 `is()`는 클릭한 자리 주변의 월드를 읽고, 같은 획에서 놓은 블록은 읽지 않는다 | `ScriptBrushWorldTest` | `ScriptBrush`, `MaskExpressionWorld` |
+| CMD-EXPR-04 | `edit deform`은 `is()`를 거절한다(월드가 없고, 깎기 모드는 못 읽는 칸을 지우므로) | `ExpressionWorldFunctionsTest` | `DeformExpression`, `DeformSelectionCommand` |
 
 #### 레이어 적용 (Layers) — 선택 영역 필요
 ```bash
@@ -670,18 +712,18 @@
 ### 플레이어 속도
 
 ```bash
-/bp util speed               # 현재 이동 속도 표시
-/bp util speed <배수>        # 걷기/비행 속도 설정 (0.1~10.0)
-/bp util speed reset         # 기본 속도(1.0x)로 초기화
+/bp sys speed               # 현재 이동 속도 표시
+/bp sys speed <배수>        # 걷기/비행 속도 설정 (0.1~10.0)
+/bp sys speed reset         # 기본 속도(1.0x)로 초기화
 
 # 예시
-/bp util speed 2             # 2배 빠르게
-/bp util speed 0.5           # 절반 속도
+/bp sys speed 2             # 2배 빠르게
+/bp sys speed 0.5           # 절반 속도
 ```
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SPEED-01 | `util speed`는 현재 속도를 보여 주고, `<0.1~10>`은 걷기·비행 속도를 정하며, `reset`은 1.0으로 되돌린다 | 수동 | `UtilPlayerConfigHandler`, `UtilCommands` |
+| CMD-SPEED-01 | `sys speed`는 현재 속도를 보여 주고, `<0.1~10>`은 걷기·비행 속도를 정하며, `reset`은 1.0으로 되돌린다 | 수동 | `UtilPlayerConfigHandler`, `UtilCommands` |
 
 ---
 
@@ -776,21 +818,7 @@
 
 ## 추가된 기능 (v0.5 ~ v0.7)
 
-### 마스크 (유틸리티)
-```bash
-/bp util mask #existing                    # 공기가 아닌 모든 블록
-/bp util mask #surface                     # 공기에 노출된 블록
-/bp util mask #wall                        # 수평 방향만 노출된 블록
-/bp util mask #underground                 # 전혀 노출되지 않은 블록
-/bp util mask "#noise[0.1,0.7]"            # Perlin 노이즈 마스크
-/bp util mask "#offset[0,-1,0]stone"       # 아래 블록이 stone인 위치만
-/bp util mask "%50"                        # 50% 확률로만 적용 (새)
-/bp util mask "%25"                        # 25% 확률
-```
-
-| ID | 서술 | 증거 | 관련 코드 |
-|----|------|------|-----------|
-| CMD-MASK-04 | 마스크는 `#existing`, `#surface`, `#wall`, `#underground`, `#noise[..]`, `#offset[..]`, `%N`(확률)을 받는다 | `mask.we_space_and_surface`, `MaskPatternSyntaxTest` | `MaskParser`, `MaskBinding` |
+마스크 함수 목록과 예시는 위 [마스크](#마스크-mask--편집-필터-유틸리티) 절에 있다.
 
 ### 패턴
 ```bash
@@ -829,26 +857,26 @@
 
 ### 유틸리티 (위치/분석/도구)
 ```bash
-/bp util drain <radius>                   # 물/용암 제거 (반경 1~256)
-/bp util fill <pattern> <r> [depth]       # 구멍 채우기
-/bp util removeabove <size> [height]      # 위쪽 블록 제거 (size 1~256, height 1~384, 기본 256)
-/bp util removebelow <size> [height]      # 아래쪽 블록 제거
-/bp util extinguish [radius]              # 불 끄기 (ex, 반경 1~200, 기본 40)
+/bp near drain <radius>                   # 물/용암 제거 (반경 1~256)
+/bp near fill <pattern> <r> [depth]       # 구멍 채우기
+/bp near removeabove <size> [height]      # 위쪽 블록 제거 (size 1~256, height 1~384, 기본 256)
+/bp near removebelow <size> [height]      # 아래쪽 블록 제거
+/bp near extinguish [radius]              # 불 끄기 (ex, 반경 1~200, 기본 40)
 /bp edit fall                             # 중력 시뮬레이션 (선택 영역)
-/bp util butcher [radius] [-r]           # 적대적 몹 제거 (반경 생략·0 이하는 128, -r은 갑옷 거치대까지)
-/bp util fixlighting                      # 선택 영역 빛 다시 계산 (light)
-/bp util distr -d                         # 블록 상태까지 세부 분포 (새)
+/bp near butcher [radius] [-r]           # 적대적 몹 제거 (반경 생략·0 이하는 128, -r은 갑옷 거치대까지)
+/bp world fixlighting                      # 선택 영역 빛 다시 계산 (light)
+/bp sel distr -d                         # 블록 상태까지 세부 분포 (새)
 # 블록 엔티티 NBT 보기/편집: 편집기의 NBT 패널
 ```
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-UTIL-01 | `util drain <1~256>`은 주변의 물과 용암을 없앤다 | `util.drain` | `UtilEditEngine`, `UtilCommandExecutor` |
-| CMD-UTIL-02 | `util fill <패턴> <반경> [깊이]`는 주변 구멍을 채운다 | 수동 | `UtilCommandExecutor`, `UtilCommands` |
-| CMD-UTIL-03 | `util removeabove`/`removebelow <크기> [높이]`는 위·아래 블록을 없앤다 | `util.removeabove` | `UtilEditEngine`, `UtilCommandExecutor` |
-| CMD-UTIL-04 | `util extinguish`(`ex`) `[1~200, 기본 40]`은 주변 불을 끈다 | `util.extinguish` | `UtilSubcommandExecutors`, `UtilCommands` |
-| CMD-UTIL-05 | `util butcher [반경] [-r]`은 적대적 몹만 없앤다. 반경 생략·0 이하는 128, `-r`은 갑옷 거치대까지 | 수동 | `UtilEntityCleanupHandler`, `UtilCommandExecutor` |
-| CMD-UTIL-06 | `util fixlighting`(`light`)은 선택 영역의 빛을 다시 계산하고, 선택 영역이 없으면 거절한다 | 수동 | `UtilCommandExecutor`, `EditOperations` |
+| CMD-UTIL-01 | `near drain <1~256>`은 주변의 물과 용암을 없앤다 | `util.drain` | `UtilEditEngine`, `UtilCommandExecutor` |
+| CMD-UTIL-02 | `near fill <패턴> <반경> [깊이]`는 주변 구멍을 채운다 | 수동 | `UtilCommandExecutor`, `UtilCommands` |
+| CMD-UTIL-03 | `near removeabove`/`removebelow <크기> [높이]`는 위·아래 블록을 없앤다 | `util.removeabove` | `UtilEditEngine`, `UtilCommandExecutor` |
+| CMD-UTIL-04 | `near extinguish`(`ex`) `[1~200, 기본 40]`은 주변 불을 끈다 | `util.extinguish` | `UtilSubcommandExecutors`, `UtilCommands` |
+| CMD-UTIL-05 | `near butcher [반경] [-r]`은 적대적 몹만 없앤다. 반경 생략·0 이하는 128, `-r`은 갑옷 거치대까지 | 수동 | `UtilEntityCleanupHandler`, `UtilCommandExecutor` |
+| CMD-UTIL-06 | `world fixlighting`(`light`)은 선택 영역의 빛을 다시 계산하고, 선택 영역이 없으면 거절한다 | 수동 | `UtilCommandExecutor`, `EditOperations` |
 
 ### 스냅샷
 ```bash
@@ -874,7 +902,7 @@
 /bp schem save <이름>                     # 클립보드를 config/buildpali/schematics/<이름>.nbt로 저장
 /bp schem load <이름>                     # 불러오기 (.nbt, 3D I/O 모듈이 있으면 .schem .schematic .litematic도)
 /bp schem list                            # 목록 (WorldEdit 폴더의 파일도 함께, 읽기 전용)
-/bp schem export <이름> [-f]              # WorldEdit 폴더에 .schem으로 내보내기 (3D I/O 모듈 필요)
+/bp schem export <이름> [overwrite=true]              # WorldEdit 폴더에 .schem으로 내보내기 (3D I/O 모듈 필요)
 /bp schem code [이름]                     # 공유 코드(bpstruct1:...)를 복사
 /bp schem formats                         # 이 서버가 읽고 쓰는 형식
 /bp schem materials                       # 클립보드 재료 목록
@@ -886,7 +914,7 @@
 | CMD-SCHEM-01 | `schem save <이름>`은 클립보드를 `config/buildpali/schematics/<이름>.nbt`(바닐라 구조물 파일)로 저장하고 `schem load`로 다시 읽는다 | `schem.cli_roundtrip`, `schem.vanilla_places_our_nbt` | `SchemIOCommandHandler`, `SchematicManagerState` |
 | CMD-SCHEM-02 | 3D I/O 모듈이 있으면 `schem load`가 `.schem` `.schematic` `.litematic`도 읽는다 | `schem.reads_litematic`, `schem.worldedit_interop` | `SchemIOCommandHandler`, `SchematicCommands` |
 | CMD-SCHEM-03 | `schem list`는 WorldEdit 폴더의 파일도 읽기 전용으로 함께 보여 준다 | 수동 | `SchematicManagerState`, `SchemIOCommandHandler` |
-| CMD-SCHEM-04 | `schem export <이름> [-f]`는 WorldEdit 폴더에 `.schem`으로 내보낸다(3D I/O 모듈) | `schem.export_to_worldedit` | `SchemIOCommandHandler`, `SchematicManagerState` |
+| CMD-SCHEM-04 | `schem export <이름> [overwrite=true]`는 WorldEdit 폴더에 `.schem`으로 내보낸다(3D I/O 모듈) | `schem.export_to_worldedit` | `SchemIOCommandHandler`, `SchematicManagerState` |
 | CMD-SCHEM-05 | `schem code [이름]`은 `bpstruct1:` 공유 코드를 만든다 | `schem.code_install` | `SchemIOCommandHandler` |
 | CMD-SCHEM-06 | `schem formats`는 읽고 쓰는 형식, `schem materials`는 클립보드 재료 목록을 보여 준다 | 수동 | `SchemCommands`, `SchemMaterialsExecutor` |
 | CMD-SCHEM-07 | `schem verify start <파일> [x y z]`는 설계도대로 지었는지 표시한다(3D I/O 모듈) | 수동 | `SchematicCommands` |
@@ -926,8 +954,8 @@
 | "No selection" | `/bp sel wand`로 영역 선택 |
 | "Unknown block" | `/bp shape sphere [TAB]`으로 확인 |
 | 별칭 안됨 | `/bp sys alias list`로 확인 |
-| 비행 느림 | `/bp util speed 3` |
-| #surface 작동 안함 | WorldAwareMask — 편집 실행 시 자동 주입됨 |
+| 비행 느림 | `/bp sys speed 3` |
+| surface() 작동 안함 | WorldAwareMask — 편집 실행 시 자동 주입됨 |
 
 ---
 
@@ -1005,15 +1033,15 @@
 
 #### 고속 모드 및 부작용 설정
 ```bash
-/bp util fast [on|off]                # 고속 배치 모드 토글/설정
-/bp util perf [effect] [state]        # 조명/이웃 갱신 등 배치 부작용 제어
+/bp sys fast [on|off]                # 고속 배치 모드 토글/설정
+/bp sys perf [effect] [state]        # 조명/이웃 갱신 등 배치 부작용 제어
 ```
 - 대규모 편집 시 불필요한 블록 갱신/조명 계산을 줄여 처리 속도를 높입니다.
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-PERF-01 | `util fast`는 인자 없이 켜고 끄고, `on`/`off`로 정한다 | `edit.section_fill`, `jobs.monitor_live` | `UtilPlayerConfigHandler`, `UtilCommands` |
-| CMD-PERF-02 | `util perf`는 인자 없이 상태를 보여 주고, `<효과/all> <상태>`로 조명·이웃 갱신 같은 부작용을 정한다 | `util.perf_side_effects` | `UtilSubcommandExecutors`, `SideEffects` |
+| CMD-PERF-01 | `sys fast`는 인자 없이 켜고 끄고, `on`/`off`로 정한다 | `edit.section_fill`, `jobs.monitor_live` | `UtilPlayerConfigHandler`, `UtilCommands` |
+| CMD-PERF-02 | `sys perf`는 인자 없이 상태를 보여 주고, `<효과/all> <상태>`로 조명·이웃 갱신 같은 부작용을 정한다 | `util.perf_side_effects` | `UtilSubcommandExecutors`, `SideEffects` |
 
 ---
 

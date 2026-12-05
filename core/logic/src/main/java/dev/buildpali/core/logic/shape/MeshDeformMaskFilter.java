@@ -18,7 +18,7 @@ public class MeshDeformMaskFilter {
         "packed_ice", "blue_ice", "snow_block", "moss_block", "netherrack", "blackstone",
         "basalt", "end_stone"
     ));
-    private static final Pattern COMMA_PATTERN = Pattern.compile(",");
+    private static final Pattern COMMA_PATTERN = Pattern.compile("[,|]");
 
     private final String rawMask;
     private final boolean onlyNatural;
@@ -40,7 +40,7 @@ public class MeshDeformMaskFilter {
                 this.invert = false;
             }
             this.rawMask = m;
-            if (m.equals("#natural")) {
+            if (m.equals("natural()") || m.equals("#natural")) {
                 this.onlyNatural = true;
                 this.targetIds = null;
             } else {

@@ -7,6 +7,10 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
+import dev.buildpali.core.logic.brush.BrushManager;
+import dev.buildpali.core.logic.brush.BrushTool;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.BrushCommandExecutor;
+import dev.buildpali.core.platform.fabric.v1_21_1.event.BrushEventHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.event.ToolEventHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.event.ToolEventHandler.ClickType;
 import dev.buildpali.core.platform.fabric.v1_21_1.event.ToolEventHandler.ToolType;
@@ -221,10 +225,10 @@ public final class ToolCommands {
         tool.then(CommandManager.literal("unbind")
             .executes(ToolCommands::executeToolNone));
 
-        // /bp tool superpickaxe (sp) - left click removes the connected blocks of that kind
+        // /bp tool superpickaxe - left click removes the connected blocks of that kind
         // WorldEdit's modes: single (the clicked block), area <r> (that kind of block in the cube
         // around it), recursive <r> (connected, within r); no mode: connected, up to 256 blocks
-        for (String name : new String[]{"superpickaxe", "sp"}) {
+        for (String name : new String[]{"superpickaxe"}) {
             tool.then(CommandManager.literal(name)
                 .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, ""))
                 .then(CommandManager.literal("single").executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "single")))
@@ -337,13 +341,22 @@ public final class ToolCommands {
 
     // ========== Tool Management ==========
 
+    // Brushes (BrushManager) and tools (ToolEventHandler) are both bindings on an item, so none/info/list cover both.
+
+    /** Unbinds everything on the held item: its tool and its brushes on either click. */
     private static int executeToolNone(CommandContext<ServerCommandSource> ctx) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         String item = heldItemId(player);
         if (item == null) return 0;
-        ToolEventHandler.unbindTool(player.getUuidAsString(), item);
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.unbound", "click", "both", "item", item), false);
+        String pid = player.getUuidAsString();
+        ToolEventHandler.ToolBinding tool = ToolEventHandler.getToolBinding(pid, item);
+        boolean had = tool != null && !tool.isEmpty();
+        ToolEventHandler.unbindTool(pid, item);
+        BrushManager brushes = BrushCommandExecutor.getBrushManager();
+        had |= brushes.unbindBrush(pid, item) != null;
+        had |= brushes.unbindBrush(pid, item + BrushEventHandler.SECONDARY) != null;
+        player.sendMessage(BuildPaliCoreFabricMod.msg(had ? "msg.tool.unbound.all" : "msg.tool.binding.none", "item", item), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -352,12 +365,12 @@ public final class ToolCommands {
         if (player == null) return 0;
         String item = heldItemId(player);
         if (item == null) return 0;
-        ToolEventHandler.ToolBinding b = ToolEventHandler.getToolBinding(player.getUuidAsString(), item);
-        if (b == null || b.isEmpty()) {
+        String[] clicks = clicks(player.getUuidAsString(), item);
+        if (clicks == null) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.binding.none", "item", item), false);
         } else {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.binding", "item", item,
-                "left", describe(b.leftClick, b.leftArg), "right", describe(b.rightClick, b.rightArg)), false);
+                "left", clicks[0], "right", clicks[1]), false);
         }
         return Command.SINGLE_SUCCESS;
     }
@@ -365,18 +378,47 @@ public final class ToolCommands {
     private static int executeToolList(CommandContext<ServerCommandSource> ctx) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return 0;
-        Map<String, ToolEventHandler.ToolBinding> all = ToolEventHandler.getPlayerBindings(player.getUuidAsString());
-        if (all.isEmpty()) {
+        String pid = player.getUuidAsString();
+        java.util.Set<String> items = new java.util.TreeSet<>(ToolEventHandler.getPlayerBindings(pid).keySet());
+        Map<String, BrushManager.BrushBinding> brushes = BrushCommandExecutor.getBrushManager().getPlayerBindings(pid);
+        if (brushes != null) {
+            for (String key : brushes.keySet()) items.add(key.endsWith(BrushEventHandler.SECONDARY)
+                ? key.substring(0, key.length() - BrushEventHandler.SECONDARY.length()) : key);
+        }
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        for (String item : items) {
+            String[] clicks = clicks(pid, item);
+            if (clicks != null) rows.add(new String[]{item, clicks[0], clicks[1]});
+        }
+        if (rows.isEmpty()) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.list.empty"), false);
             return Command.SINGLE_SUCCESS;
         }
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.list.header", "count", String.valueOf(all.size())), false);
-        for (Map.Entry<String, ToolEventHandler.ToolBinding> e : all.entrySet()) {
-            ToolEventHandler.ToolBinding b = e.getValue();
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.list.entry", "item", e.getKey(),
-                "left", describe(b.leftClick, b.leftArg), "right", describe(b.rightClick, b.rightArg)), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.list.header", "count", String.valueOf(rows.size())), false);
+        for (String[] r : rows) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.list.entry", "item", r[0], "left", r[1], "right", r[2]), false);
         }
         return Command.SINGLE_SUCCESS;
+    }
+
+    /**
+     * What the left and right click of {@code item} do, or null when nothing is bound. A brush on a click wins over a
+     * tool on it, as in the game (BrushEventHandler runs before ToolEventHandler).
+     */
+    private static String[] clicks(String pid, String item) {
+        BrushManager brushes = BrushCommandExecutor.getBrushManager();
+        BrushTool right = brushes.getPlayerBrush(pid, item);
+        BrushTool left = brushes.getPlayerBrush(pid, item + BrushEventHandler.SECONDARY);
+        ToolEventHandler.ToolBinding tool = ToolEventHandler.getToolBinding(pid, item);
+        boolean hasTool = tool != null && !tool.isEmpty();
+        if (right == null && left == null && !hasTool) return null;
+        String l = left != null ? brushName(left) : hasTool ? describe(tool.leftClick, tool.leftArg) : "-";
+        String r = right != null ? brushName(right) : hasTool ? describe(tool.rightClick, tool.rightArg) : "-";
+        return new String[]{l, r};
+    }
+
+    private static String brushName(BrushTool brush) {
+        return "brush " + brush.getBrushId() + " " + brush.getSize();
     }
 
     // ========== Selection Tools ==========

@@ -6,6 +6,8 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.NamedSlotClipboardHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.ShareClipboardHandler;
@@ -41,14 +43,12 @@ public final class ClipCommands {
 
         // ========== BASIC CLIPBOARD OPERATIONS ==========
 
-        clip.then(CommandManager.literal("copy")
-            .executes(BasicClipboardActionHandler::executeCopy)
-            .then(CommandManager.literal("-e")
-                .executes(ctx -> BasicClipboardActionHandler.executeCopyWithOptions(ctx, true, false)))
-            .then(CommandManager.literal("-b")
-                .executes(ctx -> BasicClipboardActionHandler.executeCopyWithOptions(ctx, false, true)))
-            .then(CommandManager.literal("-eb")
-                .executes(ctx -> BasicClipboardActionHandler.executeCopyWithOptions(ctx, true, true))));
+        // /bp clip copy [entities=true|-e]; biomes are not copied yet, so there is no biomes option to accept
+        clip.then(OptionsArgument.attach(CommandManager.literal("copy"),
+            OptionsArgument.declare("entities", CommandOptions.Kind.BOOLEAN),
+            (ctx, o) -> o.flag("entities")
+                ? BasicClipboardActionHandler.executeCopyWithOptions(ctx, true, false)
+                : BasicClipboardActionHandler.executeCopy(ctx)));
 
         // /bp clip lazycopy — FastAsyncWorldEdit's //lazycopy: the selection by reference; each paste reads it as it is then
         clip.then(CommandManager.literal("lazycopy")
@@ -69,28 +69,13 @@ public final class ClipCommands {
             }));
 
         clip.then(CommandManager.literal("cut")
-            .executes(BasicClipboardActionHandler::executeCut)
-            .then(CommandManager.literal("-e")
-                .executes(ctx -> BasicClipboardActionHandler.executeCutWithOptions(ctx, true, false)))
-            .then(CommandManager.literal("-b")
-                .executes(ctx -> BasicClipboardActionHandler.executeCutWithOptions(ctx, false, true))));
+            .executes(BasicClipboardActionHandler::executeCut));
+        // cut's -e/-b and paste's -o/-s/-n were accepted and did nothing; they are refused until they work
 
-        clip.then(CommandManager.literal("paste")
-            .executes(ctx -> BasicClipboardActionHandler.executePaste(ctx, false, false, false))
-            .then(CommandManager.literal("-a")
-                .executes(ctx -> BasicClipboardActionHandler.executePaste(ctx, true, false, false))
-                .then(CommandManager.literal("-o")
-                    .executes(ctx -> BasicClipboardActionHandler.executePaste(ctx, true, true, false))
-                    .then(CommandManager.literal("-s")
-                        .executes(ctx -> BasicClipboardActionHandler.executePaste(ctx, true, true, true)))))
-            .then(CommandManager.literal("-o")
-                .executes(ctx -> BasicClipboardActionHandler.executePaste(ctx, false, true, false))
-                .then(CommandManager.literal("-a")
-                    .executes(ctx -> BasicClipboardActionHandler.executePaste(ctx, true, true, false))))
-            .then(CommandManager.literal("-s")
-                .executes(ctx -> BasicClipboardActionHandler.executePaste(ctx, false, false, true)))
-            .then(CommandManager.literal("-n")
-                .executes(BasicClipboardActionHandler::executePasteNoUndo)));
+        // /bp clip paste [skipair=true|-a]
+        clip.then(OptionsArgument.attach(CommandManager.literal("paste"),
+            OptionsArgument.declare("skipair", CommandOptions.Kind.BOOLEAN),
+            (ctx, o) -> BasicClipboardActionHandler.executePaste(ctx, o.flag("skipair"), false, false)));
 
         // ========== CLIPBOARD TRANSFORMATION ==========
 

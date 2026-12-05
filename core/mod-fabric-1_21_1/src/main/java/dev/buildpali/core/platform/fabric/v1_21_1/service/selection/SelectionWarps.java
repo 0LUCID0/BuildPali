@@ -40,7 +40,7 @@ public final class SelectionWarps {
 
     /**
      * Palette Replace: {@code mapping} is "from>to; from>to; ..." — each block takes the first
-     * mapping whose mask ("stone", "#solid", "oak_log,birch_log") matches it; "^type" keeps
+     * mapping whose mask ("stone", "solid()", "oak_log|birch_log") matches it; "^type" keeps
      * its states.
      */
     public static void paletteReplace(ServerPlayerEntity player, String mapping) {

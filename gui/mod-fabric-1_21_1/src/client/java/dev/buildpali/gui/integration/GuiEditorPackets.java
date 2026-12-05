@@ -127,7 +127,7 @@ public final class GuiEditorPackets {
     /** Trigger the bound GUI brush at a world position, optionally mask-filtered. */
     public static void applyBrush(BlockPos center, String mask) {
         if (center != null) {
-            recordExecutedCommand("/bp brush apply " + center.getX() + " " + center.getY() + " " + center.getZ());
+            recordExecutedCommand("/bp tool brush apply " + center.getX() + " " + center.getY() + " " + center.getZ());
         }
         send("brush", "apply", "sphere", "stone", 1, 1, center, mask);
     }
@@ -348,7 +348,7 @@ public final class GuiEditorPackets {
             sb.append(next);
         }
         String pat = pattern == null || pattern.isBlank() ? "stone" : pattern.trim();
-        recordExecutedCommand("/bp brush spline " + pat + " " + thickness);
+        recordExecutedCommand("/bp tool brush spline " + pat + " " + thickness);
         send("op", "path", "", sb.toString(), thickness, (int) Math.round(tension * 100), BlockPos.ORIGIN,
             pat.length() > 128 ? pat.substring(0, 128) : pat);
     }

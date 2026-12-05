@@ -335,7 +335,7 @@ public final class ImGuiToolOptionsPanel {
             if ("path".equals(activeMode)) {
                 ImGui.sameLine(0, 3f);
                 if (iconTile("##path_build_h", GuiIconResources.icon16("play"), 20f,
-                    tr("gui.panel.path.build"), "/bp brush spline", false)) {
+                    tr("gui.panel.path.build"), "/bp tool brush spline", false)) {
                     invokeAction.test("panel.path.build");
                 }
             }
@@ -365,7 +365,7 @@ public final class ImGuiToolOptionsPanel {
         if ("path".equals(activeMode)) {
             ImGui.sameLine(0, 4f);
             if (iconButtonSized("##path_build_v", GuiIconResources.icon16("play"), 14f,
-                tr("gui.panel.path.build"), "/bp brush spline", false)) {
+                tr("gui.panel.path.build"), "/bp tool brush spline", false)) {
                 invokeAction.test("panel.path.build");
             }
         }
@@ -586,7 +586,7 @@ public final class ImGuiToolOptionsPanel {
             }
             ImGui.sameLine(0, 2f);
             if (iconTile("##bmask_bld_h", GuiIconResources.icon16("filter"), 20f,
-                tr("gui.panel.mask.btn_set"), "/bp util mask", false)) {
+                tr("gui.panel.mask.btn_set"), "/bp mask mask", false)) {
                 openScreen.accept(EditorScreenId.MASK_BUILDER.id);
             }
             return;
@@ -1163,7 +1163,7 @@ public final class ImGuiToolOptionsPanel {
         }
         ImGui.sameLine(0, 3f);
         if (iconTile("##bmask_bld", GuiIconResources.icon16("filter"), 22f,
-            tr("gui.panel.mask.btn_set"), "/bp util mask", false)) {
+            tr("gui.panel.mask.btn_set"), "/bp mask mask", false)) {
             openScreen.accept(EditorScreenId.MASK_BUILDER.id);
         }
     }

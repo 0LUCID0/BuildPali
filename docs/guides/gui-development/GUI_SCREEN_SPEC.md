@@ -208,8 +208,8 @@
 | 선택 | `/bp sel` | 상자, 마술봉, 자유, 올가미, 자 | `quick.tool.select` |
 | 편집 | `/bp edit` | 직선, 현수선, 경로, 그라데이션, 스윕, 채우기/치환 섹션, 마스크 섹션 | `quick.tool.line` |
 | 도형 | `/bp shape` | 구, 돔, 원기둥, 직육면체, 토러스, 전체 선택기 | `quick.tool.shape` |
-| 조각·지형 | `/bp brush` | 부드럽게, 올리기, 내리기, 평평하게, 침식, 노이즈, 높이맵, 표면, 전체 선택기 | `quick.brush.sculpt`, `quick.brush.terrain` |
-| 칠하기 | `/bp brush` | 칠하기, 바꾸기, 흩뿌리기, 튀기기, 바이옴, 정화 | `quick.brush.paint`, `quick.brush.scatter`, `quick.tool.biome` |
+| 조각·지형 | `/bp tool brush` | 부드럽게, 올리기, 내리기, 평평하게, 침식, 노이즈, 높이맵, 표면, 전체 선택기 | `quick.brush.sculpt`, `quick.brush.terrain` |
+| 칠하기 | `/bp tool brush` | 칠하기, 바꾸기, 흩뿌리기, 튀기기, 바이옴, 정화 | `quick.brush.paint`, `quick.brush.scatter`, `quick.tool.biome` |
 | 생성 | `/bp gen` | 글자, 나무·지물, 구조물, 미로 | `quick.tool.text`, `quick.tool.feature`, `quick.tool.structure`, `quick.tool.maze` |
 
 긴 목록(브러시 37종, 도형, 나무·지물, 구조물, 바이옴)은 도크에서 길게 늘이지 않고 선택기 팝업(5절 `picker`)을 엽니다.
@@ -767,7 +767,7 @@
 |---|---|---|
 | 선택 (`SELECTION`) | 선택 모드, 늘이기·줄이기, 다중 선택 | |
 | 뷰포트 선택 바 (섹션 아님) | 채우기·비우기·바꾸기·속 비우기·벽·잘라내기·복사·붙여넣기·해제 | 더 보기 팝업: 애니메이션 다시 짓기(속도 `1–200`, 순서 3종, 정지), 선택 영역 엔티티(모두 지우기·아이템 지우기) |
-| 마스크 (`MASK`) | 블록 칩 추가/제거 + `고른 것만`/`고른 것 빼고` 토글(복잡한 식은 읽기 전용 + `고급에서 편집`) | 전체 마스크 문법 입력(`!air&#existing` 등) + `mask_builder` 조건 조립 모달 |
+| 마스크 (`MASK`) | 블록 칩 추가/제거 + `고른 것만`/`고른 것 빼고` 토글(복잡한 식은 읽기 전용 + `고급에서 편집`) | 전체 마스크 문법 입력(`!air&existing()` 등) + `mask_builder` 조건 조립 모달 |
 | 채우기/그라데이션/필터 | 블록 재료(`CurrentMaterial`), 축(`y`/`-y`/`x`/`z`/`radial`), 색/속성 필터 | `deform_studio`, `scatter_studio`, `multi_gradient` 창 열기 |
 
 ### 11.3 우측 활동 패널 (4활동 · 9패널)

@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -35,10 +37,9 @@ public final class GenVanillaStructureCommandHandler {
                 .executes(ctx -> placeImage(ctx, 0, false))
                 .then(CommandManager.argument("width", IntegerArgumentType.integer(1, 256))
                     .executes(ctx -> placeImage(ctx, IntegerArgumentType.getInteger(ctx, "width"), false))
-                    .then(CommandManager.literal("flat")
-                        .executes(ctx -> placeImage(ctx, IntegerArgumentType.getInteger(ctx, "width"), false)))
-                    .then(CommandManager.literal("wall")
-                        .executes(ctx -> placeImage(ctx, IntegerArgumentType.getInteger(ctx, "width"), true))))));
+                    // wall=true stands the image up; it lies flat otherwise
+                    .then(OptionsArgument.slot(OptionsArgument.declare("wall", CommandOptions.Kind.BOOLEAN),
+                        (ctx, o) -> placeImage(ctx, IntegerArgumentType.getInteger(ctx, "width"), o.flag("wall")))))));
 
         // /bp gen feature <id> [x y z], /bp gen structure <id> [x y z]
         for (String kind : new String[]{"feature", "structure"}) {

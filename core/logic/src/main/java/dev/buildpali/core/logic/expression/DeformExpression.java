@@ -58,6 +58,10 @@ public final class DeformExpression {
             RuntimeException error = ExpressionParser.validateError(m.group(3));
             if (error != null) throw new InputException("msg.parse.expr.bad_step", m.group(3) + ": " + error.getMessage(),
                 "expression", m.group(3), "error", error).withCause(error);
+            if (!ExpressionParser.worldMasks(m.group(3)).isEmpty()) {
+                throw new InputException("msg.parse.expr.needs_world",
+                    "is() reads the world, so it works only in masks (=...), the script brush and //generate", "name", "is");
+            }
             char op = m.group(2).isEmpty() ? '=' : m.group(2).charAt(0);
             steps.add(new Step("xyz".indexOf(m.group(1)), op, new ExpressionParser(m.group(3))));
         }

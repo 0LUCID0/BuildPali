@@ -16,7 +16,7 @@
  * <ul>
  *   <li><strong>{@link BasicClipboardActionHandler}</strong> - Handles basic clipboard manipulation and delegations to ShapeCommands.
  *     <ul>
- *       <li><strong>Key Methods:</strong> <code>executeCopy()</code>, <code>executeCopyWithOptions()</code>, <code>executeCut()</code>, <code>executeCutWithOptions()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>executeCopy()</code>, <code>executeCopyWithOptions()</code>, <code>executeCut()</code></li>
  *     </ul>
  *   </li>
  *   <li><strong>{@link EntityClipboardHandler}</strong> - Handles capturing and pasting entities associated with clipboard operations.

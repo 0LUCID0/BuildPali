@@ -30,7 +30,7 @@ public final class HelpCommands {
 
     /**
      * Whether the word at {@code index} of a /bp path (0: the category) is an option of the command before it — a flag
-     * (clip paste -a) or a switch (util fast on, sys job pause all). A category's own commands never are (util confirm).
+     * (clip paste -a) or a switch (sys fast on, sys job pause all). A category's own commands never are (sys job confirm).
      */
     public static boolean isOptionWord(int index, String word) {
         return HelpTreeResolver.isOptionWord(index, word);
@@ -45,7 +45,7 @@ public final class HelpCommands {
     }
 
     /**
-     * How many single commands (not options, not /bp tool brush, which is /bp brush again) have a flow step: {with, all},
+     * How many single commands (not options, not /bp tool brush, which is /bp tool brush again) have a flow step: {with, all},
      * and the addresses of those without, after the counts.
      */
     public static List<String> flowCoverage(ServerCommandSource source) {
@@ -54,7 +54,7 @@ public final class HelpCommands {
 
     /**
      * The commands whose page has no description — no written entry and no help.cmd.&lt;path&gt; — by address (not
-     * /bp tool brush, which is /bp brush again). Empty when all is well; help.covers_every_command runs it.
+     * /bp tool brush, which is /bp tool brush again). Empty when all is well; help.covers_every_command runs it.
      */
     public static List<String> undescribed(ServerCommandSource source) {
         return HelpDiagnostics.undescribed(source);
@@ -78,7 +78,7 @@ public final class HelpCommands {
 
     /**
      * /bp {@code category} {@code sub} typed without its arguments: the page /bp help {@code category} {@code sub}
-     * shows, under the "needs more arguments" warning (/bp brush size used to show the whole category, or "unknown
+     * shows, under the "needs more arguments" warning (/bp tool brush size used to show the whole category, or "unknown
      * category" when it had no written help). A group of commands (/bp history sel) is a page, not a mistake: no warning.
      */
     public static int showIncompleteSubCommandHelp(ServerCommandSource source, String category, String subCategory) {
@@ -101,7 +101,7 @@ public final class HelpCommands {
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         // /bp and /bp help: the same category list
         parent.executes(ctx -> showRootHelp(ctx.getSource()));
-        // /bp help <address>: as many words as the page is deep (sys macro recording, util sp single)
+        // /bp help <address>: as many words as the page is deep (sys macro recording, tool superpickaxe single)
         parent.then(CommandManager.literal("help")
             .executes(ctx -> showRootHelp(ctx.getSource()))
             .then(CommandManager.argument("path", StringArgumentType.greedyString())

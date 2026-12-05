@@ -70,7 +70,7 @@ public final class SelectionCommandHelper {
     }
 
     public static void sendSelChunkExpandCommand() {
-        CommandContextHelper.sendCommand("sel chunk -s");
+        CommandContextHelper.sendCommand("sel chunk tochunks=true");
         EditorState.get().showToast(Text.translatable("gui.toast.sel.chunk").getString(), false);
     }
 
@@ -90,7 +90,7 @@ public final class SelectionCommandHelper {
     }
 
     public static void sendSelTrimCommand(String mask) {
-        String m = mask == null || mask.isBlank() ? "#existing" : mask.trim();
+        String m = mask == null || mask.isBlank() ? "existing()" : mask.trim();
         GuiEditorPackets.bpCommand("sel trim " + m);
         EditorState.get().showToast(Text.translatable("gui.toast.sel.trim").getString(), false);
     }

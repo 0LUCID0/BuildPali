@@ -3,9 +3,9 @@ package dev.buildpali.core.logic.edit.mask;
 import dev.buildpali.api.world.BlockPos3i;
 
 /**
- * FastAsyncWorldEdit's adjacent masks: a block passes when between {@code min} and {@code max} of
- * its neighbours match {@code inner}. {@code ~[mask][min][max]} counts all six faces;
- * {@code #beside[mask][min][max]} only the four sideways ones. Without a count, one is enough.
+ * Neighbour-count mask: a block passes when between {@code min} and {@code max} of
+ * its neighbours match {@code inner}. {@code touching(m,min..max)} counts all six faces;
+ * {@code beside(m,min..max)} only the four sideways ones.
  */
 public class AdjacentMask implements WorldAwareMask {
 
@@ -52,6 +52,6 @@ public class AdjacentMask implements WorldAwareMask {
 
     @Override
     public String toString() {
-        return (sidewaysOnly ? "#beside[" : "~[") + inner + "][" + min + "][" + max + "]";
+        return (sidewaysOnly ? "beside(" : "touching(") + inner + "," + min + ".." + max + ")";
     }
 }

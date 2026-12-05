@@ -42,12 +42,12 @@ final class HelpFlowRegistry {
         // ---- edit: on the selection, undone like any edit
         flow("edit").prev("sel").next("history undo");
         flow("edit set").related("edit replace", "pattern");
-        flow("edit replace").related("edit swap", "edit remap", "mask", "pattern");
+        flow("edit replace").related("edit swap", "edit remap", "mask syntax", "pattern");
         flow("edit swap").related("edit remap");
         flow("edit walls").related("edit faces", "edit outline");
         flow("edit faces").related("edit hollow");
-        flow("edit line").related("brush line");
-        flow("edit smooth").related("edit naturalize", "edit snowsmooth", "brush smooth");
+        flow("edit line").related("tool brush line");
+        flow("edit smooth").related("edit naturalize", "edit snowsmooth", "tool brush smooth");
         flow("edit naturalize").related("edit overlay", "edit green");
         flow("edit overlay").related("edit lay");
         flow("edit flora").related("edit forest", "shape flora");
@@ -59,14 +59,14 @@ final class HelpFlowRegistry {
         flow("edit flip").related("clip flip");
         flow("edit extrude").related("edit move");
         flow("edit regen").related("gen");
-        flow("edit fall").related("brush gravity");
+        flow("edit fall").related("tool brush gravity");
         flow("edit air").related("edit set");
         flow("edit fixblocks").related("edit update");
-        flow("edit light").related("util lighting");
-        flow("edit deform").related("gen deform", "brush deform");
+        flow("edit light").related("world lighting");
+        flow("edit deform").related("gen deform", "tool brush deform");
 
         // ---- clip: copy or cut the selection, turn it, paste it
-        flow("clip copy").prev("sel").next("clip paste", "clip transform", "schem save", "brush clipboard").related("clip lazycopy", "clip cut");
+        flow("clip copy").prev("sel").next("clip paste", "clip transform", "schem save", "tool brush clipboard").related("clip lazycopy", "clip cut");
         flow("clip lazycopy").prev("sel").next("clip paste");
         flow("clip cut").prev("sel").next("clip paste").related("edit move");
         flow("clip paste").prev("schem load").next("history undo").related("clip info");
@@ -96,21 +96,21 @@ final class HelpFlowRegistry {
         flow("history sel clear").related("sel clear");
         flow("history clip").related("clip history");
         flow("history clip undo").next("history clip redo");
-        flow("history brush").related("brush history");
+        flow("history brush").related("tool brush history");
         flow("history brush undo").next("history brush redo");
         flow("history branches").next("history switch", "history branch");
         flow("history snapshot").next("history snapshots", "history restore");
         flow("history snapshots").next("history restore", "history delsnap");
         flow("history snap").related("history snapshots");
         flow("history tz").related("history snap");
-        flow("history distr").related("util distr");
+        flow("history distr").related("sel distr");
 
         // ---- shape: placed where you stand, undone like an edit
         flow("shape").next("history undo");
-        flow("shape sphere").related("brush sphere", "sel sphere");
-        flow("shape cylinder").related("shape cyl", "brush cyl");
+        flow("shape sphere").related("tool brush sphere", "sel sphere");
+        flow("shape cylinder").related("tool brush cylinder", "sel cyl");
         flow("shape cuboid").related("edit set");
-        flow("shape circle").related("brush circle");
+        flow("shape circle").related("tool brush circle");
         flow("shape ellipsoid").related("sel ellipsoid");
         flow("shape pyramid").related("shape cone");
         flow("shape dome").related("shape sphere");
@@ -132,30 +132,30 @@ final class HelpFlowRegistry {
                 "surface", "blob", "ores", "tree", "ore", "noise", "caves", "recipe"}) {
             flow("gen " + g).next("history undo");
         }
-        flow("gen generate").related("gen generatebiome", "util calc");
-        flow("gen generatebiome").related("util setbiome");
-        flow("gen image").related("gen heightmap", "brush image");
-        flow("gen heightmap").related("brush heightmap");
+        flow("gen generate").related("gen generatebiome", "sys calc");
+        flow("gen generatebiome").related("world setbiome");
+        flow("gen image").related("gen heightmap", "tool brush image");
+        flow("gen heightmap").related("tool brush heightmap");
         flow("gen feature").related("gen structure", "tool featureplacer");
         flow("gen structure").related("tool structureplacer");
         flow("gen tree").related("tool tree", "edit forest");
         flow("gen ore").related("gen ores");
         flow("gen caves").related("gen noise");
-        flow("gen curve").related("brush spline");
+        flow("gen curve").related("tool brush spline");
         flow("gen curve waypoint").next("gen curve run").related("gen curve list", "gen curve clear");
         flow("gen curve run").next("history undo");
-        flow("gen deform").next("history undo").related("brush deform", "edit deform");
+        flow("gen deform").next("history undo").related("tool brush deform", "edit deform");
 
         // ---- schem: the clipboard kept as files
         flow("schem save").prev("clip copy").next("schem list").related("clip save", "schem export");
         flow("schem list").next("schem load", "schem paste", "schem delete", "schem move");
         flow("schem load").next("clip paste").related("schem paste", "schem loadall");
         flow("schem paste").next("history undo");
-        flow("schem loadall").next("clip paste", "brush clipboard").related("schem unload");
+        flow("schem loadall").next("clip paste", "tool brush clipboard").related("schem unload");
         flow("schem clear").related("schem unload");
         flow("schem code").prev("clip copy").related("clip share");
         flow("schem export").prev("clip copy").related("schem formats");
-        flow("schem materials").related("util count", "util distr");
+        flow("schem materials").related("sel count", "sel distr");
         flow("schem snapshot list").next("schem snapshot use");
         flow("schem snapshot use").next("schem restore");
         // /bp schem verify is the 3D I/O module's: its steps only when that module is there to register it
@@ -176,92 +176,84 @@ final class HelpFlowRegistry {
         flow("tool tree").related("tool deltree", "gen tree");
         flow("tool blockinfo").related("tool inspect");
         flow("tool bind").next("tool info", "tool unbind").related("tool list");
-        flow("tool none").related("tool unbind", "brush none");
+        flow("tool none").related("tool unbind", "tool info", "tool list");
         flow("tool info").related("tool list");
-        flow("tool superpickaxe").related("tool sp", "util sp");
-        flow("tool sp").related("tool superpickaxe", "util sp");
+        flow("tool superpickaxe").next("tool info", "tool none");
 
         // ---- brush: bound to the item in hand, then used; its size, mask and the rest after
-        for (String g : new String[]{"brush shape", "brush terrain", "brush path", "brush utility"}) flow(g).next("brush manage", "history undo");
-        for (String b : new String[]{"s", "cylinder", "stencil", "pull", "populateschematic", "surface", "command", "scattercommand",
-                "structure", "recursive", "heightmap", "deform", "dilate", "morph", "snowsmooth", "feature", "ex", "line", "fill",
+        for (String g : new String[]{"tool brush shape", "tool brush terrain", "tool brush path", "tool brush utility"}) flow(g).next("tool brush manage", "history undo");
+        for (String b : new String[]{"sphere", "cylinder", "stencil", "pull", "populateschematic", "surface", "command", "scattercommand",
+                "structure", "recursive", "heightmap", "deform", "dilate", "morph", "snowsmooth", "feature", "extinguish", "line", "fill",
                 "gradient", "splatter", "noise", "layer", "texture", "scatter"}) {
-            flow("brush " + b).next("brush manage", "history undo");
+            flow("tool brush " + b).next("tool brush manage", "history undo");
         }
-        flow("brush manage").prev("brush shape", "brush terrain", "brush path", "brush utility");
-        flow("brush apply").prev("brush shape", "brush terrain", "brush path", "brush utility").next("history undo");
-        flow("brush sphere").related("brush s", "shape sphere");
-        flow("brush cyl").related("brush cylinder", "shape cylinder");
-        flow("brush clipboard").prev("clip copy", "schem loadall");
-        flow("brush sweep").prev("clip copy");
-        flow("brush smooth").related("brush erosion", "brush snowsmooth", "edit smooth");
-        flow("brush raise").related("brush lower");
-        flow("brush flatten").related("brush cliff");
-        flow("brush paint").related("brush texture", "brush gradient");
-        flow("brush gravity").related("edit fall");
-        flow("brush image").related("brush heightmap", "gen image");
-        flow("brush spline").related("brush surfacespline", "brush catenary", "gen curve");
-        flow("brush extinguish").related("brush ex", "util extinguish");
-        flow("brush butcher").related("util butcher");
-        flow("brush set").related("edit set");
-        flow("brush line").related("edit line");
-        flow("brush snow").related("edit snow");
-        flow("brush mask").related("util gmask", "mask");
-        flow("brush smask").related("util gsmask");
-        flow("brush transform").related("util gtransform");
-        flow("brush primary").related("brush secondary");
-        flow("brush size").related("brush scroll");
-        flow("brush info").related("brush list");
-        flow("brush none").related("tool none");
-        flow("brush save").next("brush saved", "brush load");
-        flow("brush saved").next("brush load");
-        flow("brush history").related("history brush");
-        flow("brush history undo").next("brush history redo");
+        flow("tool brush manage").prev("tool brush shape", "tool brush terrain", "tool brush path", "tool brush utility");
+        flow("tool brush apply").prev("tool brush shape", "tool brush terrain", "tool brush path", "tool brush utility").next("history undo");
+        flow("tool brush sphere").related("shape sphere");
+        flow("tool brush cylinder").related("shape cylinder");
+        flow("tool brush clipboard").prev("clip copy", "schem loadall");
+        flow("tool brush sweep").prev("clip copy");
+        flow("tool brush smooth").related("tool brush erosion", "tool brush snowsmooth", "edit smooth");
+        flow("tool brush raise").related("tool brush lower");
+        flow("tool brush flatten").related("tool brush cliff");
+        flow("tool brush paint").related("tool brush texture", "tool brush gradient");
+        flow("tool brush gravity").related("edit fall");
+        flow("tool brush image").related("tool brush heightmap", "gen image");
+        flow("tool brush spline").related("tool brush surfacespline", "tool brush catenary", "gen curve");
+        flow("tool brush extinguish").related("near extinguish");
+        flow("tool brush butcher").related("near butcher");
+        flow("tool brush set").related("edit set");
+        flow("tool brush line").related("edit line");
+        flow("tool brush snow").related("edit snow");
+        flow("tool brush mask").related("mask set", "mask syntax");
+        flow("tool brush smask").related("mask source");
+        flow("tool brush transform").related("mask gtransform");
+        flow("tool brush primary").related("tool brush secondary");
+        flow("tool brush size").related("tool brush scroll");
+        flow("tool brush save").next("tool brush saved", "tool brush load");
+        flow("tool brush saved").next("tool brush load");
+        flow("tool brush history").related("history brush");
+        flow("tool brush history undo").next("tool brush history redo");
 
         // ---- util
-        flow("util mask").related("util gmask", "brush mask", "mask");
-        flow("util gmask").related("mask");
-        flow("util gsmask").related("brush smask");
-        flow("util gtransform").related("brush transform");
-        flow("util gtexture").related("util gmask");
-        flow("util limit").next("util confirm").related("sys limit", "util timeout");
-        flow("util confirm").related("util cancel");
-        flow("util cancel").related("sys job cancel");
-        flow("util perf").related("util physics", "util fast", "util speed");
-        flow("util placement").related("clip paste", "util toggleplace");
-        flow("util count").prev("sel").related("util distr", "mask");
-        flow("util distr").prev("sel").related("schem materials");
-        flow("util calc").related("gen generate");
-        flow("util searchitem").related("edit set", "util count", "util distr");
-        flow("util pregen").prev("sel").next("util pregen status").related("edit set", "util pregen stop");
-        flow("util pregen status").related("util pregen stop", "edit set");
-        flow("util pregen stop").related("util pregen status", "util cancel");
-        flow("util drain").related("util fixwater", "util fixlava");
-        flow("util fixwater").related("util fixlava");
-        flow("util removeabove").related("util removebelow");
-        flow("util removenear").related("util replacenear");
-        flow("util replacenear").related("edit replace");
-        flow("util fill").related("util fillr");
-        flow("util butcher").related("util remove", "brush butcher");
-        flow("util sp").related("tool superpickaxe");
-        flow("util setbiome").prev("sel").next("history undo").related("util biomelist", "util biomeinfo", "gen generatebiome");
-        flow("util biomelist").next("util setbiome");
-        flow("util biomeinfo").related("util biomelist");
-        flow("util setblocklight").prev("sel").next("history undo").related("util setskylight");
-        flow("util setskylight").prev("sel").next("history undo");
-        flow("util removelighting").prev("sel").next("util fixlighting", "history undo");
-        flow("util fixlighting").related("util light", "edit light");
-        flow("util extinguish").related("util ex", "brush extinguish");
+        flow("mask set").related("mask syntax", "mask source", "tool brush mask");
+        flow("mask source").related("tool brush smask");
+        flow("mask gtransform").related("tool brush transform");
+        flow("mask gtexture").related("mask set");
+        flow("sys limit").next("sys job").related("sys timeout");
+        flow("sys perf").related("sys physics", "sys fast", "sys speed");
+        flow("sys placement").related("clip paste", "sys toggleplace");
+        flow("sel count").related("sel distr", "mask syntax");
+        flow("sel distr").related("schem materials");
+        flow("sys calc").related("gen generate");
+        flow("sys searchitem").related("edit set", "sel count", "sel distr");
+        flow("world pregen").prev("sel").next("world pregen status").related("edit set", "world pregen stop");
+        flow("world pregen status").related("world pregen stop", "edit set");
+        flow("world pregen stop").related("world pregen status", "sys job cancel");
+        flow("near drain").related("near fixwater", "near fixlava");
+        flow("near fixwater").related("near fixlava");
+        flow("near removeabove").related("near removebelow");
+        flow("near removenear").related("near replacenear");
+        flow("near replacenear").related("edit replace");
+        flow("near fill").related("near fillr");
+        flow("near butcher").related("near remove", "tool brush butcher");
+        flow("world setbiome").prev("sel").next("history undo").related("world biomelist", "world biomeinfo", "gen generatebiome");
+        flow("world biomelist").next("world setbiome");
+        flow("world biomeinfo").related("world biomelist");
+        flow("world setblocklight").prev("sel").next("history undo").related("world setskylight");
+        flow("world setskylight").prev("sel").next("history undo");
+        flow("world removelighting").prev("sel").next("world fixlighting", "history undo");
+        flow("world fixlighting").related("edit light");
+        flow("near extinguish").related("tool brush extinguish");
 
         // ---- nav
-        flow("nav jumpto").related("nav j", "nav thru", "tool navwand");
+        flow("nav jumpto").related("nav thru", "tool navwand");
         flow("nav ascend").related("nav descend", "nav up");
         flow("nav up").related("nav ceil");
         flow("nav unstuck").related("nav ascend");
 
         // ---- sys
-        flow("sys limit").related("util limit");
-        flow("sys tips").related("sys help");
+        flow("sys tips").related("help");
         flow("sys args clear").related("sys args remove");
         flow("sys config").related("sys info", "sys reload");
         flow("sys info").related("sys threads", "sys report");
@@ -274,16 +266,19 @@ final class HelpFlowRegistry {
         flow("sys cs run").next("sys cs again");
         flow("sys job status").related("sys job list");
         flow("sys job pause").next("sys job resume").related("sys job stop");
-        flow("sys job stop").related("sys job cancel", "util cancel");
+        flow("sys job stop").related("sys job cancel");
         flow("sys macro record").next("sys macro stop", "sys macro cancel");
         flow("sys macro stop").next("sys macro play", "sys macro list");
         flow("sys macro list").next("sys macro play", "sys macro info", "sys macro delete");
         flow("sys macro root").related("sys macro unroot", "sys alias root");
         flow("sys args add").next("sys args list", "pattern").related("sys args global add");
         flow("sys args list").next("sys args info", "sys args remove");
-        flow("sys args builtin").related("pattern", "mask");
+        flow("sys args builtin").related("pattern", "mask syntax");
         flow("sys args global add").next("sys args global list");
         flow("sys args global list").next("sys args global remove");
+        flow("sys flag set").next("sys flag list").related("sys alias add");
+        flow("sys flag list").next("sys flag remove");
+        flow("sys flag remove").related("sys flag list");
         flow("sys alias add").next("sys alias list", "sys alias share", "sys alias global");
         flow("sys alias list").next("sys alias info", "sys alias remove", "sys alias rename").related("sys alias listall");
         flow("sys alias share").next("sys alias unshare");

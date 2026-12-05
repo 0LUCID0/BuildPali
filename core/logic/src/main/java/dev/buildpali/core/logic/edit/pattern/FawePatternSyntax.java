@@ -2,7 +2,9 @@ package dev.buildpali.core.logic.edit.pattern;
 
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.core.logic.edit.mask.FaweMaskSyntax;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.core.logic.edit.mask.WorldEditMasks;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +27,7 @@ final class FawePatternSyntax {
 
     /** The bracketed arguments after the prefix (the text up to the first '['). */
     private static List<String> args(String t) {
-        return MaskParser.richArgs(t.substring(t.indexOf('[')));
+        return FaweMaskSyntax.richArgs(t.substring(t.indexOf('[')));
     }
 
     private static int intArg(String s, String t) {
@@ -182,7 +184,7 @@ final class FawePatternSyntax {
         if (lower.startsWith("#mask[")) {
             List<String> a = args(t);
             count(a, 2, 3, "#mask[mask][pattern][else pattern]", t);
-            return new MaskedPattern(MaskParser.parse(a.get(0)), PatternParser.parse(a.get(1), r),
+            return new MaskedPattern(MaskParser.parse(WorldEditMasks.convert(a.get(0))), PatternParser.parse(a.get(1), r),
                 a.size() > 2 ? PatternParser.parse(a.get(2), r) : null);
         }
         ShiftedPattern.Mode axis = starts(lower, "#!x[", "#nx[", "#nox[") ? ShiftedPattern.Mode.NO_X

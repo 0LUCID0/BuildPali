@@ -6,6 +6,74 @@
 
 ---
 
+## 2026-12-05 (4차) 식 함수 `is()`·노이즈 게임 안 확인
+
+**범위:** 새 식 함수(`is('마스크', dx, dy, dz)`, `simplex` 등)가 실제 서버에서 마스크·`gen generate`·`edit deform`에서 약속대로 도는지(`CMD-EXPR-01`–`04`).
+
+**방법:** SulfurFrame로 이미 떠 있던 `SFAgent` 월드에서 `execute as @p`로 실행. y 0에 돌벽돌 7×7과 돌 3×7을 바닐라 `fill`로 깔고, y 1 결과를 칸마다 `execute if block`으로 셌습니다.
+
+**발견**
+- 전역 마스크 `=is('stone_bricks',0,-1,0)` + `edit set oak_planks`: 돌벽돌 위 49칸에만 놓임, 돌 위 0칸.
+- `gen generate glass is('stone_bricks',0,-1,0)`: 49칸 정확. `&& simplex(x/2,y/2,z/2) > 0.5`를 더하면 그 안의 29칸만.
+- `edit deform is(...)`와 `y+=is(...)`: 둘 다 `needs_world` 문구로 거절, 블록은 하나도 지워지지 않음(29칸 그대로). 거절 문구는 명령을 보낸 쪽(`source.sendError`)에 가므로 `sf`로 보낸 명령에서는 채팅에 안 보이고 debug.log에서 확인했습니다.
+- **함정:** 처음에는 잔디로 시험했는데, 판자 밑의 잔디가 무작위 틱에 흙으로 바뀌어 돌릴 때마다 결과가 줄었습니다(26 → 6 → 3). 바뀌지 않는 블록으로 시험해야 합니다. 같은 이유로 `history undo`가 블록 대신 선택 변경을 되돌려 `sel count`가 다른 영역을 센 적도 있습니다.
+- **고치지 않은 것(다른 작업 중인 파일):** `/bp mask mask <식>`(전역이 아닌 편집 마스크)은 설정 문구는 나오지만 `edit set`에 걸리지 않았습니다. `=y>5`, `#offset[0,-1,0]grass_block`도 70칸 전부에 놓였습니다. `mask gmask`는 됩니다. 마스크를 저장하는 `UtilCommandExecutor`는 명령 구조 정리 작업이 아직 커밋하지 않은 파일이라, 그 변경 때문인지 원래 있던 문제인지는 가리지 않았습니다(명세 `CMD-MASK-01`).
+
+**보지 않은 것**
+- GUI 스크립트 브러시로 실제 클릭(JUnit `ScriptBrushWorldTest`만 있음).
+- 오프셋이 청크 경계를 넘는 경우, 큰 선택에서의 속도.
+
+## 2026-12-05 (3차) 스크립트 언어(CraftScripts JS, Axiom Lua)가 하는 일과 BP가 덮는 범위
+
+**범위:** JavaScript CraftScripts 엔진과 Lua 스크립트를 넣을 필요가 있는지 판단하려고, 두 스크립트가 실제로 하는 일을 BP 기본 기능과 맞대 봤습니다.
+
+**방법:** WorldEdit 저장소 `contrib/craftscripts`의 파일 목록(GitHub API)과 스크립트 4개, WorldEdit CraftScripts 문서를 읽었습니다. Axiom은 axiomdocs.moulberry.com의 Script Brush, Tool Masks 페이지를 읽었습니다. BP는 코드(`CommandScripts`, `ScriptBrush`, `ExpressionParser`, `ExpressionMask`, 마스크·패턴 패키지, `MazeOptionNames`)를 읽었습니다.
+
+**발견: CraftScripts**
+
+- 저장소에 딸린 스크립트는 4개뿐입니다: draw, maze, quickshot, roof.
+- 스크립트는 WorldEdit Java API(`context`, `player`, `argv`, EditSession, 좌표·블록 타입·방향·선택 영역)와 아무 Java 클래스(`Packages.*`, 그림 읽기에 java.awt·javax.imageio)를 직접 부릅니다. 그래서 기존 `.js`를 돌리려면 JS 엔진에 더해 이 API를 흉내 내는 층이 있어야 합니다.
+- 엔진(Rhino)은 WorldEdit에도 들어 있지 않고 따로 받습니다. 문서는 제한이 사실상 없다고 하고 샌드박스는 설명하지 않습니다. 예제가 지금 API에 맞지 않을 수 있다고도 적혀 있습니다.
+
+| 스크립트 | 하는 일 | BP |
+|---|---|---|
+| draw | 그림 파일을 픽셀마다 양털로, 눕히거나 세움 | 덮음: `gen image flat|wall`, 이미지 브러시. 팔레트는 양털 16색보다 넓음 |
+| maze | 블록·크기·두께, 입출구·바닥·천장, 풀이 길 표시 | 덮음: `gen maze`(알고리즘, 모양, 여러 층, 입구, 목표, 풀이 길 `path=`) |
+| roof | 선택 영역 위에 한 칸씩 안으로 들어가는 속 빈 지붕 | 명령 하나로는 없음. `gen generate` 식이나 속 빈 피라미드로 비슷하게 |
+| quickshot | 음표 목록으로 소리 블록·레드스톤 배치 | 없음 |
+
+**발견: Axiom Lua**
+
+- Lua는 Script Brush와 Tool Masks의 "Mask Scripting" 두 곳에서 쓰이고 같은 API를 씁니다(마스크는 참·거짓을 돌려줌). 같은 페이지는 규칙 블록 끌어 놓기를 "스크립트 언어 대신 쓰는 쉬운 방법"으로 소개합니다.
+- API: 대상 좌표 `x y z`, `blocks.<이름>`, `getBlock`/`getBlockState`, `setBlock`(여러 칸, 어긋난 자리), `isSolid`, `getHighestBlockYAt`, `withBlockProperty`/`getBlockProperty`, `isBlockTagged`, `findClosestBlockToRGB`/`getBlockRGB`, `getSimplexNoise`/`getVoroniEdgeNoise`, 그리고 도구 옵션 창에 슬라이더·토글·블록 칸을 만드는 `$int(...)$` 같은 틀 변수와 `$once$`.
+- 문서의 예제 스크립트 이름: 지형 생성, 텍스처 브러시, 바위, 작물 칠하기, 가시, 동굴.
+
+| Axiom Lua로 하는 일 | BP |
+|---|---|
+| 좌표 조건(`y<100`) | 덮음: 식 마스크 `=y<100`, `ScriptBrush`의 식 |
+| 주변 블록 읽기(위·아래·옆, 어긋난 자리) | 마스크로 덮음: 블록·상태, 오프셋, 맞닿음, 근처, 표면, 경사, 하늘이 보임. **식 안에서는 블록을 읽지 못함** |
+| 블록 속성 읽기·바꾸기, 태그 | 마스크 `wheat[age=7]`, 태그 마스크, 상태 덮어쓰기 패턴 |
+| 색에 가까운 블록, 어둡게·밝게 | 패턴 `#color`, `#darken`/`#lighten` 등(`ColorPattern`, `ShadePattern`) |
+| 심플렉스·보로노이 노이즈 | 노이즈 마스크·패턴(`NoiseFunctions`) |
+| 맨 위 블록 높이 | 표면 마스크와 높이맵 도구로 대부분. 식 안의 함수로는 없음 |
+| 한 번에 여러 칸 놓기, 반복(`for`)으로 기둥 쌓기 | **없음.** BP 식은 한 칸이 맞는지만 정함 |
+| 변수, 조건 분기로 다른 블록 고르기 | 일부: 패턴 안의 마스크 조건(`MaskedPattern`). 식 안의 변수·분기는 없음 |
+| 옵션 창 슬라이더·토글(틀 변수) | 명령 별칭의 인자 자리(`{radius:int=8}`)가 비슷함. GUI 슬라이더로는 없음 |
+| 예제: 지형·텍스처·바위·동굴 | 기본 기능 있음: `gen noise`, 텍스처 브러시, `gen blob`, `gen caves` |
+| 예제: 작물 칠하기, 가시 | 명령 하나로는 없음(작물은 마스크 + 상태 패턴으로 가능) |
+
+**정리**
+
+- CraftScripts: 저장소 예제 4개 중 2개는 BP 기본 명령이 더 넓게 덮고, 나머지 2개(지붕, 소리 블록)는 좁은 용도입니다. 호환은 엔진이 아니라 WorldEdit API 흉내가 비용의 대부분이라 맞지 않습니다.
+- Lua: 블록 하나를 읽고 판단하는 일은 대부분 BP 마스크·패턴 문법이 덮습니다. 진짜 공백은 둘입니다. (1) 식 안에서 월드를 읽는 함수(블록, 맨 위 높이, 노이즈), (2) 한 번 클릭에 여러 칸을 놓는 절차(반복, 변수, 어긋난 자리 쓰기). (1)은 식 언어에 함수를 더하면 되고, (2)는 스크립트 언어나 `.bps` 확장이 필요합니다.
+- 다른 프로그램의 Lua 스크립트를 그대로 돌리려면 위 API 이름과 동작, 틀 변수 문법까지 맞춰야 합니다.
+
+**보지 않은 것**
+
+- 저장소 밖에서 돌아다니는 CraftScripts와 Axiom 사용자가 공유한 Lua 스크립트(실제로 많이 쓰이는 것). 이번에는 공식 예제와 문서만 봤습니다.
+- Axiom 예제 스크립트 6개의 본문, Axiom이 쓰는 Lua 엔진과 실행 제한(문서에 없음).
+- BP 쪽 대응을 게임 안에서 같은 결과가 나오는지 실행해 보지는 않았습니다. 코드와 문법만 맞댔습니다.
+
 ## 2026-12-05 (2차) 전체 하네스와 입력 실패 원인
 
 - **범위**: 에디터 하네스 전체(399개) 한 번 실행. 실패 23개 가운데 입력·뷰포트 14개의 원인 조사.

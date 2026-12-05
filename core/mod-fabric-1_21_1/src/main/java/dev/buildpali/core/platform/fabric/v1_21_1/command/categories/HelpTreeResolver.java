@@ -198,7 +198,8 @@ final class HelpTreeResolver {
     static Target resolve(ServerCommandSource source, List<String> address) {
         if (address.isEmpty()) return new Target(Kind.ROOT, "", List.of(), null, List.of());
         List<String> w = new ArrayList<>(address);
-        if (w.size() == 1 && (w.get(0).equals("mask") || w.get(0).equals("pattern"))) {
+        // the syntax pages: "pattern" alone, and "mask syntax" (bare "mask" is the global-mask category)
+        if (w.equals(List.of("pattern")) || w.equals(List.of("mask", "syntax"))) {
             return new Target(Kind.SYNTAX, w.get(0), List.of(), null, List.of());
         }
         if (underSys(w.get(0)) != null) w.add(0, "sys");
@@ -232,7 +233,8 @@ final class HelpTreeResolver {
     static String address(Target t) {
         return switch (t.kind()) {
             case ROOT -> "";
-            case SYNTAX, CATEGORY -> t.category();
+            case SYNTAX -> "mask".equals(t.category()) ? "mask syntax" : t.category();
+            case CATEGORY -> t.category();
             case GROUP -> t.category() + " " + String.join(" ", t.groups());
             case COMMAND -> String.join(" ", t.path());
         };
@@ -284,11 +286,11 @@ final class HelpTreeResolver {
             out.addAll(categories(source));
             CategoryHelp sys = CATEGORY_HELP.get("sys");
             if (sys != null && sys.subCategories() != null) out.addAll(sys.subCategories().keySet());
-            out.add("mask");
             out.add("pattern");
             return new ArrayList<>(out);
         }
         if (t.kind() != Kind.COMMAND && t.help() != null && t.help().subCategories() != null) out.addAll(t.help().subCategories().keySet());
+        if (t.kind() == Kind.CATEGORY && "mask".equals(t.category())) out.add("syntax");
         out.addAll(namedChildren(source, t.path()).keySet());
         return new ArrayList<>(out);
     }
