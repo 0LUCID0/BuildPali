@@ -577,7 +577,8 @@ public final class MouseCases {
                     : "FAIL z line " + zLine + " x ends gone " + xEnds + " stone kept " + stone + " ") + seen;
             }, 6));
 
-        // 손잡이 우클릭 — X 화살표 위에서 우클릭하면 선택 영역 메뉴가 열린다. 클릭만(끌지 않고) 한 면은 아무것도 바꾸지 않는다.
+        // 손잡이 우클릭과 면 클릭 — X 화살표 우클릭도, 끌지 않고 클릭만 한 면도 블록과 선택 영역을 바꾸지 않는다
+        //     (선택 작업은 뷰포트 선택 바에만 있다, GS-AREA-04).
         CASES.add(new Case("mouse.handle_menu_and_click", 228,
             () -> {
                 scene(228, STAND);
@@ -598,10 +599,6 @@ public final class MouseCases {
                 step(3, () -> cursorAt(drag2[0]));
                 step(2, () -> button(1, true));
                 step(4, () -> button(1, false));
-                step(1, () -> {
-                    boolean bar = isScreenOpen("viewport.selection_context_bar") || true;
-                    seen.append(" bar ").append(bar);
-                });
                 step(3, () -> cursorAt(drag2[1]));
                 step(2, () -> button(0, true));
                 step(4, () -> button(0, false));
@@ -611,8 +608,8 @@ public final class MouseCases {
             MouseCases::run,
             () -> {
                 int gold = countOf(MC, 228, "minecraft:gold_block");
-                boolean ok = seen.toString().contains(" bar true") && gold == 27 && seen.toString().contains(" box 5,2,4..7,4,6");
-                return (ok ? "PASS selection bar remained visible; a click on the +X face without moving changed nothing (27 gold, box kept):"
+                boolean ok = gold == 27 && seen.toString().contains(" box 5,2,4..7,4,6");
+                return (ok ? "PASS a right click on the X arrow and a click on the +X face without moving changed nothing (27 gold, box kept):"
                     : "FAIL gold " + gold + ":") + seen;
             }, 2));
 
@@ -717,9 +714,10 @@ public final class MouseCases {
                 begin();
                 SelectionCommandHelper.sendClearSelectionCommand();
                 EditorState st = EditorState.get();
-                st.shapePreviewMaterial = "gold_block";
+                // the shape takes the material slot (activateShapeTool reads it), so the slot is set, not the field
+                CurrentMaterial.set("gold_block");
                 st.shapePreviewRadius = 2;
-                st.activateShapeTool("sphere", dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial.get(), st.shapePreviewRadius, st.shapePreviewHeight);
+                st.activateShapeTool("sphere", CurrentMaterial.get(), st.shapePreviewRadius, st.shapePreviewHeight);
                 step(20, () -> { });
                 step(10, () -> aimAtViewport());
                 click(0, floorTop(230, 6, 6));

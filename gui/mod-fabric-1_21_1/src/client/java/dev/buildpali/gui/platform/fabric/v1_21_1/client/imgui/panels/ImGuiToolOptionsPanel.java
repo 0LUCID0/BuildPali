@@ -1,7 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.BlockId;
-import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GenCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.integration.SelectionCommandHelper;
@@ -69,7 +67,6 @@ public final class ImGuiToolOptionsPanel {
 
     // Lazy maps keep SulfurFrame hotswap safe for live screen instances.
     private Map<String, Boolean> advancedByTool = new HashMap<>();
-    private boolean showSelectionAdvanced = false;
     private boolean symmetryExpanded = true;
     private boolean requestedFeatureList = false;
     private boolean requestedStructureList = false;
@@ -1204,159 +1201,46 @@ public final class ImGuiToolOptionsPanel {
         }
     }
 
-    public void drawSelectionOperations(
-        EditorState st,
-        boolean horizontal,
-        Consumer<EditorScreenId> openSection,
-        Runnable drawActions
-    ) {
-        boolean hasSel = st != null && st.selectionPos1 != null && st.selectionPos2 != null;
-        if (!horizontal) {
-            sectionAccentHeader(tr("gui.work.selection"));
+    /**
+     * Content of the selection bar's "more" popup: rarer actions on the current selection (GS-AREA-04).
+     */
+    public void drawSelectionMore(EditorState st) {
+        if (st == null || st.selectionPos1 == null || st.selectionPos2 == null) return;
+        sectionAccentHeader(tr("gui.panel.rebuild.header"));
+        ImInt speed = new ImInt(Math.max(1, Math.min(200, AnimatedRebuild.speed)));
+        if (stepperSliderInt("reb_speed", tr("gui.panel.rebuild.speed"), speed, 1, 200)) {
+            AnimatedRebuild.speed = speed.get();
         }
-        if (!hasSel) {
-            if (iconTile("##need_sel", GuiIconResources.icon16("marquee"), 22f,
-                tr("gui.work.select_first"), "/bp sel cuboid", false)) {
-                QuickToolRegistry.toggle("quick.tool.select", st);
+        String[] orderIcons = {"arrow_up", "center", "noise"};
+        String[] orderKeys = {
+            "gui.panel.rebuild.order.bottom_up",
+            "gui.panel.rebuild.order.center_out",
+            "gui.panel.rebuild.order.random"
+        };
+        for (int i = 0; i < orderKeys.length; i++) {
+            if (i > 0) ImGui.sameLine(0, 3f);
+            int idx = i;
+            if (iconTile("##reb_" + i, GuiIconResources.icon16(orderIcons[i]), 20f,
+                tr(orderKeys[i]), null, false)) {
+                var order = AnimatedRebuild.Order.values()[Math.min(idx, AnimatedRebuild.Order.values().length - 1)];
+                int n = AnimatedRebuild.start(st.selectionPos1, st.selectionPos2, order, AnimatedRebuild.speed);
+                EditorState.get().showToast(n < 0 ? tr("gui.panel.rebuild.too_big") : tr("gui.panel.rebuild.started", n), n < 0);
             }
-            if (!horizontal) {
-                ImGui.sameLine(0, 6f);
-                ImGui.textDisabled(tr("gui.work.no_selection_short"));
-            }
-            return;
         }
-        drawActions.run();
-        if (!horizontal) {
-            boolean showAdv = st.alwaysShowAllOptions || showSelectionAdvanced;
-            String advBtn = tr(showSelectionAdvanced ? "gui.tools.advanced_hide" : "gui.tools.advanced_show");
-            if (!st.alwaysShowAllOptions && smallButton(advBtn + "##sel_adv_btn")) {
-                showSelectionAdvanced = !showSelectionAdvanced;
-            }
-            if (showAdv) {
-                sectionAccentHeader(tr("gui.panel.rebuild.header"));
-                ImInt speed = new ImInt(Math.max(1, Math.min(200, AnimatedRebuild.speed)));
-                if (stepperSliderInt("reb_speed", tr("gui.panel.rebuild.speed"), speed, 1, 200)) {
-                    AnimatedRebuild.speed = speed.get();
-                }
-                String[] orderIcons = {"arrow_up", "center", "noise"};
-                String[] orderKeys = {
-                    "gui.panel.rebuild.order.bottom_up",
-                    "gui.panel.rebuild.order.center_out",
-                    "gui.panel.rebuild.order.random"
-                };
-                for (int i = 0; i < orderKeys.length; i++) {
-                    if (i > 0) ImGui.sameLine(0, 3f);
-                    int idx = i;
-                    if (iconTile("##reb_" + i, GuiIconResources.icon16(orderIcons[i]), 20f,
-                        tr(orderKeys[i]), null, false)) {
-                        var order = AnimatedRebuild.Order.values()[Math.min(idx, AnimatedRebuild.Order.values().length - 1)];
-                        int n = AnimatedRebuild.start(st.selectionPos1, st.selectionPos2, order, AnimatedRebuild.speed);
-                        EditorState.get().showToast(n < 0 ? tr("gui.panel.rebuild.too_big") : tr("gui.panel.rebuild.started", n), n < 0);
-                    }
-                }
-                ImGui.sameLine(0, 3f);
-                if (iconTile("##reb_stop", GuiIconResources.icon16("stop"), 20f,
-                    tr("gui.panel.rebuild.stop"), null, false)) {
-                    AnimatedRebuild.stop();
-                }
+        ImGui.sameLine(0, 3f);
+        if (iconTile("##reb_stop", GuiIconResources.icon16("stop"), 20f,
+            tr("gui.panel.rebuild.stop"), null, false)) {
+            AnimatedRebuild.stop();
+        }
 
-                sectionAccentHeader(tr("gui.sel.entities_header"));
-                if (smallButton(tr("gui.sel.entities_count") + "##sel_ent_cnt")) {
-                    GuiEditorPackets.entityCount("all", 0, BlockPos.ORIGIN, true);
-                }
-                ImGui.sameLine(0, 4f);
-                if (smallButton(tr("gui.sel.entities_remove") + "##sel_ent_rm")) {
-                    GuiEditorPackets.entityRemove("all", 0, BlockPos.ORIGIN, true);
-                }
-                ImGui.sameLine(0, 4f);
-                if (smallButton(tr("gui.sel.entities_remove_items") + "##sel_ent_rmi")) {
-                    GuiEditorPackets.entityRemove("items", 0, BlockPos.ORIGIN, true);
-                }
-            }
+        sectionAccentHeader(tr("gui.sel.entities_header"));
+        if (smallButton(tr("gui.sel.entities_remove") + "##sel_ent_rm")) {
+            GuiEditorPackets.entityRemove("all", 0, BlockPos.ORIGIN, true);
         }
-    }
-
-    public void drawAction(BlockId id, float tile, EditorState st, Consumer<EditorScreenId> openSection,
-                           Consumer<String> openScreen) {
-        boolean needsSelection = id.parent == BlockId.SELECTION_ACTIONS || id == BlockId.COPY || id == BlockId.CUT;
-        boolean unavailable = needsSelection && (st == null || st.selectionPos1 == null || st.selectionPos2 == null);
-        if (unavailable) ImGui.beginDisabled();
-        switch (id) {
-            case FILL -> {
-                if (iconTile("##sel_fill", GuiIconResources.icon16("fill"), tile,
-                    tr("gui.panel.actions.fill"), "/bp edit set " + CurrentMaterial.get(), false)) {
-                    GuiEditorPackets.op("set", CurrentMaterial.get());
-                }
-            }
-            case REPLACE -> {
-                if (iconTile("##sel_repl", GuiIconResources.icon16("replace"), tile,
-                    tr("gui.panel.edit.btn_replace"), "/bp edit replace", false)) {
-                    openSection.accept(EditorScreenId.OPERATIONS);
-                }
-            }
-            case HOLLOW -> {
-                if (iconTile("##sel_hol", GuiIconResources.icon16("hollow"), tile,
-                    tr("gui.panel.edit.btn_hollow"), "/bp edit hollow", false)) {
-                    EditCommandHelper.sendHollowCommand(1);
-                }
-            }
-            case WALLS -> {
-                if (iconTile("##sel_wall", GuiIconResources.icon16("wall"), tile,
-                    tr("gui.panel.edit.btn_walls"), "/bp edit walls", false)) {
-                    EditCommandHelper.sendWallsCommand(CurrentMaterial.get());
-                }
-            }
-            case EXPAND -> {
-                if (iconTile("##sel_exp", GuiIconResources.icon16("expand"), tile,
-                    tr("gui.sel.expand"), "/bp sel expand 1", false)) {
-                    SelectionCommandHelper.sendExpandCommand(1);
-                }
-            }
-            case CLEAR_SELECTION -> {
-                if (iconTile("##sel_clr", GuiIconResources.icon16("deselect"), tile,
-                    tr("gui.panel.actions.clear"), "/bp sel clear", false)) {
-                    SelectionCommandHelper.sendClearSelectionCommand();
-                }
-            }
-            case COPY -> {
-                if (iconTile("##ga_copy", GuiIconResources.icon16("copy"), tile,
-                    tr("gui.panel.actions.copy"), "Ctrl+C", false)) {
-                    GuiEditorPackets.op("copy");
-                }
-            }
-            case CUT -> {
-                if (iconTile("##ga_cut", GuiIconResources.icon16("cut"), tile,
-                    tr("gui.panel.actions.cut"), "Ctrl+X", false)) {
-                    GuiEditorPackets.op("cut");
-                }
-            }
-            case PASTE -> {
-                if (iconTile("##ga_paste", GuiIconResources.icon16("paste"), tile,
-                    tr("gui.panel.actions.paste"), "Ctrl+V", false)) {
-                    EditorState.get().armPastePlacement();
-                }
-            }
-            case ROTATE -> {
-                if (iconTile("##ga_rot", GuiIconResources.icon16("rotate"), tile,
-                    tr("gui.panel.clip.rotate"), "R", false)) {
-                    GuiEditorPackets.op("rotate", 90);
-                }
-            }
-            case FLIP -> {
-                if (iconTile("##ga_flip", GuiIconResources.icon16("flip"), tile,
-                    tr("gui.panel.clip.flip"), "Ctrl+F", false)) {
-                    GuiEditorPackets.op("flip");
-                }
-            }
-            case GLOBAL_MASK -> {
-                if (iconTile("##ga_mask", GuiIconResources.icon16("filter"), tile,
-                    tr("gui.panel.mask.btn_set"), "/bp util gmask", false)) {
-                    openScreen.accept(EditorScreenId.MASK_BUILDER.id);
-                }
-            }
-            default -> throw new IllegalArgumentException(id.name());
+        ImGui.sameLine(0, 4f);
+        if (smallButton(tr("gui.sel.entities_remove_items") + "##sel_ent_rmi")) {
+            GuiEditorPackets.entityRemove("items", 0, BlockPos.ORIGIN, true);
         }
-        if (unavailable) ImGui.endDisabled();
     }
 
     private static String selModeKey(String m) {

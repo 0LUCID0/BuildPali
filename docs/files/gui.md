@@ -306,7 +306,7 @@ Package dev.buildpali.gui.platform.fabric.v1_21_1.client.input .
 - `CapabilityClient.java` — The capabilities' client side: clicks for Replace Mode, Force Place, Tinker and Angel Placement become editor packets (the vanilla click is cancelled, so nothing is placed twice), and Fast Place clears the item-use co...
 - `ClickInteractionHandler.java` — Handles click-based interactions for eyedropper and click-replace modes.
 - `CountSelectionHandler.java` — 아이템 개수 선택 모드 핸들러 (CountSelectionHandler) 책임: 마우스 휠 스크롤을 통한 아이템 개수 조절 및 분할 스택 적용 전담
-- `EditorKeyActions.java` — Runs the editor keymap (Settings > Keybindings): Ctrl+Z / Ctrl+Y, R / Shift+R, F, Ctrl+D, Ctrl+C / Ctrl+X / Ctrl+V.
+- `EditorKeyActions.java` — Runs the editor's viewport keys (Settings > Keybindings) once text input has had its turn, so each key does one thing whichever screen hosts the editor.
 - `GuiInputDispatcher.java` — GUI 입력 디스패처 (GuiInputDispatcher) 책임: SRP(단일 책임 원칙)에 따라 입력 이벤트를 MouseInputRouter 및 KeyboardInputRouter로 라우팅하는 최상위 디스패처.
 - `HeldKeys.java` — The keys held down, as the key events said (press, release), next to the keyboard's own state.
 - `InputGate.java` — While the editor harness runs, the game takes only the input the harness sends: the real mouse (moving, pressing, scrolling over the window), the real keyboard (keys, typed text) and the keyboard's state (a key held)...

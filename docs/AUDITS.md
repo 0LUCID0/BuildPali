@@ -6,6 +6,33 @@
 
 ---
 
+## 2026-12-05 (2차) 전체 하네스와 입력 실패 원인
+
+- **범위**: 에디터 하네스 전체(399개) 한 번 실행. 실패 23개 가운데 입력·뷰포트 14개의 원인 조사.
+- **방법**: 하네스 보고서에서 실패를 묶고, 실패한 키를 처리하는 코드를 찾았다. ImGui 화면의 `dispatchKey`를 owo 화면의 처리기들(커밋 `1197029b` 이전의 `MainScreenGlobalKeyHandler`, `MainScreenGizmoKeyHandler`, 편집기 키맵 호출)과 대조했다.
+- **결과**:
+  - 전체: 통과 374, 실패 23, SOFT 2.
+  - 키 실패 7개는 원인이 두 가지였다.
+    - **ImGui 화면이 옮겨 오지 않은 처리기**: F4, G·E·X·Y·Z, F·`.`, Ctrl+G, 기즈모 위 반전, 자유 카메라 Shift+T·Backspace. `EditorKeyActions`를 에디터 뷰포트 키의 유일한 처리 위치로 바꾸고 화면이 그것을 부르게 해서 고쳤다.
+    - **케이스가 바뀐 기본 키를 따라가지 못함**: Ctrl+D는 Alt+A로, F 반전은 Ctrl+F로 바뀌었고, Ctrl+K는 명세에 없는 owo 하드코딩이었다.
+  - 다시 돌린 결과 키 12개가 모두 통과했다. 명세 8절(기본 단축키)을 `GS-KEYMAP-01`~`14` 명세 항목으로 바꿨다.
+  - 마우스 경로는 살아 있다(마우스·기즈모 케이스 대부분 통과). 남은 마우스 실패 7개는 케이스마다 원인이 따로 있었다:
+    - **코드 버그 1개**: `viewport.cursor_ray_on_cursor`. ImGui 화면이 `render()`가 정수로 자른 커서 좌표를 광선에 넘겨 최대 한 GUI 단위 어긋났다(0.99). 커서의 소수 좌표를 쓰게 고쳐 0.00이 됐다.
+    - **케이스가 낡거나 잘못됨 5개**:
+      - `mouse.shape_click`: 재질을 필드에 넣었는데 `activateShapeTool`이 재질 칸 값으로 덮어써, 금이 아닌 재질로 놓였다.
+      - `row.select.lasso_twice_round`: 미리보기 면 목록은 커밋 `293754a6` 이후 늘 비어 있고(그리기는 `previewRegion`), 케이스가 빈 목록을 쟀다.
+      - `row.pick.primary`: `pickTool`이 묶음 타일 `quick.brush.terrain`을 브러시 이름으로 보고 없는 브러시 `terrain`을 골랐다.
+      - `row.brush.feature`: 브러시 양(=시도할 기둥 비율)이 2%라 자주 나무가 하나도 자라지 않았다.
+      - `row.brush.feature`·`row.brush.structure`: 나무·이글루는 매번 다르게 자라므로 칸 단위 비교 대신 종류(참나무 원목·눈 블록)로 판정한다.
+    - 다시 돌린 결과 `row.brush.*`, `row.pick.*`, `row.select.*`, `mouse.*`, `viewport.*` 55개가 모두 통과했다.
+    - **정할 것 1개**: `gizmo.menu_flip`은 지운 owo 선택 바 버튼(`vp.sel.flip`)을 누른다. ImGui에는 선택 영역 제자리 반전 버튼이 없고, 같은 일은 화살표 위 Ctrl+F가 한다. `mouse.handle_menu_and_click`과 이 케이스의 "바가 열림" 판정은 `|| true`여서 아무것도 확인하지 않는다. → 해결: 문맥 메뉴는 두지 않기로 정해 `gizmo.menu_flip`을 지우고, `mouse.handle_menu_and_click`은 "우클릭과 끌지 않은 면 클릭이 아무것도 바꾸지 않는다"만 본다. 같은 결정으로 '선택 작업'·'전역 동작' 블록을 없애고 선택 작업은 뷰포트 선택 바에만 둔다(GS-AREA-01..06).
+    - `SelectionBoxRenderer`의 `ScreenLasso.preview()` 분기는 목록이 늘 비어 있어 죽은 코드다.
+  - `gizmo.rotate_inplace`는 전체 실행에서는 통과했고, 맨 처음 케이스로 혼자 돌리면 두 번 다 실패했다(`gold=0`, 키를 쓰지 않음). 첫 케이스 시점이나 순서 문제로 보인다.
+  - F6·Shift+F6·Ctrl+0~3(영역 포커스)은 ImGui 화면에서 아무도 처리하지 않는다(`FocusManager` 호출처 없음). ImGui 자체 탐색과 어떻게 나눌지 정해야 한다(`GS-KEYMAP-14`, 수동).
+  - `row.keys.ctrl_g_ctrl_o_cycle`의 Ctrl+O 부분은 처리기가 없어도 통과한다(세 번 눌러 "제자리"인지만 봄). 겹침 규칙 순환 키는 기본 키맵에도 없다.
+  - `specVerify`가 Google Drive의 파일 잠금(`evidence.tsv`, `STATUS.md`)으로 실패했다. 생성 파일 쓰기가 잠금을 최대 1분 기다리고, 내용이 같으면 쓰지 않게 했다.
+- **보지 않은 것**: 마우스 수정 뒤 전체 하네스는 다시 돌리지 않았다(가족별로만). 입력 외 실패 9개(명령 연결 3, 미로 2, MCP 실행 구성, AI 키 설정, 바이옴 패널, 편집기 열림 fps). 키 변경이 텍스트 입력 중 동작(GS-KEY 계열)에 주는 영향은 하네스 키 케이스로만 확인했다.
+
 ## 2026-12-05 명세 항목 전환과 가이드-코드 대조
 
 동작을 약속하는 문서를 명세 항목 표(`ID`·`증거`·`관련 코드`)로 바꾸고 확인 기록을 자동화했다(AGENT.md "Docs", `specVerify`·`specConfirm`·`specStatus`, staticAudit 검사 11). 항목 581개: FEATURES 136, GUI 화면 명세 196, COMMAND_GUIDE 149, 선택·브러시·클립보드·서버 관리 가이드 100.

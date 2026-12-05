@@ -172,7 +172,9 @@ fun specItems(root: File, tracked: List<String>): List<SpecItem> {
             fun col(n: String) = cells.getOrElse(c.indexOf(n)) { "" }
             val id = col("ID")
             if (!specIdPattern.matches(id)) return@forEachIndexed
-            val text = c.firstOrNull { it == "서술" || it == "기능" }?.let { col(it) } ?: ""
+            // the column named 서술/기능, else the one after ID (tables name it 요구, 동작, ...)
+            val text = c.firstOrNull { it == "서술" || it == "기능" }?.let { col(it) }
+                ?: cells.getOrElse(c.indexOf("ID") + 1) { "" }
             val evCell = col("증거")
             val ev = ticks(evCell) + (if (evCell.contains("수동")) listOf("수동") else emptyList())
             out += SpecItem(id, p, i + 1, text, ev, ticks(col("관련 코드")))
@@ -190,9 +192,19 @@ fun readTsv(f: File): List<List<String>> =
 fun readEvidence(f: File): MutableMap<String, EvidenceRecord> =
     readTsv(f).filter { it.size >= 4 }.associate { it[0] to EvidenceRecord(it[1], it[2], it[3]) }.toMutableMap()
 
-fun writeEvidence(f: File, m: Map<String, EvidenceRecord>) {
+/** Writes a generated file, waiting out short locks (Google Drive, the IDE) and leaving it alone when nothing changed. */
+fun writeGenerated(f: File, text: String) {
     f.parentFile.mkdirs()
-    f.writeText("# evidence\tlast run (UTC)\tresult\tlast pass (UTC) — written by ./gradlew specVerify, do not edit\n" +
+    if (f.exists() && f.readText() == text) return
+    var last: java.io.IOException? = null
+    repeat(120) {  // up to a minute: Drive holds a file it is uploading for longer than 10 s
+        try { f.writeText(text); return } catch (e: java.io.IOException) { last = e; Thread.sleep(500) }
+    }
+    throw last!!
+}
+
+fun writeEvidence(f: File, m: Map<String, EvidenceRecord>) {
+    writeGenerated(f, "# evidence\tlast run (UTC)\tresult\tlast pass (UTC) — written by ./gradlew specVerify, do not edit\n" +
         m.toSortedMap().entries.joinToString("") { (k, v) -> "$k\t${v.lastRun}\t${v.result}\t${v.lastPass}\n" })
 }
 
@@ -223,7 +235,7 @@ fun readConfirmed(root: File): MutableMap<String, Confirmation> =
 fun writeConfirmed(root: File, m: Map<String, Confirmation>) {
     val f = File(root, "docs/spec/confirmed.tsv")
     f.parentFile.mkdirs()
-    f.writeText("# spec id\tfingerprint of its related code\tconfirmed (UTC)\tby — written by specVerify/specConfirm, do not edit\n" +
+    writeGenerated(f, "# spec id\tfingerprint of its related code\tconfirmed (UTC)\tby — written by specVerify/specConfirm, do not edit\n" +
         m.toSortedMap().entries.joinToString("") { (k, v) -> "$k\t${v.fingerprint}\t${v.time}\t${v.source}\n" })
 }
 
@@ -336,7 +348,7 @@ fun specStatusText(root: File): String {
 fun writeSpecStatus(root: File) {
     val f = File(root, "docs/spec/STATUS.md")
     f.parentFile.mkdirs()
-    f.writeText(specStatusText(root))
+    writeGenerated(f, specStatusText(root))
 }
 
 /**
@@ -448,7 +460,7 @@ tasks.register("fileMap") {
         dir.mkdirs()
         val map = buildFileMap(root)
         dir.listFiles()?.filter { it.isFile && it.name.endsWith(".md") && it.name !in map }?.forEach { it.delete() }
-        map.forEach { (name, text) -> File(dir, name).writeText(text) }
+        map.forEach { (name, text) -> writeGenerated(File(dir, name), text) }
         logger.lifecycle("fileMap: ${map.size} files in docs/files")
     }
 }
@@ -626,11 +638,11 @@ tasks.register("staticAudit") {
             val testNames = tracked.filter { it.contains("/src/test/") && it.endsWith(".java") }
                 .map { it.substringAfterLast("/").removeSuffix(".java") }.toSet()
             val harness = File(root, "gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/util/testing/HarnessRegistry.java")
-            // harness cases: the names HarnessRegistry lists and every new Case("...") the case families define
+            // harness cases: the names HarnessRegistry lists and every new Case("...") or keyCase(CASES, "...") the case families define
             val caseNames = (Regex(""""([a-z0-9_]+\.[a-z0-9_.]+)"""").findAll(harness.takeIf { it.exists() }?.readText().orEmpty())
                 .map { it.groupValues[1] } +
                 tracked.filter { it.contains("/util/testing/") && it.endsWith(".java") }.flatMap { p ->
-                    Regex("""new Case\(\s*"([a-z0-9_]+\.[a-z0-9_.]+)"""").findAll(File(root, p).readText()).map { it.groupValues[1] }.toList()
+                    Regex("""(?:new Case\(|keyCase\(CASES,)\s*"([a-z0-9_]+\.[a-z0-9_.]+)"""").findAll(File(root, p).readText()).map { it.groupValues[1] }.toList()
                 }).toSet()
             val classFiles = classFileIndex(tracked)
             items.groupBy { it.id }.filter { it.value.size > 1 }.forEach { (id, dup) ->

@@ -33,8 +33,8 @@ import net.minecraft.client.Keyboard;
 /**
  * The editor's keys, pressed and released through Minecraft's own keyboard handler (key events, as the keyboard sends
  * them), each checked for what it should do: undo and redo put the blocks back and forth, copy / cut / paste move them,
- * R turns the clipboard, F on an arrow flips the selection's blocks, Ctrl+D deselects, N switches no-clip, "." frames
- * the selection, C held zooms and let go unzooms, Ctrl+P / Ctrl+K open the palette and Esc shuts it, F1 the key sheet,
+ * R turns the clipboard, Ctrl+F on an arrow flips the selection's blocks, Alt+A deselects, N switches no-clip, "." frames
+ * the selection, C held zooms and let go unzooms, Ctrl+P opens the palette and Esc shuts it, F1 the key sheet,
  * F4 the free camera (W flies it forward, Backspace brings it back), G grabs the selection and Enter drops it moved,
  * Ctrl+G and Ctrl+O cycle grid snap and the overlap rule, V opens the radial menu.
  */
@@ -42,7 +42,7 @@ public final class KeyCases {
 
     private KeyCases() {}
 
-    public static final int CTRL = GLFW.GLFW_MOD_CONTROL, SHIFT = GLFW.GLFW_MOD_SHIFT;
+    public static final int CTRL = GLFW.GLFW_MOD_CONTROL, SHIFT = GLFW.GLFW_MOD_SHIFT, ALT = GLFW.GLFW_MOD_ALT;
 
     /** A key event through the game's keyboard handler. */
     public static void keyEvent(int key, int action, int mods) {
@@ -61,10 +61,12 @@ public final class KeyCases {
         step(2, () -> {
             if ((mods & CTRL) != 0) keyEvent(GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_PRESS, 0);
             if ((mods & SHIFT) != 0) keyEvent(GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_PRESS, (mods & CTRL));
+            if ((mods & ALT) != 0) keyEvent(GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_PRESS, mods & (CTRL | SHIFT));
             keyEvent(key, GLFW.GLFW_PRESS, mods);
         });
         step(3, () -> {
             keyEvent(key, GLFW.GLFW_RELEASE, mods);
+            if ((mods & ALT) != 0) keyEvent(GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_RELEASE, mods & (CTRL | SHIFT));
             if ((mods & SHIFT) != 0) keyEvent(GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_RELEASE, mods & CTRL);
             if ((mods & CTRL) != 0) keyEvent(GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_RELEASE, 0);
         });
@@ -144,8 +146,8 @@ public final class KeyCases {
             });
         }, "copied 3x1x1 R 1x1x3 shiftR 3x1x1 cut true pasted 3");
 
-        // F with the cursor on the +X arrow: the selection's blocks flip along X (gold west end, dirt east end swap)
-        keyCase(CASES, "row.keys.f_flips_on_arrow", () -> {
+        // Ctrl+F with the cursor on the +X arrow: the selection's blocks flip along X (gold west end, dirt east end swap)
+        keyCase(CASES, "row.keys.ctrl_f_flips_on_arrow", () -> {
             set(C, 3, 2, 8, 3, 3, 9, "gold_block");
             set(C, 5, 2, 8, 5, 3, 9, "dirt");
             BlockPos r = regionMin(C);
@@ -159,18 +161,18 @@ public final class KeyCases {
                 cursorAt(v(l.arrowPoint(0, side, (l.arrowStart() + l.arrowShaftEnd()) / 2)));
             });
             step(4, () -> note("on handle " + SelectionGrabHandler.onHandle()));
-            key(GLFW.GLFW_KEY_F, 0);
+            key(GLFW.GLFW_KEY_F, CTRL);
             step(20, () -> note("flipped " + (gold(5, 2, 8) && isBlock(regionMin(C).add(3, 2, 8), "minecraft:dirt"))));
         }, "on handle true flipped true");
 
-        // Ctrl+D: the selection is gone
-        keyCase(CASES, "row.keys.ctrl_d_deselects", () -> {
+        // Alt+A: the selection is gone
+        keyCase(CASES, "row.keys.alt_a_deselects", () -> {
             BlockPos r = regionMin(C);
             GuiEditorPackets.selectPos(1, r.add(2, 1, 2));
             GuiEditorPackets.selectPos(2, r.add(5, 1, 5));
         }, 0, () -> {
             step(10, () -> note("selected " + EditorState.get().hasSelection));
-            key(GLFW.GLFW_KEY_D, CTRL);
+            key(GLFW.GLFW_KEY_A, ALT);
             step(15, () -> note("after " + EditorState.get().hasSelection));
         }, "selected true after false");
 
@@ -206,18 +208,14 @@ public final class KeyCases {
             step(1, () -> note("let go " + !PrecisionZoom.isZooming()));
         }, "held true let go true");
 
-        // Ctrl+P opens the palette, Esc shuts it; Ctrl+K opens it too
+        // Ctrl+P opens the palette, Esc shuts it
         keyCase(CASES, "row.keys.palette_open_close", () -> { }, 0, () -> {
             step(5, () -> { });
             key(GLFW.GLFW_KEY_P, CTRL);
             step(4, () -> note("ctrlP " + (editor() != null && editor().isScreenOpen(EditorScreenId.COMMAND_PALETTE.id))));
             key(GLFW.GLFW_KEY_ESCAPE, 0);
             step(4, () -> note("esc " + (editor() != null && !editor().isScreenOpen(EditorScreenId.COMMAND_PALETTE.id))));
-            key(GLFW.GLFW_KEY_K, CTRL);
-            step(4, () -> note("ctrlK " + (editor() != null && editor().isScreenOpen(EditorScreenId.COMMAND_PALETTE.id))));
-            key(GLFW.GLFW_KEY_ESCAPE, 0);
-            step(4, () -> note("esc " + (editor() != null && !editor().isScreenOpen(EditorScreenId.COMMAND_PALETTE.id))));
-        }, "ctrlP true esc true ctrlK true esc true");
+        }, "ctrlP true esc true");
 
         // F1: the key sheet opens; F1 again: shut
         keyCase(CASES, "row.keys.f1_key_sheet", () -> { }, 0, () -> {

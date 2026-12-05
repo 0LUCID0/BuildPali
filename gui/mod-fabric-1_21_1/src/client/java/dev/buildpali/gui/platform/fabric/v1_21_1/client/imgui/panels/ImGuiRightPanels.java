@@ -480,6 +480,10 @@ public final class ImGuiRightPanels {
         if (iconTile("##reg_distr", GuiIconResources.icon16("filter_color"), 22f, tr("gui.panel.region.distr"), "/bp edit distr", false)) {
             EditCommandHelper.sendRegionDistrCommand();
         }
+        ImGui.sameLine(0, 4f);
+        if (iconTile("##reg_ent_cnt", GuiIconResources.icon16("armor_stand"), 22f, tr("gui.sel.entities_count"), null, false)) {
+            GuiEditorPackets.entityCount("all", 0, BlockPos.ORIGIN, true);
+        }
     }
 
     private void drawEntityManagerPanel(EditorState st, Consumer<String> openScreen) {

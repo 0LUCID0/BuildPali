@@ -35,19 +35,18 @@ class EditorWorkspaceLayoutTest {
     }
 
     @Test
-    void actionsAndPanelBodiesDetachWithoutRequiringTheirParentToBeVisible() {
+    void panelBodiesDetachWithoutRequiringTheirParentToBeVisible() {
         var layout = EditorWorkspaceLayout.defaults();
         layout.setVisible(BlockId.ACTIVITY_PANEL, false);
-        for (BlockId unit : java.util.List.of(BlockId.COPY, BlockId.PANEL_HISTORY)) {
+        for (BlockId unit : java.util.List.of(BlockId.PANEL_REGION_INFO, BlockId.PANEL_HISTORY)) {
             assertNull(layout.placementOf(unit));
             layout.placeAt(unit, Slot.FLOATING, 0);
         }
         var restored = EditorWorkspaceLayout.fromJson(layout.toJson());
         assertFalse(restored.placementOf(BlockId.ACTIVITY_PANEL).visible());
-        assertFalse(restored.placementOf(BlockId.GLOBAL_ACTIONS).visible());
         assertEquals(2, restored.blocksIn(Slot.FLOATING).size());
-        restored.restoreToParent(BlockId.COPY);
-        assertNull(restored.placementOf(BlockId.COPY));
+        restored.restoreToParent(BlockId.PANEL_REGION_INFO);
+        assertNull(restored.placementOf(BlockId.PANEL_REGION_INFO));
         assertTrue(restored.placementOf(BlockId.PANEL_HISTORY).visible());
     }
 
@@ -60,8 +59,6 @@ class EditorWorkspaceLayoutTest {
         assertEquals(BlockId.CATEGORIES, left.get(1).id());
         assertEquals(BlockId.SHORTCUTS, left.get(2).id());
         assertEquals(BlockId.TOOL_OPTIONS, left.get(3).id());
-        assertFalse(layout.placementOf(BlockId.SELECTION_ACTIONS).visible());
-        assertFalse(layout.placementOf(BlockId.GLOBAL_ACTIONS).visible());
         assertTrue(layout.blocksIn(Slot.TOP_CONTEXT_BAR).isEmpty());
         assertEquals(BlockId.ACTIVITY_PANEL, layout.blocksIn(Slot.RIGHT_DOCK).getFirst().id());
         assertTrue(layout.blocksIn(Slot.FLOATING).isEmpty());
@@ -72,7 +69,7 @@ class EditorWorkspaceLayoutTest {
     void movesToolOptionsBetweenSlotsAndRoundTripsJson() {
         EditorWorkspaceLayout layout = EditorWorkspaceLayout.defaults();
         layout.setSlot(BlockId.TOOL_OPTIONS, Slot.TOP_CONTEXT_BAR);
-        layout.setVisible(BlockId.GLOBAL_ACTIONS, false);
+        layout.setVisible(BlockId.SHORTCUTS, false);
         layout.addShortcut(new ShortcutItem("tool:brush:smooth", "Smooth", ShortcutKind.TOOL, "brush:smooth"));
         layout.addShortcut(new ShortcutItem("cmd:/bp history undo", "Undo", ShortcutKind.COMMAND, "/bp history undo"));
         layout.moveShortcut(1, -1);
@@ -82,7 +79,7 @@ class EditorWorkspaceLayoutTest {
 
         assertEquals(Slot.TOP_CONTEXT_BAR, restored.placementOf(BlockId.TOOL_OPTIONS).slot());
         assertEquals(1, restored.blocksIn(Slot.TOP_CONTEXT_BAR).size());
-        assertFalse(restored.placementOf(BlockId.GLOBAL_ACTIONS).visible());
+        assertFalse(restored.placementOf(BlockId.SHORTCUTS).visible());
         assertEquals(2, restored.shortcuts().size());
         assertEquals("/bp history undo", restored.shortcuts().get(0).target());
     }
@@ -91,7 +88,6 @@ class EditorWorkspaceLayoutTest {
     void invalidJsonFallsBackToSafeDefaults() {
         EditorWorkspaceLayout layout = EditorWorkspaceLayout.fromJson("{broken json");
         assertEquals(4, layout.blocksIn(Slot.LEFT_DOCK).size());
-        assertFalse(layout.placementOf(BlockId.SELECTION_ACTIONS).visible());
         assertTrue(layout.shortcuts().isEmpty());
     }
 

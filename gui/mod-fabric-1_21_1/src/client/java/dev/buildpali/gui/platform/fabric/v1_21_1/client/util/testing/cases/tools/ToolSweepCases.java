@@ -166,7 +166,10 @@ public final class ToolSweepCases {
     public static void pickTool(String toolId) {
         String primaryId = primaryButtonFor(toolId);
         String subId = subModeButtonFor(toolId);
-        boolean isBrushVariant = toolId.startsWith("quick.brush.") && !"quick.brush.sweep".equals(toolId);
+        // a brush by name (quick.brush.noise, and quick.brush.paint: the paint brush), not a family tile with no brush of
+        // that name (quick.brush.terrain, quick.brush.sculpt: arming "terrain" fell back to the sculpt family)
+        boolean isBrushVariant = toolId.startsWith("quick.brush.") && !"quick.brush.sweep".equals(toolId)
+            && BrushToolLogic.INTERACTIVE_BRUSHES.contains(toolId.substring("quick.brush.".length()));
         String brushType = isBrushVariant ? toolId.substring("quick.brush.".length()) : null;
 
         step(1, () -> {
@@ -192,7 +195,8 @@ public final class ToolSweepCases {
         };
         step(2, () -> {
             if (!QuickToolRegistry.isOn(ownerId)) {
-                seen.append(" ").append(toolId).append(" not on").append(SelectionCases.gateDiag());
+                seen.append(" ").append(toolId).append(" not on").append(SelectionCases.gateDiag())
+                    .append(" [tool ").append(EditorState.get().activeTool).append(" brush ").append(EditorState.get().brushType).append("]");
             }
         });
     }
@@ -419,9 +423,12 @@ public final class ToolSweepCases {
             step(1, () -> cursorAt(p));
         }
         step(1, () -> {
-            var pv = ScreenLasso.preview();
+            // the selection to come, as drawn (SelectionBoxRenderer draws previewRegion; the face list stays empty)
+            var pv = ScreenLasso.previewRegion();
+            int shown = 0;
+            if (pv != null) for (var ignored : pv.positions()) shown++;
             seen.append(" loop ").append(ScreenLasso.points().size())
-                .append(" tool ").append(EditorState.get().activeTool).append(" preview ").append(pv == null ? 0 : pv.size());
+                .append(" tool ").append(EditorState.get().activeTool).append(" preview ").append(shown);
         });
         step(2, () -> button(0, false));
         step(2, () -> seen.append(" -> ").append(EditorState.get().toastMessage));
@@ -482,7 +489,7 @@ public final class ToolSweepCases {
                     CurrentMaterial.set("gold_block");
                     st.brushRadius = RADIUS;
                     st.brushAmount = switch (type) {
-                        case "scatter", "splatter" -> 100;
+                        case "scatter", "splatter", "feature" -> 100;   // feature: the amount is the share of columns tried (2 often grew nothing)
                         case "raise", "lower", "flatten", "fill" -> 2;
                         case "shatter" -> 8;   // eight pieces: cracks through the mound every time (two could miss its blocks)
                         case "noise" -> 3;   // bumps up to 3: a 3-radius patch moves somewhere, all within reach
@@ -563,6 +570,17 @@ public final class ToolSweepCases {
             // the sources the brush placed; the water flowing from them is the game's, at its own pace in each region
             dA = sourcesOnly(dA);
             dB = sourcesOnly(dB);
+        }
+        if ("feature".equals(type) || "structure".equals(type)) {
+            // a vanilla feature or structure grows its own way each time (tree shape, igloo layout), so the two regions
+            // differ cell by cell: each must have grown the default one (an oak, an igloo) near the click
+            String mark = "feature".equals(type) ? "oak_log" : "snow_block";
+            boolean grewA = dA.values().stream().anyMatch(v -> v.substring(v.indexOf('>') + 1).startsWith(mark));
+            boolean grewB = dB.values().stream().anyMatch(v -> v.substring(v.indexOf('>') + 1).startsWith(mark));
+            boolean near = within(dA, t[0], t[1], t[2], 12) && within(dB, t[0], t[1], t[2], 12);
+            return (grewA && grewB && near ? "PASS (grown) the mouse and the applied brush each grew " + mark + " near the click ("
+                + dA.size() + " and " + dB.size() + " cells)"
+                : "FAIL grew " + mark + " mouse " + grewA + " applied " + grewB + " near " + near + " " + sample(dA)) + picked;
         }
         if (!RANDOM_BRUSHES.contains(type)) {
             String mm = mismatch(dA, dB);

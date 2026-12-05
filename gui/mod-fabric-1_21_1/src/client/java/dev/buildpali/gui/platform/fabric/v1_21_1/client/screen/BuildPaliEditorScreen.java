@@ -370,8 +370,6 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             workspaceLayout.placeAt(ids[i], Slot.LEFT_DOCK, i);
             workspaceLayout.setVisible(ids[i], true);
         }
-        workspaceLayout.setVisible(EditorWorkspaceLayout.BlockId.GLOBAL_ACTIONS, false);
-        workspaceLayout.setVisible(EditorWorkspaceLayout.BlockId.SELECTION_ACTIONS, false);
         workspaceLayout.setVisible(EditorWorkspaceLayout.BlockId.SHORTCUTS, false);
         String[] order = {"panel.sel.mode.magic", "panel.sel.mode.box", "folder:select", "brush:paint",
             "brush:replace", "folder:sculpt", "folder:shape", "folder:line"};
@@ -432,7 +430,14 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         ImGuiInputBridge.onMouseMove(mouseX, mouseY);
         ImGuiContextManager.useEditorSurface();
         boolean overUi = isPointOverUiOverlay(mouseX, mouseY);
-        ViewportRaycastManager.update(this.client, overUi ? -1.0 : mouseX, overUi ? -1.0 : mouseY,
+        // the cursor ray from the cursor's fractional GUI position: render() hands it cut to whole units, which put the
+        // ray up to a unit (several pixels at high scales) up and left of the cursor
+        double rayX = mouseX, rayY = mouseY;
+        if (this.client != null && this.client.getWindow() != null && this.client.getWindow().getWidth() > 0) {
+            rayX = this.client.mouse.getX() * this.width / this.client.getWindow().getWidth();
+            rayY = this.client.mouse.getY() * this.height / this.client.getWindow().getHeight();
+        }
+        ViewportRaycastManager.update(this.client, overUi ? -1.0 : rayX, overUi ? -1.0 : rayY,
             this.width, this.height, getViewportBounds());
         windowManager.clearFrameSnapshots();
 
@@ -525,7 +530,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             ImGui.sameLine();
             if (ImGui.button(tr("gui.layout.components"))) ImGui.openPopup("##workspace_components");
             if (ImGui.beginPopup("##workspace_components")) {
-                for (BlockId parent : List.of(BlockId.SELECTION_ACTIONS, BlockId.GLOBAL_ACTIONS, BlockId.ACTIVITY_PANEL)) {
+                for (BlockId parent : List.of(BlockId.ACTIVITY_PANEL)) {
                     if (!ImGui.beginMenu(tr(parent.langKey))) continue;
                     for (BlockId unit : BlockId.values()) {
                         if (unit.parent != parent) continue;
@@ -1072,7 +1077,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
 
     private void drawViewportSelectionBar(ImGuiLayoutState.Rect vp, EditorState st) {
         if (st == null || st.selectionPos1 == null || st.selectionPos2 == null) return;
-        float barW = 8f * 18f + 7f * 2f + 12f;
+        float barW = 10f * 18f + 9f * 2f + 12f;
         if (vp.width() - 8f < barW) return;
         float barH = 26f;
         float bx = vp.x() + (vp.width() - barW) * 0.5f;
@@ -1106,6 +1111,10 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 if (editLocked) ClientPermissionStore.notifyDenied("buildpali.edit"); else EditCommandHelper.sendHollowCommand(1);
             }
             ImGui.sameLine(0, 2f);
+            if (ImGuiWidgets.iconTileLocked("##vp_wall", GuiIconResources.icon16("wall"), 18f, tr("gui.panel.edit.btn_walls"), "/bp edit walls " + CurrentMaterial.get(), false, editLocked, "buildpali.edit")) {
+                if (editLocked) ClientPermissionStore.notifyDenied("buildpali.edit"); else EditCommandHelper.sendWallsCommand(CurrentMaterial.get());
+            }
+            ImGui.sameLine(0, 2f);
             if (ImGuiWidgets.iconTileLocked("##vp_cut", GuiIconResources.icon16("cut"), 18f, tr("gui.panel.actions.cut"), keyHint("cut"), false, clipLocked, "buildpali.clip")) {
                 if (clipLocked) ClientPermissionStore.notifyDenied("buildpali.clip"); else GuiEditorPackets.op("cut");
             }
@@ -1118,8 +1127,16 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 if (clipLocked) ClientPermissionStore.notifyDenied("buildpali.clip"); else EditorState.get().armPastePlacement();
             }
             ImGui.sameLine(0, 2f);
-            if (ImGuiWidgets.iconTileLocked("##vp_clr", GuiIconResources.icon16("deselect"), 18f, tr("gui.panel.actions.clear"), "Alt+A", false, selLocked, "buildpali.sel")) {
+            if (ImGuiWidgets.iconTileLocked("##vp_clr", GuiIconResources.icon16("deselect"), 18f, tr("gui.panel.actions.clear"), keyHint("deselect"), false, selLocked, "buildpali.sel")) {
                 if (selLocked) ClientPermissionStore.notifyDenied("buildpali.sel"); else SelectionCommandHelper.sendClearSelectionCommand();
+            }
+            ImGui.sameLine(0, 2f);
+            if (ImGuiWidgets.iconTileLocked("##vp_more", GuiIconResources.icon16("list_view"), 18f, tr("gui.sel.more"), null, false, editLocked, "buildpali.edit")) {
+                if (editLocked) ClientPermissionStore.notifyDenied("buildpali.edit"); else ImGui.openPopup("##vp_sel_more");
+            }
+            if (ImGui.beginPopup("##vp_sel_more")) {
+                toolOptionsPanel.drawSelectionMore(st);
+                ImGui.endPopup();
             }
         }
         ImGui.end();
@@ -1167,10 +1184,8 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             case CATEGORIES -> drawCategoriesBlock(availW, horizontal, st);
             case SHORTCUTS -> drawDynamicShortcutsBlock(availW, horizontal, st);
             case TOOL_OPTIONS -> toolOptionsPanel.drawActiveToolOptions(st, horizontal, visibleControlIds, this::openScreen, this::invokeAction);
-            case SELECTION_ACTIONS -> toolOptionsPanel.drawSelectionOperations(st, horizontal, this::openSection, () -> drawGroupedActions(id, horizontal, st));
-            case GLOBAL_ACTIONS -> drawGroupedActions(id, horizontal, st);
             default -> {
-                if (id.panel == null) toolOptionsPanel.drawAction(id, horizontal ? 20f : 24f, st, this::openSection, this::openScreen);
+                if (id.panel == null) { /* every block without a panel has its own case */ }
                 else if (!horizontal) drawPanelComponent(id.panel, st);
                 else {
                     if (ImGui.smallButton(tr(id.langKey))) ImGui.openPopup(id.name());
@@ -1184,17 +1199,6 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         if (measure) {
             ImGui.endGroup();
             layoutBoard.recordBlock(id);
-        }
-    }
-
-    private void drawGroupedActions(BlockId parent, boolean horizontal, EditorState st) {
-        boolean first = true;
-        for (BlockId action : BlockId.values()) {
-            if (action.parent != parent || workspaceLayout.placementOf(action) != null) continue;
-            if (!first) ImGui.sameLine(0, 3f);
-            first = false;
-            toolOptionsPanel.drawAction(action, horizontal ? 20f : 24f, st, this::openSection, this::openScreen);
-            if (overlayPanels.editingWorkspace && layoutBoard != null) layoutBoard.recordBlock(action);
         }
     }
 
@@ -2482,6 +2486,10 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.cancelGrab();
                 return true;
             }
+            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.isGrabbing()) {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.cancelGrab();
+                return true;
+            }
             if (ImGuiWidgets.cancelPatternEdit()) return true;
             if (windowManager.activePopup() == EditorScreenId.COMMAND_PALETTE) {
                 windowManager.closePopup();
@@ -2557,49 +2565,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.deleteSelected();
             return true;
         }
-        if (keys.matches("undo", keyCode, modifiers)) {
-            GuiEditorPackets.op("undo");
-            return true;
-        }
-        if (keys.matches("redo", keyCode, modifiers)) {
-            GuiEditorPackets.op("redo");
-            return true;
-        }
-        if (keys.matches("flip", keyCode, modifiers)) {
-            GuiEditorPackets.op("flip");
-            return true;
-        }
-        if (keys.matches("deselect", keyCode, modifiers)) {
-            dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
-            return true;
-        }
-        if (keys.matches("cut", keyCode, modifiers)) {
-            GuiEditorPackets.op("cut");
-            return true;
-        }
-        if (keys.matches("copy", keyCode, modifiers)) {
-            GuiEditorPackets.op("copy");
-            return true;
-        }
-        if (keys.matches("paste", keyCode, modifiers)) {
-            EditorState.get().armPastePlacement();
-            BlockPos anchor = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer.pasteAnchor();
-            if (anchor != null) {
-                GuiEditorPackets.pasteAt(anchor);
-            }
-            return true;
-        }
-        boolean reverse = keys.matches("rotate_rev", keyCode, modifiers);
-        if (reverse || keys.matches("rotate", keyCode, modifiers)) {
-            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.hasSelection()) {
-                boolean shift = reverse;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.rotateSelected(shift ? -90.0 : 90.0);
-                return true;
-            }
-            GuiEditorPackets.op("rotate", reverse ? -90 : 90);
-            return true;
-        }
-        return false;
+        return dev.buildpali.gui.platform.fabric.v1_21_1.client.input.EditorKeyActions.handle(keyCode, scanCode, modifiers);
     }
 
     @Override

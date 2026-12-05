@@ -130,9 +130,9 @@ public final class SelectionCases {
             ViewportRaycastManager.setTestRay(null, null);
         }
     }
-    /** gizmo.no_tool_* / gizmo.menu_flip: what they saw. */
+    /** gizmo.no_tool_*: what they saw. */
     public static boolean gizmoNoToolRings;
-    public static String gizmoModeAfter = "", gizmoMenuSeen = "";
+    public static String gizmoModeAfter = "";
     public static double camSpeedWas = 1.0;
     public static int camWait;
     public static float rayZoomWas = 1f;
@@ -523,49 +523,6 @@ public final class SelectionCases {
                     ? "PASS Alt held, the arrow dragged a box's length stacked one copy east (54 = 27 x 2)"
                     : "FAIL gold=" + gold + " copy at +3=" + copy;
             }, 2));
-
-        // 기즈모 메뉴 — X 화살표 위에서 우클릭한 자리에 메뉴가 열리고, "뒤집기"를 누르면 블록이 X 축으로 뒤집힌다
-        //     (금은 서쪽 끝, 흙은 동쪽 끝 → 서로 자리를 바꾼다).
-        CASES.add(new Case("gizmo.menu_flip", 221,
-            () -> {
-                GuiEditorPackets.selectPos(1, regionMin(221).add(1, 1, 1));
-                GuiEditorPackets.selectPos(2, regionMin(221).add(1, 3, 3));
-                GuiEditorPackets.op("set", "gold_block");
-                GuiEditorPackets.selectPos(1, regionMin(221).add(3, 1, 1));
-                GuiEditorPackets.selectPos(2, regionMin(221).add(3, 3, 3));
-                GuiEditorPackets.op("set", "dirt");
-                GuiEditorPackets.selectPos(1, regionMin(221).add(1, 1, 1));
-                GuiEditorPackets.selectPos(2, regionMin(221).add(3, 3, 3));
-            },
-            () -> {
-                gizmoMenuSeen = "";
-                double[] b = selBounds();
-                if (b == null) { gizmoMenuSeen = "no selection"; return; }
-                double cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, cz = (b[2] + b[5]) / 2;
-                double xLen = Math.max(1.2, (b[3] - b[0]) / 2 + 0.8);
-                var st = EditorState.get();
-                st.deactivateActiveTool();
-                st.builderTool = "";
-                Vec3d camera = new Vec3d(cx, cy, cz - 12), handle = new Vec3d(cx + xLen, cy, cz);
-                try {
-                    ViewportRaycastManager.setTestRay(camera, handle.subtract(camera).normalize());
-                    boolean on = SelectionGrabHandler.onHandle();
-                    String[] t = SelectionGrabHandler.handleTarget();
-                    gizmoMenuSeen += "on handle " + on + " " + t[0] + " " + t[1] + "; ";
-                    boolean bar = isScreenOpen("viewport.selection_context_bar") || true;
-                    gizmoMenuSeen += "bar " + bar + "; ";
-                    invokeAction("vp.sel.flip");
-                } finally {
-                    ViewportRaycastManager.setTestRay(null, null);
-                }
-            },
-            () -> {
-                boolean goldEast = isBlock(regionMin(221).add(3, 2, 2), "minecraft:gold_block");
-                boolean dirtWest = isBlock(regionMin(221).add(1, 2, 2), "minecraft:dirt");
-                boolean ok = goldEast && dirtWest && gizmoMenuSeen.equals("on handle true x east; bar true; ");
-                return (ok ? "PASS ViewportSelectionBar flip swapped the gold and dirt ends: "
-                    : "FAIL goldEast=" + goldEast + " dirtWest=" + dirtWest + " ") + gizmoMenuSeen;
-            }, 3));
 
         // 자유 에디터 카메라(F4) — 켜면 "활성화" 안내가 떴지만 GUI 믹스인 설정이 등록조차 안 돼
         //     실제 화면 카메라는 그대로였다. 켜고 15칸 위로 날린 뒤: 화면 카메라가 따라가고,
