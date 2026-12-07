@@ -28,7 +28,14 @@ MC 버전과 로더(Forge 포함)는 BP가 확장할 때 함께 진행합니다.
 ### 6. 인게임 서버 툴용 수정키(Ctrl/Alt) 패킷 확장 (선택)
 선택·도구 바인딩 및 클라이언트 GUI/스컬프트 수정키 일관성(1~5단계)은 반영되었으며, 인게임 손 아이템 툴까지 `Ctrl`/`Alt` 조합을 확장하려면 클라이언트→서버 입력 보조 패킷 설계가 추가로 필요합니다.
 
-### 7. 키워드 일관성 및 정합성 정리 (GUI ↔ CLI ↔ 검색 팔레트)
-- **GUI 선택 도구·연산 용어 정합**: `box_select`(`Box`/`상자`/`박스`/`cuboid`, 실제로는 5종 도형 공용), `magic_select`(`마술봉`/`매직` ↔ `/bp sel fuzzy`), `freehand_select`(`freehand`/`자유`/`자유 그리기`), `sub` ↔ `subtract` 간 식별자·라벨·역할 정렬
-- **카탈로그 명령 힌트·명칭 정렬**: [`LeftToolCatalog`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/tool/LeftToolCatalog.java)의 실제 명령과 어긋난 `commandHint`(`/bp tool brush erode`, `/bp tool brush sphere`, `/bp sel expand` 등) 및 `erode`↔`erosion` 표기 통일
-- **커맨드 팔레트 키워드 정합**: [`PaletteCatalog`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen/palette/PaletteCatalog.java)의 대소문자 불일치(`EditorScreenId` 대문자 ID ↔ 소문자 `gui.palette.kw.*`) 수정, `QuickToolRegistry` 12종·개별 선택 도구 검색 키워드 연결 및 고아 키 정리
+### 7. 키워드 일관성 · 아이콘 1:1 매핑 · Textless UI 정리
+- **확정 원칙**:
+  - **미출시 브레이킹 일괄 통일 (내부 하위 호환 없음)**: 내부 도구 ID·패킷/API 문자열 토큰·브러시 ID·설정 스키마 폴백·고아/레거시 키는 호환 심 없이 표준명으로 한 번에 정리합니다. 단, UX 검색 동의어(`PaletteCatalog`의 `box`/`cuboid`/`magic`/`fuzzy`/`sub`/`erosion` 등)와 제품 목표의 외부 호환(`.schem`/`.litematic`/`.nbt`, `we_compat`)만 유지합니다.
+  - **개념 SSOT (CLI 표준 영어 키워드 기준)**: CLI 표준 키워드(`sel mode cuboid|sphere|cylinder|ellipsoid|chunk`, `sel fuzzy`, `sel union|subtract|intersect`, `terrain brush erode` 등)를 내부·API·GUI 공통 표준명으로 두고 한글 용어집과 1:1 정렬합니다. 확정 표준 ID는 `box_select` → `region_select`, 선택 결합 `new`/`union`/`subtract`/`intersect`(`add`/`sub` 대체), 침식 브러시 동사형 `erode`(`erosion` 대체)입니다.
+  - **내부 표준명 vs 좁은 UI 잘림 방지 분리**: 내부 ID·토큰·CLI는 풀네임 표준명을 쓰되, 좁은 버튼·칩·세로 도크는 글자 잘림 방지를 위해 아이콘 전용(Textless) 우선 또는 짧은 i18n 라벨(`New`/`Add`/`Sub`/`Int`, `새로`/`합`/`차`/`교`, 필요 시 `*.short`)을 허용하고 풀네임·단축키·표준 `/bp` 명령은 호버 툴팁과 커맨드 팔레트에 표기합니다.
+  - **`region_select` 동적 연동**: 내부 ID는 `region_select`로 통일하되, 표시명과 아이콘은 현재 선택 형태(`cuboid`/`sphere`/`cylinder`/`ellipsoid`/`chunk`)에 맞게 동적으로 연동합니다(`selection_box`/`sphere`/`cylinder`/`ellipsoid`/`chunk`).
+  - **3단 표시 밀도**: `아이콘 전용(Textless)` / `아이콘+라벨` / `키워드·명령 병기` 3단 옵션을 제공하고, 기본값은 아이콘 중심 + 표준 호버 툴팁(`[이름 · 단축키 · /bp 키워드]`)으로 둡니다.
+- **실행 순서**:
+  1. **1단계 — 표준 ID·토큰·키워드·힌트 브레이킹 통일**: `box_select` → `region_select`, 선택 결합 `add`/`sub` → `union`/`subtract`(`new`/`union`/`subtract`/`intersect`), 침식 `erosion` → `erode`를 전 모듈에서 호환 분기 없이 일괄 통일하고, [`PaletteCatalog`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen/palette/PaletteCatalog.java) 대소문자 불일치 수정·`EditorScreenId` 별칭/UX 동의어·`QuickToolRegistry` 12종·개별 선택 도구 5종 등록·고아 키/구 폴백 삭제, [`LeftToolCatalog`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/tool/LeftToolCatalog.java) 잘못된 `commandHint` 수정 + `commandHint` 실명령 트리 계약 테스트를 추가합니다.
+  2. **2단계 — 아이콘 1:1 매핑 및 중복 해소**: [`GuiIconResources`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen/GuiIconResources.java) 기존 전용 아이콘을 활용해 개념당 고유 아이콘 1:1 배정(`marquee` 3중 중복 해소, `plus`/`minus` 대신 `union`/`subtract`, 반경 슬라이더 `ruler` → `action_radius`), `region_select` 형태 연동 동적 아이콘 적용
+  3. **3단계 — Textless 표시 밀도 확장**: [`ImGuiToolsetLauncher`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui/panels/ImGuiToolsetLauncher.java)·[`ImGuiToolOptionsPanel`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui/panels/ImGuiToolOptionsPanel.java)(세로 도크 포함) 및 주요 패널에 3단 표시 밀도 옵션(좁은 영역 짧은 라벨 포함)과 표준 호버 툴팁 규격 적용
