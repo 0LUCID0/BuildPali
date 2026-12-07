@@ -68,7 +68,7 @@ BuildPali에만 있는 것: 선택 저장과 접속 뒤 유지(`SEL-10`), 선택
 | Symmetry | 대칭 | `GUI-08` |
 | Path Tool | 경로 도구 | `GUI-09` |
 | Text Tool | 글자 도구 | 내장 5×7 도트 글꼴, 세우거나 눕힘(`GUI-10`) |
-| Gradient Painter | 그라디언트 패턴 | 패턴 문법 `#gradient[…]`(`MP-05`) |
+| Gradient Painter | 그라디언트 패턴 | 패턴 문법 `gradient(...)`(`MP-05`) |
 | 모델링 표면(제어점) | 표면 생성 | 평면·매끈한 면 |
 | Autoshade | 자동 음영 | 선택 겉면을 빛을 받는 방향에 따라 다시 칠함 |
 | Biome Painting | 바이옴 칠하기 | `GUI-11` |

@@ -6,6 +6,41 @@
 
 ---
 
+## 2026-12-07 명세 실패 8건 해소, 사용자 문서 패턴 동기화, 잔여 하네스 재검증
+
+**범위:**
+- 기존 실패 6개 케이스(`STATUS.md` 실패 8건) 및 `:checkUiSymbols` 수정:
+  - `settings.ai_provider_key`(`UiCases.syncWithAiBackend`), `gen.maze_preview_cut_shape`(`GenMazeCases`: 해석적 `SelectionShapeStore.region()` 블록 수 집계).
+  - `help.covers_every_command`(`HelpPageFormatter` `mask syntax` breadcrumb/footer, `CommandCases` `"mask syntax"` 주소, `buildpali-core` 한/영 `help.cmd.sys.gui.*`/`help.cmd.sys.preset.*` 11건, `HelpFlowRegistry` `sel refine`/`sys menu`/`sys preset`, `BuildPaliTerrainFabricMod` `"brush"` → `"tool brush"`).
+  - `commands.gui_buttons_parse`(`BuildPaliEditorScreen.executePaletteEntry` 후행 공백 명령 접두사 프리필·팝업 닫기 순서, `CommandCases` `cmd:`/`alias:` 분리 검증 및 `edit` 샘플 패턴 갱신).
+  - `biome.panel_picks_biome`(`ImGuiOverlayPanels` `PickerMode.BIOME` 바이옴 선택기 구현, `ImGuiToolOptionsPanel` `전체...` 버튼, `BuildPaliEditorScreen` `biome.picker_open`/`picker.<biome>`·창 제목).
+  - `:checkUiSymbols`(`ImGuiOverlayPanels`·`gui/en_us.json` en-dash `–` → `-`, `build.gradle.kts` `LargeNumberFormatter.java` 예외).
+- Stage 3 검증 중 드러난 회귀 2건 추가 수정:
+  - `ui.palette_hub`: `executePaletteEntry`가 `SECTION_POPUP` 등을 열기 전에 명령 팔레트 팝업을 먼저 닫도록 변경.
+  - `gen.flora_and_forest`·Brigadier 형제 우선순위: `EditCommands`(`set`/`replace`/`walls`/`faces`/`outline`/`center`/`line`/`hollow`/`smooth`/`flora`)와 `ShapeCommands`(`sphere`~`ellipsoid`, `circle` 리터럴 축 `x`/`y`/`z` + `cx/cy/cz`)에서 `OptionsArgument.slot`을 타입 인자 뒤에 등록하고 `OptionsSiblingOrderingTest` 3건 추가.
+- 사용자 문서·변경 기록 패턴 문법 동기화: `docs/CHANGELOG.md`, `COMMAND_GUIDE.md`, `SELECTION_GUIDE.md`, `FROM_WORLDEDIT.md`, `FROM_AXIOM.md`.
+
+**방법:**
+- 통합 클라이언트 하네스(기존 실패 6건, `mcp.*` 포함): `.\gradlew.bat :core:mod-fabric-1_21_1:runAllModsClient -PeditorTest "-PeditorTestOnly=commands.gui_buttons_parse,help.covers_every_command,gen.maze_preview_cut_shape,biome.panel_picks_biome,settings.ai_provider_key,mcp.propose_ghost_apply_and_reject"` + `.\gradlew.bat specVerify`.
+- 분할 하네스 3배치 + 최종 재검증(`:gui:mod-fabric-1_21_1:runClient -PeditorTest`):
+  - 배치 3a (`brush.*,clip.*,clipboard.*,history.*,schem.*`), 배치 3b (`sel.*,selection.*,mask.*,fawe.*,tool.*,tools.*`), 배치 3c (`STATUS.md` 잔여 `다시 확인` 17건), 회귀 수정 후 3건 재실행(`ui.palette_hub,gen.flora_and_forest,commands.gui_buttons_parse`).
+- 헤드리스 전체 검증: `.\gradlew.bat :core:logic:test :core:mod-fabric-1_21_1:test :gui:mod-fabric-1_21_1:test :checkUiSymbols fileMap staticAudit --no-build-cache -q --console=plain`.
+
+**발견:**
+- `runAllModsClient` 6건: **6/6 통과, 6/6 복원** (`mcp.propose_ghost_apply_and_reject`·`biome.panel_picks_biome` 포함, `editor-test-biome-panel.png`에 `바이옴` 선택기 창 확인).
+- 배치 3a: **62/62 통과, 62/62 복원** (`integration` 57/57, `e2e` 5/5).
+- 배치 3b: **43/43 통과, 43/43 복원** (`integration` 37/37, `e2e` 6/6).
+- 배치 3c: 15/17 통과 후 `ui.palette_hub`·`gen.flora_and_forest` 원인 수정 및 `OptionsSiblingOrderingTest`(`:core:mod-fabric-1_21_1:test` 전체 80건) 통과, 3건 재실행 **3/3 통과, 3/3 복원**.
+- 헤드리스 검증(`:core:logic:test`, `:core:mod-fabric-1_21_1:test` 80건, `:gui:mod-fabric-1_21_1:test`, `:checkUiSymbols`, `fileMap`, `staticAudit`) 모두 종료 코드 0 통과.
+- [STATUS](spec/STATUS.md) 갱신 결과(15:00): **실패 0**, 다시 확인 23(방금 수정한 `EditCommands`/`ShapeCommands`/`BuildPaliEditorScreen` 영향분 포함), 기록 없음 276, 정상 307.
+
+**보지 않은 것:**
+- `EditCommands`·`ShapeCommands` 최종 수정 이후 배치 3a/3b와 `edit.*`/`shape.*` 전체 패밀리를 일괄 재실행하지 않았으므로 `STATUS.md`에 `다시 확인` 23건(`CMD-SHAPE-01`, `CMD-EDIT-01` 등)이 남아 있음.
+- `runAllModsClient`의 `ai.*`/`terrain.*` 전체 케이스 및 `we_compat.json` 실서버 별칭 인게임 실행은 돌리지 않았음.
+- 헤드리스 수정 이후 `staticAudit`·`:checkUiSymbols`는 통과했으나 최종 `docs/AUDITS.md`만 추가된 상태(`staticAudit` 대상 아님).
+
+---
+
 ## 2026-12-07 패턴 네이티브 문법 전환(Phase A·B) 및 로드맵 SSOT 정리 검증
 
 **범위:**

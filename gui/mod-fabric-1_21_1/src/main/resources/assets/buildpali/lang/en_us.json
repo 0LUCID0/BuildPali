@@ -2483,7 +2483,7 @@
   "gui.keysection.camera": "Camera and movement",
   "gui.keysection.tools": "Tools and slots",
   "gui.keysection.panels": "Panel navigation",
-  "gui.setup.slots": "Run tool slots 1–5",
+  "gui.setup.slots": "Run tool slots 1-5",
   "gui.setup.select_drag": "Drag with %s to select blocks. Drag a face or gizmo to adjust the selection.",
   "gui.setup.axiom_tour": "Coming from Axiom",
   "gui.setup.tour_desc": "Find your tools, material and history in BuildPali.",

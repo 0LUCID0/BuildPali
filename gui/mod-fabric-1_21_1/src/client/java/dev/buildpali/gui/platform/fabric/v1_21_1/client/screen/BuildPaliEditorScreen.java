@@ -1575,7 +1575,6 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                                 ClientPermissionStore.notifyDenied(reqNode);
                             } else {
                                 executePaletteEntry(e);
-                                windowManager.closePopup();
                             }
                             break;
                         }
@@ -1596,7 +1595,9 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             py = Math.max(8f, Math.min(py, this.height - ph - 8f));
             ImGui.setNextWindowPos(px, py, ImGuiCond.Always);
             ImGui.setNextWindowSize(pw, ph, ImGuiCond.Always);
-            if (ImGui.begin(tr(id.langKey) + "##popup_" + id.id, ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse)) {
+            String popupTitle = (id == EditorScreenId.PICKER && overlayPanels.isBiomePickerMode())
+                ? tr("gui.biome.select") : tr(id.langKey);
+            if (ImGui.begin(popupTitle + "##popup_" + id.id, ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse)) {
                 ImVec2 wp = ImGui.getWindowPos();
                 ImVec2 ws = ImGui.getWindowSize();
                 windowManager.recordOverlayBounds(id, "popup." + id.id, (int) wp.x, (int) wp.y, (int) ws.x, (int) ws.y);
@@ -1709,20 +1710,35 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     }
 
     private void executePaletteEntry(PaletteEntry entry) {
-        if (entry == null) return;
+        if (entry == null) {
+            windowManager.closePopup();
+            return;
+        }
         String reqNode = ClientPermissionStore.requiredNodeForPaletteEntry(entry);
         if (!ClientPermissionStore.has(reqNode)) {
             ClientPermissionStore.notifyDenied(reqNode);
+            windowManager.closePopup();
             return;
         }
         if (entry.id() != null && entry.id().startsWith("section:")) {
+            windowManager.closePopup();
             openSection(EditorScreenId.OPERATIONS);
             return;
         }
         if (entry.run() != null) {
+            windowManager.closePopup();
             entry.run().run();
-        } else if (entry.command() != null) {
+            return;
+        }
+        if (entry.command() != null) {
+            if (entry.command().endsWith(" ")) {
+                setControlText("palette.input", entry.command());
+                return;
+            }
+            windowManager.closePopup();
             MainScreenCommandRouter.sendPaletteCommand(this.client, entry.command());
+        } else {
+            windowManager.closePopup();
         }
     }
 
@@ -2070,6 +2086,8 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 if (id == EditorScreenId.COMMAND_PALETTE) {
                     paletteFocusPending = true;
                     paletteInputEpoch++;
+                } else if (id == EditorScreenId.PICKER) {
+                    overlayPanels.setPickerModeBrush();
                 }
                 windowManager.openPopup(id);
                 return true;
@@ -2289,6 +2307,23 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         if (actionId.startsWith("panel.clent.mode.")) {
             st.clentMode = actionId.substring("panel.clent.mode.".length());
             st.activateClentaminator(st.clentMode);
+            return true;
+        }
+        if ("biome.picker_open".equals(actionId)) {
+            overlayPanels.setPickerModeBiome();
+            windowManager.openPopup(EditorScreenId.PICKER);
+            return true;
+        }
+        if (actionId.startsWith("picker.")
+                && windowManager.activePopup() == EditorScreenId.PICKER
+                && overlayPanels.isBiomePickerMode()) {
+            String biomeId = actionId.substring("picker.".length());
+            if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.BiomeAutocomplete.isBiomeKnown(biomeId)) {
+                return false;
+            }
+            st.biomeToolId = biomeId;
+            st.activateBiomeTool(biomeId, false);
+            windowManager.closePopup();
             return true;
         }
         if ("feature.mode.paint".equals(actionId)) {
@@ -2525,9 +2560,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 } else {
                     List<PaletteEntry> hits = PaletteCatalog.search(PaletteCatalog.entries(this), q, null, 12);
                     if (!hits.isEmpty()) {
-                        PaletteEntry first = hits.get(0);
-                        windowManager.closePopup();
-                        executePaletteEntry(first);
+                        executePaletteEntry(hits.get(0));
                     }
                 }
                 return true;

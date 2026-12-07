@@ -230,7 +230,11 @@ final class HelpPageFormatter {
     }
 
     static void showSyntax(ServerCommandSource source, String kind) {
-        header(source, List.of(new Crumb(kind, null)));
+        if ("mask".equals(kind)) {
+            header(source, List.of(new Crumb("mask", "mask"), new Crumb("syntax", null)));
+        } else {
+            header(source, List.of(new Crumb(kind, null)));
+        }
         description(source, "help.syntax." + kind + ".desc");
         blank(source);
         for (int i = 1; ; i++) {
@@ -242,7 +246,7 @@ final class HelpPageFormatter {
             String text = bar < 0 ? "" : line.substring(bar + 1);
             say(source, Text.literal(" §8· §b" + token + " §7— " + text));
         }
-        footer(source, "");
+        footer(source, "mask".equals(kind) ? "mask" : "");
     }
 
     static void showCategory(ServerCommandSource source, String category) {

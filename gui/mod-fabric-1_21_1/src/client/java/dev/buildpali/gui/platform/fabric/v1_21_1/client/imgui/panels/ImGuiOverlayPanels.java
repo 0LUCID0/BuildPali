@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.BiomeAutocomplete;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
 import dev.buildpali.gui.common.macro.ActionSequenceStore;
 import dev.buildpali.gui.integration.CommandContextHelper;
@@ -79,6 +80,23 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGu
  * deform, scatter, gradient, action, entity, block entity) · decision modal and settings tabs
  */
 public final class ImGuiOverlayPanels {
+
+    public enum PickerMode { BRUSH, BIOME }
+
+    private PickerMode pickerMode = PickerMode.BRUSH;
+
+    public void setPickerModeBrush() {
+        this.pickerMode = PickerMode.BRUSH;
+    }
+
+    public void setPickerModeBiome() {
+        this.pickerMode = PickerMode.BIOME;
+        this.pickerSearch.set("");
+    }
+
+    public boolean isBiomePickerMode() {
+        return this.pickerMode == PickerMode.BIOME;
+    }
 
     private final BlockPatternModel patternModel = new BlockPatternModel();
     private final MaskRecipe maskRecipe = new MaskRecipe();
@@ -606,7 +624,7 @@ public final class ImGuiOverlayPanels {
                     if (slots && !keyName.equals("tool_preset_1")) continue;
                     var b = entry.getValue();
                     String label = slots ? tr("gui.setup.slots") : b.getName();
-                    String pDisp = slots ? "Alt+1–5" : b.getPrimaryDisplay();
+                    String pDisp = slots ? "Alt+1-5" : b.getPrimaryDisplay();
                     String sDisp = b.getSecondaryDisplay();
                     String chord = BuildPaliKeybindingManager.KeyChord.formatPairDisplay(b.primaryChord(), b.secondaryChord());
                     if (!q.isEmpty()
@@ -1457,6 +1475,10 @@ public final class ImGuiOverlayPanels {
     private String pickerGroupFilter = "all";
 
     private void drawPickerPopup(EditorState st, Runnable closePopup) {
+        if (pickerMode == PickerMode.BIOME) {
+            drawBiomePickerPopup(st, closePopup);
+            return;
+        }
         ImGui.setNextItemWidth(Math.max(120f, ImGui.getContentRegionAvail().x));
         ImGui.inputTextWithHint("##pick_s", tr("gui.picker.search_hint"), pickerSearch);
         String q = pickerSearch.get().toLowerCase(Locale.ROOT);
@@ -1501,6 +1523,47 @@ public final class ImGuiOverlayPanels {
                     }
                     idx++;
                 }
+            }
+        }
+        ImGui.endChild();
+        ImGui.textDisabled(tr("gui.picker.footer_hint"));
+    }
+
+    private void drawBiomePickerPopup(EditorState st, Runnable closePopup) {
+        ImGui.setNextItemWidth(Math.max(120f, ImGui.getContentRegionAvail().x));
+        ImGui.inputTextWithHint("##pick_s", tr("gui.picker.search_hint"), pickerSearch);
+        String q = pickerSearch.get().trim().toLowerCase(Locale.ROOT);
+        ImGui.separator();
+
+        float totalH = Math.max(90f, ImGui.getContentRegionAvail().y - 20f);
+        if (ImGui.beginChild("##bio_pick_grid", 0f, totalH, true)) {
+            float btnW = 112f;
+            float btnH = 22f;
+            float availW = Math.max(btnW, ImGui.getContentRegionAvail().x);
+            int cols = Math.max(1, (int) Math.floor((availW + 4f) / (btnW + 4f)));
+            int idx = 0;
+            String curBiome = st != null && st.biomeToolId != null ? st.biomeToolId : "minecraft:plains";
+            for (String biomeId : BiomeAutocomplete.getAllBiomes()) {
+                String shortName = biomeId.contains(":") ? biomeId.substring(biomeId.indexOf(':') + 1) : biomeId;
+                if (!q.isEmpty() && !biomeId.toLowerCase(Locale.ROOT).contains(q) && !shortName.toLowerCase(Locale.ROOT).contains(q)) {
+                    continue;
+                }
+                if (idx % cols != 0) ImGui.sameLine(0, 4f);
+                boolean active = biomeId.equals(curBiome);
+                if (active) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
+                if (ImGui.button(txt(shortName) + "##bp_" + biomeId, btnW, btnH)) {
+                    if (st != null) {
+                        st.biomeToolId = biomeId;
+                        st.activateBiomeTool(biomeId, false);
+                    }
+                    closePopup.run();
+                    if (active) ImGui.popStyleColor();
+                    ImGui.endChild();
+                    ImGui.textDisabled(tr("gui.picker.footer_hint"));
+                    return;
+                }
+                if (active) ImGui.popStyleColor();
+                idx++;
             }
         }
         ImGui.endChild();

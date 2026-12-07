@@ -546,7 +546,12 @@ public final class GenMazeCases {
             () -> {
                 BlockPos c = regionMin(342).add(11, 1, 11);
                 BlockPos min = c.add(-10, 0, -10), max = c.add(10, 2, 10);
-                mazeShapeKnown = SelectionShapeStore.size();
+                var sr = SelectionShapeStore.region();
+                int shapeCount = 0;
+                if (sr != null) {
+                    for (var ignored : sr.positions()) shapeCount++;
+                }
+                mazeShapeKnown = shapeCount;
                 previewSettings("rect", 1, "901");
                 MazePreview.useShape = false;
                 mazePreviewsOther.put(342, MazePreview.cells(min, max, null));

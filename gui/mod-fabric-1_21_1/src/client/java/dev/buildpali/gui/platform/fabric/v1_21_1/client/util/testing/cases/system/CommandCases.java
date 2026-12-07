@@ -188,6 +188,7 @@ public final class CommandCases {
             () -> {
                 List<String> sent = new ArrayList<>();
                 List<String> vanillaSent = new ArrayList<>();
+                List<String> paletteCommandPrefixes = new ArrayList<>();
                 var st = EditorState.get();
                 boolean fastBefore = st.fastMode;
                 GuiEditorPackets.auditTap = sent::add;
@@ -300,7 +301,7 @@ public final class CommandCases {
                     SystemCommandHelper.sendBridgeDisconnectCommand();
                     // the edit helpers the operations, world and selection panels call
                     EditCommandHelper.sendReplaceNearCommand(5, "stone", "dirt", new BlockPos(0, 64, 0));
-                    EditCommandHelper.sendReplaceNearCommand(5, "50%stone,50%andesite", "^oak_stairs", null);
+                    EditCommandHelper.sendReplaceNearCommand(5, "weight(50,stone),weight(50,andesite)", "keep(oak_stairs)", null);
                     EditCommandHelper.sendOutlineCommand("stone");
                     EditCommandHelper.sendCenterCommand("stone");
                     EditCommandHelper.sendSwapCommand("stone", "dirt");
@@ -351,10 +352,31 @@ public final class CommandCases {
                         GuiEditorPackets.bpCommand(c);
                     }
                     // the command centre (header bar box, Ctrl+P dropdown) and the command palette: every
-                    // listed entry and each kind of typed entry, through their one router. Its cmd: and
-                    // tool: entries sent /bp words no command takes, and the schematic entry an unknown panel.
+                    // non-prefix entry runs via CommandCenterRouter; cmd:/alias: entries prefill the palette
+                    // for argument entry and are checked directly against the server command tree / AliasListStore.
                     List<String> entries = new ArrayList<>();
-                    for (var item : PaletteCatalog.entries(editor())) if (item.command() != null) entries.add(item.command());
+                    List<String> paletteAliasErrors = new ArrayList<>();
+                    var registeredAliases = new HashSet<String>();
+                    for (var alias : dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AliasListStore.get()) {
+                        registeredAliases.add(alias.name());
+                    }
+                    for (var item : PaletteCatalog.entries(editor())) {
+                        if (item.id() != null && item.id().startsWith("cmd:")) {
+                            if (item.command() != null) {
+                                String c = item.command().trim();
+                                if (c.startsWith("/")) c = c.substring(1).trim();
+                                if (c.startsWith("bp ")) c = c.substring(3).trim();
+                                if (!c.isEmpty()) paletteCommandPrefixes.add(c);
+                            }
+                        } else if (item.id() != null && item.id().startsWith("alias:")) {
+                            String aliasName = item.id().substring("alias:".length()).trim();
+                            if (aliasName.isEmpty() || !registeredAliases.contains(aliasName)) {
+                                paletteAliasErrors.add("(missing palette alias: " + item.id() + ")");
+                            }
+                        } else if (item.command() != null) {
+                            entries.add(item.command());
+                        }
+                    }
                     entries.addAll(List.of("jump:io|load:audit", ":tp 0 64 0", ">sel info", "/bp sel info", "bp sel info",
                         "sel info", "@sel", "tool:sculpt", "tool:extrude"));
                     for (String e : entries) {
@@ -368,6 +390,7 @@ public final class CommandCases {
                             default -> { }
                         }
                     }
+                    sent.addAll(paletteAliasErrors);
                 } finally {
                     GuiEditorPackets.auditTap = null;
                     st.fastMode = fastBefore;
@@ -399,6 +422,7 @@ public final class CommandCases {
                 } catch (Throwable t) {
                     sent.add("(op table not reachable: " + t + ")");
                 }
+                List<String> prefixList = new ArrayList<>(new LinkedHashSet<>(paletteCommandPrefixes));
                 List<String> broken = onServer(server -> {
                     List<String> bad = new ArrayList<>();
                     ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
@@ -419,6 +443,19 @@ public final class CommandCases {
                                 : parse.getContext().getNodes().stream().anyMatch(n -> "alias_name".equals(n.getNode().getName()))
                                 ? "only the alias catch-all takes it" : null;
                         if (why != null) bad.add(c + "  <- " + why);
+                    }
+                    for (String prefix : prefixList) {
+                        String head = prefix.split(" ", 2)[0];
+                        if (Set.of("terrain", "ai").contains(head) && bpNode != null && bpNode.getChild(head) == null) continue;
+                        CommandNode<ServerCommandSource> node = bpNode;
+                        for (String word : prefix.split(" ")) {
+                            if (node == null) break;
+                            var next = node.getChild(word);
+                            node = (next instanceof LiteralCommandNode) ? next : null;
+                        }
+                        boolean validPrefix = node != null && (node.getCommand() != null
+                            || node.getChildren().stream().anyMatch(ch -> ch instanceof ArgumentCommandNode));
+                        if (!validPrefix) bad.add(prefix + " <- dead palette command prefix");
                     }
                     for (String c : vanillaSent) {   // the palette's vanilla lines (:tp)
                         var parse = dispatcher.parse(c, src);
@@ -592,7 +629,7 @@ public final class CommandCases {
                     }
                     return bad;
                 }, List.of("?"));
-                String maskPage = String.join("\n", helpPages.getOrDefault("mask", new HelpPage(List.of(), List.of())).lines());
+                String maskPage = String.join("\n", helpPages.getOrDefault("mask syntax", new HelpPage(List.of(), List.of())).lines());
                 String patternPage = String.join("\n", helpPages.getOrDefault("pattern", new HelpPage(List.of(), List.of())).lines());
                 boolean syntax = maskPage.contains("angle(") && maskPage.contains("touching(stone") && patternPage.contains("typeswap(")
                     && patternPage.contains("biome(desert)");

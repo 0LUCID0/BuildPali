@@ -190,7 +190,7 @@ pos1 (모서리 1) ────────────┐
 # 예시
 /bp edit set stone               # 돌로 채우기
 /bp edit set air                 # 공기로 (삭제)
-/bp edit set 50%stone,50%dirt    # 패턴 사용
+/bp edit set stone,dirt           # 패턴 사용
 ```
 
 ### 교체 (Replace)
@@ -359,15 +359,15 @@ stone
 stone,dirt,gravel
 
 # 가중치
-50%stone,30%dirt,20%gravel
+weight(5,stone),weight(3,dirt),weight(2,gravel)
 
 # 예시
-/bp edit set 60%stone,30%cobblestone,10%andesite
+/bp edit set weight(6,stone),weight(3,cobblestone),andesite
 ```
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
-| SELG-PAT-01 | 쉼표로 나열한 블록은 같은 확률로, `%` 가중치를 붙인 블록은 그 비율로 섞여 놓인다 | `FawePatternSyntaxTest` | `PatternParser`, `WeightedPattern`, `RandomPattern` |
+| SELG-PAT-01 | 쉼표로 나열한 블록은 같은 확률로, `weight(수,블록)`을 붙인 블록은 그 비율로 섞여 놓인다 | `FawePatternSyntaxTest` | `PatternParser`, `WeightedPattern`, `RandomPattern` |
 
 ---
 

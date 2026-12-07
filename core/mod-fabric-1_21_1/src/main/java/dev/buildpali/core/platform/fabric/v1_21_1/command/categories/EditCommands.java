@@ -51,70 +51,79 @@ public final class EditCommands {
         // /bp edit set <pattern> [x1 y1 z1 x2 y2 z2] [mask=<mask>]
         edit.then(CommandManager.literal("set")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "set"))
-            .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
-                OptionsArgument.MASK, (ctx, o) -> executeSet(ctx, o.value("mask", null)))
-                .then(coordsArgument(ctx2 -> "set " + PatternArgumentType.getPattern(ctx2, "pattern")))));
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .executes(ctx -> executeSet(ctx, null))
+                .then(coordsArgument(ctx2 -> "set " + PatternArgumentType.getPattern(ctx2, "pattern")))
+                .then(OptionsArgument.slot(OptionsArgument.MASK, (ctx, o) -> executeSet(ctx, o.value("mask", null))))));
 
         // /bp edit replace <from> <to> [x1 y1 z1 x2 y2 z2] [mask=<mask>]
         edit.then(CommandManager.literal("replace")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "replace"))
             .then(CommandManager.argument("from", PatternArgumentType.pattern())
                 .executes(ctx -> executeReplaceNonAir(ctx))
-                .then(OptionsArgument.attach(CommandManager.argument("to", PatternArgumentType.pattern()),
-                    OptionsArgument.MASK, (ctx, o) -> executeReplace(ctx, o.value("mask", null)))
+                .then(CommandManager.argument("to", PatternArgumentType.pattern())
+                    .executes(ctx -> executeReplace(ctx, null))
                     .then(coordsArgument(ctx2 -> "replace " + PatternArgumentType.getPattern(ctx2, "from")
-                        + " " + PatternArgumentType.getPattern(ctx2, "to"))))));
+                        + " " + PatternArgumentType.getPattern(ctx2, "to")))
+                    .then(OptionsArgument.slot(OptionsArgument.MASK, (ctx, o) -> executeReplace(ctx, o.value("mask", null)))))));
 
         // ========== STRUCTURE EDGES ==========
 
         // /bp edit walls <pattern> [x1 y1 z1 x2 y2 z2] [mask=<mask>]
         edit.then(CommandManager.literal("walls")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "walls"))
-            .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
-                OptionsArgument.MASK, (ctx, o) -> executeWalls(ctx, o.value("mask", null)))
-                .then(coordsArgument(ctx2 -> "walls " + PatternArgumentType.getPattern(ctx2, "pattern")))));
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .executes(ctx -> executeWalls(ctx, null))
+                .then(coordsArgument(ctx2 -> "walls " + PatternArgumentType.getPattern(ctx2, "pattern")))
+                .then(OptionsArgument.slot(OptionsArgument.MASK, (ctx, o) -> executeWalls(ctx, o.value("mask", null))))));
 
         // /bp edit faces <pattern> [x1 y1 z1 x2 y2 z2] [mask=<mask>]
         edit.then(CommandManager.literal("faces")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "faces"))
-            .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
-                OptionsArgument.MASK, (ctx, o) -> executeFaces(ctx, o.value("mask", null)))
-                .then(coordsArgument(ctx2 -> "faces " + PatternArgumentType.getPattern(ctx2, "pattern")))));
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .executes(ctx -> executeFaces(ctx, null))
+                .then(coordsArgument(ctx2 -> "faces " + PatternArgumentType.getPattern(ctx2, "pattern")))
+                .then(OptionsArgument.slot(OptionsArgument.MASK, (ctx, o) -> executeFaces(ctx, o.value("mask", null))))));
 
         // /bp edit outline <pattern> [x1 y1 z1 x2 y2 z2] [mask=<mask>]
         edit.then(CommandManager.literal("outline")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "outline"))
-            .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
-                OptionsArgument.MASK, (ctx, o) -> executeOutline(ctx, o.value("mask", null)))
-                .then(coordsArgument(ctx2 -> "outline " + PatternArgumentType.getPattern(ctx2, "pattern")))));
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .executes(ctx -> executeOutline(ctx, null))
+                .then(coordsArgument(ctx2 -> "outline " + PatternArgumentType.getPattern(ctx2, "pattern")))
+                .then(OptionsArgument.slot(OptionsArgument.MASK, (ctx, o) -> executeOutline(ctx, o.value("mask", null))))));
 
         // /bp edit center <pattern> [x1 y1 z1 x2 y2 z2] [mask=<mask>]
         edit.then(CommandManager.literal("center")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "center"))
-            .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
-                OptionsArgument.MASK, (ctx, o) -> executeCenter(ctx, o.value("mask", null)))
-                .then(coordsArgument(ctx2 -> "center " + PatternArgumentType.getPattern(ctx2, "pattern")))));
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .executes(ctx -> executeCenter(ctx, null))
+                .then(coordsArgument(ctx2 -> "center " + PatternArgumentType.getPattern(ctx2, "pattern")))
+                .then(OptionsArgument.slot(OptionsArgument.MASK, (ctx, o) -> executeCenter(ctx, o.value("mask", null))))));
 
         // /bp edit line <pattern> [x1 y1 z1 x2 y2 z2] [mask=<mask>]
         edit.then(CommandManager.literal("line")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "line"))
-            .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
-                OptionsArgument.MASK, (ctx, o) -> executeLine(ctx, o.value("mask", null)))
-                .then(coordsArgument(ctx2 -> "line " + PatternArgumentType.getPattern(ctx2, "pattern")))));
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .executes(ctx -> executeLine(ctx, null))
+                .then(coordsArgument(ctx2 -> "line " + PatternArgumentType.getPattern(ctx2, "pattern")))
+                .then(OptionsArgument.slot(OptionsArgument.MASK, (ctx, o) -> executeLine(ctx, o.value("mask", null))))));
 
         // /bp edit hollow [thickness] [mask=<mask>]
-        edit.then(OptionsArgument.attach(CommandManager.literal("hollow"),
-                OptionsArgument.MASK, (ctx, o) -> executeHollow(ctx, 1, o.value("mask", null)))
+        edit.then(CommandManager.literal("hollow")
+            .executes(ctx -> executeHollow(ctx, 1, null))
             .then(OptionsArgument.attach(CommandManager.argument("thickness", IntegerArgumentType.integer(1, 10)),
-                OptionsArgument.MASK, (ctx, o) -> executeHollow(ctx, IntegerArgumentType.getInteger(ctx, "thickness"), o.value("mask", null)))));
+                OptionsArgument.MASK, (ctx, o) -> executeHollow(ctx, IntegerArgumentType.getInteger(ctx, "thickness"), o.value("mask", null))))
+            .then(OptionsArgument.slot(OptionsArgument.MASK, (ctx, o) -> executeHollow(ctx, 1, o.value("mask", null)))));
 
         // ========== TERRAIN EDITING ==========
 
         // /bp edit smooth [iterations] [mask=<mask>]
-        edit.then(OptionsArgument.attach(CommandManager.literal("smooth"),
-                OptionsArgument.MASK, (ctx, o) -> executeSmooth(ctx, 1, o.value("mask", null)))
+        edit.then(CommandManager.literal("smooth")
+            .executes(ctx -> executeSmooth(ctx, 1, null))
             .then(OptionsArgument.attach(CommandManager.argument("iterations", IntegerArgumentType.integer(1, 10)),
-                OptionsArgument.MASK, (ctx, o) -> executeSmooth(ctx, IntegerArgumentType.getInteger(ctx, "iterations"), o.value("mask", null)))));
+                OptionsArgument.MASK, (ctx, o) -> executeSmooth(ctx, IntegerArgumentType.getInteger(ctx, "iterations"), o.value("mask", null))))
+            .then(OptionsArgument.slot(OptionsArgument.MASK, (ctx, o) -> executeSmooth(ctx, 1, o.value("mask", null)))));
 
         // /bp edit naturalize [mask=<mask>]
         edit.then(OptionsArgument.attach(CommandManager.literal("naturalize"),
@@ -129,10 +138,11 @@ public final class EditCommands {
         // ========== NATURE EFFECTS ==========
 
         // /bp edit flora [density] [mask=<mask>]
-        edit.then(OptionsArgument.attach(CommandManager.literal("flora"),
-                OptionsArgument.MASK, (ctx, o) -> executeFlora(ctx, 10, o.value("mask", null)))
+        edit.then(CommandManager.literal("flora")
+            .executes(ctx -> executeFlora(ctx, 10, null))
             .then(OptionsArgument.attach(CommandManager.argument("density", IntegerArgumentType.integer(1, 100)),
-                OptionsArgument.MASK, (ctx, o) -> executeFlora(ctx, IntegerArgumentType.getInteger(ctx, "density"), o.value("mask", null)))));
+                OptionsArgument.MASK, (ctx, o) -> executeFlora(ctx, IntegerArgumentType.getInteger(ctx, "density"), o.value("mask", null))))
+            .then(OptionsArgument.slot(OptionsArgument.MASK, (ctx, o) -> executeFlora(ctx, 10, o.value("mask", null)))));
 
         // /bp edit forest [type] [density] — WorldEdit's //forest: trees on the selection's ground
         edit.then(CommandManager.literal("forest")

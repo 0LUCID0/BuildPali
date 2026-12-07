@@ -41,12 +41,12 @@ public final class ShapeCommands {
                 .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "shape", "sphere"))
                 .then(CommandManager.argument("radius", DoubleArgumentType.doubleArg(0.1, 1000))
                     .executes(ctx -> executeSphere(ctx, false, null, null))
-                    .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeSphere(ctx, o.flag("hollow"), o.value("mask", null), null)))
                     .then(CommandManager.argument("x", IntegerArgumentType.integer())
                         .then(CommandManager.argument("y", IntegerArgumentType.integer())
                             .then(CommandManager.argument("z", IntegerArgumentType.integer())
                                 .executes(ctx -> executeSphere(ctx, false, null, getCoords(ctx)))
-                                .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeSphere(ctx, o.flag("hollow"), o.value("mask", null), getCoords(ctx))))))))));
+                                .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeSphere(ctx, o.flag("hollow"), o.value("mask", null), getCoords(ctx)))))))
+                    .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeSphere(ctx, o.flag("hollow"), o.value("mask", null), null))))));
 
         // ========== CUBOID ==========
         // /bp shape cuboid <block> <width> <height> <depth> [x y z] [h|hollow]
@@ -58,12 +58,12 @@ public final class ShapeCommands {
                     .then(CommandManager.argument("height", IntegerArgumentType.integer(1, 256))
                         .then(CommandManager.argument("depth", IntegerArgumentType.integer(1, 256))
                             .executes(ctx -> executeCuboid(ctx, false, null, null))
-                            .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeCuboid(ctx, o.flag("hollow"), o.value("mask", null), null)))
                             .then(CommandManager.argument("x", IntegerArgumentType.integer())
                                 .then(CommandManager.argument("y", IntegerArgumentType.integer())
                                     .then(CommandManager.argument("z", IntegerArgumentType.integer())
                                         .executes(ctx -> executeCuboid(ctx, false, null, getCoords(ctx)))
-                                        .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeCuboid(ctx, o.flag("hollow"), o.value("mask", null), getCoords(ctx))))))))))));
+                                        .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeCuboid(ctx, o.flag("hollow"), o.value("mask", null), getCoords(ctx)))))))
+                            .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeCuboid(ctx, o.flag("hollow"), o.value("mask", null), null))))))));
 
         // ========== CYLINDER ==========
         // /bp shape cylinder <block> <radius> <height> [x y z] [h|hollow]
@@ -74,12 +74,12 @@ public final class ShapeCommands {
                 .then(CommandManager.argument("radius", DoubleArgumentType.doubleArg(0.1, 1000))
                     .then(CommandManager.argument("height", IntegerArgumentType.integer(1, 1000))
                         .executes(ctx -> executeCylinder(ctx, false, null, null))
-                        .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeCylinder(ctx, o.flag("hollow"), o.value("mask", null), null)))
                         .then(CommandManager.argument("x", IntegerArgumentType.integer())
                             .then(CommandManager.argument("y", IntegerArgumentType.integer())
                                 .then(CommandManager.argument("z", IntegerArgumentType.integer())
                                     .executes(ctx -> executeCylinder(ctx, false, null, getCoords(ctx)))
-                                    .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeCylinder(ctx, o.flag("hollow"), o.value("mask", null), getCoords(ctx)))))))))));
+                                    .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeCylinder(ctx, o.flag("hollow"), o.value("mask", null), getCoords(ctx)))))))
+                        .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeCylinder(ctx, o.flag("hollow"), o.value("mask", null), null)))))));
 
         // ========== PYRAMID ==========
         // /bp shape pyramid <block> <size> [x y z] [h|hollow]
@@ -89,12 +89,12 @@ public final class ShapeCommands {
                 .suggests(PatternSuggestionProvider::suggestPattern)
                 .then(CommandManager.argument("size", IntegerArgumentType.integer(1, 500))
                     .executes(ctx -> executePyramid(ctx, false, null, null))
-                    .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executePyramid(ctx, o.flag("hollow"), o.value("mask", null), null)))
                     .then(CommandManager.argument("x", IntegerArgumentType.integer())
                         .then(CommandManager.argument("y", IntegerArgumentType.integer())
                             .then(CommandManager.argument("z", IntegerArgumentType.integer())
                                 .executes(ctx -> executePyramid(ctx, false, null, getCoords(ctx)))
-                                .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executePyramid(ctx, o.flag("hollow"), o.value("mask", null), getCoords(ctx))))))))));
+                                .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executePyramid(ctx, o.flag("hollow"), o.value("mask", null), getCoords(ctx)))))))
+                    .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executePyramid(ctx, o.flag("hollow"), o.value("mask", null), null))))));
 
         // ========== CONE ==========
         // /bp shape cone <block> <radius> <height> [x y z] [h|hollow]
@@ -105,12 +105,12 @@ public final class ShapeCommands {
                 .then(CommandManager.argument("radius", DoubleArgumentType.doubleArg(0.1, 1000))
                     .then(CommandManager.argument("height", IntegerArgumentType.integer(1, 1000))
                         .executes(ctx -> executeCone(ctx, false, null, null))
-                        .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeCone(ctx, o.flag("hollow"), o.value("mask", null), null)))
                         .then(CommandManager.argument("x", IntegerArgumentType.integer())
                             .then(CommandManager.argument("y", IntegerArgumentType.integer())
                                 .then(CommandManager.argument("z", IntegerArgumentType.integer())
                                     .executes(ctx -> executeCone(ctx, false, null, getCoords(ctx)))
-                                    .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeCone(ctx, o.flag("hollow"), o.value("mask", null), getCoords(ctx)))))))))));
+                                    .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeCone(ctx, o.flag("hollow"), o.value("mask", null), getCoords(ctx)))))))
+                        .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeCone(ctx, o.flag("hollow"), o.value("mask", null), null)))))));
 
         // ========== TORUS ==========
         // /bp shape torus <block> <majorRadius> <minorRadius> [x y z] [h|hollow]
@@ -121,12 +121,12 @@ public final class ShapeCommands {
                 .then(CommandManager.argument("majorRadius", DoubleArgumentType.doubleArg(1, 500))
                     .then(CommandManager.argument("minorRadius", DoubleArgumentType.doubleArg(0.1, 100))
                         .executes(ctx -> executeTorus(ctx, false, null, null))
-                        .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeTorus(ctx, o.flag("hollow"), o.value("mask", null), null)))
                         .then(CommandManager.argument("x", IntegerArgumentType.integer())
                             .then(CommandManager.argument("y", IntegerArgumentType.integer())
                                 .then(CommandManager.argument("z", IntegerArgumentType.integer())
                                     .executes(ctx -> executeTorus(ctx, false, null, getCoords(ctx)))
-                                    .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeTorus(ctx, o.flag("hollow"), o.value("mask", null), getCoords(ctx)))))))))));
+                                    .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeTorus(ctx, o.flag("hollow"), o.value("mask", null), getCoords(ctx)))))))
+                        .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeTorus(ctx, o.flag("hollow"), o.value("mask", null), null)))))));
 
         // ========== DOME ==========
         // /bp shape dome <block> <radius> [x y z] [h|hollow]
@@ -136,12 +136,12 @@ public final class ShapeCommands {
                 .suggests(PatternSuggestionProvider::suggestPattern)
                 .then(CommandManager.argument("radius", DoubleArgumentType.doubleArg(0.1, 1000))
                     .executes(ctx -> executeDome(ctx, false, null, null))
-                    .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeDome(ctx, o.flag("hollow"), o.value("mask", null), null)))
                     .then(CommandManager.argument("x", IntegerArgumentType.integer())
                         .then(CommandManager.argument("y", IntegerArgumentType.integer())
                             .then(CommandManager.argument("z", IntegerArgumentType.integer())
                                 .executes(ctx -> executeDome(ctx, false, null, getCoords(ctx)))
-                                .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeDome(ctx, o.flag("hollow"), o.value("mask", null), getCoords(ctx))))))))));
+                                .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeDome(ctx, o.flag("hollow"), o.value("mask", null), getCoords(ctx)))))))
+                    .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeDome(ctx, o.flag("hollow"), o.value("mask", null), null))))));
 
         // ========== ELLIPSOID ==========
         // /bp shape ellipsoid <block> <rx> <ry> <rz> [x y z] [h|hollow]
@@ -153,39 +153,43 @@ public final class ShapeCommands {
                     .then(CommandManager.argument("ry", DoubleArgumentType.doubleArg(0.1, 500))
                         .then(CommandManager.argument("rz", DoubleArgumentType.doubleArg(0.1, 500))
                             .executes(ctx -> executeEllipsoid(ctx, false, null, null))
-                            .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeEllipsoid(ctx, o.flag("hollow"), o.value("mask", null), null)))
                             .then(CommandManager.argument("x", IntegerArgumentType.integer())
                                 .then(CommandManager.argument("y", IntegerArgumentType.integer())
                                     .then(CommandManager.argument("z", IntegerArgumentType.integer())
                                         .executes(ctx -> executeEllipsoid(ctx, false, null, getCoords(ctx)))
-                                        .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeEllipsoid(ctx, o.flag("hollow"), o.value("mask", null), getCoords(ctx))))))))))));
+                                        .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeEllipsoid(ctx, o.flag("hollow"), o.value("mask", null), getCoords(ctx)))))))
+                            .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeEllipsoid(ctx, o.flag("hollow"), o.value("mask", null), null))))))));
 
         // ========== CIRCLE ==========
-        // /bp shape circle <block> <radius> [axis] [x y z] [h|hollow]
+        // /bp shape circle <block> <radius> [x|y|z] [cx cy cz] [h|hollow] [mask=<mask>]
+        var circleRadius = CommandManager.argument("radius", DoubleArgumentType.doubleArg(0.1, 1000))
+            .executes(ctx -> executeCircle(ctx, "y", false, null, null));
+        for (String axis : new String[]{"x", "y", "z"}) {
+            circleRadius.then(CommandManager.literal(axis)
+                .executes(ctx -> executeCircle(ctx, axis, false, null, null))
+                .then(CommandManager.argument("cx", IntegerArgumentType.integer())
+                    .then(CommandManager.argument("cy", IntegerArgumentType.integer())
+                        .then(CommandManager.argument("cz", IntegerArgumentType.integer())
+                            .executes(ctx -> executeCircle(ctx, axis, false, null, getCircleCoords(ctx)))
+                            .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK,
+                                (ctx, o) -> executeCircle(ctx, axis, o.flag("hollow"), o.value("mask", null), getCircleCoords(ctx)))))))
+                .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK,
+                    (ctx, o) -> executeCircle(ctx, axis, o.flag("hollow"), o.value("mask", null), null))));
+        }
+        circleRadius
+            .then(CommandManager.argument("cx", IntegerArgumentType.integer())
+                .then(CommandManager.argument("cy", IntegerArgumentType.integer())
+                    .then(CommandManager.argument("cz", IntegerArgumentType.integer())
+                        .executes(ctx -> executeCircle(ctx, "y", false, null, getCircleCoords(ctx)))
+                        .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK,
+                            (ctx, o) -> executeCircle(ctx, "y", o.flag("hollow"), o.value("mask", null), getCircleCoords(ctx)))))))
+            .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK,
+                (ctx, o) -> executeCircle(ctx, "y", o.flag("hollow"), o.value("mask", null), null)));
         shape.then(CommandManager.literal("circle")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "shape", "circle"))
             .then(CommandManager.argument("block", PatternArgumentType.pattern())
                 .suggests(PatternSuggestionProvider::suggestPattern)
-                .then(CommandManager.argument("radius", DoubleArgumentType.doubleArg(0.1, 1000))
-                    .executes(ctx -> executeCircle(ctx, "y", false, null, null))
-                    .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeCircle(ctx, "y", o.flag("hollow"), o.value("mask", null), null)))
-                    .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                        .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                            .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                                .executes(ctx -> executeCircle(ctx, "y", false, null, getCoords(ctx)))
-                                .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeCircle(ctx, "y", o.flag("hollow"), o.value("mask", null), getCoords(ctx)))))))
-                    .then(CommandManager.argument("axis", StringArgumentType.word())
-                        .suggests((ctx, builder) -> {
-                            builder.suggest("x").suggest("y").suggest("z");
-                            return builder.buildFuture();
-                        })
-                        .executes(ctx -> executeCircle(ctx, StringArgumentType.getString(ctx, "axis"), false, null, null))
-                        .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeCircle(ctx, StringArgumentType.getString(ctx, "axis"), o.flag("hollow"), o.value("mask", null), null)))
-                        .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                            .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                                .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                                    .executes(ctx -> executeCircle(ctx, StringArgumentType.getString(ctx, "axis"), false, null, getCoords(ctx)))
-                                    .then(OptionsArgument.slot(OptionsArgument.HOLLOW_MASK, (ctx, o) -> executeCircle(ctx, StringArgumentType.getString(ctx, "axis"), o.flag("hollow"), o.value("mask", null), getCoords(ctx)))))))))));
+                .then(circleRadius)));
 
 
         // ========== NATURE GENERATION ==========
@@ -258,6 +262,14 @@ public final class ShapeCommands {
             // 좌표가 없으면 null 반환 (선택적 인자이므로 정상)
             return null;
         }
+    }
+
+    private static int[] getCircleCoords(CommandContext<ServerCommandSource> ctx) {
+        return new int[]{
+            IntegerArgumentType.getInteger(ctx, "cx"),
+            IntegerArgumentType.getInteger(ctx, "cy"),
+            IntegerArgumentType.getInteger(ctx, "cz")
+        };
     }
 
     // ========== Execute Methods ==========

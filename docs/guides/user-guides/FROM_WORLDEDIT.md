@@ -126,8 +126,8 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 
 ### 2.8 마스크와 패턴
 
-- `/bp` 마스크는 마인크래프트 표기에 논리 연산과 함수를 더한 것입니다(`above(stone)`, `solid()`, `stone|dirt`). WorldEdit/FAWE 마스크 표기를 치면 바꿔 쓴 표기를 보여 주며 거절하고, `we_compat` 팩의 `//count`, `//replace`, `//replacenear`는 그 표기를 변환해서 넘깁니다([명령어 가이드](COMMAND_GUIDE.md) 마스크 절). 패턴은 아직 WorldEdit 문법을 받습니다(`MP-01`–`MP-04`).
-- 출처·노이즈 같은 패턴 기능은 함수 형식(`noise(simplex, scale=10)`)으로 옮기는 중입니다. 이름 붙인 값은 `$이름`으로 부릅니다([패턴 문법 설계](../PATTERN_GRAMMAR_DESIGN.md)).
+- `/bp` 마스크와 패턴은 모두 마인크래프트 표기에 논리 연산·함수를 더한 네이티브 문법을 씁니다(마스크: `above(stone)`, `solid()`, `stone|dirt`, 패턴: `weight(3,stone),dirt`, `noise(simplex,stone,dirt,size=10)`, `gradient(y,stone,dirt)`). WorldEdit/FAWE 표기를 치면 바꿔 쓴 표기를 보여 주며 거절하고, `we_compat` 팩의 호환 별칭은 그 표기를 변환해서 넘깁니다([명령어 가이드](COMMAND_GUIDE.md) 마스크·패턴 절).
+- 이름 붙인 값은 `$이름`으로 부릅니다([패턴 문법 설계](../PATTERN_GRAMMAR_DESIGN.md)).
 - 전역 마스크는 `mask` 분류입니다: `//gmask` → `/bp mask set`, `//gsmask` → `/bp mask source`.
 
 ### 2.9 설계도 파일

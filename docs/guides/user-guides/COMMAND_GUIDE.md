@@ -103,9 +103,9 @@
 /bp edit set <패턴>
 
 # 예시
-/bp edit set stone                            # 돌
-/bp edit set 50%oak_log,50%stone             # 50% 혼합
-/bp edit set 30%stone,30%dirt,40%grass_block # 가중치 패턴
+/bp edit set stone                                  # 돌
+/bp edit set oak_log,stone                          # 50% 혼합 (균등)
+/bp edit set weight(3,stone),weight(3,dirt),weight(4,grass_block) # 가중치 패턴
 ```
 
 | ID | 서술 | 증거 | 관련 코드 |
@@ -334,7 +334,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 - 원기둥과 원뿔은 늘 세로(Y축)입니다.
 - 반구는 늘 위쪽입니다.
-- 블록 자리에는 패턴(`50%stone,50%glass`, `$변수`)을 쓸 수 있습니다.
+- 블록 자리에는 패턴(`stone,glass`, `weight(3,stone),dirt`, `$변수`)을 쓸 수 있습니다.
 
 자연물:
 ```bash
@@ -444,7 +444,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 ```bash
 /bp gen maze <벽 패턴> [방크기] [벽두께] [옵션...] [x y z]
 # 방크기 1~50(기본 5), 벽두께 1~10(기본 1). 옵션을 쓰려면 방크기와 벽두께를 먼저 적어야 함
-# 벽 패턴: 블록 하나(stone) 또는 섞임(50%stone,50%andesite), 상태 포함(oak_leaves[persistent=true])
+# 벽 패턴: 블록 하나(stone) 또는 섞임(stone,andesite / weight(3,stone),andesite), 상태 포함(oak_leaves[persistent=true])
 
 # 옵션 (순서 자유)
 # -a <알고리즘>   dfs(기본), prim, kruskal, grow, div, eller, bsp
@@ -463,7 +463,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 # -p <블록>       그 방에서 가장 가까운 출구까지의 길(정답)에 블록을 깜. 걷는 층에 놓이니 카펫 같은
 # 얇은 블록이면 그대로 걸을 수 있음(0.2칸보다 높은 블록이면 결과에 경고). 입구가 없으면(-e 0) 깔지 않음
 # -p <블록>,first: 가장 가까운 출구 대신 첫 입구까지
-# -m <재질/재질/...> 층마다 벽 재질(아래층부터, 모자라면 처음부터 다시). 각 재질은 패턴: 50%stone,50%andesite
+# -m <재질/재질/...> 층마다 벽 재질(아래층부터, 모자라면 처음부터 다시). 각 재질은 패턴: weight(3,stone),andesite
 # -d <난이도>     easy(prim, 순환 25%, 위층 길 10%) / normal(kruskal, 3%)
 # hard(1%, div·grow·dfs 중 이 미로에서 가장 어려운 것을 재서 고름)
 # 직접 쓴 옵션이 우선, 나머지만 채움
@@ -773,11 +773,11 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 | 네임스페이스 | `minecraft:stone` | 전체 ID |
 | 모드 | `create:cogwheel` | 모드 블록 |
 | 랜덤 | `stone,dirt,sand` | 균등 분포 |
-| 가중치 | `50%stone,50%dirt` | 비율 지정 |
+| 가중치 | `weight(3,stone),dirt` | 비율 지정 (`weight(수,패턴)`) |
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-PAT-01 | 패턴은 블록 ID(네임스페이스·모드 블록 포함), 쉼표 목록(균등), `N%블록`(가중치)을 받는다 | `MaskPatternSyntaxTest`, `FawePatternSyntaxTest` | `PatternParser`, `PatternArgumentType` |
+| CMD-PAT-01 | 패턴은 블록 ID(네임스페이스·모드 블록 포함), 쉼표 목록(균등), `weight(수,패턴)`(가중치)을 받는다 | `MaskPatternSyntaxTest`, `FawePatternSyntaxTest` | `PatternParser`, `PatternArgumentType` |
 
 ---
 
@@ -822,17 +822,18 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ### 패턴
 ```bash
-/bp edit set #clipboard                    # 클립보드 내용을 공간적 패턴으로
-/bp edit set ##                            # 현재 블록 유지
-/bp edit set #hand                         # 손에 든 블록
-/bp edit set #biome                        # 바이옴 표면 블록
-/bp edit set "%2%grass_block"              # 상위 2레이어 표면만
-/bp edit set "#perlin[0.05](stone,dirt,grass_block)"  # 노이즈 패턴 (새)
+/bp edit set "clipboard()"                          # 클립보드 내용을 공간적 패턴으로
+/bp edit set "existing()"                           # 현재 블록 유지
+/bp edit set "hand()"                               # 손에 든 블록
+/bp edit set "biomesurface()"                       # 바이옴 표면 블록
+/bp edit set "surfacelayer(2,grass_block)"          # 상위 2레이어 표면만
+/bp edit set "noise(perlin,stone,dirt,grass_block,size=20)"  # 노이즈 패턴
+/bp edit set "gradient(y,stone,andesite,dirt,dither=true)"   # 그라디언트 패턴
 ```
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-PAT-03 | 패턴은 `#clipboard`(`@[x,y,z]` 이동 가능), `##`(지금 블록 유지), `#hand`, `#biome`, `%N%패턴`(위 N겹), `#perlin[배율](목록)`을 받는다 | `MaskPatternSyntaxTest`, `pattern.fawe_shade_biome_radius` | `PatternParser` |
+| CMD-PAT-03 | 패턴은 `clipboard()`(오프셋 인자 가능), `existing()`(지금 블록 유지), `hand()`, `biomesurface()`, `surfacelayer(겹,패턴)`, `noise(종류,목록,size=)` 등 함수 문법을 받는다 | `MaskPatternSyntaxTest`, `pattern.fawe_shade_biome_radius` | `PatternParser`, `PatternFunctions` |
 
 ### 선택
 ```bash

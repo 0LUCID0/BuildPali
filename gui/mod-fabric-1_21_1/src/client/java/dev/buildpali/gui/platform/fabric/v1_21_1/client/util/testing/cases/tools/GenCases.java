@@ -678,12 +678,14 @@ public final class GenCases {
             },
             () -> {
                 var st = EditorState.get();
-                boolean picked = "minecraft:desert".equals(st.biomeToolId) && "biome_paint".equals(st.activeTool);
+                String toolBefore = st.activeTool;
+                String biomeBefore = st.biomeToolId;
+                boolean picked = "minecraft:desert".equals(biomeBefore) && "biome_paint".equals(toolBefore);
                 st.deactivateActiveTool();
                 st.biomeToolId = "minecraft:plains";
                 return picked
                     ? "PASS the biome panel opened the biome tool; its picker's desert armed the tool with minecraft:desert"
-                    : "FAIL tool=" + st.activeTool + " biome=" + st.biomeToolId;
+                    : "FAIL tool=" + toolBefore + " biome=" + biomeBefore;
             }, 0));
 
         // WorldEdit 의 /feature — 바닐라 지형 요소(여기선 minecraft:oak)가 풀 블록 위에 실제 나무로 서고,

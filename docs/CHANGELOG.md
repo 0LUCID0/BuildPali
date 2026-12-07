@@ -30,6 +30,7 @@
 
 ### Changed
 
+- 패턴 문법이 마인크래프트 표기에 함수형을 더한 네이티브 문법으로 전환되었습니다: `weight(3,stone),dirt`, `noise(simplex,stone,dirt,size=10)`, `gradient(y,stone,dirt,dither=true)`, `color(red)`, `clipboard()`, `hand()`, `existing()`, `keep(...)`, `anystate(...)` 등. WorldEdit/FAWE 패턴 표기(`50%stone`, `#simplex`, `#gradient`, `##` 등)를 입력하면 바꿔 쓴 표기를 안내하며 거절하고, `we_compat` 팩은 해당 명령의 패턴을 변환해 넘깁니다. 프리셋과 GUI에 저장된 옛 패턴 식은 불러올 때 자동으로 새 문법으로 옮겨집니다.
 - 마스크 문법이 마인크래프트 표기에 논리 연산과 함수를 더한 것으로 바뀌었습니다: `stone|dirt`, `stone&!air`, `stone^dirt`(둘 중 하나만), `[facing=north]`, `above(stone)`, `solid()`, `touching(stone,1..3)`, `chance(0.5)`, `biome(desert)`. 수는 그 값의 기본 단위(비율 0..1, 각도는 도)이고 `percent(50)`, `deg(30)`, `rad(0.5)`, `slope(1)`로 다른 단위를 씁니다. 식(`=...`)에도 `deg()`, `rad()`가 생겼습니다. WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `stone,dirt`)를 치면 바꿔 쓴 표기를 알려 주며, `we_compat` 팩의 `//count`, `//replace`, `//replacenear`는 그 표기를 변환해서 받습니다.
 - 마스크 명령은 `/bp mask set <마스크>`와 `/bp mask source <마스크>` 둘이고, `none`으로 해제합니다(`mask clear` 없앰).
 

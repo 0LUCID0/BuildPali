@@ -142,7 +142,7 @@ public final class ImGuiToolOptionsPanel {
             case "brush.terrain" -> drawTerrainOptions(st, horizontal, advOpen, openScreen);
             case "brush.paint" -> drawPaintOptions(st, horizontal, advOpen, openScreen);
             case "brush.scatter" -> drawScatterOptions(st, horizontal, advOpen, openScreen);
-            case "biome" -> drawBiomeOptions(st, active, horizontal, advOpen);
+            case "biome" -> drawBiomeOptions(st, active, horizontal, advOpen, invokeAction);
             case "text" -> drawTextOptions(st, horizontal, advOpen);
             case "feature" -> drawFeatureOptions(st, active, horizontal, advOpen);
             case "structure" -> drawStructureOptions(st, active, horizontal, advOpen);
@@ -649,7 +649,7 @@ public final class ImGuiToolOptionsPanel {
         }
     }
 
-    private void drawBiomeOptions(EditorState st, String active, boolean horizontal, boolean showAdv) {
+    private void drawBiomeOptions(EditorState st, String active, boolean horizontal, boolean showAdv, Predicate<String> invokeAction) {
         boolean isClent = "clentaminator".equals(active);
 
         if (horizontal) {
@@ -689,6 +689,9 @@ public final class ImGuiToolOptionsPanel {
             ImGui.setNextItemWidth(Math.max(100f, ImGui.getContentRegionAvail().x));
             if (ImGui.inputText("##bio_id", biomeIdInput)) {
                 st.biomeToolId = biomeIdInput.get();
+            }
+            if (smallButton(tr("gui.picker.all") + "...##bio_pick_all") && invokeAction != null) {
+                invokeAction.test("biome.picker_open");
             }
             String[] quickBiomes = {"plains", "forest", "cherry_grove", "desert", "taiga", "badlands"};
             for (int i = 0; i < quickBiomes.length; i++) {

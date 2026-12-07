@@ -1418,6 +1418,7 @@ Package Structure 1 files | 1 classes Core Types Implementations: BuildPaliI18nT
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories
 
 - `HelpTreeResolverTest.java` — Pins how help splits command text into words and treats on/off/flags as option words only at depth two or deeper.
+- `OptionsSiblingOrderingTest.java` — Verifies that registering typed optional arguments (e.g.
 - `PresetCommandsTest.java` — Pins that only the preset list and info subcommands run for a source without permission; changing ones need it.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor

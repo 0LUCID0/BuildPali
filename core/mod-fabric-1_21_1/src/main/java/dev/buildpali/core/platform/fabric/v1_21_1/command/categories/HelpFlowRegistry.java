@@ -35,6 +35,7 @@ final class HelpFlowRegistry {
         flow("sel lasso finish").next("edit", "clip copy");
         flow("sel lasso3d add").next("sel lasso3d finish");
         flow("sel lasso3d finish").next("edit", "clip copy");
+        flow("sel refine").prev("sel pos2").next("edit", "clip copy").related("sel adjust");
         for (String s : new String[]{"sphere", "cyl", "ellipsoid", "fuzzy", "grow"}) flow("sel " + s).next("edit", "clip copy");
         flow("sel sphere").related("sel cyl", "sel ellipsoid");
         flow("sel fuzzy").related("sel grow");
@@ -258,6 +259,9 @@ final class HelpFlowRegistry {
         flow("sys config").related("sys info", "sys reload");
         flow("sys info").related("sys threads", "sys report");
         flow("sys gui").related("sys menu");
+        flow("sys menu").related("sys gui open", "sys gui tutorial");
+        flow("sys preset list").next("sys preset info", "sys preset enable", "sys preset disable", "sys preset export", "sys preset remove");
+        flow("sys preset import").next("sys preset list").related("sys preset export");
         flow("sys trace").related("sys report");
         flow("sys bridge connect").next("sys bridge status").related("sys bridge disconnect");
         flow("sys bridge disconnect").related("sys bridge connect");

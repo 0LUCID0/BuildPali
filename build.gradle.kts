@@ -545,9 +545,9 @@ tasks.register("checkUiSymbols") {
     doLast {
         val allowedNonEmojiText = allowedFile.readText(Charsets.UTF_8).trim()
         val allowed = allowedNonEmojiText.codePoints().toArray().toSet()
-        // OmniChatManager's regexes match servers' chat formats; the harness (client/util/testing, nothing but harness
-        // code since the util split) draws these glyphs on purpose to measure them
-        val exempt = setOf("OmniChatManager.java")
+        // OmniChatManager's regexes match servers' chat formats; LargeNumberFormatter holds an intentional
+        // CJK Hanja large-number unit table (STYLE_KR_HANJA); the harness draws glyphs on purpose to measure them.
+        val exempt = setOf("OmniChatManager.java", "LargeNumberFormatter.java")
         fun harness(f: File) = f.invariantSeparatorsPath.contains("/client/util/testing/")
         fun hangul(c: Int) = c in 0xAC00..0xD7A3 || c in 0x3130..0x318F || c in 0x1100..0x11FF
         val allowedBmpSymbols = setOf(0x2605, 0x2606, 0x270E)

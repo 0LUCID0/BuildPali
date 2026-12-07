@@ -111,7 +111,7 @@ public final class UiCases {
             st.aiModel = "claude-sonnet-4-20250514";
             String key = "sk-ant-api03-" + "x".repeat(91) + "TAIL";
             st.aiApiKey = key;
-            EditorConfigPersistenceManager.syncWithCoreBackend(st);
+            EditorConfigPersistenceManager.syncWithAiBackend(st);
 
             var ai = JsonParser.parseString(Files.readString(aiFile)).getAsJsonObject();
             if (!key.equals(ai.get("openAiApiKey").getAsString())) bad.append(" AI config key differs;");
